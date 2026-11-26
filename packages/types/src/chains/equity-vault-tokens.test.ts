@@ -293,11 +293,23 @@ describe('XRPL Robinhood stocks', () => {
     expect(swapSupportedTokens[xrpChain].map(token => token.symbol)).toEqual(['XRP', 'RLUSD', 'USDC']);
   });
 
-  it('are not money-market assets', () => {
+  it('list exactly the eleven money-market equities as money-market assets', () => {
     const addresses = new Set(LIVE.map(symbol => stock(symbol).address.toLowerCase()));
-    const offenders = (moneyMarketSupportedTokens[xrpChain] ?? []).filter(token =>
+    const listed = (moneyMarketSupportedTokens[xrpChain] ?? []).filter(token =>
       addresses.has(token.address.toLowerCase()),
     );
-    expect(offenders.map(token => token.symbol)).toEqual([]);
+    expect(listed.map(token => token.symbol)).toEqual([
+      'AAPL',
+      'MSFT',
+      'NVDA',
+      'GOOGL',
+      'AMZN',
+      'META',
+      'TSLA',
+      'SPCX',
+      'SPY',
+      'QQQ',
+      'GLD',
+    ]);
   });
 });
