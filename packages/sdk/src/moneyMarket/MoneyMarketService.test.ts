@@ -1127,8 +1127,8 @@ describe('MoneyMarketService.borrow', () => {
 // =========================================================================
 //
 // Withdraw also uses `sendMessage` and validates the token on `dstChainKey`. The
-// `needsRelay` calculation has the walletRouter exemption: skip relay only when src is
-// hub AND target is hub AND target ≠ walletRouter.
+// settlement check has the walletRouter exemption: a hub source skips the relay when the
+// resolved target is the hub chain or the walletRouter.
 
 describe('MoneyMarketService.createWithdrawIntent', () => {
   describe('happy paths', () => {
@@ -1340,6 +1340,59 @@ describe('MoneyMarketService.withdraw', () => {
       ok: false,
       error: { code: 'EXECUTION_FAILED', cause: outOfUnion, context: { action: 'withdraw' } },
     });
+  });
+});
+
+// Regression #697: a hub source settles on the destination the intent resolves (dstAddress ?? srcAddress), not the raw param.
+describe('MoneyMarketService — hub to spoke borrow/withdraw settle whether dstAddress is explicit or defaulted', () => {
+  const HUB = ChainKeys.SONIC_MAINNET;
+  const runHubToSpoke = (action: 'borrow' | 'withdraw', dstAddress?: string) => {
+    vi.spyOn(
+      sodax.moneyMarket,
+      action === 'borrow' ? 'createBorrowIntent' : 'createWithdrawIntent',
+    ).mockResolvedValueOnce(hubIntent);
+    const target = { dstChainKey: ChainKeys.BSC_MAINNET, ...(dstAddress ? { dstAddress } : {}) };
+    return action === 'borrow'
+      ? sodax.moneyMarket.borrow({
+          raw: false,
+          params: { ...borrowParams(HUB), ...target },
+          walletProvider: mockEvmProvider,
+        })
+      : sodax.moneyMarket.withdraw({
+          raw: false,
+          params: { ...withdrawParams(HUB), ...target },
+          walletProvider: mockEvmProvider,
+        });
+  };
+
+  for (const action of ['borrow', 'withdraw'] as const) {
+    it(`${action}: waits for relay delivery and returns the destination hash with and without dstAddress`, async () => {
+      vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
+      const settleSpy = vi.spyOn(sodax.spoke, 'settle');
+      mocks.relayTxAndWaitPacket.mockResolvedValue({ ok: true, value: { dst_tx_hash: '0xdst' } });
+
+      const defaulted = await runHubToSpoke(action);
+      const explicit = await runHubToSpoke(action, SAMPLE_USER_ADDRESS);
+
+      for (const result of [defaulted, explicit]) {
+        expect(result).toEqual({ ok: true, value: { srcChainTxHash: '0xhub-tx', dstChainTxHash: '0xdst' } });
+      }
+      expect(settleSpy).toHaveBeenCalledTimes(2);
+      for (const [call] of settleSpy.mock.calls) {
+        expect(call).toMatchObject({ chainKey: HUB, tx: '0xhub-tx', dstChainKey: ChainKeys.BSC_MAINNET });
+      }
+      expect(mocks.relayTxAndWaitPacket).toHaveBeenCalledTimes(2);
+    });
+  }
+
+  it('withdraw to the walletRouter on a spoke target stays hub-only', async () => {
+    vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValueOnce({ ok: true, value: true });
+    const settleSpy = vi.spyOn(sodax.spoke, 'settle');
+
+    const result = await runHubToSpoke('withdraw', sodax.hubProvider.chainConfig.addresses.walletRouter);
+
+    expect(result).toEqual({ ok: true, value: { srcChainTxHash: '0xhub-tx', dstChainTxHash: '0xhub-tx' } });
+    expect(settleSpy).not.toHaveBeenCalled();
   });
 });
 

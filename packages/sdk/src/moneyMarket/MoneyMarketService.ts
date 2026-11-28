@@ -643,6 +643,22 @@ export class MoneyMarketService {
       : mapRelayFailure(failure.cause, { feature: 'moneyMarket', ...ctx });
   }
 
+  /**
+   * Whether a borrow/withdraw must wait for relay delivery. A spoke source always settles; a hub source
+   * settles only when the resolved destination (the same defaults the intent uses) leaves the hub,
+   * unless it pays out to `hubOnlyRecipient` (the withdraw walletRouter).
+   */
+  private needsOutboundSettlement(
+    params: MoneyMarketBorrowParams | MoneyMarketWithdrawParams,
+    hubOnlyRecipient?: string,
+  ): boolean {
+    const hubChainKey = this.hubProvider.chainConfig.chain.key;
+    if (params.srcChainKey !== hubChainKey) return true;
+    const dstChainKey = params.dstChainKey ?? params.srcChainKey;
+    const dstAddress = params.dstAddress ?? params.srcAddress;
+    return dstChainKey !== hubChainKey && dstAddress !== hubOnlyRecipient;
+  }
+
   /** From an MPC-relay chain, `srcChainTxHash` is replaced by the relay's `trackingId` ({@link OutboundSettlement}). */
   public async borrow<K extends SpokeChainKey>(
     _params: MoneyMarketBorrowActionParams<K, false>,
@@ -653,19 +669,13 @@ export class MoneyMarketService {
       async () => {
         const { params, timeout = DEFAULT_RELAY_TX_TIMEOUT } = _params;
         const srcChainKey = params.srcChainKey;
-        const hubChainId = this.hubProvider.chainConfig.chain.key;
         const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'borrow' as const };
 
         try {
           const txResult = await this.createBorrowIntent(_params);
           if (!txResult.ok) return { ok: false, error: txResult.error };
 
-          // Hub-to-hub borrow needs no settlement; hub to another chain still needs the relay to deliver.
-          const needsSettlement =
-            srcChainKey !== hubChainId ||
-            (params.dstChainKey != null && params.dstAddress != null && params.dstChainKey !== hubChainId);
-
-          if (!needsSettlement) {
+          if (!this.needsOutboundSettlement(params)) {
             const verify = await this.spoke.verifyTxHash({ txHash: txResult.value.tx, chainKey: srcChainKey });
             if (!verify.ok) return { ok: false, error: verifyFailed('moneyMarket', verify.error, baseCtx) };
             const onHub = { srcChainTxHash: txResult.value.tx, dstChainTxHash: txResult.value.tx };
@@ -843,23 +853,13 @@ export class MoneyMarketService {
       async () => {
         const { params, timeout = DEFAULT_RELAY_TX_TIMEOUT } = _params;
         const srcChainKey = params.srcChainKey;
-        const hubChainId = this.hubProvider.chainConfig.chain.key;
-        const walletRouter = this.hubProvider.chainConfig.addresses.walletRouter;
         const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'withdraw' as const };
 
         try {
           const txResult = await this.createWithdrawIntent(_params);
           if (!txResult.ok) return { ok: false, error: txResult.error };
 
-          // A hub source settles only when it withdraws to another chain at an address other than the walletRouter.
-          const needsSettlement =
-            srcChainKey !== hubChainId ||
-            (params.dstChainKey != null &&
-              params.dstAddress != null &&
-              params.dstChainKey !== hubChainId &&
-              params.dstAddress !== walletRouter);
-
-          if (!needsSettlement) {
+          if (!this.needsOutboundSettlement(params, this.hubProvider.chainConfig.addresses.walletRouter)) {
             const verify = await this.spoke.verifyTxHash({ txHash: txResult.value.tx, chainKey: srcChainKey });
             if (!verify.ok) return { ok: false, error: verifyFailed('moneyMarket', verify.error, baseCtx) };
             const onHub = { srcChainTxHash: txResult.value.tx, dstChainTxHash: txResult.value.tx };
