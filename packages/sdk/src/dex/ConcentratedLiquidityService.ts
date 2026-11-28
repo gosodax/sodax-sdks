@@ -44,15 +44,7 @@ import {
   encodeCLPositionManagerIncreaseLiquidityCalldata,
   encodeCLPositionManagerDecreaseLiquidityCalldata,
 } from '@pancakeswap/infinity-sdk';
-import {
-  maxLiquidityForAmount0Precise,
-  maxLiquidityForAmount1,
-  maxLiquidityForAmounts,
-  PositionMath,
-  sqrtRatioX96ToPrice,
-  TickMath,
-  tickToPrice,
-} from '@pancakeswap/v3-sdk';
+import { maxLiquidityForAmounts, PositionMath, sqrtRatioX96ToPrice, TickMath, tickToPrice } from '@pancakeswap/v3-sdk';
 import { invariant } from '../shared/utils/tiny-invariant.js';
 
 /** CL calls pay the hub wallet, and the SDK confirms an MPC-relay message only by a release to its source chain. */
@@ -1334,7 +1326,11 @@ export class ClService {
     }
   }
 
-  /** The `liquidity` to pass to `executeSupplyLiquidity` / `executeIncreaseLiquidity` for the given amounts. */
+  /**
+   * The `liquidity` to pass to `executeSupplyLiquidity` / `executeIncreaseLiquidity` for the given amounts.
+   * A range above the current tick is sized from `amount0`, one below from `amount1`, and one spanning it
+   * by the scarcer side — so a single-token amount yields `0n` there.
+   */
   public static calculateLiquidityFromAmounts(
     amount0: bigint,
     amount1: bigint,
@@ -1345,12 +1341,6 @@ export class ClService {
     const sqrtRatioX96Lower = TickMath.getSqrtRatioAtTick(Number(tickLower));
     const sqrtRatioX96Upper = TickMath.getSqrtRatioAtTick(Number(tickUpper));
     const sqrtRatioX96Current = TickMath.getSqrtRatioAtTick(Number(currentTick));
-    if (amount0 === 0n) {
-      return maxLiquidityForAmount0Precise(sqrtRatioX96Lower, sqrtRatioX96Upper, amount0);
-    }
-    if (amount1 === 0n) {
-      return maxLiquidityForAmount1(sqrtRatioX96Lower, sqrtRatioX96Upper, amount1);
-    }
     return maxLiquidityForAmounts(sqrtRatioX96Current, sqrtRatioX96Lower, sqrtRatioX96Upper, amount0, amount1, true);
   }
 

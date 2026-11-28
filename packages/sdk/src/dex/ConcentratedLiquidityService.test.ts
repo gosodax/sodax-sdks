@@ -667,18 +667,36 @@ describe('ClService.calculateLiquidityFromAmounts', () => {
   const tickUpper = 1000n;
   const currentTick = 0n;
 
-  it('returns 0 for no amounts, falls back to single-sided math for one, and is positive with both', () => {
+  it('returns 0 for no amounts and is positive with both', () => {
     expect(ClService.calculateLiquidityFromAmounts(0n, 0n, tickLower, tickUpper, currentTick)).toBe(0n);
-    // amount0 === 0 path inside the helper uses `maxLiquidityForAmount0Precise`.
-    expect(
-      ClService.calculateLiquidityFromAmounts(0n, 1_000_000n, tickLower, tickUpper, currentTick),
-    ).toBeGreaterThanOrEqual(0n);
-    expect(
-      ClService.calculateLiquidityFromAmounts(1_000_000n, 0n, tickLower, tickUpper, currentTick),
-    ).toBeGreaterThanOrEqual(0n);
     expect(
       ClService.calculateLiquidityFromAmounts(1_000_000n, 1_000_000n, tickLower, tickUpper, currentTick),
     ).toBeGreaterThan(0n);
+  });
+
+  // Expected values from the closed form L0 = a0·√A·√B / (Q96·(√B−√A)), L1 = a1·Q96 / (√B−√A), computed outside the SDK.
+  it('sizes single-sided liquidity from the supplied token, not the zero one (#696)', () => {
+    const oneToken = 10n ** 18n;
+    expect(ClService.calculateLiquidityFromAmounts(oneToken, 0n, 100n, 200n, 0n)).toBe(201515428748625854491n);
+    expect(ClService.calculateLiquidityFromAmounts(0n, oneToken, -200n, -100n, 0n)).toBe(201515428748625854491n);
+  });
+
+  it('pins exact token0-only liquidity for a range above, and token1-only for a range below, the current tick', () => {
+    expect(ClService.calculateLiquidityFromAmounts(2_500_000n, 0n, 1200n, 1800n, 1000n)).toBe(89824465n);
+    expect(ClService.calculateLiquidityFromAmounts(0n, 7n * 10n ** 17n, -500n, 900n, 1000n)).toBe(9898977341437215428n);
+    // The range starts at (token0) or ends at (token1) the current tick.
+    expect(ClService.calculateLiquidityFromAmounts(10n ** 18n, 0n, 0n, 100n, 0n)).toBe(200510416479002803287n);
+    expect(ClService.calculateLiquidityFromAmounts(0n, 10n ** 18n, -100n, 0n, 0n)).toBe(200510416479002803287n);
+  });
+
+  it('returns 0 when the one supplied token cannot fund the range', () => {
+    const oneToken = 10n ** 18n;
+    // A range below the current tick holds only token1; one above holds only token0.
+    expect(ClService.calculateLiquidityFromAmounts(oneToken, 0n, -200n, -100n, 0n)).toBe(0n);
+    expect(ClService.calculateLiquidityFromAmounts(0n, oneToken, 100n, 200n, 0n)).toBe(0n);
+    // A range straddling the current tick needs both tokens.
+    expect(ClService.calculateLiquidityFromAmounts(oneToken, 0n, tickLower, tickUpper, currentTick)).toBe(0n);
+    expect(ClService.calculateLiquidityFromAmounts(0n, oneToken, tickLower, tickUpper, currentTick)).toBe(0n);
   });
 });
 
