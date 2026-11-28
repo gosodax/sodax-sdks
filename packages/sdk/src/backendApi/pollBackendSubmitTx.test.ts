@@ -2,9 +2,10 @@
  * Unit tests for the shared backend submit-tx poll loop: terminal states and the attempt-budget boundaries.
  *
  * The loop is bounded by the backend attempt alone; the client-side fallback holds its own fresh
- * `timeout`, so nothing here is held back for it. The per-request bound is re-read on every iteration
- * (the "request bound" test below); how the caller derives it, `min(service timeout, remaining)`, is
- * checked for the first request only in runBackendSubmitTx.test.ts.
+ * `timeout`, so nothing here is held back for it. The per-request bound, `min(service timeout, remaining)`,
+ * is re-read and clamped on every iteration ("retries after a status request that consumed its whole
+ * bound" and "stops polling as soon as the request bound runs out" below); runBackendSubmitTx.test.ts
+ * pins it for the POST and the first status request.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -149,6 +150,27 @@ describe('pollBackendSubmitTx — budget boundaries', () => {
     });
 
     expect(calls).toBe(0);
+    expect(result.ok).toBe(false);
+  });
+
+  it('retries after a status request that consumed its whole bound', async () => {
+    // A blackholed status endpoint: each request answers only when its own abort fires. The clamp
+    // exists so one such request costs its ceiling and no more, leaving the attempt room to try again.
+    const overrides: (RequestOverrideConfig | undefined)[] = [];
+    const getStatus = async (override?: RequestOverrideConfig): Promise<Result<{ data: Envelope }>> => {
+      overrides.push(override);
+      await new Promise(resolve => setTimeout(resolve, override?.timeout ?? 0));
+      return { ok: false, error: new Error('REQUEST_TIMEOUT') };
+    };
+
+    const promise = poll(120_000, getStatus);
+    await vi.advanceTimersByTimeAsync(120_000);
+    const result = await promise;
+
+    // 120s attempt, 30s ceiling: ~3-4 stalls, not one 120s stall that eats the attempt whole.
+    expect(overrides.length).toBeGreaterThan(2);
+    expect(overrides.every(o => (o?.timeout ?? 0) > 0)).toBe(true);
+    expect(overrides.every(o => (o?.timeout ?? 0) <= SERVICE_TIMEOUT_MS)).toBe(true);
     expect(result.ok).toBe(false);
   });
 

@@ -111,6 +111,27 @@ describe('PartnerFeeClaimService.swap same-token guard', () => {
   });
 });
 
+describe('PartnerFeeClaimService.getUserIntent', () => {
+  it('reads ProtocolIntents.getUserIntent(user, fromToken, toToken) on the hub and returns the stored intent hash', async () => {
+    const intentHash = '0x5f0317381efc3db8cc34186e3a4c09ebb934209d079d833425beb26d3d9932fb' as Hex;
+    // A distinct output token pins the argument order, which a same-token pair would not.
+    const toToken = '0x0000000000000000000000000000000000002000' as Address;
+    const readContract = vi.fn(async () => intentHash);
+    const service = makeService({ readContract });
+
+    const result = await service.getUserIntent({ user: SRC, fromToken: USDC, toToken });
+
+    expect(expectOk(result)).toBe(intentHash);
+    expect(readContract).toHaveBeenCalledOnce();
+    expect(readContract).toHaveBeenCalledWith({
+      address: PROTOCOL_INTENTS,
+      abi: ProtocolIntentsAbi,
+      functionName: 'getUserIntent',
+      args: [SRC, USDC, toToken],
+    });
+  });
+});
+
 describe('PartnerFeeClaimService.getIntentDetails', () => {
   const INTENT_HASH = '0x5f0317381efc3db8cc34186e3a4c09ebb934209d079d833425beb26d3d9932fb' as Hex;
   // Raw struct as viem returns it from readContract: srcChain/dstChain are plain bigint chain ids.

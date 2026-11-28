@@ -117,6 +117,21 @@ describe('submitLeveragePositionIntent', () => {
   });
 });
 
+describe('runLeveragePositionOperation', () => {
+  it('NEVER notifies — this is the whole reason it is a separate method', async () => {
+    // withdraw / settle / cancel are synchronous on the hub. A notification here is harmless noise,
+    // but the method existing at all is what keeps a leverage change from taking this path.
+    const { sodax, operate, notify } = stub();
+    const result = await sodax.leverageYield.runLeveragePositionOperation(OPERATION);
+    expect(operate).toHaveBeenCalledOnce();
+    expect(notify).not.toHaveBeenCalled();
+    // The hashes directly, not an intent result.
+    const value = expectOk(result);
+    expect(value).toEqual(HASHES);
+    expect('notified' in value).toBe(false);
+  });
+});
+
 describe('the intent / direct split is enforced by the compiler', () => {
   it('refuses a leverage change on the route-only path', () => {
     const sodax = new Sodax();

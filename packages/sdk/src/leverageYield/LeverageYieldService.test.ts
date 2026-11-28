@@ -24,7 +24,7 @@ import {
   type Address,
   type Hex,
 } from 'viem';
-import { tronSupportedTokens, xrpSupportedTokens } from '@sodax/types';
+import { leverageYieldConfig, tronSupportedTokens, xrpSupportedTokens } from '@sodax/types';
 // Import the barrel by relative path, not as `@sodax/sdk`. A self-referential package import
 // resolves through `package.json#exports` into `dist/`, which makes this unit test depend on a
 // build artifact — it then fails to resolve whenever `dist/` is absent or half-written, and turbo
@@ -886,6 +886,21 @@ describe('LeverageYieldService.getQuote', () => {
     expect(await quotedAmount(lyConfigured, { partnerFee: { address: HUB_WALLET, percentage: 10 } })).toBe(999_000n);
   });
 
+  it('forwards the request fields unchanged and returns the solver response', async () => {
+    const s = new Sodax();
+    mocks.solverGetQuote.mockResolvedValueOnce({ ok: true, value: { quoted_amount: 4_242n } });
+    const result = await s.leverageYield.getQuote(quoteParams);
+
+    expect(result).toEqual({ ok: true, value: { quoted_amount: 4_242n } });
+    const [forwarded, solverConfig] = mocks.solverGetQuote.mock.calls[0] ?? [];
+    // partnerFee is stripped; every other field reaches the solver verbatim.
+    expect(forwarded).toEqual({ ...quoteParams });
+    expect(forwarded).not.toHaveProperty('partnerFee');
+    // The instance under test, not the module-level `sodax`: deepMerge happens to share the
+    // `solver` sub-object across instances, so asserting the other one would pass vacuously.
+    expect(solverConfig).toBe(s.config.solver);
+  });
+
   // The other LY methods return a Result for bad input; getQuote must not be the one that throws.
   it('returns VALIDATION_FAILED, without asking the solver, for a non-positive amount or a fee that cannot be applied', async () => {
     const zero = await new Sodax().leverageYield.getQuote({ ...quoteParams, amount: 0n });
@@ -904,6 +919,7 @@ describe('LeverageYieldService.getQuote', () => {
       ['a fixed fee equal to the amount', { amount: 1_000_000n }],
       ['a 100% percentage fee', { percentage: 10_000 }],
       ['a percentage above the 10_000 bp scale', { percentage: 20_000 }],
+      ['a negative percentage', { percentage: -5 }],
       // Fractional passes calculateFeeAmount's bounds check, then BigInt(0.5) throws a RangeError.
       ['a fractional percentage', { percentage: 0.5 }],
     ] as const;
@@ -1661,6 +1677,24 @@ describe('LeverageYieldService.approve', () => {
     expect(mocks.erc20Approve.mock.calls[1]?.[0]).toEqual(expect.objectContaining({ raw: true }));
   });
 
+  it('clears a stale allowance first when the vault asset needs it', async () => {
+    stubReadContract({ asset: SODA_ASSET });
+    mocks.erc20PlanApproval.mockResolvedValueOnce({ resetAmount: 0n, approveAmount: 100n, reason: 'reset-required' });
+    mocks.erc20Approve.mockResolvedValueOnce('0xresetTx').mockResolvedValueOnce('0xapproveTx');
+    vi.spyOn(sodax.spoke, 'waitForTxReceipt').mockResolvedValue({
+      ok: true,
+      value: { status: 'success', receipt: {} },
+    });
+
+    const result = await sodax.leverageYield.approve({ vault: VAULT, amount: 100n, walletProvider: mockEvmProvider });
+
+    // Routing through SpokeService is what buys this — a direct Erc20Service.approve would
+    // dead-end on a USDT-class asset.
+    expect(result).toEqual({ ok: true, value: '0xapproveTx' });
+    expect(mocks.erc20Approve).toHaveBeenCalledTimes(2);
+    expect(mocks.erc20Approve.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ amount: 0n }));
+  });
+
   it('rejects a non-positive amount (VALIDATION_FAILED, field=amount) and wraps a getAsset failure as APPROVE_FAILED', async () => {
     const zero = await sodax.leverageYield.approve({ vault: VAULT, amount: 0n, walletProvider: mockEvmProvider });
     vi.spyOn(sodax.hubProvider.publicClient, 'readContract').mockRejectedValue(new Error('asset read failed'));
@@ -1737,6 +1771,16 @@ describe('LeverageYieldService reads', () => {
     stubReadContract({ position: [1n, 2n, 3n, 4n, 5n] });
     const result = await sodax.leverageYield.getPosition(VAULT);
     expect(result).toEqual({ ok: true, value: { collateral: 1n, debt: 2n, ltv: 3n, healthFactor: 4n, idleAsset: 5n } });
+  });
+
+  it('getShareBalance reads balanceOf(owner); getShareBalanceForUser resolves the hub wallet first', async () => {
+    stubReadContract({ balance: 777n });
+    expect(await sodax.leverageYield.getShareBalance(VAULT, SAMPLE_USER)).toEqual({ ok: true, value: 777n });
+    expect(await sodax.leverageYield.getShareBalanceForUser(VAULT, ARBITRUM, SAMPLE_USER)).toEqual({
+      ok: true,
+      value: 777n,
+    });
+    expect(mocks.getUserHubWalletAddress).toHaveBeenCalled();
   });
 
   it('getTotalAssets / previewDeposit / previewWithdraw / previewRedeem forward the Erc4626 value', async () => {
@@ -2069,6 +2113,19 @@ describe('LeverageYieldService — positions, factory misconfigured', () => {
     minCollateralOut: 1n,
   } as const;
 
+  it('uses the deployed factory from the default config, and still honours an explicit override', () => {
+    const fromDefault = expectOk(new Sodax().leverageYield.buildCreatePositionAndLeverage(createParams), 'default');
+    // An override is for a fork or a staging deployment.
+    const overridden = expectOk(
+      sodaxWithFactory().leverageYield.buildCreatePositionAndLeverage(createParams),
+      'override',
+    );
+
+    expect(fromDefault.to).toBe(leverageYieldConfig.positionFactory);
+    expect(overridden.to).toBe(POSITION_FACTORY);
+    expect(overridden.to).not.toBe(leverageYieldConfig.positionFactory);
+  });
+
   it('fails every factory-backed method closed on a blanked-out factory, rather than using a placeholder', async () => {
     const blank = sodaxWithoutFactory();
     expectErr(await blank.leverageYield.listPositions(POSITION_OWNER), 'LOOKUP_FAILED', undefined, 'listPositions');
@@ -2125,6 +2182,56 @@ describe('LeverageYieldService — positions, factory misconfigured', () => {
 });
 
 describe('LeverageYieldService — position reads', () => {
+  it('listPositions returns the owner clones in creation order; getPositionInfo assembles the static descriptor', async () => {
+    const positions = [POSITION, '0x4444444444444444444444444444444444444444'] as const;
+    const cases: {
+      label: string;
+      reads: Record<string, unknown>;
+      run: (s: Sodax) => Promise<Result<unknown, unknown>>;
+      expected: unknown;
+    }[] = [
+      {
+        label: 'listPositions',
+        reads: { positionsOf: positions },
+        run: (s: Sodax) => s.leverageYield.listPositions(POSITION_OWNER),
+        expected: positions,
+      },
+      {
+        label: 'getPositionInfo',
+        reads: {
+          owner: POSITION_OWNER,
+          collateral: POS_COLLATERAL,
+          borrowToken: POS_BORROW_TOKEN,
+          eModeCategory: 3,
+          feeBps: 50,
+          feeReceiver: POSITION_OWNER,
+        },
+        run: (s: Sodax) => s.leverageYield.getPositionInfo(POSITION),
+        expected: {
+          address: POSITION,
+          owner: POSITION_OWNER,
+          collateral: POS_COLLATERAL,
+          borrowToken: POS_BORROW_TOKEN,
+          eModeCategory: 3,
+          // Read from the position, not from config — it is fixed at creation.
+          feeBps: 50,
+          feeReceiver: POSITION_OWNER,
+        },
+      },
+    ];
+    for (const { label, reads, run, expected } of cases) {
+      const configured = sodaxWithFactory();
+      vi.spyOn(configured.hubProvider.publicClient, 'readContract').mockImplementation((async (call: {
+        functionName: string;
+      }) => {
+        if (call.functionName in reads) return reads[call.functionName];
+        throw new Error(`unexpected read: ${call.functionName}`);
+      }) as never);
+
+      expect(expectOk(await run(configured), label), label).toEqual(expected);
+    }
+  });
+
   it('getPositionAccount reads getUserAccountData against the configured lending pool', async () => {
     const configured = sodaxWithFactory();
     const accountData = [1000n, 400n, 200n, 9700n, 9100n, 1_066_000_000_000_000_000n] as const;
@@ -2411,6 +2518,25 @@ describe('LeverageYieldService — MAX_POSITION_FEE_BPS on every create path', (
           owner: HUB_WALLET,
           borrowToken: POS_BORROW_TOKEN,
           borrowAmount: 1n,
+          minCollateralOut: 1n,
+          partnerFee: { address: PARTNER, percentage },
+        });
+        return result.ok ? { ok: true, value: decodeBatchCalls(result.value).at(-1)?.data as Hex } : result;
+      },
+    ],
+    [
+      'buildOpenPositionFromDebtTokenData',
+      async percentage => {
+        const configured = sodaxWithFactory();
+        stubFactoryPrediction(configured, 0n, PREDICTED_POSITION);
+        const result = await configured.leverageYield.buildOpenPositionFromDebtTokenData({
+          srcChainKey: ARBITRUM,
+          srcAddress: SAMPLE_USER,
+          token: SPOKE_TOKEN,
+          amount: 10n ** 18n,
+          owner: HUB_WALLET,
+          collateral: POS_COLLATERAL,
+          totalInput: 2n * 10n ** 18n,
           minCollateralOut: 1n,
           partnerFee: { address: PARTNER, percentage },
         });
@@ -2933,8 +3059,15 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
     };
     const stubSolver = () =>
       mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK', intent_hash: '0xhash' } });
-    const resume = (wallet: ReturnType<typeof makeBatchProvider>) =>
-      sodax.leverageYield.vaultSwapWithApproval({ ...deposit(wallet), resumeBatchId: 'batch-1' });
+    const resume = (wallet: ReturnType<typeof makeBatchProvider>, resumeBatchCallCount?: number) =>
+      sodax.leverageYield.vaultSwapWithApproval({ ...deposit(wallet), resumeBatchId: 'batch-1', resumeBatchCallCount });
+    const perCallReceipts: EvmBatchResult = {
+      ...confirmedBatch,
+      receipts: [
+        { transactionHash: '0xapproveTx', status: 'success' },
+        { transactionHash: '0xdepositTx', status: 'success' },
+      ],
+    };
 
     it('finishes a batch that confirms after the first wait, without sending anything again', async () => {
       allowance(false);
@@ -2989,6 +3122,45 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
       expect(allowanceSpy).not.toHaveBeenCalled();
       expect(wallet.getAtomicBatchSupport).not.toHaveBeenCalled();
       expect(submitSpy).not.toHaveBeenCalled();
+    });
+
+    it('stays unconfirmed while the batch is still pending, keeping the call count for the next try', async () => {
+      const wallet = makeBatchProvider();
+      wallet.waitForBatch.mockRejectedValueOnce(new Error('Timed out while waiting for call bundle'));
+
+      const result = await sodax.leverageYield.vaultSwapWithApproval({
+        ...deposit(wallet),
+        resumeBatchId: 'batch-1',
+        resumeBatchCallCount: 2,
+        timeout: 0,
+      });
+
+      // Never waits less than the default for the batch, even on a zero timeout.
+      expect(wallet.waitForBatch).toHaveBeenCalledWith('batch-1', { timeout: DEFAULT_RELAY_TX_TIMEOUT });
+      expectErr(result, 'TX_VERIFICATION_FAILED', {
+        reason: ATOMIC_BATCH_UNCONFIRMED,
+        batchId: 'batch-1',
+        callCount: 2,
+        action: 'vaultSwapWithApproval',
+      });
+      expect(wallet.sendAtomicBatch).not.toHaveBeenCalled();
+      expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
+    });
+
+    it('relays the deposit of a late batch confirmed as one tx per call only when given the call count', async () => {
+      const wallet = makeBatchProvider();
+      wallet.waitForBatch.mockResolvedValueOnce(perCallReceipts).mockResolvedValueOnce(perCallReceipts);
+
+      expectErr(await resume(wallet), undefined, { reason: ATOMIC_BATCH_UNCONFIRMED }, 'without count');
+      expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
+
+      mocks.getIntent.mockResolvedValueOnce(makeIntent(ARBITRUM));
+      stubResumeRelay();
+      stubSolver();
+      const withCount = expectOk(await resume(wallet, 2), 'with count');
+
+      expect(withCount.intentDeliveryInfo.srcTxHash).toBe('0xdepositTx');
+      expect(mocks.relayTxAndWaitPacket.mock.calls[0]?.[0]).toMatchObject({ srcTxHash: '0xdepositTx' });
     });
 
     it('reports a batch that never landed as atomic-batch-failed', async () => {

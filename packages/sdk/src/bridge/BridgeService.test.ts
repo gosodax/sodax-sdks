@@ -988,6 +988,33 @@ describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () =
     );
   });
 
+  it('with the flag off, never touches the backend and raises a sub-floor caller timeout to the relay floor', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    try {
+      vi.spyOn(sodax.bridge, 'createBridgeIntent').mockResolvedValueOnce({
+        ok: true,
+        value: { tx: '0xspokeTx', relayData: { address: HUB_WALLET, payload: '0x' } },
+      });
+      vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValueOnce({ ok: true, value: true });
+      // The module-level `sodax` opts out via `bridge.useBackendSubmitTx: false` → pure client-side flow.
+      const submitSpy = vi.spyOn(sodax.api.bridge, 'submitTx');
+      mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xdstTx' } });
+
+      const result = await sodax.bridge.bridge(bridgeInput(BSC, ARBITRUM, 2_000));
+
+      expectOk(result);
+      expect(submitSpy).not.toHaveBeenCalled();
+      // The floor deliberately outranks a sub-floor caller `timeout` (matching SwapService): the spoke
+      // deposit has already landed, and `relayTxAndWaitPacket` submits before `timeout` bounds the wait.
+      expect(mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout).toBe(
+        IntentRelayApiService.RELAY_FALLBACK_FLOOR_MS,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not let a slow source-chain confirmation eat the relay budget', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);

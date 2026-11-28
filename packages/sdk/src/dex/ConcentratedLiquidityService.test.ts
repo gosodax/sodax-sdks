@@ -813,4 +813,49 @@ describe('ClService.calculateMaxAmountsForSlippage', () => {
       expect(result.amount1Max).toBeGreaterThan(0n);
     }
   });
+
+  it('matches direct PositionMath call within the worst-case bound', () => {
+    const slippagePercent = 2;
+    const SLIPPAGE_SCALE = 1_000_000_000n;
+    const slippageScaled = BigInt(Math.round((slippagePercent * Number(SLIPPAGE_SCALE)) / 100));
+    const sqrtPriceSquared = sqrtPriceX96 * sqrtPriceX96;
+
+    const sqrtPriceX96Down = bigIntSqrt((sqrtPriceSquared * (SLIPPAGE_SCALE - slippageScaled)) / SLIPPAGE_SCALE);
+    const sqrtPriceX96Up = bigIntSqrt((sqrtPriceSquared * (SLIPPAGE_SCALE + slippageScaled)) / SLIPPAGE_SCALE);
+    const tickDown = TickMath.getTickAtSqrtRatio(sqrtPriceX96Down);
+    const tickUp = TickMath.getTickAtSqrtRatio(sqrtPriceX96Up);
+
+    const expectedAmount0AtDrop = PositionMath.getToken0Amount(
+      tickDown,
+      Number(tickLower),
+      Number(tickUpper),
+      sqrtPriceX96Down,
+      liquidity,
+    );
+    const expectedAmount1AtRise = PositionMath.getToken1Amount(
+      tickUp,
+      Number(tickLower),
+      Number(tickUpper),
+      sqrtPriceX96Up,
+      liquidity,
+    );
+    const current0 = PositionMath.getToken0Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
+    const current1 = PositionMath.getToken1Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
+
+    const result = maxAmounts(slippagePercent);
+
+    expect(result.amount0Max).toBe(expectedAmount0AtDrop > current0 ? expectedAmount0AtDrop : current0);
+    expect(result.amount1Max).toBe(expectedAmount1AtRise > current1 ? expectedAmount1AtRise : current1);
+  });
 });
+
+function bigIntSqrt(n: bigint): bigint {
+  if (n < 0n) throw new Error('bigIntSqrt: negative');
+  if (n < 2n) return n;
+  let x = 1n << ((BigInt(n.toString(2).length) + 1n) / 2n);
+  while (true) {
+    const next = (x + n / x) / 2n;
+    if (next >= x) return x;
+    x = next;
+  }
+}

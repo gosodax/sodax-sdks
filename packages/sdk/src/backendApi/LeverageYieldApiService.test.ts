@@ -20,6 +20,7 @@ import {
   type CreateWithdrawIntentParamsV2,
   type IntentRequestV2,
   type LeverageYieldSubmitTxRequestV2,
+  type Result,
 } from '@sodax/types';
 import { Sodax } from '../shared/entities/Sodax.js';
 import { LeverageYieldApiService } from './LeverageYieldApiService.js';
@@ -376,6 +377,30 @@ describe('LeverageYieldApiService endpoint routing', () => {
 // =========================================================================
 
 describe('LeverageYieldApiService happy paths (validated responses)', () => {
+  it('returns the vault descriptors (lsdSource optional), the effective APR and the position as parsed', async () => {
+    const { lsdSource: _lsdSource, ...noLsd } = vaultDescriptor;
+    const apr = {
+      supplyAprRay: '1',
+      borrowAprRay: '2',
+      targetLtvBps: '8000',
+      leverageMultiplierWad: '5',
+      netAprRay: '3',
+      lsdApr: { aprRay: '4', label: 'weETH', stale: false },
+      effectiveSupplyAprRay: '5',
+      effectiveNetAprRay: '6',
+    };
+    const position = { collateral: '10', debt: '4', ltv: '4000', healthFactor: '2', idleAsset: '0' };
+    const rows: Array<[label: string, response: unknown, invoke: () => Promise<Result<unknown>>]> = [
+      ['getVaults', [vaultDescriptor, noLsd], () => sodax.api.leverageYield.getVaults()],
+      ['getEffectiveApr', apr, () => sodax.api.leverageYield.getEffectiveApr({ vault: VAULT })],
+      ['getPosition', position, () => sodax.api.leverageYield.getPosition({ vault: VAULT })],
+    ];
+    for (const [label, response, invoke] of rows) {
+      mockFetch.mockResolvedValueOnce(okResponse(response));
+      expect(expectOk(await invoke(), label), label).toEqual(response);
+    }
+  });
+
   it('createDepositIntent returns { tx, intent, relayData } with tx.value transformed to bigint', async () => {
     mockFetch.mockResolvedValueOnce(okResponse(createIntentResponse));
     const value = expectOk(await sodax.api.leverageYield.createDepositIntent(sampleDepositParams));
