@@ -164,24 +164,12 @@ export class MigrationService {
           isUnifiedBnUSDMigrateParams(params) &&
           (isEvmSpokeOnlyChainKeyType(params.srcChainKey) || isHubChainKeyType(params.srcChainKey))
         ) {
-          const bnUSDTokenAddress = this.config.getChainConfig(params.srcChainKey).supportedTokens.bnUSD?.address ?? '';
-          migrationInvariant(
-            isAddress(bnUSDTokenAddress),
-            `bnUSD token not found for chain key: ${params.srcChainKey}`,
-            {
-              ...baseCtx,
-              field: 'bnUSDTokenAddress',
-            },
-          );
-
           inner = await this.spoke.isAllowanceValid({
             srcChainKey: params.srcChainKey,
             token: params.srcbnUSD,
             amount: params.amount,
             owner: params.srcAddress,
-            spender: isHubChainKeyType(params.srcChainKey)
-              ? bnUSDTokenAddress
-              : this.config.getChainConfig(params.srcChainKey).addresses.assetManager,
+            spender: await this.resolveBnUSDEvmSpender(params.srcChainKey, params.srcAddress),
           });
         } else if (isUnifiedBnUSDMigrateParams(params) && isStellarChainKeyType(params.srcChainKey)) {
           inner = await this.spoke.isAllowanceValid({
@@ -203,16 +191,12 @@ export class MigrationService {
           isUnifiedBnUSDMigrateParams(params) &&
           (isEvmSpokeOnlyChainKeyType(params.srcChainKey) || isHubChainKeyType(params.srcChainKey))
         ) {
-          const spender: Address = isHubChainKeyType(params.srcChainKey)
-            ? await this.hubProvider.getUserRouter(params.srcAddress as Address)
-            : this.config.getChainConfig(params.srcChainKey).addresses.assetManager;
-
           inner = await this.spoke.isAllowanceValid({
             srcChainKey: params.srcChainKey,
             token: params.srcbnUSD,
             amount: params.amount,
             owner: params.srcAddress,
-            spender,
+            spender: await this.resolveBnUSDEvmSpender(params.srcChainKey, params.srcAddress),
           } satisfies SpokeIsAllowanceValidParams<EvmChainKey>);
         } else if (isUnifiedBnUSDMigrateParams(params) && isStellarChainKeyType(params.srcChainKey)) {
           inner = await this.spoke.isAllowanceValid({
@@ -253,6 +237,7 @@ export class MigrationService {
     action: MigrationAction,
   ): Promise<Result<TxReturnType<K, Raw>, MigrationApproveError>> {
     const { params } = _params;
+    const srcChainKey: SpokeChainKey = params.srcChainKey;
     const baseCtx = { srcChainKey: params.srcChainKey };
 
     const wrapApproveFailure = (cause: unknown) => approveFailed('migration', cause, baseCtx);
@@ -268,40 +253,42 @@ export class MigrationService {
       if (action === 'migrate') {
         migrationInvariant(isUnifiedBnUSDMigrateParams(params), 'Invalid params', { ...baseCtx, field: 'params' });
 
-        if (isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
+        if (isEvmSpokeOnlyChainKeyType(srcChainKey) || isHubChainKeyType(srcChainKey)) {
           migrationInvariant(
             isOptionalEvmWalletProviderType(_params.walletProvider),
             'Invalid wallet provider. Expected Evm wallet provider.',
             { ...baseCtx, field: 'walletProvider' },
           );
 
-          const srcChainKey = params.srcChainKey as EvmSpokeOnlyChainKey;
           const coreParams = {
             srcChainKey: srcChainKey,
-            token: params.srcbnUSD as GetTokenAddressType<EvmSpokeOnlyChainKey>,
+            token: params.srcbnUSD as GetTokenAddressType<EvmSpokeOnlyChainKey | HubChainKey>,
             amount: params.amount,
-            owner: params.srcAddress as GetAddressType<EvmSpokeOnlyChainKey>,
-            spender: this.config.getChainConfig(srcChainKey).addresses.assetManager,
+            owner: params.srcAddress as GetAddressType<EvmSpokeOnlyChainKey | HubChainKey>,
+            spender: await this.resolveBnUSDEvmSpender(srcChainKey, params.srcAddress),
           } as const;
 
           const approveParams = _params.raw
             ? ({
                 ...coreParams,
                 raw: true,
-              } as SpokeApproveParams<EvmSpokeOnlyChainKey, true>)
+              } as SpokeApproveParams<EvmSpokeOnlyChainKey | HubChainKey, true>)
             : ({
                 ...coreParams,
                 raw: false,
                 walletProvider: _params.walletProvider,
-              } as SpokeApproveParams<EvmSpokeOnlyChainKey, false>);
+              } as SpokeApproveParams<EvmSpokeOnlyChainKey | HubChainKey, false>);
 
-          const result = await this.spoke.approve<EvmSpokeOnlyChainKey, boolean>(approveParams);
+          const result = await this.spoke.approve<EvmSpokeOnlyChainKey | HubChainKey, boolean>(approveParams);
 
           if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
 
           return {
             ok: true,
-            value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, boolean> as TxReturnType<K, Raw>,
+            value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey | HubChainKey, boolean> as TxReturnType<
+              K,
+              Raw
+            >,
           };
         }
 
@@ -342,44 +329,45 @@ export class MigrationService {
         { ...baseCtx, field: 'params' },
       );
 
-      if (isUnifiedBnUSDMigrateParams(params) && isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
+      if (
+        isUnifiedBnUSDMigrateParams(params) &&
+        (isEvmSpokeOnlyChainKeyType(srcChainKey) || isHubChainKeyType(srcChainKey))
+      ) {
         migrationInvariant(
           isOptionalEvmWalletProviderType(_params.walletProvider),
           'Invalid wallet provider. Expected Evm wallet provider.',
           { ...baseCtx, field: 'walletProvider' },
         );
 
-        const spender: Address = isHubChainKeyType(params.srcChainKey)
-          ? await this.hubProvider.getUserRouter(params.srcAddress as Address)
-          : this.config.getChainConfig(params.srcChainKey).addresses.assetManager;
-
-        const srcChainKey = params.srcChainKey as EvmSpokeOnlyChainKey;
         const coreParams = {
           srcChainKey: srcChainKey,
           token: params.srcbnUSD as GetTokenAddressType<EvmChainKey>,
           amount: params.amount,
           owner: params.srcAddress as GetAddressType<EvmChainKey>,
-          spender,
+          spender: await this.resolveBnUSDEvmSpender(srcChainKey, params.srcAddress),
         } as const;
 
         const approveParams = _params.raw
           ? ({
               ...coreParams,
               raw: true,
-            } satisfies SpokeApproveParams<EvmSpokeOnlyChainKey, true>)
+            } satisfies SpokeApproveParams<EvmSpokeOnlyChainKey | HubChainKey, true>)
           : ({
               ...coreParams,
               raw: false,
               walletProvider: _params.walletProvider,
-            } satisfies SpokeApproveParams<EvmSpokeOnlyChainKey, false>);
+            } satisfies SpokeApproveParams<EvmSpokeOnlyChainKey | HubChainKey, false>);
 
-        const result = await this.spoke.approve<EvmSpokeOnlyChainKey, boolean>(approveParams);
+        const result = await this.spoke.approve<EvmSpokeOnlyChainKey | HubChainKey, boolean>(approveParams);
 
         if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
 
         return {
           ok: true,
-          value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, boolean> as TxReturnType<K, Raw>,
+          value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey | HubChainKey, boolean> as TxReturnType<
+            K,
+            Raw
+          >,
         };
       }
 
@@ -453,6 +441,16 @@ export class MigrationService {
       if (isMigrationApproveError(error)) return { ok: false, error };
       return { ok: false, error: wrapApproveFailure(error) };
     }
+  }
+
+  /** bnUSD spender on EVM: the caller's hub router on Sonic, which pulls the deposit via `transferFrom`; else the asset manager. */
+  private async resolveBnUSDEvmSpender(
+    srcChainKey: EvmSpokeOnlyChainKey | HubChainKey,
+    srcAddress: string,
+  ): Promise<Address> {
+    return isHubChainKeyType(srcChainKey)
+      ? this.hubProvider.getUserHubWalletAddress(srcAddress, srcChainKey)
+      : this.config.getChainConfig(srcChainKey).addresses.assetManager;
   }
 
   /**

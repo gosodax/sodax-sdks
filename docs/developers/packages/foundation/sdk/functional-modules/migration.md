@@ -127,6 +127,8 @@ if (!isAllowedRevert.ok) {
 
 For reverse migrations, if the allowance check returns false, you need to approve the tokens before creating the revert migration intent.
 
+For bnUSD, `isAllowanceValid` and `approve` use the same spender for either action: the asset manager on an EVM spoke, and on Sonic (hub) the caller's hub wallet router, which pulls the bnUSD when the migration is submitted.
+
 **Some tokens take two transactions.** A few ERC-20s of the 2017 TetherToken lineage — Ethereum USDT
 is the only one in the SODAX token list today — reject an allowance change from one non-zero value to
 another, so `approve` sends `approve(0)` first and waits for it to be mined before the real approval.

@@ -220,18 +220,18 @@ describe('MigrationService.isAllowanceValid — migrate', () => {
     });
   });
 
-  it('uses hub bnUSD token address as spender for bnUSD migration on Sonic (hub)', async () => {
+  it('uses the caller hub router as spender for bnUSD migration on Sonic (hub)', async () => {
     const params = bnUSDNewToLegacyParams();
     const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
 
     const result = await sodax.migration.isAllowanceValid(params, 'migrate');
 
     expect(result).toEqual({ ok: true, value: true });
+    expect(getUserHubWalletAddress).toHaveBeenCalledWith(params.srcAddress, ChainKeys.SONIC_MAINNET);
     expect(spy.mock.calls[0]?.[0]).toMatchObject({
       srcChainKey: ChainKeys.SONIC_MAINNET,
       token: params.srcbnUSD,
-      // Hub spender comes from supportedTokens.bnUSD.address, not the asset manager.
-      spender: sodax.config.sodaxConfig.chains[ChainKeys.SONIC_MAINNET]?.supportedTokens.bnUSD?.address,
+      spender: hubWalletAddress,
     });
   });
 
@@ -272,15 +272,15 @@ describe('MigrationService.isAllowanceValid — revert', () => {
     });
   });
 
-  it('uses hubProvider.getUserRouter to derive the spender for bnUSD revert on hub', async () => {
+  it('uses the caller hub router as spender for bnUSD revert on Sonic (hub)', async () => {
     const params = bnUSDNewToLegacyParams();
     const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
 
     const result = await sodax.migration.isAllowanceValid(params, 'revert');
 
     expect(result).toEqual({ ok: true, value: true });
-    expect(getUserRouter).toHaveBeenCalledWith(params.srcAddress);
-    expect(spy.mock.calls[0]?.[0]).toHaveProperty('spender', userRouterAddress);
+    expect(getUserHubWalletAddress).toHaveBeenCalledWith(params.srcAddress, ChainKeys.SONIC_MAINNET);
+    expect(spy.mock.calls[0]?.[0]).toHaveProperty('spender', hubWalletAddress);
   });
 
   it('uses assetManager as spender for bnUSD revert on EVM spoke (non-hub)', async () => {
@@ -479,6 +479,41 @@ describe('MigrationService.approve — revert', () => {
   });
 });
 
+describe('MigrationService bnUSD on Sonic (hub) — isAllowanceValid and approve agree', () => {
+  it.each([
+    'migrate',
+    'revert',
+  ] as const)('%s: approve targets the same token and hub-router spender that isAllowanceValid checks', async action => {
+    const params = bnUSDNewToLegacyParams();
+    getUserHubWalletAddress.mockResolvedValue(userRouterAddress);
+    const allowanceSpy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: false });
+    const approveSpy = vi
+      .spyOn(sodax.spoke, 'approve')
+      .mockResolvedValueOnce({ ok: true, value: '0xsonic-bnusd-approve' })
+      .mockResolvedValueOnce({ ok: true, value: rawApproveTx });
+
+    const allowance = await sodax.migration.isAllowanceValid(params, action);
+    const result = await sodax.migration.approve({ params, raw: false, walletProvider: mockEvmProvider }, action);
+    const rawResult = await sodax.migration.approve({ params, raw: true }, action);
+
+    expect(allowance).toEqual({ ok: true, value: false });
+    expect(result).toEqual({ ok: true, value: '0xsonic-bnusd-approve' });
+    expectOk(rawResult);
+    const expected = {
+      srcChainKey: ChainKeys.SONIC_MAINNET,
+      token: params.srcbnUSD,
+      amount: params.amount,
+      owner: params.srcAddress,
+      spender: userRouterAddress,
+    };
+    expect(allowanceSpy.mock.calls[0]?.[0]).toMatchObject(expected);
+    expect(approveSpy.mock.calls[0]?.[0]).toMatchObject({ ...expected, raw: false, walletProvider: mockEvmProvider });
+    expect(approveSpy.mock.calls[1]?.[0]).toMatchObject({ ...expected, raw: true });
+    expect(approveSpy.mock.calls[1]?.[0]).not.toHaveProperty('walletProvider');
+    expect(getUserRouter).not.toHaveBeenCalled();
+  });
+});
+
 describe('MigrationService.approve — invalid input and errors', () => {
   it('refuses mismatched wallet providers, unsupported chains, a zero amount and an unknown action', async () => {
     type ApproveArgs = Parameters<typeof sodax.migration.approve>[0];
@@ -524,17 +559,6 @@ describe('MigrationService.approve — invalid input and errors', () => {
             'migrate',
           ),
         message: /Amount must be greater than 0/,
-      },
-      {
-        // The bnUSD branch uses `isEvmSpokeOnlyChainKeyType`, which excludes Sonic, so a Sonic→Icon bnUSD
-        // revert falls through like Solana does. The hub-side ternary inside that branch is unreachable.
-        label: 'revert, bnUSD on Sonic (hub)',
-        run: () =>
-          sodax.migration.approve(
-            { params: bnUSDNewToLegacyParams(), raw: false, walletProvider: mockEvmProvider },
-            'revert',
-          ),
-        message: /Invalid params or chain type for revert action/,
       },
       {
         label: 'revert, bnUSD on Solana',
