@@ -1380,8 +1380,12 @@ export class BridgeService {
    * assuming the source token's.
    *
    * Returns `{ amount: 0n, type: 'DEPOSIT_LIMIT' }` when a deposit runs and the source token is not
-   * yet supported by the vault (`isSupported` is false). Fails with a validation error when neither
-   * step runs (a vault token sent as itself), since no vault limits that transfer.
+   * yet supported by the vault (`isSupported` is false).
+   *
+   * When no vault step runs, the result has `error.code === 'VALIDATION_FAILED'` and
+   * `error.context?.field === 'route'`. This covers a token without a Soda vault moving to or from
+   * its own hub asset on Sonic, or a vault token sent as itself. Treat this result as no vault cap
+   * on the route.
    *
    * @param from - Source `XToken` (chain key + address) to bridge from.
    * @param to - Destination `XToken` (chain key + address) to bridge to.
@@ -1412,7 +1416,7 @@ export class BridgeService {
       bridgeInvariant(
         deposits || withdraws,
         `No vault step runs between ${from.address} and ${to.address}, so no vault limit applies`,
-        baseCtx,
+        { ...baseCtx, field: 'route' },
       );
 
       const [tokenInfos, reserves] = await Promise.all([

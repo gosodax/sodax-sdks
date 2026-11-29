@@ -2217,6 +2217,19 @@ describe('BridgeService.getBridgeableAmount — vault steps on the hub', () => {
     const result = await sodax.bridge.getBridgeableAmount(sodaUsdt, sodaUsdt);
     expect(!result.ok && result.error.code).toBe('VALIDATION_FAILED');
     expect(!result.ok && result.error.message).toContain('No vault step runs');
+    expect(!result.ok && result.error.context?.field).toBe('route');
+    expect(EvmVaultTokenService.getVaultReserves).not.toHaveBeenCalled();
+  });
+
+  it('reports no vault limit for Solana BONK bridged to its Sonic hub asset', async () => {
+    const bonk = realToken(SOLANA, 'BONK');
+    const sonicBonk = { ...bonk, chainKey: ChainKeys.SONIC_MAINNET, address: bonk.hubAsset };
+
+    expect(sodax.bridge.isBridgeable({ from: bonk, to: sonicBonk })).toBe(true);
+    expect(await sodax.bridge.getBridgeableAmount(bonk, sonicBonk)).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION_FAILED', context: { field: 'route' } },
+    });
     expect(EvmVaultTokenService.getVaultReserves).not.toHaveBeenCalled();
   });
 

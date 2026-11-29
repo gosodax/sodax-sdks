@@ -374,7 +374,9 @@ When both steps run, the lower of the two is returned, normalised to a common un
 
 A `DEPOSIT_LIMIT` is expressed in the source token's units and a `WITHDRAWAL_LIMIT` in the destination token's, so compare against `amount` using the returned `decimals`, not the source token's.
 
-Returns `{ amount: 0n, type: 'DEPOSIT_LIMIT' }` when a deposit runs and the source token is not yet supported by the vault. Fails with `VALIDATION_FAILED` when neither step runs (a vault token sent as itself), since no vault limits that transfer.
+Returns `{ amount: 0n, type: 'DEPOSIT_LIMIT' }` when a deposit runs and the source token is not yet supported by the vault.
+
+No vault step runs when a token without a Soda vault moves to or from its own hub asset on Sonic, or when a vault token is sent as itself. No vault limit applies in these cases. If `error.code === 'VALIDATION_FAILED'` and `error.context?.field === 'route'`, treat the route as having no vault cap and continue normal bridge validation.
 
 **Parameters:**
 - `from`: `XToken` — source token (chain key + address) to bridge from

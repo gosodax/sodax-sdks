@@ -182,6 +182,8 @@ if (result.ok) {
 }
 ```
 
+No vault step runs when a token without a Soda vault moves to or from its own hub asset on Sonic, or when a vault token is sent as itself. No vault limit applies in these cases. If `error.code === 'VALIDATION_FAILED'` and `error.context?.field === 'route'`, treat the route as having no vault cap and continue normal bridge validation.
+
 ### Find compatible tokens
 
 Synchronous (config-derived). Pass source-chain key, destination-chain key, and the source token address; the SDK filters the destination's supported tokens by matching vault:
