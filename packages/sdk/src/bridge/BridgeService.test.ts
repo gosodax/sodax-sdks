@@ -35,6 +35,8 @@ import type {
   IEvmWalletProvider,
   PartnerFee,
   SpokeChainKey,
+  BridgeLimit,
+  TokenInfo,
 } from '@sodax/types';
 import {
   ChainKeys,
@@ -323,40 +325,43 @@ const stacksRawBridgeInput = (extras?: { srcPublicKey?: string }): BridgeParams<
 // silently desynchronizing the guard from what the hub calls withdraw.
 // =========================================================================
 
+const realToken = (chainKey: SpokeChainKey, symbol: string) => {
+  const token = sodax.config.findSupportedTokenBySymbol(chainKey, symbol);
+  if (!token) throw new Error(`fixture missing: ${symbol} on ${chainKey}`);
+  return token;
+};
+
 describe('BridgeService.buildBridgeData — shared fee/decimal basis', () => {
   const FEE_ADDR = '0x6666666666666666666666666666666666666666' as Address;
-  const realToken = (chainKey: SpokeChainKey, symbol: string) => {
-    const token = sodax.config.findSupportedTokenBySymbol(chainKey, symbol);
-    if (!token) throw new Error(`fixture missing: ${symbol} on ${chainKey}`);
-    return token;
-  };
 
   it('discovers the hub asset for native MON and TON and refuses to invent a vault limit', async () => {
-    const mon = monadSupportedTokens.MON;
-    const wrappedMon = { ...mon, chainKey: ChainKeys.SONIC_MAINNET, address: mon.hubAsset };
-    const result = sodax.bridge.getBridgeableTokens(mon.chainKey, wrappedMon.chainKey, mon.address);
-    expect(result).toMatchObject({ ok: true, value: [wrappedMon] });
-    expect(sodax.bridge.isBridgeable({ from: mon, to: wrappedMon })).toBe(true);
-    expect(sodax.bridge.isBridgeable({ from: wrappedMon, to: mon })).toBe(true);
-    await expect(sodax.bridge.getBridgeableAmount(mon, wrappedMon)).resolves.toMatchObject({
-      ok: false,
-      error: { cause: expect.objectContaining({ message: expect.stringContaining('No vault limit') }) },
-    });
+    const unexpectedRead = new Error('Unexpected vault read');
+    const tokenInfos = vi.spyOn(EvmVaultTokenService, 'getTokenInfos').mockRejectedValue(unexpectedRead);
+    const reserves = vi.spyOn(EvmVaultTokenService, 'getVaultReserves').mockRejectedValue(unexpectedRead);
 
-    const ton = tonSupportedTokens.TON;
-    const wrappedTon = { ...ton, chainKey: ChainKeys.SONIC_MAINNET, address: ton.hubAsset };
-    expect(sodax.bridge.getBridgeableTokens(ton.chainKey, wrappedTon.chainKey, ton.address)).toMatchObject({
-      ok: true,
-      value: [wrappedTon],
-    });
-    expect(sodax.bridge.getBridgeableTokens(wrappedTon.chainKey, ton.chainKey, wrappedTon.address)).toMatchObject({
-      ok: true,
-      value: [ton],
-    });
-    await expect(sodax.bridge.getBridgeableAmount(ton, wrappedTon)).resolves.toMatchObject({
-      ok: false,
-      error: { cause: expect.objectContaining({ message: expect.stringContaining('native TON route') }) },
-    });
+    for (const native of [monadSupportedTokens.MON, tonSupportedTokens.TON]) {
+      const wrapped = { ...native, chainKey: ChainKeys.SONIC_MAINNET, address: native.hubAsset };
+      for (const [from, to] of [
+        [native, wrapped],
+        [wrapped, native],
+      ] as const) {
+        expect(sodax.bridge.getBridgeableTokens(from.chainKey, to.chainKey, from.address)).toMatchObject({
+          ok: true,
+          value: [to],
+        });
+        expect(sodax.bridge.isBridgeable({ from, to })).toBe(true);
+        const error = expectErr(await sodax.bridge.getBridgeableAmount(from, to), 'VALIDATION_FAILED', {
+          field: 'route',
+          srcChainKey: from.chainKey,
+          dstChainKey: to.chainKey,
+        });
+        expect(error.feature).toBe('bridge');
+        expect(error.message).toContain('no vault limit applies');
+      }
+    }
+
+    expect(tokenInfos).not.toHaveBeenCalled();
+    expect(reserves).not.toHaveBeenCalled();
   });
 
   it('enforces the ZEC, TON and Tron payout floors and the bridge destination chain', () => {
@@ -2139,5 +2144,167 @@ describe('BridgeService.getApprovalStrategy and bridgeWithApproval', () => {
       expectErr(result, 'VALIDATION_FAILED');
       expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('BridgeService.getBridgeableAmount — vault steps on the hub', () => {
+  const arbUsdt = realToken(ARBITRUM, 'USDT');
+  const bscUsdt = realToken(BSC, 'USDT');
+  const sonicUsdt = realToken(ChainKeys.SONIC_MAINNET, 'USDT');
+  const sodaUsdt = realToken(ChainKeys.SONIC_MAINNET, 'sodaUSDT');
+  const key = (token: typeof arbUsdt) => token.hubAsset.toLowerCase();
+
+  // Mainnet values from 2026-11-23.
+  const ARB_CAP = 100_000_000_000n;
+  const ARB_RESERVE = 2_728_893_255n;
+  const ARB_ROOM = ARB_CAP - ARB_RESERVE;
+  const SONIC_USDT_RESERVE = 80_249_988n;
+  const BSC_RESERVE = 14_676n * 10n ** 18n;
+
+  let infos: Record<string, TokenInfo>;
+  let balances: Record<string, bigint>;
+
+  const info = (decimals: number, maxDeposit: bigint, isSupported = true): TokenInfo => ({
+    decimals,
+    depositFee: 0n,
+    withdrawalFee: 0n,
+    maxDeposit,
+    isSupported,
+  });
+  const limit = (amount: bigint, decimals: number, type: BridgeLimit['type']) => ({
+    ok: true,
+    value: { amount, decimals, type },
+  });
+
+  beforeEach(() => {
+    infos = {
+      [key(arbUsdt)]: info(6, ARB_CAP),
+      [key(bscUsdt)]: info(18, 50_000n * 10n ** 18n),
+      [key(sonicUsdt)]: info(6, 500_000_000_000n),
+      [key(sodaUsdt)]: info(18, 0n, false),
+    };
+    balances = {
+      [key(arbUsdt)]: ARB_RESERVE,
+      [key(bscUsdt)]: BSC_RESERVE,
+      [key(sonicUsdt)]: SONIC_USDT_RESERVE,
+    };
+    const expectUsdtVault = (vault: Address) => {
+      if (vault.toLowerCase() !== sodaUsdt.vault.toLowerCase()) throw new Error(`read from unexpected vault ${vault}`);
+    };
+    vi.spyOn(EvmVaultTokenService, 'getTokenInfos').mockImplementation(async (vault, tokens) => {
+      expectUsdtVault(vault);
+      return tokens.map(t => {
+        const found = infos[t.toLowerCase()];
+        if (!found) throw new Error(`no token info stub for ${t}`);
+        return found;
+      });
+    });
+    vi.spyOn(EvmVaultTokenService, 'getVaultReserves').mockImplementation(async vault => {
+      expectUsdtVault(vault);
+      return { tokens: Object.keys(balances) as Address[], balances: Object.values(balances) };
+    });
+  });
+
+  it('caps a bridge into plain USDT on Sonic at the vault’s Sonic USDT reserve', async () => {
+    expect(await sodax.bridge.getBridgeableAmount(arbUsdt, sonicUsdt)).toEqual(
+      limit(SONIC_USDT_RESERVE, 6, 'WITHDRAWAL_LIMIT'),
+    );
+  });
+
+  it('returns the deposit room into plain USDT on Sonic when the reserve is larger', async () => {
+    balances[key(sonicUsdt)] = 200_000_000_000n;
+    expect(await sodax.bridge.getBridgeableAmount(arbUsdt, sonicUsdt)).toEqual(limit(ARB_ROOM, 6, 'DEPOSIT_LIMIT'));
+  });
+
+  it('only checks the deposit room for a bridge into the vault token on Sonic', async () => {
+    expect(await sodax.bridge.getBridgeableAmount(arbUsdt, sodaUsdt)).toEqual(limit(ARB_ROOM, 6, 'DEPOSIT_LIMIT'));
+  });
+
+  it('caps a bridge out of plain USDT on Sonic at its deposit room when that is lower', async () => {
+    infos[key(sonicUsdt)] = info(6, 1_000_000_000n);
+    expect(await sodax.bridge.getBridgeableAmount(sonicUsdt, arbUsdt)).toEqual(
+      limit(1_000_000_000n - SONIC_USDT_RESERVE, 6, 'DEPOSIT_LIMIT'),
+    );
+  });
+
+  it('caps a bridge out of plain USDT on Sonic at the destination reserve when that is lower', async () => {
+    expect(await sodax.bridge.getBridgeableAmount(sonicUsdt, arbUsdt)).toEqual(
+      limit(ARB_RESERVE, 6, 'WITHDRAWAL_LIMIT'),
+    );
+  });
+
+  it('returns 0 for a bridge out of plain USDT on Sonic when the vault does not accept it', async () => {
+    infos[key(sonicUsdt)] = info(6, 500_000_000_000n, false);
+    expect(await sodax.bridge.getBridgeableAmount(sonicUsdt, arbUsdt)).toEqual(limit(0n, 6, 'DEPOSIT_LIMIT'));
+  });
+
+  it('returns 0 for a spoke source the vault does not accept', async () => {
+    infos[key(arbUsdt)] = info(6, ARB_CAP, false);
+    expect(await sodax.bridge.getBridgeableAmount(arbUsdt, sonicUsdt)).toEqual(limit(0n, 6, 'DEPOSIT_LIMIT'));
+  });
+
+  it('only checks the destination reserve for a bridge out of the vault token on Sonic', async () => {
+    expect(await sodax.bridge.getBridgeableAmount(sodaUsdt, arbUsdt)).toEqual(
+      limit(ARB_RESERVE, 6, 'WITHDRAWAL_LIMIT'),
+    );
+  });
+
+  it('compares spoke-to-spoke limits across decimals and returns the lower one', async () => {
+    expect(await sodax.bridge.getBridgeableAmount(arbUsdt, bscUsdt)).toEqual(
+      limit(BSC_RESERVE, 18, 'WITHDRAWAL_LIMIT'),
+    );
+    balances[key(bscUsdt)] = 200_000n * 10n ** 18n;
+    expect(await sodax.bridge.getBridgeableAmount(arbUsdt, bscUsdt)).toEqual(limit(ARB_ROOM, 6, 'DEPOSIT_LIMIT'));
+  });
+
+  it('floors the deposit room at 0 when the reserve is already over the cap', async () => {
+    infos[key(arbUsdt)] = info(6, ARB_RESERVE - 1n);
+    expect(await sodax.bridge.getBridgeableAmount(arbUsdt, sodaUsdt)).toEqual(limit(0n, 6, 'DEPOSIT_LIMIT'));
+    infos[key(sonicUsdt)] = info(6, SONIC_USDT_RESERVE - 1n);
+    expect(await sodax.bridge.getBridgeableAmount(sonicUsdt, arbUsdt)).toEqual(limit(0n, 6, 'DEPOSIT_LIMIT'));
+  });
+
+  it('only checks the deposit room when both ends share a hub asset', async () => {
+    expect(await sodax.bridge.getBridgeableAmount(sonicUsdt, sonicUsdt)).toEqual(
+      limit(500_000_000_000n - SONIC_USDT_RESERVE, 6, 'DEPOSIT_LIMIT'),
+    );
+    expect(await sodax.bridge.getBridgeableAmount(arbUsdt, arbUsdt)).toEqual(limit(ARB_ROOM, 6, 'DEPOSIT_LIMIT'));
+  });
+
+  it('rejects a vault token sent as itself without reading the vault', async () => {
+    const result = await sodax.bridge.getBridgeableAmount(sodaUsdt, sodaUsdt);
+    expect(!result.ok && result.error.code).toBe('VALIDATION_FAILED');
+    expect(!result.ok && result.error.message).toContain('No vault step runs');
+    expect(!result.ok && result.error.context?.field).toBe('route');
+    expect(EvmVaultTokenService.getVaultReserves).not.toHaveBeenCalled();
+  });
+
+  it('reports no vault limit for Solana BONK bridged to its Sonic hub asset', async () => {
+    const bonk = realToken(SOLANA, 'BONK');
+    const sonicBonk = { ...bonk, chainKey: ChainKeys.SONIC_MAINNET, address: bonk.hubAsset };
+
+    expect(sodax.bridge.isBridgeable({ from: bonk, to: sonicBonk })).toBe(true);
+    expect(await sodax.bridge.getBridgeableAmount(bonk, sonicBonk)).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION_FAILED', context: { field: 'route' } },
+    });
+    expect(EvmVaultTokenService.getVaultReserves).not.toHaveBeenCalled();
+  });
+
+  it('resolves a hub asset held on Sonic the way bridge() does', async () => {
+    const btc = realToken(BTC, 'BTC');
+    const sonicBtc = { ...btc, chainKey: ChainKeys.SONIC_MAINNET, address: btc.hubAsset };
+    const BTC_CAP = 1_000_000_000n;
+    const BTC_RESERVE = 250_000_000n;
+    vi.spyOn(EvmVaultTokenService, 'getTokenInfos').mockResolvedValue([info(8, BTC_CAP), info(8, BTC_CAP)]);
+    const reservesSpy = vi
+      .spyOn(EvmVaultTokenService, 'getVaultReserves')
+      .mockResolvedValue({ tokens: [btc.hubAsset], balances: [BTC_RESERVE] });
+
+    expect(sodax.bridge.isBridgeable({ from: sonicBtc, to: btc })).toBe(true);
+    expect(await sodax.bridge.getBridgeableAmount(sonicBtc, btc)).toEqual(
+      limit(BTC_CAP - BTC_RESERVE, 8, 'DEPOSIT_LIMIT'),
+    );
+    expect(reservesSpy.mock.calls[0]?.[0]).toBe(btc.vault);
   });
 });

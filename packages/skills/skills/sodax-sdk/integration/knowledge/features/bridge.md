@@ -175,7 +175,7 @@ Internally `bridge()` branches on `isHubChainKeyType(srcChainKey)` and uses the 
 
 ### Bridgeable-amount check
 
-Respects vault deposit limits (spoke→hub) and asset-manager balance (hub→spoke). Pass the source and destination tokens as full `XToken` objects (each carries its own `chainKey`):
+Covers each vault step the hub runs: the deposit limit (floored at `0n`) unless the source is the vault token itself, and the vault's reserve of the destination unless the destination is the vault token itself, so a plain Sonic token such as USDT is capped by that reserve. When both apply it returns the lower one and `type` says which binds; when both ends share a hub asset (for example S → wS) only the deposit limit applies. A `DEPOSIT_LIMIT` is in source-token units and a `WITHDRAWAL_LIMIT` in destination-token units. Pass the source and destination tokens as full `XToken` objects (each carries its own `chainKey`):
 
 ```ts
 const result = await sodax.bridge.getBridgeableAmount(USDC_ARBITRUM, USDC_STELLAR);
@@ -184,6 +184,8 @@ if (result.ok) {
   console.log(`Up to ${amount} (${decimals} decimals) can be bridged`);
 }
 ```
+
+No vault step runs when a token without a Soda vault moves to or from its own hub asset on Sonic, or when a vault token is sent as itself. No vault limit applies in these cases. If `error.code === 'VALIDATION_FAILED'` and `error.context?.field === 'route'`, treat the route as having no vault cap and continue normal bridge validation.
 
 ### Find compatible tokens
 

@@ -82,7 +82,6 @@ import {
 } from '@sodax/types';
 import { encodeFunctionData } from 'viem';
 import type { ConfigService } from '../shared/config/ConfigService.js';
-import BigNumber from 'bignumber.js';
 import {
   lookupFailed,
   verifyFailed,
@@ -1238,7 +1237,36 @@ export class BridgeService {
     return lookupFailed('bridge', 'getDetailedStatus', cause, { srcChainKey, action: 'bridge', mpcRelay, ...extra });
   }
 
-  /** Max bridgeable amount: vault deposit capacity on the source vs asset-manager liquidity on the destination. */
+  /**
+   * Returns the maximum amount that can currently be bridged between two tokens, covering each
+   * vault step the hub runs for the transfer:
+   * - Deposit: runs unless the source is the vault token itself (e.g. sodaUSDT on Sonic). Constrained
+   *   by the vault's remaining deposit capacity for the source token (`DEPOSIT_LIMIT`), floored at 0
+   *   when the reserve already exceeds the cap.
+   * - Withdrawal: runs unless the destination is the vault token itself, so it also runs for a plain
+   *   Sonic token such as USDT. Constrained by the vault's reserve of the destination token
+   *   (`WITHDRAWAL_LIMIT`).
+   *
+   * When both steps run, the lower of the two is returned, normalised to a common unit for the
+   * comparison; `type` indicates which side is the binding constraint. When both ends share a hub
+   * asset (e.g. S → wS on Sonic) the deposit tops up the reserve the withdrawal draws from, so only
+   * the deposit limit applies. A `DEPOSIT_LIMIT` is in the source token's units and a
+   * `WITHDRAWAL_LIMIT` in the destination token's, so read `decimals` off the result rather than
+   * assuming the source token's.
+   *
+   * Returns `{ amount: 0n, type: 'DEPOSIT_LIMIT' }` when a deposit runs and the source token is not
+   * yet supported by the vault (`isSupported` is false).
+   *
+   * When no vault step runs, the result has `error.code === 'VALIDATION_FAILED'` and
+   * `error.context?.field === 'route'`. This covers a token without a Soda vault moving to or from
+   * its own hub asset on Sonic, or a vault token sent as itself. Treat this result as no vault cap
+   * on the route.
+   *
+   * @param from - Source `XToken` (chain key + address) to bridge from.
+   * @param to - Destination `XToken` (chain key + address) to bridge to.
+   * @returns `Result<BridgeLimit>` — `{ amount, decimals, type }` where `amount` is the maximum
+   *   bridgeable quantity in the token's native base units and `decimals` is its decimal precision.
+   */
   public async getBridgeableAmount(from: XToken, to: XToken): Promise<Result<BridgeLimit, BridgeLookupError>> {
     const baseCtx = { srcChainKey: from.chainKey, dstChainKey: to.chainKey };
     try {
@@ -1257,21 +1285,14 @@ export class BridgeService {
         ...baseCtx,
       });
 
-      if (
-        (isMpcRelayChainKey(from.chainKey) || isMpcRelayChainKey(to.chainKey)) &&
-        toToken.vault.toLowerCase() === toToken.hubAsset.toLowerCase() &&
-        fromToken.vault.toLowerCase() === fromToken.hubAsset.toLowerCase()
-      ) {
-        return {
-          ok: false,
-          error: lookupFailed(
-            'bridge',
-            'getBridgeableAmount',
-            new Error(`No vault limit is available for the native ${fromToken.symbol} route`),
-            baseCtx,
-          ),
-        };
-      }
+      // Same rule buildBridgeData encodes: a vault token is neither deposited nor withdrawn.
+      const deposits = !this.config.isSodaVaultHubAsset(fromToken.hubAsset);
+      const withdraws = !this.config.isSodaVaultHubAsset(toToken.hubAsset);
+      bridgeInvariant(
+        deposits || withdraws,
+        `No vault step runs between ${from.address} and ${to.address}, so no vault limit applies`,
+        { ...baseCtx, field: 'route' },
+      );
 
       const [tokenInfos, reserves] = await Promise.all([
         EvmVaultTokenService.getTokenInfos(
@@ -1287,7 +1308,7 @@ export class BridgeService {
       bridgeInvariant(fromTokenInfo, 'From token info not found', { ...baseCtx, field: 'from' });
       bridgeInvariant(toTokenInfo, 'To token info not found', { ...baseCtx, field: 'to' });
 
-      if (from.chainKey !== this.hubProvider.chainConfig.chain.key && !fromTokenInfo.isSupported) {
+      if (deposits && !fromTokenInfo.isSupported) {
         return {
           ok: true,
           value: {
@@ -1298,44 +1319,27 @@ export class BridgeService {
         };
       }
 
-      if (!isHubChainKey(from.chainKey) && isHubChainKey(to.chainKey)) {
-        const fromTokenDepositedAmount = this.findTokenBalanceInReserves(reserves, from);
-        const availableDeposit = fromTokenInfo.maxDeposit - fromTokenDepositedAmount;
-
-        return {
-          ok: true,
-          value: {
-            amount: availableDeposit,
-            decimals: fromTokenInfo.decimals,
-            type: 'DEPOSIT_LIMIT',
-          },
-        };
-      }
-
-      if (isHubChainKey(from.chainKey) && !isHubChainKey(to.chainKey)) {
-        return {
-          ok: true,
-          value: {
-            amount: this.findTokenBalanceInReserves(reserves, to),
-            decimals: toTokenInfo.decimals,
-            type: 'WITHDRAWAL_LIMIT',
-          },
-        };
-      }
-
-      const fromTokenDepositedAmount = this.findTokenBalanceInReserves(reserves, from);
-      const availableDeposit = fromTokenInfo.maxDeposit - fromTokenDepositedAmount;
-      const assetManagerBalance = this.findTokenBalanceInReserves(reserves, to);
-      const availableDepositNormalised = BigNumber(availableDeposit).shiftedBy(-fromTokenInfo.decimals);
-      const assetManagerBalanceNormalised = BigNumber(assetManagerBalance).shiftedBy(-toTokenInfo.decimals);
-
-      // Compared in normalised units since the two sides can have different decimals.
-      return {
-        ok: true,
-        value: availableDepositNormalised.isLessThan(assetManagerBalanceNormalised)
-          ? { amount: availableDeposit, decimals: fromTokenInfo.decimals, type: 'DEPOSIT_LIMIT' }
-          : { amount: assetManagerBalance, decimals: toTokenInfo.decimals, type: 'WITHDRAWAL_LIMIT' },
+      const depositLimit = (): BridgeLimit => {
+        const room = fromTokenInfo.maxDeposit - this.findTokenBalanceInReserves(reserves, from);
+        return { amount: room > 0n ? room : 0n, decimals: fromTokenInfo.decimals, type: 'DEPOSIT_LIMIT' };
       };
+      const withdrawalLimit = (): BridgeLimit => ({
+        amount: this.findTokenBalanceInReserves(reserves, to),
+        decimals: toTokenInfo.decimals,
+        type: 'WITHDRAWAL_LIMIT',
+      });
+
+      // With a shared hub asset the deposit funds the withdrawal, so the reserve never binds.
+      const sameHubAsset = fromToken.hubAsset.toLowerCase() === toToken.hubAsset.toLowerCase();
+      if (!withdraws || sameHubAsset) return { ok: true, value: depositLimit() };
+      if (!deposits) return { ok: true, value: withdrawalLimit() };
+
+      const deposit = depositLimit();
+      const withdrawal = withdrawalLimit();
+      // Exact cross-multiplied comparison: the two limits can be in different decimals.
+      const depositIsLower =
+        deposit.amount * 10n ** BigInt(withdrawal.decimals) < withdrawal.amount * 10n ** BigInt(deposit.decimals);
+      return { ok: true, value: depositIsLower ? deposit : withdrawal };
     } catch (error) {
       this.config.logger.error('getBridgeableAmount failed', error);
       if (isBridgeLookupError(error)) return { ok: false, error };
@@ -1436,7 +1440,7 @@ export class BridgeService {
 
   /** Throws when the token is not in config or not present in the reserves snapshot. */
   public findTokenBalanceInReserves(reserves: VaultReserves, token: XToken): bigint {
-    const hubAsset = this.config.getSpokeTokenFromOriginalAssetAddress(token.chainKey, token.address);
+    const hubAsset = this.resolveBridgeEndpointToken(token.chainKey, token.address);
     bridgeInvariant(hubAsset, `Token not found for token ${token.address} on chain ${token.chainKey}`, {
       srcChainKey: token.chainKey,
       field: 'token',
