@@ -155,7 +155,7 @@ function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
 - [`useWithdraw()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/mm/useWithdraw.ts) — Withdraw supplied tokens
 - [`useBorrow()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/mm/useBorrow.ts) — Borrow against collateral
 - [`useRepay()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/mm/useRepay.ts) — Repay borrowed tokens
-- [`useMMAllowance()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/mm/useMMAllowance.ts) — Check approval (auto-skips for borrow/withdraw)
+- [`useMMAllowance()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/mm/useMMAllowance.ts) — Check approval (`data` is `true` for borrow/withdraw, no RPC)
 - [`useMMApprove()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/mm/useMMApprove.ts) — Approve token spending
 - [`useReservesData()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/mm/useReservesData.ts) — All reserve data
 - [`useReservesHumanized()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/mm/useReservesHumanized.ts) — Reserves in decimal-normalized format
@@ -393,7 +393,7 @@ XRPL trustline gate:
 
 Hedera token association gate:
 
-Hedera association needs the wallet on Hedera. Pass `dstChainSwitch` from a second `useEvmSwitchChain` for the destination: the lifecycle shows `needsChainSwitch`, `next()` switches to Hedera, then associates, and the source `chainSwitch` brings the wallet back before the swap.
+Hedera association needs the wallet on Hedera. Pass `dstChainSwitch` from a second `useEvmSwitchChain` for the destination: the lifecycle shows `needsChainSwitch`, `next()` switches to Hedera, then associates, and the source `chainSwitch` brings the wallet back before the swap. Without `dstChainSwitch`, a wallet provider that can report and switch its chain (the `@sodax/wallet-sdk-core` EVM provider) switches itself to Hedera on the first `next()` and sends the association on the next one; a refused switch comes back from `next()` as a failed `Result`.
 
 - [`resolveHederaGate()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/utils/hederaGate.ts) — Derive the Hedera HTS-token destination gate state (hook-free counterpart of `useHederaGate`)
 

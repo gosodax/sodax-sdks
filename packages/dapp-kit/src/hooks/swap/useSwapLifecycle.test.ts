@@ -17,8 +17,7 @@ const xrpHook = vi.fn();
 const hederaHook = vi.fn();
 const fetchingChecks = vi.fn(() => 0);
 
-// The lifecycle is composition plus a pure resolver (covered in utils/swapLifecycle.test.ts), so the
-// sub-hooks are stubbed and the hook runs as a plain function.
+// The resolver is covered in utils/swapLifecycle.test.ts, so sub-hooks are stubbed and the hook runs as a plain function.
 vi.mock('./useSwapApprovalStrategy.js', () => ({ useSwapApprovalStrategy: (args: unknown) => strategyHook(args) }));
 vi.mock('./useSwapWithApproval.js', () => ({ useSwapWithApproval: (args: unknown) => swapHook(args) }));
 vi.mock('./useDetailedStatus.js', () => ({ useDetailedStatus: (args: unknown) => statusHook(args) }));
@@ -307,6 +306,50 @@ describe('useSwapLifecycle', () => {
     expect(chainSwitch.switchChain).toHaveBeenCalledOnce();
     expect(dstChainSwitch.switchChain).toHaveBeenCalledOnce();
     expect(mutateAsyncSafe).not.toHaveBeenCalled();
+  });
+
+  describe('without dstChainSwitch, the destination wallet switches itself to Hedera first', () => {
+    const intentParams = { ...PARAMS, dstChainKey: ChainKeys.HEDERA_MAINNET };
+    const stubAssociation = () => {
+      const requestAssociation = vi.fn().mockResolvedValue({ ok: true, value: '0xhash' });
+      stub({ hedera: { isHederaHtsToken: true, needsAssociation: true, blocksAction: true, requestAssociation } });
+      return requestAssociation;
+    };
+    const wallet = (chainId: number, switchChain = vi.fn().mockResolvedValue(undefined)) =>
+      ({ chainType: 'EVM', getChainId: vi.fn().mockResolvedValue(chainId), switchChain }) as never;
+
+    it('switches to Hedera and waits for the re-rendered wallet before associating', async () => {
+      const requestAssociation = stubAssociation();
+      const switchChain = vi.fn().mockResolvedValue(undefined);
+
+      await expect(run({ intentParams, dstWalletProvider: wallet(1, switchChain) }).next()).resolves.toBeUndefined();
+
+      expect(switchChain).toHaveBeenCalledExactlyOnceWith(295);
+      expect(requestAssociation).not.toHaveBeenCalled();
+    });
+
+    it('associates without switching when the wallet is already on Hedera', async () => {
+      const requestAssociation = stubAssociation();
+      const switchChain = vi.fn();
+
+      await run({ intentParams, dstWalletProvider: wallet(295, switchChain) }).next();
+
+      expect(switchChain).not.toHaveBeenCalled();
+      expect(requestAssociation).toHaveBeenCalledOnce();
+    });
+
+    it('returns a refused switch to the caller and sends nothing', async () => {
+      const requestAssociation = stubAssociation();
+      const refusal = new Error('User rejected the request');
+
+      const result = await run({
+        intentParams,
+        dstWalletProvider: wallet(1, vi.fn().mockRejectedValue(refusal)),
+      }).next();
+
+      expect(result).toEqual({ ok: false, error: refusal });
+      expect(requestAssociation).not.toHaveBeenCalled();
+    });
   });
 
   it('returns the failed association Result to the next caller', async () => {

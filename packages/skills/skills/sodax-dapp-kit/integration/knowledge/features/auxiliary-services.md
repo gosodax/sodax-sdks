@@ -442,7 +442,7 @@ if (hedera.checkFailed) hedera.retry();
 `walletProvider` is the destination's EVM wallet provider; it must control `address`. Each token is associated
 separately, and the account pays the network fee in HBAR. `useSwapLifecycle` runs this gate as the
 `hederaAssociation`, `hederaBlocked` and `hederaCheckFailed` setup reasons, for the swap's output token and
-`dstAddress`. Hedera association needs the wallet on Hedera. Pass `dstChainSwitch` from a second `useEvmSwitchChain` for the destination: the lifecycle shows `needsChainSwitch`, `next()` switches to Hedera, then associates, and the source `chainSwitch` brings the wallet back before the swap. The pieces are `useHederaDestinationCheck` and `useEstablishHederaAssociation` (vars
+`dstAddress`. Hedera association needs the wallet on Hedera. Pass `dstChainSwitch` from a second `useEvmSwitchChain` for the destination: the lifecycle shows `needsChainSwitch`, `next()` switches to Hedera, then associates, and the source `chainSwitch` brings the wallet back before the swap. Without `dstChainSwitch`, a wallet provider that can report and switch its chain (the `@sodax/wallet-sdk-core` EVM provider) switches itself to Hedera on the first `next()` and sends the association on the next one; a refused switch comes back from `next()` as a failed `Result`. The pieces are `useHederaDestinationCheck` and `useEstablishHederaAssociation` (vars
 `{ token, address?, walletProvider }`; with `address` it refuses, before signing, a wallet connected to another
 account; it never retries an association whose outcome is unknown; mutationKey
 `['shared', 'establishHederaAssociation']`); `resolveHederaGate` is the hook-free resolver.
@@ -527,7 +527,7 @@ and origin gating are the real controls. Proxy through your own backend if that 
 | `useDetailedStatus` (swap) | 3s | stops on the answering source's terminal state, on a rejected API key, and after 40 consecutive ambiguous reads |
 | `useStatus` (swap) | 3s | stops on status `3`/`4`, and after 40 consecutive NOT_FOUND fetches |
 | `useSwapAllowance` (swap) | 2s | refetchInterval |
-| `useMMAllowance` (mm) | 5s | refetchInterval; `enabled: false` for borrow/withdraw actions |
+| `useMMAllowance` (mm) | 5s | refetchInterval; `enabled: false` with `data: true` for borrow/withdraw actions |
 | Reserves data (mm) | 5s | `useReservesData` / `useReservesHumanized` / user position hooks |
 | `useBalances` | 5s | refetchInterval |
 | `useXBalances` | 5s | refetchInterval |

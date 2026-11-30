@@ -53,7 +53,7 @@ const quoteResult = await sodax.swaps.getQuote({
 
 Using SODAX is free to integrate. Two fees can apply to a trade:
 
-- **Base fee**: a fixed 0.1% of the input, taken by the protocol. Not configurable; compute it ahead of time with `getSolverFee(inputAmount)`.
+- **Protocol fee**: 0.01% to 0.1% of the input, depending on the route the solver takes. It is already included in the quote, along with the gas cost of delivering the tokens. `getSolverFee(inputAmount)` returns the maximum (0.1%).
 - **Your fee**: optional platform fee on top, set by you and paid to you. It is the only fee you control. Configure it at SDK setup and check it with `getPartnerFee(inputAmount)`. See [Monetize SDK](/developers/how-to/monetize_sdk).
 
 The user also pays Hedera's network fee for the intent transaction, in HBAR, like any other Hedera EVM transaction.
@@ -97,7 +97,7 @@ if (!readiness.ready && readiness.reason === 'not_associated') {
 
 The check reads Hedera's public mirror node (`https://mainnet-public.mirrornode.hedera.com`); set `chains.hedera.mirrorNodeUrl` in the SDK config to use another. If the mirror node cannot be read, the check throws and the SDK refuses the delivery rather than send one that may fail.
 
-In React, `useSwapLifecycle` from `@sodax/dapp-kit` runs this as its `hederaAssociation` setup step. The wallet must be on Hedera for the association. Pass `dstChainSwitch` from a second `useEvmSwitchChain` for the destination: the lifecycle shows `needsChainSwitch`, `next()` switches to Hedera, then associates, and the source `chainSwitch` brings the wallet back before the swap. `hederaBlocked` reports the other reasons in `lifecycle.hedera.blockedReason`.
+In React, `useSwapLifecycle` from `@sodax/dapp-kit` runs this as its `hederaAssociation` setup step. The wallet must be on Hedera for the association. Pass `dstChainSwitch` from a second `useEvmSwitchChain` for the destination: the lifecycle shows `needsChainSwitch`, `next()` switches to Hedera, then associates, and the source `chainSwitch` brings the wallet back before the swap. Without `dstChainSwitch`, a wallet provider that can report and switch its chain (the `@sodax/wallet-sdk-core` EVM provider) switches itself to Hedera on the first `next()` and sends the association on the next one; a refused switch comes back from `next()` as a failed `Result`. `hederaBlocked` reports the other reasons in `lifecycle.hedera.blockedReason`.
 
 ## Error handling
 
