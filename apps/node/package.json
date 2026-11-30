@@ -46,6 +46,7 @@
     "logging": "tsx src/logging.ts",
     "stellar-sponsor": "tsx src/stellar-sponsor.ts",
     "flint-deposit": "tsx src/flint-deposit.ts",
+    "any-chain-deposit": "tsx src/any-chain-deposit.ts",
     "build": "tsc",
     "checkTs": "tsc --noEmit",
     "pretty": "biome format . --write",
