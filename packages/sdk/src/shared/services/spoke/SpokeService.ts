@@ -1,6 +1,10 @@
 import * as rlp from 'rlp';
 import {
+  decodeAbiParameters,
   encodeFunctionData,
+  fromRlp,
+  hexToBigInt,
+  isHex,
   pad,
   toEventSelector,
   toHex,
@@ -185,6 +189,57 @@ export type SpokeServiceConstructorParams = {
 
 /** `BridgeRequest(uint256 indexed dstChainId, bytes dstAddress, bytes payload)`, emitted by the hub AssetManager. */
 const BRIDGE_REQUEST_TOPIC = toEventSelector('BridgeRequest(uint256,bytes,bytes)');
+
+/** Narrows a hub tx's releases to one chain; `recipient` is hub-encoded (`encodeRecipient`), `amount` in spoke decimals. */
+export type HubReleaseSelector = { recipient?: Hex; amount?: bigint };
+
+export type SettleHubReleaseParams = {
+  hubTxHash: string;
+  dstChainKey: SpokeChainKey;
+  timeout?: number;
+} & HubReleaseSelector;
+
+type HubReleaseLog = TransactionReceipt['logs'][number];
+
+/** A release log with the payout its RLP transfer `[token, from, to, amount, data]` carries, unset when undecodable. */
+type HubReleasePayout = { log: HubReleaseLog; recipient?: Hex; amount?: bigint };
+
+function decodeHubReleasePayout(log: HubReleaseLog): HubReleasePayout {
+  try {
+    const [, payload] = decodeAbiParameters([{ type: 'bytes' }, { type: 'bytes' }], log.data);
+    const transfer = fromRlp(payload, 'hex');
+    const to = Array.isArray(transfer) ? transfer[2] : undefined;
+    const amount = Array.isArray(transfer) ? transfer[3] : undefined;
+    if (!isHex(to) || !isHex(amount)) return { log };
+    return { log, recipient: to, amount: amount === '0x' ? 0n : hexToBigInt(amount) };
+  } catch {
+    return { log };
+  }
+}
+
+/** The releases among `logs` that match `selector`; an undecodable one matches only an empty selector. */
+function matchHubReleases(logs: HubReleaseLog[], { recipient, amount }: HubReleaseSelector): HubReleasePayout[] {
+  return logs
+    .map(decodeHubReleasePayout)
+    .filter(
+      payout =>
+        (recipient === undefined || payout.recipient?.toLowerCase() === recipient.toLowerCase()) &&
+        (amount === undefined || payout.amount === amount),
+    );
+}
+
+/** Why `matches` (out of `total` releases) is not exactly one. */
+function describeHubReleaseMiss(
+  total: number,
+  matches: HubReleasePayout[],
+  { recipient, amount }: HubReleaseSelector,
+): string {
+  const criteria = [recipient && `recipient ${recipient}`, amount !== undefined && `amount ${amount}`].filter(Boolean);
+  const wanted = criteria.length > 0 ? ` matching ${criteria.join(' ')}` : '';
+  if (matches.length === 0) return `no release${wanted} among ${total}`;
+  const listed = matches.map(p => `log ${p.log.logIndex}: ${p.recipient ?? '?'} ${p.amount ?? '?'}`).join(', ');
+  return `${matches.length} releases${wanted} (${listed}); pass recipient and/or amount to pick one`;
+}
 
 /** An MPC record settled without its far-side tx: a relay failure, never a success keyed on the source id. */
 function missingFarSideHash(detail: string): { ok: false; error: SettlementFailure } {
@@ -1480,48 +1535,125 @@ export class SpokeService {
     }
   }
 
-  /** {@link submitHubRelease Submit} the release a hub tx sends to an MPC-relay chain, then {@link waitForHubRelease wait} for the payout. */
+  /**
+   * {@link submitHubRelease Submit} the release a hub tx sends to an MPC-relay chain, then {@link waitForHubRelease wait}
+   * for the payout. Pass one object to pick a release by `recipient`/`amount` when the tx sends several to that chain.
+   */
+  public async settleHubRelease(params: SettleHubReleaseParams): Promise<Result<TxHashPair, SettlementFailure>>;
   public async settleHubRelease(
     hubTxHash: string,
     dstChainKey: SpokeChainKey,
     timeout?: number,
+  ): Promise<Result<TxHashPair, SettlementFailure>>;
+  public async settleHubRelease(
+    paramsOrHubTxHash: SettleHubReleaseParams | string,
+    positionalDstChainKey?: SpokeChainKey,
+    positionalTimeout?: number,
   ): Promise<Result<TxHashPair, SettlementFailure>> {
-    if (!isMpcRelayChainKeyType(dstChainKey)) {
+    const {
+      hubTxHash,
+      dstChainKey,
+      timeout,
+      recipient,
+      amount,
+    }: Partial<SettleHubReleaseParams> & { hubTxHash: string } =
+      typeof paramsOrHubTxHash === 'string'
+        ? { hubTxHash: paramsOrHubTxHash, dstChainKey: positionalDstChainKey, timeout: positionalTimeout }
+        : paramsOrHubTxHash;
+    if (!dstChainKey || !isMpcRelayChainKeyType(dstChainKey)) {
       return { ok: false, error: { phase: 'relay', cause: new Error(`${dstChainKey} is not an MPC-relay chain`) } };
     }
-    const release = await this.submitHubRelease({ hubTxHash, dstChainKey });
+    const release = await this.submitHubRelease({ hubTxHash, dstChainKey, recipient, amount });
     if (!release.ok) return release;
     return this.waitForHubRelease({ release: release.value, timeout });
   }
 
   /**
    * Notify the MPC relay (which does not watch the hub) of the release a hub tx sends to `dstChainKey`.
-   * Waits for the hub tx to confirm, never for the payout.
+   * Waits for the hub tx to confirm, never for the payout. When the tx sends several releases to that chain (a
+   * solver bundling payouts into one fill), `recipient` and/or `amount` pick the one; without them it fails.
    */
   public async submitHubRelease({
     hubTxHash,
     dstChainKey,
+    ...selector
   }: {
     hubTxHash: string;
     dstChainKey: MpcRelayChainKey;
-  }): Promise<Result<HubRelease, SettlementFailure>> {
+  } & HubReleaseSelector): Promise<Result<HubRelease, SettlementFailure>> {
     try {
-      const receipt = await this.hubProvider.publicClient.waitForTransactionReceipt({ hash: hubTxHash as Hex });
-      if (receipt.status !== 'success') {
-        return { ok: false, error: { phase: 'verification', cause: new Error(`hub tx ${hubTxHash} reverted`) } };
+      const matched = await this.matchConfirmedHubReleases({ hubTxHash, dstChainKey, selector });
+      if (!matched.ok) return matched;
+      const { matches, total } = matched.value;
+      const [match] = matches;
+      if (matches.length !== 1 || !match) {
+        return missingFarSideHash(
+          `hub tx ${hubTxHash} to ${dstChainKey}: ${describeHubReleaseMiss(total, matches, selector)}`,
+        );
       }
-      const requests = this.hubReleaseLogs(receipt.logs, dstChainKey);
-      const [request] = requests;
-      if (requests.length !== 1 || !request) {
-        return missingFarSideHash(`hub tx ${hubTxHash} has ${requests.length} releases to ${dstChainKey}, expected 1`);
-      }
-      const release = this.toHubRelease({ hubTxHash, logIndex: request.logIndex, dstChainKey });
-      const submitted = await this.getMpcRelaySettlement(dstChainKey).submitHubRelease(release);
-      if (!submitted.ok) return { ok: false, error: { phase: 'relay', cause: submitted.error } };
-      return { ok: true, value: release };
+      return await this.notifyHubRelease(this.toHubRelease({ hubTxHash, logIndex: match.log.logIndex, dstChainKey }));
     } catch (error) {
       return { ok: false, error: { phase: 'relay', cause: error } };
     }
+  }
+
+  /**
+   * Like {@link submitHubRelease}, but notifies every release the hub tx sends to `dstChainKey` that matches
+   * `recipient`/`amount` (all of them without either) and returns them all; fails only when none matches.
+   */
+  public async submitHubReleases({
+    hubTxHash,
+    dstChainKey,
+    ...selector
+  }: {
+    hubTxHash: string;
+    dstChainKey: MpcRelayChainKey;
+  } & HubReleaseSelector): Promise<Result<HubRelease[], SettlementFailure>> {
+    try {
+      const matched = await this.matchConfirmedHubReleases({ hubTxHash, dstChainKey, selector });
+      if (!matched.ok) return matched;
+      const { matches, total } = matched.value;
+      if (matches.length === 0) {
+        return missingFarSideHash(
+          `hub tx ${hubTxHash} to ${dstChainKey}: ${describeHubReleaseMiss(total, matches, selector)}`,
+        );
+      }
+      const releases: HubRelease[] = [];
+      for (const { log } of matches) {
+        const notified = await this.notifyHubRelease(
+          this.toHubRelease({ hubTxHash, logIndex: log.logIndex, dstChainKey }),
+        );
+        if (!notified.ok) return notified;
+        releases.push(notified.value);
+      }
+      return { ok: true, value: releases };
+    } catch (error) {
+      return { ok: false, error: { phase: 'relay', cause: error } };
+    }
+  }
+
+  /** Waits for the hub tx to confirm, then picks its releases to `dstChainKey` that match `selector`. */
+  private async matchConfirmedHubReleases({
+    hubTxHash,
+    dstChainKey,
+    selector,
+  }: {
+    hubTxHash: string;
+    dstChainKey: MpcRelayChainKey;
+    selector: HubReleaseSelector;
+  }): Promise<Result<{ matches: HubReleasePayout[]; total: number }, SettlementFailure>> {
+    const receipt = await this.hubProvider.publicClient.waitForTransactionReceipt({ hash: hubTxHash as Hex });
+    if (receipt.status !== 'success') {
+      return { ok: false, error: { phase: 'verification', cause: new Error(`hub tx ${hubTxHash} reverted`) } };
+    }
+    const logs = this.hubReleaseLogs(receipt.logs, dstChainKey);
+    return { ok: true, value: { matches: matchHubReleases(logs, selector), total: logs.length } };
+  }
+
+  private async notifyHubRelease(release: HubRelease): Promise<Result<HubRelease, SettlementFailure>> {
+    const submitted = await this.getMpcRelaySettlement(release.dstChainKey).submitHubRelease(release);
+    if (!submitted.ok) return { ok: false, error: { phase: 'relay', cause: submitted.error } };
+    return { ok: true, value: release };
   }
 
   /**
