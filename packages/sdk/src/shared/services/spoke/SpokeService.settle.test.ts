@@ -10,7 +10,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MpcRelayChainMap, type Hex, type MpcRelayChainKey, type SpokeChainKey } from '@sodax/types';
-import { pad, toEventSelector, toHex, type TransactionReceipt } from 'viem';
+import { encodeAbiParameters, pad, toEventSelector, toHex, toRlp, type TransactionReceipt } from 'viem';
 import { Sodax } from '../../entities/Sodax.js';
 import * as IntentRelayApiService from '../intentRelay/IntentRelayApiService.js';
 import type { HubRelease } from '../mpcRelay/MpcRelayApiService.js';
@@ -290,7 +290,23 @@ describe('SpokeService.settle — destination legs', () => {
     topics: [BRIDGE_REQUEST, dstTopic],
   });
 
-  function stubHubReceipt(logs: ReturnType<typeof bridgeRequest>[], status = 'success') {
+  const ALICE = pad('0xa11ce00000000000000000000000000000000001', { size: 32 });
+  const BOB = pad('0xb0b0000000000000000000000000000000000002', { size: 32 });
+  /** A Tron `BridgeRequest` whose data carries the RLP transfer `[token, from, to, amount, data]` the hub emits. */
+  const payoutLog = (logIndex: number, recipient: Hex, amount: bigint) => {
+    const amountHex = toHex(amount);
+    const transfer = toRlp([
+      '0x0066000000000000000000000000000000000001',
+      ASSET_MANAGER,
+      recipient,
+      amountHex.length % 2 ? `0x0${amountHex.slice(2)}` : amountHex,
+      '0x',
+    ]);
+    const data = encodeAbiParameters([{ type: 'bytes' }, { type: 'bytes' }], [recipient, transfer]);
+    return { ...bridgeRequest(logIndex), data };
+  };
+
+  function stubHubReceipt(logs: Array<ReturnType<typeof bridgeRequest> & { data?: Hex }>, status = 'success') {
     return (
       vi
         .spyOn(sodax.hubProvider.publicClient, 'waitForTransactionReceipt')
@@ -533,6 +549,71 @@ describe('SpokeService.settle — destination legs', () => {
       expect(!result.ok && result.error.phase).toBe('verification');
       expect(spoke.tron.submitHubRelease).not.toHaveBeenCalled();
       expect(release).not.toHaveBeenCalled();
+    });
+
+    // A solver can bundle several payouts to the same MPC chain into one fill tx.
+    it('picks the release by recipient from a fill that pays two intents on the same chain', async () => {
+      stubHubReceipt([payoutLog(3, ALICE, 500_000_000n), payoutLog(7, BOB, 42_000_000n)]);
+      stubRelease();
+
+      const unselected = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON });
+      expect(!unselected.ok && String(unselected.error.cause)).toContain('2 releases');
+
+      const forBob = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON, recipient: BOB });
+      const ref = { dstChainKey: TRON, hubChainId: '146', hubTxHash: HUB_TX, logIndex: 7 };
+      expect(forBob).toEqual({ ok: true, value: ref });
+      expect(spoke.tron.submitHubRelease).toHaveBeenCalledTimes(1);
+      expect(spoke.tron.submitHubRelease).toHaveBeenCalledWith(ref);
+
+      const byAmount = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON, amount: 500_000_000n });
+      expect(byAmount.ok && byAmount.value.logIndex).toBe(3);
+    });
+
+    it('matches the recipient case-insensitively, and narrows two payouts to one recipient by amount', async () => {
+      stubHubReceipt([payoutLog(1, ALICE, 5n), payoutLog(2, ALICE, 9n)]);
+      stubRelease();
+
+      const ambiguous = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON, recipient: ALICE });
+      expect(!ambiguous.ok && String(ambiguous.error.cause)).toContain('log 1');
+
+      const recipient = ALICE.toUpperCase().replace('0X', '0x') as Hex;
+      const picked = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON, recipient, amount: 9n });
+      expect(picked.ok && picked.value.logIndex).toBe(2);
+      expect(spoke.tron.submitHubRelease).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses rather than notifying another recipient's release, even when it is the only one", async () => {
+      stubHubReceipt([payoutLog(4, ALICE, 5n)]);
+      stubRelease();
+
+      const submitted = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON, recipient: BOB });
+
+      expect(!submitted.ok && submitted.error.phase).toBe('relay');
+      expect(!submitted.ok && String(submitted.error.cause)).toContain('no release matching recipient');
+      expect(spoke.tron.submitHubRelease).not.toHaveBeenCalled();
+    });
+
+    it('decodes the recipient and amount of a BridgeRequest as the hub AssetManager emits it on mainnet', async () => {
+      // Sonic tx 0x17a79d6d…f9a8, log 38: dstAddress and RLP payload copied verbatim.
+      const data = encodeAbiParameters(
+        [{ type: 'bytes' }, { type: 'bytes' }],
+        [
+          '0x0066000000000000000000000000000000000000',
+          '0xf85194006600000000000000000000000000000000000194e77e9642c0953f804f5051e12b36b4adf86fd0efa0000000000000000000000000e9a87c16fc2eda6a9a37ddf6adbe799ee1447dfb841fe2d4e280',
+        ],
+      );
+      stubHubReceipt([payoutLog(2, ALICE, 1n), { ...bridgeRequest(38), data }]);
+      stubRelease();
+
+      const recipient = '0x000000000000000000000000e9a87c16fc2eda6a9a37ddf6adbe799ee1447dfb';
+      const picked = await spoke.submitHubRelease({
+        hubTxHash: HUB_TX,
+        dstChainKey: TRON,
+        recipient,
+        amount: 0x1fe2d4e2n,
+      });
+
+      expect(picked.ok && picked.value.logIndex).toBe(38);
     });
 
     it('waits on a submitted release by the same reference, to its payout', async () => {

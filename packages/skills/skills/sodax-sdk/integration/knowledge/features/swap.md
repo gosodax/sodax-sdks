@@ -95,8 +95,9 @@ sodax.swaps.getDetailedStatus(
 ): Promise<Result<DetailedSwapStatus, SodaxError<'LOOKUP_FAILED'>>>;
 //   Routes to the backend submit-tx record or the solver. Does NOT define a new status vocabulary.
 
-sodax.swaps.waitForIntentDelivery({ chainId, fillTxHash, timeout? }): Promise<Result<IntentDelivery>>;
+sodax.swaps.waitForIntentDelivery({ chainId, fillTxHash, timeout?, recipient? }): Promise<Result<IntentDelivery>>;
 //   After SOLVED: where the output landed (`dstTxHash`). On the hub, the fill tx itself; to Tron, the release of the fill, which the solver notifies.
+//   To an MPC-relay chain, pass `recipient: intent.dstAddress`: a fill can bundle several payouts to that chain, and without it such a fill fails.
 ```
 
 ## Approve and swap in one signature

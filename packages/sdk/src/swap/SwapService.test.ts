@@ -1142,6 +1142,19 @@ describe('SwapService.waitForIntentDelivery', () => {
     // The relay failure itself, so RELAY_TIMEOUT stays readable on `error.message`.
     expect(await deliver()).toEqual({ ok: false, error: timeoutError });
   });
+
+  it("forwards the intent's recipient so a fill bundling several MPC payouts releases this intent's", async () => {
+    const submit = vi.spyOn(sodax.spoke, 'submitHubRelease').mockResolvedValue({ ok: true, value: RELEASE });
+    vi.spyOn(sodax.spoke, 'waitForHubRelease').mockResolvedValue({
+      ok: true,
+      value: { srcChainTxHash: '0xfill', dstChainTxHash: 'xrpPayout' },
+    });
+    const recipient = '0x000000000000000000000000b0b0000000000000000000000000000000000002';
+
+    await sodax.swaps.waitForIntentDelivery({ chainId: ChainKeys.XRP_MAINNET, fillTxHash: '0xfill', recipient });
+
+    expect(submit).toHaveBeenCalledWith({ hubTxHash: '0xfill', dstChainKey: ChainKeys.XRP_MAINNET, recipient });
+  });
 });
 
 // =========================================================================

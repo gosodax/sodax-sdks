@@ -1,6 +1,10 @@
 import * as rlp from 'rlp';
 import {
+  decodeAbiParameters,
   encodeFunctionData,
+  fromRlp,
+  hexToBigInt,
+  isHex,
   pad,
   toEventSelector,
   toHex,
@@ -185,6 +189,47 @@ export type SpokeServiceConstructorParams = {
 
 /** `BridgeRequest(uint256 indexed dstChainId, bytes dstAddress, bytes payload)`, emitted by the hub AssetManager. */
 const BRIDGE_REQUEST_TOPIC = toEventSelector('BridgeRequest(uint256,bytes,bytes)');
+
+/** Narrows a hub tx's releases to one chain; `recipient` is hub-encoded (`encodeRecipient`), `amount` in spoke decimals. */
+export type HubReleaseSelector = { recipient?: Hex; amount?: bigint };
+
+type HubReleaseLog = TransactionReceipt['logs'][number];
+
+/** Recipient and amount of a `BridgeRequest` payload, the RLP transfer `[token, from, to, amount, data]`. */
+function decodeHubReleasePayout(log: HubReleaseLog): { recipient: Hex; amount: bigint } {
+  const [, payload] = decodeAbiParameters([{ type: 'bytes' }, { type: 'bytes' }], log.data);
+  const transfer = fromRlp(payload, 'hex');
+  const to = Array.isArray(transfer) ? transfer[2] : undefined;
+  const amount = Array.isArray(transfer) ? transfer[3] : undefined;
+  if (!isHex(to) || !isHex(amount)) throw new Error(`BridgeRequest log ${log.logIndex} has no transfer payload`);
+  return { recipient: to, amount: amount === '0x' ? 0n : hexToBigInt(amount) };
+}
+
+/** The one release among `logs` that matches `selector`, or why there is not exactly one. */
+function selectHubReleaseLog(
+  logs: HubReleaseLog[],
+  { recipient, amount }: HubReleaseSelector,
+): { ok: true; log: HubReleaseLog } | { ok: false; reason: string } {
+  const filtered = recipient !== undefined || amount !== undefined;
+  const [only] = logs;
+  if (!filtered && logs.length === 1 && only) return { ok: true, log: only };
+  const payouts = logs.map(log => ({ log, ...decodeHubReleasePayout(log) }));
+  const matches = payouts.filter(
+    payout =>
+      (recipient === undefined || payout.recipient.toLowerCase() === recipient.toLowerCase()) &&
+      (amount === undefined || payout.amount === amount),
+  );
+  const [match] = matches;
+  if (matches.length === 1 && match) return { ok: true, log: match.log };
+  const criteria = [recipient && `recipient ${recipient}`, amount !== undefined && `amount ${amount}`].filter(Boolean);
+  const wanted = filtered ? ` matching ${criteria.join(' ')}` : '';
+  if (!match) return { ok: false, reason: `no release${wanted} among ${logs.length}` };
+  const listed = matches.map(p => `log ${p.log.logIndex}: ${p.recipient} ${p.amount}`).join(', ');
+  return {
+    ok: false,
+    reason: `${matches.length} releases${wanted} (${listed}); pass recipient and/or amount to pick one`,
+  };
+}
 
 /** An MPC record settled without its far-side tx: a relay failure, never a success keyed on the source id. */
 function missingFarSideHash(detail: string): { ok: false; error: SettlementFailure } {
@@ -1496,26 +1541,26 @@ export class SpokeService {
 
   /**
    * Notify the MPC relay (which does not watch the hub) of the release a hub tx sends to `dstChainKey`.
-   * Waits for the hub tx to confirm, never for the payout.
+   * Waits for the hub tx to confirm, never for the payout. When the tx sends several releases to that chain (a
+   * solver bundling payouts into one fill), `recipient` and/or `amount` pick the one; without them it fails.
    */
   public async submitHubRelease({
     hubTxHash,
     dstChainKey,
+    recipient,
+    amount,
   }: {
     hubTxHash: string;
     dstChainKey: MpcRelayChainKey;
-  }): Promise<Result<HubRelease, SettlementFailure>> {
+  } & HubReleaseSelector): Promise<Result<HubRelease, SettlementFailure>> {
     try {
       const receipt = await this.hubProvider.publicClient.waitForTransactionReceipt({ hash: hubTxHash as Hex });
       if (receipt.status !== 'success') {
         return { ok: false, error: { phase: 'verification', cause: new Error(`hub tx ${hubTxHash} reverted`) } };
       }
-      const requests = this.hubReleaseLogs(receipt.logs, dstChainKey);
-      const [request] = requests;
-      if (requests.length !== 1 || !request) {
-        return missingFarSideHash(`hub tx ${hubTxHash} has ${requests.length} releases to ${dstChainKey}, expected 1`);
-      }
-      const release = this.toHubRelease({ hubTxHash, logIndex: request.logIndex, dstChainKey });
+      const selected = selectHubReleaseLog(this.hubReleaseLogs(receipt.logs, dstChainKey), { recipient, amount });
+      if (!selected.ok) return missingFarSideHash(`hub tx ${hubTxHash} to ${dstChainKey}: ${selected.reason}`);
+      const release = this.toHubRelease({ hubTxHash, logIndex: selected.log.logIndex, dstChainKey });
       const submitted = await this.getMpcRelaySettlement(dstChainKey).submitHubRelease(release);
       if (!submitted.ok) return { ok: false, error: { phase: 'relay', cause: submitted.error } };
       return { ok: true, value: release };

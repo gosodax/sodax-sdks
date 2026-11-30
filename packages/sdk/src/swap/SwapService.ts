@@ -1640,15 +1640,18 @@ export class SwapService {
   /**
    * Waits for a solved intent's payout: relay packet, or (MPC-relay dst) submits and awaits the hub release,
    * or (hub dst) confirms the fill tx. MPC-relay waits at least its settlement floor regardless of `timeout`.
+   * Pass `recipient` (the intent's `dstAddress`) so an MPC-relay fill paying several intents picks this one's release.
    */
   public async waitForIntentDelivery({
     chainId,
     fillTxHash,
     timeout = DEFAULT_RELAY_TX_TIMEOUT,
+    recipient,
   }: {
     chainId: SpokeChainKey;
     fillTxHash: string;
     timeout?: number;
+    recipient?: Hex;
   }): Promise<Result<IntentDelivery>> {
     if (isHubChainKey(chainId)) {
       const receipt = await this.spoke.waitForTxReceipt({
@@ -1661,7 +1664,7 @@ export class SwapService {
       return { ok: true, value: { source: 'hub', dstTxHash: fillTxHash } };
     }
     if (isMpcRelayChainKeyType(chainId)) {
-      const release = await this.spoke.submitHubRelease({ hubTxHash: fillTxHash, dstChainKey: chainId });
+      const release = await this.spoke.submitHubRelease({ hubTxHash: fillTxHash, dstChainKey: chainId, recipient });
       if (!release.ok) return { ok: false, error: release.error.cause };
       const released = await this.spoke.waitForHubRelease({ release: release.value, timeout });
       if (!released.ok) return { ok: false, error: released.error.cause };
