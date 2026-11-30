@@ -12,3 +12,4 @@ This directory contains all audit reports for the SODAX project.
 - [SODAX (Near) Smart Contract Audit](https://github.com/gosodax/sodax-sdks/tree/main/Audits/Final%20Report-%20Near%20Sodax%20contracts%20audit.pdf)
 - [SODAX (Stacks) Smart Contract Audit](https://github.com/gosodax/sodax-sdks/tree/main/Audits/2026.02.26%20-%20Final%20-%20Sodax%20Collaborative%20Audit%20Report%201772065303.pdf)
 - [SODAX Collaborative Audit (LST / Leverage Yield Vault, May 2026)](https://github.com/gosodax/sodax-sdks/tree/main/Audits/2026.05.29%20-%20Final%20-%20Sodax%20Collaborative%20Audit%20Report%20Sherlock.pdf)
+- [SODAX Collaborative Audit (MPC Relay, November 2026)](https://github.com/gosodax/sodax-sdks/tree/main/Audits/2026_11_24_Final_Sodax_Collaborative_Audit_Report_1795541183.pdf)
