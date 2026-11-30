@@ -616,6 +616,53 @@ describe('SpokeService.settle — destination legs', () => {
       expect(picked.ok && picked.value.logIndex).toBe(38);
     });
 
+    it('picks the matching release past one whose payload cannot be decoded', async () => {
+      stubHubReceipt([bridgeRequest(1), payoutLog(2, BOB, 7n)]);
+      stubRelease();
+
+      const submitted = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON, recipient: BOB });
+
+      expect(submitted.ok && submitted.value.logIndex).toBe(2);
+    });
+
+    it('submitHubReleases notifies every matching release, all of them without a selector, and fails on none', async () => {
+      stubHubReceipt([payoutLog(1, ALICE, 5n), payoutLog(2, BOB, 6n), payoutLog(3, ALICE, 9n)]);
+      stubRelease();
+      const ref = (logIndex: number) => ({ dstChainKey: TRON, hubChainId: '146', hubTxHash: HUB_TX, logIndex });
+
+      const alice = await spoke.submitHubReleases({ hubTxHash: HUB_TX, dstChainKey: TRON, recipient: ALICE });
+      expect(alice).toEqual({ ok: true, value: [ref(1), ref(3)] });
+      expect(spoke.tron.submitHubRelease).toHaveBeenCalledTimes(2);
+
+      const all = await spoke.submitHubReleases({ hubTxHash: HUB_TX, dstChainKey: TRON });
+      expect(all.ok && all.value.map(release => release.logIndex)).toEqual([1, 2, 3]);
+
+      vi.mocked(spoke.tron.submitHubRelease).mockClear();
+      const none = await spoke.submitHubReleases({ hubTxHash: HUB_TX, dstChainKey: TRON, amount: 1n });
+      expect(!none.ok && String(none.error.cause)).toContain('no release matching amount 1');
+      expect(spoke.tron.submitHubRelease).not.toHaveBeenCalled();
+    });
+
+    it('settleHubRelease takes one object with a selector, and keeps its positional form', async () => {
+      stubHubReceipt([payoutLog(3, ALICE, 5n), payoutLog(7, BOB, 6n)]);
+      const wait = stubRelease();
+
+      const settled = await spoke.settleHubRelease({
+        hubTxHash: HUB_TX,
+        dstChainKey: TRON,
+        recipient: BOB,
+        timeout: 1_000,
+      });
+
+      const ref = { dstChainKey: TRON, hubChainId: '146', hubTxHash: HUB_TX, logIndex: 7 };
+      expect(settled).toEqual({ ok: true, value: { srcChainTxHash: HUB_TX, dstChainTxHash: PAYOUT } });
+      expect(wait).toHaveBeenCalledWith(ref, 1_000);
+
+      const positional = await spoke.settleHubRelease(HUB_TX, TRON, 1_000);
+      expect(!positional.ok && String(positional.error.cause)).toContain('2 releases');
+      expect(!(await spoke.settleHubRelease({ hubTxHash: HUB_TX, dstChainKey: ARBITRUM })).ok).toBe(true);
+    });
+
     it('waits on a submitted release by the same reference, to its payout', async () => {
       const wait = stubRelease();
       const ref = { dstChainKey: TRON, hubChainId: '146', hubTxHash: HUB_TX, logIndex: 4 } satisfies HubRelease;

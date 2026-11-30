@@ -1143,17 +1143,60 @@ describe('SwapService.waitForIntentDelivery', () => {
     expect(await deliver()).toEqual({ ok: false, error: timeoutError });
   });
 
-  it("forwards the intent's recipient so a fill bundling several MPC payouts releases this intent's", async () => {
-    const submit = vi.spyOn(sodax.spoke, 'submitHubRelease').mockResolvedValue({ ok: true, value: RELEASE });
-    vi.spyOn(sodax.spoke, 'waitForHubRelease').mockResolvedValue({
-      ok: true,
-      value: { srcChainTxHash: '0xfill', dstChainTxHash: 'xrpPayout' },
-    });
+  it("releases only the intent recipient's payouts from a bundled fill, waiting on every one", async () => {
     const recipient = '0x000000000000000000000000b0b0000000000000000000000000000000000002';
+    const second = { ...RELEASE, dstChainKey: ChainKeys.XRP_MAINNET, logIndex: 9 };
+    const first = { ...RELEASE, dstChainKey: ChainKeys.XRP_MAINNET };
+    const submit = vi.spyOn(sodax.spoke, 'submitHubReleases');
+    submit
+      .mockResolvedValueOnce({ ok: true, value: [first] })
+      .mockResolvedValueOnce({ ok: true, value: [first, second] });
+    const wait = vi.spyOn(sodax.spoke, 'waitForHubRelease').mockImplementation(async ({ release }) => ({
+      ok: true,
+      value: { srcChainTxHash: '0xfill', dstChainTxHash: `xrpPayout${release.logIndex}` },
+    }));
+    const deliver = () =>
+      sodax.swaps.waitForIntentDelivery({ chainId: ChainKeys.XRP_MAINNET, fillTxHash: '0xfill', recipient });
 
-    await sodax.swaps.waitForIntentDelivery({ chainId: ChainKeys.XRP_MAINNET, fillTxHash: '0xfill', recipient });
-
+    expect(await deliver()).toEqual({
+      ok: true,
+      value: { source: 'mpcRelay', dstTxHash: 'xrpPayout3', release: first },
+    });
     expect(submit).toHaveBeenCalledWith({ hubTxHash: '0xfill', dstChainKey: ChainKeys.XRP_MAINNET, recipient });
+
+    expect(await deliver()).toEqual({
+      ok: true,
+      value: {
+        source: 'mpcRelay',
+        dstTxHash: 'xrpPayout3',
+        release: first,
+        releases: [
+          { release: first, dstTxHash: 'xrpPayout3' },
+          { release: second, dstTxHash: 'xrpPayout9' },
+        ],
+      },
+    });
+    expect(wait).toHaveBeenCalledTimes(3);
+  });
+
+  it('fails a bundled delivery when any of the recipient payouts fails', async () => {
+    const recipient = '0x000000000000000000000000b0b0000000000000000000000000000000000002';
+    const timeoutError = new Error('RELAY_TIMEOUT');
+    vi.spyOn(sodax.spoke, 'submitHubReleases').mockResolvedValue({
+      ok: true,
+      value: [RELEASE, { ...RELEASE, logIndex: 9 }],
+    });
+    vi.spyOn(sodax.spoke, 'waitForHubRelease')
+      .mockResolvedValueOnce({ ok: true, value: { srcChainTxHash: '0xfill', dstChainTxHash: 'tronPayout' } })
+      .mockResolvedValueOnce({ ok: false, error: { phase: 'relay', cause: timeoutError } });
+
+    const result = await sodax.swaps.waitForIntentDelivery({
+      chainId: ChainKeys.TRON_MAINNET,
+      fillTxHash: '0xfill',
+      recipient,
+    });
+
+    expect(result).toEqual({ ok: false, error: timeoutError });
   });
 });
 

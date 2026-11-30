@@ -98,6 +98,7 @@ sodax.swaps.getDetailedStatus(
 sodax.swaps.waitForIntentDelivery({ chainId, fillTxHash, timeout?, recipient? }): Promise<Result<IntentDelivery>>;
 //   After SOLVED: where the output landed (`dstTxHash`). On the hub, the fill tx itself; to Tron, the release of the fill, which the solver notifies.
 //   To an MPC-relay chain, pass `recipient: intent.dstAddress`: a fill can bundle several payouts to that chain, and without it such a fill fails.
+//   A fill paying that recipient more than once waits on all of them; `releases` lists each with its `dstTxHash`.
 ```
 
 ## Approve and swap in one signature
