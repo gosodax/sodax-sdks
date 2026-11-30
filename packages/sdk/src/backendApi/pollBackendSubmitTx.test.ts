@@ -1,17 +1,11 @@
 /**
- * Unit tests for the shared backend submit-tx poll loop.
- *
- * Focus: the per-request timeout override. `makeRequest` resolves
- * `overrideConfig.timeout ?? config.timeout ?? DEFAULT_BACKEND_API_TIMEOUT`, so an override REPLACES the
- * service value rather than lowering it — handing it the raw remaining attempt budget raises the bound
- * whenever that budget exceeds the service default, and one stalled request then consumes the entire
- * attempt instead of retrying. The override must therefore clamp in both directions.
+ * Unit tests for the shared backend submit-tx poll loop: terminal states and the attempt-budget boundaries.
  *
  * The loop is bounded by the backend attempt alone; the client-side fallback holds its own fresh
- * `timeout`, so nothing here is held back for it.
- *
- * Each test resolves `getStatus` with the terminal status on the first call, so the loop returns before
- * its first sleep; fake timers only pin `Date.now()` so the expected budgets are exact.
+ * `timeout`, so nothing here is held back for it. The per-request bound, `min(service timeout, remaining)`,
+ * is re-read and clamped on every iteration ("retries after a status request that consumed its whole
+ * bound" and "stops polling as soon as the request bound runs out" below); runBackendSubmitTx.test.ts
+ * pins it for the POST and the first status request.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,27 +18,10 @@ const SERVICE_TIMEOUT_MS = 30_000;
 
 type Envelope = BackendSubmitTxStatusEnvelope<{ dstIntentTxHash: string }>;
 
-/** `getStatus` double that records each per-call override and reports terminal success immediately. */
-function executedOnFirstCall(): {
-  getStatus: (override?: RequestOverrideConfig) => Promise<Result<{ data: Envelope }>>;
-  overrides: (RequestOverrideConfig | undefined)[];
-} {
-  const overrides: (RequestOverrideConfig | undefined)[] = [];
-  return {
-    overrides,
-    getStatus: async override => {
-      overrides.push(override);
-      return { ok: true, value: { data: { status: 'executed', result: { dstIntentTxHash: '0xDST' } } } };
-    },
-  };
-}
+type GetStatus = (override?: RequestOverrideConfig) => Promise<Result<{ data: Envelope }>>;
 
 /** `timeoutMs` is the caller's per-attempt budget; the attempt opens at the current (faked) clock. */
-const poll = (
-  timeoutMs: number,
-  getStatus: ReturnType<typeof executedOnFirstCall>['getStatus'],
-  requestTimeoutMs = SERVICE_TIMEOUT_MS,
-) =>
+const poll = (timeoutMs: number, getStatus: GetStatus, requestTimeoutMs = SERVICE_TIMEOUT_MS) =>
   pollBackendSubmitTx({
     attempt: createSubmitTxAttempt(timeoutMs),
     terminalStatus: 'executed',
@@ -62,79 +39,38 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('pollBackendSubmitTx — per-request timeout override', () => {
-  it('clamps to the service timeout when the remaining attempt budget is larger', async () => {
-    const { getStatus, overrides } = executedOnFirstCall();
-
-    // Default budget: the whole 120_000 belongs to this attempt, well above the 30s service default.
-    const result = await poll(120_000, getStatus);
-
-    expect(result).toEqual({ ok: true, value: '0xDST' });
-    expect(overrides).toEqual([{ timeout: SERVICE_TIMEOUT_MS }]);
-  });
-
-  it('clamps to the remaining attempt budget when that is below the service timeout', async () => {
-    const { getStatus, overrides } = executedOnFirstCall();
-
-    await poll(15_000, getStatus);
-
-    expect(overrides).toEqual([{ timeout: 15_000 }]);
-  });
-});
-
 describe('pollBackendSubmitTx — terminal states', () => {
-  it('keeps polling when onExecuted cannot yet build a value', async () => {
-    const statuses: Envelope[] = [
-      { status: 'executed' }, // terminal status, result not populated yet
-      { status: 'executed', result: { dstIntentTxHash: '0xDST' } },
-    ];
-    const getStatus = async (): Promise<Result<{ data: Envelope }>> => ({
-      ok: true,
-      value: { data: statuses.shift() ?? { status: 'pending' } },
-    });
-
-    const promise = poll(120_000, getStatus);
-    await vi.advanceTimersByTimeAsync(2_000);
-
-    expect(await promise).toEqual({ ok: true, value: '0xDST' });
-  });
-
-  it('exits early on abandonedAt even while the status is non-terminal', async () => {
-    const getStatus = async (): Promise<Result<{ data: Envelope }>> => ({
-      ok: true,
-      value: { data: { status: 'relaying', abandonedAt: '2026-08-04T00:00:00Z', failureReason: 'budget exhausted' } },
-    });
-
-    const result = await poll(120_000, getStatus);
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.cause.message).toContain('budget exhausted');
-  });
-
-  it('exits on a terminal failed status, surfacing the failure reason', async () => {
-    const getStatus = async (): Promise<Result<{ data: Envelope }>> => ({
-      ok: true,
-      value: { data: { status: 'failed', failureReason: 'hub execution reverted' } },
-    });
-
-    const result = await poll(120_000, getStatus);
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.cause.message).toBe('backend submit-tx failed: hub execution reverted');
-  });
-
-  it('treats a transient !ok status request as retryable', async () => {
+  it('keeps polling through a transient !ok request and an executed status whose result is not yet populated', async () => {
     const results: Result<{ data: Envelope }>[] = [
       { ok: false, error: new Error('502') },
+      { ok: true, value: { data: { status: 'executed' } } },
       { ok: true, value: { data: { status: 'executed', result: { dstIntentTxHash: '0xDST' } } } },
     ];
     const getStatus = async (): Promise<Result<{ data: Envelope }>> =>
       results.shift() ?? { ok: false, error: new Error('exhausted') };
 
     const promise = poll(120_000, getStatus);
-    await vi.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(3_000);
 
     expect(await promise).toEqual({ ok: true, value: '0xDST' });
+  });
+
+  it('exits on a terminal failed status, or on abandonedAt even while non-terminal, surfacing the failure reason', async () => {
+    const failed = async (): Promise<Result<{ data: Envelope }>> => ({
+      ok: true,
+      value: { data: { status: 'failed', failureReason: 'hub execution reverted' } },
+    });
+    const failedResult = await poll(120_000, failed);
+    expect(failedResult.ok).toBe(false);
+    if (!failedResult.ok) expect(failedResult.cause.message).toBe('backend submit-tx failed: hub execution reverted');
+
+    const abandoned = async (): Promise<Result<{ data: Envelope }>> => ({
+      ok: true,
+      value: { data: { status: 'relaying', abandonedAt: '2026-08-04T00:00:00Z', failureReason: 'budget exhausted' } },
+    });
+    const abandonedResult = await poll(120_000, abandoned);
+    expect(abandonedResult.ok).toBe(false);
+    if (!abandonedResult.ok) expect(abandonedResult.cause.message).toContain('budget exhausted');
   });
 });
 
@@ -157,27 +93,12 @@ describe('pollBackendSubmitTx — budget boundaries', () => {
     expect(Math.max(...calledAt)).toBeGreaterThan(100_000);
   });
 
-  it('never issues a request or a sleep with no budget left', async () => {
+  it('never issues a request with no budget, and stops instead of sleeping out the rest of the attempt', async () => {
+    const calledAt: number[] = [];
     const overrides: (RequestOverrideConfig | undefined)[] = [];
     const getStatus = async (override?: RequestOverrideConfig): Promise<Result<{ data: Envelope }>> => {
-      overrides.push(override);
-      return { ok: true, value: { data: { status: 'pending' } } };
-    };
-
-    const promise = poll(2_500, getStatus);
-    await vi.advanceTimersByTimeAsync(2_500);
-    await promise;
-
-    // Every request got a positive budget: a zero override would arm `makeRequest`'s abort at 0ms,
-    // sending a request only to kill it.
-    expect(overrides.length).toBeGreaterThan(0);
-    expect(overrides.every(o => (o?.timeout ?? 0) > 0)).toBe(true);
-  });
-
-  it('stops instead of sleeping out the rest of the attempt', async () => {
-    const calledAt: number[] = [];
-    const getStatus = async (): Promise<Result<{ data: Envelope }>> => {
       calledAt.push(Date.now());
+      overrides.push(override);
       return { ok: true, value: { data: { status: 'pending' } } };
     };
 
@@ -195,30 +116,23 @@ describe('pollBackendSubmitTx — budget boundaries', () => {
 
     expect(result.ok).toBe(false);
     expect(calledAt).toEqual([0, 1_000, 2_000]);
-    // The assertion that matters: the loop hands control back at 2_000, not 2_500. No request is
-    // skipped — only the sleep that could not have been followed by one.
+    // Every request got a positive budget: a zero override would arm `makeRequest`'s abort at 0ms,
+    // sending a request only to kill it.
+    expect(overrides.every(o => (o?.timeout ?? 0) > 0)).toBe(true);
+    // The loop hands control back at 2_000, not 2_500. No request is skipped — only the sleep that
+    // could not have been followed by one.
     expect(resolvedAt).toBe(2_000);
   });
 
-  it('issues no request at all when the attempt has no budget', async () => {
+  it('issues no request when the attempt has no budget, including when it expires between the poll decision and the request bound', async () => {
     let calls = 0;
     const getStatus = async (): Promise<Result<{ data: Envelope }>> => {
       calls += 1;
       return { ok: true, value: { data: { status: 'executed', result: { dstIntentTxHash: '0xDST' } } } };
     };
 
-    const result = await poll(0, getStatus);
+    expect((await poll(0, getStatus)).ok).toBe(false);
 
-    expect(calls).toBe(0);
-    expect(result.ok).toBe(false);
-  });
-
-  it('issues no request when the attempt expires between the poll decision and the request bound', async () => {
-    let calls = 0;
-    const getStatus = async (): Promise<Result<{ data: Envelope }>> => {
-      calls += 1;
-      return { ok: true, value: { data: { status: 'executed', result: { dstIntentTxHash: '0xDST' } } } };
-    };
     // The deadline passing between two readings of the clock: `remaining()` still reports budget, but
     // the bound computed a moment later is already gone. The loop must decide from the SAME value it
     // would send — testing `remaining()` first and deriving the timeout afterwards sends the request
@@ -227,7 +141,6 @@ describe('pollBackendSubmitTx — budget boundaries', () => {
       remaining: () => 5_000,
       requestTimeout: () => null,
     };
-
     const result = await pollBackendSubmitTx({
       attempt: expiredMidCheck,
       terminalStatus: 'executed',
@@ -240,6 +153,27 @@ describe('pollBackendSubmitTx — budget boundaries', () => {
     expect(result.ok).toBe(false);
   });
 
+  it('retries after a status request that consumed its whole bound', async () => {
+    // A blackholed status endpoint: each request answers only when its own abort fires. The clamp
+    // exists so one such request costs its ceiling and no more, leaving the attempt room to try again.
+    const overrides: (RequestOverrideConfig | undefined)[] = [];
+    const getStatus = async (override?: RequestOverrideConfig): Promise<Result<{ data: Envelope }>> => {
+      overrides.push(override);
+      await new Promise(resolve => setTimeout(resolve, override?.timeout ?? 0));
+      return { ok: false, error: new Error('REQUEST_TIMEOUT') };
+    };
+
+    const promise = poll(120_000, getStatus);
+    await vi.advanceTimersByTimeAsync(120_000);
+    const result = await promise;
+
+    // 120s attempt, 30s ceiling: ~3-4 stalls, not one 120s stall that eats the attempt whole.
+    expect(overrides.length).toBeGreaterThan(2);
+    expect(overrides.every(o => (o?.timeout ?? 0) > 0)).toBe(true);
+    expect(overrides.every(o => (o?.timeout ?? 0) <= SERVICE_TIMEOUT_MS)).toBe(true);
+    expect(result.ok).toBe(false);
+  });
+
   it('stops polling as soon as the request bound runs out, even with sleep budget left', async () => {
     const overrides: (RequestOverrideConfig | undefined)[] = [];
     const getStatus = async (override?: RequestOverrideConfig): Promise<Result<{ data: Envelope }>> => {
@@ -249,10 +183,7 @@ describe('pollBackendSubmitTx — budget boundaries', () => {
     // Budget for exactly one request, then nothing: `remaining()` still returns a positive number the
     // sleep clamp would accept, so only the recomputed bound can end the loop.
     let calls = 0;
-    const oneShot = {
-      remaining: () => 5_000,
-      requestTimeout: () => (calls++ === 0 ? 5_000 : null),
-    };
+    const oneShot = { remaining: () => 5_000, requestTimeout: () => (calls++ === 0 ? 5_000 : null) };
 
     const promise = pollBackendSubmitTx({
       attempt: oneShot,

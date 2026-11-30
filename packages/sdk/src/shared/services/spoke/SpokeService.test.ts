@@ -25,7 +25,6 @@ import {
   type Address,
   type Hex,
   type IconAddress,
-  type IEvmWalletProvider,
   type SpokeChainKey,
   type XToken,
 } from '@sodax/types';
@@ -35,6 +34,7 @@ import type { WalletBalanceMap } from './balance-utils.js';
 import { encodeRecipient } from '../../utils/shared-utils.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 import { isSodaxError } from '../../../errors/SodaxError.js';
+import { mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
 
 const sodax = new Sodax();
 const spoke = sodax.spoke;
@@ -56,12 +56,7 @@ const AMOUNT = 1_000n;
 const RESET_HASH = '0xaaaa000000000000000000000000000000000000000000000000000000000001' as Hex;
 const APPROVE_HASH = '0xbbbb000000000000000000000000000000000000000000000000000000000002' as Hex;
 
-const walletProvider = {
-  chainType: 'EVM',
-  sendTransaction: vi.fn(),
-  getWalletAddress: vi.fn(),
-  waitForTransactionReceipt: vi.fn(),
-} as unknown as IEvmWalletProvider;
+const walletProvider = mockEvmWalletProvider();
 
 const approveInput = {
   srcChainKey: ARBITRUM,
@@ -106,22 +101,22 @@ describe('SpokeService.approve — sequential plan execution', () => {
     expect(wait).toHaveBeenCalledWith({ txHash: RESET_HASH, chainKey: ARBITRUM });
   });
 
-  it.each([
-    'failure',
-    'timeout',
-  ] as const)('does not send the second approve when the reset ends in %s', async status => {
+  it('does not send the second approve when the reset ends in failure or timeout', async () => {
     stubPlan({ resetAmount: 0n, approveAmount: AMOUNT });
-    const approve = vi.spyOn(Erc20Service, 'approve').mockResolvedValueOnce(RESET_HASH);
-    vi.spyOn(sodax.spoke, 'waitForTxReceipt').mockResolvedValue(receipt(status));
+    for (const status of ['failure', 'timeout'] as const) {
+      const approve = vi.spyOn(Erc20Service, 'approve').mockResolvedValueOnce(RESET_HASH);
+      vi.spyOn(sodax.spoke, 'waitForTxReceipt').mockResolvedValue(receipt(status));
 
-    const result = await sodax.spoke.approve({ ...approveInput, raw: false, walletProvider });
+      const result = await sodax.spoke.approve({ ...approveInput, raw: false, walletProvider });
 
-    expect(result.ok).toBe(false);
-    expect(approve).toHaveBeenCalledTimes(1);
-    if (!result.ok) {
-      // The message has to name the hash and say a retry is cheap: once the reset lands the next
-      // plan is a single transaction, so the flow self-heals.
-      expect(String((result.error as Error).message)).toContain(RESET_HASH);
+      expect(result.ok, status).toBe(false);
+      expect(approve, status).toHaveBeenCalledTimes(1);
+      if (!result.ok) {
+        // The message has to name the hash and say a retry is cheap: once the reset lands the next
+        // plan is a single transaction, so the flow self-heals.
+        expect(String((result.error as Error).message), status).toContain(RESET_HASH);
+      }
+      approve.mockRestore();
     }
   });
 
@@ -150,28 +145,28 @@ describe('SpokeService.approve — sequential plan execution', () => {
 });
 
 describe('SpokeService.buildApproveTxs', () => {
-  it('names the reset separately from the approve when the token needs one', async () => {
-    stubPlan({ resetAmount: 0n, approveAmount: AMOUNT });
+  it('names the reset separately from the approve when the token needs one, and omits it otherwise', async () => {
+    const plan = stubPlan({ resetAmount: 0n, approveAmount: AMOUNT });
     const resetTx = { from: OWNER, to: TOKEN, value: 0n, data: '0xreset' as Hex };
     const approveTx = { from: OWNER, to: TOKEN, value: 0n, data: '0xapprove' as Hex };
-    vi.spyOn(Erc20Service, 'approve').mockResolvedValueOnce(resetTx).mockResolvedValueOnce(approveTx);
+    vi.spyOn(Erc20Service, 'approve')
+      .mockResolvedValueOnce(resetTx)
+      .mockResolvedValueOnce(approveTx)
+      .mockResolvedValueOnce(approveTx);
 
-    const result = await sodax.spoke.buildApproveTxs({ ...approveInput, raw: true });
+    expect(await sodax.spoke.buildApproveTxs({ ...approveInput, raw: true })).toEqual({
+      ok: true,
+      value: { resetTx, approveTx },
+    });
 
-    expect(result).toEqual({ ok: true, value: { resetTx, approveTx } });
+    plan.mockResolvedValue({ approveAmount: AMOUNT, reason: 'zero-allowance' });
+    expect(await sodax.spoke.buildApproveTxs({ ...approveInput, raw: true })).toEqual({
+      ok: true,
+      value: { approveTx },
+    });
   });
 
-  it('omits resetTx entirely when the token does not need one', async () => {
-    stubPlan({ approveAmount: AMOUNT }, 'zero-allowance');
-    const approveTx = { from: OWNER, to: TOKEN, value: 0n, data: '0xapprove' as Hex };
-    vi.spyOn(Erc20Service, 'approve').mockResolvedValueOnce(approveTx);
-
-    const result = await sodax.spoke.buildApproveTxs({ ...approveInput, raw: true });
-
-    expect(result).toEqual({ ok: true, value: { approveTx } });
-  });
-
-  it('returns the Stellar trustline as the approve, with no reset', async () => {
+  it('returns the Stellar trustline as the approve, with no reset, forcing raw', async () => {
     const plan = vi.spyOn(Erc20Service, 'planApproval');
     const trustlineTx = { unsignedTx: 'AAAA...' };
     const requestTrustline = vi.spyOn(sodax.spoke.stellar, 'requestTrustline').mockResolvedValue(trustlineTx as never);
@@ -189,12 +184,6 @@ describe('SpokeService.buildApproveTxs', () => {
     expect(result).toEqual({ ok: true, value: { approveTx: trustlineTx } });
     expect(requestTrustline).toHaveBeenCalledTimes(1);
     expect(plan).not.toHaveBeenCalled();
-  });
-
-  it('forces raw even when the caller says otherwise', async () => {
-    const requestTrustline = vi
-      .spyOn(sodax.spoke.stellar, 'requestTrustline')
-      .mockResolvedValue({ unsignedTx: 'AAAA...' } as never);
 
     // TypeScript rejects `raw: false` here, so this is the JavaScript caller the cast stands in for.
     // It matters because `requestTrustline` reads `raw` at runtime: were the value passed through,
@@ -208,7 +197,7 @@ describe('SpokeService.buildApproveTxs', () => {
       walletProvider: {},
     } as never);
 
-    expect(requestTrustline).toHaveBeenCalledWith(expect.objectContaining({ raw: true }));
+    expect(requestTrustline).toHaveBeenLastCalledWith(expect.objectContaining({ raw: true }));
   });
 });
 
@@ -416,67 +405,41 @@ const ROUTES: readonly {
 ];
 
 describe.each(ROUTES)('SpokeService balance router → spoke.$service', ({ service, callOne, callMany }) => {
-  it('getWalletBalance dispatches to that service and no other', async () => {
+  it('getWalletBalance and getWalletBalances each dispatch to that service and no other', async () => {
     const spies = spyEveryService();
 
     await callOne();
-
-    for (const [name, [one]] of Object.entries(spies) as [ServiceName, (typeof spies)[ServiceName]][]) {
-      expect(one, `spoke.${name}.getWalletBalance`).toHaveBeenCalledTimes(name === service ? 1 : 0);
-    }
-  });
-
-  it('getWalletBalances dispatches to that service and no other', async () => {
-    const spies = spyEveryService();
-
     await callMany();
 
-    for (const [name, [, many]] of Object.entries(spies) as [ServiceName, (typeof spies)[ServiceName]][]) {
+    for (const [name, [one, many]] of Object.entries(spies) as [ServiceName, (typeof spies)[ServiceName]][]) {
+      expect(one, `spoke.${name}.getWalletBalance`).toHaveBeenCalledTimes(name === service ? 1 : 0);
       expect(many, `spoke.${name}.getWalletBalances`).toHaveBeenCalledTimes(name === service ? 1 : 0);
     }
   });
 });
 
 describe('SpokeService.getWalletBalance (chain-agnostic router)', () => {
-  it("routes to the chain-type's spoke service and wraps the value in a Result", async () => {
-    const spy = vi.spyOn(spoke.evm, 'getWalletBalance').mockResolvedValueOnce(4_200n);
+  it("routes to the chain-type's spoke service, wrapping the value or a thrown error in a Result", async () => {
+    const boom = new Error('rpc down');
+    const spy = vi.spyOn(spoke.evm, 'getWalletBalance').mockResolvedValueOnce(4_200n).mockRejectedValueOnce(boom);
     const params = { srcChainKey: ARB, srcAddress: SRC, token: xtoken(SRC) };
 
-    const result = await spoke.getWalletBalance(params);
-
-    expect(result).toEqual({ ok: true, value: 4_200n });
+    expect(await spoke.getWalletBalance(params)).toEqual({ ok: true, value: 4_200n });
     expect(spy).toHaveBeenCalledWith(params);
-  });
-
-  it('wraps a thrown error in an unsuccessful Result instead of throwing', async () => {
-    const boom = new Error('rpc down');
-    vi.spyOn(spoke.evm, 'getWalletBalance').mockRejectedValueOnce(boom);
-
-    const result = await spoke.getWalletBalance({ srcChainKey: ARB, srcAddress: SRC, token: xtoken(SRC) });
-
-    expect(result).toEqual({ ok: false, error: boom });
+    expect(await spoke.getWalletBalance(params)).toEqual({ ok: false, error: boom });
   });
 });
 
 describe('SpokeService.getWalletBalances (chain-agnostic router)', () => {
-  it("routes to the chain-type's spoke service and wraps the record in a Result", async () => {
+  it("routes to the chain-type's spoke service, wrapping the record or a thrown error in a Result", async () => {
+    const boom = new Error('rpc down');
     const record = { [SRC]: 1n };
-    const spy = vi.spyOn(spoke.evm, 'getWalletBalances').mockResolvedValueOnce(record);
+    const spy = vi.spyOn(spoke.evm, 'getWalletBalances').mockResolvedValueOnce(record).mockRejectedValueOnce(boom);
     const params = { srcChainKey: ARB, srcAddress: SRC, tokens: [xtoken(SRC)] };
 
-    const result = await spoke.getWalletBalances(params);
-
-    expect(result).toEqual({ ok: true, value: record });
+    expect(await spoke.getWalletBalances(params)).toEqual({ ok: true, value: record });
     expect(spy).toHaveBeenCalledWith(params);
-  });
-
-  it('wraps a thrown error in an unsuccessful Result instead of throwing', async () => {
-    const boom = new Error('rpc down');
-    vi.spyOn(spoke.evm, 'getWalletBalances').mockRejectedValueOnce(boom);
-
-    const result = await spoke.getWalletBalances({ srcChainKey: ARB, srcAddress: SRC, tokens: [xtoken(SRC)] });
-
-    expect(result).toEqual({ ok: false, error: boom });
+    expect(await spoke.getWalletBalances(params)).toEqual({ ok: false, error: boom });
   });
 });
 
@@ -500,34 +463,30 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
     expect(checkSpy).toHaveBeenCalledWith({ address: XRP_ADDRESS, token: 'xrpl-token', amount: 5n });
   });
 
-  it("refuses with the caller's feature and a reason it can branch on", async () => {
-    vi.spyOn(spoke.xrp, 'checkDestination').mockResolvedValue({ ready: false, reason: 'destination_tag_required' });
+  it("refuses with the caller's feature, a reason it can branch on, and the SDK call that fixes a trustline refusal", async () => {
+    const rows = [
+      { reason: 'destination_tag_required', message: /requires a destination tag/ },
+      { reason: 'no_trustline', message: /sodax\.spoke\.xrp\.requestTrustline/ },
+      { reason: 'trustline_limit', message: /sodax\.spoke\.xrp\.requestTrustline/ },
+    ] as const;
 
-    const error = await check(ChainKeys.XRP_MAINNET, encodeRecipient(ChainKeys.XRP_MAINNET, XRP_ADDRESS)).catch(
-      (e: unknown) => e,
-    );
+    for (const { reason, message } of rows) {
+      vi.spyOn(spoke.xrp, 'checkDestination').mockResolvedValue({ ready: false, reason });
 
-    invariant(isSodaxError(error), 'expected a SodaxError');
-    expect(error.code).toBe('VALIDATION_FAILED');
-    expect(error.feature).toBe('bridge');
-    expect(error.message).toMatch(/requires a destination tag/);
-    expect(error.context).toMatchObject({
-      phase: 'validate',
-      field: 'recipient',
-      reason: 'xrpl-destination_tag_required',
-    });
-  });
+      const error = await check(ChainKeys.XRP_MAINNET, encodeRecipient(ChainKeys.XRP_MAINNET, XRP_ADDRESS)).catch(
+        (e: unknown) => e,
+      );
 
-  it.each(['no_trustline', 'trustline_limit'] as const)('names the SDK call that fixes a %s refusal', async reason => {
-    vi.spyOn(spoke.xrp, 'checkDestination').mockResolvedValue({ ready: false, reason });
-
-    const error = await check(ChainKeys.XRP_MAINNET, encodeRecipient(ChainKeys.XRP_MAINNET, XRP_ADDRESS)).catch(
-      (e: unknown) => e,
-    );
-
-    invariant(isSodaxError(error), 'expected a SodaxError');
-    expect(error.message).toMatch(/sodax\.spoke\.xrp\.requestTrustline/);
-    expect(error.context).toMatchObject({ reason: `xrpl-${reason}` });
+      invariant(isSodaxError(error), `${reason}: expected a SodaxError`);
+      expect(error.code, reason).toBe('VALIDATION_FAILED');
+      expect(error.feature, reason).toBe('bridge');
+      expect(error.message, reason).toMatch(message);
+      expect(error.context, reason).toMatchObject({
+        phase: 'validate',
+        field: 'recipient',
+        reason: `xrpl-${reason}`,
+      });
+    }
   });
 
   it('does not look up a recipient on a chain that cannot refuse a release', async () => {

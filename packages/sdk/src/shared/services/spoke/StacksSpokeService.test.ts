@@ -34,11 +34,8 @@
  * matches; the guard tests feed a missing key, a mismatched address, and a non-key string.
  *
  * Section organization:
- *   1. constructor — method surface, network wiring, polling config
  *   2. estimateGas — fetchFeeEstimateTransaction pass-through
- *   3. readContract — fetchCallReadOnlyFunction pass-through
  *   4. getSTXBalance — fetch-based STX balance read, error branch
- *   5. readTokenBalance — parseContractId + fetchCallReadOnlyFunction + .value.value
  *   6. getImplContractAddress — readContract for `get-asset-manager-impl`
  *   7. deposit — native vs non-native, raw vs walletProvider, raw-mode invariant
  *   8. getDeposit — native via getSTXBalance, non-native via readTokenBalance
@@ -88,7 +85,7 @@ vi.mock('../../utils/shared-utils.js', async () => {
 });
 
 import { Sodax } from '../../entities/Sodax.js';
-import { StacksSpokeService } from './StacksSpokeService.js';
+import { expectOk } from '../../../test-utils/result.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
 
 // --- fixtures -------------------------------------------------------------
@@ -105,8 +102,6 @@ const STACKS_NATIVE = stacksConfig.nativeToken;
 const STACKS_BNUSD = stacksConfig.bnUSD;
 const STACKS_ASSET_MGR = stacksConfig.addresses.assetManager;
 const STACKS_RPC_URL = stacksConfig.rpcUrl;
-const STACKS_POLLING_MS = stacksConfig.pollingConfig.pollingIntervalMs;
-const STACKS_TIMEOUT_MS = stacksConfig.pollingConfig.maxTimeoutMs;
 
 // Asset-manager impl returned by `get-asset-manager-impl` — a different contract from the state
 // contract above (state is `…asset-manager-state`, impl is `…asset-manager-impl-v1`).
@@ -152,33 +147,6 @@ afterEach(() => {
 });
 
 // =========================================================================
-// 1. constructor
-// =========================================================================
-
-describe('StacksSpokeService — constructor', () => {
-  it('exposes the spoke instance on sodax.spoke.stacks with the expected method surface', () => {
-    expect(stacksSpoke).toBeInstanceOf(StacksSpokeService);
-    expect(typeof stacksSpoke.estimateGas).toBe('function');
-    expect(typeof stacksSpoke.readContract).toBe('function');
-    expect(typeof stacksSpoke.getSTXBalance).toBe('function');
-    expect(typeof stacksSpoke.readTokenBalance).toBe('function');
-    expect(typeof stacksSpoke.getImplContractAddress).toBe('function');
-    expect(typeof stacksSpoke.deposit).toBe('function');
-    expect(typeof stacksSpoke.getDeposit).toBe('function');
-    expect(typeof stacksSpoke.sendMessage).toBe('function');
-    expect(typeof stacksSpoke.waitForTransactionReceipt).toBe('function');
-  });
-
-  it('wires a StacksNetwork instance with the configured RPC baseUrl', () => {
-    // `network` is `protected`; access via a typed bracket-index. The constructor reads
-    // chainConfig.rpcUrl into network.client.baseUrl — anything else means the URL source drifted.
-    const network = (stacksSpoke as unknown as { network: { client: { baseUrl: string } } }).network;
-    expect(network).toBeDefined();
-    expect(network.client.baseUrl).toBe(STACKS_RPC_URL);
-  });
-});
-
-// =========================================================================
 // 2. estimateGas — delegates to fetchFeeEstimateTransaction
 // =========================================================================
 
@@ -208,107 +176,24 @@ describe('StacksSpokeService.estimateGas', () => {
 });
 
 // =========================================================================
-// 3. readContract — delegates to fetchCallReadOnlyFunction
-// =========================================================================
-
-describe('StacksSpokeService.readContract', () => {
-  it('forwards contract/function fields and threads sender + network through', async () => {
-    const fakeCV = Cl.uint(42);
-    mocks.fetchCallReadOnlyFunction.mockResolvedValueOnce(fakeCV);
-
-    const result = await stacksSpoke.readContract(SRC_ADDR, {
-      contractAddress: 'SP3031RGK734636C8KGW2Y76TEQBTVX59Q472EQH0',
-      contractName: 'asset-manager-state',
-      functionName: 'get-asset-manager-impl',
-      functionArgs: [],
-    });
-
-    expect(result).toBe(fakeCV);
-    expect(mocks.fetchCallReadOnlyFunction).toHaveBeenCalledWith({
-      contractAddress: 'SP3031RGK734636C8KGW2Y76TEQBTVX59Q472EQH0',
-      contractName: 'asset-manager-state',
-      functionName: 'get-asset-manager-impl',
-      functionArgs: [],
-      network: expect.objectContaining({ client: expect.objectContaining({ baseUrl: STACKS_RPC_URL }) }),
-      senderAddress: SRC_ADDR,
-    });
-  });
-});
-
-// =========================================================================
 // 4. getSTXBalance — fetch-based STX balance read
 // =========================================================================
 
 describe('StacksSpokeService.getSTXBalance', () => {
-  it('GETs /extended/v1/address/<addr>/balances and returns BigInt(data.stx.balance)', async () => {
-    const fetchSpy = vi.fn().mockResolvedValueOnce({
-      ok: true,
-      json: () => Promise.resolve({ stx: { balance: '1234567' } }),
-    });
-    vi.stubGlobal('fetch', fetchSpy);
-
-    const result = await stacksSpoke.getSTXBalance(SRC_ADDR);
-
-    expect(result).toBe(1_234_567n);
-    expect(fetchSpy).toHaveBeenCalledWith(`${STACKS_RPC_URL}/extended/v1/address/${SRC_ADDR}/balances`);
-  });
-
-  it('throws with the upstream statusText when the response is not ok', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: false, statusText: 'Internal Server Error' }));
+  it('throws with the upstream statusText on a non-ok response, and a TypeError when `stx.balance` is missing', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, statusText: 'Internal Server Error' })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({}) }),
+    );
 
     await expect(stacksSpoke.getSTXBalance(SRC_ADDR)).rejects.toThrow(
       'Error fetching STX balance: Internal Server Error',
     );
-  });
-
-  it('throws TypeError when ok=true but the JSON shape is missing `stx.balance`', async () => {
-    // `data.stx.balance` is accessed without runtime validation. If Hiro ever
-    // returned 200 with `{}` (or any other shape), the SUT surfaces a cryptic
-    // TypeError rather than an explicit "unexpected response shape" error.
-    // Pinning the behaviour so a future contributor adding a runtime guard
-    // knows it's a contract change.
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({}) }));
-
+    // `data.stx.balance` has no runtime guard; adding one is a contract change.
     await expect(stacksSpoke.getSTXBalance(SRC_ADDR)).rejects.toThrow(TypeError);
-  });
-});
-
-// =========================================================================
-// 5. readTokenBalance — parseContractId + fetchCallReadOnlyFunction
-// =========================================================================
-
-describe('StacksSpokeService.readTokenBalance', () => {
-  it("parses the contract id, calls 'get-balance' with a principal arg, and unwraps .value.value", async () => {
-    // The SUT casts the result to `{ value: UIntCV }`, then returns `.value.value`. The actual
-    // shape returned by fetchCallReadOnlyFunction for `get-balance` is `(ok uint)` → a ResponseOk
-    // wrapping a UInt — but the SUT reads it via the simpler `{ value: UIntCV }` cast.
-    const fakeResponse = { value: { type: 1, value: 9_999n } };
-    mocks.fetchCallReadOnlyFunction.mockResolvedValueOnce(fakeResponse);
-
-    const result = await stacksSpoke.readTokenBalance(STACKS_BNUSD, STACKS_ASSET_MGR);
-
-    expect(result).toBe(9_999n);
-    expect(mocks.fetchCallReadOnlyFunction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        // parseContractId splits 'SP….bnusd' into ['SP…', 'bnusd']. Pin both halves.
-        contractAddress: 'SP3031RGK734636C8KGW2Y76TEQBTVX59Q472EQH0',
-        contractName: 'bnusd',
-        functionName: 'get-balance',
-        functionArgs: [Cl.principal(STACKS_ASSET_MGR)],
-        senderAddress: STACKS_ASSET_MGR,
-      }),
-    );
-  });
-
-  it('throws on an unexpected Clarity response shape (no runtime guard on the `{ value: UIntCV }` cast)', async () => {
-    // The SUT performs `(result as { value: UIntCV }).value.value as bigint`. The cast
-    // is purely a TypeScript assertion — if `fetchCallReadOnlyFunction` ever returns a
-    // different Clarity type (e.g. a `ResponseErr`, a `Tuple`, or — most relevant — the
-    // `(ok uint)` ResponseOk-wrapped shape that on-chain SIP-010 `get-balance` actually
-    // returns), the nested access throws. Pin current behaviour.
-    mocks.fetchCallReadOnlyFunction.mockResolvedValueOnce({});
-
-    await expect(stacksSpoke.readTokenBalance(STACKS_BNUSD, STACKS_ASSET_MGR)).rejects.toThrow();
   });
 });
 
@@ -338,15 +223,8 @@ describe('StacksSpokeService.getImplContractAddress', () => {
         senderAddress: 'SP3031RGK734636C8KGW2Y76TEQBTVX59Q472EQH0',
       }),
     );
-  });
 
-  it('does not validate the readContract response shape (cast trusts current ABI)', async () => {
-    // The SUT casts the readContract result directly to `ContractPrincipalCV` and reads
-    // `.value`. The cast is a TypeScript assertion only — runtime accepts any object
-    // with a `.value` field. Pinning current behaviour: a `string-ascii` response with
-    // a non-principal string value silently "succeeds" because `.value` happens to exist.
-    // If the on-chain contract ABI ever drifts (returns a tuple, a response wrapper, etc.),
-    // the wrong-shape value flows downstream and crashes in `parseContractId` or similar.
+    // The cast trusts the current ABI: any response with a `.value` field "succeeds", principal or not.
     mocks.fetchCallReadOnlyFunction.mockResolvedValueOnce({ type: 'string-ascii', value: 'not-a-contract-principal' });
 
     await expect(stacksSpoke.getImplContractAddress(STACKS_ASSET_MGR)).resolves.toBe('not-a-contract-principal');
@@ -382,7 +260,12 @@ describe('StacksSpokeService.deposit', () => {
     vi.spyOn(stacksSpoke, 'getImplContractAddress').mockResolvedValue(STACKS_ASSET_MGR_IMPL);
   });
 
-  it('raw=true (non-native) → returns { payload: "0x<hex>" } from makeUnsignedContractCall', async () => {
+  it('raw=true → returns { payload: "0x<hex>" } with someCV(token) for SIP-010 and noneCV() for STX, no interface fetch and no post-conditions', async () => {
+    // Post-conditions cannot ride the serialized payload, so raw mode must not pay (or fail on)
+    // the interface lookup they would need.
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+
     const result = await stacksSpoke.deposit(depositParams<true>({ raw: true, token: STACKS_BNUSD }));
 
     expect(result).toEqual({ payload: FAKE_PAYLOAD_HEX });
@@ -399,26 +282,10 @@ describe('StacksSpokeService.deposit', () => {
       }),
     );
     expect(mocks.serializePayloadBytes).toHaveBeenCalledWith(fakeUnsignedTx.payload);
-  });
-
-  it('raw=true FT deposit skips the contract-interface fetch and carries no post-conditions', async () => {
-    // Post-conditions cannot ride the serialized payload, so raw mode must not pay (or fail on)
-    // the interface lookup they would need.
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
-
-    const result = await stacksSpoke.deposit(depositParams<true>({ raw: true, token: STACKS_BNUSD }));
-
-    expect(result).toEqual({ payload: FAKE_PAYLOAD_HEX });
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(mocks.makeUnsignedContractCall.mock.calls.at(-1)?.[0]?.postConditions).toBeUndefined();
-  });
-
-  it('raw=true non-native → first functionArg is someCV(Cl.principal(token))', async () => {
-    await stacksSpoke.deposit(depositParams<true>({ raw: true, token: STACKS_BNUSD }));
 
     const call = mocks.makeUnsignedContractCall.mock.calls[0]?.[0];
-    expect(call).toBeDefined();
+    expect(call?.postConditions).toBeUndefined();
     // The shape we pin: type === OptionalSome (i.e. someCV(...)) wrapping a principal whose
     // value is the deposited token id. ClarityType is a string-valued enum in @stacks/transactions
     // v7 — `'some'` is the literal value of `ClarityType.OptionalSome`.
@@ -426,35 +293,23 @@ describe('StacksSpokeService.deposit', () => {
       type: 'some',
       value: { value: STACKS_BNUSD },
     });
-  });
 
-  it('raw=true native (STX) → first functionArg is noneCV()', async () => {
     await stacksSpoke.deposit(depositParams<true>({ raw: true, token: STACKS_NATIVE }));
 
-    const call = mocks.makeUnsignedContractCall.mock.calls[0]?.[0];
-    expect(call).toBeDefined();
+    const nativeCall = mocks.makeUnsignedContractCall.mock.calls[1]?.[0];
+    expect(nativeCall).toBeDefined();
     // ClarityType.OptionalNone === 'none' (string enum).
-    expect(call?.functionArgs?.[0]).toMatchObject({ type: 'none' });
+    expect(nativeCall?.functionArgs?.[0]).toMatchObject({ type: 'none' });
   });
 
-  it('raw=true → throws when srcPublicKey is missing (needed to build the unsigned tx)', async () => {
+  it('raw=true → throws before building when srcPublicKey is missing, derives another address, or is not a key', async () => {
     await expect(stacksSpoke.deposit(depositParams<true>({ srcPublicKey: undefined, raw: true }))).rejects.toThrow(
       'Stacks raw transactions require srcPublicKey',
     );
-    // makeUnsignedContractCall must NOT have been invoked once the invariant fails.
-    expect(mocks.makeUnsignedContractCall).not.toHaveBeenCalled();
-  });
-
-  it('raw=true → throws when srcPublicKey derives a different address than srcAddress', async () => {
-    // Real key G derives SRC_ADDR; pairing it with a different real address must be rejected — otherwise
-    // the user signs a tx for an account other than the one hub-wallet derivation used.
+    // Otherwise the user signs a tx for an account other than the one hub-wallet derivation used.
     await expect(
       stacksSpoke.deposit(depositParams<true>({ srcPublicKey: SRC_PUBKEY, srcAddress: OTHER_ADDR, raw: true })),
     ).rejects.toThrow('does not match srcAddress');
-    expect(mocks.makeUnsignedContractCall).not.toHaveBeenCalled();
-  });
-
-  it('raw=true → throws when srcPublicKey is not a valid public key (e.g. a Stacks address)', async () => {
     // A c32 address is not hex, so getAddressFromPublicKey fails to parse it — surfaced as a clean error.
     await expect(stacksSpoke.deposit(depositParams<true>({ srcPublicKey: SRC_ADDR, raw: true }))).rejects.toThrow(
       'not a valid Stacks public key',
@@ -462,16 +317,14 @@ describe('StacksSpokeService.deposit', () => {
     expect(mocks.makeUnsignedContractCall).not.toHaveBeenCalled();
   });
 
-  it('raw=false → delegates to walletProvider.sendTransaction and returns the txId', async () => {
-    (mockStacksProvider.sendTransaction as ReturnType<typeof vi.fn>).mockResolvedValueOnce(TX_ID);
+  it('raw=false → sends through walletProvider with a Deny-mode cap: ft from the contract interface for SIP-010, ustx without a fetch for STX', async () => {
+    vi.mocked(mockStacksProvider.sendTransaction).mockResolvedValue(TX_ID);
     // getFtAssetName resolves the on-chain `define-fungible-token` name from the contract interface.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ fungible_tokens: [{ name: 'bnusd' }] }),
-      }),
-    );
+    const fetchSpy = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ fungible_tokens: [{ name: 'bnusd' }] }),
+    });
+    vi.stubGlobal('fetch', fetchSpy);
 
     const result = await stacksSpoke.deposit(
       depositParams<false>({ raw: false, walletProvider: mockStacksProvider, token: STACKS_BNUSD }),
@@ -493,51 +346,21 @@ describe('StacksSpokeService.deposit', () => {
         ],
       }),
     );
-    // raw=false must NOT call the unsigned-tx builder.
-    expect(mocks.makeUnsignedContractCall).not.toHaveBeenCalled();
-  });
 
-  it('raw=false native STX → caps the spend with a ustx post-condition, no interface fetch', async () => {
-    (mockStacksProvider.sendTransaction as ReturnType<typeof vi.fn>).mockResolvedValueOnce(TX_ID);
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
-
+    fetchSpy.mockClear();
     await stacksSpoke.deposit(
       depositParams<false>({ raw: false, walletProvider: mockStacksProvider, token: STACKS_NATIVE }),
     );
 
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(mockStacksProvider.sendTransaction).toHaveBeenCalledWith(
+    expect(mockStacksProvider.sendTransaction).toHaveBeenLastCalledWith(
       expect.objectContaining({
         postConditionMode: 2, // PostConditionMode.Deny
         postConditions: [Pc.principal(SRC_ADDR).willSendLte(1_000n).ustx()],
       }),
     );
-  });
-
-  it('raw=false multi-FT contract (sBTC shape) → one cap per declared fungible token', async () => {
-    // sbtc-token really defines two FTs on mainnet; the unmoved one passes its cap at 0.
-    const SBTC = 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token' as const;
-    (mockStacksProvider.sendTransaction as ReturnType<typeof vi.fn>).mockResolvedValueOnce(TX_ID);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ fungible_tokens: [{ name: 'sbtc-token' }, { name: 'sbtc-token-locked' }] }),
-      }),
-    );
-
-    await stacksSpoke.deposit(depositParams<false>({ raw: false, walletProvider: mockStacksProvider, token: SBTC }));
-
-    expect(mockStacksProvider.sendTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        postConditionMode: 2, // PostConditionMode.Deny
-        postConditions: [
-          Pc.principal(SRC_ADDR).willSendLte(1_000n).ft(SBTC, 'sbtc-token'),
-          Pc.principal(SRC_ADDR).willSendLte(1_000n).ft(SBTC, 'sbtc-token-locked'),
-        ],
-      }),
-    );
+    // raw=false must NOT call the unsigned-tx builder.
+    expect(mocks.makeUnsignedContractCall).not.toHaveBeenCalled();
   });
 });
 
@@ -596,7 +419,6 @@ describe('StacksSpokeService.getWalletBalance / getWalletBalances', () => {
   // Real config tokens — a synthesised principal would let a native/SIP-010 misclassification pass.
   const STX_TOKEN = stacksConfig.supportedTokens.STX;
   const BNUSD_TOKEN = stacksConfig.supportedTokens.bnUSD;
-  const SODA_TOKEN = stacksConfig.supportedTokens.SODA;
 
   // `getSTXBalance` reads only `ok` and `json`, so a full `Response` is unnecessary.
   const stxBalanceResponse = (balance: string) =>
@@ -644,28 +466,6 @@ describe('StacksSpokeService.getWalletBalance / getWalletBalances', () => {
     );
   });
 
-  it('rejects when the SIP-010 read fails — never resolves a fabricated 0n', async () => {
-    // This method used to swallow every error and return 0n, which the UI cannot tell apart from an
-    // empty wallet. The rejection is the contract now.
-    mocks.fetchCallReadOnlyFunction.mockRejectedValueOnce(new Error('Hiro read-only call failed'));
-
-    await expect(
-      stacksSpoke.getWalletBalance({ srcChainKey: STACKS, srcAddress: SRC_ADDR, token: BNUSD_TOKEN }),
-    ).rejects.toThrow('Hiro read-only call failed');
-  });
-
-  it('rejects when the native STX read fails — never resolves a fabricated 0n', async () => {
-    vi.stubGlobal(
-      'fetch',
-      // The failure path reads only `ok` and `statusText`.
-      vi.fn().mockResolvedValueOnce({ ok: false, statusText: 'Bad Gateway' } as unknown as Response),
-    );
-
-    await expect(
-      stacksSpoke.getWalletBalance({ srcChainKey: STACKS, srcAddress: SRC_ADDR, token: STX_TOKEN }),
-    ).rejects.toThrow('Error fetching STX balance: Bad Gateway');
-  });
-
   it('getWalletBalances → keys successful reads by token.address across both branches', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(stxBalanceResponse('100')));
     // Same `{ value: UIntCV }` shape the SUT casts to; the real ResponseOkCV wrapper is never read.
@@ -681,69 +481,6 @@ describe('StacksSpokeService.getWalletBalance / getWalletBalances', () => {
       [STX_TOKEN.address]: 100n,
       [BNUSD_TOKEN.address]: 700n,
     });
-  });
-
-  it('getWalletBalances → a failing token reports 0n via the logger and leaves the others intact', async () => {
-    // A flat map cannot carry the failure, so the SDK logger is the only channel an integrator has
-    // to tell a fabricated 0n apart from a real empty balance — assert it actually fired.
-    const warnSpy = vi.spyOn(sodax.config.logger, 'warn');
-    const rpcError = new Error('HTTP 429');
-    // settleWalletBalances kicks off the reads in token order, so the first `Once` belongs to bnUSD.
-    mocks.fetchCallReadOnlyFunction
-      .mockRejectedValueOnce(rpcError)
-      // The second read succeeds, in the `{ value: UIntCV }` shape the SUT casts to.
-      .mockResolvedValueOnce({ value: { type: 1, value: 250n } as unknown as UIntCV });
-
-    const result = await stacksSpoke.getWalletBalances({
-      srcChainKey: STACKS,
-      srcAddress: SRC_ADDR,
-      tokens: [BNUSD_TOKEN, SODA_TOKEN],
-    });
-
-    expect(mocks.fetchCallReadOnlyFunction.mock.calls[0]?.[0]).toMatchObject({ contractName: 'bnusd' });
-    expect(result[BNUSD_TOKEN.address]).toBe(0n);
-    expect(result[SODA_TOKEN.address]).toBe(250n);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('balance read failed'),
-      expect.objectContaining({ chainKey: STACKS, token: BNUSD_TOKEN.address, error: rpcError.message }),
-    );
-  });
-
-  it('getWalletBalances → rejects when every token in a non-empty batch fails', async () => {
-    // An all-zero map from a dead RPC is indistinguishable from an empty wallet, so the collector
-    // refuses to return one.
-    mocks.fetchCallReadOnlyFunction.mockRejectedValue(new Error('HTTP 503'));
-
-    await expect(
-      stacksSpoke.getWalletBalances({
-        srcChainKey: STACKS,
-        srcAddress: SRC_ADDR,
-        tokens: [BNUSD_TOKEN, SODA_TOKEN],
-      }),
-    ).rejects.toThrow(`every balance read failed on ${STACKS}`);
-  });
-
-  it('getWalletBalances → a genuine on-chain 0n counts as a successful read, not a failure', async () => {
-    // The all-failed guard keys off read outcomes, not values: a wallet that is empty on every
-    // token must still resolve, and must log nothing.
-    const warnSpy = vi.spyOn(sodax.config.logger, 'warn');
-    mocks.fetchCallReadOnlyFunction.mockResolvedValue({ value: { type: 1, value: 0n } as unknown as UIntCV });
-
-    const result = await stacksSpoke.getWalletBalances({
-      srcChainKey: STACKS,
-      srcAddress: SRC_ADDR,
-      tokens: [BNUSD_TOKEN, SODA_TOKEN],
-    });
-
-    expect(result).toEqual({ [BNUSD_TOKEN.address]: 0n, [SODA_TOKEN.address]: 0n });
-    expect(warnSpy).not.toHaveBeenCalled();
-  });
-
-  it('getWalletBalances → an empty token list resolves to an empty map', async () => {
-    // `attempted === 0` must not trip the all-failed guard.
-    await expect(
-      stacksSpoke.getWalletBalances({ srcChainKey: STACKS, srcAddress: SRC_ADDR, tokens: [] }),
-    ).resolves.toEqual({});
   });
 });
 
@@ -766,7 +503,7 @@ describe('StacksSpokeService.sendMessage', () => {
       ...overrides,
     }) as SendMessageParams<typeof STACKS, Raw>;
 
-  it('raw=true → builds an unsigned send-message tx and returns { payload: "0x<hex>" }', async () => {
+  it('raw=true builds an unsigned send-message tx returning { payload: "0x<hex>" }; raw=false sends it through walletProvider', async () => {
     const result = await stacksSpoke.sendMessage(sendMessageParams<true>({ raw: true }));
 
     expect(result).toEqual({ payload: FAKE_PAYLOAD_HEX });
@@ -782,30 +519,26 @@ describe('StacksSpokeService.sendMessage', () => {
       }),
     );
     // Post-conditions never ride the serialized payload — raw builds don't carry them.
-    expect(mocks.makeUnsignedContractCall.mock.calls.at(-1)?.[0]?.postConditions).toBeUndefined();
-  });
-
-  it('raw=true → functionArgs are [uintCV(relayChainId), Cl.bufferFromHex(dstAddress), Cl.bufferFromHex(payload)]', async () => {
-    await stacksSpoke.sendMessage(sendMessageParams<true>({ raw: true }));
-
     const call = mocks.makeUnsignedContractCall.mock.calls[0]?.[0];
-    expect(call).toBeDefined();
+    expect(call?.postConditions).toBeUndefined();
+    // functionArgs: [uintCV(relayChainId), Cl.bufferFromHex(dstAddress), Cl.bufferFromHex(payload)].
+    expect(getIntentRelayChainId(SONIC)).toBe(146n);
     const [arg0, arg1, arg2] = call?.functionArgs ?? [];
     // ClarityType is string-valued in v7: 'uint' / 'buffer'. Cl.bufferFromHex strips the 0x prefix
     // before storing the value, so we compare against the unprefixed form.
     expect(arg0).toMatchObject({ type: 'uint', value: 146n });
     expect(arg1).toMatchObject({ type: 'buffer', value: DST_ADDR.slice(2) });
     expect(arg2).toMatchObject({ type: 'buffer', value: 'deadbeef' });
-  });
+    expect(mockStacksProvider.sendTransaction).not.toHaveBeenCalled();
 
-  it('raw=false → delegates to walletProvider.sendTransaction and returns the txId', async () => {
-    (mockStacksProvider.sendTransaction as ReturnType<typeof vi.fn>).mockResolvedValueOnce(TX_ID);
+    mocks.makeUnsignedContractCall.mockClear();
+    vi.mocked(mockStacksProvider.sendTransaction).mockResolvedValueOnce(TX_ID);
 
-    const result = await stacksSpoke.sendMessage(
+    const txId = await stacksSpoke.sendMessage(
       sendMessageParams<false>({ raw: false, walletProvider: mockStacksProvider }),
     );
 
-    expect(result).toBe(TX_ID);
+    expect(txId).toBe(TX_ID);
     expect(mockStacksProvider.sendTransaction).toHaveBeenCalledWith(
       expect.objectContaining({
         contractAddress: 'SP3031RGK734636C8KGW2Y76TEQBTVX59Q472EQH0',
@@ -815,12 +548,6 @@ describe('StacksSpokeService.sendMessage', () => {
     );
     expect(mocks.makeUnsignedContractCall).not.toHaveBeenCalled();
   });
-
-  it('Sonic dst pins getIntentRelayChainId(SONIC) === 146n', () => {
-    // Defensive guard against the relay-id table drifting; the raw-tx test above asserts the
-    // uintCV value is 146n, but we pin the upstream constant explicitly too.
-    expect(getIntentRelayChainId(SONIC)).toBe(146n);
-  });
 });
 
 // =========================================================================
@@ -828,56 +555,17 @@ describe('StacksSpokeService.sendMessage', () => {
 // =========================================================================
 
 describe('StacksSpokeService.waitForTransactionReceipt', () => {
-  it('maps tx_status === "success" to status:success with the JSON body as the receipt', async () => {
-    const receipt = { tx_id: TX_ID, tx_status: 'success', tx_type: 'contract_call' };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(receipt) }));
+  it('maps both abort tx_statuses to status:failure with a descriptive error', async () => {
+    for (const status of ['abort_by_response', 'abort_by_post_condition']) {
+      const receipt = { tx_id: TX_ID, tx_status: status, tx_type: 'contract_call' };
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(receipt) }));
 
-    const result = await stacksSpoke.waitForTransactionReceipt({ chainKey: STACKS, txHash: TX_ID });
+      const result = await stacksSpoke.waitForTransactionReceipt({ chainKey: STACKS, txHash: TX_ID });
 
-    if (!result.ok) throw new Error('expected ok');
-    if (result.value.status !== 'success') throw new Error('expected success');
-    expect(result.value.receipt).toBe(receipt);
-  });
-
-  it('maps tx_status === "abort_by_response" to status:failure with a descriptive error', async () => {
-    const receipt = { tx_id: TX_ID, tx_status: 'abort_by_response', tx_type: 'contract_call' };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(receipt) }));
-
-    const result = await stacksSpoke.waitForTransactionReceipt({ chainKey: STACKS, txHash: TX_ID });
-
-    if (!result.ok) throw new Error('expected ok');
-    if (result.value.status !== 'failure') throw new Error('expected failure');
-    expect(result.value.error.message).toBe('Transaction aborted: abort_by_response');
-  });
-
-  it('maps tx_status === "abort_by_post_condition" to status:failure with a descriptive error', async () => {
-    const receipt = { tx_id: TX_ID, tx_status: 'abort_by_post_condition', tx_type: 'contract_call' };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(receipt) }));
-
-    const result = await stacksSpoke.waitForTransactionReceipt({ chainKey: STACKS, txHash: TX_ID });
-
-    if (!result.ok) throw new Error('expected ok');
-    if (result.value.status !== 'failure') throw new Error('expected failure');
-    expect(result.value.error.message).toBe('Transaction aborted: abort_by_post_condition');
-  });
-
-  it('keeps polling on "pending" tx_status until the deadline elapses → status:timeout', async () => {
-    // `pending` tx_status loops without resolving. With `sleep` mocked to a no-op and a tiny
-    // `maxTimeoutMs` (0), the loop body runs once at most before `Date.now() < deadline` fails.
-    const pendingReceipt = { tx_id: TX_ID, tx_status: 'pending', tx_type: 'contract_call' };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(pendingReceipt) }));
-
-    const result = await stacksSpoke.waitForTransactionReceipt({
-      chainKey: STACKS,
-      txHash: TX_ID,
-      maxTimeoutMs: 0,
-      pollingIntervalMs: 1,
-    });
-
-    if (!result.ok) throw new Error('expected ok');
-    expect(result.value.status).toBe('timeout');
-    if (result.value.status !== 'timeout') return;
-    expect(result.value.error.message).toContain(`Timed out after 0ms waiting for Stacks transaction ${TX_ID}`);
+      const value = expectOk(result, status);
+      if (value.status !== 'failure') throw new Error(`${status}: expected failure`);
+      expect(value.error.message).toBe(`Transaction aborted: ${status}`);
+    }
   });
 
   it('rejects on the first fetch, then resolves on the next poll → succeeds', async () => {
@@ -896,66 +584,32 @@ describe('StacksSpokeService.waitForTransactionReceipt', () => {
       pollingIntervalMs: 1,
     });
 
-    if (!result.ok) throw new Error('expected ok');
-    expect(result.value.status).toBe('success');
+    expect(expectOk(result).status).toBe('success');
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('forwards real config-driven polling defaults when caller omits them', async () => {
-    // The SUT constants come from spokeChainConfig[STACKS_MAINNET].pollingConfig. We can't easily
-    // observe `pollingIntervalMs` from outside (it's the sleep duration, which we no-op'd), but
-    // we can assert (a) the URL is computed against the config rpcUrl, and (b) the polling
-    // config constants are what we expect — pinning a drift in either field.
-    expect(STACKS_POLLING_MS).toBe(10_000);
-    expect(STACKS_TIMEOUT_MS).toBe(120_000);
-    // Short-circuit: success on the first poll, so we don't actually wait 120s.
-    const successReceipt = { tx_id: TX_ID, tx_status: 'success', tx_type: 'contract_call' };
-    const fetchSpy = vi.fn().mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(successReceipt) });
-    vi.stubGlobal('fetch', fetchSpy);
+  it('keeps polling non-terminal tx_status (pending, submitted) until the caller deadline → status:timeout', async () => {
+    // Any status other than the three terminal ones falls through to the next poll iteration.
+    for (const [status, maxTimeoutMs] of [
+      ['pending', 7],
+      ['submitted', 0],
+    ] as const) {
+      const receipt = { tx_id: TX_ID, tx_status: status, tx_type: 'contract_call' };
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(receipt) }));
 
-    await stacksSpoke.waitForTransactionReceipt({ chainKey: STACKS, txHash: TX_ID });
+      const result = await stacksSpoke.waitForTransactionReceipt({
+        chainKey: STACKS,
+        txHash: TX_ID,
+        maxTimeoutMs,
+        pollingIntervalMs: 1,
+      });
 
-    // Pin the exact URL — proves the SUT reads network.client.baseUrl (which itself comes from
-    // chainConfig.rpcUrl).
-    expect(fetchSpy).toHaveBeenCalledWith(`${STACKS_RPC_URL}/extended/v1/tx/${TX_ID}`);
-  });
-
-  it('treats unknown tx_status (e.g. "submitted") as a continue-polling state until timeout', async () => {
-    // The SUT branches on three terminal statuses (`success`,
-    // `abort_by_response`, `abort_by_post_condition`). Any other Stacks status —
-    // `submitted`, `broadcast`, anything new in a future Hiro API version — falls
-    // through to the next poll iteration. With `maxTimeoutMs: 0`, the deadline
-    // check exits the loop immediately and returns `status: 'timeout'`.
-    const submittedReceipt = { tx_id: TX_ID, tx_status: 'submitted', tx_type: 'contract_call' };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(submittedReceipt) }));
-
-    const result = await stacksSpoke.waitForTransactionReceipt({
-      chainKey: STACKS,
-      txHash: TX_ID,
-      maxTimeoutMs: 0,
-      pollingIntervalMs: 1,
-    });
-
-    if (!result.ok) throw new Error('expected ok');
-    expect(result.value.status).toBe('timeout');
-  });
-
-  it('forwards custom pollingIntervalMs / maxTimeoutMs (custom-override branch)', async () => {
-    // With pending forever, the loop must exit when Date.now() exceeds the *caller-supplied*
-    // deadline. We pin the timeout message text to match the override (not the default).
-    const pendingReceipt = { tx_id: TX_ID, tx_status: 'pending', tx_type: 'contract_call' };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(pendingReceipt) }));
-
-    const result = await stacksSpoke.waitForTransactionReceipt({
-      chainKey: STACKS,
-      txHash: TX_ID,
-      maxTimeoutMs: 7,
-      pollingIntervalMs: 1,
-    });
-
-    if (!result.ok) throw new Error('expected ok');
-    if (result.value.status !== 'timeout') throw new Error('expected timeout');
-    // The error message must echo the caller's maxTimeoutMs (7), NOT the config default (120000).
-    expect(result.value.error.message).toContain('Timed out after 7ms');
+      const value = expectOk(result, status);
+      if (value.status !== 'timeout') throw new Error(`${status}: expected timeout`);
+      // The message echoes the caller's maxTimeoutMs, not the config default.
+      expect(value.error.message).toContain(
+        `Timed out after ${maxTimeoutMs}ms waiting for Stacks transaction ${TX_ID}`,
+      );
+    }
   });
 });

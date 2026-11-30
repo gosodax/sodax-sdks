@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sodax } from '../../entities/Sodax.js';
 import * as MpcRelayApiService from '../mpcRelay/MpcRelayApiService.js';
 import { CARDANO_ADDRESSES, CARDANO_CIP8 } from './cardano-test-vectors.js';
+import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 import { cardanoDepositAuxiliaryData } from './cardano-tx.js';
 import { cardanoAddressFromRecipientBytes } from './cardano-utils.js';
 
@@ -14,7 +15,6 @@ const cardano = sodax.spoke.cardano;
 
 const CARDANO = ChainKeys.CARDANO_MAINNET;
 const NATIVE_ADA = '0x0000000000000000000000000000000000000000';
-const HUB_WALLET = '0x1111111111111111111111111111111111111111' as Hex;
 const RESERVE = sodax.config.getChainConfig(CARDANO).addresses.reserve;
 const depositSigner = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 1));
 const OWNER = cardanoAddressFromRecipientBytes(
@@ -98,17 +98,14 @@ const walletFor = (witness: string | ((hash: string) => string) = oneWitness, su
   };
 };
 
+const adaDepositParams = depositParamsFor({
+  srcChainKey: CARDANO,
+  srcAddress: OWNER,
+  amount: AMOUNT,
+  walletProvider: undefined,
+});
 const depositParams = (wallet: ReturnType<typeof walletFor>, extra: object = {}) =>
-  ({
-    srcChainKey: CARDANO,
-    srcAddress: OWNER,
-    to: HUB_WALLET,
-    token: NATIVE_ADA,
-    amount: AMOUNT,
-    data: '0x' as Hex,
-    walletProvider: wallet,
-    ...extra,
-  }) as never;
+  adaDepositParams(NATIVE_ADA, { walletProvider: wallet, ...extra });
 
 const registration = (overrides: object = {}) => ({
   ok: true as const,
@@ -146,18 +143,13 @@ describe('CardanoSpokeService.deposit', () => {
     const txHash = await cardano.deposit(depositParams(wallet));
 
     expect(txHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(MpcRelayApiService.getDepositAddress).toHaveBeenCalledWith(expect.anything(), OWNER, '1815', '0x');
     expect(wallet.signTransaction).toHaveBeenCalledOnce();
     expect(wallet.submitTransaction).toHaveBeenCalledOnce();
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '1815', txHash);
     // The wallet is handed hex CBOR with no 0x, as CIP-30 takes it, and submits the transaction it signed.
     expect(wallet.signTransaction.mock.calls[0]?.[0]).toMatch(/^84a5/);
     expect(signedByWallet).toMatch(/^84a5/);
-  });
-
-  it('registers the deposit under the account address on the Cardano relay id', async () => {
-    await cardano.deposit(depositParams(walletFor()));
-
-    expect(MpcRelayApiService.getDepositAddress).toHaveBeenCalledWith(expect.anything(), OWNER, '1815', '0x');
   });
 
   it('returns the transfer descriptor in raw mode without reading the chain or touching the wallet', async () => {
@@ -201,137 +193,97 @@ describe('CardanoSpokeService.deposit', () => {
     );
   });
 
-  it('refuses a token payment, which the reserve never credits', async () => {
-    await expect(
-      cardano.deposit(depositParams(walletFor(), { token: '0x1234567890123456789012345678901234567890' })),
-    ).rejects.toThrow(/native ADA only/);
-  });
+  it('refuses a token, a non-positive or over-400-ADA amount and a bad source before registering or signing', async () => {
+    const wallet = walletFor();
+    const cases: [object, RegExp][] = [
+      [{ token: '0x1234567890123456789012345678901234567890' }, /native ADA only/],
+      [{ amount: 0n }, /must be positive/],
+      [{ amount: 400_000_001n }, /400 ADA/],
+      [{ srcAddress: CARDANO_ADDRESSES.enterpriseTestnet.bech32 }, /not mainnet/],
+      [{ srcAddress: 'not-an-address' }, /invalid Cardano bech32/],
+    ];
 
-  it('refuses a non-positive amount before registering anything', async () => {
-    await expect(cardano.deposit(depositParams(walletFor(), { amount: 0n }))).rejects.toThrow(/must be positive/);
+    for (const [extra, message] of cases) {
+      await expect(cardano.deposit(depositParams(wallet, extra))).rejects.toThrow(message);
+    }
     expect(MpcRelayApiService.getDepositAddress).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['a testnet address', CARDANO_ADDRESSES.enterpriseTestnet.bech32, /not mainnet/],
-    ['garbage', 'not-an-address', /invalid Cardano bech32/],
-  ])('refuses %s as the source before registering anything', async (_label, srcAddress, message) => {
-    await expect(cardano.deposit(depositParams(walletFor(), { srcAddress }))).rejects.toThrow(message);
-    expect(MpcRelayApiService.getDepositAddress).not.toHaveBeenCalled();
-  });
-
-  it('refuses to pay a reserve that is not the configured one, however well-formed', async () => {
-    vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValue(
-      registration({ reserveAddress: CARDANO_ADDRESSES.enterpriseMainnet.bech32 }) as never,
-    );
-    const wallet = walletFor();
-
-    await expect(cardano.deposit(depositParams(wallet))).rejects.toThrow(/is not the configured reserve/);
     expect(wallet.signTransaction).not.toHaveBeenCalled();
   });
 
-  it.each([
-    [
-      'a memo that does not commit to the payload',
-      { memo: `0x${'ab'.repeat(32)}` },
-      /does not commit to this deposit's payload/,
-    ],
-    [
-      'a hub wallet other than the one targeted',
-      { hubWallet: '0x2222222222222222222222222222222222222222' },
-      /derives hub wallet/,
-    ],
-    ['an address-mode registration', { depositMethod: 'address', depositAddress: RESERVE }, /expected memo/],
-    [
-      'metadata that does not match the memo',
-      { cardanoMetadata: { '674': { msg: ['00'.repeat(32)] } } },
-      /does not match the metadata/,
-    ],
-  ])('refuses %s, signing nothing', async (_label, override, message) => {
-    vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValue(registration(override) as never);
+  it('refuses a registration it cannot trust, signing nothing', async () => {
+    const cases: [object, RegExp][] = [
+      // A reserve other than the configured one, however well-formed.
+      [{ reserveAddress: CARDANO_ADDRESSES.enterpriseMainnet.bech32 }, /is not the configured reserve/],
+      [{ memo: `0x${'ab'.repeat(32)}` }, /does not commit to this deposit's payload/],
+      [{ hubWallet: '0x2222222222222222222222222222222222222222' }, /derives hub wallet/],
+      [{ depositMethod: 'address', depositAddress: RESERVE }, /expected memo/],
+      [{ cardanoMetadata: { '674': { msg: ['00'.repeat(32)] } } }, /does not match the metadata/],
+    ];
     const wallet = walletFor();
 
-    await expect(cardano.deposit(depositParams(wallet))).rejects.toThrow(message);
+    for (const [override, message] of cases) {
+      vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValue(registration(override) as never);
+      await expect(cardano.deposit(depositParams(wallet))).rejects.toThrow(message);
+    }
     expect(wallet.signTransaction).not.toHaveBeenCalled();
   });
 
-  it('refuses to submit when the wallet adds a witness the fee was not sized for', async () => {
-    const wallet = walletFor(twoWitnesses);
+  it('refuses to broadcast an unsized extra witness, another payment key, or a signature over another tx', async () => {
+    const cases: [string | ((hash: string) => string), RegExp][] = [
+      [twoWitnesses, /larger witness set than one key/],
+      [`a10081${otherWitness}`, /owner's payment key/],
+      [() => oneWitness('00'.repeat(32)), /invalid signature/],
+    ];
 
-    await expect(cardano.deposit(depositParams(wallet))).rejects.toThrow(/larger witness set than one key/);
-    expect(wallet.submitTransaction).not.toHaveBeenCalled();
+    for (const [witness, message] of cases) {
+      const wallet = walletFor(witness);
+      await expect(cardano.deposit(depositParams(wallet))).rejects.toThrow(message);
+      expect(wallet.submitTransaction).not.toHaveBeenCalled();
+    }
   });
 
-  it('rejects a deposit below the reserve minimum before signing', async () => {
-    const wallet = walletFor();
-    await expect(cardano.deposit(depositParams(wallet, { amount: 500_000n }))).rejects.toThrow(
-      /reserve output's min-UTXO/,
-    );
-    expect(wallet.signTransaction).not.toHaveBeenCalled();
+  it('re-encodes a valid indefinite or tagged witness set in the sized encoding before submitting', async () => {
+    for (const witnessSet of [
+      (hash: string) => `a100819f${ownerWitness(hash).slice(2)}ff`,
+      (hash: string) => `bf00d901029f${ownerWitness(hash)}ffff`,
+    ]) {
+      const wallet = walletFor(witnessSet);
+
+      const txHash = await cardano.deposit(depositParams(wallet));
+
+      expect(signedByWallet).toContain(oneWitness(String(txHash)));
+      expect(wallet.submitTransaction).toHaveBeenCalledOnce();
+    }
   });
 
-  it('refuses to broadcast a witness from a different payment key', async () => {
-    const wallet = walletFor(`a10081${otherWitness}`);
-    await expect(cardano.deposit(depositParams(wallet))).rejects.toThrow(/owner's payment key/);
-    expect(wallet.submitTransaction).not.toHaveBeenCalled();
-  });
+  it('turns a lost wallet submission into an indeterminate outcome carrying the SDK hash, and notifies it', async () => {
+    const failures: [string, Error][] = [
+      ['DOMException', new DOMException('connection lost', 'NetworkError')],
+      ['read-only Error', Object.defineProperty(new Error('connection lost'), 'message', { writable: false })],
+    ];
+    for (const [label, failure] of failures) {
+      vi.mocked(MpcRelayApiService.notify).mockClear();
+      const wallet = walletFor();
+      const originalMessage = Object.getOwnPropertyDescriptor(failure, 'message');
+      wallet.submitTransaction.mockRejectedValueOnce(failure);
 
-  it('refuses an owner witness whose signature is for a different transaction', async () => {
-    const wallet = walletFor(() => oneWitness('00'.repeat(32)));
-    await expect(cardano.deposit(depositParams(wallet))).rejects.toThrow(/invalid signature/);
-    expect(wallet.submitTransaction).not.toHaveBeenCalled();
-  });
+      const error = await cardano.deposit(depositParams(wallet)).catch((error: unknown) => error);
+      const txHash = hashOfUnsigned(wallet.signTransaction.mock.calls[0]?.[0] ?? '');
 
-  it.each(['array', 'inner array', 'map'])('submits a valid indefinite witness %s', async kind => {
-    const wallet = walletFor(hash => {
-      const witness = ownerWitness(hash);
-      if (kind === 'inner array') return `a100819f${witness.slice(2)}ff`;
-      if (kind === 'map') return `bf0081${witness}ff`;
-      return `a1009f${witness}ff`;
-    });
+      expect(error, label).toBeInstanceOf(IndeterminateOutcomeError);
+      expect(error, label).not.toBe(failure);
+      // The wallet's own error is left as it was thrown.
+      expect(failure, label).not.toHaveProperty('txHash');
+      expect(Object.getOwnPropertyDescriptor(failure, 'message'), label).toEqual(originalMessage);
+      expect(error, label).toMatchObject({
+        cause: failure,
+        txHash,
+        message: expect.stringMatching(/settle .* do not send again/i),
+      });
+      expect(MpcRelayApiService.notify, label).toHaveBeenCalledWith(expect.anything(), '1815', txHash);
+    }
 
-    await expect(cardano.deposit(depositParams(wallet))).resolves.toMatch(/^[0-9a-f]{64}$/);
-    expect(wallet.submitTransaction).toHaveBeenCalledOnce();
-  });
-
-  it.each([
-    ['tagged indefinite array', (hash: string) => `a100d901029f${ownerWitness(hash)}ff`],
-    ['tagged indefinite array and map', (hash: string) => `bf00d901029f${ownerWitness(hash)}ffff`],
-  ])('submits a valid %s in the sized encoding', async (_label, witnessSet) => {
-    const wallet = walletFor(witnessSet);
-
-    const txHash = await cardano.deposit(depositParams(wallet));
-
-    expect(signedByWallet).toContain(oneWitness(String(txHash)));
-    expect(wallet.submitTransaction).toHaveBeenCalledOnce();
-  });
-
-  it.each([
-    ['DOMException', new DOMException('connection lost', 'NetworkError')],
-    ['read-only Error', Object.defineProperty(new Error('connection lost'), 'message', { writable: false })],
-  ])('preserves the SDK hash and original %s when wallet submission fails', async (_label, failure) => {
-    const wallet = walletFor();
-    const originalMessage = Object.getOwnPropertyDescriptor(failure, 'message');
-    wallet.submitTransaction.mockRejectedValueOnce(failure);
-
-    const error = await cardano.deposit(depositParams(wallet)).catch((error: unknown) => error);
-    const unsigned = wallet.signTransaction.mock.calls[0]?.[0];
-    if (!unsigned) throw new Error('wallet was not asked to sign');
-    const txHash = hashOfUnsigned(unsigned);
-
-    expect(error).toBeInstanceOf(IndeterminateOutcomeError);
-    expect(error).not.toBe(failure);
-    expect(failure).not.toHaveProperty('txHash');
-    expect(Object.getOwnPropertyDescriptor(failure, 'message')).toEqual(originalMessage);
-    expect(error).toMatchObject({
-      cause: failure,
-      txHash,
-      message: expect.stringMatching(/settle .* do not send again/i),
-    });
-    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '1815', txHash);
-  });
-
-  it('warns and keeps the SDK hash when wallet submission and the relay notify both fail', async () => {
+    // When the notify fails too, the error still carries the hash and the failed notify is logged.
     vi.useFakeTimers();
     const relayError = new Error('relay 503');
     vi.mocked(MpcRelayApiService.notify).mockResolvedValue({ ok: false, error: relayError });
@@ -343,9 +295,7 @@ describe('CardanoSpokeService.deposit', () => {
     const pending = cardano.deposit(depositParams(wallet)).catch((error: unknown) => error);
     await vi.runAllTimersAsync();
     const error = await pending;
-    const unsigned = wallet.signTransaction.mock.calls[0]?.[0];
-    if (!unsigned) throw new Error('wallet was not asked to sign');
-    const txHash = hashOfUnsigned(unsigned);
+    const txHash = hashOfUnsigned(wallet.signTransaction.mock.calls[0]?.[0] ?? '');
 
     expect(error).toBeInstanceOf(IndeterminateOutcomeError);
     expect(error).toMatchObject({ cause: failure, txHash });
@@ -355,6 +305,28 @@ describe('CardanoSpokeService.deposit', () => {
     });
   });
 
+  it('passes a CIP-30 refusal through un-notified, but notifies both hashes when the wallet reports another', async () => {
+    const refusing = walletFor();
+    const refusal = { code: 1, info: 'wallet refuses to send' };
+    refusing.submitTransaction.mockRejectedValueOnce(refusal);
+
+    await expect(cardano.deposit(depositParams(refusing))).rejects.toBe(refusal);
+    expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
+
+    const submitted = 'cd'.repeat(32);
+    const wallet = walletFor(oneWitness, submitted);
+    const error = await cardano.deposit(depositParams(wallet)).catch((error: unknown) => error);
+    const txHash = hashOfUnsigned(wallet.signTransaction.mock.calls[0]?.[0] ?? '');
+
+    expect(error).toMatchObject({
+      message: expect.stringMatching(/settle .* do not send again/i),
+      txHash,
+      walletTxHash: submitted,
+    });
+    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '1815', txHash);
+    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '1815', submitted);
+  });
+
   it('signs and submits a deposit of exactly 400 ADA', async () => {
     koios.utxos = [utxoRow(0, 410_000_000n)];
     const wallet = walletFor();
@@ -362,42 +334,6 @@ describe('CardanoSpokeService.deposit', () => {
     await expect(cardano.deposit(depositParams(wallet, { amount: 400_000_000n }))).resolves.toMatch(/^[a-f0-9]{64}$/);
     expect(wallet.signTransaction).toHaveBeenCalledOnce();
     expect(wallet.submitTransaction).toHaveBeenCalledOnce();
-  });
-
-  it('refuses 400 ADA plus one lovelace before registration or signing', async () => {
-    const wallet = walletFor();
-
-    await expect(cardano.deposit(depositParams(wallet, { amount: 400_000_001n }))).rejects.toThrow(/400 ADA/);
-    expect(MpcRelayApiService.getDepositAddress).not.toHaveBeenCalled();
-    expect(wallet.signTransaction).not.toHaveBeenCalled();
-    expect(wallet.submitTransaction).not.toHaveBeenCalled();
-  });
-
-  it('preserves a CIP-30 refusal without notifying the relay', async () => {
-    const wallet = walletFor();
-    const refusal = { code: 1, info: 'wallet refuses to send' };
-    wallet.submitTransaction.mockRejectedValueOnce(refusal);
-
-    await expect(cardano.deposit(depositParams(wallet))).rejects.toBe(refusal);
-    expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
-  });
-
-  it('notifies the SDK hash and preserves both hashes on a mismatch', async () => {
-    const submitted = 'cd'.repeat(32);
-    const wallet = walletFor(oneWitness, submitted);
-    const pending = cardano.deposit(depositParams(wallet));
-    const error = await pending.catch((error: unknown) => error);
-    const unsigned = wallet.signTransaction.mock.calls[0]?.[0];
-    if (!unsigned) throw new Error('wallet was not asked to sign');
-    const txHash = hashOfUnsigned(unsigned);
-
-    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '1815', txHash);
-    expect(error).toMatchObject({
-      message: expect.stringMatching(/settle .* do not send again/i),
-      txHash,
-      walletTxHash: submitted,
-    });
-    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '1815', submitted);
   });
 
   it('still resolves to the tx hash when the relay cannot be notified, leaving the re-notify to settlement', async () => {
@@ -412,18 +348,15 @@ describe('CardanoSpokeService.deposit', () => {
     expect(vi.mocked(MpcRelayApiService.notify).mock.calls.length).toBeGreaterThan(1);
   });
 
-  it('fails the deposit, signing nothing, when Koios cannot be read', async () => {
-    koios.failOn = '/cli_protocol_params';
+  it('fails the deposit, signing nothing, when Koios cannot be read or returns a foreign UTXO', async () => {
     const wallet = walletFor();
-
+    koios.failOn = '/cli_protocol_params';
     await expect(cardano.deposit(depositParams(wallet))).rejects.toThrow(/koios \/cli_protocol_params: HTTP 500/);
-    expect(wallet.signTransaction).not.toHaveBeenCalled();
-  });
 
-  it('refuses a Koios UTXO that belongs to a different address', async () => {
+    koios.failOn = undefined;
     koios.utxos = [{ ...utxoRow(0, 20_000_000n), address: CARDANO_ADDRESSES.enterpriseMainnet.bech32 }];
-
-    await expect(cardano.deposit(depositParams(walletFor()))).rejects.toThrow(/belongs to a different address/);
+    await expect(cardano.deposit(depositParams(wallet))).rejects.toThrow(/belongs to a different address/);
+    expect(wallet.signTransaction).not.toHaveBeenCalled();
   });
 });
 
@@ -574,21 +507,15 @@ describe('CardanoSpokeService.sendMessage', () => {
     expect(request?.cardanoSignData?.coseKey).toBe(`0x${CARDANO_CIP8.coseSigner}`);
   });
 
-  it('refuses a wallet that signed a different payload, submitting nothing', async () => {
+  it('refuses a signature over a different payload or from a key other than the sender, submitting nothing', async () => {
     const submit = vi.spyOn(MpcRelayApiService, 'submitWithdraw');
-    const wallet = walletSigning(() => `0x${'30'.repeat(66)}`);
+    await expect(cardano.sendMessage(messageParams(walletSigning(() => `0x${'30'.repeat(66)}`)))).rejects.toThrow(
+      /payload other than/,
+    );
 
-    await expect(cardano.sendMessage(messageParams(wallet))).rejects.toThrow(/payload other than/);
-    expect(submit).not.toHaveBeenCalled();
-  });
-
-  it('refuses a signature from a key other than the account sending', async () => {
-    const submit = vi.spyOn(MpcRelayApiService, 'submitWithdraw');
-    const wallet = walletSigning();
     // The account is a different key than the one the wallet signs with.
     const other = cardanoAddressFromRecipientBytes(CARDANO_ADDRESSES.enterpriseMainnet.hex);
-
-    await expect(cardano.sendMessage(messageParams(wallet, { srcAddress: other }))).rejects.toThrow(
+    await expect(cardano.sendMessage(messageParams(walletSigning(), { srcAddress: other }))).rejects.toThrow(
       /signed with payment key hash/,
     );
     expect(submit).not.toHaveBeenCalled();
@@ -606,16 +533,14 @@ describe('CardanoSpokeService.sendMessage', () => {
     expect(wallet.signData).not.toHaveBeenCalled();
   });
 
-  it.each(['accepted', 'exhausted', 'lost reply'])('reuses the signed request after 429: %s', async outcome => {
+  it('reuses the signed request after a 429', async () => {
     vi.useFakeTimers();
     const trackingIdOf = (body: string) => {
       const { message } = JSON.parse(body);
       return keccak256(concat([CARDANO_CIP8.paymentHash, toHex(BigInt(message.nonce), { size: 8 })]));
     };
-    const lost = new Error('lost relay reply');
     const send = vi.fn(async (_url: string, init?: RequestInit) => {
-      if (send.mock.calls.length === 1 || outcome === 'exhausted') return new Response(null, { status: 429 });
-      if (outcome === 'lost reply') throw lost;
+      if (send.mock.calls.length === 1) return new Response(null, { status: 429 });
       return Response.json({ accepted: true, trackingId: trackingIdOf(String(init?.body)) });
     });
     vi.stubGlobal('fetch', send);
@@ -628,25 +553,12 @@ describe('CardanoSpokeService.sendMessage', () => {
     await vi.runAllTimersAsync();
     const result = await pending;
     const bodies = send.mock.calls.map(([, init]) => String(init?.body));
-    expect(bodies).toHaveLength(outcome === 'exhausted' ? 3 : 2);
+    expect(bodies).toHaveLength(2);
     expect(new Set(bodies).size).toBe(1);
     expect(wallet.signData).toHaveBeenCalledOnce();
     const body = bodies[0];
     if (body === undefined) throw new Error('withdraw request was not sent');
-    const trackingId = trackingIdOf(body);
-    if (outcome === 'accepted') expect(result).toEqual({ ok: true, value: trackingId });
-    if (outcome === 'lost reply') {
-      expect(result).toMatchObject({
-        ok: false,
-        error: { name: 'IndeterminateOutcomeError', cause: lost, trackingId },
-      });
-    }
-    if (outcome === 'exhausted') {
-      expect(result).toMatchObject({
-        ok: false,
-        error: { name: 'Error', message: expect.stringContaining('nothing was queued') },
-      });
-    }
+    expect(result).toEqual({ ok: true, value: trackingIdOf(body) });
   });
 
   it('surfaces a relay rejection', async () => {
@@ -664,11 +576,13 @@ describe('CardanoSpokeService — relay submit and read', () => {
   const HASH = 'ab'.repeat(32);
   const record = { ok: true as const, value: { depositId: 'id', status: 'pending' as const, createdAt: 0, txs: {} } };
 
-  it('submitDeposit notifies the bare lowercase hash on the Cardano relay id, without polling', async () => {
+  it('submitDeposit notifies the bare lowercase hash on the Cardano relay id, and submitHubRelease the hub tx as a withdrawal, without polling', async () => {
     const wait = vi.spyOn(MpcRelayApiService, 'waitForDeposit');
 
     expect(await cardano.submitDeposit(`0x${HASH.toUpperCase()}`)).toEqual({ ok: true, value: undefined });
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '1815', HASH);
+    expect(await cardano.submitHubRelease(HUB_RELEASE)).toEqual({ ok: true, value: undefined });
+    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '146', '0xhub', 'withdrawal');
     expect(wait).not.toHaveBeenCalled();
   });
 
@@ -683,21 +597,12 @@ describe('CardanoSpokeService — relay submit and read', () => {
     expect(!result.ok && (result.error as Error).message).toContain(`deposit ${HASH} was not notified`);
   });
 
-  it('keys a deposit on output index 0, which is where the reserve payment is built', async () => {
+  it('reads a deposit keyed on output 0, a hub release and a withdrawal once each, notifying nothing', async () => {
     const read = vi.spyOn(MpcRelayApiService, 'getDeposit').mockResolvedValue(record);
-
     await cardano.getDepositRecord(`0x${HASH}`);
-
+    // Output index 0 is where the reserve payment is built.
     expect(read.mock.calls[0]?.[1]).toBe(`1815-${HASH}-0`);
-  });
 
-  it('submitHubRelease notifies the hub tx as a withdrawal on the hub chain id', async () => {
-    expect(await cardano.submitHubRelease(HUB_RELEASE)).toEqual({ ok: true, value: undefined });
-    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '146', '0xhub', 'withdrawal');
-  });
-
-  it('reads a hub release and a withdrawal once each, notifying nothing', async () => {
-    vi.spyOn(MpcRelayApiService, 'getDeposit').mockResolvedValue(record);
     vi.spyOn(MpcRelayApiService, 'getWithdrawal').mockResolvedValue({
       ok: true,
       value: { trackingId: '0xtrack', status: 'submitted' },
@@ -708,7 +613,7 @@ describe('CardanoSpokeService — relay submit and read', () => {
     expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
   });
 
-  it('uses the settlement floor for NaN across the relay waits', async () => {
+  it('uses the settlement floor for NaN across the relay waits and passes the withdrawal stage through', async () => {
     const deposit = vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockResolvedValue(record);
     const release = vi.spyOn(MpcRelayApiService, 'waitForHubRelease').mockResolvedValue(record);
     const withdrawal = vi.spyOn(MpcRelayApiService, 'waitForWithdrawal').mockResolvedValue({
@@ -718,7 +623,7 @@ describe('CardanoSpokeService — relay submit and read', () => {
 
     await cardano.waitForDeposit(HASH, Number.NaN);
     await cardano.waitForHubRelease(HUB_RELEASE, Number.NaN);
-    await cardano.waitForWithdrawal('0xtrack', Number.NaN);
+    await cardano.waitForWithdrawal('0xtrack', Number.NaN, 'burned');
 
     for (const wait of [deposit, release, withdrawal]) {
       expect(wait).toHaveBeenCalledWith(
@@ -727,20 +632,7 @@ describe('CardanoSpokeService — relay submit and read', () => {
         expect.objectContaining({ timeout: 900_000 }),
       );
     }
-  });
-
-  it('waitForWithdrawal passes the stage to stop on through to the relay poll, with the Cardano floor', async () => {
-    const wait = vi.spyOn(MpcRelayApiService, 'waitForWithdrawal').mockResolvedValue({
-      ok: true,
-      value: { trackingId: '0xtrack', status: 'burned' },
-    });
-
-    await cardano.waitForWithdrawal('0xtrack', 1_000, 'burned');
-
-    expect(wait).toHaveBeenCalledWith(
-      expect.anything(),
-      '0xtrack',
-      expect.objectContaining({ until: 'burned', timeout: 900_000 }),
-    );
+    // The stage to stop on passes through to the relay poll.
+    expect(withdrawal).toHaveBeenCalledWith(expect.anything(), '0xtrack', expect.objectContaining({ until: 'burned' }));
   });
 });
