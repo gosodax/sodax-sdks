@@ -4,12 +4,13 @@
  * `Content-Type` intact. No SolverApiService module mock — the real solver transport
  * runs against a stubbed global fetch.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ChainKeys, SolverIntentStatusCode, type Hex } from '@sodax/types';
 import { Sodax } from '../shared/entities/Sodax.js';
+import { okResponse, stubFetch } from '../test-utils/fetch.js';
+import { expectOk } from '../test-utils/result.js';
 
-const mockFetch = vi.fn();
-vi.stubGlobal('fetch', mockFetch);
+const mockFetch = stubFetch();
 
 const sodax = new Sodax({ apiKey: 'instance-key', logger: 'silent' });
 
@@ -25,8 +26,6 @@ const QUOTE_PAYLOAD = {
 
 const INTENT_TX_HASH: Hex = '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef';
 
-const okResponse = <T>(body: T) => ({ ok: true, status: 200, json: async () => body });
-
 beforeEach(() => {
   mockFetch.mockReset();
 });
@@ -41,15 +40,21 @@ const requestHeaders = (pathname: string, method: string): Headers => {
 };
 
 describe('LeverageYieldService solver consumer paths — API key on the wire', () => {
-  it('getQuote sends x-api-key with Content-Type intact on POST /quote', async () => {
-    mockFetch.mockResolvedValueOnce(okResponse({ quoted_amount: '954330' }));
+  it('getQuote and notifySolver send x-api-key with Content-Type intact on POST /quote and /execute', async () => {
+    mockFetch
+      .mockResolvedValueOnce(okResponse({ quoted_amount: '954330' }))
+      .mockResolvedValueOnce(okResponse({ answer: 'OK', intent_hash: INTENT_TX_HASH }));
 
-    const result = await sodax.leverageYield.getQuote(QUOTE_PAYLOAD);
+    const quote = await sodax.leverageYield.getQuote(QUOTE_PAYLOAD);
+    const notified = await sodax.leverageYield.notifySolver({ intent_tx_hash: INTENT_TX_HASH });
 
-    expect(result).toEqual({ ok: true, value: { quoted_amount: 954_330n } });
-    const headers = requestHeaders('/v1/intent/quote', 'POST');
-    expect(headers.get('x-api-key')).toBe('instance-key');
-    expect(headers.get('content-type')).toBe('application/json');
+    expect(quote).toEqual({ ok: true, value: { quoted_amount: 954_330n } });
+    expect(notified).toEqual({ ok: true, value: { answer: 'OK', intent_hash: INTENT_TX_HASH } });
+    for (const pathname of ['/v1/intent/quote', '/v1/intent/execute']) {
+      const headers = requestHeaders(pathname, 'POST');
+      expect(headers.get('x-api-key')).toBe('instance-key');
+      expect(headers.get('content-type')).toBe('application/json');
+    }
   });
 
   it('getDetailedStatus keys both legs: the backend status read and the solver /status', async () => {
@@ -74,13 +79,14 @@ describe('LeverageYieldService solver consumer paths — API key on the wire', (
       throw new Error(`unexpected fetch: ${init?.method ?? 'GET'} ${String(url)}`);
     });
 
-    const result = await sodax.leverageYield.getDetailedStatus({
-      srcChainKey: ChainKeys.SONIC_MAINNET,
-      srcTxHash: INTENT_TX_HASH,
-    });
+    const status = expectOk(
+      await sodax.leverageYield.getDetailedStatus({
+        srcChainKey: ChainKeys.SONIC_MAINNET,
+        srcTxHash: INTENT_TX_HASH,
+      }),
+    );
 
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.value.source).toBe('solver');
+    expect(status.source).toBe('solver');
     expect(mockFetch).toHaveBeenCalledTimes(2);
     // The leverage-yield status route is ungated server-side, but the configured key still rides it —
     // a partner should not have to reason about which of the three features happens to require one.
@@ -88,16 +94,5 @@ describe('LeverageYieldService solver consumer paths — API key on the wire', (
     const solverHeaders = requestHeaders('/v1/intent/status', 'POST');
     expect(solverHeaders.get('x-api-key')).toBe('instance-key');
     expect(solverHeaders.get('content-type')).toBe('application/json');
-  });
-
-  it('notifySolver sends x-api-key with Content-Type intact on POST /execute', async () => {
-    mockFetch.mockResolvedValueOnce(okResponse({ answer: 'OK', intent_hash: INTENT_TX_HASH }));
-
-    const result = await sodax.leverageYield.notifySolver({ intent_tx_hash: INTENT_TX_HASH });
-
-    expect(result).toEqual({ ok: true, value: { answer: 'OK', intent_hash: INTENT_TX_HASH } });
-    const headers = requestHeaders('/v1/intent/execute', 'POST');
-    expect(headers.get('x-api-key')).toBe('instance-key');
-    expect(headers.get('content-type')).toBe('application/json');
   });
 });

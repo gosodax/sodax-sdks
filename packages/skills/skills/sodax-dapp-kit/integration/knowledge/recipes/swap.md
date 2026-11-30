@@ -134,16 +134,17 @@ function SwapStatus({ srcChainKey, srcTxHash }: { srcChainKey: SpokeChainKey; sr
 
 Feed it `intentDeliveryInfo.srcChainKey` / `srcTxHash` on success. A `swap()` that fails **after** broadcast
 (verification, relay or postExecution failure) still carries them on `error.context.srcChainKey` /
-`error.context.srcTxHash` — keep polling, since the backend may still complete the swap.
+`error.context.srcTxHash`. For an intent-relay source whose deposit the backend accepted, keep polling. For an MPC-relay source whose settlement timed out or failed before solver notification, use the spoke's `waitForDeposit` with the original hash, then `postExecution` with the hub mint hash. Resume polling after notification succeeds. Do not send another deposit.
 
 ## One Hook for the Whole Form
 
 `useSwapLifecycle` composes the approval strategy, the destination gates (Stellar account + trustline, NEAR
-storage), source-chain switching, `useSwapWithApproval` and `useDetailedStatus` into one discriminated `state` and
+storage, XRPL trustline, Hedera token association), source-chain switching, `useSwapWithApproval` and `useDetailedStatus` into one discriminated `state` and
 one `next()` action. Render from `state.kind`; wire the button to `next()`. Chain switching and app-owned setup
 (e.g. a Bitcoin trading wallet) are passed in — dapp-kit does not depend on the wallet packages.
 
 ```tsx
+import { useState } from 'react';
 import { useSwapLifecycle, type CreateIntentParams, type SwapLifecycleState } from '@sodax/dapp-kit';
 import { useEvmSwitchChain, useWalletProvider } from '@sodax/wallet-sdk-react';
 
@@ -160,6 +161,11 @@ function buttonLabel(state: SwapLifecycleState): string {
       if (state.reason === 'stellarCheckFailed') return 'Retry check';
       if (state.reason === 'nearStorage') return 'Register storage';
       if (state.reason === 'nearStorageCheckFailed') return 'Retry check';
+      if (state.reason === 'xrpTrustline') return 'Add trustline';
+      if (state.reason === 'xrpCheckFailed') return 'Retry check';
+      if (state.reason === 'hederaAssociation') return 'Associate token';
+      if (state.reason === 'hederaCheckFailed') return 'Retry check';
+      // xrpFunding: the account needs spendable XRP. xrpBlocked / hederaBlocked: read lifecycle.xrp/hedera.blockedReason.
       return 'Waiting on setup';
     case 'submitting':
     case 'pending':
@@ -177,7 +183,9 @@ function buttonLabel(state: SwapLifecycleState): string {
 
 // Nothing to click: waiting, or a prerequisite only the user or the app can resolve.
 function isPassive(state: SwapLifecycleState): boolean {
-  if (state.kind === 'needsSetup') return state.reason === 'stellarFunding' || state.reason === 'external';
+  if (state.kind === 'needsSetup') {
+    return ['stellarFunding', 'xrpFunding', 'xrpBlocked', 'hederaBlocked', 'external'].includes(state.reason);
+  }
   return ['idle', 'checking', 'submitting', 'pending'].includes(state.kind);
 }
 
@@ -185,23 +193,39 @@ function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
   const srcWalletProvider = useWalletProvider({ xChainId: intentParams.srcChainKey });
   const dstWalletProvider = useWalletProvider({ xChainId: intentParams.dstChainKey });
   const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: intentParams.srcChainKey });
+  const { isWrongChain: isDstWrongChain, handleSwitchChain: handleDstSwitchChain } = useEvmSwitchChain({
+    xChainId: intentParams.dstChainKey,
+  });
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const { state, error, next, reset, stellar } = useSwapLifecycle({
     intentParams,
     srcWalletProvider,
     dstWalletProvider,
     chainSwitch: { isWrongChain, switchChain: handleSwitchChain },
+    dstChainSwitch: { isWrongChain: isDstWrongChain, switchChain: handleDstSwitchChain },
   });
 
   return (
     <>
-      <button type="button" onClick={() => void next()} disabled={isPassive(state)}>
+      <button
+        type="button"
+        onClick={async () => {
+          setActionError(null);
+          const result = await next();
+          if (result && !result.ok) {
+            setActionError(result.error instanceof Error ? result.error.message : String(result.error));
+          }
+        }}
+        disabled={isPassive(state)}
+      >
         {buttonLabel(state)}
       </button>
       {state.kind === 'needsSetup' && state.reason === 'stellarFunding' && (
         <p>The destination Stellar account needs some XLM before it can add a trustline.</p>
       )}
       {state.kind === 'needsSetup' && state.reason === 'stellarCheckFailed' && <p>{stellar.error?.message}</p>}
+      {state.kind === 'pending' && !state.srcTxHash && <p>Recover the original transaction without paying again.</p>}
       {state.kind === 'pending' && (
         <button type="button" onClick={reset}>
           Stop tracking
@@ -215,17 +239,22 @@ function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
           </button>
         </p>
       )}
+      {actionError && <p>{actionError}</p>}
       {error && state.kind !== 'unconfirmed' && <p>{error.message}</p>}
     </>
   );
 }
 ```
 
+Hedera association needs the wallet on Hedera. With `dstChainSwitch`, the lifecycle shows `needsChainSwitch`
+and `next()` switches to Hedera before the `hederaAssociation` step; after association, the source
+`chainSwitch` brings the wallet back before the swap. Without `dstChainSwitch`, a wallet provider that can report and switch its chain (the `@sodax/wallet-sdk-core` EVM provider) switches itself to Hedera on the first `next()` and sends the association on the next one; a refused switch comes back from `next()` as a failed `Result`.
+
 `next()` resolves to the action's `Result` (a setup step or the swap); show a failed setup action from there. A failed
 swap lands in `state`:
 
 - before anything was sent → `failed`, and `next()` starts over;
-- after the source tx was sent → `pending` with `error` set, because the backend may still complete it. It stays
+- after the source tx was sent → `pending` with `error` set, while the original outcome is unresolved. An intent-relay deposit accepted by the backend may still complete. An MPC source needs the same-hash settlement and solver notification above. The attempt stays
   `pending` until the status read answers `solved` or `failed`. The read can stop polling without an error (after its
   budget of ambiguous reads), so keep a "stop tracking" `reset()` reachable throughout `pending`; it cancels nothing
   on-chain;
@@ -368,7 +397,7 @@ import { useIsMutating } from '@tanstack/react-query';
 
 const { mutateAsync: swap, isError, error } = useSwap({
   mutationOptions: {
-    retry: 5,
+    retry: false, // Resume the original source hash after a post-broadcast failure.
     onError: err => toast.error(err.message),
     onSuccess: swapResponse => {
       // Runs AFTER dapp-kit's xBalances invalidations — only on confirmed success.

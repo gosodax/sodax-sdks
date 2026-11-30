@@ -11,7 +11,7 @@ From your side it is one SDK call. From your user's side it is one wallet prompt
 ## What this looks like on Robinhood Chain
 
 - **Source**: the intent transaction is an EVM transaction on Robinhood Chain (chain ID 4663). `ChainKeys.ROBINHOOD_MAINNET` (`'robinhood'`) identifies the network everywhere in the SDK.
-- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">166</span> assets today. The [on-Robinhood Chain asset list](/robinhood-chain/networks-and-assets) only bounds what users hold on Robinhood Chain itself, not what they can swap into.
+- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">226</span> assets today. The [on-Robinhood Chain asset list](/robinhood-chain/networks-and-assets) only bounds what users hold on Robinhood Chain itself, not what they can swap into.
 - **Tokens**: ETH is the native gas token and uses the zero address in the SDK config. Every other asset, Stock Tokens included, is an ERC-20 token. Read addresses and decimals from the SDK config; never hard-code them.
 - **Settlement**: output lands on the destination network at `dstAddress`. Swaps into Robinhood Chain settle as ordinary token balances at the recipient's address.
 
@@ -58,13 +58,13 @@ The live config lists Robinhood Stock Tokens on Robinhood Chain for swaps, and m
 - **Amounts are raw token amounts**: Robinhood applies dividends and splits through an on-chain multiplier (`uiMultiplier()`, ERC-8056) that changes how many shares one token represents without changing balances. SODAX amounts are token amounts; apply the multiplier only when you display share counts.
 - **Offer restrictions**: Robinhood's [Stock Tokens documentation](https://docs.robinhood.com/chain/stock-tokens) states that Stock Tokens may not be offered, sold, or delivered in the United States or to U.S. persons, and that offers and sales are restricted in other jurisdictions. Check those terms before you surface Stock Tokens in your product.
 
-The Sonic vaults behind each Stock Token are listed under [Robinhood Tokenized Equities](/developers/deployments/mainnet#robinhood-tokenized-equities).
+The Sonic vaults behind each Stock Token are listed under [Robinhood Tokenized Equities](/developers/deployments/mainnet#robinhood-tokenized-equities). How the stocks are backed on the other networks they reach is in the [Robinhood stocks FAQ](/developers/how-to/robinhood-stocks-faq).
 
 ## Fees
 
 Using SODAX is free to integrate. Two fees can apply to a trade:
 
-- **Base fee**: a fixed 0.1% of the input, taken by the protocol. Not configurable; compute it ahead of time with `getSolverFee(inputAmount)`.
+- **Protocol fee**: 0.01% to 0.1% of the input, depending on the route the solver takes. It is already included in the quote, along with the gas cost of delivering the tokens. `getSolverFee(inputAmount)` returns the maximum (0.1%).
 - **Your fee**: optional platform fee on top, set by you and paid to you. It is the only fee you control. Configure it at SDK setup and check it with `getPartnerFee(inputAmount)`. See [Monetize SDK](/developers/how-to/monetize_sdk).
 
 The user also pays Robinhood Chain's network fee for the intent transaction, in ETH. It includes an L1 data fee for posting the transaction to Ethereum, which standard gas estimation already accounts for.

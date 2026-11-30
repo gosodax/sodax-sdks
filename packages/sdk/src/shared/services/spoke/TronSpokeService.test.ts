@@ -1,0 +1,912 @@
+/**
+ * Tests for `TronSpokeService.deposit` / `getDeposit` / wallet balances — the places that branch on token kind.
+ *
+ * Tron deposits ride the MPC relay in memo mode: the SDK builds the transfer to the shared reserve
+ * itself, splices in the 32-byte payload-hash memo, signs, broadcasts and notifies. Native TRX and a
+ * TRC-20 differ only in how the unsigned transfer is built (`createtransaction` vs
+ * `triggersmartcontract`), so what is worth pinning down is that the TRC-20 branch calls the right
+ * endpoint with the right `transfer` args, and that everything downstream of the build is shared.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ChainKeys,
+  spokeChainConfig,
+  type Hex,
+  type MpcWithdrawMessage,
+  type TronRawTransaction,
+  type TronRawWithdraw,
+  tronSupportedTokens,
+} from '@sodax/types';
+import { encodeAbiParameters, getAddress, isHex, keccak256, sha256, toHex } from 'viem';
+import { IndeterminateOutcomeError, isIndeterminateOutcomeError } from '../../../errors/IndeterminateOutcomeError.js';
+import { Sodax } from '../../entities/Sodax.js';
+import * as MpcRelayApiService from '../mpcRelay/MpcRelayApiService.js';
+import {
+  assembleBroadcastHex,
+  computeSignedMessageHash,
+  encodeTrc20TransferParams,
+  readTrc20TransferCall,
+  spliceMemo,
+  tronBase58ToHex,
+  tronIdentityBytes,
+} from './tron-utils.js';
+import { abortingFetch } from '../../../test-utils/fetch.js';
+import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
+import { nativeTransferRaw, trc20TransferRaw } from './tron-test-fixtures.js';
+
+const sodax = new Sodax();
+const tron = sodax.spoke.tron;
+
+const TRON = 'tron' as const;
+const NATIVE_TRX = '0x0000000000000000000000000000000000000000';
+const USDT = tronSupportedTokens.USDT.address;
+const SENDER = 'TYQvjFWzc2Cnt91LXnk7UJVii3JVfSm69d';
+const RESERVE = 'TKEsLgfqRdC9PX88hvW1WWnMhH53qCMe92';
+// Derived independently of the SDK helper, matching the relay's computePayloadHash for `data: '0x'`.
+const MEMO = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'bytes' }], [HUB_WALLET, '0x']));
+const AMOUNT = 20_000_000n;
+const SIGNATURE = 'ab'.repeat(65);
+const WITHDRAW_MESSAGE: MpcWithdrawMessage = {
+  to: HUB_WALLET,
+  data: '0x',
+  nonce: '7',
+  chainId: '728126428',
+  sender: HUB_WALLET,
+};
+const WITHDRAW: TronRawWithdraw = {
+  message: WITHDRAW_MESSAGE,
+  digest: computeSignedMessageHash({ ...WITHDRAW_MESSAGE, nonce: 7n, chainId: 728126428n }),
+  scheme: 1,
+};
+
+// The bodies an honest node returns for this deposit; the SDK decodes and checks them before signing.
+const NATIVE_RAW = nativeTransferRaw(SENDER, RESERVE, AMOUNT);
+const TRC20_RAW = trc20TransferRaw(SENDER, USDT, RESERVE, AMOUNT);
+// The decoded bodies the node returns beside them, expiring ten minutes after the run starts.
+const EXPIRATION = Date.now() + 600_000;
+const NATIVE_RAW_DATA = { contract: [{ type: 'TransferContract' }], expiration: EXPIRATION };
+const TRC20_RAW_DATA = { contract: [{ type: 'TriggerSmartContract' }], expiration: EXPIRATION };
+
+type Call = { path: string; body: Record<string, unknown> };
+
+let calls: Call[];
+
+/**
+ * Stands in for TronGrid: records every call and answers each endpoint with its success shape. An override that is
+ * a function is the whole reply: a `Response`, or a throw for a lost one.
+ */
+function stubTronGrid(overrides: Record<string, unknown> = {}) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: { body: string }) => {
+      const path = new URL(url).pathname;
+      const body = JSON.parse(init.body) as Record<string, unknown>;
+      calls.push({ path, body });
+
+      const responses: Record<string, unknown> = {
+        '/wallet/createtransaction': { raw_data_hex: NATIVE_RAW, raw_data: NATIVE_RAW_DATA },
+        '/wallet/triggersmartcontract': {
+          result: { result: true },
+          transaction: { raw_data_hex: TRC20_RAW, raw_data: TRC20_RAW_DATA },
+        },
+        '/wallet/broadcasthex': { result: true },
+        '/wallet/getaccount': { balance: 42 },
+        '/wallet/triggerconstantcontract': {
+          result: { result: true },
+          constant_result: ['0000000000000000000000000000000000000000000000000000000000000539'],
+        },
+        ...overrides,
+      };
+
+      const answer = responses[path];
+      if (typeof answer === 'function') return answer();
+      // Only `ok` and `json()` are read, so a partial stands in for the full fetch Response.
+      return { ok: true, json: async () => answer ?? {} } as unknown as Response;
+    }),
+  );
+}
+
+// Held apart from `walletProvider`, whose `as never` would erase the mock's type for assertions.
+const signTransaction = vi.fn(async (tx: { txID: string; raw_data_hex: string }) => ({
+  ...tx,
+  signature: [SIGNATURE],
+}));
+
+const signMessage = vi.fn(async () => `0x${SIGNATURE}`);
+
+const walletProvider = {
+  chainType: 'TRON',
+  signTransaction,
+  signMessage,
+} as never;
+
+const depositParams = depositParamsFor({ srcChainKey: TRON, srcAddress: SENDER, amount: AMOUNT, walletProvider });
+
+const callTo = (path: string) => calls.find(c => c.path === path);
+
+const mockSubmitOk = () =>
+  vi.spyOn(MpcRelayApiService, 'submitWithdraw').mockResolvedValue({
+    ok: true,
+    value: { accepted: true, trackingId: MEMO },
+  });
+
+const digestOf = (m: MpcWithdrawMessage) =>
+  computeSignedMessageHash({ ...m, nonce: BigInt(m.nonce), chainId: BigInt(m.chainId) });
+
+beforeEach(() => {
+  calls = [];
+  // `restoreAllMocks` leaves a plain `vi.fn`'s calls in place, so each test would read an earlier one's.
+  signTransaction.mockClear();
+  signMessage.mockClear();
+  vi.spyOn(MpcRelayApiService, 'getDepositAddress').mockResolvedValue({
+    ok: true,
+    value: {
+      reserveAddress: RESERVE,
+      memo: MEMO,
+      payloadHash: MEMO,
+      path: 'm/0',
+      hubWallet: HUB_WALLET,
+      depositMethod: 'memo',
+    },
+  });
+  vi.spyOn(MpcRelayApiService, 'notify').mockResolvedValue({ ok: true, value: { accepted: true } });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('TronSpokeService.deposit — TRC-20', () => {
+  it('builds transfer(reserve, amount), signs the memo-spliced raw with its decoded body, broadcasts and notifies', async () => {
+    stubTronGrid();
+    const rawWithMemo = spliceMemo(TRC20_RAW, MEMO);
+
+    const txHash = await tron.deposit(depositParams(USDT));
+
+    expect(callTo('/wallet/createtransaction')).toBeUndefined();
+    // Hex addresses, and no `visible` flag — `visible: true` echoes base58 into `raw_data`, which a
+    // browser wallet rejects as an owner mismatch when it compares against its own hex account.
+    expect(callTo('/wallet/triggersmartcontract')?.body).toMatchObject({
+      owner_address: tronBase58ToHex(SENDER),
+      contract_address: tronBase58ToHex(USDT),
+      function_selector: 'transfer(address,uint256)',
+      parameter: encodeTrc20TransferParams(RESERVE, AMOUNT),
+      call_value: 0,
+    });
+    expect(callTo('/wallet/triggersmartcontract')?.body).not.toHaveProperty('visible', true);
+    // A contract call is rejected outright without a fee limit.
+    expect(callTo('/wallet/triggersmartcontract')?.body.fee_limit).toBeGreaterThan(0);
+
+    // A browser wallet renders the prompt from `raw_data` (TronWeb's `sign` dereferences it).
+    const signed = vi.mocked(signTransaction).mock.calls[0]?.[0] as {
+      raw_data?: { contract?: unknown[]; data?: string };
+      raw_data_hex: string;
+    };
+    expect(signed.raw_data?.contract).toBeDefined();
+    // The decoded body must carry the memo the hex body was spliced with, or the two disagree.
+    expect(signed.raw_data?.data).toBe(MEMO.slice(2));
+    expect(signed.raw_data_hex).toBe(rawWithMemo);
+    expect(callTo('/wallet/broadcasthex')?.body.transaction).toContain(rawWithMemo);
+    // The relay keys the deposit on the txid VERBATIM, so notify must get exactly what `deposit`
+    // returns — bare hex for Tron. A `0x` prefix here is notified under one id and polled under another.
+    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '728126428', txHash);
+    expect(txHash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('surfaces a failed node build, or one without the raw_data a browser wallet signs from, before signing', async () => {
+    stubTronGrid({ '/wallet/triggersmartcontract': { result: { result: false, message: '434f4e5452414354' } } });
+    await expect(tron.deposit(depositParams(USDT))).rejects.toThrow(/triggersmartcontract failed/);
+
+    stubTronGrid({
+      '/wallet/triggersmartcontract': { result: { result: true }, transaction: { raw_data_hex: TRC20_RAW } },
+    });
+    await expect(tron.deposit(depositParams(USDT))).rejects.toThrow(/no decoded raw_data/);
+
+    expect(signTransaction).not.toHaveBeenCalled();
+    expect(callTo('/wallet/broadcasthex')).toBeUndefined();
+  });
+
+  it('returns the checked transfer unsigned in raw mode, typed without a cast, memo spliced in, without signing or broadcasting', async () => {
+    stubTronGrid();
+    const rawWithMemo = spliceMemo(TRC20_RAW, MEMO);
+
+    const raw: TronRawTransaction = await tron.deposit<true>({
+      srcChainKey: ChainKeys.TRON_MAINNET,
+      srcAddress: SENDER,
+      to: HUB_WALLET,
+      token: USDT,
+      amount: AMOUNT,
+      data: '0x',
+      raw: true,
+    });
+
+    expect(raw).toEqual({
+      txID: sha256(`0x${rawWithMemo}`).slice(2),
+      raw_data_hex: rawWithMemo,
+      raw_data: { ...TRC20_RAW_DATA, data: MEMO.slice(2) },
+      visible: false,
+    });
+    expect(callTo('/wallet/triggersmartcontract')).toBeDefined();
+    expect(signTransaction).not.toHaveBeenCalled();
+    expect(callTo('/wallet/broadcasthex')).toBeUndefined();
+    expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
+  });
+});
+
+describe('TronSpokeService.deposit — native TRX', () => {
+  it('builds a plain value transfer to the reserve', async () => {
+    stubTronGrid();
+
+    await tron.deposit(depositParams(NATIVE_TRX));
+
+    expect(callTo('/wallet/triggersmartcontract')).toBeUndefined();
+    expect(callTo('/wallet/createtransaction')?.body).toMatchObject({
+      owner_address: tronBase58ToHex(SENDER),
+      to_address: tronBase58ToHex(RESERVE),
+      amount: Number(AMOUNT),
+    });
+    expect(callTo('/wallet/createtransaction')?.body).not.toHaveProperty('visible', true);
+    expect(callTo('/wallet/broadcasthex')?.body.transaction).toContain(spliceMemo(NATIVE_RAW, MEMO));
+  });
+});
+
+describe('TronSpokeService.deposit — rotated reserve', () => {
+  // The relay's client contract: `reserveAddress` is not a constant, and a client must pay the
+  // address from the CURRENT response. Refusing a rotation would strand deposits, so this warns.
+  it('pays the reserve the relay returned even when the chain config names another, and warns', async () => {
+    const rotated = 'TYBNgWfhGuNzdLtjKtxXTfskAhTbMcqbaG';
+    stubTronGrid({
+      '/wallet/createtransaction': {
+        raw_data_hex: nativeTransferRaw(SENDER, rotated, AMOUNT),
+        raw_data: NATIVE_RAW_DATA,
+      },
+    });
+    vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValue({
+      ok: true,
+      value: {
+        reserveAddress: rotated,
+        memo: MEMO,
+        payloadHash: MEMO,
+        path: 'm/0',
+        hubWallet: HUB_WALLET,
+        depositMethod: 'memo',
+      },
+    });
+    const warn = vi.spyOn(sodax.config.logger, 'warn').mockImplementation(() => undefined);
+
+    await tron.deposit(depositParams(NATIVE_TRX));
+
+    expect(callTo('/wallet/createtransaction')?.body.to_address).toBe(tronBase58ToHex(rotated));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(rotated));
+  });
+});
+
+describe('TronSpokeService.deposit — misdirected transfer', () => {
+  const relayAnswer = (overrides: object) =>
+    ({
+      ok: true,
+      value: {
+        reserveAddress: RESERVE,
+        memo: MEMO,
+        payloadHash: MEMO,
+        path: 'm/0',
+        hubWallet: HUB_WALLET,
+        depositMethod: 'memo',
+        ...overrides,
+      },
+    }) as const;
+  // A relay that registered other calls under the memo would have the verifiers attest those instead.
+  const foreignMemo = keccak256(
+    encodeAbiParameters([{ type: 'address' }, { type: 'bytes' }], [HUB_WALLET, '0xdeadbeef']),
+  );
+
+  it('refuses to sign, or hand out raw, a transfer the relay or node misdirects', async () => {
+    const rows = [
+      {
+        // Per-field rejections (owner, recipient, amount, ...) are covered by assertDepositTransfer's own tests.
+        label: 'a node build with a redirected TRC-20 recipient',
+        token: USDT,
+        node: {
+          '/wallet/triggersmartcontract': {
+            result: { result: true },
+            transaction: { raw_data_hex: trc20TransferRaw(SENDER, USDT, 'TYBNgWfhGuNzdLtjKtxXTfskAhTbMcqbaG', AMOUNT) },
+          },
+        },
+        reason: /node-built deposit transfer rejected/,
+      },
+      {
+        label: 'a relay hub wallet other than the deposit target',
+        token: NATIVE_TRX,
+        relay: relayAnswer({ hubWallet: '0x9999999999999999999999999999999999999999' }),
+        reason: /relay derives hub wallet/,
+        noNodeCalls: true,
+      },
+      {
+        label: 'a relay memo committing to another payload',
+        token: NATIVE_TRX,
+        relay: relayAnswer({ memo: foreignMemo, payloadHash: foreignMemo }),
+        reason: /does not commit to this deposit's payload/,
+        noNodeCalls: true,
+      },
+    ];
+
+    for (const { label, token, node, relay, reason, noNodeCalls } of rows) {
+      calls = [];
+      stubTronGrid(node);
+      if (relay) vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValue(relay);
+      await expect(tron.deposit(depositParams(token)), label).rejects.toThrow(reason);
+      await expect(tron.deposit(depositParams(token, { raw: true })), `${label} (raw)`).rejects.toThrow(reason);
+      expect(callTo('/wallet/broadcasthex'), label).toBeUndefined();
+      if (noNodeCalls) expect(calls, label).toHaveLength(0);
+    }
+    expect(signTransaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('TronSpokeService.deposit — broadcast failure', () => {
+  const broadcastReply = (reply: unknown) => stubTronGrid({ '/wallet/broadcasthex': reply });
+
+  it("fails without notifying when the node refused the tx, keeping the txID and the node's code or message", async () => {
+    const rows = [
+      {
+        label: 'a refusal code',
+        reply: { result: false, code: 'SIGERROR', message: '7369676e' },
+        reason: /broadcast of [0-9a-f]{64} failed: SIGERROR/,
+      },
+      // The node checks `raw_data.expiration` against its own head block, so the SDK leaves that to it.
+      {
+        label: 'a refusal message without a code',
+        reply: { result: false, message: 'TRANSACTION_EXPIRATION_ERROR' },
+        reason: /broadcast of [0-9a-f]{64} failed: TRANSACTION_EXPIRATION_ERROR/,
+      },
+      // A 4xx comes before the node accepted anything.
+      {
+        label: 'a 4xx answer',
+        reply: () => new Response('busy', { status: 429 }),
+        reason: /broadcast of [0-9a-f]{64} failed/,
+      },
+    ];
+
+    for (const { label, reply, reason } of rows) {
+      broadcastReply(reply);
+      await expect(tron.deposit(depositParams(NATIVE_TRX)), label).rejects.toThrow(reason);
+    }
+    expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
+  });
+
+  it('hands the signed txID on and notifies it once whenever the node may hold the tx', async () => {
+    const rows = [
+      { label: 'a duplicate', reply: { result: false, code: 'DUP_TRANSACTION_ERROR' } },
+      { label: 'a truncated 200 reply', reply: () => new Response('{', { status: 200 }) },
+      { label: 'a reply with no verdict', reply: () => new Response('null') },
+      // A gateway can return a 5xx for a request the node took.
+      { label: 'a 5xx', reply: () => new Response('gateway', { status: 504 }) },
+      // Settlement then finds the deposit or times out; failing here would invite a second deposit.
+      {
+        label: 'a lost reply',
+        reply: () => {
+          throw new TypeError('fetch failed');
+        },
+      },
+    ];
+
+    for (const { label, reply } of rows) {
+      signTransaction.mockClear();
+      vi.mocked(MpcRelayApiService.notify).mockClear();
+      broadcastReply(reply);
+      const hash = await tron.deposit(depositParams(NATIVE_TRX));
+      expect(hash, label).toMatch(/^[0-9a-f]{64}$/);
+      expect(hash, label).toBe(signTransaction.mock.calls[0]?.[0].txID);
+      expect(MpcRelayApiService.notify, label).toHaveBeenCalledExactlyOnceWith(expect.any(String), '728126428', hash);
+    }
+  });
+});
+
+describe('TronSpokeService.deposit — notify failure', () => {
+  it('still resolves to the broadcast tx hash, leaving the re-notify to settlement', async () => {
+    vi.useFakeTimers();
+    stubTronGrid();
+    vi.mocked(MpcRelayApiService.notify).mockResolvedValue({ ok: false, error: new Error('relay 503') });
+
+    // The funds are already in the reserve: the hash is what settlement waits on and re-notifies.
+    const deposited = expect(tron.deposit(depositParams(NATIVE_TRX))).resolves.toMatch(/^[0-9a-f]{64}$/);
+    await vi.runAllTimersAsync();
+    await deposited;
+    expect(callTo('/wallet/broadcasthex')).toBeDefined();
+    // Notifying twice is harmless, so the transient failure is retried before handing over.
+    expect(vi.mocked(MpcRelayApiService.notify).mock.calls.length).toBeGreaterThan(1);
+  });
+});
+
+describe('TronSpokeService.waitForDeposit', () => {
+  const TX_HASH = 'a'.repeat(64);
+
+  it('re-notifies the relay while waiting, since the first notify can precede confirmation, and stops once it settles', async () => {
+    vi.useFakeTimers();
+    stubTronGrid();
+    const notifySpy = vi.mocked(MpcRelayApiService.notify);
+    notifySpy.mockClear();
+    let settle: (value: never) => void = () => undefined;
+    vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockReturnValue(new Promise(resolve => (settle = resolve)));
+
+    const pending = tron.waitForDeposit(TX_HASH);
+    await vi.advanceTimersByTimeAsync(46_000);
+
+    // `/notify` reports `accepted` without checking the tx exists and the relay does not re-check,
+    // so a single notification sent before Tron confirmed the deposit strands it.
+    expect(notifySpy.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(notifySpy).toHaveBeenCalledWith(expect.anything(), '728126428', TX_HASH);
+
+    settle({ ok: true, value: { depositId: 'id', status: 'minted', createdAt: 0, txs: {} } } as never);
+    await pending;
+    notifySpy.mockClear();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(notifySpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('TronSpokeService hub release: submit, read, wait', () => {
+  const RELEASE = {
+    dstChainKey: ChainKeys.TRON_MAINNET,
+    hubChainId: '146',
+    hubTxHash: `0x${'b'.repeat(64)}`,
+    logIndex: 2,
+  };
+
+  it('submits by notifying the hub tx as a withdrawal once, without waiting for the release', async () => {
+    const notifySpy = vi.mocked(MpcRelayApiService.notify);
+    notifySpy.mockClear();
+    const wait = vi.spyOn(MpcRelayApiService, 'waitForHubRelease');
+
+    expect(await tron.submitHubRelease(RELEASE)).toEqual({ ok: true, value: undefined });
+
+    // The relay has no hub watcher: without this notify the burned tokens are never released.
+    expect(notifySpy).toHaveBeenCalledOnce();
+    expect(notifySpy).toHaveBeenCalledWith(expect.anything(), '146', RELEASE.hubTxHash, 'withdrawal');
+    expect(wait).not.toHaveBeenCalled();
+  });
+
+  it('keeps the hub tx in the error when the relay cannot be notified', async () => {
+    vi.useFakeTimers();
+    vi.mocked(MpcRelayApiService.notify).mockResolvedValue({ ok: false, error: new Error('relay down') });
+
+    const submitted = tron.submitHubRelease(RELEASE);
+    await vi.runAllTimersAsync();
+    const res = await submitted;
+
+    expect(res.ok).toBe(false);
+    expect(!res.ok && String(res.error)).toContain(RELEASE.hubTxHash);
+  });
+
+  it('reads a release record once, by its lowercased id, without notifying', async () => {
+    const notifySpy = vi.mocked(MpcRelayApiService.notify);
+    notifySpy.mockClear();
+    const record = {
+      ok: true as const,
+      value: { depositId: 'id', status: 'submitted' as const, createdAt: 0, txs: {} },
+    };
+    const read = vi.spyOn(MpcRelayApiService, 'getDeposit').mockResolvedValue(record);
+
+    const res = await tron.getHubReleaseRecord({ ...RELEASE, hubTxHash: `0x${'B'.repeat(64)}` });
+
+    expect(res).toEqual(record);
+    expect(read).toHaveBeenCalledWith(expect.anything(), `146-0x${'b'.repeat(64)}-2`);
+    expect(notifySpy).not.toHaveBeenCalled();
+  });
+
+  it('keeps re-notifying while it waits, since the verifier may have dropped an early notify', async () => {
+    vi.useFakeTimers();
+    const notifySpy = vi.mocked(MpcRelayApiService.notify);
+    notifySpy.mockClear();
+    // Never resolves — the wait is what we are observing, not its outcome.
+    const wait = vi.spyOn(MpcRelayApiService, 'waitForHubRelease').mockReturnValue(new Promise(() => undefined));
+
+    void tron.waitForHubRelease(RELEASE);
+    await vi.advanceTimersByTimeAsync(46_000);
+
+    expect(notifySpy).toHaveBeenCalledWith(expect.anything(), '146', RELEASE.hubTxHash, 'withdrawal');
+    expect(notifySpy.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(wait).toHaveBeenCalledWith(expect.anything(), RELEASE, expect.objectContaining({ timeout: 300_000 }));
+    vi.useRealTimers();
+  });
+});
+
+describe('TronSpokeService withdraw-auth and deposit: submit and read', () => {
+  it('submits a broadcast deposit by notifying it once, without waiting for the mint', async () => {
+    const notifySpy = vi.mocked(MpcRelayApiService.notify);
+    notifySpy.mockClear();
+    const wait = vi.spyOn(MpcRelayApiService, 'waitForDeposit');
+
+    expect(await tron.submitDeposit('ab'.repeat(32))).toEqual({ ok: true, value: undefined });
+
+    expect(notifySpy).toHaveBeenCalledOnce();
+    expect(notifySpy).toHaveBeenCalledWith(expect.anything(), '728126428', 'ab'.repeat(32));
+    expect(wait).not.toHaveBeenCalled();
+  });
+});
+
+describe('TronSpokeService.deposit — multi-signed', () => {
+  it('broadcasts every signature the wallet returns, for a multi-signature account', async () => {
+    stubTronGrid();
+    const signatures = [SIGNATURE, 'cd'.repeat(65)];
+    signTransaction.mockImplementationOnce(async tx => ({ ...tx, signature: signatures }));
+
+    await tron.deposit(depositParams(NATIVE_TRX));
+
+    expect(callTo('/wallet/broadcasthex')?.body.transaction).toBe(
+      assembleBroadcastHex({ rawHex: spliceMemo(NATIVE_RAW, MEMO), signatures }),
+    );
+  });
+});
+
+describe('TronSpokeService.extendExpiration', () => {
+  const tx = (): TronRawTransaction => {
+    const raw_data_hex = spliceMemo(TRC20_RAW, MEMO);
+    return {
+      txID: sha256(`0x${raw_data_hex}`).slice(2),
+      raw_data_hex,
+      raw_data: { ...TRC20_RAW_DATA, data: MEMO.slice(2) },
+      visible: false,
+    };
+  };
+
+  it('rewrites the bytes, the decoded expiration and the txID together, keeping the transfer and memo', () => {
+    const before = tx();
+    const expiration = Date.now() + 3_600_000;
+
+    const after = tron.extendExpiration({ tx: before, expiration });
+
+    expect(after.raw_data).toEqual({ ...before.raw_data, expiration });
+    expect(after.raw_data_hex).not.toBe(before.raw_data_hex);
+    expect(after.txID).toBe(sha256(`0x${after.raw_data_hex}`).slice(2));
+    expect(readTrc20TransferCall(after.raw_data_hex)).toEqual(readTrc20TransferCall(before.raw_data_hex));
+    expect(after.raw_data_hex).toContain(`5220${MEMO.slice(2)}`);
+  });
+
+  it('refuses an expiration not after the current one, or more than 24 hours away', () => {
+    for (const expiration of [EXPIRATION, Date.now() + 25 * 3_600_000]) {
+      expect(() => tron.extendExpiration({ tx: tx(), expiration }), String(expiration)).toThrow(
+        /must be after the current one and within 24 hours/,
+      );
+    }
+  });
+});
+
+describe('TronSpokeService.estimateGas', () => {
+  const rawTx = (raw: string): TronRawTransaction => {
+    const raw_data_hex = spliceMemo(raw, MEMO);
+    return { txID: sha256(`0x${raw_data_hex}`).slice(2), raw_data_hex, raw_data: TRC20_RAW_DATA };
+  };
+  // java-tron charges the signed size plus 64 bytes of result space per contract.
+  const bandwidthOf = (raw: string) =>
+    BigInt(assembleBroadcastHex({ rawHex: spliceMemo(raw, MEMO), signatures: ['00'.repeat(65)] }).length / 2) + 64n;
+
+  it('replays the transfer for energy and sizes the given transaction for bandwidth, building nothing', async () => {
+    stubTronGrid({ '/wallet/triggerconstantcontract': { result: { result: true }, energy_used: 31_895 } });
+
+    const estimate = await tron.estimateGas({ chainKey: TRON, tx: rawTx(TRC20_RAW) });
+
+    expect(estimate).toEqual({ energy: 31_895n, bandwidth: bandwidthOf(TRC20_RAW) });
+    expect(calls.map(c => c.path)).toEqual(['/wallet/triggerconstantcontract']);
+    expect(callTo('/wallet/triggerconstantcontract')?.body).toMatchObject({
+      owner_address: SENDER,
+      contract_address: USDT,
+      function_selector: 'transfer(address,uint256)',
+      parameter: encodeTrc20TransferParams(RESERVE, AMOUNT),
+      visible: true,
+    });
+  });
+
+  it('rejects a reverted transfer simulation instead of reporting its partial energy', async () => {
+    stubTronGrid({
+      '/wallet/triggerconstantcontract': {
+        result: { result: true, message: 'REVERT opcode executed' },
+        energy_used: 8_624,
+        constant_result: [''],
+      },
+    });
+
+    await expect(tron.estimateGas({ chainKey: TRON, tx: rawTx(TRC20_RAW) })).rejects.toThrow(
+      `transfer simulation on ${USDT} failed`,
+    );
+  });
+
+  it('asks the node nothing for native TRX, zero energy with or without a 0x prefix, or a withdraw-auth, signed off chain', async () => {
+    stubTronGrid();
+    const tx = rawTx(NATIVE_RAW);
+
+    expect(await tron.estimateGas({ chainKey: TRON, tx })).toEqual({ energy: 0n, bandwidth: bandwidthOf(NATIVE_RAW) });
+    const prefixed = await tron.estimateGas({ chainKey: TRON, tx: { ...tx, raw_data_hex: `0x${tx.raw_data_hex}` } });
+    expect(prefixed).toEqual({ energy: 0n, bandwidth: bandwidthOf(NATIVE_RAW) });
+    expect(await tron.estimateGas({ chainKey: TRON, tx: WITHDRAW })).toEqual({ energy: 0n, bandwidth: 0n });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('TronSpokeService.sendMessage', () => {
+  const sendParams = {
+    srcChainKey: TRON,
+    srcAddress: SENDER,
+    dstChainKey: 'sonic',
+    dstAddress: HUB_WALLET,
+    payload: '0xdeadbeef' as Hex,
+    walletProvider,
+  } as never;
+
+  it('recovers a withdraw accepted by the relay before the response was lost without signing again', async () => {
+    const lost = new TypeError('connection closed');
+    const relay = new Map<string, MpcWithdrawMessage>();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const path = new URL(url).pathname;
+        if (path === '/withdraw') {
+          const { message } = JSON.parse(String(init?.body));
+          const sender: unknown = message.sender;
+          if (!isHex(sender)) throw new Error('missing sender');
+          const nonceBytes = toHex(BigInt(message.nonce), { size: 8 }).slice(2);
+          const trackingId = keccak256(`${sender}${nonceBytes}`);
+          relay.set(trackingId, message);
+          throw lost;
+        }
+        const trackingId = path.split('/').at(-1) ?? '';
+        return relay.has(trackingId)
+          ? Response.json({ trackingId, status: 'submitted' })
+          : new Response(null, { status: 404 });
+      }),
+    );
+
+    const error = await tron.sendMessage(sendParams).catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(IndeterminateOutcomeError);
+    if (!isIndeterminateOutcomeError(error) || !error.trackingId) throw new Error('missing tracking ID');
+    expect(error.cause).toBe(lost);
+    expect(await tron.getWithdrawalRecord(error.trackingId)).toMatchObject({
+      ok: true,
+      value: { status: 'submitted' },
+    });
+    expect(signMessage).toHaveBeenCalledOnce();
+    expect(relay.size).toBe(1);
+  });
+
+  it('reuses one signed request after throttling', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const send = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (send.mock.calls.length === 1) return new Response(null, { status: 429 });
+      const { message } = JSON.parse(String(init?.body));
+      const sender: unknown = message.sender;
+      if (!isHex(sender)) throw new Error('missing sender');
+      const nonceBytes = toHex(BigInt(message.nonce), { size: 8 }).slice(2);
+      return Response.json({ accepted: true, trackingId: keccak256(`${sender}${nonceBytes}`) });
+    });
+    vi.stubGlobal('fetch', send);
+    const sent = tron.sendMessage(sendParams);
+    await vi.advanceTimersByTimeAsync(250);
+    await expect(sent).resolves.toMatch(/^0x[0-9a-f]{64}$/);
+    expect(signMessage).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(new Set(send.mock.calls.map(([, init]) => init?.body)).size).toBe(1);
+  });
+
+  it('refuses a hub wallet that is not a 20-byte hex address before anything is signed', async () => {
+    stubTronGrid();
+    const dstAddress = `0x${'zz'.repeat(20)}`;
+    const submit = vi.spyOn(MpcRelayApiService, 'submitWithdraw');
+
+    const params = {
+      srcChainKey: TRON,
+      srcAddress: SENDER,
+      dstChainKey: 'sonic',
+      dstAddress,
+      payload: '0x',
+      walletProvider,
+    };
+
+    await expect(tron.sendMessage(params as never)).rejects.toThrow(`invalid hub wallet address: ${dstAddress}`);
+    expect(signMessage).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('returns the unsigned withdraw-auth in raw mode without signing it, and submits it once signed', async () => {
+    const submit = mockSubmitOk();
+
+    const raw = await tron.sendMessage<true>({
+      srcChainKey: ChainKeys.TRON_MAINNET,
+      srcAddress: SENDER,
+      dstChainKey: ChainKeys.SONIC_MAINNET,
+      dstAddress: HUB_WALLET,
+      payload: '0xdeadbeef',
+      raw: true,
+    });
+
+    expect(raw.message).toMatchObject({
+      to: HUB_WALLET,
+      data: '0xdeadbeef',
+      chainId: '728126428',
+      sender: tronIdentityBytes(SENDER),
+    });
+    // The digest must be the one the relay recomputes from the message, or the signature recovers no one.
+    expect(raw.digest).toBe(digestOf(raw.message));
+    expect(raw.scheme).toBe(1);
+    expect(signMessage).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+
+    const signature: Hex = `0x${SIGNATURE}`;
+    await expect(tron.submitSignedWithdraw({ withdraw: raw, signature })).resolves.toBe(MEMO);
+    expect(submit).toHaveBeenCalledWith(expect.anything(), { message: raw.message, signature, scheme: 1 });
+  });
+
+  it('signs the digest it would hand out raw, and submits it with the message, keeping a checksummed hub wallet', async () => {
+    const submit = mockSubmitOk();
+    // The checksummed form is what a contract read returns.
+    const hubWallet = getAddress(`0x${'ab'.repeat(20)}`);
+    expect(hubWallet).not.toBe(hubWallet.toLowerCase());
+
+    const trackingId = await tron.sendMessage({ ...(sendParams as object), dstAddress: hubWallet } as never);
+
+    const request = submit.mock.calls[0]?.[1];
+    expect(request?.message.to).toBe(hubWallet);
+    expect(trackingId).toBe(MEMO);
+    expect(request).toMatchObject({ signature: `0x${SIGNATURE}`, scheme: 1 });
+    expect(signMessage).toHaveBeenCalledWith(request && digestOf(request.message));
+  });
+});
+
+describe('TronSpokeService.submitSignedWithdraw', () => {
+  it("refuses a digest that no longer matches the message, or a scheme other than Tron's, before submitting", async () => {
+    const submit = mockSubmitOk();
+    const edited = { ...WITHDRAW, message: { ...WITHDRAW.message, nonce: '8' } };
+
+    await expect(tron.submitSignedWithdraw({ withdraw: edited, signature: `0x${SIGNATURE}` })).rejects.toThrow(
+      /digest .* does not match the message/,
+    );
+    await expect(
+      tron.submitSignedWithdraw({ withdraw: { ...WITHDRAW, scheme: 0 }, signature: `0x${SIGNATURE}` }),
+    ).rejects.toThrow("scheme 0 is not Tron's (1)");
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('throws the relay rejection', async () => {
+    vi.spyOn(MpcRelayApiService, 'submitWithdraw').mockResolvedValue({
+      ok: false,
+      error: new Error('mpc-relay: withdraw rejected: nonce used'),
+    });
+
+    await expect(tron.submitSignedWithdraw({ withdraw: WITHDRAW, signature: `0x${SIGNATURE}` })).rejects.toThrow(
+      /nonce used/,
+    );
+  });
+});
+
+/** What `fetch` rejects with once its AbortSignal fires. */
+const abortError = () => Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
+
+describe('TronSpokeService — node request budget', () => {
+  it('reports a stalled node as a timeout instead of hanging', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw abortError();
+      }),
+    );
+
+    await expect(
+      tron.getDeposit({ srcChainKey: TRON, srcAddress: SENDER, token: NATIVE_TRX } as never),
+    ).rejects.toThrow(/timed out after \d+ms/);
+  });
+});
+
+describe('TronSpokeService.waitForTransactionReceipt', () => {
+  const TX = `0x${'ab'.repeat(32)}`;
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('maps an included tx to a success receipt', async () => {
+    stubTronGrid({ '/wallet/gettransactioninfobyid': { blockNumber: 1, receipt: { result: 'SUCCESS' } } });
+
+    const result = await tron.waitForTransactionReceipt({ txHash: TX, chainKey: TRON });
+
+    expect(result).toMatchObject({ ok: true, value: { status: 'success' } });
+    expect(callTo('/wallet/gettransactioninfobyid')?.body).toEqual({ value: 'ab'.repeat(32) });
+  });
+
+  it('times out within one node call of maxTimeoutMs even when every call stalls', async () => {
+    vi.useFakeTimers();
+    // A node that never answers: each call ends only when the SDK aborts it.
+    vi.stubGlobal('fetch', vi.fn(abortingFetch));
+
+    let settled = false;
+    const pending = tron
+      .waitForTransactionReceipt({ txHash: TX, chainKey: TRON, pollingIntervalMs: 3_000, maxTimeoutMs: 90_000 })
+      .finally(() => {
+        settled = true;
+      });
+
+    // Still retrying well into the window, not giving up after the first stalled call.
+    await vi.advanceTimersByTimeAsync(80_000);
+    expect(settled).toBe(false);
+    expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(1);
+
+    // The last poll starts at the deadline, so the wait ends once that call's own 15s budget runs out.
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(settled).toBe(true);
+    await expect(pending).resolves.toMatchObject({ ok: true, value: { status: 'timeout' } });
+  });
+});
+
+describe('TronSpokeService.getDeposit', () => {
+  // A failed read still answers 200; parsing its word would show a garbage or zero balance.
+  it('rejects a TRC-20 read that is not a contract, reverted, or answered with no word', async () => {
+    const responses = {
+      'not a contract': { result: { code: 'CONTRACT_VALIDATE_ERROR', message: 'Smart contract is not exist.' } },
+      reverted: { result: { result: true, message: 'REVERT opcode executed' }, constant_result: [''] },
+      'no word': { result: { result: true }, constant_result: [] },
+    };
+    for (const [label, response] of Object.entries(responses)) {
+      stubTronGrid({ '/wallet/triggerconstantcontract': response });
+      await expect(
+        tron.getDeposit({ srcChainKey: TRON, srcAddress: SENDER, token: USDT } as never),
+        label,
+      ).rejects.toThrow(`balanceOf on ${USDT} failed`);
+    }
+  });
+});
+
+describe('TronSpokeService wallet balances', () => {
+  const { TRX, USDT: USDT_TOKEN } = spokeChainConfig[ChainKeys.TRON_MAINNET].supportedTokens;
+
+  it('rejects a native account RPC error and counts the batch read as failed', async () => {
+    stubTronGrid({ '/wallet/getaccount': { Error: 'x' } });
+    await expect(tron.getWalletBalance({ srcChainKey: TRON, srcAddress: SENDER, token: TRX })).rejects.toThrow('x');
+    const result = await sodax.spoke.getWalletBalances({ srcChainKey: TRON, srcAddress: SENDER, tokens: [TRX] });
+    expect(result.ok).toBe(false);
+  });
+
+  it('reads an unactivated native account as zero', async () => {
+    stubTronGrid({ '/wallet/getaccount': {} });
+    await expect(tron.getWalletBalance({ srcChainKey: TRON, srcAddress: SENDER, token: TRX })).resolves.toBe(0n);
+  });
+
+  it('reads a single token through SpokeService, and TRX plus TRC-20 in one batch keyed by address', async () => {
+    stubTronGrid();
+
+    const single = await sodax.spoke.getWalletBalance({ srcChainKey: TRON, srcAddress: SENDER, token: USDT_TOKEN });
+    expect(single).toEqual({ ok: true, value: 0x539n });
+
+    const result = await sodax.spoke.getWalletBalances({
+      srcChainKey: TRON,
+      srcAddress: SENDER,
+      tokens: [TRX, USDT_TOKEN],
+    });
+
+    expect(result).toEqual({ ok: true, value: { [TRX.address]: 42n, [USDT_TOKEN.address]: 0x539n } });
+    // TRX reads the account; only the TRC-20 runs balanceOf on its contract.
+    expect(calls.filter(c => c.path === '/wallet/triggerconstantcontract').map(c => c.body)).toEqual([
+      expect.objectContaining({ contract_address: USDT_TOKEN.address, function_selector: 'balanceOf(address)' }),
+      expect.objectContaining({ contract_address: USDT_TOKEN.address, function_selector: 'balanceOf(address)' }),
+    ]);
+  });
+});
+
+describe('Tron settlement timeout normalization', () => {
+  it('raises a NaN deposit, withdrawal and release timeout to the chain floor', async () => {
+    const failed = { ok: false as const, error: new Error('timeout') };
+    const waitDeposit = vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockResolvedValue(failed);
+    const waitWithdrawal = vi.spyOn(MpcRelayApiService, 'waitForWithdrawal').mockResolvedValue(failed);
+    const waitRelease = vi.spyOn(MpcRelayApiService, 'waitForHubRelease').mockResolvedValue(failed);
+    const release = { dstChainKey: ChainKeys.TRON_MAINNET, hubChainId: '146', hubTxHash: '0xfill', logIndex: 0 };
+    const floor = expect.objectContaining({ timeout: 300_000 });
+
+    await tron.waitForDeposit('a'.repeat(64), Number.NaN);
+    await tron.waitForWithdrawal('tracking', Number.NaN);
+    await tron.waitForHubRelease(release, Number.NaN);
+
+    expect(waitDeposit).toHaveBeenCalledWith(expect.anything(), expect.any(String), floor);
+    expect(waitWithdrawal).toHaveBeenCalledWith(expect.anything(), 'tracking', floor);
+    expect(waitRelease).toHaveBeenCalledWith(expect.anything(), release, floor);
+  });
+});

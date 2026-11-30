@@ -11,7 +11,7 @@ From your side it is one SDK call. From your user's side it is one wallet prompt
 ## What this looks like on Optimism
 
 - **Source**: the intent transaction is an ordinary EVM transaction on OP Mainnet. `ChainKeys.OPTIMISM_MAINNET` (`'0xa.optimism'`) identifies the network everywhere in the SDK.
-- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">166</span> assets today. The [on-Optimism asset list](/optimism/networks-and-assets) only bounds what users hold on Optimism itself, not what they can swap into.
+- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">226</span> assets today. The [on-Optimism asset list](/optimism/networks-and-assets) only bounds what users hold on Optimism itself, not what they can swap into.
 - **Tokens**: standard ERC-20 contracts at their OP Mainnet addresses; native ETH uses the zero address. Read addresses from the SDK config rather than typing them.
 - **Settlement**: output lands on the destination network at `dstAddress`. Swaps into Optimism settle as ordinary ETH or ERC-20 balances; the recipient needs no setup.
 
@@ -53,7 +53,7 @@ const quoteResult = await sodax.swaps.getQuote({
 
 Using SODAX is free to integrate. Two fees can apply to a trade:
 
-- **Base fee**: a fixed 0.1% of the input, taken by the protocol. Not configurable; compute it ahead of time with `getSolverFee(inputAmount)`.
+- **Protocol fee**: 0.01% to 0.1% of the input, depending on the route the solver takes. It is already included in the quote, along with the gas cost of delivering the tokens. `getSolverFee(inputAmount)` returns the maximum (0.1%).
 - **Your fee**: optional platform fee on top, set by you and paid to you. It is the only fee you control. Configure it at SDK setup and check it with `getPartnerFee(inputAmount)`. See [Monetize SDK](/developers/how-to/monetize_sdk).
 
 The user also pays Optimism's network fee for the intent transaction, in ETH. On OP Mainnet that fee has two main parts: execution gas, priced like Ethereum gas, and an L1 data fee that covers publishing the transaction to Ethereum and moves with Ethereum's gas price. `sodax.swaps.estimateGas` returns gas units for the execution part only, so budget some ETH beyond `gas × gasPrice`. Details: [Transaction fees on OP Mainnet](https://docs.optimism.io/op-stack/transactions/fees).

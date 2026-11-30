@@ -1,25 +1,12 @@
 import type { Address } from '../shared/shared.js';
-// Import ChainKeys directly from chain-keys.js (not chains.js) to break an ESM circular-init
-// cycle: chains.ts imports from tokens.ts, and tokens.ts imports ChainKeys — if we source it
-// from chains.js the value is still undefined when tokens.ts initializes.
+// Import from chain-keys.js, not chains.js: chains.ts imports tokens.ts, so via chains.js ChainKeys
+// would still be undefined when tokens.ts initializes (ESM circular init).
 import { ChainKeys, type ChainKey } from './chain-keys.js';
 
-/**
- * Access restrictions for an {@link XToken} entry. Omit the field for full access
- * (deposit + withdraw, plus supply/borrow when the entry is in the money-market list).
- *
- * - `withdrawOnly` — entry kept for users to withdraw positions from a deprecated hub vault.
- * - `depositOnly` — entry temporarily accepts deposits but blocks withdrawals.
- */
+/** Omit for full access. `withdrawOnly`: kept so users can exit a deprecated hub vault (may share an address with its active
+ * counterpart). `depositOnly`: temporarily accepts deposits but blocks withdrawals. */
 export type XTokenAccess = 'withdrawOnly' | 'depositOnly';
 
-/**
- * Cross-chain token descriptor used by swap / money market / bridge configs.
- *
- * `access` is omitted for full-access entries (deposit + withdraw). Set it to mark
- * restricted entries — e.g. a `withdrawOnly` entry sharing an on-chain address with
- * its active counterpart so users can withdraw deprecated-vault positions.
- */
 export type XToken = {
   readonly symbol: string;
   readonly name: string;
@@ -33,26 +20,16 @@ export type XToken = {
   readonly isRwa?: boolean;
 };
 
-/**
- * Base URL for default token logos hosted in the `@sodax/assets` package.
- * Each logo is served from `main` via raw.githubusercontent and named by the
- * token's slugified symbol, so the full URL is `${TOKEN_LOGO_BASE_URL}/<slug>.png`.
- */
-export const TOKEN_LOGO_BASE_URL =
-  'https://raw.githubusercontent.com/gosodax/sodax-sdks/main/packages/assets/token';
+/** Token logos from `@sodax/assets` on `main`; each is `${TOKEN_LOGO_BASE_URL}/<tokenLogoSlug(symbol)>.png`. */
+export const TOKEN_LOGO_BASE_URL = 'https://raw.githubusercontent.com/gosodax/sodax-sdks/main/packages/assets/token';
 
-/**
- * Filename slug for a token logo: the symbol lowercased with every run of
- * non-alphanumeric characters collapsed to a single `-` (so `bnUSD (legacy)` →
- * `bnusd-legacy`, `AVAX.LL` → `avax-ll`). Keeps filenames URL- and path-safe.
- */
+/** URL- and path-safe logo filename, e.g. `bnUSD (legacy)` → `bnusd-legacy`, `AVAX.LL` → `avax-ll`. */
 export const tokenLogoSlug = (symbol: string): string =>
   symbol
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-/** Default logo URL for a token, resolved from its symbol (hosted in @sodax/assets). */
 export const tokenLogo = (symbol: string): string => `${TOKEN_LOGO_BASE_URL}/${tokenLogoSlug(symbol)}.png`;
 
 export const StatATokenAddresses = {
@@ -139,6 +116,8 @@ export const HubVaultSymbols = [
   'GLD',
   'sodaADA',
   'sodaZEC',
+  'sodaZECv2',
+  'sodaTRX',
   'ANT',
 ] as const;
 
@@ -884,6 +863,26 @@ export const SodaTokens = {
     hubAsset: '0xf4af0aa80f079d5bff230c5b12109fa19b24f558',
     vault: '0xf4af0aa80f079d5bff230c5b12109fa19b24f558',
   },
+  // Zcash deposit vault and the MM's ZEC reserve (Zcash 0x24312b2C… + NEAR 0xEd5d71eE… hub assets; read 2026-11-22). Legacy
+  // sodaZEC (0xf4af…) is non-reserve, holding Zcash + BSC (0x3155…) assets; neither registers Solana's (0xdfce…).
+  sodaZECv2: {
+    symbol: 'sodaZECv2',
+    name: 'SODA ZEC v2',
+    decimals: 18,
+    address: '0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
+    chainKey: ChainKeys.SONIC_MAINNET,
+    hubAsset: '0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
+    vault: '0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
+  },
+  sodaTRX: {
+    symbol: 'sodaTRX',
+    name: 'SODA TRX',
+    decimals: 18,
+    address: '0x40931ea2e572bd298c371ea4312ca58db2c3b646',
+    chainKey: ChainKeys.SONIC_MAINNET,
+    hubAsset: '0x40931ea2e572bd298c371ea4312ca58db2c3b646',
+    vault: '0x40931ea2e572bd298c371ea4312ca58db2c3b646',
+  },
   ANT: {
     symbol: 'ANT',
     isRwa: true,
@@ -896,15 +895,8 @@ export const SodaTokens = {
   },
 } as const satisfies Record<HubVaultSymbol, XToken>;
 
-/**
- * Leverage-yield vault share tokens on Sonic. Each entry is the ERC-4626 share token
- * issued by a deployed `LeverageYieldVault` (see `leverageYield.leverageYieldVaults` for
- * the matching vault metadata). Spread into `sonicSupportedTokens` and the swap registry
- * so they're discoverable in token selectors and swappable via the solver.
- *
- * `address`, `hubAsset`, and `vault` are all the leverage-vault proxy address — these
- * tokens live on the hub and aren't further wrapped.
- */
+/** ERC-4626 share tokens of deployed `LeverageYieldVault`s (metadata: `leverageYield.leverageYieldVaults`). They live on the
+ * hub unwrapped, so `address`, `hubAsset` and `vault` are all the vault proxy address. */
 export const LsodaSymbols = ['lsodaWEETH', 'lsodaWSTETH', 'lsodaJITOSOL', 'lsodaSUSDS'] as const;
 
 export type LsodaSymbol = (typeof LsodaSymbols)[number];
@@ -947,8 +939,6 @@ export const LsodaTokens = {
     vault: '0x758532F160D9D338bf662A4a59BA31a5B918A7cb',
   },
 } as const satisfies Record<LsodaSymbol, XToken>;
-
-// --- Per-chain supported tokens ---
 
 export const sonicSupportedTokens = {
   S: {
@@ -2850,6 +2840,607 @@ export const bitcoinSupportedTokens = {
   },
 } as const satisfies Record<string, XToken>;
 
+/** `address` is the IOU issuer, or `<40-hex currency>:<issuer>` for multi-token issuers (see `xrpTokenRef`); currency codes
+ * use the 160-bit form. `decimals` is the spoke scale (6: drops and relay IOUs), not the 18-decimal hub vault's. */
+export const xrpSupportedTokens = {
+  // Native XRP. The spoke-side "address" uses the EVM-zero sentinel (XRPL native has no issuer);
+  // the hub wraps it as wXRP, minted into the XRP vault via the MPC relay.
+  XRP: {
+    symbol: 'XRP',
+    name: 'XRP',
+    decimals: 6,
+    address: '0x0000000000000000000000000000000000000000',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xd4FE528Cb89A9228E3167db260A0036942A21277',
+    vault: '0xb89B3a6633fb06CAB86b7d54e2f6913C51a73952',
+  },
+  RLUSD: {
+    symbol: 'RLUSD',
+    name: 'Ripple USD',
+    decimals: 6,
+    address: 'rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x68f7A1C04A596641bB810012A262CD68Bea195af',
+    vault: '0x3521647869645910b6BbB027E14F3bC583752f5c',
+  },
+  USDC: {
+    symbol: 'USDC',
+    name: 'USD Coin',
+    decimals: 6,
+    address: 'rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x0895948Cda333E33e5aF401c595a477b3769005c',
+    vault: SodaTokens.sodaUSDC.address,
+  },
+  // SODAX-issued Robinhood stocks (issuer rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn), 8 decimals. They share one issuer, so each address is
+  // '<40-hex currency>:<issuer>' (see xrpTokenRef): an issuer-only address could not tell them apart.
+  SPCX: {
+    symbol: 'SPCX',
+    isRwa: true,
+    name: 'SpaceX Class A',
+    decimals: 8,
+    address: '5350435800000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x3b231205AdD090bE0fAceFAc185EC68b902c10eb',
+    vault: SodaTokens.SPCX.address,
+  },
+  NVDA: {
+    symbol: 'NVDA',
+    isRwa: true,
+    name: 'NVIDIA',
+    decimals: 8,
+    address: '4E56444100000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x808354541f63449e94a898FE1045d5ba24dA0A1C',
+    vault: SodaTokens.NVDA.address,
+  },
+  GME: {
+    symbol: 'GME',
+    isRwa: true,
+    name: 'GameStop',
+    decimals: 8,
+    address: '474D450000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x5b203FA1f6152Bd5843473520FEE4a21E0b6518f',
+    vault: SodaTokens.GME.address,
+  },
+  DJT: {
+    symbol: 'DJT',
+    isRwa: true,
+    name: 'Trump Media & Technology Group',
+    decimals: 8,
+    address: '444A540000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x537F8f2aCe2Bf7c2bB5EC2c20fdC80DDAc0aE799',
+    vault: SodaTokens.DJT.address,
+  },
+  RDDT: {
+    symbol: 'RDDT',
+    isRwa: true,
+    name: 'Reddit',
+    decimals: 8,
+    address: '5244445400000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x8288b5844E7D1e51c58b22656CE297FeAbb2788B',
+    vault: SodaTokens.RDDT.address,
+  },
+  MSTR: {
+    symbol: 'MSTR',
+    isRwa: true,
+    name: 'Strategy',
+    decimals: 8,
+    address: '4D53545200000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x57e183005b748A0415BDca980fE241C8Ec601007',
+    vault: SodaTokens.MSTR.address,
+  },
+  AAPL: {
+    symbol: 'AAPL',
+    isRwa: true,
+    name: 'Apple',
+    decimals: 8,
+    address: '4141504C00000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x280E02Db2DEaF28BFD5F5D74C277731B87E35a92',
+    vault: SodaTokens.AAPL.address,
+  },
+  TSLA: {
+    symbol: 'TSLA',
+    isRwa: true,
+    name: 'Tesla',
+    decimals: 8,
+    address: '54534C4100000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x33f17F990DBe3C4A1dac362C4f690eFe0ecF3F47',
+    vault: SodaTokens.TSLA.address,
+  },
+  MU: {
+    symbol: 'MU',
+    isRwa: true,
+    name: 'Micron',
+    decimals: 8,
+    address: '4D55000000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x9301AA17976C47D26Caa2f6039B4ba8EEE6A6F51',
+    vault: SodaTokens.MU.address,
+  },
+  SNDK: {
+    symbol: 'SNDK',
+    isRwa: true,
+    name: 'SanDisk',
+    decimals: 8,
+    address: '534E444B00000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x49362E5531c00dC5304106540248C4f5A500aeC2',
+    vault: SodaTokens.SNDK.address,
+  },
+  SPY: {
+    symbol: 'SPY',
+    isRwa: true,
+    name: 'SPDR S&P 500 ETF Trust',
+    decimals: 8,
+    address: '5350590000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xdfe4202131a9447c5e2d65Ec988Fe0097C584C21',
+    vault: SodaTokens.SPY.address,
+  },
+  QQQ: {
+    symbol: 'QQQ',
+    isRwa: true,
+    name: 'Invesco QQQ Trust',
+    decimals: 8,
+    address: '5151510000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xc8880A36CE95695eC5a54D1fAbD7060a83a9dDc6',
+    vault: SodaTokens.QQQ.address,
+  },
+  SGOV: {
+    symbol: 'SGOV',
+    isRwa: true,
+    name: 'iShares 0-3 Month Treasury Bond ETF',
+    decimals: 8,
+    address: '53474F5600000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xd2bEEF9Ace0DD3188ea9d217569c0f9228B16dbf',
+    vault: SodaTokens.SGOV.address,
+  },
+  USO: {
+    symbol: 'USO',
+    isRwa: true,
+    name: 'United States Oil Fund LP',
+    decimals: 8,
+    address: '55534F0000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x31B608746FeC734bCb874D43dB75118A1f15872c',
+    vault: SodaTokens.USO.address,
+  },
+  GLD: {
+    symbol: 'GLD',
+    isRwa: true,
+    name: 'SPDR Gold Trust',
+    decimals: 8,
+    address: '474C440000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xC2b6D46908f5ec4285F8e4AB0d1e7577A6853f10',
+    vault: SodaTokens.GLD.address,
+  },
+  SLV: {
+    symbol: 'SLV',
+    isRwa: true,
+    name: 'iShares Silver Trust',
+    decimals: 8,
+    address: '534C560000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x195C226667E4C32c72dBFF1E504010f6948969dD',
+    vault: SodaTokens.SLV.address,
+  },
+  AMC: {
+    symbol: 'AMC',
+    isRwa: true,
+    name: 'AMC Entertainment',
+    decimals: 8,
+    address: '414D430000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x6958FbF34d5992E72F563dd6c1671dD7b40D2c23',
+    vault: SodaTokens.AMC.address,
+  },
+  GOOGL: {
+    symbol: 'GOOGL',
+    isRwa: true,
+    name: 'Alphabet Class A',
+    decimals: 8,
+    address: '474F4F474C000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x88CBD97057546cC7BcC6e075980D08D167Aa8379',
+    vault: SodaTokens.GOOGL.address,
+  },
+  HIMS: {
+    symbol: 'HIMS',
+    isRwa: true,
+    name: 'Hims & Hers Health',
+    decimals: 8,
+    address: '48494D5300000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x8b5E8f73796a42e43c3dd00Df25dF3098bBdf3Cc',
+    vault: SodaTokens.HIMS.address,
+  },
+  AMZN: {
+    symbol: 'AMZN',
+    isRwa: true,
+    name: 'Amazon',
+    decimals: 8,
+    address: '414D5A4E00000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xee88ded5316847feC53e6042A6854a121F95440c',
+    vault: SodaTokens.AMZN.address,
+  },
+  MSFT: {
+    symbol: 'MSFT',
+    isRwa: true,
+    name: 'Microsoft',
+    decimals: 8,
+    address: '4D53465400000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xE999308A74Ed447B70bBfE2ea8C1aa5098b74751',
+    vault: SodaTokens.MSFT.address,
+  },
+  LLY: {
+    symbol: 'LLY',
+    isRwa: true,
+    name: 'Eli Lilly',
+    decimals: 8,
+    address: '4C4C590000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x6d7c1Fb619181e57FF096B4d106400196C2c9743',
+    vault: SodaTokens.LLY.address,
+  },
+  META: {
+    symbol: 'META',
+    isRwa: true,
+    name: 'Meta',
+    decimals: 8,
+    address: '4D45544100000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x0B1b818F2D4479c3B4D703982d6955B4484a86e0',
+    vault: SodaTokens.META.address,
+  },
+  CRCL: {
+    symbol: 'CRCL',
+    isRwa: true,
+    name: 'Circle',
+    decimals: 8,
+    address: '4352434C00000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x624B831D175921B974eA46f07052786F689B7599',
+    vault: SodaTokens.CRCL.address,
+  },
+  COIN: {
+    symbol: 'COIN',
+    isRwa: true,
+    name: 'Coinbase',
+    decimals: 8,
+    address: '434F494E00000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x33B25FA8DCF3294c41A12Aa9AC6F02Ef49EcAf7b',
+    vault: SodaTokens.COIN.address,
+  },
+  PLTR: {
+    symbol: 'PLTR',
+    isRwa: true,
+    name: 'Palantir',
+    decimals: 8,
+    address: '504C545200000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xC57da4027A7a76b7231C7BC0AecE7fF18280f8De',
+    vault: SodaTokens.PLTR.address,
+  },
+  COST: {
+    symbol: 'COST',
+    isRwa: true,
+    name: 'Costco',
+    decimals: 8,
+    address: '434F535400000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xD14A05429914762b15b88b41F4c8Fde5621D9949',
+    vault: SodaTokens.COST.address,
+  },
+  TSM: {
+    symbol: 'TSM',
+    isRwa: true,
+    name: 'Taiwan Semiconductor',
+    decimals: 8,
+    address: '54534D0000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xcAac6CD3d8e1A5dE4C4b20892DC5481B8C2DfaAb',
+    vault: SodaTokens.TSM.address,
+  },
+  AMD: {
+    symbol: 'AMD',
+    isRwa: true,
+    name: 'AMD',
+    decimals: 8,
+    address: '414D440000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x602BB8785a3E67b2eb53863AED83Dc158fF79892',
+    vault: SodaTokens.AMD.address,
+  },
+  TTWO: {
+    symbol: 'TTWO',
+    isRwa: true,
+    name: 'Take-Two Interactive Software',
+    decimals: 8,
+    address: '5454574F00000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x1f04e19a1f93D72d9af35F9712bD5f4dD1A9A131',
+    vault: SodaTokens.TTWO.address,
+  },
+  INTC: {
+    symbol: 'INTC',
+    isRwa: true,
+    name: 'Intel',
+    decimals: 8,
+    address: '494E544300000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xB12EA06b700C9b0b987737eB37d673Ac8fb63eEF',
+    vault: SodaTokens.INTC.address,
+  },
+  RBLX: {
+    symbol: 'RBLX',
+    isRwa: true,
+    name: 'Roblox',
+    decimals: 8,
+    address: '52424C5800000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x6482df6396Ee228924ee147f334660E6CF1298a9',
+    vault: SodaTokens.RBLX.address,
+  },
+  IBM: {
+    symbol: 'IBM',
+    isRwa: true,
+    name: 'IBM',
+    decimals: 8,
+    address: '49424D0000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xfcDfea91B6BE676Dca65d01E11e510a3c60C96b5',
+    vault: SodaTokens.IBM.address,
+  },
+  MRNA: {
+    symbol: 'MRNA',
+    isRwa: true,
+    name: 'Moderna',
+    decimals: 8,
+    address: '4D524E4100000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xB8a52E00678985e17fF1F5e3C8af811DD5ce13CD',
+    vault: SodaTokens.MRNA.address,
+  },
+  LULU: {
+    symbol: 'LULU',
+    isRwa: true,
+    name: 'Lululemon',
+    decimals: 8,
+    address: '4C554C5500000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xC068Cbd9C24e073aa3d9689980ea222C8174E959',
+    vault: SodaTokens.LULU.address,
+  },
+  SNAP: {
+    symbol: 'SNAP',
+    isRwa: true,
+    name: 'Snap',
+    decimals: 8,
+    address: '534E415000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xD616e84C26D8354A1BfE3e5648895af859201624',
+    vault: SodaTokens.SNAP.address,
+  },
+  WYFI: {
+    symbol: 'WYFI',
+    isRwa: true,
+    name: 'WhiteFiber, Inc.',
+    decimals: 8,
+    address: '5759464900000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x1Fef7B3DfA45B84DbC515E357f6603D86B5d9144',
+    vault: SodaTokens.WYFI.address,
+  },
+  RIVN: {
+    symbol: 'RIVN',
+    isRwa: true,
+    name: 'Rivian Automotive',
+    decimals: 8,
+    address: '5249564E00000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x3ACb453D4FC6ad678185fAa97842ce40C339e91b',
+    vault: SodaTokens.RIVN.address,
+  },
+  BABA: {
+    symbol: 'BABA',
+    isRwa: true,
+    name: 'Alibaba',
+    decimals: 8,
+    address: '4241424100000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x0cc4D285BABe651C877D05c06F29D05090E0a876',
+    vault: SodaTokens.BABA.address,
+  },
+  NFLX: {
+    symbol: 'NFLX',
+    isRwa: true,
+    name: 'Netflix',
+    decimals: 8,
+    address: '4E464C5800000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xA2d129936B58BE9Be8a1eac66bcE379D738B0b9d',
+    vault: SodaTokens.NFLX.address,
+  },
+  BULL: {
+    symbol: 'BULL',
+    isRwa: true,
+    name: 'Webull',
+    decimals: 8,
+    address: '42554C4C00000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x65eb671237545b8Bc671923CBC18a57FBf7Cd66e',
+    vault: SodaTokens.BULL.address,
+  },
+  QUBT: {
+    symbol: 'QUBT',
+    isRwa: true,
+    name: 'Quantum Computing',
+    decimals: 8,
+    address: '5155425400000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x7894e685eaeefD73991636343f7Cbc0D28F1A07F',
+    vault: SodaTokens.QUBT.address,
+  },
+  NET: {
+    symbol: 'NET',
+    isRwa: true,
+    name: 'Cloudflare, Inc. Class A common stock',
+    decimals: 8,
+    address: '4E45540000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xD6586E6D86C0e257ccd0DaF49fbc50D2FFFdE4e3',
+    vault: SodaTokens.NET.address,
+  },
+  SKHY: {
+    symbol: 'SKHY',
+    isRwa: true,
+    name: 'SK hynix Inc. American Depositary Shares',
+    decimals: 8,
+    address: '534B485900000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xa2067Af50a7aFc4149d51CdEcE468E94c24e2d80',
+    vault: SodaTokens.SKHY.address,
+  },
+  JNJ: {
+    symbol: 'JNJ',
+    isRwa: true,
+    name: 'Johnson & Johnson',
+    decimals: 8,
+    address: '4A4E4A0000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xDf329b351B220CbD73D9f2B84608bf4AaC40Cbc0',
+    vault: SodaTokens.JNJ.address,
+  },
+  UPS: {
+    symbol: 'UPS',
+    isRwa: true,
+    name: 'UPS',
+    decimals: 8,
+    address: '5550530000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0x80331F231C2480D24482a5d31eb82Ca671B1D727',
+    vault: SodaTokens.UPS.address,
+  },
+  ANT: {
+    symbol: 'ANT',
+    isRwa: true,
+    name: 'Anthropic',
+    decimals: 8,
+    address: '414E540000000000000000000000000000000000:rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn',
+    chainKey: ChainKeys.XRP_MAINNET,
+    hubAsset: '0xbcD00fF4ED28124FDEa0685D61c005FadECda2eF',
+    vault: SodaTokens.ANT.address,
+  },
+} as const satisfies Record<string, XToken>;
+
+export const zcashSupportedTokens = {
+  // Native transparent ZEC (8 decimals), deposited into the sodaZECv2 vault.
+  ZEC: {
+    symbol: 'ZEC',
+    name: 'Zcash',
+    decimals: 8,
+    address: '0x0000000000000000000000000000000000000000',
+    chainKey: ChainKeys.ZCASH_MAINNET,
+    hubAsset: '0x24312b2Cc7A56ADdD3a849Db5e9B81704D6B20af',
+    vault: SodaTokens.sodaZECv2.address,
+  },
+} as const satisfies Record<string, XToken>;
+
+export const cardanoSupportedTokens = {
+  // Native ADA (6 decimals), deposited into the sodaADA vault. Cardano is ADA only: a native-token payment to
+  // the reserve is never credited.
+  ADA: {
+    symbol: 'ADA',
+    name: 'Cardano',
+    decimals: 6,
+    address: '0x0000000000000000000000000000000000000000',
+    chainKey: ChainKeys.CARDANO_MAINNET,
+    hubAsset: '0xB1eE2A6920E335F5544Ec6a8070a1D92dcF25fa6',
+    vault: SodaTokens.sodaADA.address,
+  },
+} as const satisfies Record<string, XToken>;
+
+export const tonSupportedTokens = {
+  // Native TON (9 decimals). There is no TON vault, so `vault` is the wrapped hub asset itself.
+  TON: {
+    symbol: 'TON',
+    name: 'Toncoin',
+    decimals: 9,
+    address: '0x0000000000000000000000000000000000000000',
+    chainKey: ChainKeys.TON_MAINNET,
+    hubAsset: '0x40ccbaf7FeE4Af5d15E2356c9Cc8fE0d93b3D76e',
+    vault: '0x40ccbaf7FeE4Af5d15E2356c9Cc8fE0d93b3D76e',
+  },
+  // A jetton is identified by its master contract; `address` is that master.
+  USDT: {
+    symbol: 'USDT',
+    name: 'Tether USD',
+    decimals: 6,
+    address: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
+    chainKey: ChainKeys.TON_MAINNET,
+    hubAsset: '0xdA885Fda1cADb42A6ECF6dC4F68263737E7ac0E5',
+    vault: SodaTokens.sodaUSDT.address,
+  },
+} as const satisfies Record<string, XToken>;
+
+export const monadSupportedTokens = {
+  // Native MON. There is no MON vault, so `vault` is the wrapped hub asset itself (the no-vault convention).
+  MON: {
+    symbol: 'MON',
+    name: 'Monad',
+    decimals: 18,
+    address: '0x0000000000000000000000000000000000000000',
+    chainKey: ChainKeys.MONAD_MAINNET,
+    hubAsset: '0xcCFAcabC823dc7fbFB60c26B23c120Fa1C1A5CA4',
+    vault: '0xcCFAcabC823dc7fbFB60c26B23c120Fa1C1A5CA4',
+  },
+  USDC: {
+    symbol: 'USDC',
+    name: 'USD Coin',
+    decimals: 6,
+    address: '0x754704Bc059F8C67012fEd69BC8A327a5aafb603',
+    chainKey: ChainKeys.MONAD_MAINNET,
+    hubAsset: '0xc2C1a0D7814194545020cfef6cE6BE1Eb741ee38',
+    vault: SodaTokens.sodaUSDC.address,
+  },
+} as const satisfies Record<string, XToken>;
+
+export const tronSupportedTokens = {
+  // Native TRX. The spoke-side "address" uses the EVM-zero sentinel (Tron native has no
+  // contract); the hub wraps it as wTRX, minted into the sodaTRX vault via the MPC relay.
+  TRX: {
+    symbol: 'TRX',
+    name: 'Tron',
+    decimals: 6,
+    address: '0x0000000000000000000000000000000000000000',
+    chainKey: ChainKeys.TRON_MAINNET,
+    hubAsset: '0x61cd7FFcf33E3F5EB8280b94bc5180bc617b1da9',
+    vault: '0x40931ea2e572bd298c371ea4312ca58db2c3b646',
+  },
+  USDT: {
+    symbol: 'USDT',
+    name: 'Tether USD',
+    decimals: 6,
+    address: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+    chainKey: ChainKeys.TRON_MAINNET,
+    hubAsset: '0xA71E3e927BAf32eb5f1678a3b13c2fFfeE3973D7',
+    vault: '0xbDf1F453FCB61424011BBDDCB96cFDB30f3Fe876',
+  },
+} as const satisfies Record<string, XToken>;
+
 export const stellarSupportedTokens = {
   bnUSD: {
     symbol: 'bnUSD',
@@ -3707,7 +4298,7 @@ export const iconSupportedTokens = {
     vault: SodaTokens.IbnUSD.address,
   },
   legacybnUSD: {
-    // duplicate of bnUSD  purely for consistency with other legacy tokens chains (sui, stellar)
+    // duplicate of bnUSD, for consistency with the other legacy chains (sui, stellar)
     symbol: 'bnUSD (legacy)',
     name: 'bnUSD',
     decimals: 18,
@@ -5446,8 +6037,6 @@ export const stacksSupportedTokens = {
   },
 } as const satisfies Record<string, XToken>;
 
-// --- Combined record indexed by chain key ---
-
 export const supportedTokensByChain = {
   [ChainKeys.SONIC_MAINNET]: sonicSupportedTokens,
   [ChainKeys.REDBELLY_MAINNET]: redbellySupportedTokens,
@@ -5470,14 +6059,16 @@ export const supportedTokensByChain = {
   [ChainKeys.KAIA_MAINNET]: kaiaSupportedTokens,
   [ChainKeys.STACKS_MAINNET]: stacksSupportedTokens,
   [ChainKeys.HEDERA_MAINNET]: hederaSupportedTokens,
+  [ChainKeys.TRON_MAINNET]: tronSupportedTokens,
   [ChainKeys.ROBINHOOD_MAINNET]: robinhoodSupportedTokens,
+  [ChainKeys.XRP_MAINNET]: xrpSupportedTokens,
+  [ChainKeys.MONAD_MAINNET]: monadSupportedTokens,
+  [ChainKeys.TON_MAINNET]: tonSupportedTokens,
+  [ChainKeys.ZCASH_MAINNET]: zcashSupportedTokens,
+  [ChainKeys.CARDANO_MAINNET]: cardanoSupportedTokens,
 } as const satisfies Record<ChainKey, Record<string, XToken>>;
 
-/**
- * Whether a token's chain/address identifies a declared RWA in the packaged registry.
- * Symbols are not used. Unknown tokens return false; this does not validate swap support.
- * EVM hex addresses are case-insensitive; non-EVM identifiers retain their exact casing.
- */
+/** Matches by chain + address only (EVM case-insensitive, non-EVM exact); unknown → false. Does not imply swap support. */
 export function isRealWorldAsset(token: { chainKey: string; address: string }): boolean {
   const registry: Readonly<Record<string, Readonly<Record<string, XToken>>>> = supportedTokensByChain;
   const chainTokens = registry[token.chainKey];

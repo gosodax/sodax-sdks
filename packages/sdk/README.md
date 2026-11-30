@@ -15,6 +15,37 @@ yarn add @sodax/sdk
 pnpm add @sodax/sdk
 ```
 
+### Example: accept deposits from any chain
+
+Your app takes one asset on one network; your users pay with what they already hold on another. One intent swaps and delivers it: here USDT on Arbitrum in, USDC on Base out, to the address your app credits. The pair is two chain keys and two token symbols, so any other EVM source chain works the same way. A non-EVM source needs that chain's wallet provider and may need extra steps first, such as a Stellar trustline.
+
+The runnable script, with the quote, deadline and settlement steps, is [`apps/node/src/any-chain-deposit.ts`](https://github.com/gosodax/sodax-sdks/blob/main/apps/node/src/any-chain-deposit.ts). The core of it:
+
+```typescript
+const params: CreateIntentParams<typeof USER_CHAIN> = {
+  inputToken, // USDT on Arbitrum
+  outputToken, // USDC on Base
+  inputAmount,
+  minOutputAmount: (quote.value.quoted_amount * (BPS - SLIPPAGE_BPS)) / BPS,
+  deadline: deadline.value,
+  allowPartialFill: false,
+  srcChainKey: USER_CHAIN,
+  dstChainKey: APP_CHAIN,
+  srcAddress: await wallet.getWalletAddress(),
+  dstAddress: depositRecipient, // whoever gets credited
+  data: '0x',
+};
+
+const result = await sodax.swaps.swapWithApproval({ params, walletProvider: wallet });
+if (!result.ok) throw new Error(`Deposit failed: ${result.error.code}`);
+```
+
+- **`dstAddress` is whoever gets credited.** Use the user's own address on your network, or an address your app controls.
+- **`swapWithApproval` approves the token if needed.** That is one signature on a wallet that supports batched calls, and two (approve, then swap) otherwise, including the private-key `EvmWalletProvider` the script uses.
+- **Credit only after delivery.** Poll `sodax.swaps.getStatus` until it reports `SOLVED` or `FAILED` (`NOT_FOUND` can come back for the first polls). On `SOLVED`, call `sodax.swaps.waitForIntentDelivery` with the destination chain and the `fill_tx_hash`, and credit only once it succeeds.
+
+The same flow as a compiled, tested recipe: [accept any token on Base](https://docs.sodax.com/base/recipes/accept-any-token). Without code: the [swap widget](https://docs.sodax.com/widget). Over plain HTTP: the [Swaps API](https://docs.sodax.com/developers/http-api/swaps).
+
 ### Local Installation
 
 Package can be locally installed by following this steps:
@@ -61,6 +92,7 @@ How to setup local development
 * NEAR ✅
 * Stacks ✅
 * Bitcoin ✅ (BTC only)
+* Tron ✅ (USDT only)
 
 <a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/bridge" class="button secondary" data-icon="bridge-suspension">Bridge</a>- Cross-chain token bridging
 
@@ -73,6 +105,7 @@ How to setup local development
 * NEAR ✅
 * Stacks ✅
 * Bitcoin ✅
+* Tron ✅
 
 <a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/migration" class="button secondary" data-icon="truck">Migration</a>- Token migration (ICX, bnUSD, BALN)
 

@@ -1,5 +1,3 @@
-// packages/sdk/src/shared/guards.ts
-// Runtime type narrowers for chain configs, wallet providers, partner fees, and API payloads.
 import { isAddress } from 'viem';
 import type {
   JsonRpcPayloadResponse,
@@ -18,6 +16,13 @@ import type {
   StellarChainKey,
   SuiChainKey,
   SonicChainKey,
+  TronChainKey,
+  XrpChainKey,
+  MonadChainKey,
+  TonChainKey,
+  ZcashChainKey,
+  CardanoChainKey,
+  MpcRelayChainKey,
   HubChainKey,
   PartnerFeeAmount,
   PartnerFeePercentage,
@@ -41,6 +46,13 @@ import {
   isIconChainKey,
   isSuiChainKey,
   isStacksChainKey,
+  isTronChainKey,
+  isXrpChainKey,
+  isMonadChainKey,
+  isTonChainKey,
+  isZcashChainKey,
+  isCardanoChainKey,
+  isMpcRelayChainKey,
   isHubChainKey,
   isEvmChainKey,
   isEvmSpokeOnlyChainKey,
@@ -58,7 +70,14 @@ import type {
 } from './types/spoke-types.js';
 
 export function isEvmSpokeChainConfig(value: SpokeChainConfig): value is EvmSpokeChainConfig {
-  return typeof value === 'object' && value !== null && value.chain.type === 'EVM' && value.chain.key !== HUB_CHAIN_KEY;
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    value.chain.type === 'EVM' &&
+    value.chain.key !== HUB_CHAIN_KEY &&
+    // An MPC-relay EVM chain (Monad) has no spoke asset manager, so it is not an EVM spoke config.
+    !isMpcRelayChainKey(value.chain.key)
+  );
 }
 
 export function isIconAddress(value: unknown): value is IconAddress {
@@ -204,6 +223,35 @@ export function isStacksChainKeyType(value: SpokeChainKey): value is StacksChain
   return isStacksChainKey(value);
 }
 
+export function isTronChainKeyType(value: SpokeChainKey): value is TronChainKey {
+  return isTronChainKey(value);
+}
+
+export function isXrpChainKeyType(value: SpokeChainKey): value is XrpChainKey {
+  return isXrpChainKey(value);
+}
+
+export function isMonadChainKeyType(value: SpokeChainKey): value is MonadChainKey {
+  return isMonadChainKey(value);
+}
+
+export function isTonChainKeyType(value: SpokeChainKey): value is TonChainKey {
+  return isTonChainKey(value);
+}
+
+export function isZcashChainKeyType(value: SpokeChainKey): value is ZcashChainKey {
+  return isZcashChainKey(value);
+}
+
+export function isCardanoChainKeyType(value: SpokeChainKey): value is CardanoChainKey {
+  return isCardanoChainKey(value);
+}
+
+/** Settles through the MPC relay rather than the intent relay. Prefer this over naming a chain. */
+export function isMpcRelayChainKeyType(value: SpokeChainKey): value is MpcRelayChainKey {
+  return isMpcRelayChainKey(value);
+}
+
 /** Same runtime check as `isHubChainKeyType(params.srcChainKey)`; narrows the full `params` object. */
 export function isSpokeIsAllowanceValidParamsHub(
   params: SpokeIsAllowanceValidParams,
@@ -243,24 +291,10 @@ export function isSpokeApproveParamsStellar<K extends SpokeChainKey, Raw extends
   return isStellarChainKeyType(params.srcChainKey);
 }
 
-/**
- * Whether `value` is a chain family a SODAX approve route can act on — the hub, an EVM spoke, or
- * Stellar; the same partition `isSpokeApproveParamsHub`/`isSpokeApproveParamsEvmSpoke`/
- * `isSpokeApproveParamsStellar` resolve to. Single exported source for that three-way split so a
- * consumer outside this package (e.g. dapp-kit's approval-plan routing) doesn't re-derive its own
- * copy of "which chains support approval".
- */
+/** Hub, EVM spoke or Stellar: the single exported source for which chains support approval. */
 export function isApprovalSupportedChainKeyType(value: SpokeChainKey): boolean {
   return isHubChainKeyType(value) || isEvmSpokeOnlyChainKeyType(value) || isStellarChainKeyType(value);
 }
-
-// export function isSpokeApproveParamsEvmSpoke(params: SpokeApproveParams<K, Raw>, K extends SpokeChainKey, Raw extends boolean): params is SpokeApproveParamsEvmSpoke<K, Raw> {
-//   return isEvmSpokeOnlyChainKeyType(params.srcChainKey);
-// }
-
-// export function isSpokeApproveParamsStellar(params: SpokeApproveParams<K, Raw>, K extends SpokeChainKey, Raw extends boolean): params is SpokeApproveParamsStellar<K, Raw> {
-//   return isStellarChainKeyType(params.srcChainKey);
-// }
 
 export function isRawDestinationParams(value: unknown): value is RawDestinationParams {
   if (typeof value !== 'object' || value === null) return false;
@@ -270,9 +304,8 @@ export function isRawDestinationParams(value: unknown): value is RawDestinationP
   return typeof obj.dstChainKey === 'string' && spokeChainKeysSet.has(obj.dstChainKey as SpokeChainKey);
 }
 
-// Concrete-typed discriminant guards refine `IWalletProvider` to its specific variant via the
-// `chainType` discriminator. Prefer these inside generic method bodies where
-// `isValidWalletProviderForChainKey<K>` can't refine past `GetWalletProviderType<K>`.
+// Discriminant guards on `chainType`; use inside generic bodies where `isValidWalletProviderForChainKey<K>`
+// can't refine past `GetWalletProviderType<K>`.
 export function isBitcoinWalletProviderType(wp: IWalletProvider): wp is IBitcoinWalletProvider {
   return wp.chainType === 'BITCOIN';
 }

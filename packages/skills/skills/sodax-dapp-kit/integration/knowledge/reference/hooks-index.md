@@ -36,7 +36,7 @@ Comprehensive hook table across 12 feature domains. Use this when you know the f
 | `useWithdraw` | Mutation | Withdraw supplied tokens |
 | `useBorrow` | Mutation | Borrow against collateral |
 | `useRepay` | Mutation | Repay borrowed tokens |
-| `useMMAllowance` | Query | Approval check (`enabled: false` for borrow/withdraw — `data` stays `undefined`) |
+| `useMMAllowance` | Query | Approval check (`enabled: false` for borrow/withdraw — `data` is `true`) |
 | `useMMApprove` | Mutation | Approve tokens |
 | `useReservesData` | Query | All reserve data (raw) |
 | `useReservesHumanized` | Query | Reserves in decimal-normalized form |
@@ -52,7 +52,7 @@ Comprehensive hook table across 12 feature domains. Use this when you know the f
 | Hook | Type | Purpose |
 |---|---|---|
 | `useBridge` | Mutation | Execute a cross-chain bridge transfer |
-| `useBridgeDetailedStatus` | Query | Track a bridge from its source tx (`{ srcChainKey, srcTxHash, apiConfig? }`; polls 3s; Result-wrapped; stops on the answering source's terminal state, on a rejected API key, and after 40 consecutive ambiguous reads — a relay with no packet for the tx; outages keep polling). Returns a tagged union — backend submit-tx record or delivered relay packet — narrow on `source`. Unlike `useBridgeApiSubmitTxStatus`, answers for both `bridge()` completion paths |
+| `useBridgeDetailedStatus` | Query | Track a bridge from its source tx (`{ srcChainKey, srcTxHash, dstChainKey?, apiConfig? }`; pass `dstChainKey`, which a Tron source needs and which lets a bridge between intent-relay chains answer through a hub RPC outage; polls 3s; Result-wrapped; stops on the answering source's terminal state, on a rejected API key, and after 40 consecutive ambiguous reads — a relay with no packet for the tx, 100 for a bridge with an MPC-relay end; outages keep polling). Returns a tagged union — backend submit-tx record, delivered relay packet, or an MPC-relay record (a Tron source's deposit, or the release of a payout to Tron) — narrow on `source`. Unlike `useBridgeApiSubmitTxStatus`, answers for both `bridge()` completion paths |
 | `useBridgeAllowance` | Query | Approval check |
 | `useBridgeApprove` | Mutation | Approve tokens for bridge |
 | `useBridgeWithApproval` | Mutation | Bridge with the approval folded in — one EIP-5792 signature when the wallet can; `TxHashPair` + `approvalStrategy` |
@@ -197,7 +197,7 @@ Typed React Query wrappers over the backend Swaps API (`sodax.api.swaps.*`), one
 | `useSwapsApiQuote` | Query; solver quote (set `query.includeTxData` for `txData`) |
 | `useSwapsApiDeadline` | Query; computed swap deadline |
 | `useSwapsApiPartnerFee` | Query; partner fee for an amount |
-| `useSwapsApiSolverFee` | Query; protocol (solver) fee for an amount |
+| `useSwapsApiSolverFee` | Query; maximum protocol (solver) fee for an amount |
 | `useSwapsApiEstimateGas` | Query; gas estimate for a raw tx |
 
 ### Intent lifecycle (reads)
@@ -275,7 +275,7 @@ Typed React Query wrappers over the backend Leverage Yield API (`sodax.api.lever
 | `useLeverageYieldApiIntent` | Query; decoded intent struct by tx hash |
 | `useLeverageYieldApiEstimateGas` | Query; gas estimate for a raw tx |
 | `useLeverageYieldApiPartnerFee` | Query; partner fee for an amount |
-| `useLeverageYieldApiSolverFee` | Query; protocol (solver) fee for an amount |
+| `useLeverageYieldApiSolverFee` | Query; maximum protocol (solver) fee for an amount |
 | `useLeverageYieldApiSubmitTxStatus` | Query (1s); requires `txHash` + `srcChainKey`; polls until `solved` / `failed` / `abandonedAt` |
 | `useLeverageYieldApiApprove` | Mutation; builds unsigned approval tx(s) — `{ tx, resetTx? }`, ordering is yours to handle |
 | `useLeverageYieldApiApproveAndBroadcast` | Mutation; builds **and** signs/broadcasts/waits — preferred; `{ approveTxHash, resetTxHash? }`; optional `onProgress` per step |
@@ -320,6 +320,15 @@ Typed React Query wrappers over the backend Leverage Yield API (`sodax.api.lever
 | `useEstablishTrustline` | Mutation | Request a Stellar trustline (the account pays — needs XLM) |
 | `useRequestTrustline` | Deprecated | 2.0.0-shape wrapper over `useEstablishTrustline`; removed next major |
 | `useStellarGate` | Composite | Sequences the Stellar prerequisites: exists → trustline → can afford; `checkFailed`/`error`/`retry` for a failed check |
+| `useXrpDestinationCheck` | Query | Whether an XRPL account can receive an amount of a token, and why not (`XrpDestinationReadiness`) |
+| `useXrpTrustlineReserveCheck` | Query | Whether an XRPL account holds the spendable XRP for a TrustSet (fee, plus an owner reserve unless the line already holds the account's or the account owns fewer than two ledger objects) |
+| `useEstablishXrpTrustline` | Mutation | Create or raise an XRPL trustline with one TrustSet; resolves to its hash once validated |
+| `useXrpGate` | Composite | Sequences the XRPL issued-token prerequisites: trustline → can afford; `blockedReason` for refusals no trustline fixes; `checkFailed`/`error`/`retry` |
+| `resolveXrpGate` | Utility | Derive the XRPL gate flags from the destination and reserve checks |
+| `useHederaDestinationCheck` | Query | Whether a Hedera account can receive an HTS token, and why not (`HederaDestinationReadiness`); only an existing association counts |
+| `useEstablishHederaAssociation` | Mutation | Associate exactly one HTS token with the connected Hedera account (HIP-719 `associate()`); resolves to its hash once mined and indexed |
+| `useHederaGate` | Composite | Gates a Hedera HTS-token destination on an existing association; `blockedReason` for refusals no association fixes; `checkFailed`/`error`/`retry` |
+| `resolveHederaGate` | Utility | Derive the Hedera gate flags from the destination check |
 | `useNearStorageCheck` | Query | Check NEP-141 storage registration (NEAR) |
 | `useRegisterNearStorage` | Mutation | Submit NEP-141 `storage_deposit` (NEAR) |
 | `useNearStorageGate` | Hook | Composite NEAR receive-side storage gate |

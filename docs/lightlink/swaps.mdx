@@ -11,7 +11,7 @@ From your side it is one SDK call. From your user's side it is one wallet prompt
 ## What this looks like on LightLink
 
 - **Source**: the intent transaction is an ordinary EVM transaction on LightLink Phoenix mainnet, signed by the user's wallet and paid for in ETH. `ChainKeys.LIGHTLINK_MAINNET` (`'lightlink'`) identifies the network everywhere in the SDK.
-- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">166</span> assets today. The [on-LightLink asset list](/lightlink/networks-and-assets) only bounds what users hold on LightLink itself, not what they can swap into.
+- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">226</span> assets today. The [on-LightLink asset list](/lightlink/networks-and-assets) only bounds what users hold on LightLink itself, not what they can swap into.
 - **Tokens**: ETH uses the zero address; every other token, LL and the `.LL` tokens included, is a LightLink ERC-20 contract. Every `.LL` token uses 18 decimals. Read addresses and decimals from the SDK config rather than copying them.
 - **Settlement**: output lands on the destination network at `dstAddress`. Swaps into LightLink settle as ordinary ETH or ERC-20 balances at the recipient's LightLink address, with no extra step on the receiving side.
 
@@ -53,7 +53,7 @@ const quoteResult = await sodax.swaps.getQuote({
 
 Using SODAX is free to integrate. Two fees can apply to a trade:
 
-- **Base fee**: a fixed 0.1% of the input, taken by the protocol. Not configurable; compute it ahead of time with `getSolverFee(inputAmount)`.
+- **Protocol fee**: 0.01% to 0.1% of the input, depending on the route the solver takes. It is already included in the quote, along with the gas cost of delivering the tokens. `getSolverFee(inputAmount)` returns the maximum (0.1%).
 - **Your fee**: optional platform fee on top, set by you and paid to you. It is the only fee you control. Configure it at SDK setup and check it with `getPartnerFee(inputAmount)`. See [Monetize SDK](/developers/how-to/monetize_sdk).
 
 The user also pays LightLink's network fee for the intent transaction, in ETH. LightLink's [Enterprise Mode](https://docs.lightlink.io/lightlink-protocol/building-on-lightlink/enterprise-mode-overview) zero-fee transactions apply to contracts a project registers and pays for; the SDK does not send SODAX transactions that way.

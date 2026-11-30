@@ -6,6 +6,7 @@ import {
   hederaSupportedTokens,
   robinhoodSupportedTokens,
   stellarSupportedTokens,
+  xrpSupportedTokens,
   type XToken,
 } from './tokens.js';
 import {
@@ -17,9 +18,8 @@ import {
 } from '../swap/swap.js';
 import { moneyMarketReserveAssets, moneyMarketSupportedTokens } from '../moneyMarket/moneyMarket.js';
 
-// The Robinhood tokenized equities: canonical vaults and production solver assets on four chains,
-// of which only MONEY_MARKET_EQUITY_SYMBOLS are money-market reserves. A `SodaTokens` entry is
-// not evidence of money-market support, so this matrix pins both halves of that split.
+// Robinhood equities: vaults and production solver assets on four chains, only MONEY_MARKET_EQUITY_SYMBOLS being reserves.
+// A `SodaTokens` entry is not evidence of money-market support, so this pins both halves of that split.
 const EQUITY_SYMBOLS = [
   'SPCX',
   'NVDA',
@@ -183,5 +183,133 @@ describe('only the listed equity vaults are money-market assets', () => {
     const reserves = new Set(moneyMarketReserveAssets.map(address => address.toLowerCase()));
     const listed = EQUITY_SYMBOLS.filter(symbol => reserves.has(SodaTokens[symbol].address.toLowerCase()));
     expect(new Set(listed)).toEqual(MONEY_MARKET_EQUITY_SYMBOLS);
+  });
+});
+
+// The XRPL stocks are production swap tokens. They share ONE
+// issuer, so an issuer-only address could not name a single stock: each carries `<40-hex currency>:<issuer>`.
+describe('XRPL Robinhood stocks', () => {
+  const STOCK_ISSUER = 'rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn';
+  const xrpChain = ChainKeys.XRP_MAINNET;
+  const asciiHex = (s: string) => Buffer.from(s, 'ascii').toString('hex').toUpperCase().padEnd(40, '0');
+  // Asset ids up to 0x0032 are live: the 47 stocks the relay's XRP_TOKEN_MAP covers. Add a symbol here when its entry is added.
+  const LIVE = [
+    'SPCX',
+    'NVDA',
+    'GME',
+    'DJT',
+    'RDDT',
+    'MSTR',
+    'AAPL',
+    'TSLA',
+    'MU',
+    'SNDK',
+    'SPY',
+    'QQQ',
+    'SGOV',
+    'USO',
+    'GLD',
+    'SLV',
+    'AMC',
+    'GOOGL',
+    'HIMS',
+    'AMZN',
+    'MSFT',
+    'LLY',
+    'META',
+    'CRCL',
+    'COIN',
+    'PLTR',
+    'COST',
+    'TSM',
+    'AMD',
+    'TTWO',
+    'INTC',
+    'RBLX',
+    'IBM',
+    'MRNA',
+    'LULU',
+    'SNAP',
+    'WYFI',
+    'RIVN',
+    'BABA',
+    'NFLX',
+    'BULL',
+    'QUBT',
+    'NET',
+    'SKHY',
+    'JNJ',
+    'UPS',
+    'ANT',
+  ] as const satisfies readonly EquitySymbol[];
+  const stock = (symbol: (typeof LIVE)[number]): XToken => xrpSupportedTokens[symbol];
+
+  it('registers exactly the live stocks and no other equity yet', () => {
+    const registered = (EQUITY_SYMBOLS as readonly string[]).filter(symbol => symbol in xrpSupportedTokens);
+    expect([...registered].sort()).toEqual([...LIVE].sort());
+  });
+
+  it('are registered under their own symbol, flagged RWA, and point at the Sonic vault', () => {
+    for (const symbol of LIVE) {
+      const token = stock(symbol);
+      expect(token.symbol, symbol).toBe(symbol);
+      expect(token.chainKey, symbol).toBe(xrpChain);
+      expect(token.isRwa, symbol).toBe(true);
+      expect(token.decimals, symbol).toBe(8);
+      expect(token.vault, symbol).toBe(SodaTokens[symbol].address);
+      expect(spokeChainConfig[xrpChain].supportedTokens[symbol], symbol).toBe(token);
+    }
+  });
+
+  it('each has a unique <currency>:<issuer> address, with the ticker as its 160-bit currency', () => {
+    const addresses = LIVE.map(symbol => stock(symbol).address);
+    expect(new Set(addresses).size).toBe(LIVE.length);
+    for (const symbol of LIVE) {
+      expect(stock(symbol).address, symbol).toBe(`${asciiHex(symbol)}:${STOCK_ISSUER}`);
+    }
+  });
+
+  it('have distinct hub assets, none shared with another XRPL token', () => {
+    const hubAssets = Object.values(xrpSupportedTokens).map(token => token.hubAsset.toLowerCase());
+    expect(new Set(hubAssets).size).toBe(hubAssets.length);
+  });
+
+  it('are production: in the production list and both accessors, not in the staging-only list', () => {
+    for (const symbol of LIVE) {
+      const token = stock(symbol);
+      expect(swapSupportedTokens[xrpChain], symbol).toContain(token);
+      expect(getSupportedSolverTokens(xrpChain), symbol).toContain(token);
+      expect(getStagingSolverTokens(xrpChain), symbol).toContain(token);
+      expect(stagingSwapSupportedTokens[xrpChain], symbol).not.toContain(token);
+    }
+  });
+
+  it('pass swap validation case-insensitively, and the native XRPL assets stay first', () => {
+    for (const symbol of LIVE) {
+      const { address } = stock(symbol);
+      expect(isSwapSupportedToken(xrpChain, address), symbol).toBe(true);
+      expect(isSwapSupportedToken(xrpChain, address.toLowerCase()), symbol).toBe(true);
+    }
+    expect(swapSupportedTokens[xrpChain].slice(0, 3).map(token => token.symbol)).toEqual(['XRP', 'RLUSD', 'USDC']);
+  });
+
+  it('list exactly the eleven money-market equities as money-market assets', () => {
+    const addresses = new Set(LIVE.map(symbol => stock(symbol).address.toLowerCase()));
+    const listed = (moneyMarketSupportedTokens[xrpChain] ?? []).filter(token =>
+      addresses.has(token.address.toLowerCase()),
+    );
+    expect(listed.map(token => token.symbol)).toEqual([
+      'AAPL',
+      'MSFT',
+      'NVDA',
+      'GOOGL',
+      'AMZN',
+      'META',
+      'TSLA',
+      'SPCX',
+      'SPY',
+      'QQQ',
+      'GLD',
+    ]);
   });
 });

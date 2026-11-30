@@ -7,8 +7,19 @@
  * spoke sendMessage commits to (fromHubWallet), exactly as executeDeposit already does.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChainKeys, type Address } from '@sodax/types';
+import {
+  ChainKeys,
+  type Address,
+  type Hex,
+  tronSupportedTokens,
+  xrpSupportedTokens,
+  IndeterminateOutcomeError,
+} from '@sodax/types';
+import { pad, toEventSelector, toHex, type TransactionReceipt } from 'viem';
 import { Sodax } from '../shared/entities/Sodax.js';
+import * as IntentRelayApiService from '../shared/services/intentRelay/IntentRelayApiService.js';
+import { TRON_TEST_ADDRESS, TRON_TEST_RECIPIENT_WORD } from '../shared/services/spoke/tron-test-fixtures.js';
+import { expectErr, expectOk } from '../test-utils/result.js';
 
 const sodax = new Sodax();
 const asset = sodax.dex.assetService;
@@ -28,7 +39,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('AssetService.executeWithdraw', () => {
-  it('reports the hub wallet as relayData.address, not the spoke recipient', async () => {
+  it('reports the hub wallet as relayData.address and signs a non-Tron destination withdraw on the source chain', async () => {
     const result = await asset.executeWithdraw({
       params: {
         srcChainKey: ChainKeys.BSC_MAINNET,
@@ -36,19 +47,314 @@ describe('AssetService.executeWithdraw', () => {
         asset: ASSET,
         poolToken: POOL_TOKEN,
         amount: 1000n,
+        dst: { dstChainKey: ChainKeys.ARBITRUM_MAINNET, dstAddress: ASSET },
       },
       raw: true,
     });
 
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.relayData).toEqual({ address: HUB_WALLET, payload: expect.any(String) });
-      // Guards the exact bug: it must NOT be the spoke recipient (params.srcAddress).
-      expect(result.value.relayData.address).not.toBe(SRC_ADDRESS);
-    }
+    const { relayData } = expectOk(result);
+    expect(relayData).toEqual({ address: HUB_WALLET, payload: expect.any(String) });
+    // Guards the exact bug: it must NOT be the spoke recipient (params.srcAddress).
+    expect(relayData.address).not.toBe(SRC_ADDRESS);
 
     // relayData.address must match the hub destination the spoke message commits to.
-    const sendArg = (sodax.spoke.sendMessage as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
-    expect(sendArg.dstAddress).toBe(HUB_WALLET);
+    expect(vi.mocked(sodax.spoke.sendMessage).mock.calls[0]?.[0]?.dstAddress).toBe(HUB_WALLET);
+    expect(sodax.spoke.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ srcChainKey: ChainKeys.BSC_MAINNET, srcAddress: SRC_ADDRESS }),
+    );
+  });
+
+  it('hands a Tron recipient to the AssetManager transfer as the 32-byte word the release reads', async () => {
+    const result = await asset.executeWithdraw({
+      params: {
+        srcChainKey: ChainKeys.TRON_MAINNET,
+        srcAddress: TRON_TEST_ADDRESS,
+        asset: tronSupportedTokens.USDT.address,
+        poolToken: POOL_TOKEN,
+        amount: 1000n,
+      },
+      raw: true,
+    });
+
+    expectOk(result);
+    expect(asset.getTokenUnwrapAction).toHaveBeenCalledWith(
+      ChainKeys.TRON_MAINNET,
+      tronSupportedTokens.USDT.address,
+      1000n,
+      HUB_WALLET,
+      TRON_TEST_RECIPIENT_WORD,
+    );
+  });
+});
+
+describe('AssetService.executeWithdraw — payout to an MPC-relay chain', () => {
+  // 18-dp vault units in; the release pays out USDT's 6 decimals.
+  const withdraw = async (amount: bigint) => {
+    if (vi.isMockFunction(asset.getTokenUnwrapAction)) vi.mocked(asset.getTokenUnwrapAction).mockRestore();
+    // The zero stata token skips the ERC-4626 redeem, so the vault amount is the requested one.
+    vi.spyOn(sodax.hubProvider.publicClient, 'readContract').mockResolvedValue(
+      '0x0000000000000000000000000000000000000000' as never,
+    );
+    return asset.executeWithdraw({
+      params: {
+        srcChainKey: ChainKeys.TRON_MAINNET,
+        srcAddress: TRON_TEST_ADDRESS,
+        asset: tronSupportedTokens.USDT.address,
+        poolToken: POOL_TOKEN,
+        amount,
+      },
+      raw: true,
+    });
+  };
+
+  it('refuses a release at the minimum before building the message, and sends one a unit above it', async () => {
+    const result = await withdraw(3n * 10n ** 18n);
+
+    expectErr(result, 'VALIDATION_FAILED', { reason: 'mpc-payout-below-minimum' });
+    expect(sodax.spoke.sendMessage).not.toHaveBeenCalled();
+
+    expectOk(await withdraw(3n * 10n ** 18n + 10n ** 12n));
+    expect(sodax.spoke.sendMessage).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a release to an XRPL account that cannot receive it', async () => {
+    const xrplAddress = 'rBTwLga3i2gz3doX6Gva3MgEV8ZCD8jjah';
+    const xrplUsdc = xrpSupportedTokens.USDC.address;
+    vi.mocked(asset.getTokenUnwrapAction).mockRestore();
+    vi.spyOn(sodax.hubProvider.publicClient, 'readContract').mockResolvedValue(
+      '0x0000000000000000000000000000000000000000' as never,
+    );
+    const checkSpy = vi
+      .spyOn(sodax.spoke.xrp, 'checkDestination')
+      .mockResolvedValue({ ready: false, reason: 'no_trustline' });
+
+    const result = await asset.executeWithdraw({
+      params: {
+        srcChainKey: ChainKeys.XRP_MAINNET,
+        srcAddress: xrplAddress,
+        asset: xrplUsdc,
+        poolToken: POOL_TOKEN,
+        amount: 5n * 10n ** 18n,
+      },
+      raw: true,
+    });
+
+    expectErr(result, undefined, { reason: 'xrpl-no_trustline' });
+    // 18-dp vault units in, USDC's 6 decimals out.
+    expect(checkSpy).toHaveBeenCalledWith({ address: xrplAddress, token: xrplUsdc, amount: 5_000_000n });
+    expect(sodax.spoke.sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+// An MPC-relay source has no intent-relay packet: its deposit and withdraw settle on the relay.
+describe('AssetService deposit/withdraw from an MPC-relay source', () => {
+  const TRON_TX = 'ab'.repeat(32);
+  const RELAY_DATA = { address: HUB_WALLET, payload: '0x01' as Hex };
+  const SETTLED = { srcChainTxHash: TRON_TX, dstChainTxHash: '0xhub' };
+  const params = {
+    srcChainKey: ChainKeys.TRON_MAINNET,
+    srcAddress: TRON_TEST_ADDRESS,
+    asset: tronSupportedTokens.USDT.address,
+    poolToken: POOL_TOKEN,
+    amount: 1000n,
+  } as const;
+
+  it.each([
+    ['deposit', 'executeDeposit', 'inbound'],
+    ['withdraw', 'executeWithdraw', 'outbound'],
+  ] as const)('%s settles through spoke.settle (%s, %s), not the intent relay', async (method, execute, direction) => {
+    vi.spyOn(asset, execute).mockResolvedValue({ ok: true, value: { tx: TRON_TX, relayData: RELAY_DATA } });
+    const settle = vi.spyOn(sodax.spoke, 'settle').mockResolvedValue({ ok: true, value: SETTLED });
+    const relay = vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket');
+
+    const result = await asset[method]({ params, raw: false, walletProvider: {} as never, timeout: 90_000 });
+
+    expect(settle).toHaveBeenCalledWith({
+      chainKey: ChainKeys.TRON_MAINNET,
+      tx: TRON_TX,
+      direction,
+      relayData: RELAY_DATA,
+      timeout: 90_000,
+      // A withdraw names where it pays out; with no `dst` that is back to the source.
+      ...(method === 'withdraw' ? { dstChainKey: ChainKeys.TRON_MAINNET } : {}),
+    });
+    expect(relay).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: true, value: SETTLED });
+  });
+
+  it('preserves the withdrawal ID or deposit hash, and the cause, when settlement times out', async () => {
+    const trackingId = `0x${'e'.repeat(64)}`;
+    const cause = new Error('RELAY_TIMEOUT');
+    vi.spyOn(asset, 'executeWithdraw').mockResolvedValue({
+      ok: true,
+      value: { tx: trackingId, relayData: RELAY_DATA },
+    });
+    vi.spyOn(asset, 'executeDeposit').mockResolvedValue({ ok: true, value: { tx: TRON_TX, relayData: RELAY_DATA } });
+    vi.spyOn(sodax.spoke, 'settle').mockResolvedValue({ ok: false, error: { phase: 'relay', cause } });
+
+    const withdrawal = await asset.withdraw({ params, raw: false, walletProvider: {} as never });
+    expect(withdrawal).toMatchObject({
+      ok: false,
+      error: { code: 'RELAY_TIMEOUT', cause, context: { srcChainKey: ChainKeys.TRON_MAINNET, trackingId } },
+    });
+    expect(expectErr(withdrawal).context).not.toHaveProperty('srcTxHash');
+
+    const result = await asset.deposit({ params, raw: false, walletProvider: {} as never });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: 'RELAY_TIMEOUT',
+        cause,
+        context: { srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash: TRON_TX },
+      },
+    });
+  });
+});
+
+// Below `settle`: only the relay seams are stubbed, so the result shape is what a caller really gets.
+describe('AssetService.withdraw — settled through the MPC relay seams', () => {
+  const tronParams = {
+    srcChainKey: ChainKeys.TRON_MAINNET,
+    srcAddress: TRON_TEST_ADDRESS,
+    asset: tronSupportedTokens.USDT.address,
+    poolToken: POOL_TOKEN,
+    amount: 1000n,
+  } as const;
+
+  it('keeps the original authorization and payout details on an indeterminate Tron withdrawal', async () => {
+    const trackingId = '0xoriginal';
+    vi.mocked(sodax.spoke.sendMessage).mockResolvedValue({
+      ok: false,
+      error: new IndeterminateOutcomeError('lost reply', { trackingId, cause: new Error('connection lost') }),
+    });
+    const result = await asset.withdraw({ params: tronParams, raw: false, walletProvider: {} as never });
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: 'INTENT_CREATION_FAILED',
+        context: {
+          trackingId,
+          srcChainKey: ChainKeys.TRON_MAINNET,
+          dstChainKey: ChainKeys.TRON_MAINNET,
+          relayData: { address: HUB_WALLET, payload: expect.any(String) },
+        },
+      },
+    });
+  });
+
+  it('keeps the existing intent-relay transaction when the first leg to Tron fails', async () => {
+    const tx = '0x1234';
+    const relayData = { address: HUB_WALLET, payload: '0x01' } as const;
+    vi.spyOn(asset, 'executeWithdraw').mockResolvedValue({ ok: true, value: { tx, relayData } });
+    vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket').mockResolvedValue({
+      ok: false,
+      error: new Error('RELAY_TIMEOUT'),
+    });
+    const release = vi.spyOn(sodax.spoke, 'settleHubRelease');
+    const result = await asset.withdraw({
+      params: {
+        ...tronParams,
+        srcChainKey: ChainKeys.ARBITRUM_MAINNET,
+        srcAddress: SRC_ADDRESS,
+        dst: { dstChainKey: ChainKeys.TRON_MAINNET, dstAddress: TRON_TEST_ADDRESS },
+      },
+      raw: false,
+      walletProvider: {} as never,
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: 'RELAY_TIMEOUT',
+        context: {
+          srcTxHash: tx,
+          srcChainKey: ChainKeys.ARBITRUM_MAINNET,
+          dstChainKey: ChainKeys.TRON_MAINNET,
+          relayData,
+        },
+      },
+    });
+    expect(release).not.toHaveBeenCalled();
+  });
+
+  it('keeps the burn hash when a Tron release after a hub withdrawal times out', async () => {
+    const hubTxHash = '0xburn';
+    vi.mocked(sodax.spoke.sendMessage).mockResolvedValue({ ok: true, value: hubTxHash });
+    vi.spyOn(sodax.spoke, 'settleHubRelease').mockResolvedValue({
+      ok: false,
+      error: { phase: 'relay', cause: new Error('RELAY_TIMEOUT') },
+    });
+    const result = await asset.withdraw({
+      params: {
+        ...tronParams,
+        srcChainKey: ChainKeys.SONIC_MAINNET,
+        srcAddress: SRC_ADDRESS,
+        asset: ASSET,
+        dst: { dstChainKey: ChainKeys.TRON_MAINNET, dstAddress: TRON_TEST_ADDRESS },
+      },
+      raw: false,
+      walletProvider: {} as never,
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: 'RELAY_TIMEOUT',
+        context: {
+          srcTxHash: hubTxHash,
+          hubTxHash,
+          dstChainKey: ChainKeys.TRON_MAINNET,
+          relayData: { address: HUB_WALLET, payload: expect.any(String) },
+        },
+      },
+    });
+  });
+
+  it('releases a hub withdraw to Tron through a submitted release, keeping the hub tx as the source', async () => {
+    const hubTx = `0x${'9'.repeat(64)}` as const;
+    vi.mocked(sodax.spoke.sendMessage).mockResolvedValue({ ok: true, value: hubTx });
+    const bridgeRequest = {
+      address: sodax.hubProvider.chainConfig.addresses.assetManager,
+      logIndex: 1,
+      topics: [toEventSelector('BridgeRequest(uint256,bytes,bytes)'), pad(toHex(728126428n), { size: 32 })],
+    };
+    vi.spyOn(sodax.hubProvider.publicClient, 'waitForTransactionReceipt')
+      // Only `status` and `logs` are read; a full receipt carries block data the test has no use for.
+      .mockResolvedValue({ status: 'success', logs: [bridgeRequest] } as unknown as TransactionReceipt);
+    const submit = vi.spyOn(sodax.spoke.tron, 'submitHubRelease').mockResolvedValue({ ok: true, value: undefined });
+    vi.spyOn(sodax.spoke.tron, 'waitForHubRelease').mockResolvedValue({
+      ok: true,
+      value: {
+        depositId: 'id',
+        status: 'submitted',
+        createdAt: null,
+        txs: { release: { chain: 'tron', hash: 'tronPayout', ts: 0 } },
+      },
+    });
+
+    const result = await asset.withdraw({
+      params: {
+        srcChainKey: ChainKeys.SONIC_MAINNET,
+        srcAddress: SRC_ADDRESS,
+        asset: ASSET,
+        poolToken: POOL_TOKEN,
+        amount: 1000n,
+        dst: { dstChainKey: ChainKeys.TRON_MAINNET, dstAddress: TRON_TEST_ADDRESS },
+      },
+      raw: false,
+      walletProvider: {} as never,
+    });
+
+    expect(asset.getTokenUnwrapAction).toHaveBeenCalledWith(
+      ChainKeys.TRON_MAINNET,
+      ASSET,
+      1000n,
+      HUB_WALLET,
+      TRON_TEST_RECIPIENT_WORD,
+    );
+    expect(sodax.spoke.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ srcChainKey: ChainKeys.SONIC_MAINNET, srcAddress: SRC_ADDRESS }),
+    );
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ hubTxHash: hubTx, logIndex: 1 }));
+    expect(result).toEqual({ ok: true, value: { srcChainTxHash: hubTx, dstChainTxHash: 'tronPayout' } });
   });
 });

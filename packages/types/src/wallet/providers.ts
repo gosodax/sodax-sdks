@@ -8,12 +8,13 @@ import type { ISolanaWalletProvider } from '../solana/solana.js';
 import type { IStacksWalletProvider } from '../stacks/stacks.js';
 import type { IStellarWalletProvider } from '../stellar/stellar.js';
 import type { ISuiWalletProvider } from '../sui/sui.js';
+import type { ITronWalletProvider } from '../tron/tron.js';
+import type { IXrpWalletProvider } from '../xrp/xrp.js';
+import type { ITonWalletProvider } from '../ton/ton.js';
+import type { IZcashWalletProvider } from '../zcash/zcash.js';
+import type { ICardanoWalletProvider } from '../cardano/cardano.js';
 
-/**
- * Union of all chain-specific wallet providers. Narrow by the discriminant field
- * {@link IEvmWalletProvider.chainType} (and the same property on other variants), e.g.
- * `if (w.chainType === 'EVM')` refines `w` to {@link IEvmWalletProvider}.
- */
+/** Discriminated by `chainType`, e.g. `if (w.chainType === 'EVM')` refines `w` to {@link IEvmWalletProvider}. */
 export type IWalletProvider =
   | IEvmWalletProvider
   | IInjectiveWalletProvider
@@ -23,14 +24,14 @@ export type IWalletProvider =
   | IBitcoinWalletProvider
   | ISolanaWalletProvider
   | IStacksWalletProvider
-  | INearWalletProvider;
+  | INearWalletProvider
+  | ITronWalletProvider
+  | IXrpWalletProvider
+  | ITonWalletProvider
+  | IZcashWalletProvider
+  | ICardanoWalletProvider;
 
-/**
- * Wallet provider type for a chain key or abstract {@link ChainType}. Maps `C` to the matching
- * chain-specific provider. When `C` is the full {@link SpokeChainKey} union, `GetChainType<C>`
- * distributes to the full {@link ChainType} union and the result reduces to the union of all
- * chain-specific providers — i.e. {@link IWalletProvider}.
- */
+/** For the full {@link SpokeChainKey} union, `GetChainType<C>` distributes and the result reduces to {@link IWalletProvider}. */
 export type GetWalletProviderType<C extends SpokeChainKey | ChainType> =
   GetChainType<C> extends 'EVM'
     ? IEvmWalletProvider
@@ -50,4 +51,14 @@ export type GetWalletProviderType<C extends SpokeChainKey | ChainType> =
                   ? INearWalletProvider
                   : GetChainType<C> extends 'BITCOIN'
                     ? IBitcoinWalletProvider
-                    : IWalletProvider;
+                    : GetChainType<C> extends 'TRON'
+                      ? ITronWalletProvider
+                      : GetChainType<C> extends 'XRP'
+                        ? IXrpWalletProvider
+                        : GetChainType<C> extends 'TON'
+                          ? ITonWalletProvider
+                          : GetChainType<C> extends 'ZCASH'
+                            ? IZcashWalletProvider
+                            : GetChainType<C> extends 'CARDANO'
+                              ? ICardanoWalletProvider
+                              : IWalletProvider;

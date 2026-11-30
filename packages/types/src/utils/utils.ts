@@ -29,6 +29,21 @@ import {
   type INJECTIVE_CHAIN_KEYS,
   STACKS_CHAIN_KEYS_SET,
   type STACKS_CHAIN_KEYS,
+  TRON_CHAIN_KEYS_SET,
+  type TRON_CHAIN_KEYS,
+  XRP_CHAIN_KEYS_SET,
+  type XRP_CHAIN_KEYS,
+  TON_CHAIN_KEYS_SET,
+  type TON_CHAIN_KEYS,
+  ZCASH_CHAIN_KEYS_SET,
+  type ZCASH_CHAIN_KEYS,
+  CARDANO_CHAIN_KEYS_SET,
+  type CARDANO_CHAIN_KEYS,
+  MpcRelayChainMap,
+  MpcRelayPayoutMinimums,
+  MpcRelayPayoutFloors,
+  type MpcRelayChainInfo,
+  type MpcRelayChainKey,
   baseChainInfo,
   RelayChainIdMap,
   type IntentRelayChainId,
@@ -37,7 +52,7 @@ import {
   type EVM_SPOKE_ONLY_CHAIN_KEYS,
   type GetChainType,
 } from '../chains/chains.js';
-import { spokeChainKeysSet, type ChainKey } from '../chains/chain-keys.js';
+import { ChainKeys, spokeChainKeysSet, type ChainKey } from '../chains/chain-keys.js';
 import type { XToken } from '../chains/tokens.js';
 import { type ConcentratedLiquidityConfig, concentratedLiquidityConfig } from '../dex/dex.js';
 import { type SolverConfig, solverConfig } from '../common/constants.js';
@@ -96,6 +111,30 @@ export function isStacksChainKey(chainId: SpokeChainKey): boolean {
   return STACKS_CHAIN_KEYS_SET.has(chainId as (typeof STACKS_CHAIN_KEYS)[number]);
 }
 
+export function isTronChainKey(chainId: SpokeChainKey): boolean {
+  return TRON_CHAIN_KEYS_SET.has(chainId as (typeof TRON_CHAIN_KEYS)[number]);
+}
+
+export function isXrpChainKey(chainId: SpokeChainKey): boolean {
+  return XRP_CHAIN_KEYS_SET.has(chainId as (typeof XRP_CHAIN_KEYS)[number]);
+}
+
+export function isTonChainKey(chainId: SpokeChainKey): boolean {
+  return TON_CHAIN_KEYS_SET.has(chainId as (typeof TON_CHAIN_KEYS)[number]);
+}
+
+export function isZcashChainKey(chainId: SpokeChainKey): boolean {
+  return ZCASH_CHAIN_KEYS_SET.has(chainId as (typeof ZCASH_CHAIN_KEYS)[number]);
+}
+
+export function isCardanoChainKey(chainId: SpokeChainKey): boolean {
+  return CARDANO_CHAIN_KEYS_SET.has(chainId as (typeof CARDANO_CHAIN_KEYS)[number]);
+}
+
+export function isMonadChainKey(chainId: SpokeChainKey): boolean {
+  return chainId === ChainKeys.MONAD_MAINNET;
+}
+
 export function getChainType<K extends SpokeChainKey>(chainId: K): GetChainType<K> {
   const type = baseChainInfo[chainId].type;
   if (!type) {
@@ -106,7 +145,6 @@ export function getChainType<K extends SpokeChainKey>(chainId: K): GetChainType<
   return type as GetChainType<K>;
 }
 
-/** Numeric viem/wagmi chain id → EvmChainKey. Built once from `baseChainInfo`. */
 export const EVM_CHAIN_ID_TO_KEY: ReadonlyMap<number, EvmChainKey> = new Map(
   EVM_CHAIN_KEYS.map(key => {
     const id = baseChainInfo[key].chainId;
@@ -117,31 +155,18 @@ export const EVM_CHAIN_ID_TO_KEY: ReadonlyMap<number, EvmChainKey> = new Map(
   }),
 );
 
-/**
- * Look up the `EvmChainKey` for a numeric viem/wagmi chain id.
- * Inverse of `baseChainInfo[chainKey].chainId` for EVM chains.
- */
 export function getEvmChainKeyByChainId(chainId: number | undefined): EvmChainKey | undefined {
   return chainId === undefined ? undefined : EVM_CHAIN_ID_TO_KEY.get(chainId);
 }
 
-/**
- * Returns true if the provided chainId is a legacy bnUSD chain ID.
- */
 export function isLegacybnUSDChainId(chainId: SpokeChainKey): boolean {
   return bnUSDLegacySpokeChainIds.includes(chainId as LegacybnUSDChainId);
 }
 
-/**
- * Returns true if the provided chainId is a new bnUSD chain ID.
- */
 export function isNewbnUSDChainId(chainId: SpokeChainKey): boolean {
   return newbnUSDSpokeChainIds.includes(chainId as NewbnUSDChainId);
 }
 
-/**
- * Returns true if the provided token (by object or address string) is a legacy bnUSD token.
- */
 export function isLegacybnUSDToken(token: XToken | string): boolean {
   if (typeof token === 'string') {
     return bnUSDLegacyTokens.some(t => t.address.toLowerCase() === token.toLowerCase());
@@ -157,9 +182,6 @@ export function getbnUSDToken(chainId: SpokeChainKey): XToken | undefined {
   return undefined;
 }
 
-/**
- * Returns true if the provided token (by object or address string) is a new bnUSD token.
- */
 export function isNewbnUSDToken(token: XToken | string): boolean {
   if (typeof token === 'string') {
     return newbnUSDSpokeChainIds
@@ -171,9 +193,6 @@ export function isNewbnUSDToken(token: XToken | string): boolean {
     .some(t => t?.address.toLowerCase() === token.address.toLowerCase());
 }
 
-/**
- * Returns all legacy bnUSD tokens, together with their chainId.
- */
 export function getAllLegacybnUSDTokens(): { token: LegacybnUSDToken; chainId: LegacybnUSDChainId }[] {
   return bnUSDLegacySpokeChainIds.map(chainId => ({
     token: spokeChainConfig[chainId].supportedTokens.legacybnUSD,
@@ -181,9 +200,6 @@ export function getAllLegacybnUSDTokens(): { token: LegacybnUSDToken; chainId: L
   }));
 }
 
-/**
- * Returns the concentrated liquidity configuration object.
- */
 export function getConcentratedLiquidityConfig(): ConcentratedLiquidityConfig {
   return concentratedLiquidityConfig;
 }
@@ -202,6 +218,62 @@ export function isNativeToken(chainId: SpokeChainKey, token: XToken | string): b
 
 export function getIntentRelayChainId(chainKey: SpokeChainKey): IntentRelayChainId {
   return RelayChainIdMap[chainKey];
+}
+
+/** True when the chain settles through the MPC relay rather than the intent relay ({@link MpcRelayChainMap} is the definition). */
+export function isMpcRelayChainKey(chainId: SpokeChainKey): boolean {
+  return chainId in MpcRelayChainMap;
+}
+
+/** Look up the floor by token identity, independently of its display symbol. */
+export function getMpcPayoutMinimum(token: Pick<XToken, 'chainKey' | 'address'>): bigint | undefined {
+  const floors = MpcRelayPayoutMinimums[token.chainKey];
+  if (!floors) return undefined;
+  const address = isEvmChainKey(token.chainKey)
+    ? Object.keys(floors).find(key => key.toLowerCase() === token.address.toLowerCase())
+    : token.address;
+  return address !== undefined && Object.hasOwn(floors, address) ? floors[address] : undefined;
+}
+
+/**
+ * The {@link MpcRelayPayoutMinimums} or {@link MpcRelayPayoutFloors} entry a payout fails to meet; `minimum` is in
+ * `decimals`. `inclusive` is true for a floor the amount may equal, false for a minimum it must exceed.
+ */
+export type MpcPayoutMinimum = { symbol: string; decimals: number; minimum: bigint; inclusive: boolean };
+
+/**
+ * Unmet MPC payout minimum, or `undefined`; equal to a minimum fails (relay skips once fee >= amount), equal to a floor passes.
+ * `amount` (in `amountDecimals`, default the payout token's) is truncated to the token's decimals first, as delivery would.
+ */
+export function getUnmetMpcPayoutMinimum({
+  token,
+  amount,
+  amountDecimals = token.decimals,
+}: {
+  token: Pick<XToken, 'chainKey' | 'address' | 'symbol' | 'decimals'>;
+  amount: bigint;
+  amountDecimals?: number;
+}): MpcPayoutMinimum | undefined {
+  const minimum = getMpcPayoutMinimum(token);
+  const floor = MpcRelayPayoutFloors[token.chainKey]?.[token.address];
+  if (minimum === undefined && floor === undefined) return undefined;
+  const delivered =
+    amountDecimals >= token.decimals
+      ? amount / 10n ** BigInt(amountDecimals - token.decimals)
+      : amount * 10n ** BigInt(token.decimals - amountDecimals);
+  const { symbol, decimals } = token;
+  if (minimum !== undefined && delivered <= minimum) return { symbol, decimals, minimum, inclusive: false };
+  if (floor !== undefined && delivered < floor) return { symbol, decimals, minimum: floor, inclusive: true };
+  return undefined;
+}
+
+/** Throws for an intent-relay chain, which is a routing bug rather than a runtime condition (guard with {@link isMpcRelayChainKey}). */
+export function getMpcRelayChainInfo(chainKey: SpokeChainKey): MpcRelayChainInfo {
+  const info = MpcRelayChainMap[chainKey as MpcRelayChainKey];
+  if (!info) {
+    throw new Error(`Chain ${chainKey} does not settle through the MPC relay`);
+  }
+  return info;
 }
 
 export function getChainKeyFromRelayChainId(chainId: IntentRelayChainId): ChainKey {

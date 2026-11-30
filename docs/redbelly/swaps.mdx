@@ -11,7 +11,7 @@ From your side it is one SDK call. From your user's side it is one wallet prompt
 ## What this looks like on Redbelly
 
 - **Source**: the intent transaction is an EVM transaction on Redbelly mainnet (chain ID 151), sent from an account with Redbelly network access. `ChainKeys.REDBELLY_MAINNET` (`'redbelly'`) identifies the network everywhere in the SDK.
-- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">166</span> assets today. The [on-Redbelly asset list](/redbelly/networks-and-assets) only bounds what users hold on Redbelly itself, not what they can swap into.
+- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">226</span> assets today. The [on-Redbelly asset list](/redbelly/networks-and-assets) only bounds what users hold on Redbelly itself, not what they can swap into.
 - **Tokens**: RBNT is the native gas token and uses the zero address in the SDK config. Every other Redbelly asset is an ERC-20 token, including the r-prefixed tokens such as rBTC and rETH. Read addresses and decimals from the SDK config; never hard-code them.
 - **Settlement**: output lands on the destination network at `dstAddress`, whichever network that is.
 
@@ -53,7 +53,7 @@ const quoteResult = await sodax.swaps.getQuote({
 
 Using SODAX is free to integrate. Two fees can apply to a trade:
 
-- **Base fee**: a fixed 0.1% of the input, taken by the protocol. Not configurable; compute it ahead of time with `getSolverFee(inputAmount)`.
+- **Protocol fee**: 0.01% to 0.1% of the input, depending on the route the solver takes. It is already included in the quote, along with the gas cost of delivering the tokens. `getSolverFee(inputAmount)` returns the maximum (0.1%).
 - **Your fee**: optional platform fee on top, set by you and paid to you. It is the only fee you control. Configure it at SDK setup and check it with `getPartnerFee(inputAmount)`. See [Monetize SDK](/developers/how-to/monetize_sdk).
 
 The user also pays Redbelly's network fee for the intent transaction, in RBNT. Redbelly fixes the unit gas price in US dollar terms, so the RBNT amount varies with the RBNT price; see [Network fees](https://vine.redbelly.network/network-fees/).

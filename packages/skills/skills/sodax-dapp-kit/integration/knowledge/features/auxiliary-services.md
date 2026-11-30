@@ -399,6 +399,54 @@ const { needsRegistration, blocksAction } = resolveNearStorageGate(dstChainKey, 
 
 The underlying SDK methods (`isStorageRegistered` / `registerStorage` on the NEAR spoke service, and the `NEAR_STORAGE_DEPOSIT` constant) are documented in the `sodax-sdk` skill (integration mode).
 
+### XRPL trustlines — use `useXrpGate`
+
+An XRPL account needs one trustline per issued token (currency + issuer) before it can receive it; native XRP
+needs none. `useXrpGate` reads whether the destination can receive the payout, then, only when the trustline is
+missing or full, whether the account has the spendable XRP to set one. Setting the line locks one owner reserve, unless the line already holds one on the account's side (a line the issuer created to authorize the account does not) or the account owns fewer than two ledger objects (the XRP Ledger then charges only the fee).
+
+```ts
+// @ai-snippets-skip — illustrative only.
+const xrp = useXrpGate({ dstChainKey, token, address, amount, maxAmount, walletProvider });
+if (xrp.needsTrustline) await xrp.requestTrustline(); // one TrustSet, signed by the destination wallet
+if (xrp.needsFunding) showFundAccount();
+if (xrp.blockedReason) showBlocked(xrp.blockedReason); // e.g. 'issuer_frozen', 'trustline_unauthorized'
+if (xrp.checkFailed) xrp.retry();
+```
+
+`blockedReason` covers every refusal the account's own trustline cannot fix: a missing account, a required
+destination tag, Deposit Authorization, an issuer freeze, transfer fee or required authorization, and a deep
+freeze. An issuer that requires authorization is blocked even before the line exists, since the holder's own
+TrustSet cannot authorize it. Offer no trustline action for those. `useSwapLifecycle` runs this gate as the `xrpTrustline`,
+`xrpFunding`, `xrpBlocked` and `xrpCheckFailed` setup reasons, sized with `minOutputAmount` and twice that as
+`maxAmount`, matching the check the SDK runs before signing. The pieces are `useXrpDestinationCheck`,
+`useXrpTrustlineReserveCheck` and `useEstablishXrpTrustline` (vars `{ token, address?, walletProvider }`; with `address`
+it refuses, before signing, a wallet connected to another account; mutationKey
+`['shared', 'establishXrpTrustline']`); `resolveXrpGate` is the hook-free resolver.
+
+### Hedera token association — use `useHederaGate`
+
+A Hedera account needs to be associated with an HTS token before a SODAX delivery of it can land; HBAR needs
+none. Only an existing association counts: a free or unlimited automatic association slot is not enough, because
+using it during delivery costs more gas than the relay's delivery execution provides. `useHederaGate` reads the
+destination from the Hedera mirror node, the same read the SDK refuses a release on before signing.
+
+```ts
+// @ai-snippets-skip — illustrative only.
+const hedera = useHederaGate({ dstChainKey, token, address, walletProvider });
+if (hedera.needsAssociation) await hedera.requestAssociation(); // one associate() for exactly this token
+if (hedera.blockedReason) showBlocked(hedera.blockedReason); // 'account_missing', 'frozen' or 'kyc_not_granted'
+if (hedera.checkFailed) hedera.retry();
+```
+
+`walletProvider` is the destination's EVM wallet provider; it must control `address`. Each token is associated
+separately, and the account pays the network fee in HBAR. `useSwapLifecycle` runs this gate as the
+`hederaAssociation`, `hederaBlocked` and `hederaCheckFailed` setup reasons, for the swap's output token and
+`dstAddress`. Hedera association needs the wallet on Hedera. Pass `dstChainSwitch` from a second `useEvmSwitchChain` for the destination: the lifecycle shows `needsChainSwitch`, `next()` switches to Hedera, then associates, and the source `chainSwitch` brings the wallet back before the swap. Without `dstChainSwitch`, a wallet provider that can report and switch its chain (the `@sodax/wallet-sdk-core` EVM provider) switches itself to Hedera on the first `next()` and sends the association on the next one; a refused switch comes back from `next()` as a failed `Result`. The pieces are `useHederaDestinationCheck` and `useEstablishHederaAssociation` (vars
+`{ token, address?, walletProvider }`; with `address` it refuses, before signing, a wallet connected to another
+account; it never retries an association whose outcome is unknown; mutationKey
+`['shared', 'establishHederaAssociation']`); `resolveHederaGate` is the hook-free resolver.
+
 ## Stellar account activation (sponsoring)
 
 A Stellar account must exist on-chain before it can hold or receive anything, and a brand-new user
@@ -479,7 +527,7 @@ and origin gating are the real controls. Proxy through your own backend if that 
 | `useDetailedStatus` (swap) | 3s | stops on the answering source's terminal state, on a rejected API key, and after 40 consecutive ambiguous reads |
 | `useStatus` (swap) | 3s | stops on status `3`/`4`, and after 40 consecutive NOT_FOUND fetches |
 | `useSwapAllowance` (swap) | 2s | refetchInterval |
-| `useMMAllowance` (mm) | 5s | refetchInterval; `enabled: false` for borrow/withdraw actions |
+| `useMMAllowance` (mm) | 5s | refetchInterval; `enabled: false` with `data: true` for borrow/withdraw actions |
 | Reserves data (mm) | 5s | `useReservesData` / `useReservesHumanized` / user position hooks |
 | `useBalances` | 5s | refetchInterval |
 | `useXBalances` | 5s | refetchInterval |

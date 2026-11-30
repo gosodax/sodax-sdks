@@ -1,4 +1,3 @@
-// currently supported spoke chain tokens for solver
 import type { PartnerFee, Prettify } from '../common/common.js';
 import type { SpokeChainKey } from '../chains/chains.js';
 import { type XToken, SodaTokens, LsodaTokens } from '../chains/tokens.js';
@@ -13,9 +12,8 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.SONIC_MAINNET].supportedTokens.wS,
     spokeChainConfig[ChainKeys.SONIC_MAINNET].supportedTokens.SODA,
     spokeChainConfig[ChainKeys.SONIC_MAINNET].supportedTokens.USSD,
-    // Swap membership is per-vault, not every SodaTokens entry: sodaUSDS is the one wrapper the
-    // production solver cannot route — a `/quote` against it returns `No path was found`, where
-    // USSD, sodaUSSD and sodaSUSDS all return real prices — so it stays out until a path exists.
+    // Swap membership is per-vault: sodaUSDS is excluded because the production solver has no path for it
+    // (`/quote` returns `No path was found`), unlike USSD, sodaUSSD and sodaSUSDS.
     SodaTokens.sodaBNB,
     SodaTokens.sodaAVAX,
     SodaTokens.sodaETH,
@@ -124,7 +122,7 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.ARBITRUM_MAINNET].supportedTokens.cbBTC,
     spokeChainConfig[ChainKeys.ARBITRUM_MAINNET].supportedTokens.GMX,
     spokeChainConfig[ChainKeys.ARBITRUM_MAINNET].supportedTokens.DAI,
-    // spokeChainConfig[ChainKeys.ARBITRUM_MAINNET].supportedTokens.USDS, // NOTE: Not Implemented
+    // USDS: not implemented.
     spokeChainConfig[ChainKeys.ARBITRUM_MAINNET].supportedTokens.CHIP,
     spokeChainConfig[ChainKeys.ARBITRUM_MAINNET].supportedTokens.RAIN,
   ] as const satisfies XToken[],
@@ -140,7 +138,7 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.BASE_MAINNET].supportedTokens.SODA,
     spokeChainConfig[ChainKeys.BASE_MAINNET].supportedTokens.EURC,
     spokeChainConfig[ChainKeys.BASE_MAINNET].supportedTokens.MORPHO,
-    // spokeChainConfig[ChainKeys.BASE_MAINNET].supportedTokens.USDS, // NOTE: Not Implemented
+    // USDS: not implemented.
     spokeChainConfig[ChainKeys.BASE_MAINNET].supportedTokens.AAVE,
     spokeChainConfig[ChainKeys.BASE_MAINNET].supportedTokens.JitoSOL,
     spokeChainConfig[ChainKeys.BASE_MAINNET].supportedTokens.SOL,
@@ -152,7 +150,7 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.OPTIMISM_MAINNET].supportedTokens.USDC,
     spokeChainConfig[ChainKeys.OPTIMISM_MAINNET].supportedTokens.sUSDS,
     spokeChainConfig[ChainKeys.OPTIMISM_MAINNET].supportedTokens.wstETH,
-    // spokeChainConfig[OPTIMISM_MAINNET_CHAIN_ID].supportedTokens.weETH, // NOTE: Not Implemented
+    // weETH: not implemented.
     spokeChainConfig[ChainKeys.OPTIMISM_MAINNET].supportedTokens.USDT,
     spokeChainConfig[ChainKeys.OPTIMISM_MAINNET].supportedTokens.SODA,
     spokeChainConfig[ChainKeys.OPTIMISM_MAINNET].supportedTokens.OP,
@@ -279,8 +277,7 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.ICX,
     spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.wICX,
     spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.bnUSD,
-    // spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.BALN, // NOTE: Not Implemented
-    // spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.OMM, // NOTE: Not Implemented
+    // BALN, OMM: not implemented.
   ] as const satisfies XToken[],
   [ChainKeys.STELLAR_MAINNET]: [
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.XLM,
@@ -385,7 +382,7 @@ export const swapSupportedTokens = {
   ] as const satisfies XToken[],
   [ChainKeys.BITCOIN_MAINNET]: [
     spokeChainConfig[ChainKeys.BITCOIN_MAINNET].supportedTokens.BTC,
-    // spokeChainConfig[ChainKeys.BITCOIN_MAINNET].supportedTokens.BUSD, // TODO: re-enable when trading wallet balance is ready
+    // TODO: re-add BUSD when the trading wallet balance is ready.
   ] as const satisfies XToken[],
   [ChainKeys.ETHEREUM_MAINNET]: [
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.ETH,
@@ -414,7 +411,7 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.GHO,
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.USDG,
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.LIT,
-    // spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.USDS, // NOTE: Not Implemented
+    // USDS: not implemented.
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.AUSD,
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.cirBTC,
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.CRV,
@@ -583,14 +580,69 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.ROBINHOOD_MAINNET].supportedTokens.TAO,
     spokeChainConfig[ChainKeys.ROBINHOOD_MAINNET].supportedTokens.ANT,
   ] as const satisfies XToken[],
+  // Tron is currently staging-only — see stagingSwapSupportedTokens
+  [ChainKeys.TRON_MAINNET]: [],
+  [ChainKeys.XRP_MAINNET]: [
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.XRP,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.RLUSD,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.USDC,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.SPCX,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.NVDA,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.GME,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.DJT,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.RDDT,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.MSTR,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.AAPL,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.TSLA,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.MU,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.SNDK,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.SPY,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.QQQ,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.SGOV,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.USO,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.GLD,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.SLV,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.AMC,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.GOOGL,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.HIMS,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.AMZN,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.MSFT,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.LLY,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.META,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.CRCL,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.COIN,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.PLTR,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.COST,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.TSM,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.AMD,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.TTWO,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.INTC,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.RBLX,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.IBM,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.MRNA,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.LULU,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.SNAP,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.WYFI,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.RIVN,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.BABA,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.NFLX,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.BULL,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.QUBT,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.NET,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.SKHY,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.JNJ,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.UPS,
+    spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.ANT,
+  ] as const satisfies XToken[],
+  // Staging-only for now.
+  [ChainKeys.MONAD_MAINNET]: [],
+  [ChainKeys.TON_MAINNET]: [],
+  [ChainKeys.ZCASH_MAINNET]: [],
+  [ChainKeys.CARDANO_MAINNET]: [],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
-// Tokens supported ONLY in the staging solver environment.
-// The staging solver supports every production token PLUS these — use
-// `getStagingSolverTokens` for the full staging set. The two lists are disjoint per chain;
-// a token lives in exactly one of them. It is upon the user to provide a token valid for
-// their target environment — validation accepts either (see `isSwapSupportedToken`).
-// Staging-only membership is confirmed against the target solver deployment.
+// Staging-only tokens, disjoint per chain from swapSupportedTokens; full staging set is `getStagingSolverTokens`.
+// Validation accepts either list, so the caller must pick a token valid for its target environment.
 export const stagingSwapSupportedTokens = {
   // ADA vault liquidity is insufficient to sell in production.
   [ChainKeys.SONIC_MAINNET]: [SodaTokens.sodaADA] as const satisfies XToken[],
@@ -634,15 +686,32 @@ export const stagingSwapSupportedTokens = {
   // Hedera promoted to production — see swapSupportedTokens
   [ChainKeys.HEDERA_MAINNET]: [],
   [ChainKeys.ROBINHOOD_MAINNET]: [],
+  [ChainKeys.TRON_MAINNET]: [
+    spokeChainConfig[ChainKeys.TRON_MAINNET].supportedTokens.TRX,
+    spokeChainConfig[ChainKeys.TRON_MAINNET].supportedTokens.USDT,
+  ] as const satisfies XToken[],
+  // XRPL assets and Robinhood stocks are all production — see swapSupportedTokens.
+  [ChainKeys.XRP_MAINNET]: [],
+  [ChainKeys.MONAD_MAINNET]: [
+    spokeChainConfig[ChainKeys.MONAD_MAINNET].supportedTokens.MON,
+    spokeChainConfig[ChainKeys.MONAD_MAINNET].supportedTokens.USDC,
+  ] as const satisfies XToken[],
+  [ChainKeys.TON_MAINNET]: [
+    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.TON,
+    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.USDT,
+  ] as const satisfies XToken[],
+  [ChainKeys.ZCASH_MAINNET]: [
+    spokeChainConfig[ChainKeys.ZCASH_MAINNET].supportedTokens.ZEC,
+  ] as const satisfies XToken[],
+  [ChainKeys.CARDANO_MAINNET]: [
+    spokeChainConfig[ChainKeys.CARDANO_MAINNET].supportedTokens.ADA,
+  ] as const satisfies XToken[],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
 export type SwapsOptions = {
-  partnerFee?: PartnerFee; // enables override of global partner fee
-  /**
-   * Route `swap()` through the backend submit-tx 2-step flow. Default `true`.
-   * Set `false` for the fully client-side relay. Client-side only — not part of backend SodaxDefaultConfig.
-   * Omitted here means the default, not off: read the effective value via `sodax.config.swapUseBackendSubmitTx`.
-   */
+  partnerFee?: PartnerFee; // overrides the global partner fee
+  /** Route `swap()` via the 2-step backend submit-tx (default `true`; `false` = client-side relay). Client-side only.
+   * Omitted means the default, not off: read the effective value via `sodax.config.swapUseBackendSubmitTx`. */
   useBackendSubmitTx?: boolean;
 };
 
@@ -656,18 +725,15 @@ export const swapsConfig = {
   supportedTokens: swapSupportedTokens,
 } satisfies SwapsDefaultConfig;
 
-// get production supported spoke chain tokens for solver
 export const getSupportedSolverTokens = (chainId: SpokeChainKey): readonly XToken[] => swapSupportedTokens[chainId];
 
-// get supported spoke chain tokens for the staging solver — staging supports every
-// production token plus the staging-only ones
+// Production tokens plus the staging-only ones.
 export const getStagingSolverTokens = (chainId: SpokeChainKey): readonly XToken[] => [
   ...swapSupportedTokens[chainId],
   ...stagingSwapSupportedTokens[chainId],
 ];
 
-// check if token address for given spoke chain id is supported in either the production or
-// staging solver environment — the caller is responsible for targeting the correct environment.
+// Accepts production or staging tokens; the caller must target the correct environment.
 export const isSwapSupportedToken = (chainId: SpokeChainKey, token: string): boolean =>
   [...swapSupportedTokens[chainId], ...stagingSwapSupportedTokens[chainId]].some(
     t => t.address.toLowerCase() === token.toLowerCase(),
