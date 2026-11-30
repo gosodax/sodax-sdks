@@ -186,7 +186,7 @@ describe('only the listed equity vaults are money-market assets', () => {
   });
 });
 
-// The XRPL stocks are STAGING-ONLY swap tokens (the production solver does not price them yet). They share ONE
+// The XRPL stocks are production swap tokens. They share ONE
 // issuer, so an issuer-only address could not name a single stock: each carries `<40-hex currency>:<issuer>`.
 describe('XRPL Robinhood stocks', () => {
   const STOCK_ISSUER = 'rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn';
@@ -274,23 +274,23 @@ describe('XRPL Robinhood stocks', () => {
     expect(new Set(hubAssets).size).toBe(hubAssets.length);
   });
 
-  it('are staging-only: in the staging list and its accessor, not in production', () => {
+  it('are production: in the production list and both accessors, not in the staging-only list', () => {
     for (const symbol of LIVE) {
       const token = stock(symbol);
-      expect(stagingSwapSupportedTokens[xrpChain], symbol).toContain(token);
+      expect(swapSupportedTokens[xrpChain], symbol).toContain(token);
+      expect(getSupportedSolverTokens(xrpChain), symbol).toContain(token);
       expect(getStagingSolverTokens(xrpChain), symbol).toContain(token);
-      expect(swapSupportedTokens[xrpChain], symbol).not.toContain(token);
-      expect(getSupportedSolverTokens(xrpChain), symbol).not.toContain(token);
+      expect(stagingSwapSupportedTokens[xrpChain], symbol).not.toContain(token);
     }
   });
 
-  it('pass swap validation case-insensitively, and the production XRPL assets are untouched', () => {
+  it('pass swap validation case-insensitively, and the native XRPL assets stay first', () => {
     for (const symbol of LIVE) {
       const { address } = stock(symbol);
       expect(isSwapSupportedToken(xrpChain, address), symbol).toBe(true);
       expect(isSwapSupportedToken(xrpChain, address.toLowerCase()), symbol).toBe(true);
     }
-    expect(swapSupportedTokens[xrpChain].map(token => token.symbol)).toEqual(['XRP', 'RLUSD', 'USDC']);
+    expect(swapSupportedTokens[xrpChain].slice(0, 3).map(token => token.symbol)).toEqual(['XRP', 'RLUSD', 'USDC']);
   });
 
   it('are not money-market assets', () => {

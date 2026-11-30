@@ -834,7 +834,7 @@ Cardano is in `ChainKeys` as `CARDANO_MAINNET` (chain type `'CARDANO'`), **nativ
 Hub chain ID: `66` — relay mode: **MPC**
 
 <Note>
-XRP Ledger is in `ChainKeys` as `XRP_MAINNET` (chain type `'XRP'`). It has **no spoke contracts**: it settles through the MPC relay in memo mode (relay id `66`, withdraw scheme `3` in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)). The SDK address of an issued token is its issuer, except for the Robinhood stocks: they share one issuer, so each is `<40-hex currency>:<issuer>`. The stocks are staging-only swap tokens. XRPL releases carry no relay fee, so every token's `MpcRelayPayoutMinimums` entry is `0n`.
+XRP Ledger is in `ChainKeys` as `XRP_MAINNET` (chain type `'XRP'`). It has **no spoke contracts**: it settles through the MPC relay in memo mode (relay id `66`, withdraw scheme `3` in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)). The SDK address of an issued token is its issuer, except for the Robinhood stocks: they share one issuer, so each is `<40-hex currency>:<issuer>`. The stocks are production swap tokens. XRPL releases carry no relay fee, so every token's `MpcRelayPayoutMinimums` entry is `0n`.
 </Note>
 
 #### Assets

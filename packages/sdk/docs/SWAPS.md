@@ -693,7 +693,7 @@ if (!readiness.ready && (readiness.reason === 'no_trustline' || readiness.reason
 
 ### XRP Ledger Stock Tokens
 
-The Robinhood stock tokens on XRP Ledger share one issuer, so each token `address` is `<40-hex currency>:<issuer>`. Take it from `spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens`; the issuer address alone names no token. They are listed in `stagingSwapSupportedTokens`, not in the production list. XRP, RLUSD and USDC keep their previous addresses.
+The Robinhood stock tokens on XRP Ledger share one issuer, so each token `address` is `<40-hex currency>:<issuer>`. Take it from `spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens`; the issuer address alone names no token. They are production swap tokens, listed in `swapSupportedTokens`. XRP, RLUSD and USDC keep their previous addresses.
 
 ### Stellar Trustline
 
