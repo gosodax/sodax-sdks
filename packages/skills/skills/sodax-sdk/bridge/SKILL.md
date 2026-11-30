@@ -15,7 +15,7 @@ Granular skill for `BridgeService` — `sodax.bridge`. Feature tag: `'bridge'`.
 
 1. **New code or v1 → v2 port?**
 2. **Signed flow (frontend) or unsigned-tx (backend)?**
-3. **Need a bridgeable-amount precheck?** Vault deposit limits may cap the transfer; `getBridgeableAmount` (or equivalent) read tells you the cap before submitting.
+3. **Need a bridgeable-amount precheck?** Use `getBridgeableAmount` to read the vault cap before submitting. If `error.code === 'VALIDATION_FAILED'` and `error.context?.field === 'route'`, no vault step runs, so no vault limit applies.
 4. **One signature?** `bridgeWithApproval` folds the approval in (one EIP-5792 batch when the wallet can); `getApprovalStrategy` labels the button first. Plain `bridge()` expects the allowance to be set already; without `bridgeWithApproval`, set it with `isAllowanceValid()` + `approve()` first.
 5. **Source / destination chains** — confirm both are supported spoke chains, and the destination address format matches the chain (vd Stellar address starts with `G`, Solana base58, Bitcoin specific encodings).
 
@@ -32,7 +32,7 @@ Granular skill for `BridgeService` — `sodax.bridge`. Feature tag: `'bridge'`.
 ### Bridge-specific anti-patterns
 
 - **Destructuring the return as an array or single hash.** `bridge()` returns `{ srcChainTxHash, dstChainTxHash }` — destructure by name.
-- **Skipping the bridgeable-amount check.** Submitting an amount over the vault cap returns `EXECUTION_FAILED`; cheaper to check first.
+- **Skipping the bridgeable-amount check.** Submitting an amount over the vault cap fails at intent creation (`INTENT_CREATION_FAILED`) when the hub simulation runs. With `skipSimulation: true`, or in Bitcoin USER mode where simulation is always skipped, the deposit lands and the hub execution fails afterwards, so check first.
 - **Repeating a bridge after a post-broadcast failure.** Keep `error.context.srcTxHash`. For an intent-relay bridge, poll `getDetailedStatus`; if the relay submission failed, resubmit the same deposit to the intent relay with its original data. For a bridge with an MPC-relay end, follow [same-hash bridge recovery](../integration/knowledge/features/bridge.md) to drive any missing deposit or hub leg before polling. Do not call `bridge()` again.
 
 ## Migration workflow (v1 → v2)
