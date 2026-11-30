@@ -22,4 +22,4 @@ New public surface:
 - `@sodax/wallet-sdk-core` — `CardanoWalletProvider` over a structural CIP-30 wallet, and `cardanoAddressFromRawHex`.
 - `@sodax/wallet-sdk-react` — `CardanoXService` and the Lace `CardanoXConnector`, wired into `chainRegistry` under the `CARDANO` config slot. Without a configured `rpcUrl`, `CardanoXService.getBalance` sums only the connected Lace address's UTXOs and returns `0n` for any other address.
 
-ADA is swap-supported in the **staging** solver environment only. There is no money market: sodaADA is not a lending-pool reserve.
+ADA is swap-supported in the **staging** solver environment only.
