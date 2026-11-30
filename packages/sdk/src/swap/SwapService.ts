@@ -172,7 +172,13 @@ export type SwapResponse = {
 export type IntentDelivery =
   | { source: 'hub'; dstTxHash: string }
   | { source: 'relay'; dstTxHash: string; packet: PacketData }
-  | { source: 'mpcRelay'; dstTxHash: string; release: HubRelease };
+  | {
+      source: 'mpcRelay';
+      dstTxHash: string;
+      release: HubRelease;
+      /** Set when the fill pays `recipient` more than once: every such release, each waited on; the first is above. */
+      releases?: { release: HubRelease; dstTxHash: string }[];
+    };
 
 export type SwapApprovalStrategy = ApprovalStrategy;
 
@@ -1640,15 +1646,19 @@ export class SwapService {
   /**
    * Waits for a solved intent's payout: relay packet, or (MPC-relay dst) submits and awaits the hub release,
    * or (hub dst) confirms the fill tx. MPC-relay waits at least its settlement floor regardless of `timeout`.
+   * Pass `recipient` (the intent's `dstAddress`) so an MPC-relay fill paying several intents picks this one's release;
+   * a fill paying that recipient more than once is waited on in full.
    */
   public async waitForIntentDelivery({
     chainId,
     fillTxHash,
     timeout = DEFAULT_RELAY_TX_TIMEOUT,
+    recipient,
   }: {
     chainId: SpokeChainKey;
     fillTxHash: string;
     timeout?: number;
+    recipient?: Hex;
   }): Promise<Result<IntentDelivery>> {
     if (isHubChainKey(chainId)) {
       const receipt = await this.spoke.waitForTxReceipt({
@@ -1661,13 +1671,28 @@ export class SwapService {
       return { ok: true, value: { source: 'hub', dstTxHash: fillTxHash } };
     }
     if (isMpcRelayChainKeyType(chainId)) {
-      const release = await this.spoke.submitHubRelease({ hubTxHash: fillTxHash, dstChainKey: chainId });
-      if (!release.ok) return { ok: false, error: release.error.cause };
-      const released = await this.spoke.waitForHubRelease({ release: release.value, timeout });
-      if (!released.ok) return { ok: false, error: released.error.cause };
+      // Without a recipient another intent's payout could pass for this one's, so exactly one release must exist.
+      const submitted = recipient
+        ? await this.spoke.submitHubReleases({ hubTxHash: fillTxHash, dstChainKey: chainId, recipient })
+        : await this.spoke.submitHubRelease({ hubTxHash: fillTxHash, dstChainKey: chainId });
+      if (!submitted.ok) return { ok: false, error: submitted.error.cause };
+      const releases = Array.isArray(submitted.value) ? submitted.value : [submitted.value];
+      const waits = await Promise.all(
+        releases.map(async release => ({
+          release,
+          released: await this.spoke.waitForHubRelease({ release, timeout }),
+        })),
+      );
+      const payouts: { release: HubRelease; dstTxHash: string }[] = [];
+      for (const { release, released } of waits) {
+        if (!released.ok) return { ok: false, error: released.error.cause };
+        payouts.push({ release, dstTxHash: released.value.dstChainTxHash });
+      }
+      const [first] = payouts;
+      if (!first) return { ok: false, error: new Error(`fill ${fillTxHash} released nothing to ${chainId}`) };
       return {
         ok: true,
-        value: { source: 'mpcRelay', dstTxHash: released.value.dstChainTxHash, release: release.value },
+        value: { source: 'mpcRelay', ...first, ...(payouts.length > 1 ? { releases: payouts } : {}) },
       };
     }
 
