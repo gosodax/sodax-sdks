@@ -20,7 +20,7 @@ Or in one shot per script (each `pnpm run <x>` does `pnpm run build && node dist
 Create `.env` in `apps/node/`. There is no single key that covers every script — each reads the variables for the chain it drives:
 
 ```
-EVM_PRIVATE_KEY=0x…   # swap, moneyMarket, moneymarket-ops, staking, evm, flint-deposit
+EVM_PRIVATE_KEY=0x…   # swap, moneyMarket, moneymarket-ops, staking, evm, flint-deposit, any-chain-deposit
 PRIVATE_KEY=0x…       # sonic, btc, stacks, injective, leverage-yield, evm
 ```
 
@@ -44,6 +44,7 @@ src/
 ├── moneymarket.ts, moneymarket-actions.ts, moneymarket-ops.ts
 ├── swap.ts                                 # intent-based swap E2E
 ├── swap-cli.ts                             # standalone swap CLI (quote-only by default, --execute to send)
+├── any-chain-deposit.ts                    # SDK README deposit example: swap, wait for SOLVED, then delivery (tsx)
 ├── soda-staking.ts
 ├── bitcoin-radfi.ts                        # Bitcoin trading-wallet provider
 ├── stellar-sponsor.ts                      # sponsored Stellar account activation (tsx; headless)
