@@ -5,11 +5,7 @@ import {
   getBridgeSubmitTxStatusRefetchInterval,
 } from './getBridgeSubmitTxStatusRefetchInterval.js';
 
-/**
- * Guards the polling-stop invariant for `useBridgeApiSubmitTxStatus.refetchInterval`: keep polling
- * a live record, stop on a terminal or abandoned one, and stop on a rejected API key. Tested as a
- * pure function because dapp-kit's vitest runs in the `node` environment.
- */
+/** Tested as a pure function because dapp-kit's vitest runs in the `node` environment. */
 const record = (data: Partial<BridgeSubmitTxStatusDataV2>): BridgeSubmitTxStatusDataV2 => ({
   txHash: '0xabc',
   srcChainKey: '0xa4b1.arbitrum',

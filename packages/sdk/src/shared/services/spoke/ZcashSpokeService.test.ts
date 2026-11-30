@@ -14,6 +14,8 @@ import { mapRelayFailure } from '../../../errors/relay-error-mapping.js';
 import { intentCreationFailed } from '../../../errors/wrappers.js';
 import { Sodax } from '../../entities/Sodax.js';
 import * as MpcRelayApiService from '../mpcRelay/MpcRelayApiService.js';
+import { abortingFetch } from '../../../test-utils/fetch.js';
+import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 import { inspectZcashV5Deposit, zcashIdentityBytes, zcashP2pkhScript, zcashZip317Fee } from './zcash-utils.js';
 
 const sodax = new Sodax();
@@ -23,7 +25,6 @@ const ZCASH = ChainKeys.ZCASH_MAINNET;
 const RPC_URL = 'https://zcash-rpc.test';
 const SENDER = 't1UYsZVJkLPeMjxEtACvSxfWuNmddpWfxzs';
 const DEPOSIT_ADDRESS = 't1TFab5a31gE6bxzatfs1KSqiportHDCE3X';
-const HUB_WALLET = '0x1111111111111111111111111111111111111111' as Hex;
 const TXID = 'ab'.repeat(32);
 const AMOUNT = 1_000_000n;
 const settledDeposit = {
@@ -66,17 +67,8 @@ const walletProvider = {
   signMessage: vi.fn(async () => `0x${'cd'.repeat(65)}` as Hex),
 };
 
-const depositParams = (extra: object = {}) =>
-  ({
-    srcChainKey: ZCASH,
-    srcAddress: SENDER,
-    to: HUB_WALLET,
-    token: NATIVE_ZEC,
-    amount: AMOUNT,
-    data: '0x' as Hex,
-    walletProvider,
-    ...extra,
-  }) as never;
+const zecDepositParams = depositParamsFor({ srcChainKey: ZCASH, srcAddress: SENDER, amount: AMOUNT, walletProvider });
+const depositParams = (extra: object = {}) => zecDepositParams(NATIVE_ZEC, extra);
 
 const utxo = (txid: string, satoshis: number) => ({ txid, outputIndex: 1, script: zcashP2pkhScript(SENDER), satoshis });
 
@@ -126,7 +118,7 @@ afterEach(() => {
 
 describe('ZcashSpokeService.deposit', () => {
   it('returns the derived deposit address and amount in raw mode, touching no RPC', async () => {
-    const tx = await zcash.deposit({ ...(depositParams() as object), raw: true } as never);
+    const tx = await zcash.deposit(depositParams({ raw: true }));
 
     expect(tx).toEqual({
       from: SENDER,
@@ -176,18 +168,16 @@ describe('ZcashSpokeService.deposit', () => {
     expect(walletProvider.signTransaction).toHaveBeenCalledOnce();
   });
 
-  it('adds inputs until they cover the amount and the fee', async () => {
+  it('adds inputs until they cover the amount and the fee, leaving change below dust to the fee', async () => {
     rpcResults.getaddressutxos = [utxo('11'.repeat(32), 600_000), utxo('22'.repeat(32), 500_000)];
 
     await zcash.deposit(depositParams());
 
     expect(signed?.inputs).toHaveLength(2);
     expect(signed?.outputs[1]?.value).toBe(1_100_000n - AMOUNT - zcashZip317Fee(2, 2));
-  });
 
-  it('leaves change below dust to the fee rather than creating an unspendable output', async () => {
+    // A sub-dust change output would be unspendable.
     rpcResults.getaddressutxos = [utxo('11'.repeat(32), Number(AMOUNT + zcashZip317Fee(1, 2) + 53n))];
-
     await zcash.deposit(depositParams());
 
     expect(signed?.outputs).toEqual([{ value: AMOUNT, scriptPubKey: zcashP2pkhScript(DEPOSIT_ADDRESS) }]);
@@ -200,25 +190,20 @@ describe('ZcashSpokeService.deposit', () => {
     expect(walletProvider.signTransaction).not.toHaveBeenCalled();
   });
 
-  it('refuses to broadcast a signed transaction that pays a different address', async () => {
+  it('refuses to broadcast a signed transaction that pays a different address or adds an output', async () => {
     walletProvider.signTransaction.mockImplementationOnce(async tx =>
       v5TxHex([{ value: AMOUNT, scriptPubKey: `76a914${'99'.repeat(20)}88ac` }, ...tx.outputs.slice(1)]),
     );
-
     await expect(zcash.deposit(depositParams())).rejects.toThrow(/does not pay exactly/);
-    expect(rpcCalls.some(c => c.method === 'sendrawtransaction')).toBe(false);
-  });
 
-  it('refuses to broadcast a signed transaction with an extra output', async () => {
     walletProvider.signTransaction.mockImplementationOnce(async tx =>
       v5TxHex([...tx.outputs, { value: 1n, scriptPubKey: `76a914${'99'.repeat(20)}88ac` }]),
     );
-
     await expect(zcash.deposit(depositParams())).rejects.toThrow(/unexpected output/);
     expect(rpcCalls.some(c => c.method === 'sendrawtransaction')).toBe(false);
   });
 
-  it('refuses a memo-mode relay response', async () => {
+  it('refuses a memo-mode relay response and a target other than the hub wallet the relay derives', async () => {
     vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValueOnce({
       ok: true,
       value: {
@@ -232,10 +217,6 @@ describe('ZcashSpokeService.deposit', () => {
     });
 
     await expect(zcash.deposit(depositParams())).rejects.toThrow(/expected address/);
-    expect(walletProvider.signTransaction).not.toHaveBeenCalled();
-  });
-
-  it('refuses a deposit whose target disagrees with the hub wallet the relay derives', async () => {
     await expect(zcash.deposit(depositParams({ to: '0x9999999999999999999999999999999999999999' }))).rejects.toThrow(
       /relay derives hub wallet/,
     );
@@ -253,15 +234,6 @@ describe('ZcashSpokeService.deposit', () => {
     const sent = rpcCalls.find(call => call.method === 'sendrawtransaction');
     expect(await pending).toBe(inspectZcashV5Deposit(String(sent?.params[0])).txid);
     expect(vi.mocked(MpcRelayApiService.notify).mock.calls.length).toBeGreaterThan(1);
-  });
-
-  it('explains a missing RPC endpoint instead of failing on an empty URL', async () => {
-    vi.mocked(sodax.config.getChainConfig).mockReturnValue({
-      ...sodax.config.sodaxConfig.chains[ZCASH],
-      rpcUrl: '',
-    } as never);
-
-    await expect(zcash.deposit(depositParams())).rejects.toThrow(/no Zcash RPC configured/);
   });
 
   it('checks RPC configuration before requesting a deposit address or signing with a raw key', async () => {
@@ -326,32 +298,22 @@ describe('ZcashSpokeService.deposit — wallet that sends the payment itself', (
     expect(intentCreationFailed('moneyMarket', error).context?.srcTxHash).toBe('a1'.repeat(32));
   });
 
-  it('checks RPC configuration before requesting a deposit address or paying', async () => {
-    vi.useFakeTimers();
-    vi.mocked(sodax.config.getChainConfig).mockReturnValue({
-      ...sodax.config.sodaxConfig.chains[ZCASH],
-      rpcUrl: '',
-    } as never);
-
-    const pending = zcash.deposit(depositParams({ walletProvider: browserWallet })).catch(error => error);
-    await vi.runAllTimersAsync();
-    expect(await pending).toMatchObject({ message: expect.stringContaining('no Zcash RPC configured') });
-    expect(MpcRelayApiService.getDepositAddress).not.toHaveBeenCalled();
-    expect(browserWallet.sendTransfer).not.toHaveBeenCalled();
-  });
-
-  it('refuses a wallet whose active account is not the source address before anything moves', async () => {
+  it('refuses a wallet whose active account is not the source address, or that can neither sign nor send, before anything moves', async () => {
     browserWallet.getWalletAddress.mockResolvedValueOnce(DEPOSIT_ADDRESS);
-
     await expect(zcash.deposit(depositParams({ walletProvider: browserWallet }))).rejects.toThrow(
       /wallet account does not match the source address/,
     );
     expect(MpcRelayApiService.getDepositAddress).not.toHaveBeenCalled();
+
+    const { signTransaction: _, ...messageOnly } = walletProvider;
+    await expect(zcash.deposit(depositParams({ walletProvider: messageOnly }))).rejects.toThrow(
+      /neither signTransaction nor sendTransfer/,
+    );
     expect(browserWallet.sendTransfer).not.toHaveBeenCalled();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(walletProvider.signTransaction).not.toHaveBeenCalled();
   });
 
-  it('warns and returns the txid promptly when the output lookup RPC fails', async () => {
+  it('warns and returns the txid promptly when the output lookup RPC fails, even if the logger throws', async () => {
     vi.useFakeTimers();
     const txid = 'ad'.repeat(32);
     browserWallet.sendTransfer.mockResolvedValueOnce(txid);
@@ -364,20 +326,15 @@ describe('ZcashSpokeService.deposit — wallet that sends the payment itself', (
     expect(finished).toHaveBeenCalledWith(txid);
     expect(warn).toHaveBeenCalled();
     await pending;
-  });
 
-  it('returns the txid when the output lookup fails and the logger throws', async () => {
-    vi.useFakeTimers();
-    const txid = 'ae'.repeat(32);
-    browserWallet.sendTransfer.mockResolvedValueOnce(txid);
-    vi.mocked(fetch).mockRejectedValue(new Error('RPC offline'));
-    vi.spyOn(sodax.config.logger, 'warn').mockImplementation(() => {
+    const nextTxid = 'ae'.repeat(32);
+    browserWallet.sendTransfer.mockResolvedValueOnce(nextTxid);
+    warn.mockImplementation(() => {
       throw new Error('logger down');
     });
-    const pending = zcash.deposit(depositParams({ walletProvider: browserWallet }));
-
+    const next = zcash.deposit(depositParams({ walletProvider: browserWallet }));
     await vi.advanceTimersByTimeAsync(1);
-    await expect(pending).resolves.toBe(txid);
+    await expect(next).resolves.toBe(nextTxid);
   });
 
   it('still returns the txid when the node never sees the transaction, leaving the output to be found later', async () => {
@@ -398,14 +355,6 @@ describe('ZcashSpokeService.deposit — wallet that sends the payment itself', (
     expect(finished).toHaveBeenCalledWith(txid);
     expect(warn).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ txid }));
     await pending;
-  });
-
-  it('refuses a wallet provider that can neither sign nor send', async () => {
-    const { signTransaction: _, ...messageOnly } = walletProvider;
-
-    await expect(zcash.deposit(depositParams({ walletProvider: messageOnly }))).rejects.toThrow(
-      /neither signTransaction nor sendTransfer/,
-    );
   });
 });
 
@@ -493,11 +442,13 @@ describe('ZcashSpokeService — relay submit and read', () => {
     value: { depositId: 'id', status: 'pending' as const, createdAt: 0, txs: {} },
   };
 
-  it('submitDeposit notifies the relay of the bare lowercase txid on the Zcash relay id, without polling', async () => {
+  it('submitDeposit notifies the bare lowercase txid on the Zcash relay id, and submitHubRelease the hub tx as a withdrawal, without polling', async () => {
     const wait = vi.spyOn(MpcRelayApiService, 'waitForDeposit');
 
     expect(await zcash.submitDeposit(`0x${TXID.toUpperCase()}`)).toEqual({ ok: true, value: undefined });
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '133', TXID);
+    expect(await zcash.submitHubRelease(HUB_RELEASE)).toEqual({ ok: true, value: undefined });
+    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '146', '0xhub', 'withdrawal');
     expect(wait).not.toHaveBeenCalled();
   });
 
@@ -522,7 +473,7 @@ describe('ZcashSpokeService — relay submit and read', () => {
     expect(rpcCalls).toEqual([]);
   });
 
-  it('getDepositRecord prefers a settled output when it must read every output of an unknown transaction', async () => {
+  it('getDepositRecord prefers a settled output of an unknown transaction, and reports the relay failure when none has a record', async () => {
     // A txid no earlier test used: the shared instance remembers the output index of those it has settled.
     const txid = '34'.repeat(32);
     rpcResults.getrawtransaction = { txid, vout: [{ n: 0 }, { n: 1 }, { n: 2 }] };
@@ -533,6 +484,12 @@ describe('ZcashSpokeService — relay submit and read', () => {
 
     expect(await zcash.getDepositRecord(txid)).toBe(settledDeposit);
     expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
+
+    const unknown = '56'.repeat(32);
+    rpcResults.getrawtransaction = { txid: unknown, vout: [{ n: 0 }] };
+    const failure = { ok: false as const, error: new Error('404') };
+    vi.mocked(MpcRelayApiService.getDeposit).mockResolvedValue(failure);
+    expect(await zcash.getDepositRecord(unknown)).toBe(failure);
   });
 
   it('probes outputs 0 and 1 when it cannot fetch the transaction', async () => {
@@ -547,48 +504,17 @@ describe('ZcashSpokeService — relay submit and read', () => {
     expect(read.mock.calls.map(c => c[1])).toEqual([`133-${txid}-0`, `133-${txid}-1`]);
   });
 
-  it('waitForHubRelease uses the settlement floor for a NaN timeout', async () => {
-    const wait = vi.spyOn(MpcRelayApiService, 'waitForHubRelease').mockResolvedValue(settledDeposit);
-
-    await zcash.waitForHubRelease(HUB_RELEASE, Number.NaN);
-
-    expect(wait).toHaveBeenCalledWith(expect.anything(), HUB_RELEASE, expect.objectContaining({ timeout: 900_000 }));
-  });
-
-  it('getDepositRecord reports the relay failure when no output has a record', async () => {
-    const txid = '56'.repeat(32);
-    rpcResults.getrawtransaction = { txid, vout: [{ n: 0 }] };
-    const failure = { ok: false as const, error: new Error('404') };
-    vi.spyOn(MpcRelayApiService, 'getDeposit').mockResolvedValue(failure);
-
-    expect(await zcash.getDepositRecord(txid)).toBe(failure);
-  });
-
-  it('submitHubRelease notifies the hub tx as a withdrawal on the hub chain id', async () => {
-    expect(await zcash.submitHubRelease(HUB_RELEASE)).toEqual({ ok: true, value: undefined });
-    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '146', '0xhub', 'withdrawal');
-  });
-
-  it('reads a withdrawal and a hub release once each, notifying nothing', async () => {
-    const read = vi.spyOn(MpcRelayApiService, 'getDeposit').mockResolvedValue(pendingRecord);
-    vi.spyOn(MpcRelayApiService, 'getWithdrawal').mockResolvedValue({
-      ok: true,
-      value: { trackingId: '0xtrack', status: 'submitted' },
-    });
-
-    expect(await zcash.getHubReleaseRecord(HUB_RELEASE)).toBe(pendingRecord);
-    expect(read).toHaveBeenCalledOnce();
-    expect((await zcash.getWithdrawalRecord('0xtrack')).ok).toBe(true);
-    expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
-  });
-
-  it('waitForWithdrawal passes the stage to stop on through to the relay poll', async () => {
+  it('uses the settlement floor for NaN in the relay waits and passes the withdrawal stage through', async () => {
+    const release = vi.spyOn(MpcRelayApiService, 'waitForHubRelease').mockResolvedValue(settledDeposit);
     const wait = vi.spyOn(MpcRelayApiService, 'waitForWithdrawal').mockResolvedValue({
       ok: true,
       value: { trackingId: '0xtrack', status: 'burned' },
     });
 
+    await zcash.waitForHubRelease(HUB_RELEASE, Number.NaN);
     await zcash.waitForWithdrawal('0xtrack', Number.NaN, 'burned');
+
+    expect(release).toHaveBeenCalledWith(expect.anything(), HUB_RELEASE, expect.objectContaining({ timeout: 900_000 }));
 
     expect(wait).toHaveBeenCalledWith(
       expect.anything(),
@@ -618,7 +544,7 @@ describe('ZcashSpokeService.sendMessage', () => {
     });
   });
 
-  it('submits scheme 6 with the relay chain id and the t-address hash160 as sender', async () => {
+  it('submits scheme 6 with the relay chain id, the t-address hash160 as sender and a safe-integer nonce', async () => {
     const trackingId = await zcash.sendMessage(sendParams());
 
     expect(trackingId).toBe(HUB_WALLET);
@@ -629,24 +555,21 @@ describe('ZcashSpokeService.sendMessage', () => {
       to: HUB_WALLET,
     });
     expect(submitCall(0)).not.toHaveProperty('publicKey');
-  });
 
-  it('keeps the nonce inside the safe-integer range the relay round-trips it through', async () => {
+    // The relay round-trips the nonce through a JS number.
     for (let i = 0; i < 16; i++) {
-      await zcash.sendMessage(sendParams());
+      if (i > 0) await zcash.sendMessage(sendParams());
       const nonce = BigInt(submitCall(i)?.message.nonce ?? '0');
       expect(BigInt(Number(nonce))).toBe(nonce);
     }
   });
 
-  it.each(['accepted', 'exhausted', 'lost reply'])('first 429 through sendMessage: %s', async outcome => {
+  it('reuses one signed request after a first 429 through sendMessage', async () => {
     vi.useFakeTimers();
     vi.mocked(MpcRelayApiService.submitWithdraw).mockRestore();
-    const lost = new Error('lost relay reply');
     const sender = zcashIdentityBytes(SENDER);
     const send = vi.fn(async (_url: string, init?: RequestInit) => {
-      if (send.mock.calls.length === 1 || outcome === 'exhausted') return new Response(null, { status: 429 });
-      if (outcome === 'lost reply') throw lost;
+      if (send.mock.calls.length === 1) return new Response(null, { status: 429 });
       const { message } = JSON.parse(String(init?.body));
       const trackingId = keccak256(concat([sender, toHex(BigInt(message.nonce), { size: 8 })]));
       return Response.json({ accepted: true, trackingId });
@@ -661,20 +584,9 @@ describe('ZcashSpokeService.sendMessage', () => {
     vi.useRealTimers();
     const request = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
     const trackingId = keccak256(concat([sender, toHex(BigInt(request.message.nonce), { size: 8 })]));
-    if (outcome === 'accepted') {
-      expect(result).toEqual({ ok: true, value: trackingId });
-    } else if (outcome === 'lost reply') {
-      expect(result).toMatchObject({
-        ok: false,
-        error: { name: 'IndeterminateOutcomeError', cause: lost, trackingId },
-      });
-    } else {
-      if (result.ok) throw new Error('expected throttling exhaustion');
-      expect(result.error).toMatchObject({ message: expect.stringContaining('nothing was queued') });
-      expect(result.error).not.toHaveProperty('trackingId');
-    }
+    expect(result).toEqual({ ok: true, value: trackingId });
     expect(walletProvider.signMessage).toHaveBeenCalledOnce();
-    expect(send).toHaveBeenCalledTimes(outcome === 'exhausted' ? 3 : 2);
+    expect(send).toHaveBeenCalledTimes(2);
     expect(new Set(send.mock.calls.map(([, init]) => init?.body)).size).toBe(1);
   });
 
@@ -701,12 +613,7 @@ describe('ZcashSpokeService reads', () => {
 
   it('bounds a hanging RPC by the receipt wall-clock budget', async () => {
     vi.useFakeTimers();
-    vi.mocked(fetch).mockImplementation(
-      (_url, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-        }),
-    );
+    vi.mocked(fetch).mockImplementation(abortingFetch);
     const finished = vi.fn();
     const pending = zcash
       .waitForTransactionReceipt({

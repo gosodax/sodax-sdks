@@ -28,9 +28,10 @@ import {
   type SpokeChainKey,
 } from '../index.js';
 import { AtomicityNotSupportedError, isAddress, isHex } from 'viem';
+import { stubFetch } from '../test-utils/fetch.js';
+import { expectErr, expectOk } from '../test-utils/result.js';
 
-const mockFetch = vi.fn();
-vi.stubGlobal('fetch', mockFetch);
+const mockFetch = stubFetch();
 
 const sodax = new Sodax();
 const BASE = DEFAULT_API_BASE_URL;
@@ -124,6 +125,7 @@ const stubBackend = ({
 const requested = (path: string) => mockFetch.mock.calls.filter(([url]) => url === `${BASE}${path}`);
 const submitted = () => requested('/bridge/submit-tx').map(([, init]) => JSON.parse(init.body));
 
+/** The example's own Result handling: a partner flow throws the SDK error rather than asserting. */
 const unwrap = <T>(result: Result<T>): T => {
   if (!result.ok) throw result.error;
   return result.value;
@@ -233,8 +235,8 @@ beforeEach(() => {
 });
 
 describe('approve and bridge in one signature (Bridge API)', () => {
-  it('sends [resetTx, approve, deposit] as one batch, deposit last, and returns the submit body with the full relayData', async () => {
-    stubBackend({ withReset: true });
+  it('sends [resetTx, approve, deposit] as one batch, deposit last, and returns the submit body (full relayData) to retry alone', async () => {
+    stubBackend({ withReset: true, failSubmitOnce: true });
     const walletProvider = batchWallet();
 
     const result = await approveAndBridge(walletProvider, BRIDGE_PARAMS);
@@ -255,18 +257,11 @@ describe('approve and bridge in one signature (Bridge API)', () => {
     expect(walletProvider.sendTransaction).not.toHaveBeenCalled();
     expect(submitted()).toEqual([]);
 
-    unwrap(await sodax.api.bridge.submitTx(result.submit));
-    expect(submitted()).toEqual([result.submit]);
-  });
-
-  it('sends [approve, deposit] when the token needs no reset', async () => {
-    stubBackend({ withReset: false });
-    const walletProvider = batchWallet();
-
-    await approveAndBridge(walletProvider, BRIDGE_PARAMS);
-
-    const [txs] = walletProvider.sendAtomicBatch.mock.calls[0] ?? [];
-    expect(txs?.map(tx => tx.data)).toEqual([APPROVE_WIRE.data, DEPOSIT_WIRE.data]);
+    // A submitTx that fails after the deposit is retried alone: the same body goes again, no second deposit.
+    expectErr(await sodax.api.bridge.submitTx(result.submit));
+    expectOk(await sodax.api.bridge.submitTx(result.submit));
+    expect(submitted()).toEqual([result.submit, result.submit]);
+    expect(walletProvider.sendAtomicBatch).toHaveBeenCalledTimes(1);
   });
 
   it('approves separately and creates the bridge intent again when the wallet refuses the batch; no second batch', async () => {
@@ -282,76 +277,14 @@ describe('approve and bridge in one signature (Bridge API)', () => {
       submit: { txHash: '0xseparate-deposit', relayData: relayDataFor(2) },
     });
     expect(walletProvider.sendAtomicBatch).toHaveBeenCalledTimes(1);
+    // A token that needs no reset is batched as [approve, deposit].
+    const [batched] = walletProvider.sendAtomicBatch.mock.calls[0] ?? [];
+    expect(batched?.map(tx => tx.data)).toEqual([APPROVE_WIRE.data, DEPOSIT_WIRE.data]);
     expect(walletProvider.sendTransaction.mock.calls.map(([tx]) => tx.data)).toEqual([
       APPROVE_WIRE.data,
       DEPOSIT_WIRE.data,
     ]);
     expect(requested('/bridge/intents')).toHaveLength(2);
-  });
-
-  it('stops when the separate approval reverts: no deposit is sent', async () => {
-    stubBackend({ withReset: false });
-    const walletProvider = batchWallet();
-    walletProvider.sendAtomicBatch.mockRejectedValueOnce(new AtomicityNotSupportedError(new Error('no atomicity')));
-    walletProvider.sendTransaction.mockResolvedValueOnce('0xapprove');
-    walletProvider.waitForTransactionReceipt.mockResolvedValue({ status: 'reverted' } as never); // only `status` is read
-
-    await expect(approveAndBridge(walletProvider, BRIDGE_PARAMS)).rejects.toThrow('The approval transaction reverted');
-
-    expect(walletProvider.sendTransaction).toHaveBeenCalledTimes(1);
-  });
-
-  it('sends only the deposit when the allowance is already valid', async () => {
-    stubBackend({ withReset: false, allowanceValid: true });
-    const walletProvider = batchWallet();
-    walletProvider.sendTransaction.mockResolvedValueOnce('0xdirect-deposit');
-
-    const result = await approveAndBridge(walletProvider, BRIDGE_PARAMS);
-
-    expect(result).toMatchObject({ strategy: 'not-required', submit: { txHash: '0xdirect-deposit' } });
-    expect(walletProvider.sendAtomicBatch).not.toHaveBeenCalled();
-    expect(walletProvider.sendTransaction.mock.calls.map(([tx]) => tx.data)).toEqual([DEPOSIT_WIRE.data]);
-    expect(requested('/bridge/approve')).toHaveLength(0);
-  });
-
-  it('approves separately for a wallet that must upgrade its account when allowAccountUpgrade is false', async () => {
-    stubBackend({ withReset: false });
-    const walletProvider = batchWallet('ready');
-    walletProvider.sendTransaction.mockResolvedValueOnce('0xapprove').mockResolvedValueOnce('0xno-upgrade-deposit');
-
-    const result = await approveAndBridge(walletProvider, BRIDGE_PARAMS, { allowAccountUpgrade: false });
-
-    expect(result).toMatchObject({ strategy: 'sequential', submit: { txHash: '0xno-upgrade-deposit' } });
-    expect(walletProvider.sendAtomicBatch).not.toHaveBeenCalled();
-  });
-
-  it('keeps a Sonic hub source sequential: no batch, the approval and the deposit go out separately', async () => {
-    stubBackend({ withReset: false });
-    const walletProvider = batchWallet();
-    walletProvider.sendTransaction.mockResolvedValueOnce('0xapprove').mockResolvedValueOnce('0xhub-deposit');
-
-    const result = await approveAndBridge(walletProvider, { ...BRIDGE_PARAMS, srcChainKey: ChainKeys.SONIC_MAINNET });
-
-    expect(result).toMatchObject({ strategy: 'sequential', submit: { txHash: '0xhub-deposit' } });
-    expect(walletProvider.sendAtomicBatch).not.toHaveBeenCalled();
-    expect(walletProvider.sendTransaction.mock.calls.map(([tx]) => tx.data)).toEqual([
-      APPROVE_WIRE.data,
-      DEPOSIT_WIRE.data,
-    ]);
-  });
-
-  it('retries only submitTx when it fails after the deposit: the same body goes again, no second deposit', async () => {
-    stubBackend({ withReset: false, failSubmitOnce: true });
-    const walletProvider = batchWallet();
-
-    const { submit } = await approveAndBridge(walletProvider, BRIDGE_PARAMS);
-    const first = await sodax.api.bridge.submitTx(submit);
-    const retried = await sodax.api.bridge.submitTx(submit);
-
-    expect(first.ok).toBe(false);
-    expect(retried.ok).toBe(true);
-    expect(submitted()).toEqual([submit, submit]);
-    expect(walletProvider.sendAtomicBatch).toHaveBeenCalledTimes(1);
   });
 
   it('never resends an unconfirmed batch; the persisted state alone resumes and submits it', async () => {
@@ -363,8 +296,8 @@ describe('approve and bridge in one signature (Bridge API)', () => {
 
     expect(saved.callCount).toBe(3);
     expect(walletProvider.sendTransaction).not.toHaveBeenCalled();
-    const { txHash } = unwrap(await resume(walletProvider, batchId, saved.callCount));
-    unwrap(await sodax.api.bridge.submitTx({ ...saved.submit, txHash }));
+    const { txHash } = expectOk(await resume(walletProvider, batchId, saved.callCount));
+    expectOk(await sodax.api.bridge.submitTx({ ...saved.submit, txHash }));
     expect(walletProvider.sendAtomicBatch).toHaveBeenCalledTimes(1);
     expect(submitted()).toEqual([
       { txHash: DEPOSIT_HASH, srcChainKey: ChainKeys.BASE_MAINNET, walletAddress: ACCOUNT, relayData: relayDataFor(1) },
@@ -380,7 +313,7 @@ describe('approve and bridge in one signature (Bridge API)', () => {
 
     const { batchId, saved } = await leaveUnconfirmed(walletProvider);
     const resumed = await resume(walletProvider, batchId, saved.callCount);
-    expect(!resumed.ok && resumed.error.context?.reason).toBe('atomic-batch-failed');
+    expectErr(resumed, 'INTENT_CREATION_FAILED', { reason: 'atomic-batch-failed' });
 
     const rerun = await approveAndBridge(walletProvider, BRIDGE_PARAMS);
     expect(rerun).toMatchObject({

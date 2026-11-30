@@ -51,9 +51,9 @@ const moneyMarketHubVaults = [
   SodaTokens.sodaUSSD,
   ...moneyMarketEquitySymbols.map(symbol => SodaTokens[symbol]),
   SodaTokens.sodaZECv2,
+  SodaTokens.sodaADA,
 ] as const satisfies XToken[];
 
-// currently supported spoke chain tokens for money market
 export const moneyMarketSupportedTokens = {
   [ChainKeys.AVALANCHE_MAINNET]: [
     spokeChainConfig[ChainKeys.AVALANCHE_MAINNET].supportedTokens.AVAX,
@@ -150,9 +150,8 @@ export const moneyMarketSupportedTokens = {
     spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.JitoSOL,
   ] as const satisfies XToken[],
   [ChainKeys.ICON_MAINNET]: [
-    // spokeChainConfig[ChainKeys.ICON].supportedTokens.ICX,
+    // ICX, wICX: deliberately not money-market tokens.
     spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.bnUSD,
-    // spokeChainConfig[ChainKeys.ICON].supportedTokens.wICX,
   ] as const satisfies XToken[],
   [ChainKeys.STELLAR_MAINNET]: [
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.XLM,
@@ -285,6 +284,7 @@ export const moneyMarketSupportedTokens = {
   [ChainKeys.XRP_MAINNET]: [
     spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.XRP,
     spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.USDC,
+    ...moneyMarketEquitySymbols.map(symbol => spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens[symbol]),
   ] as const satisfies XToken[],
   // USDC only: MON has no vault, so it cannot be a lending-pool reserve.
   [ChainKeys.MONAD_MAINNET]: [
@@ -295,8 +295,9 @@ export const moneyMarketSupportedTokens = {
   [ChainKeys.ZCASH_MAINNET]: [
     spokeChainConfig[ChainKeys.ZCASH_MAINNET].supportedTokens.ZEC,
   ] as const satisfies XToken[],
-  // None: the sodaADA vault is not a lending-pool reserve.
-  [ChainKeys.CARDANO_MAINNET]: [],
+  [ChainKeys.CARDANO_MAINNET]: [
+    spokeChainConfig[ChainKeys.CARDANO_MAINNET].supportedTokens.ADA,
+  ] as const satisfies XToken[],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
 export const moneyMarketReserveAssets = [
@@ -317,10 +318,3 @@ export const moneyMarketConfig = {
   supportedTokens: moneyMarketSupportedTokens,
   supportedReserveAssets: moneyMarketReserveAssets,
 } as const satisfies MoneyMarketConfig;
-
-// export const isMoneyMarketSupportedToken = (chainId: SpokeChainKey, token: string): boolean =>
-//   moneyMarketSupportedTokens[chainId].some(t => t.address.toLowerCase() === token.toLowerCase());
-
-// get supported spoke chain tokens for money market
-// export const getSupportedMoneyMarketTokens = (chainId: SpokeChainKey): readonly Token[] =>
-//   moneyMarketSupportedTokens[chainId];

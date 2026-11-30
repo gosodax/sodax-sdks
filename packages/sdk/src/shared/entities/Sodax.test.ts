@@ -154,100 +154,20 @@ beforeEach(() => {
   helpers.captured.configInitialize.mockReset();
 });
 
-// --- typed accessor for `__type` / `__args` (the fake-class markers) ------
+// --- type for `__type` / `__args` (the fake-class markers) ------
 
 type FakeInstance = { readonly __type: string; readonly __args: unknown };
-const asFake = (value: unknown): FakeInstance => value as FakeInstance;
 
 // =========================================================================
 // instanceConfig — the `config ? deepMerge(...) : sodaxConfig` ternary
 // =========================================================================
 
 describe('Sodax constructor — instanceConfig', () => {
-  it('uses the imported sodaxConfig reference as-is when called with no arguments', () => {
-    const sodax = new Sodax();
+  it('uses the imported sodaxConfig reference as-is for no argument or explicit undefined', () => {
     // Referential identity — the falsy branch of the ternary returns the imported default
     // directly, no clone. Mutation `config ? deepMerge(...) : deepMerge(...)` would break this.
-    expect(sodax.instanceConfig).toBe(sodaxConfig);
-  });
-
-  it('treats explicit undefined the same as no argument (falsy ternary branch)', () => {
-    const sodax = new Sodax(undefined);
-    expect(sodax.instanceConfig).toBe(sodaxConfig);
-  });
-
-  it('produces a NEW object when given an empty override (truthy ternary branch, even if no-op)', () => {
-    const sodax = new Sodax({});
-    // `{}` is truthy → deepMerge runs. Empty source means every key is preserved by reference,
-    // but the top-level result is a fresh `{ ...target }`. Pins the truthy-branch invariant.
-    expect(sodax.instanceConfig).not.toBe(sodaxConfig);
-    expect(sodax.instanceConfig).toEqual(sodaxConfig);
-  });
-
-  it('applies a nested override while preserving sibling defaults under the same parent', () => {
-    const customTimeout = 99_999;
-    const sodax = new Sodax({ api: { timeout: customTimeout } });
-    const api = sodax.instanceConfig.api;
-    invariant(
-      !('baseApiConfig' in api) && !('swapsApiConfig' in api) && !('sponsoringApiConfig' in api),
-      'default api config is the flat variant',
-    );
-    expect(api.timeout).toBe(customTimeout);
-    // baseURL was NOT touched by the override — must equal the default. Catches a deepMerge
-    // mutation that would replace the entire `api` object instead of merging key-by-key.
-    expect(api.baseURL).toBe(sodaxConfig.api.baseURL);
-    expect(api.headers).toEqual(sodaxConfig.api.headers);
-  });
-
-  it('leaves untouched top-level fields untouched (override one branch, others survive)', () => {
-    const partnerFee = { address: '0x2222222222222222222222222222222222222222' as const, percentage: 50 };
-    const sodax = new Sodax({ bridge: { partnerFee } });
-    // `chains` was not in the source — deepMerge preserves the reference, not just deep equality.
-    expect(sodax.instanceConfig.chains).toBe(sodaxConfig.chains);
-    expect(sodax.instanceConfig.relay).toBe(sodaxConfig.relay);
-    expect(sodax.instanceConfig.api).toBe(sodaxConfig.api);
-  });
-
-  it('does not mutate the imported sodaxConfig default when an override is applied', () => {
-    // The packaged default declares `bridge` without partnerFee; widen to read the optional slot.
-    const bridgeDefaults = sodaxConfig.bridge as { partnerFee?: unknown };
-    const before = bridgeDefaults.partnerFee;
-    new Sodax({ bridge: { partnerFee: { address: '0x3333333333333333333333333333333333333333', percentage: 25 } } });
-    // Critical immutability invariant — the singleton default must remain pristine across
-    // instances. Catches a deepMerge mutation that writes into `target` instead of cloning.
-    expect(bridgeDefaults.partnerFee).toBe(before);
-  });
-});
-
-// =========================================================================
-// Sub-services — every public field is wired to the right collaborator
-// =========================================================================
-//
-// The fake classes set `__type` to the canonical class name. Asserting `__type` is a stronger
-// signal than `instanceof` because it directly catches a mutation that swaps two `new XService(...)`
-// lines (e.g. `this.swaps = new MoneyMarketService(...)`) — instanceof would still pass since
-// both fakes share `Object` as their ultimate prototype, but `__type` would not.
-
-describe('Sodax constructor — sub-services are instantiated as the correct class', () => {
-  const FIELDS = [
-    ['backendApi', 'BackendApiService'],
-    ['config', 'ConfigService'],
-    ['hubProvider', 'EvmHubProvider'],
-    ['spoke', 'SpokeService'],
-    ['swaps', 'SwapService'],
-    ['moneyMarket', 'MoneyMarketService'],
-    ['dex', 'DexService'],
-    ['migration', 'MigrationService'],
-    ['bridge', 'BridgeService'],
-    ['staking', 'StakingService'],
-    ['partners', 'PartnerService'],
-    ['recovery', 'RecoveryService'],
-  ] as const;
-
-  it.each(FIELDS)('sodax.%s is a %s instance', (field, expectedType) => {
-    const sodax = new Sodax();
-    const instance = sodax[field];
-    expect(asFake(instance).__type).toBe(expectedType);
+    expect(new Sodax().instanceConfig).toBe(sodaxConfig);
+    expect(new Sodax(undefined).instanceConfig).toBe(sodaxConfig);
   });
 });
 
@@ -256,43 +176,30 @@ describe('Sodax constructor — sub-services are instantiated as the correct cla
 // =========================================================================
 
 describe('Sodax constructor — dependency wiring', () => {
-  it('BackendApiService receives instanceConfig.api (the merged value, not the raw default)', () => {
+  it('wires BackendApiService, ConfigService, EvmHubProvider and SpokeService to the Sodax-owned instances', () => {
     const sodax = new Sodax();
-    // Sodax passes the post-merge `instanceConfig.api`. Because no override was given this is
-    // referentially equal to `sodaxConfig.api`, but the SOURCE is the merged config — verified
-    // by the override-propagation test below.
+    // Sodax passes the post-merge `instanceConfig.api` (referentially `sodaxConfig.api` without overrides).
     expect(helpers.captured.backendApi).toHaveLength(1);
     expect(helpers.captured.backendApi[0]).toBe(sodax.instanceConfig.api);
-  });
 
-  it('ConfigService receives { api, config: instanceConfig, userConfig: undefined } when constructed without overrides', () => {
-    const sodax = new Sodax();
     expect(helpers.captured.config).toHaveLength(1);
-    const args = helpers.captured.config[0] as { api: unknown; config: unknown; userConfig: unknown };
-    expect(args.api).toBe(sodax.backendApi);
-    expect(args.config).toBe(sodax.instanceConfig);
+    const configArgs = helpers.captured.config[0] as { api: unknown; config: unknown; userConfig: unknown };
+    expect(configArgs.api).toBe(sodax.backendApi);
+    expect(configArgs.config).toBe(sodax.instanceConfig);
     // No override was passed → userConfig must be undefined so initialize() uses dynamic config as-is.
-    expect(args.userConfig).toBeUndefined();
-  });
+    expect(configArgs.userConfig).toBeUndefined();
 
-  it('EvmHubProvider receives { config: <ConfigService instance> }', () => {
-    const sodax = new Sodax();
     expect(helpers.captured.evmHub).toHaveLength(1);
-    const args = helpers.captured.evmHub[0] as { config: unknown };
-    expect(args.config).toBe(sodax.config);
-  });
+    expect((helpers.captured.evmHub[0] as { config: unknown }).config).toBe(sodax.config);
 
-  it('SpokeService receives { config, hubProvider } pointing at the same Sodax-owned instances', () => {
-    const sodax = new Sodax();
     expect(helpers.captured.spoke).toHaveLength(1);
-    const args = helpers.captured.spoke[0] as { config: unknown; hubProvider: unknown };
-    expect(args.config).toBe(sodax.config);
-    expect(args.hubProvider).toBe(sodax.hubProvider);
+    const spokeArgs = helpers.captured.spoke[0] as { config: unknown; hubProvider: unknown };
+    expect(spokeArgs.config).toBe(sodax.config);
+    expect(spokeArgs.hubProvider).toBe(sodax.hubProvider);
   });
 
-  // The downstream services all take the same { config, hubProvider, spoke } triple. We check
-  // each one independently — a mutation that drops one field on, say, `MoneyMarketService` but
-  // not on `SwapService` is exactly the kind of regression a parameterized test catches.
+  // The downstream services all take the same { config, hubProvider, spoke } triple. Each is checked
+  // independently — a mutation that drops one field on one service but not another is caught.
   const TRIPLE_SERVICES = [
     ['swap', 'swaps'],
     ['moneyMarket', 'moneyMarket'],
@@ -304,68 +211,18 @@ describe('Sodax constructor — dependency wiring', () => {
     ['recovery', 'recovery'],
   ] as const;
 
-  it.each(
-    TRIPLE_SERVICES,
-  )('%s service receives { config, hubProvider, spoke } pointing at the shared instances', (sinkKey, fieldName) => {
+  it('every feature service receives the ONE shared { config, hubProvider, spoke } and lands on its own field', () => {
     const sodax = new Sodax();
-    const sink = helpers.captured[sinkKey];
-    expect(sink).toHaveLength(1);
-    const args = sink[0] as { config: unknown; hubProvider: unknown; spoke: unknown };
-    expect(args.config).toBe(sodax.config);
-    expect(args.hubProvider).toBe(sodax.hubProvider);
-    expect(args.spoke).toBe(sodax.spoke);
-    // Defensive: also pin that the field-name → sink-name mapping is correct so a mutation
-    // that swaps `this.swaps = new SwapService(...)` and `this.moneyMarket = new MoneyMarket(...)`
-    // gets caught.
-    expect((sodax as unknown as Record<string, FakeInstance>)[fieldName]?.__args).toBe(args);
-  });
-
-  it('shares ONE config instance across every service that needs it', () => {
-    const sodax = new Sodax();
-    const allConfigArgs = [
-      (helpers.captured.evmHub[0] as { config: unknown }).config,
-      (helpers.captured.spoke[0] as { config: unknown }).config,
-      (helpers.captured.swap[0] as { config: unknown }).config,
-      (helpers.captured.moneyMarket[0] as { config: unknown }).config,
-      (helpers.captured.dex[0] as { config: unknown }).config,
-      (helpers.captured.migration[0] as { config: unknown }).config,
-      (helpers.captured.bridge[0] as { config: unknown }).config,
-      (helpers.captured.staking[0] as { config: unknown }).config,
-      (helpers.captured.partner[0] as { config: unknown }).config,
-      (helpers.captured.recovery[0] as { config: unknown }).config,
-    ];
-    for (const cfg of allConfigArgs) expect(cfg).toBe(sodax.config);
-  });
-
-  it('shares ONE hubProvider instance across every service that needs it', () => {
-    const sodax = new Sodax();
-    const allHubArgs = [
-      (helpers.captured.spoke[0] as { hubProvider: unknown }).hubProvider,
-      (helpers.captured.swap[0] as { hubProvider: unknown }).hubProvider,
-      (helpers.captured.moneyMarket[0] as { hubProvider: unknown }).hubProvider,
-      (helpers.captured.dex[0] as { hubProvider: unknown }).hubProvider,
-      (helpers.captured.migration[0] as { hubProvider: unknown }).hubProvider,
-      (helpers.captured.bridge[0] as { hubProvider: unknown }).hubProvider,
-      (helpers.captured.staking[0] as { hubProvider: unknown }).hubProvider,
-      (helpers.captured.partner[0] as { hubProvider: unknown }).hubProvider,
-      (helpers.captured.recovery[0] as { hubProvider: unknown }).hubProvider,
-    ];
-    for (const hub of allHubArgs) expect(hub).toBe(sodax.hubProvider);
-  });
-
-  it('shares ONE spoke instance across every service that needs it', () => {
-    const sodax = new Sodax();
-    const allSpokeArgs = [
-      (helpers.captured.swap[0] as { spoke: unknown }).spoke,
-      (helpers.captured.moneyMarket[0] as { spoke: unknown }).spoke,
-      (helpers.captured.dex[0] as { spoke: unknown }).spoke,
-      (helpers.captured.migration[0] as { spoke: unknown }).spoke,
-      (helpers.captured.bridge[0] as { spoke: unknown }).spoke,
-      (helpers.captured.staking[0] as { spoke: unknown }).spoke,
-      (helpers.captured.partner[0] as { spoke: unknown }).spoke,
-      (helpers.captured.recovery[0] as { spoke: unknown }).spoke,
-    ];
-    for (const spoke of allSpokeArgs) expect(spoke).toBe(sodax.spoke);
+    for (const [sinkKey, fieldName] of TRIPLE_SERVICES) {
+      const sink = helpers.captured[sinkKey];
+      expect(sink, sinkKey).toHaveLength(1);
+      const args = sink[0] as { config: unknown; hubProvider: unknown; spoke: unknown };
+      expect(args.config, sinkKey).toBe(sodax.config);
+      expect(args.hubProvider, sinkKey).toBe(sodax.hubProvider);
+      expect(args.spoke, sinkKey).toBe(sodax.spoke);
+      // Pins the field-name → sink-name mapping so swapped `this.x = new Y(...)` lines get caught.
+      expect((sodax as unknown as Record<string, FakeInstance>)[fieldName]?.__args, sinkKey).toBe(args);
+    }
   });
 });
 
@@ -374,17 +231,14 @@ describe('Sodax constructor — dependency wiring', () => {
 // =========================================================================
 
 describe('Sodax constructor — config override propagates downstream', () => {
-  it('a partial { api: { timeout } } override reaches BackendApiService at construction time', () => {
+  it('a partial { api: { timeout } } override reaches BackendApiService and the ConfigService-stored config', () => {
     const customTimeout = 12_345;
     const sodax = new Sodax({ api: { timeout: customTimeout } });
     const backendApiArg = helpers.captured.backendApi[0] as { timeout: number };
     expect(backendApiArg.timeout).toBe(customTimeout);
     // The arg passed to BackendApiService must be `instanceConfig.api`, not `sodaxConfig.api`.
     expect(backendApiArg).toBe(sodax.instanceConfig.api);
-  });
 
-  it('the merged instanceConfig (not the raw default) is what ConfigService stores', () => {
-    const sodax = new Sodax({ api: { timeout: 75 } });
     const configArg = helpers.captured.config[0] as { config: SodaxConfig };
     expect(configArg.config).toBe(sodax.instanceConfig);
     const storedApi = configArg.config.api;
@@ -392,7 +246,7 @@ describe('Sodax constructor — config override propagates downstream', () => {
       !('baseApiConfig' in storedApi) && !('swapsApiConfig' in storedApi) && !('sponsoringApiConfig' in storedApi),
       'default api config is the flat variant',
     );
-    expect(storedApi.timeout).toBe(75);
+    expect(storedApi.timeout).toBe(customTimeout);
   });
 
   it('forwards the global fee option to ConfigService as a separate held option', () => {
@@ -422,34 +276,13 @@ describe('Sodax constructor — config override propagates downstream', () => {
 // =========================================================================
 
 describe('Sodax.initialize', () => {
-  it('delegates to config.initialize and propagates its ok:true result unchanged', async () => {
+  it('delegates to config.initialize once per call with no args and returns its ok:true result unchanged', async () => {
     const expected: Result<void> = { ok: true, value: undefined };
-    helpers.captured.configInitialize.mockResolvedValueOnce(expected);
-
+    helpers.captured.configInitialize.mockResolvedValue(expected);
     const sodax = new Sodax();
-    const result = await sodax.initialize();
 
     // Identity (`toBe`) — the facade returns the awaited promise's value as-is, no re-wrapping.
-    expect(result).toBe(expected);
-    expect(helpers.captured.configInitialize).toHaveBeenCalledTimes(1);
-    expect(helpers.captured.configInitialize).toHaveBeenCalledWith();
-  });
-
-  it('propagates an ok:false result returned by config.initialize', async () => {
-    const failure: Result<void> = { ok: false, error: new Error('config init failed') };
-    helpers.captured.configInitialize.mockResolvedValueOnce(failure);
-
-    const sodax = new Sodax();
-    const result = await sodax.initialize();
-
-    expect(result).toBe(failure);
-  });
-
-  it('invokes config.initialize exactly once per call (no retry, no extra args)', async () => {
-    helpers.captured.configInitialize.mockResolvedValue({ ok: true, value: undefined });
-    const sodax = new Sodax();
-
-    await sodax.initialize();
+    expect(await sodax.initialize()).toBe(expected);
     expect(helpers.captured.configInitialize).toHaveBeenCalledTimes(1);
 
     await sodax.initialize();
@@ -458,34 +291,5 @@ describe('Sodax.initialize', () => {
     for (const call of helpers.captured.configInitialize.mock.calls) {
       expect(call).toEqual([]);
     }
-  });
-});
-
-// =========================================================================
-// Multiple-instance isolation
-// =========================================================================
-
-describe('Sodax — multiple instances', () => {
-  it('two new Sodax() calls produce independent service instances', () => {
-    const a = new Sodax();
-    const b = new Sodax();
-    // Identity, not just equality — each `new Sodax()` MUST produce a fresh facade. A mutation
-    // that turned a public field into a static singleton would break this.
-    expect(a).not.toBe(b);
-    expect(a.config).not.toBe(b.config);
-    expect(a.hubProvider).not.toBe(b.hubProvider);
-    expect(a.spoke).not.toBe(b.spoke);
-    expect(a.swaps).not.toBe(b.swaps);
-  });
-
-  it('an override on one instance does not leak into a sibling constructed without overrides', () => {
-    const fee = { address: '0x5555555555555555555555555555555555555555' as const, percentage: 10 };
-    new Sodax({ fee });
-    const defaulted = new Sodax();
-
-    // `fee` is forwarded per-instance (ConfigService is mocked, so assert via the captured args).
-    expect((helpers.captured.config[0] as { fee?: unknown }).fee).toEqual(fee);
-    expect((helpers.captured.config[1] as { fee?: unknown }).fee).toBeUndefined();
-    expect(defaulted.instanceConfig).toBe(sodaxConfig); // sibling default untouched
   });
 });

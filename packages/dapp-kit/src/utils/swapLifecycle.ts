@@ -10,6 +10,7 @@ import {
 } from '@sodax/sdk';
 import type { NearStorageGateState } from './nearStorageGate.js';
 import type { StellarGateState } from './stellarGate.js';
+import type { HederaGateState } from './hederaGate.js';
 import type { XrpGateState } from './xrpGate.js';
 
 /** A prerequisite the user must resolve before the swap can go out. */
@@ -24,23 +25,12 @@ export type SwapSetupReason =
   | 'xrpFunding'
   | 'xrpBlocked'
   | 'xrpCheckFailed'
+  | 'hederaAssociation'
+  | 'hederaBlocked'
+  | 'hederaCheckFailed'
   | 'external';
 
-/**
- * Where a swap form stands, discriminated on `kind`. `useSwapLifecycle`'s `next()` acts on it.
- *
- * - `checking` — waiting before anything can be done: a gate or the approval strategy is still reading, or a
- *   setup tx (activation, trustline, NEAR storage) is in flight or its check is refreshing.
- * - `submitting` — the swap call is in flight: signing, and on the default backend path settlement too.
- * - `pending` — the source tx status is being read, or a recovery handle is waiting for identification.
- *   `error` is set when the swap call
- *   failed after broadcast, or when the status read cannot recover (a rejected API key); the swap may
- *   still complete either way. The read can also stop polling without an error (after its budget of
- *   ambiguous reads), so keep `reset()` reachable here.
- * - `unconfirmed` — the wallet accepted an approve + swap batch that was not confirmed in time. It may
- *   still land, so `next()` never sends it again: it waits for that batch and finishes the swap once it
- *   lands. `reset()` stops tracking it.
- */
+/** Where a swap form stands, discriminated on `kind`; `useSwapLifecycle`'s `next()` acts on it. */
 export type SwapLifecycleState =
   | { kind: 'idle' }
   | { kind: 'checking' }
@@ -48,8 +38,10 @@ export type SwapLifecycleState =
   | { kind: 'needsSetup'; reason: SwapSetupReason }
   | { kind: 'ready'; approvalStrategy: SwapApprovalStrategy }
   | { kind: 'submitting' }
+  // `error`: failed after broadcast or unrecoverable status read; may still complete, and polling can stop silently, so keep `reset()` reachable.
   | { kind: 'pending'; srcChainKey: SpokeChainKey; srcTxHash: string; error?: Error }
   | { kind: 'pending'; srcChainKey: SpokeChainKey; srcTxHash?: never; recovery: unknown; error: Error }
+  // A wallet-accepted approve + swap batch not confirmed in time: may still land, so `next()` waits for it instead of resending.
   | { kind: 'unconfirmed'; batchId: string; callCount?: number; error: Error }
   | { kind: 'settled'; srcChainKey: SpokeChainKey; srcTxHash: string; fillTxHash?: Hex }
   | { kind: 'failed'; error: Error; srcChainKey?: SpokeChainKey; srcTxHash?: string };
@@ -83,10 +75,13 @@ export type SwapLifecycleInputs = {
   /** `checkFailed`: the registration check errored, so the swap waits for a retry rather than going out blind. */
   nearStorage: NearStorageGateState & { checkFailed?: boolean };
   xrp: XrpGateState;
+  hedera: HederaGateState;
   externalBlocked: boolean;
   /** A setup tx is in flight, or the check it invalidated is still refreshing: acting now would resend it. */
   setupBusy: boolean;
   isWrongChain: boolean;
+  /** The association must be sent from Hedera and the wallet is on another chain. */
+  hederaWrongChain: boolean;
   strategy: { data: SwapApprovalStrategy | undefined; error: Error | null };
 };
 
@@ -109,12 +104,8 @@ export function isSameIntent(a: CreateIntentParams, b: CreateIntentParams): bool
   );
 }
 
-/**
- * The attempt the lifecycle tracks. A swap in flight, or one that may still land (a failure after
- * broadcast, which keeps its source tx from `error.context.srcTxHash`, or an unconfirmed batch), counts
- * until `reset()` whatever the params, so a param edit cannot re-enable the button and swap twice. A
- * completed or never-sent swap counts only while it is for the current params.
- */
+/** A swap in flight or one that may still land counts until `reset()` whatever the params, so a param edit cannot
+ * re-enable the button and swap twice; a completed or never-sent swap counts only for the current params. */
 export function toSwapAttempt(mutation: SwapAttemptSource, intentParams: CreateIntentParams | undefined): SwapAttempt {
   if (mutation.status === 'pending') return { phase: 'submitting' };
   const attempted = mutation.variables?.params;
@@ -149,11 +140,8 @@ function toFinishedAttempt(mutation: SwapAttemptSource, attempted: CreateIntentP
   return { phase: 'failed', error };
 }
 
-/**
- * Derives the lifecycle state. Order: an attempt in flight or broadcast wins; then missing inputs;
- * then destination prerequisites (Stellar, NEAR, XRPL, app-owned); then the source chain; then the
- * approval strategy. Pure — `useSwapLifecycle` feeds it from its sub-hooks.
- */
+/** Order: an attempt in flight or broadcast wins; then missing inputs; then destination prerequisites (Stellar, NEAR,
+ * XRPL, app-owned); then the source chain; then the approval strategy. */
 export function resolveSwapLifecycle(inputs: SwapLifecycleInputs): SwapLifecycleState {
   const { attempt, status } = inputs;
   if (attempt.phase === 'submitting') return { kind: 'submitting' };
@@ -180,8 +168,17 @@ export function resolveSwapLifecycle(inputs: SwapLifecycleInputs): SwapLifecycle
   if (!inputs.hasInputs) return { kind: 'idle' };
 
   const reason = setupReason(inputs);
-  if (reason) return inputs.setupBusy ? { kind: 'checking' } : { kind: 'needsSetup', reason };
-  if (inputs.stellar.blocksAction || inputs.nearStorage.blocksAction || inputs.xrp.blocksAction) {
+  if (reason) {
+    if (inputs.setupBusy) return { kind: 'checking' };
+    if (reason === 'hederaAssociation' && inputs.hederaWrongChain) return { kind: 'needsChainSwitch' };
+    return { kind: 'needsSetup', reason };
+  }
+  if (
+    inputs.stellar.blocksAction ||
+    inputs.nearStorage.blocksAction ||
+    inputs.xrp.blocksAction ||
+    inputs.hedera.blocksAction
+  ) {
     return { kind: 'checking' };
   }
   if (inputs.isWrongChain) return { kind: 'needsChainSwitch' };
@@ -191,7 +188,13 @@ export function resolveSwapLifecycle(inputs: SwapLifecycleInputs): SwapLifecycle
   return { kind: 'ready', approvalStrategy: inputs.strategy.data };
 }
 
-function setupReason({ stellar, nearStorage, xrp, externalBlocked }: SwapLifecycleInputs): SwapSetupReason | undefined {
+function setupReason({
+  stellar,
+  nearStorage,
+  xrp,
+  hedera,
+  externalBlocked,
+}: SwapLifecycleInputs): SwapSetupReason | undefined {
   if (stellar.needsActivation) return 'stellarActivation';
   if (stellar.needsFunding) return 'stellarFunding';
   if (stellar.needsTrustline) return 'stellarTrustline';
@@ -202,6 +205,9 @@ function setupReason({ stellar, nearStorage, xrp, externalBlocked }: SwapLifecyc
   if (xrp.needsFunding) return 'xrpFunding';
   if (xrp.needsTrustline) return 'xrpTrustline';
   if (xrp.checkFailed) return 'xrpCheckFailed';
+  if (hedera.blockedReason) return 'hederaBlocked';
+  if (hedera.needsAssociation) return 'hederaAssociation';
+  if (hedera.checkFailed) return 'hederaCheckFailed';
   if (externalBlocked) return 'external';
   return undefined;
 }

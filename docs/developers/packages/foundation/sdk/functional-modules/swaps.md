@@ -169,7 +169,7 @@ Only the two `timeout` terms are yours to tune. Opting out with `useBackendSubmi
 - `getIntentSubmitTxExtraData(params)` — Rebuild the relay extra data (`address` + `payload`) for a Solana/Bitcoin intent from a hub-chain tx hash or an `Intent`; byte-identical to the `relayData` that `createIntent` returned
 - `reconstructRelayData(intent)` — The same relay extra data, derived offline from a fully-populated `Intent` (no RPC call)
 - `getSolvedIntentPacket(params)` — Poll the relayer until a solved intent's fill packet arrives on the destination chain. An MPC-relay destination has no packet, so this fails for one
-- `waitForIntentDelivery(params)` — Wait for a solved intent's output on any destination, returning `dstTxHash` as the confirmed fill tx on the hub (Sonic), with the relay packet, or on an MPC-relay destination with the release of the fill's hub tx, which it notifies the MPC relay of first
+- `waitForIntentDelivery(params)` — Wait for a solved intent's output on any destination, returning `dstTxHash` as the confirmed fill tx on the hub (Sonic), with the relay packet, or on an MPC-relay destination with the release of the fill's hub tx, which it notifies the MPC relay of first. Pass `recipient: intent.dstAddress` for an MPC-relay destination: a solver can pay several intents to that chain in one fill, and without `recipient` such a fill fails rather than guessing. When the fill pays that recipient more than once, it waits on every such release and lists them in `releases`
 - `getIntentHash(intent)` — Compute the keccak256 hash of an intent (its on-chain ID)
 - `getStatus(request)` — Poll the solver API for current intent execution status
 - `getDetailedStatus(params)` — Read a swap's status from its **source-chain** tx hash; routes to the backend record or the solver, whichever can answer
@@ -695,9 +695,25 @@ if (!readiness.ready && (readiness.reason === 'no_trustline' || readiness.reason
 
 `requestTrustline` needs a wallet provider that implements the optional `IXrpWalletProvider.signTrustSet`. `XrpWalletProvider` does in raw-key mode, and in GemWallet mode when the adapter has `submitTrustSet`, as the bundled connector's does; `raw: true` returns the unsigned TrustSet instead. When the TrustSet may have been sent but its outcome is unknown, the error is an `IndeterminateOutcomeError` carrying its hash: look the hash up before signing again, since every TrustSet costs a fee. In React, `useSwapLifecycle` runs these steps as its `xrpTrustline` setup step.
 
+### Hedera Token Association
+
+A Hedera account receives an HTS token only if it is associated with that token. For a release delivered by SODAX (a swap, bridge, money-market withdraw or borrow), the association must already exist: a free or unlimited automatic association slot is not enough, because using it during delivery costs more gas than the relay's delivery execution provides. HBAR needs no association. Before signing, the SDK refuses a release of an HTS token to a Hedera account that cannot receive it, with `context.reason` set to `hedera-<reason>`.
+
+`sodax.spoke.hedera.checkDestination` reads the Hedera mirror node and says whether the account can receive and why not. A `not_associated` result is fixed by `sodax.spoke.hedera.requestAssociation`, which associates exactly that token: it calls HIP-719 `associate()` on the token's own address through the account's EVM wallet provider, with Hedera's gas estimate plus 20% as the gas limit (MetaMask's own estimate for this call is refused by Hedera's JSON-RPC relay), waits for it to be mined and for the mirror node to show it, and resolves to the transaction hash. The account pays the network fee in HBAR. Each token is associated separately. The other refusals need someone else to act: `account_missing` (no Hedera account at the address yet), `frozen` (the token froze the account), and `kyc_not_granted` (the token requires a KYC grant).
+
+```typescript
+const readiness = await sodax.spoke.hedera.checkDestination({ address, token });
+if (!readiness.ready && readiness.reason === 'not_associated') {
+  const association = await sodax.spoke.hedera.requestAssociation({ srcAddress: address, token, walletProvider });
+  if (!association.ok) console.error(association.error);
+}
+```
+
+`raw: true` returns the unsigned `associate()` call instead. When the association was sent but its receipt could not be read, the error is an `IndeterminateOutcomeError` carrying its hash: look the hash up before signing again, since every association costs a fee. A mirror-node failure makes the check throw, so the SDK refuses the release rather than send one that may fail. The mirror node defaults to `https://mainnet-public.mirrornode.hedera.com`; set `chains.hedera.mirrorNodeUrl` to use another. In React, `useSwapLifecycle` runs the association as its `hederaAssociation` setup step.
+
 ### XRP Ledger Stock Tokens
 
-The Robinhood stock tokens on XRP Ledger share one issuer, so each token `address` is `<40-hex currency>:<issuer>`. Take it from `spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens`; the issuer address alone names no token. They are listed in `stagingSwapSupportedTokens`, not in the production list. XRP, RLUSD and USDC keep their previous addresses.
+The Robinhood stock tokens on XRP Ledger share one issuer, so each token `address` is `<40-hex currency>:<issuer>`. Take it from `spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens`; the issuer address alone names no token. They are production swap tokens, listed in `swapSupportedTokens`. XRP, RLUSD and USDC keep their previous addresses.
 
 ### Stellar Trustline
 

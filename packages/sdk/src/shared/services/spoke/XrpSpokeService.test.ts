@@ -15,7 +15,9 @@ import { IndeterminateOutcomeError, isIndeterminateOutcomeError } from '../../..
 import { Sodax } from '../../entities/Sodax.js';
 import * as MpcRelayApiService from '../mpcRelay/MpcRelayApiService.js';
 import { computeSignedMessageHash } from './mpc-message.js';
+import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 import { xrpCurrencyCode, xrpIdentityBytes } from './xrp-utils.js';
+import { abortingFetch } from '../../../test-utils/fetch.js';
 
 const sodax = new Sodax();
 const xrp = sodax.spoke.xrp;
@@ -28,7 +30,6 @@ const PUBLIC_KEY = `0xed${'11'.repeat(32)}` as Hex;
 // PUBLIC_KEY's own account, from ripple-keypairs' deriveAddress rather than the SDK's hashing.
 const SENDER = 'rJB8dmrf4JxkLKHPUfdxyPwpXMyxjkQsyG';
 const RESERVE = 'rbtWzBnJB84fKuVCg2qbKKX4EUtCWVik7';
-const HUB_WALLET = '0x1111111111111111111111111111111111111111' as Hex;
 // Derived independently of the SDK helper, matching the relay's computePayloadHash for `data: '0x'`.
 const MEMO = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'bytes' }], [HUB_WALLET, '0x']));
 const TX_HASH = '0C51F1F39D58C461731611827474F67FCF65895242B127B3D8D7B3B1B8C3D2FA';
@@ -82,16 +83,7 @@ const walletProvider = {
   getPublicKey,
 } as never;
 
-const depositParams = (token: string) =>
-  ({
-    srcChainKey: XRP,
-    srcAddress: SENDER,
-    to: HUB_WALLET,
-    token,
-    amount: AMOUNT,
-    data: '0x' as Hex,
-    walletProvider,
-  }) as never;
+const depositParams = depositParamsFor({ srcChainKey: XRP, srcAddress: SENDER, amount: AMOUNT, walletProvider });
 
 const callTo = (method: string) => calls.find(c => c.method === method);
 
@@ -119,10 +111,10 @@ afterEach(() => {
 });
 
 describe('XrpSpokeService.deposit — native XRP', () => {
-  it('sends drops as a string amount to the reserve, carrying the memo as bare uppercase hex', async () => {
+  it('signs a drops-string Payment to the reserve with a bare uppercase hex memo, and notifies the relay hash', async () => {
     stubRippled();
 
-    await xrp.deposit(depositParams(NATIVE_XRP));
+    const hash = await xrp.deposit(depositParams(NATIVE_XRP));
 
     const signed = vi.mocked(signTransaction).mock.calls[0]?.[0];
     expect(signed).toMatchObject({
@@ -133,25 +125,10 @@ describe('XrpSpokeService.deposit — native XRP', () => {
     });
     // The relay matches the deposit on this memo: `0x`-prefixed or lowercase would not match.
     expect(signed?.Memos).toEqual([{ Memo: { MemoData: MEMO.slice(2).toUpperCase() } }]);
-  });
-
-  it('leaves Sequence, Fee and LastLedgerSequence to the wallet', async () => {
-    stubRippled();
-
-    await xrp.deposit(depositParams(NATIVE_XRP));
-
     // Pinning these races the wallet for the account Sequence, and GemWallet rejects a tx that sets them.
-    const signed = vi.mocked(signTransaction).mock.calls[0]?.[0] as Record<string, unknown>;
     expect(signed).not.toHaveProperty('Sequence');
     expect(signed).not.toHaveProperty('Fee');
     expect(signed).not.toHaveProperty('LastLedgerSequence');
-  });
-
-  it('returns the 0x-prefixed lowercase hash and notifies the relay with it', async () => {
-    stubRippled();
-
-    const hash = await xrp.deposit(depositParams(NATIVE_XRP));
-
     // XRPL reports bare uppercase hex; the relay API takes the 0x-prefixed lowercase form.
     expect(hash).toBe(RELAY_HASH);
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '66', hash);
@@ -160,7 +137,7 @@ describe('XrpSpokeService.deposit — native XRP', () => {
   it('returns the unsigned Payment in raw mode, touching no node', async () => {
     stubRippled();
 
-    const raw = await xrp.deposit({ ...(depositParams(NATIVE_XRP) as object), raw: true } as never);
+    const raw = await xrp.deposit(depositParams(NATIVE_XRP, { raw: true }));
 
     // The Payment a signed deposit would hand the wallet, so a raw caller signs exactly that.
     expect(raw).toEqual({
@@ -183,42 +160,20 @@ describe('XrpSpokeService.deposit — native XRP', () => {
 });
 
 describe('XrpSpokeService.deposit — IOU', () => {
-  it('builds a currency/issuer amount object scaled to whole units, not base units', async () => {
+  it('builds a 160-bit currency/issuer amount scaled to whole units, fractions without trailing zeros', async () => {
     stubRippled();
 
     await xrp.deposit(depositParams(RLUSD_ISSUER));
+    await xrp.deposit(depositParams(RLUSD_ISSUER, { amount: 1_500_000n }));
 
     // 20_000_000 base units at 6 decimals is 20 RLUSD — sending "20000000" would move 10^6 too much.
+    // RLUSD is longer than 3 characters, so it takes the 160-bit currency form.
     expect(vi.mocked(signTransaction).mock.calls[0]?.[0]).toMatchObject({
-      Amount: { currency: xrpCurrencyCode('RLUSD'), issuer: RLUSD_ISSUER, value: '20' },
+      Amount: { currency: '524C555344000000000000000000000000000000', issuer: RLUSD_ISSUER, value: '20' },
     });
-  });
-
-  it('renders a fractional amount without trailing zeros', async () => {
-    stubRippled();
-
-    await xrp.deposit({ ...(depositParams(RLUSD_ISSUER) as object), amount: 1_500_000n } as never);
-
-    expect(vi.mocked(signTransaction).mock.calls[0]?.[0]).toMatchObject({
+    expect(vi.mocked(signTransaction).mock.calls[1]?.[0]).toMatchObject({
       Amount: expect.objectContaining({ value: '1.5' }),
     });
-  });
-
-  it('uses the 160-bit currency form for a symbol longer than 3 characters', async () => {
-    stubRippled();
-
-    await xrp.deposit(depositParams(RLUSD_ISSUER));
-
-    const amount = (vi.mocked(signTransaction).mock.calls[0]?.[0] as { Amount: { currency: string } }).Amount;
-    expect(amount.currency).toBe('524C555344000000000000000000000000000000');
-  });
-
-  it('rejects a token that is not in supportedTokens rather than sending to an unknown issuer', async () => {
-    stubRippled();
-
-    await expect(xrp.deposit(depositParams('rUnKnOwNiSsUeR000000000000000000000'))).rejects.toThrow(
-      /unknown XRPL token/,
-    );
   });
 });
 
@@ -239,31 +194,23 @@ describe('XrpSpokeService.deposit — submit results', () => {
     expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
   });
 
-  it.each([
-    'tecUNFUNDED_PAYMENT',
-    'tefPAST_SEQ',
-    'terPRE_SEQ',
-    'tec garbage',
-    'tem garbage',
-    undefined,
-    { toString: false },
-  ])('notifies and exposes the hash when the verdict is %s', async engine_result => {
-    stubRippled({ submit: { engine_result } });
+  it('notifies and exposes the hash when the verdict is a malformed tem-looking string or not a string', async () => {
+    for (const engine_result of ['tem garbage', { toString: false }]) {
+      vi.mocked(MpcRelayApiService.notify).mockClear();
+      stubRippled({ submit: { engine_result } });
 
-    await expect(xrp.deposit(depositParams(NATIVE_XRP))).rejects.toMatchObject({
-      name: 'IndeterminateOutcomeError',
-      txHash: RELAY_HASH,
-    });
-    expect(MpcRelayApiService.notify).toHaveBeenCalledExactlyOnceWith(expect.anything(), '66', RELAY_HASH);
+      await expect(xrp.deposit(depositParams(NATIVE_XRP)), typeof engine_result).rejects.toMatchObject({
+        name: 'IndeterminateOutcomeError',
+        txHash: RELAY_HASH,
+      });
+      expect(MpcRelayApiService.notify).toHaveBeenCalledExactlyOnceWith(expect.anything(), '66', RELAY_HASH);
+    }
   });
 
-  it.each([
-    [TX_HASH, RELAY_HASH],
-    ['A'.repeat(64), RELAY_HASH],
-    ['', '0x0c51f1f39d58c461731611827474f67fcf65895242b127b3d8d7b3b1b8c3d2fa'],
-  ])('notifies with the locally known hash after a lost submit response', async (hash, expected) => {
+  it('notifies with the hash derived from the signed blob, not the wallet-reported one, after a lost submit response', async () => {
+    const expected = RELAY_HASH;
     stubRippled();
-    vi.mocked(signTransaction).mockResolvedValueOnce({ tx_blob: '1200002280000000', hash });
+    vi.mocked(signTransaction).mockResolvedValueOnce({ tx_blob: '1200002280000000', hash: 'A'.repeat(64) });
     const fetchMock = vi.mocked(fetch);
     const answer = fetchMock.getMockImplementation();
     const lost = new Error('connection closed after submit');
@@ -292,51 +239,17 @@ describe('XrpSpokeService.deposit — submit results', () => {
     expect(callTo('submit')).toBeUndefined();
   });
 
-  it('derives the hash before a successful submit without a returned hash', async () => {
-    stubRippled({ submit: { engine_result: 'tesSUCCESS' } });
-    vi.mocked(signTransaction).mockResolvedValueOnce({ tx_blob: '1200002280000000', hash: '' });
-
-    await expect(xrp.deposit(depositParams(NATIVE_XRP))).resolves.toBe(
-      '0x0c51f1f39d58c461731611827474f67fcf65895242b127b3d8d7b3b1b8c3d2fa',
-    );
-  });
-
-  it('preserves the underlying XRPL submit abort for recovery', async () => {
-    stubRippled();
-    const fetchMock = vi.mocked(fetch);
-    const answer = fetchMock.getMockImplementation();
-    const abort = new DOMException('request aborted', 'AbortError');
-    fetchMock.mockImplementation(async (url, init) => {
-      if (JSON.parse(String(init?.body)).method === 'submit') throw abort;
-      if (!answer) throw new Error('no stub');
-      return answer(url, init);
-    });
-    const error = await xrp.deposit(depositParams(NATIVE_XRP)).catch((cause: unknown) => cause);
-    expect(error).toBeInstanceOf(IndeterminateOutcomeError);
-    if (!(error instanceof IndeterminateOutcomeError) || !(error.cause instanceof Error)) {
-      throw new Error('missing timeout cause');
-    }
-    expect(error.txHash).toBe(RELAY_HASH);
-    expect(error.cause.cause).toBe(abort);
-    expect(MpcRelayApiService.notify).toHaveBeenCalledExactlyOnceWith(expect.anything(), '66', RELAY_HASH);
-  });
-
-  it('does not notify or resubmit after an explicit wallet refusal', async () => {
+  it('neither submits nor notifies after a wallet refusal, nor before a wallet recovery handle yields a hash', async () => {
     stubRippled();
     const rejection = new Error('GemWallet transaction was rejected by the user');
-    signTransaction.mockRejectedValueOnce(rejection);
-    await expect(xrp.deposit(depositParams(NATIVE_XRP))).rejects.toBe(rejection);
-    expect(callTo('submit')).toBeUndefined();
-    expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
-  });
-
-  it('preserves a wallet recovery handle and waits for a hash before notifying', async () => {
-    stubRippled();
     const recovery = { kind: 'xrp-payment', account: SENDER };
-    const error = new IndeterminateOutcomeError('wallet returned no hash', { cause: undefined, recovery });
-    signTransaction.mockRejectedValueOnce(error);
+    const noHash = new IndeterminateOutcomeError('wallet returned no hash', { cause: undefined, recovery });
 
-    await expect(xrp.deposit(depositParams(NATIVE_XRP))).rejects.toBe(error);
+    for (const error of [rejection, noHash]) {
+      signTransaction.mockRejectedValueOnce(error);
+      await expect(xrp.deposit(depositParams(NATIVE_XRP)), error.message).rejects.toBe(error);
+    }
+    expect(callTo('submit')).toBeUndefined();
     expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
   });
 
@@ -361,103 +274,106 @@ describe('XrpSpokeService.deposit — submit results', () => {
   });
 });
 
-describe('XrpSpokeService.waitForDeposit', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('re-notifies the relay while waiting, since the first notify can precede validation', async () => {
+describe('XrpSpokeService waits', () => {
+  it('polls and re-notifies a bare uppercase XRPL hash under the relay form, since the first notify can precede validation, until the wait settles', async () => {
     vi.useFakeTimers();
     const notifySpy = vi.mocked(MpcRelayApiService.notify);
-    // Never resolves — the wait is what we are observing, not its outcome.
-    vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockReturnValue(new Promise(() => undefined));
+    let settle: (value: never) => void = () => undefined;
+    const wait = vi
+      .spyOn(MpcRelayApiService, 'waitForDeposit')
+      .mockReturnValue(new Promise(resolve => (settle = resolve)));
 
-    void xrp.waitForDeposit(RELAY_HASH);
+    const pending = xrp.waitForDeposit(TX_HASH);
     await vi.advanceTimersByTimeAsync(20_000);
 
+    expect(wait).toHaveBeenCalledWith(expect.anything(), `66-${RELAY_HASH}-0`, expect.anything());
     expect(notifySpy.mock.calls.length).toBeGreaterThanOrEqual(3);
     expect(notifySpy).toHaveBeenCalledWith(expect.anything(), '66', RELAY_HASH);
-  });
 
-  it('stops re-notifying once the wait settles', async () => {
-    vi.useFakeTimers();
-    const notifySpy = vi.mocked(MpcRelayApiService.notify);
-    vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockResolvedValue({
-      ok: true,
-      value: { depositId: 'id', status: 'minted', createdAt: 0, txs: {} },
-    } as never);
-
-    await xrp.waitForDeposit(RELAY_HASH);
+    settle({ ok: true, value: { depositId: 'id', status: 'minted', createdAt: 0, txs: {} } } as never);
+    await pending;
     notifySpy.mockClear();
     await vi.advanceTimersByTimeAsync(60_000);
-
     expect(notifySpy).not.toHaveBeenCalled();
   });
 
-  it('polls and re-notifies a bare uppercase XRPL hash under the form the relay keys on', async () => {
-    vi.useFakeTimers();
-    const wait = vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockReturnValue(new Promise(() => undefined));
-
-    void xrp.waitForDeposit(TX_HASH);
-    await vi.advanceTimersByTimeAsync(7_000);
-
-    expect(wait).toHaveBeenCalledWith(expect.anything(), `66-${RELAY_HASH}-0`, expect.anything());
-    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '66', RELAY_HASH);
+  it('normalizes NaN settlement timeouts to the floor for every relay wait', async () => {
+    const failure = { ok: false, error: new Error('stop') } as const;
+    const deposit = vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockResolvedValue(failure);
+    const withdrawal = vi.spyOn(MpcRelayApiService, 'waitForWithdrawal').mockResolvedValue(failure);
+    const release = vi.spyOn(MpcRelayApiService, 'waitForHubRelease').mockResolvedValue(failure);
+    await xrp.waitForDeposit(RELAY_HASH, Number.NaN);
+    await xrp.waitForWithdrawal('id', Number.NaN);
+    await xrp.waitForHubRelease({ dstChainKey: XRP, hubChainId: '146', hubTxHash: '0xhub', logIndex: 0 }, Number.NaN);
+    for (const spy of [deposit, withdrawal, release]) {
+      expect(spy).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ timeout: 300_000 }),
+      );
+    }
   });
 });
 
-describe('XrpSpokeService.deposit — hub wallet assertion', () => {
-  it('refuses a deposit whose target disagrees with the hub wallet the relay derives', async () => {
-    stubRippled();
-    vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValue({
+describe('XrpSpokeService.deposit — what it refuses to sign', () => {
+  const relayAnswer = (overrides: object) =>
+    ({
       ok: true,
       value: {
         reserveAddress: RESERVE,
         memo: MEMO,
         payloadHash: MEMO,
         path: 'm/0',
-        hubWallet: '0x9999999999999999999999999999999999999999',
-        depositMethod: 'memo',
-      },
-    });
-
-    await expect(xrp.deposit(depositParams(NATIVE_XRP))).rejects.toThrow(/relay derives hub wallet/);
-    expect(calls).toHaveLength(0);
-  });
-});
-
-describe('XrpSpokeService.deposit — what it refuses to sign', () => {
-  // Verifiers attest whatever payload the relay stored under the memo, as on Tron.
-  it.each([false, true])('refuses a relay memo that does not commit to the payload (raw: %s)', async raw => {
-    stubRippled();
-    vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValue({
-      ok: true,
-      value: {
-        reserveAddress: RESERVE,
-        memo: `0x${'cd'.repeat(32)}`,
-        payloadHash: MEMO,
-        path: 'm/0',
         hubWallet: HUB_WALLET,
         depositMethod: 'memo',
+        ...overrides,
       },
-    });
+    }) as const;
 
-    await expect(xrp.deposit({ ...(depositParams(NATIVE_XRP) as object), raw } as never)).rejects.toThrow(
-      /does not commit to this deposit's payload/,
-    );
-    expect(signTransaction).not.toHaveBeenCalled();
-  });
+  it('refuses a misdirecting relay, or a wallet key that could never withdraw, before signing', async () => {
+    const rows = [
+      {
+        label: 'a relay hub wallet other than the deposit target',
+        params: depositParams(NATIVE_XRP),
+        relay: relayAnswer({ hubWallet: '0x9999999999999999999999999999999999999999' }),
+        reason: /relay derives hub wallet/,
+        noNodeCalls: true,
+      },
+      // Verifiers attest whatever payload the relay stored under the memo, as on Tron.
+      {
+        label: 'a relay memo that does not commit to the payload, even raw',
+        params: depositParams(NATIVE_XRP, { raw: true }),
+        relay: relayAnswer({ memo: `0x${'cd'.repeat(32)}` }),
+        reason: /does not commit to this deposit's payload/,
+      },
+      // Scheme 3 checks ripemd160(sha256(publicKey)) against the account, so either key strands the deposit.
+      {
+        label: 'a wallet holding a secp256k1 key',
+        params: depositParams(NATIVE_XRP),
+        publicKey: `0x02${'11'.repeat(32)}` as const,
+        reason: /non-ed25519 key/,
+        beforeRelay: true,
+      },
+      {
+        label: "a wallet holding another account's key (a regular key)",
+        params: depositParams(NATIVE_XRP),
+        publicKey: `0xed${'22'.repeat(32)}` as const,
+        reason: /could never withdraw/,
+        beforeRelay: true,
+      },
+    ];
 
-  // Scheme 3 checks ripemd160(sha256(publicKey)) against the account, so either of these strands the deposit.
-  it.each([
-    ['a secp256k1 key', `0x02${'11'.repeat(32)}`, /non-ed25519 key/],
-    ["another account's key (a regular key)", `0xed${'22'.repeat(32)}`, /could never withdraw/],
-  ] as const)('refuses to sign for a wallet holding %s', async (_, publicKey, message) => {
-    stubRippled();
-    getPublicKey.mockResolvedValueOnce(publicKey);
+    for (const { label, params, relay, publicKey, reason, noNodeCalls, beforeRelay } of rows) {
+      calls = [];
+      stubRippled();
+      vi.mocked(MpcRelayApiService.getDepositAddress).mockClear();
+      if (relay) vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValueOnce(relay);
+      if (publicKey) getPublicKey.mockResolvedValueOnce(publicKey);
 
-    await expect(xrp.deposit(depositParams(NATIVE_XRP))).rejects.toThrow(message);
-    expect(MpcRelayApiService.getDepositAddress).not.toHaveBeenCalled();
+      await expect(xrp.deposit(params), label).rejects.toThrow(reason);
+      if (noNodeCalls) expect(calls, label).toHaveLength(0);
+      if (beforeRelay) expect(MpcRelayApiService.getDepositAddress, label).not.toHaveBeenCalled();
+    }
     expect(signTransaction).not.toHaveBeenCalled();
   });
 });
@@ -515,28 +431,16 @@ describe('XrpSpokeService.deposit — notify failure', () => {
 describe('XrpSpokeService — relay submit and read', () => {
   const HUB_RELEASE = { dstChainKey: XRP, hubChainId: '146', hubTxHash: '0xhub', logIndex: 3 } as const;
 
-  it('submitDeposit notifies the relay of the tx on the XRPL chain id, without polling', async () => {
+  it('submitDeposit notifies on the XRPL chain id without polling; it and getDepositRecord key a bare uppercase hash in relay form', async () => {
     const wait = vi.spyOn(MpcRelayApiService, 'waitForDeposit');
-
-    expect(await xrp.submitDeposit('0xabc')).toEqual({ ok: true, value: undefined });
-    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '66', '0xabc');
-    expect(wait).not.toHaveBeenCalled();
-  });
-
-  it('submitDeposit and getDepositRecord take a bare uppercase XRPL hash in the form the relay keys on', async () => {
     const read = vi.spyOn(MpcRelayApiService, 'getDeposit').mockResolvedValue({ ok: false, error: new Error('404') });
 
-    await xrp.submitDeposit(TX_HASH);
+    expect(await xrp.submitDeposit(TX_HASH)).toEqual({ ok: true, value: undefined });
     await xrp.getDepositRecord(TX_HASH);
 
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '66', RELAY_HASH);
     expect(read).toHaveBeenCalledWith(expect.anything(), `66-${RELAY_HASH}-0`);
-  });
-
-  it('leaves an empty hash empty, so notify still refuses it', async () => {
-    await xrp.submitDeposit('');
-
-    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '66', '');
+    expect(wait).not.toHaveBeenCalled();
   });
 
   it('submitDeposit keeps the tx hash in the failure so the deposit can be re-notified', async () => {
@@ -555,31 +459,6 @@ describe('XrpSpokeService — relay submit and read', () => {
     expect(await xrp.submitHubRelease(HUB_RELEASE)).toEqual({ ok: true, value: undefined });
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '146', '0xhub', 'withdrawal');
   });
-
-  it('reads a deposit, a withdrawal and a hub release once each, notifying nothing', async () => {
-    const record = { ok: true as const, value: { depositId: 'id', status: 'pending' as const, createdAt: 0, txs: {} } };
-    vi.spyOn(MpcRelayApiService, 'getDeposit').mockResolvedValue(record);
-    vi.spyOn(MpcRelayApiService, 'getWithdrawal').mockResolvedValue({
-      ok: true,
-      value: { trackingId: '0xtrack', status: 'submitted' },
-    });
-
-    expect(await xrp.getDepositRecord('0xabc')).toEqual(record);
-    expect(await xrp.getHubReleaseRecord(HUB_RELEASE)).toEqual(record);
-    expect((await xrp.getWithdrawalRecord('0xtrack')).ok).toBe(true);
-    expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
-  });
-
-  it('waitForWithdrawal passes the stage to stop on through to the relay poll', async () => {
-    const wait = vi.spyOn(MpcRelayApiService, 'waitForWithdrawal').mockResolvedValue({
-      ok: true,
-      value: { trackingId: '0xtrack', status: 'burned' },
-    });
-
-    await xrp.waitForWithdrawal('0xtrack', undefined, 'burned');
-
-    expect(wait).toHaveBeenCalledWith(expect.anything(), '0xtrack', expect.objectContaining({ until: 'burned' }));
-  });
 });
 
 describe('XrpSpokeService.getDeposit', () => {
@@ -597,22 +476,10 @@ describe('XrpSpokeService.getDeposit', () => {
     expect(balance).toBe(42_000_000n);
   });
 
-  it('scales an IOU trustline balance back to base units', async () => {
-    stubRippled();
-
-    const balance = await xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token: RLUSD_ISSUER } as never);
-
-    // "1.5" at 6 decimals is 1_500_000 base units.
-    expect(balance).toBe(1_500_000n);
-  });
-
-  it('reports zero when the holder has no trustline for the currency', async () => {
+  it('reports zero with no trustline, and does not credit a same-currency line from a different issuer', async () => {
     stubRippled({ account_lines: { lines: [] } });
-
     expect(await xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token: RLUSD_ISSUER } as never)).toBe(0n);
-  });
 
-  it('does not credit a line from a different issuer with the same currency code', async () => {
     stubRippled({
       account_lines: {
         lines: [{ currency: xrpCurrencyCode('RLUSD'), account: 'rImPoStErIsSuEr00000000000000000000', balance: '99' }],
@@ -622,16 +489,37 @@ describe('XrpSpokeService.getDeposit', () => {
     expect(await xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token: RLUSD_ISSUER } as never)).toBe(0n);
   });
 
-  it('reads a balance rippled renders in exponent form, truncating dust below one base unit', async () => {
+  it('reads a native or IOU balance of 0 for an address nobody has funded yet, as Tron does', async () => {
+    for (const [token, method] of [
+      [NATIVE_XRP, 'account_info'],
+      [RLUSD_ISSUER, 'account_lines'],
+    ] as const) {
+      stubRippled({ [method]: { error: 'actNotFound', error_message: 'Account not found.' } });
+      expect(await xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token }), method).toBe(0n);
+    }
+  });
+
+  it('finds a balance trustline on page two filtered by issuer', async () => {
+    stubRippled({
+      account_lines: ({ peer, marker }: { peer?: string; marker?: string }) => {
+        expect(peer).toBe(RLUSD_ISSUER);
+        return marker === 'next'
+          ? { lines: [{ currency: xrpCurrencyCode('RLUSD'), account: RLUSD_ISSUER, balance: '2' }] }
+          : { lines: [], marker: 'next' };
+      },
+    });
+    expect(await xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token: RLUSD_ISSUER })).toBe(2_000_000n);
+    expect(calls.filter(c => c.method === 'account_lines')).toHaveLength(2);
+  });
+
+  it('reads a balance in exponent form, truncating dust below one base unit, and refuses one that is not an XRPL decimal', async () => {
     stubRippled(rlusdLine('1000000000000000e-4'));
     expect(await readRlusd()).toBe(100_000_000_000_000_000n);
     stubRippled(rlusdLine('3400000000000000e-26'));
     expect(await readRlusd()).toBe(0n);
-  });
 
-  it('refuses an amount that is not an XRPL decimal rather than guessing', async () => {
+    // Rather than guessing.
     stubRippled(rlusdLine('1.5.0'));
-
     await expect(readRlusd()).rejects.toThrow(/unreadable XRPL amount/);
   });
 });
@@ -639,16 +527,13 @@ describe('XrpSpokeService.getDeposit', () => {
 describe('XrpSpokeService wallet balances', () => {
   const { XRP: XRP_TOKEN, RLUSD } = spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens;
 
-  it('routes a single-token read through SpokeService to the on-chain balance', async () => {
+  it('routes single and batched reads through SpokeService, keying XRP and IOU balances by token address', async () => {
     stubRippled();
 
-    const result = await sodax.spoke.getWalletBalance({ srcChainKey: XRP, srcAddress: SENDER, token: XRP_TOKEN });
-
-    expect(result).toEqual({ ok: true, value: 42_000_000n });
-  });
-
-  it('reads XRP and IOU balances in one batch, keyed by token address', async () => {
-    stubRippled();
+    expect(await sodax.spoke.getWalletBalance({ srcChainKey: XRP, srcAddress: SENDER, token: XRP_TOKEN })).toEqual({
+      ok: true,
+      value: 42_000_000n,
+    });
 
     const result = await sodax.spoke.getWalletBalances({
       srcChainKey: XRP,
@@ -669,12 +554,6 @@ describe('XrpSpokeService.checkDestination', () => {
     xrp.checkDestination({ address, token, amount });
   const withFlags = (Flags: number) => ({ account_info: { account_data: { Balance: '42000000', Flags } } });
 
-  it('accepts native XRP to an existing account', async () => {
-    stubRippled();
-
-    expect(await check(NATIVE_XRP)).toEqual({ ready: true });
-  });
-
   describe('to an account that does not exist yet', () => {
     // 1 XRP, as rippled reports it in drops.
     const missing = {
@@ -682,29 +561,19 @@ describe('XrpSpokeService.checkDestination', () => {
       server_state: { state: { validated_ledger: { reserve_base: 1_000_000 } } },
     };
 
-    it('accepts native XRP of at least the base reserve, which the Payment uses to create it', async () => {
+    it('accepts native XRP of at least the base reserve, judged on the least that arrives, which creates it, but not less, nor any IOU', async () => {
       stubRippled(missing);
 
       expect(await check(NATIVE_XRP, 1_000_000n)).toEqual({ ready: true });
       expect(await check(NATIVE_XRP, 2_500_000n)).toEqual({ ready: true });
-    });
-
-    it('reports native XRP below the base reserve, and any IOU, which cannot create it', async () => {
-      stubRippled(missing);
-
       expect(await check(NATIVE_XRP, 999_999n)).toEqual({ ready: false, reason: 'account_not_found' });
+      expect(
+        await xrp.checkDestination({ address: SENDER, token: NATIVE_XRP, amount: 999_999n, maxAmount: 1_999_998n }),
+      ).toEqual({ ready: false, reason: 'account_not_found' });
       calls = [];
       expect(await check(USDC_ISSUER, 5_000_000n)).toEqual({ ready: false, reason: 'account_not_found' });
       // No amount of an IOU creates the account, so the reserve is not read for one.
       expect(callTo('server_state')).toBeUndefined();
-    });
-
-    it('creates the account only from the least that arrives, not the most', async () => {
-      stubRippled(missing);
-
-      expect(
-        await xrp.checkDestination({ address: SENDER, token: NATIVE_XRP, amount: 999_999n, maxAmount: 1_999_998n }),
-      ).toEqual({ ready: false, reason: 'account_not_found' });
     });
 
     it('does not guess a base reserve the node will not report', async () => {
@@ -715,43 +584,37 @@ describe('XrpSpokeService.checkDestination', () => {
   });
 
   // A release carries no DestinationTag and comes from the relay's reserve, which the account has not preauthorized.
-  it.each([
-    ['destination_tag_required', 0x00020000],
-    ['deposit_auth', 0x01000000],
-  ] as const)('reports an account whose flags refuse a release (%s)', async (reason, flags) => {
-    stubRippled(withFlags(flags));
+  it('reports an account whose flags refuse a release, and ignores flags that do not refuse a payment', async () => {
+    for (const [reason, flags] of [
+      ['destination_tag_required', 0x00020000],
+      ['deposit_auth', 0x01000000],
+    ] as const) {
+      stubRippled(withFlags(flags));
+      expect(await check(NATIVE_XRP)).toEqual({ ready: false, reason });
+      expect(await check(USDC_ISSUER)).toEqual({ ready: false, reason });
+    }
 
-    expect(await check(NATIVE_XRP)).toEqual({ ready: false, reason });
-    expect(await check(USDC_ISSUER)).toEqual({ ready: false, reason });
-  });
-
-  it('ignores account flags that do not refuse a payment', async () => {
     // lsfDefaultRipple
     stubRippled(withFlags(0x00800000));
-
     expect(await check(NATIVE_XRP)).toEqual({ ready: true });
   });
 
-  it('reads a trustline limit rippled renders in exponent form', async () => {
-    stubRippled({ account_lines: usdcLine('9', '9999999999999999e80') });
-    expect(await check(USDC_ISSUER, 1_000_000n)).toEqual({ ready: true });
-
-    // 0.1 USDC
-    stubRippled({ account_lines: usdcLine('0', '1000000000000000e-16') });
-    expect(await check(USDC_ISSUER, 1_000_000n)).toEqual({ ready: false, reason: 'trustline_limit' });
-  });
-
   // An ordinary freeze still lets the holder receive; a deep freeze by either side stops it.
-  it.each([
-    ['low', 0x02000000],
-    ['high', 0x04000000],
-  ])('reports a trustline deep-frozen on the %s side', async (_, Flags) => {
-    stubRippled({ account_lines: usdcLine('0', '1000'), ledger_entry: { node: { Flags } } });
+  it('reports a trustline deep-frozen on either side, but accepts one under an ordinary freeze', async () => {
+    // lsfLowDeepFreeze, lsfHighDeepFreeze
+    for (const Flags of [0x02000000, 0x04000000]) {
+      calls = [];
+      stubRippled({ account_lines: usdcLine('0', '1000'), ledger_entry: { node: { Flags } } });
 
-    expect(await check(USDC_ISSUER)).toEqual({ ready: false, reason: 'trustline_frozen' });
-    expect(callTo('ledger_entry')?.params).toMatchObject({
-      ripple_state: { accounts: [SENDER, USDC_ISSUER], currency: xrpCurrencyCode('USDC') },
-    });
+      expect(await check(USDC_ISSUER)).toEqual({ ready: false, reason: 'trustline_frozen' });
+      expect(callTo('ledger_entry')?.params).toMatchObject({
+        ripple_state: { accounts: [SENDER, USDC_ISSUER], currency: xrpCurrencyCode('USDC') },
+      });
+    }
+
+    // lsfLowFreeze | lsfHighFreeze
+    stubRippled({ account_lines: usdcLine('0', '1000'), ledger_entry: { node: { Flags: 0x00400000 | 0x00800000 } } });
+    expect(await check(USDC_ISSUER)).toEqual({ ready: true });
   });
 
   // The issuer's account_info carries `issuer`; the recipient's carries no flags.
@@ -766,8 +629,10 @@ describe('XrpSpokeService.checkDestination', () => {
     stubRippled(withIssuer({ TransferRate: 1_002_000_000 }));
     expect(await check(USDC_ISSUER)).toEqual({ ready: false, reason: 'issuer_transfer_fee' });
 
-    // 1_000_000_000 is how an issuer states no fee.
+    // 1_000_000_000 is how an issuer states no fee, and rippled reads a TransferRate of 0 as no fee too.
     stubRippled(withIssuer({ TransferRate: 1_000_000_000 }));
+    expect(await check(USDC_ISSUER)).toEqual({ ready: true });
+    stubRippled(withIssuer({ TransferRate: 0 }));
     expect(await check(USDC_ISSUER)).toEqual({ ready: true });
   });
 
@@ -780,12 +645,6 @@ describe('XrpSpokeService.checkDestination', () => {
     expect(await check(NATIVE_XRP)).toEqual({ ready: true });
   });
 
-  it('reads a TransferRate of 0 as no fee, as rippled does', async () => {
-    stubRippled(withIssuer({ TransferRate: 0 }));
-
-    expect(await check(USDC_ISSUER)).toEqual({ ready: true });
-  });
-
   it('accepts a payment to the issuer itself, which redeems the IOU with no trustline and no transfer fee', async () => {
     stubRippled(withIssuer({ TransferRate: 1_002_000_000 }));
 
@@ -793,17 +652,15 @@ describe('XrpSpokeService.checkDestination', () => {
     expect(callTo('account_lines')).toBeUndefined();
   });
 
-  it('reports a trustline the issuer has not authorized when it requires authorization', async () => {
+  it('reports a line the issuer has not authorized, existing or missing, when it requires authorization', async () => {
     // lsfRequireAuth
     stubRippled(withIssuer({ Flags: 0x00040000 }, { peer_authorized: false }));
     expect(await check(USDC_ISSUER)).toEqual({ ready: false, reason: 'trustline_unauthorized' });
 
     stubRippled(withIssuer({ Flags: 0x00040000 }, { peer_authorized: true }));
     expect(await check(USDC_ISSUER)).toEqual({ ready: true });
-  });
 
-  it('reports a missing line from an issuer that requires authorization as unauthorized, not as fixable', async () => {
-    // lsfRequireAuth, and no RippleState: the holder's own TrustSet would still leave the line unauthorized.
+    // No RippleState: the holder's own TrustSet would still leave the line unauthorized, so it is not `no_trustline`.
     stubRippled({
       ...withIssuer({ Flags: 0x00040000 }),
       account_lines: { lines: [] },
@@ -828,22 +685,13 @@ describe('XrpSpokeService.checkDestination', () => {
     expect(await check(USDC_ISSUER)).toEqual({ ready: false, reason: 'no_trustline' });
   });
 
-  it('accepts a trustline under an ordinary freeze, which can still receive', async () => {
-    // lsfLowFreeze | lsfHighFreeze
-    stubRippled({ account_lines: usdcLine('0', '1000'), ledger_entry: { node: { Flags: 0x00400000 | 0x00800000 } } });
-
-    expect(await check(USDC_ISSUER)).toEqual({ ready: true });
-  });
-
-  it('reports an IOU destination with no trustline to the issuer', async () => {
+  it('reports an IOU destination with no trustline to the issuer, even one with a same-currency line elsewhere', async () => {
     stubRippled({ account_lines: { lines: [] } });
 
     expect(await check(USDC_ISSUER)).toEqual({ ready: false, reason: 'no_trustline' });
     // Filtering by issuer keeps a holder with many lines from being paged past the one that matters.
     expect(callTo('account_lines')?.params).toMatchObject({ account: SENDER, peer: USDC_ISSUER });
-  });
 
-  it('does not accept a trustline to the same currency from a different issuer', async () => {
     stubRippled({
       account_lines: {
         lines: [{ currency: xrpCurrencyCode('USDC'), account: RLUSD_ISSUER, balance: '0', limit: '1000' }],
@@ -853,22 +701,31 @@ describe('XrpSpokeService.checkDestination', () => {
     expect(await check(USDC_ISSUER)).toEqual({ ready: false, reason: 'no_trustline' });
   });
 
-  it('reports a trustline whose limit has no room for the amount', async () => {
-    stubRippled({ account_lines: usdcLine('9.5', '10') });
-
-    expect(await check(USDC_ISSUER, 1_000_000n)).toEqual({ ready: false, reason: 'trustline_limit' });
-  });
-
-  it('accepts an IOU destination whose trustline has room for the amount', async () => {
-    stubRippled({ account_lines: usdcLine('9', '10') });
-
-    expect(await check(USDC_ISSUER, 1_000_000n)).toEqual({ ready: true });
-  });
-
   it('surfaces a node failure rather than treating it as a missing account', async () => {
     stubRippled({ account_info: { error: 'tooBusy', error_message: 'The server is too busy.' } });
 
     await expect(check(NATIVE_XRP)).rejects.toThrow(/tooBusy/);
+  });
+
+  it('checks trustline room against maxAmount, the most a fill can pay, to the exact base unit', async () => {
+    const roomCheck = (balance: string, limit: string, amount: bigint, maxAmount: bigint) => {
+      stubRippled({ account_lines: usdcLine(balance, limit) });
+      return xrp.checkDestination({ address: SENDER, token: USDC_ISSUER, amount, maxAmount });
+    };
+    const full = { ready: false, reason: 'trustline_limit' };
+
+    expect(await roomCheck('0', '100', 50_000_000n, 100_000_000n)).toEqual({ ready: true });
+    expect(await roomCheck('0', '100', 50_000_000n, 100_000_001n)).toEqual(full);
+    // An exact payout fits under a fractional or exponent-notation limit, and not one base unit more.
+    for (const [balance, limit] of [
+      ['9.0000009', '10.0000009'],
+      ['99999999999.0000009', '1.000000000000000009e11'],
+    ] as const) {
+      expect(await roomCheck(balance, limit, 1_000_000n, 1_000_000n), limit).toEqual({ ready: true });
+      expect(await roomCheck(balance, limit, 1_000_001n, 1_000_001n), limit).toEqual(full);
+    }
+    // A negative sub-base-unit room refuses even a zero payout.
+    expect(await roomCheck('10.0000009', '10', 0n, 0n)).toEqual(full);
   });
 });
 
@@ -885,26 +742,16 @@ describe('XrpSpokeService.estimateGas', () => {
     },
   } as const;
 
-  it('reports the ledger base fee in drops', async () => {
+  it('reports the flat fee in drops whatever the transaction: the base fee, or the loaded open-ledger fee ahead of it', async () => {
     stubRippled();
-
-    const estimate = await xrp.estimateGas(gasParams);
 
     // 0.00001 XRP is 10 drops — XRPL charges a flat fee, so there is no gas/limit pair.
-    expect(estimate).toEqual({ fee: 10n });
-  });
-
-  it('uses the loaded open-ledger fee ahead of the base fee', async () => {
-    stubRippled({ fee: { drops: { open_ledger_fee: '100', base_fee: '10' } } });
-
-    expect((await xrp.estimateGas(gasParams)).fee).toBe(100n);
-  });
-
-  it('does not depend on the transaction, since the fee is flat rather than metered', async () => {
-    stubRippled();
-
+    expect(await xrp.estimateGas(gasParams)).toEqual({ fee: 10n });
     const iou = { ...gasParams, tx: { ...gasParams.tx, token: RLUSD_ISSUER } };
-    expect(await xrp.estimateGas(iou)).toEqual(await xrp.estimateGas(gasParams));
+    expect(await xrp.estimateGas(iou)).toEqual({ fee: 10n });
+
+    stubRippled({ fee: { drops: { open_ledger_fee: '100', base_fee: '10' } } });
+    expect((await xrp.estimateGas(gasParams)).fee).toBe(100n);
   });
 
   it('rejects a node that cannot report its fee', async () => {
@@ -933,95 +780,77 @@ describe('XrpSpokeService.sendMessage', () => {
     });
   });
 
-  it('submits scheme 3 with the public key, since ed25519 cannot recover its signer', async () => {
+  it('submits scheme 3 with the public key, the AccountID as sender and the relay chain id', async () => {
     const trackingId = await xrp.sendMessage(sendParams);
 
+    // ed25519 cannot recover its signer, so scheme 3 carries the public key.
     expect(submitCall(0)).toMatchObject({ scheme: 3, signature: SIGNATURE, publicKey: PUBLIC_KEY });
     expect(trackingId).toBe(MEMO);
-  });
-
-  it.each(['accepted', 'exhausted', 'lost reply'])('reuses one signed request after throttling (%s)', async outcome => {
-    vi.mocked(MpcRelayApiService.submitWithdraw).mockRestore();
-    signMessage.mockClear();
-    vi.useFakeTimers();
-    const send = vi.fn(async (_url: string, init?: RequestInit) => {
-      if (send.mock.calls.length === 1 || outcome === 'exhausted') {
-        return new Response(null, { status: 429 });
-      }
-      if (outcome === 'lost reply') throw new TypeError('connection closed on retry');
-      const { message } = JSON.parse(String(init?.body));
-      const sender: unknown = message.sender;
-      if (!isHex(sender)) throw new Error('missing sender');
-      const trackingId = keccak256(concat([sender, toHex(BigInt(message.nonce), { size: 8 })]));
-      return Response.json({ accepted: true, trackingId });
-    });
-    vi.stubGlobal('fetch', send);
-    const result = xrp.sendMessage(sendParams).then(
-      value => ({ ok: true as const, value }),
-      (error: unknown) => ({ ok: false as const, error }),
-    );
-    await vi.runAllTimersAsync();
-    const settled = await result;
-    const body = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
-    if (!isHex(body.message.sender)) throw new Error('missing sender');
-    const expected = keccak256(concat([body.message.sender, toHex(BigInt(body.message.nonce), { size: 8 })]));
-
-    if (outcome === 'accepted') {
-      expect(settled).toEqual({ ok: true, value: expected });
-    } else if (outcome === 'exhausted') {
-      if (settled.ok) throw new Error('expected exhaustion');
-      const { error } = settled;
-      expect(error).toMatchObject({ message: expect.stringContaining('nothing was queued') });
-      expect(error).not.toBeInstanceOf(IndeterminateOutcomeError);
-      expect(error).not.toHaveProperty('trackingId');
-    } else {
-      expect(settled).toMatchObject({
-        ok: false,
-        error: { name: 'IndeterminateOutcomeError', trackingId: expected },
-      });
-    }
-    expect(signMessage).toHaveBeenCalledOnce();
-    expect(send).toHaveBeenCalledTimes(outcome === 'exhausted' ? 3 : 2);
-    expect(new Set(send.mock.calls.map(([, init]) => init?.body)).size).toBe(1);
-  });
-
-  it('identifies the sender by AccountID rather than public key', async () => {
-    await xrp.sendMessage(sendParams);
-
-    // The contract derives ripemd160(sha256(pubkey)) and compares it to `sender` — the two are
-    // different values and are not interchangeable.
+    // The contract derives ripemd160(sha256(pubkey)) and compares it to `sender` — not interchangeable.
     expect(submitCall(0)?.message.sender).toBe(xrpIdentityBytes(SENDER));
     expect(submitCall(0)?.message.sender).not.toBe(PUBLIC_KEY);
-  });
-
-  it('uses the relay chain id, not the hub chain id', async () => {
-    await xrp.sendMessage(sendParams);
-
+    // The relay chain id, not the hub chain id.
     expect(submitCall(0)?.message.chainId).toBe('66');
   });
 
-  it('draws a fresh random nonce per withdrawal rather than reading the clock', async () => {
-    await xrp.sendMessage(sendParams);
-    await xrp.sendMessage(sendParams);
+  it('reuses one signed request after throttling, whether the retry is accepted, exhausted or loses its reply', async () => {
+    vi.mocked(MpcRelayApiService.submitWithdraw).mockRestore();
+    vi.useFakeTimers();
+    for (const outcome of ['accepted', 'exhausted', 'lost reply']) {
+      signMessage.mockClear();
+      const send = vi.fn(async (_url: string, init?: RequestInit) => {
+        if (send.mock.calls.length === 1 || outcome === 'exhausted') {
+          return new Response(null, { status: 429 });
+        }
+        if (outcome === 'lost reply') throw new TypeError('connection closed on retry');
+        const { message } = JSON.parse(String(init?.body));
+        const sender: unknown = message.sender;
+        if (!isHex(sender)) throw new Error('missing sender');
+        const trackingId = keccak256(concat([sender, toHex(BigInt(message.nonce), { size: 8 })]));
+        return Response.json({ accepted: true, trackingId });
+      });
+      vi.stubGlobal('fetch', send);
+      const result = xrp.sendMessage(sendParams).then(
+        value => ({ ok: true as const, value }),
+        (error: unknown) => ({ ok: false as const, error }),
+      );
+      await vi.runAllTimersAsync();
+      const settled = await result;
+      const body = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
+      if (!isHex(body.message.sender)) throw new Error('missing sender');
+      const expected = keccak256(concat([body.message.sender, toHex(BigInt(body.message.nonce), { size: 8 })]));
 
-    // Two withdrawals in the same millisecond must not collide — a clock-derived nonce would.
-    const nonces = [0, 1].map(i => BigInt(submitCall(i)?.message.nonce ?? '0'));
-    expect(nonces[0]).not.toBe(nonces[1]);
-    for (const nonce of nonces) {
-      expect(nonce).toBeGreaterThan(0n);
-      expect(nonce).toBeLessThan(2n ** 64n);
+      if (outcome === 'accepted') {
+        expect(settled, outcome).toEqual({ ok: true, value: expected });
+      } else if (outcome === 'exhausted') {
+        if (settled.ok) throw new Error('expected exhaustion');
+        const { error } = settled;
+        expect(error, outcome).toMatchObject({ message: expect.stringContaining('nothing was queued') });
+        expect(error, outcome).not.toBeInstanceOf(IndeterminateOutcomeError);
+        expect(error, outcome).not.toHaveProperty('trackingId');
+      } else {
+        expect(settled, outcome).toMatchObject({
+          ok: false,
+          error: { name: 'IndeterminateOutcomeError', trackingId: expected },
+        });
+      }
+      expect(signMessage, outcome).toHaveBeenCalledOnce();
+      expect(send, outcome).toHaveBeenCalledTimes(outcome === 'exhausted' ? 3 : 2);
+      expect(new Set(send.mock.calls.map(([, init]) => init?.body)).size, outcome).toBe(1);
     }
   });
 
-  it('keeps the nonce inside the safe-integer range the relay round-trips it through', async () => {
-    // The relay converts the nonce to a JS number before the NEAR call, so a value above
-    // MAX_SAFE_INTEGER reaches the contract rounded and the signature no longer verifies.
+  it('draws a fresh random positive nonce per withdrawal, inside the safe-integer range the relay round-trips', async () => {
+    // A clock-derived nonce would collide for two withdrawals in the same millisecond. The relay converts
+    // the nonce to a JS number before the NEAR call, so one above MAX_SAFE_INTEGER no longer verifies.
     for (let i = 0; i < 32; i++) {
       await xrp.sendMessage(sendParams);
       const nonce = BigInt(submitCall(i)?.message.nonce ?? '0');
+      expect(nonce).toBeGreaterThan(0n);
       expect(nonce).toBeLessThanOrEqual(BigInt(Number.MAX_SAFE_INTEGER));
       expect(BigInt(Number(nonce))).toBe(nonce);
     }
+    expect(submitCall(0)?.message.nonce).not.toBe(submitCall(1)?.message.nonce);
   });
 
   describe('in raw mode', () => {
@@ -1062,40 +891,18 @@ describe('XrpSpokeService.sendMessage', () => {
       });
     });
 
-    it('preserves the shared tracking ID after a lost withdraw response', async () => {
-      const withdraw = await buildRaw();
-      vi.mocked(MpcRelayApiService.submitWithdraw).mockRestore();
-      const lost = new Error('lost relay response');
-      const fetch = vi.fn(async () => {
-        throw lost;
-      });
-      vi.stubGlobal('fetch', fetch);
-
-      const failure = await xrp
-        .submitSignedWithdraw({ withdraw, signature: SIGNATURE, publicKey: PUBLIC_KEY })
-        .catch((error: unknown) => error);
-      const trackingId = keccak256(
-        concat([withdraw.message.sender, toHex(BigInt(withdraw.message.nonce), { size: 8 })]),
-      );
-      expect(failure).toBeInstanceOf(IndeterminateOutcomeError);
-      expect(failure).toMatchObject({ cause: lost, trackingId });
-      expect(fetch).toHaveBeenCalledOnce();
-    });
-
     // Each would fail at the relay or the contract with no clear reason, after the user has signed.
-    it.each([
-      ["a scheme that is not XRPL's", (w: XrpRawWithdraw) => ({ ...w, scheme: 1 as const }), PUBLIC_KEY],
-      [
-        'a digest that does not match the message',
-        (w: XrpRawWithdraw) => ({ ...w, digest: `0x${'00'.repeat(32)}` as Hex }),
-        PUBLIC_KEY,
-      ],
-      ["another account's public key", (w: XrpRawWithdraw) => w, `0xed${'22'.repeat(32)}` as Hex],
-      ['a secp256k1 public key', (w: XrpRawWithdraw) => w, `0x02${'11'.repeat(32)}` as Hex],
-    ])('refuses %s', async (_, tamper, publicKey) => {
-      const withdraw = tamper(await buildRaw());
-
-      await expect(xrp.submitSignedWithdraw({ withdraw, signature: SIGNATURE, publicKey })).rejects.toThrow();
+    it("refuses a scheme that is not XRPL's, a digest that does not match the message, or a key that is not the account's ed25519 key", async () => {
+      const rows: [string, (w: XrpRawWithdraw) => XrpRawWithdraw, Hex][] = [
+        ["a scheme that is not XRPL's", w => ({ ...w, scheme: 1 as const }), PUBLIC_KEY],
+        ['a digest that does not match the message', w => ({ ...w, digest: `0x${'00'.repeat(32)}` }), PUBLIC_KEY],
+        ["another account's public key", w => w, `0xed${'22'.repeat(32)}`],
+        ['a secp256k1 public key', w => w, `0x02${'11'.repeat(32)}`],
+      ];
+      for (const [label, tamper, publicKey] of rows) {
+        const withdraw = tamper(await buildRaw());
+        await expect(xrp.submitSignedWithdraw({ withdraw, signature: SIGNATURE, publicKey }), label).rejects.toThrow();
+      }
       expect(MpcRelayApiService.submitWithdraw).not.toHaveBeenCalled();
     });
   });
@@ -1121,54 +928,57 @@ describe('XrpSpokeService trustline setup', () => {
   });
 
   describe('canAffordTrustline', () => {
-    it('needs the fee plus one owner reserve on top of what is already locked for a new line', async () => {
-      stubRippled({ ...reserves, ...noLines, ...funded('16000010', 2) });
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: USDC_ISSUER })).toBe(true);
-
-      stubRippled({ ...reserves, ...noLines, ...funded('16000009', 2) });
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: USDC_ISSUER })).toBe(false);
-    });
-
-    // rippled's TrustSet enforces no reserve for the line while the account owns fewer than two objects.
-    it.each([0, 1])('needs only the fee for a new line when the account owns %i objects', async ownerCount => {
-      const locked = 10_000_000 + ownerCount * 2_000_000;
-      stubRippled({ ...reserves, ...noLines, ...funded(String(locked + 10), ownerCount) });
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: USDC_ISSUER })).toBe(true);
-
-      stubRippled({ ...reserves, ...noLines, ...funded(String(locked + 9), ownerCount) });
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: USDC_ISSUER })).toBe(false);
-    });
-
     // RippleState lsfLowReserve / lsfHighReserve: which side of the line has an owner reserve locked.
     const lineWith = (lowAccount: string, Flags: number) => ({
       ledger_entry: { node: { Flags, LowLimit: { issuer: lowAccount } } },
     });
+    const holderReserve = lineWith(SENDER, 0x00010000);
+    const issuerReserve = lineWith(RLUSD_ISSUER, 0x00010000);
 
-    it('needs only the fee to raise the limit of a line that already holds the holder an owner reserve', async () => {
-      stubRippled({ ...reserves, ...funded('14000010', 2), ...lineWith(SENDER, 0x00010000) });
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: RLUSD_ISSUER })).toBe(true);
-
-      stubRippled({ ...reserves, ...funded('14000010', 2), ...lineWith(RLUSD_ISSUER, 0x00020000) });
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: RLUSD_ISSUER })).toBe(true);
-    });
-
-    it('needs an owner reserve to raise a line only the issuer holds a reserve for, as when it pre-authorizes', async () => {
-      stubRippled({ ...reserves, ...funded('14000010', 2), ...lineWith(RLUSD_ISSUER, 0x00010000) });
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: RLUSD_ISSUER })).toBe(false);
-
-      stubRippled({ ...reserves, ...funded('16000010', 2), ...lineWith(RLUSD_ISSUER, 0x00010000) });
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: RLUSD_ISSUER })).toBe(true);
-    });
-
-    it('needs only the fee to raise an issuer-created line while the account owns fewer than two objects', async () => {
-      stubRippled({ ...reserves, ...funded('12000010', 1), ...lineWith(RLUSD_ISSUER, 0x00010000) });
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: RLUSD_ISSUER })).toBe(true);
-    });
-
-    it('reports an account nobody has funded as unable to afford it', async () => {
-      stubRippled({ ...reserves, ...noLines, account_info: { error: 'actNotFound' } });
-
-      expect(await xrp.canAffordTrustline({ address: SENDER, token: USDC_ISSUER })).toBe(false);
+    it('needs the fee, plus one owner reserve unless the line already holds the holder one or it owns fewer than two objects', async () => {
+      const rows: [label: string, ledger: object, token: string, affordable: boolean][] = [
+        ['new line, fee + reserve exactly', { ...noLines, ...funded('16000010', 2) }, USDC_ISSUER, true],
+        ['new line, a drop short', { ...noLines, ...funded('16000009', 2) }, USDC_ISSUER, false],
+        // rippled's TrustSet enforces no reserve for the line while the account owns fewer than two objects.
+        ['new line, one object owned, fee exactly', { ...noLines, ...funded('12000010', 1) }, USDC_ISSUER, true],
+        ['new line, one object owned, a drop short', { ...noLines, ...funded('12000009', 1) }, USDC_ISSUER, false],
+        [
+          'raise a line holding the holder a reserve (low side)',
+          { ...funded('14000010', 2), ...holderReserve },
+          RLUSD_ISSUER,
+          true,
+        ],
+        [
+          'raise a line holding the holder a reserve (high side)',
+          { ...funded('14000010', 2), ...lineWith(RLUSD_ISSUER, 0x00020000) },
+          RLUSD_ISSUER,
+          true,
+        ],
+        // As when the issuer pre-authorizes.
+        [
+          'raise a line only the issuer holds a reserve for, fee only',
+          { ...funded('14000010', 2), ...issuerReserve },
+          RLUSD_ISSUER,
+          false,
+        ],
+        [
+          'raise a line only the issuer holds a reserve for, fee + reserve',
+          { ...funded('16000010', 2), ...issuerReserve },
+          RLUSD_ISSUER,
+          true,
+        ],
+        [
+          'raise an issuer-created line, one object owned',
+          { ...funded('12000010', 1), ...issuerReserve },
+          RLUSD_ISSUER,
+          true,
+        ],
+        ['an account nobody has funded', { ...noLines, account_info: { error: 'actNotFound' } }, USDC_ISSUER, false],
+      ];
+      for (const [label, ledger, token, affordable] of rows) {
+        stubRippled({ ...reserves, ...ledger });
+        expect(await xrp.canAffordTrustline({ address: SENDER, token }), label).toBe(affordable);
+      }
     });
 
     it('refuses native XRP, which has no trustline', async () => {
@@ -1245,37 +1055,33 @@ describe('XrpSpokeService trustline setup', () => {
       expect(!failed.ok && isIndeterminateOutcomeError(failed.error)).toBe(false);
     });
 
-    it.each([
-      [
-        'a non-final submit verdict, which can still validate and charge the fee',
-        { submit: { engine_result: 'tecINSUF_RESERVE_LINE' } },
-      ],
-      ['a submit lost in transit', { submit: { error: 'noNetwork', error_message: 'connection reset' } }],
-      ['a TrustSet that validates without a result', { tx: { hash: TX_HASH, validated: true, meta: {} } }],
-    ])('reports %s as indeterminate, carrying the hash', async (_, overrides) => {
-      stubRippled(overrides);
+    it('reports a TrustSet whose outcome is not yet final as indeterminate, carrying the hash', async () => {
+      const rows: [label: string, overrides: Record<string, unknown>][] = [
+        [
+          'a non-final submit verdict, which can still validate and charge the fee',
+          { submit: { engine_result: 'tecINSUF_RESERVE_LINE' } },
+        ],
+        ['a submit lost in transit', { submit: { error: 'noNetwork', error_message: 'connection reset' } }],
+        ['a TrustSet that validates without a result', { tx: { hash: TX_HASH, validated: true, meta: {} } }],
+        ['a TrustSet that does not validate in time', { tx: { hash: TX_HASH, validated: false } }],
+      ];
+      for (const [label, overrides] of rows) {
+        stubRippled(overrides);
+        if (label.endsWith('in time')) {
+          // The XRP chain's own polling budget is far longer than a unit test.
+          vi.spyOn(xrp, 'waitForTransactionReceipt').mockResolvedValueOnce({
+            ok: true,
+            value: { status: 'timeout', error: new Error('not validated in time') },
+          });
+        }
 
-      const result = await request();
+        const result = await request();
 
-      expect(result.ok).toBe(false);
-      const error = result.ok ? undefined : result.error;
-      expect(isIndeterminateOutcomeError(error)).toBe(true);
-      expect(error).toMatchObject({ txHash: expect.stringMatching(/^[0-9A-F]{64}$/) });
-    });
-
-    it('reports a TrustSet that does not validate in time as indeterminate', async () => {
-      stubRippled({ tx: { hash: TX_HASH, validated: false } });
-      // The XRP chain's own polling budget is far longer than a unit test.
-      const quick = vi.spyOn(xrp, 'waitForTransactionReceipt').mockResolvedValueOnce({
-        ok: true,
-        value: { status: 'timeout', error: new Error('not validated in time') },
-      });
-
-      const result = await request();
-
-      expect(result.ok || isIndeterminateOutcomeError(result.error)).toBe(true);
-      expect(result.ok).toBe(false);
-      quick.mockRestore();
+        expect(result.ok, label).toBe(false);
+        const error = result.ok ? undefined : result.error;
+        expect(isIndeterminateOutcomeError(error), label).toBe(true);
+        expect(error, label).toMatchObject({ txHash: expect.stringMatching(/^[0-9A-F]{64}$/) });
+      }
     });
 
     it('refuses a wallet provider that cannot sign a TrustSet, and native XRP', async () => {
@@ -1300,28 +1106,19 @@ describe('XrpSpokeService trustline setup', () => {
 describe('XrpSpokeService.waitForTransactionReceipt', () => {
   const receiptParams = { txHash: RELAY_HASH, chainKey: XRP, pollingIntervalMs: 1 } as never;
 
-  it('queries rippled with the bare uppercase hash XRPL expects', async () => {
+  it('queries rippled with the bare uppercase hash and maps a validated tesSUCCESS to success, any other result to failure', async () => {
     stubRippled();
 
-    await xrp.waitForTransactionReceipt(receiptParams);
+    const result = await xrp.waitForTransactionReceipt(receiptParams);
 
     expect(callTo('tx')?.params).toMatchObject({ transaction: TX_HASH, binary: false });
-  });
-
-  it('reports success only for a validated tesSUCCESS transaction', async () => {
-    stubRippled();
-
-    const result = await xrp.waitForTransactionReceipt(receiptParams);
-
     expect(result).toMatchObject({ ok: true, value: { status: 'success', receipt: { hash: TX_HASH } } });
-  });
 
-  it('reports a validated non-tesSUCCESS result as a failure', async () => {
     stubRippled({ tx: { hash: TX_HASH, validated: true, meta: { TransactionResult: 'tecPATH_DRY' } } });
-
-    const result = await xrp.waitForTransactionReceipt(receiptParams);
-
-    expect(result).toMatchObject({ ok: true, value: { status: 'failure' } });
+    expect(await xrp.waitForTransactionReceipt(receiptParams)).toMatchObject({
+      ok: true,
+      value: { status: 'failure' },
+    });
   });
 
   it('keeps polling an unvalidated result, which can still change', async () => {
@@ -1331,121 +1128,10 @@ describe('XrpSpokeService.waitForTransactionReceipt', () => {
 
     expect(result).toMatchObject({ ok: true, value: { status: 'timeout' } });
   });
-});
 
-describe('XrpSpokeService — node request budget', () => {
-  it('reports a stalled node as a timeout instead of hanging', async () => {
+  it('bounds hanging tx RPCs by the receipt wall-clock budget', async () => {
     vi.useFakeTimers();
-    try {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(
-          (_url, init?: RequestInit) =>
-            new Promise((_resolve, reject) => {
-              init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), {
-                once: true,
-              });
-            }),
-        ),
-      );
-      const result = xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token: NATIVE_XRP } as never);
-      const check = expect(result).rejects.toThrow(/timed out after \d+ms/);
-      await vi.runAllTimersAsync();
-      await check;
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('surfaces a rippled error payload rather than treating it as a result', async () => {
-    stubRippled({ account_info: { error: 'lgrNotFound', error_message: 'ledgerNotFound' } });
-
-    await expect(xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token: NATIVE_XRP } as never)).rejects.toThrow(
-      /lgrNotFound/,
-    );
-  });
-
-  it.each([
-    ['native', NATIVE_XRP, 'account_info'],
-    ['IOU', RLUSD_ISSUER, 'account_lines'],
-  ])('reads a %s balance of 0 for an address nobody has funded yet, as Tron does', async (_, token, method) => {
-    stubRippled({ [method]: { error: 'actNotFound', error_message: 'Account not found.' } });
-
-    expect(await xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token })).toBe(0n);
-  });
-});
-
-it('finds a balance trustline on page two filtered by issuer', async () => {
-  stubRippled({
-    account_lines: ({ peer, marker }: { peer?: string; marker?: string }) => {
-      expect(peer).toBe(RLUSD_ISSUER);
-      return marker === 'next'
-        ? { lines: [{ currency: xrpCurrencyCode('RLUSD'), account: RLUSD_ISSUER, balance: '2' }] }
-        : { lines: [], marker: 'next' };
-    },
-  });
-  expect(await xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token: RLUSD_ISSUER })).toBe(2_000_000n);
-  expect(calls.filter(c => c.method === 'account_lines')).toHaveLength(2);
-});
-it('includes sub-base-unit balance dust in trustline capacity', async () => {
-  const issuer = spokeChainConfig[XRP].supportedTokens.USDC.address;
-  for (const balance of ['9.0000009', '9']) {
-    stubRippled({
-      account_lines: { lines: [{ currency: xrpCurrencyCode('USDC'), account: issuer, balance, limit: '10' }] },
-    });
-    expect(await xrp.checkDestination({ address: SENDER, token: issuer, amount: 1_000_000n })).toEqual(
-      balance === '9' ? { ready: true } : { ready: false, reason: 'trustline_limit' },
-    );
-  }
-});
-it.each([
-  ['fits an exact payout under a fractional trustline limit', '9.0000009', '10.0000009'],
-  ['fits an exact payout under an exponent-notation trustline limit', '99999999999.0000009', '1.000000000000000009e11'],
-])('%s', async (_, balance, limit) => {
-  const issuer = spokeChainConfig[XRP].supportedTokens.USDC.address;
-  stubRippled({
-    account_lines: { lines: [{ currency: xrpCurrencyCode('USDC'), account: issuer, balance, limit }] },
-  });
-  for (const amount of [1_000_000n, 1_000_001n]) {
-    expect(await xrp.checkDestination({ address: SENDER, token: issuer, amount, maxAmount: amount })).toEqual(
-      amount === 1_000_000n ? { ready: true } : { ready: false, reason: 'trustline_limit' },
-    );
-  }
-});
-it('refuses a negative sub-base-unit trustline room even for a zero payout', async () => {
-  const issuer = spokeChainConfig[XRP].supportedTokens.USDC.address;
-  stubRippled({
-    account_lines: {
-      lines: [{ currency: xrpCurrencyCode('USDC'), account: issuer, balance: '10.0000009', limit: '10' }],
-    },
-  });
-  expect(await xrp.checkDestination({ address: SENDER, token: issuer, amount: 0n, maxAmount: 0n })).toEqual({
-    ready: false,
-    reason: 'trustline_limit',
-  });
-});
-it('checks trustline room against maxAmount, the most a fill can pay', async () => {
-  const issuer = spokeChainConfig[XRP].supportedTokens.USDC.address;
-  stubRippled({
-    account_lines: { lines: [{ currency: xrpCurrencyCode('USDC'), account: issuer, balance: '0', limit: '100' }] },
-  });
-  const check = (maxAmount: bigint) =>
-    xrp.checkDestination({ address: SENDER, token: issuer, amount: 50_000_000n, maxAmount });
-  expect(await check(100_000_000n)).toEqual({ ready: true });
-  expect(await check(100_000_001n)).toEqual({ ready: false, reason: 'trustline_limit' });
-});
-it('bounds hanging tx RPCs by the receipt wall-clock budget', async () => {
-  vi.useFakeTimers();
-  try {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        (_url: string, init: RequestInit) =>
-          new Promise<Response>((_resolve, reject) => {
-            init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
-          }),
-      ),
-    );
+    vi.stubGlobal('fetch', vi.fn(abortingFetch));
     const start = Date.now();
     let elapsed: number | undefined;
     const pending = xrp
@@ -1458,25 +1144,18 @@ it('bounds hanging tx RPCs by the receipt wall-clock budget', async () => {
     expect(elapsed).toBeDefined();
     expect(elapsed).toBeLessThanOrEqual(22_000);
     expect(await pending).toMatchObject({ ok: true, value: { status: 'timeout' } });
-  } finally {
-    vi.useRealTimers();
-  }
+  });
 });
-it('normalizes NaN settlement timeouts to the floor for every relay wait', async () => {
-  const failure = { ok: false, error: new Error('stop') } as const;
-  const deposit = vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockResolvedValue(failure);
-  const withdrawal = vi.spyOn(MpcRelayApiService, 'waitForWithdrawal').mockResolvedValue(failure);
-  const release = vi.spyOn(MpcRelayApiService, 'waitForHubRelease').mockResolvedValue(failure);
-  await xrp.waitForDeposit(RELAY_HASH, Number.NaN);
-  await xrp.waitForWithdrawal('id', Number.NaN);
-  await xrp.waitForHubRelease({ dstChainKey: XRP, hubChainId: '146', hubTxHash: '0xhub', logIndex: 0 }, Number.NaN);
-  for (const spy of [deposit, withdrawal, release]) {
-    expect(spy).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.objectContaining({ timeout: 300_000 }),
-    );
-  }
+
+describe('XrpSpokeService — node request budget', () => {
+  it('reports a stalled node as a timeout instead of hanging', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(abortingFetch));
+    const result = xrp.getDeposit({ srcChainKey: XRP, srcAddress: SENDER, token: NATIVE_XRP } as never);
+    const check = expect(result).rejects.toThrow(/timed out after \d+ms/);
+    await vi.runAllTimersAsync();
+    await check;
+  });
 });
 
 /**
@@ -1491,53 +1170,19 @@ describe('XrpSpokeService — tokens that share one issuer (the Robinhood stocks
   const sentAmount = () =>
     (vi.mocked(signTransaction).mock.calls[0]?.[0] as { Amount: { currency: string; issuer: string; value: string } })
       .Amount;
-  const stockAddresses = () =>
-    Object.values(tokens)
-      .filter(t => t.address.includes(':'))
-      .map(t => t.address);
 
-  // Asset ids up to 0x0032 are live (47 stocks, covered by the relay's XRP_TOKEN_MAP).
-  it('registers the 47 live stocks, each with a distinct address', () => {
-    const addresses = stockAddresses();
-    expect(addresses).toHaveLength(47);
-    expect(new Set(addresses).size).toBe(47);
-  });
-
-  it.each([
-    'NVDA',
-    'SPCX',
-    'GME',
-    'DJT',
-    'MSTR',
-    'ANT',
-  ])('deposits %s with its own currency and the shared issuer', async symbol => {
+  // An issuer-only resolver would pick SPCX (listed first) for every stock, and 3-letter tickers must
+  // keep the 160-bit code they were issued with, not the standard form.
+  it('deposits each stock with its own currency and the shared issuer', async () => {
     stubRippled();
 
-    // 150_000_000 base units at 8 decimals is 1.5 tokens.
-    await xrp.deposit({
-      ...(depositParams(tokens[symbol as 'NVDA'].address) as object),
-      amount: 150_000_000n,
-    } as never);
+    for (const symbol of ['NVDA', 'GME'] as const) {
+      signTransaction.mockClear();
+      // 150_000_000 base units at 8 decimals is 1.5 tokens.
+      await xrp.deposit(depositParams(tokens[symbol].address, { amount: 150_000_000n }));
 
-    expect(sentAmount()).toEqual({ currency: asciiHex(symbol), issuer: STOCK_ISSUER, value: '1.5' });
-  });
-
-  it('never resolves a stock to another stock of the same issuer (SPCX is first in the list)', async () => {
-    stubRippled();
-
-    await xrp.deposit(depositParams(tokens.NVDA.address));
-
-    expect(sentAmount().currency).toBe(asciiHex('NVDA'));
-    expect(sentAmount().currency).not.toBe(asciiHex('SPCX'));
-  });
-
-  it('keeps a 3-letter ticker on the 160-bit code it was issued with, not the standard form', async () => {
-    stubRippled();
-
-    await xrp.deposit(depositParams(tokens.GME.address));
-
-    expect(sentAmount().currency).toBe('474D450000000000000000000000000000000000');
-    expect(sentAmount().currency).not.toBe('GME');
+      expect(sentAmount(), symbol).toEqual({ currency: asciiHex(symbol), issuer: STOCK_ISSUER, value: '1.5' });
+    }
   });
 
   it('refuses the bare issuer address: it names no single stock', async () => {

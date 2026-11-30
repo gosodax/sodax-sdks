@@ -443,20 +443,20 @@ These contracts are deployed on chain, but Botanix is **not yet reachable throug
 ### HyperEvm
 | Contract | Address |
 |----------|---------|
-| AssetManager | [0xAfd6A6e4287A511D3BAAd013093815268846FBb7](https://purrsec.com/address/0xAfd6A6e4287A511D3BAAd013093815268846FBb7) |
-| RateLimit | [0xA6934BCeD5351D7465a2A6Cd13c1936E8d590988](https://purrsec.com/address/0xA6934BCeD5351D7465a2A6Cd13c1936E8d590988) |
-| Balanced Dollar | [0x506ba7c8d91dadf7a91ee677a205d9687b751579](https://purrsec.com/address/0x506ba7c8d91dadf7a91ee677a205d9687b751579) |
-| Intent Filler | [0x1F3d6180eed6A46650D0cFB416874bEABf695457](https://purrsec.com/address/0x1F3d6180eed6A46650D0cFB416874bEABf695457) |
+| AssetManager | [0xAfd6A6e4287A511D3BAAd013093815268846FBb7](https://hyperevmscan.io/address/0xAfd6A6e4287A511D3BAAd013093815268846FBb7) |
+| RateLimit | [0xA6934BCeD5351D7465a2A6Cd13c1936E8d590988](https://hyperevmscan.io/address/0xA6934BCeD5351D7465a2A6Cd13c1936E8d590988) |
+| Balanced Dollar | [0x506ba7c8d91dadf7a91ee677a205d9687b751579](https://hyperevmscan.io/address/0x506ba7c8d91dadf7a91ee677a205d9687b751579) |
+| Intent Filler | [0x1F3d6180eed6A46650D0cFB416874bEABf695457](https://hyperevmscan.io/address/0x1F3d6180eed6A46650D0cFB416874bEABf695457) |
 
 #### Assets
 | Token | Address |
 |-------|---------|
 | HYPE(18) | [0x7288622bc2D39553f34D5b81c88c3F979d91dbc7](https://sonicscan.org/address/0x7288622bc2D39553f34D5b81c88c3F979d91dbc7)  |
-| [bnUSD(18)](https://purrsec.com/address/0x506ba7c8d91dadf7a91ee677a205d9687b751579) | [0x19feAf3043DFA69b365D05495630E840A2b9a9dC](https://sonicscan.org/address/0x19feAf3043DFA69b365D05495630E840A2b9a9dC)  |
-| [Soda(18)](https://purrsec.com/address/0xA28C70F92a1B2513edCdDD29c2E5195a4B785aB2) | [0x4cf5ce9594aeddc5d3efe9d4cdf0b944b4e73a53](https://sonicscan.org/address/0x4cf5ce9594aeddc5d3efe9d4cdf0b944b4e73a53)  |
-| [USDC(6)](https://purrsec.com/address/0xb88339CB7199b77E23DB6E890353E22632Ba630f) | [0x0f78b995d113712deeb17d96638e9d7525d409c6](https://sonicscan.org/address/0x0f78b995d113712deeb17d96638e9d7525d409c6)  |
-| [USDT(6)](https://purrsec.com/address/0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb) | [0x87f73744d919447e6f8220f268bcbbfa0cbfafa3](https://sonicscan.org/address/0x87f73744d919447e6f8220f268bcbbfa0cbfafa3)  |
-| [USOL(9)](https://purrsec.com/address/0x068f321Fa8Fb9f0D135f290Ef6a3e2813e1c8A29) | [0xba570366523aef0de760489e5c693eeb5ecb3e64](https://sonicscan.org/address/0xba570366523aef0de760489e5c693eeb5ecb3e64) |
+| [bnUSD(18)](https://hyperevmscan.io/address/0x506ba7c8d91dadf7a91ee677a205d9687b751579) | [0x19feAf3043DFA69b365D05495630E840A2b9a9dC](https://sonicscan.org/address/0x19feAf3043DFA69b365D05495630E840A2b9a9dC)  |
+| [Soda(18)](https://hyperevmscan.io/address/0xA28C70F92a1B2513edCdDD29c2E5195a4B785aB2) | [0x4cf5ce9594aeddc5d3efe9d4cdf0b944b4e73a53](https://sonicscan.org/address/0x4cf5ce9594aeddc5d3efe9d4cdf0b944b4e73a53)  |
+| [USDC(6)](https://hyperevmscan.io/address/0xb88339CB7199b77E23DB6E890353E22632Ba630f) | [0x0f78b995d113712deeb17d96638e9d7525d409c6](https://sonicscan.org/address/0x0f78b995d113712deeb17d96638e9d7525d409c6)  |
+| [USDT(6)](https://hyperevmscan.io/address/0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb) | [0x87f73744d919447e6f8220f268bcbbfa0cbfafa3](https://sonicscan.org/address/0x87f73744d919447e6f8220f268bcbbfa0cbfafa3)  |
+| [USOL(9)](https://hyperevmscan.io/address/0x068f321Fa8Fb9f0D135f290Ef6a3e2813e1c8A29) | [0xba570366523aef0de760489e5c693eeb5ecb3e64](https://sonicscan.org/address/0xba570366523aef0de760489e5c693eeb5ecb3e64) |
 
 ### Hedera
 #### Core Contracts
@@ -827,14 +827,14 @@ A raw-key deposit computes its transaction ID before broadcasting. If broadcast 
 ### Cardano
 
 <Note>
-Cardano is in `ChainKeys` as `CARDANO_MAINNET` (chain type `'CARDANO'`), **native ADA only**. It has **no spoke contracts**: it settles through the MPC relay in memo mode (relay id `1815`, withdraw scheme `7` in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)). The SDK address is a mainnet `addr1…` key-hash payment address (enterprise or base); its identity is the 28-byte blake2b-224 payment key hash. A deposit is one payment to the relay's reserve at output 0 that carries the payload hash as CIP-20 (label 674) metadata, keyed `1815-<txhash>-0`; a withdrawal is authorized with a CIP-30 `signData` over `0x<hash>` (scheme 7). A CIP-30 wallet does not build transactions, so the SDK builds the deposit from the account's pure-ADA UTXOs (outputs holding native tokens are never spent) and refuses one below the reserve output's min-UTXO before asking for a signature. Chain reads go to Koios through `chains[ChainKeys.CARDANO_MAINNET].rpcUrl` (default `https://api.koios.rest/api/v1`); public Koios sends no CORS headers, so a browser app needs a CORS-enabled endpoint or its own proxy. Cardano charges no release fee, so its `MpcRelayPayoutMinimums` entry is `0n`, but the contract refuses a release below 1 ADA after the hub has burned it, so `MpcRelayPayoutFloors` requires a payout to Cardano of at least 1 ADA. ADA deposits go to the vault [`0xa3e161c014b6285f06425f9fd78aa83b60c1ab9e`](https://sonicscan.org/address/0xa3e161c014b6285f06425f9fd78aa83b60c1ab9e) (`SodaTokens.sodaADA`), which is not a money market reserve.
+Cardano is in `ChainKeys` as `CARDANO_MAINNET` (chain type `'CARDANO'`), **native ADA only**. It has **no spoke contracts**: it settles through the MPC relay in memo mode (relay id `1815`, withdraw scheme `7` in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)). The SDK address is a mainnet `addr1…` key-hash payment address (enterprise or base); its identity is the 28-byte blake2b-224 payment key hash. A deposit is one payment to the relay's reserve at output 0 that carries the payload hash as CIP-20 (label 674) metadata, keyed `1815-<txhash>-0`; a withdrawal is authorized with a CIP-30 `signData` over `0x<hash>` (scheme 7). A CIP-30 wallet does not build transactions, so the SDK builds the deposit from the account's pure-ADA UTXOs (outputs holding native tokens are never spent) and refuses one below the reserve output's min-UTXO before asking for a signature. Chain reads go to Koios through `chains[ChainKeys.CARDANO_MAINNET].rpcUrl` (default `https://api.koios.rest/api/v1`); public Koios sends no CORS headers, so a browser app needs a CORS-enabled endpoint or its own proxy. Cardano charges no release fee, so its `MpcRelayPayoutMinimums` entry is `0n`, but the contract refuses a release below 1 ADA after the hub has burned it, so `MpcRelayPayoutFloors` requires a payout to Cardano of at least 1 ADA. ADA deposits go to the vault [`0xa3e161c014b6285f06425f9fd78aa83b60c1ab9e`](https://sonicscan.org/address/0xa3e161c014b6285f06425f9fd78aa83b60c1ab9e) (`SodaTokens.sodaADA`), which is a money market reserve.
 </Note>
 
 ### XRP Ledger
 Hub chain ID: `66` — relay mode: **MPC**
 
 <Note>
-XRP Ledger is in `ChainKeys` as `XRP_MAINNET` (chain type `'XRP'`). It has **no spoke contracts**: it settles through the MPC relay in memo mode (relay id `66`, withdraw scheme `3` in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)). The SDK address of an issued token is its issuer, except for the Robinhood stocks: they share one issuer, so each is `<40-hex currency>:<issuer>`. The stocks are staging-only swap tokens. XRPL releases carry no relay fee, so every token's `MpcRelayPayoutMinimums` entry is `0n`.
+XRP Ledger is in `ChainKeys` as `XRP_MAINNET` (chain type `'XRP'`). It has **no spoke contracts**: it settles through the MPC relay in memo mode (relay id `66`, withdraw scheme `3` in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)). The SDK address of an issued token is its issuer, except for the Robinhood stocks: they share one issuer, so each is `<40-hex currency>:<issuer>`. The stocks are production swap tokens. XRPL releases carry no relay fee, so every token's `MpcRelayPayoutMinimums` entry is `0n`.
 </Note>
 
 #### Assets
