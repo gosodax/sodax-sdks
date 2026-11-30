@@ -3,7 +3,7 @@
  * association makes an account ready, because the relay's delivery cannot pay for an automatic one.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ChainKeys, type IEvmWalletProvider } from '@sodax/types';
 import { isIndeterminateOutcomeError } from '../../../errors/IndeterminateOutcomeError.js';
 import { Sodax } from '../../entities/Sodax.js';
@@ -288,8 +288,13 @@ describe('HederaSpokeService.requestAssociation', () => {
       value: { status: 'success', receipt: {} as never },
     });
 
+  /** What Hedera's relay estimated for associate() on mainnet; the sent limit is this plus 20%. */
+  const ESTIMATE = 821_356n;
+  let estimateGas: MockInstance<typeof sodax.spoke.evm.estimateGas>;
+
   beforeEach(() => {
     sendTransaction.mockReset().mockResolvedValue(TX_HASH);
+    estimateGas = vi.spyOn(sodax.spoke.evm, 'estimateGas').mockResolvedValue(ESTIMATE);
   });
 
   it('returns the unsigned associate() call to the token itself in raw mode, without a wallet', async () => {
@@ -299,6 +304,7 @@ describe('HederaSpokeService.requestAssociation', () => {
 
     expect(result).toEqual({ ok: true, value: { from: ACCOUNT, to: USDC, value: 0n, data: '0x0a754de6' } });
     expect(sendTransaction).not.toHaveBeenCalled();
+    expect(estimateGas).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -322,11 +328,38 @@ describe('HederaSpokeService.requestAssociation', () => {
     expect(sendTransaction).toHaveBeenCalledTimes(1);
     expect(sendTransaction).toHaveBeenCalledWith(
       { from: ACCOUNT, to: USDC, value: 0n, data: '0x0a754de6' },
-      { expectedChainId: 295 },
+      { expectedChainId: 295, gas: 985_627n },
     );
+    expect(estimateGas).toHaveBeenCalledWith({
+      tx: { from: ACCOUNT, to: USDC, value: 0n, data: '0x0a754de6' },
+      chainKey: ChainKeys.HEDERA_MAINNET,
+    });
     expect(receiptSpy).toHaveBeenCalledWith(
       expect.objectContaining({ chainKey: ChainKeys.HEDERA_MAINNET, txHash: TX_HASH }),
     );
+  });
+
+  it("caps the gas limit at Hedera's 15M per-transaction limit", async () => {
+    mined();
+    stubMirror({ account: accountWithSlots(0), tokens: relationship() });
+    estimateGas.mockResolvedValue(14_000_000n);
+
+    await hedera.requestAssociation({ srcAddress: ACCOUNT, token: USDC, walletProvider });
+
+    expect(sendTransaction).toHaveBeenCalledWith(expect.anything(), { expectedChainId: 295, gas: 15_000_000n });
+  });
+
+  it('leaves the gas limit to the wallet when the estimate fails', async () => {
+    mined();
+    stubMirror({ account: accountWithSlots(0), tokens: relationship() });
+    estimateGas.mockRejectedValue(new Error('relay unreachable'));
+    const warn = vi.spyOn(sodax.config.logger, 'warn').mockImplementation(() => {});
+
+    const result = await hedera.requestAssociation({ srcAddress: ACCOUNT, token: USDC, walletProvider });
+
+    expect(result).toEqual({ ok: true, value: TX_HASH });
+    expect(sendTransaction).toHaveBeenCalledWith(expect.anything(), { expectedChainId: 295 });
+    expect(warn).toHaveBeenCalledOnce();
   });
 
   it('waits for the mirror node to show the association before resolving', async () => {

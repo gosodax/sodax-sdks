@@ -56,6 +56,8 @@ export type EvmSendTransactionOptions = {
   expectedChainId?: number;
   /** Keep the original deposit identifier if the broadcast response is indeterminate. */
   preserveDepositOutcome?: boolean;
+  /** Gas limit to send with, instead of the wallet's own estimate. Optional; a provider may ignore it. */
+  gas?: bigint;
 };
 
 /** Transfer details for recovering a wallet deposit for which no hash was returned. */

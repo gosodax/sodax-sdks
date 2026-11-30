@@ -25,6 +25,9 @@ const MIRROR_TIMEOUT_MS = 15_000;
 const MIRROR_SYNC_TIMEOUT_MS = 30_000;
 const MIRROR_SYNC_INTERVAL_MS = 2_000;
 
+/** Hedera refuses any transaction whose gas limit exceeds this, whatever the block gas limit reports. */
+const HEDERA_MAX_TX_GAS = 15_000_000n;
+
 /** HIP-719: every HTS token answers `associate()` at its own address, for `msg.sender` and that token only. */
 const hip719Abi = parseAbi(['function associate() returns (uint256)']);
 
@@ -148,8 +151,10 @@ export class HederaSpokeService {
         return { ok: true, value: tx satisfies EvmRawTransaction as RequestHederaAssociationReturnType<Raw> };
       }
 
+      const gas = await this.associationGasLimit(tx);
       const hash = await params.walletProvider.sendTransaction(tx, {
         expectedChainId: getEvmViemChain(ChainKeys.HEDERA_MAINNET).id,
+        ...(gas !== undefined && { gas }),
       });
       const unknown = (cause: unknown) =>
         new IndeterminateOutcomeError(`[HederaSpokeService.requestAssociation] outcome of ${hash} is unknown`, {
@@ -176,6 +181,23 @@ export class HederaSpokeService {
       return { ok: true, value: hash satisfies Hex as RequestHederaAssociationReturnType<Raw> };
     } catch (error) {
       return { ok: false, error };
+    }
+  }
+
+  /**
+   * Hedera's own estimate plus 20%, capped at its per-transaction limit, so a browser wallet does not
+   * substitute its own: MetaMask's for an HTS call is refused by the relay. `undefined` leaves it to the wallet.
+   */
+  private async associationGasLimit(tx: EvmRawTransaction): Promise<bigint | undefined> {
+    try {
+      const estimate = await this.evm.estimateGas({ tx, chainKey: ChainKeys.HEDERA_MAINNET });
+      const buffered = (estimate * 6n) / 5n;
+      return buffered > HEDERA_MAX_TX_GAS ? HEDERA_MAX_TX_GAS : buffered;
+    } catch (error) {
+      this.config.logger.warn('[HederaSpokeService.requestAssociation] gas estimate failed; the wallet estimates', {
+        error,
+      });
+      return undefined;
     }
   }
 
