@@ -15,7 +15,7 @@ For failures, use the [money-market error reference](/developers/packages/founda
 
 ### Stock Tokens
 
-These Robinhood Stock Tokens are money-market collateral: AAPL, MSFT, NVDA, GOOGL, AMZN, META, TSLA, SPCX, SPY, QQQ and GLD. Users can supply them and borrow other assets against them, but borrowing a Stock Token is disabled on the pool. They can be supplied as collateral from Robinhood Chain, Stellar, Hedera and Sonic. The tables below show every network that carries them. For how the SDK rejects such a borrow and how to hide the option in your UI, see [Borrow Tokens](/developers/packages/foundation/sdk/functional-modules/money_market#borrow-tokens).
+These Robinhood Stock Tokens are money-market collateral: AAPL, MSFT, NVDA, GOOGL, AMZN, META, TSLA, SPCX, SPY, QQQ and GLD. Users can supply them and borrow other assets against them, but borrowing a Stock Token is disabled on the pool. They can be supplied as collateral from Robinhood Chain, Stellar, Hedera and Sonic, and from XRP Ledger with the TypeScript SDK. The tables below show every network that carries them except XRP Ledger, which the TypeScript SDK lists in `xrpSupportedTokens`. For how the SDK rejects such a borrow and how to hide the option in your UI, see [Borrow Tokens](/developers/packages/foundation/sdk/functional-modules/money_market#borrow-tokens).
 
 ### Assets by network
 
