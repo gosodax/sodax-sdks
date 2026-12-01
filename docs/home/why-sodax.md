@@ -26,7 +26,7 @@ SODAX is a modular execution system. Start with the [HTTP API](/developers/http-
 * **API first, modular usage.** Call the [HTTP API](/developers/http-api) from any language, or integrate `@sodax/sdk` and use only the modules you need.
 * **Built for real execution conditions.** Asynchronous by nature, with explicit timeouts and clear completion or failure handling.
 * **Your control preserved.** You keep ownership of user experience, pricing logic, and risk parameters.
-* **Proven in production.** Live cross-network flows across heterogeneous networks, settled by the protocol and filled by independent solvers.
+* **Proven in production.** Live cross-network flows across heterogeneous networks, settled by the protocol and filled by a permissioned solver within the SODAX system.
 
 ### Ecosystem reach
 

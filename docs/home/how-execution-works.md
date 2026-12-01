@@ -6,7 +6,7 @@ icon: gears
 
 Cross-network execution is asynchronous by nature, depends on liquidity fragmented across networks, and is exposed to volatility and partial completion. Asset transfers can succeed while the action they were meant to enable fails: collateral arrives but the borrow does not fill, a quoted price cannot be filled when execution begins.
 
-SODAX is non-custodial cross-network execution infrastructure. It **routes and settles**. Independent solvers on the marketplace **fill**. Three protocol components make that possible.
+SODAX is non-custodial cross-network execution infrastructure. It **routes and settles**. A permissioned solver within the SODAX system **fills**. Three protocol components make that possible.
 
 ### Intent-based execution
 
