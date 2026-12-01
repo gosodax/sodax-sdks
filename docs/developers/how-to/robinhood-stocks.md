@@ -1,11 +1,11 @@
 ---
 title: "Add Robinhood stocks to your app"
 sidebarTitle: "Robinhood stocks"
-description: "Let your users buy, sell and move Robinhood tokenized stocks and ETFs on Hedera, Stellar, XRP Ledger and Robinhood Chain: find stock tokens over HTTP, the swap and bridge flow over the HTTP API and the TypeScript SDK, the dapp-kit hooks, how to verify backing on-chain, and the gotchas."
+description: "Let your users buy, sell and move Robinhood tokenized stocks and ETFs on every network SODAX supports them on: find stock tokens over HTTP, the swap and bridge flow over the HTTP API and the TypeScript SDK, the dapp-kit hooks, how to verify backing on-chain, and the gotchas."
 icon: chart-line
 ---
 
-Use this guide to add Robinhood tokenized stocks to your app with SODAX. Your users can buy a stock with a token they already hold, sell it back, and move it between Hedera, Stellar, XRP Ledger and Robinhood Chain. The guide covers how the tokens work, the order of the steps and the rules that matter. HTTP is the primary integration path; the TypeScript SDK and React hooks are an alternative. Signatures, types and full working code live in the references it links to, and those are what to copy from.
+Use this guide to add Robinhood tokenized stocks to your app with SODAX. Your users can buy a stock with a token they already hold, sell it back, and move it between every network SODAX supports it on ([Live tickers and networks](#live-tickers)). The guide covers how the tokens work, the order of the steps and the rules that matter. HTTP is the primary integration path; the TypeScript SDK and React hooks are an alternative. Signatures, types and full working code live in the references it links to, and those are what to copy from.
 
 | Find an answer | Go to |
 | --- | --- |
@@ -19,24 +19,23 @@ Use this guide to add Robinhood tokenized stocks to your app with SODAX. Your us
 | The React flow | [dapp-kit hooks](#dapp-kit-hooks) |
 | Check the backing yourself | [Verify backing on-chain](#verify-backing) |
 | Why a quote or transfer fails | [Gotchas](#gotchas) |
-| Backing, limits and the path back | [Robinhood stocks FAQ](/developers/how-to/robinhood-stocks-faq) |
-| Issuer, geo restrictions, audits and liquidity, for partner due diligence | [Robinhood stocks due diligence](/developers/how-to/robinhood-stocks-due-diligence) |
+| Backing, limits, the path back, and the issuer, token controls, geo restrictions, audits and liquidity for partner due diligence | [Robinhood stocks FAQ and due diligence](/developers/how-to/robinhood-stocks-faq) |
 
 ## What it is {#what-it-is}
 
-Robinhood Assets (Jersey) Limited issues tokenized stocks, ETFs and commodity funds on Robinhood's own network, Robinhood Chain. Each one is an ordinary token named "Company name - Robinhood Token", for example "Apple - Robinhood Token" (AAPL). SODAX makes the same stocks available on Hedera, Stellar and XRP Ledger, so your users can hold and trade them without leaving the network they already use.
+Robinhood Assets (Jersey) Limited issues tokenized stocks, ETFs and commodity funds on Robinhood's own network, Robinhood Chain. Each one is an ordinary token named "Company name - Robinhood Token", for example "Apple - Robinhood Token" (AAPL). SODAX makes the same stocks available on other networks, listed in [Live tickers and networks](#live-tickers), so your users can hold and trade them without leaving the network they already use.
 
 SODAX uses a hub-and-spoke design. Sonic is the hub, where the core contracts run. Every other network is a spoke that holds assets locally. For background, read [Hub and spoke: how SODAX works](/resources/blog/hub-and-spoke).
 
 Three facts shape the integration:
 
 - **Every stock token outside Robinhood Chain is backed 1:1 by the real Robinhood token.** The real tokens are locked in the SODAX SpokeAssetManager contract on Robinhood Chain. The SpokeAssetManager is the SODAX contract on each spoke that holds deposits and pays out withdrawals.
-- **Each ticker is one vault token on Sonic.** A vault token is a single token on the hub that wraps the versions of the same asset from different networks. AAPL on Robinhood Chain, Hedera, Stellar and XRP Ledger all wrap into the one AAPL vault token, and that shared vault is what lets a stock move between those networks. See [Vault Token](/developers/technical-overview/vault-token).
+- **Each ticker is one vault token on Sonic.** A vault token is a single token on the hub that wraps the versions of the same asset from different networks. AAPL on every network it is on wraps into the one AAPL vault token, and that shared vault is what lets a stock move between those networks. See [Vault Token](/developers/technical-overview/vault-token).
 - **Stocks are swap assets.** A stock quotes and executes like any other token, through the [Swaps API](/developers/http-api/swaps). Moving the same stock from one network to another uses the [Bridge API](/developers/packages/foundation/bridge-api).
 
-On Hedera, the supply of each stock token is created in advance and held by the SODAX SpokeAssetManager contract (`0x0df73542cC68bDC01b361d231c60F726B0e0bC05`, Hedera account `0.0.10495847`). So the supply in users' hands is the token's total supply minus what that contract and the token's treasury account hold. The same contract address holds the locked Robinhood tokens on Robinhood Chain. Hedera stock tokens use Hedera's native token service (HTS) and have no KYC, freeze, wipe or pause keys. They do have an admin key and a supply key (see [due diligence](/developers/how-to/robinhood-stocks-due-diligence#token-controls)).
+On Hedera, the supply of each stock token is created in advance and held by the SODAX SpokeAssetManager contract (`0x0df73542cC68bDC01b361d231c60F726B0e0bC05`, Hedera account `0.0.10495847`). So the supply in users' hands is the token's total supply minus what that contract and the token's treasury account hold. The same contract address holds the locked Robinhood tokens on Robinhood Chain. Hedera stock tokens use Hedera's native token service (HTS) and have no KYC, freeze, wipe or pause keys. They do have an admin key and a supply key (see [Who controls the token contracts?](/developers/how-to/robinhood-stocks-faq#token-controls)).
 
-On XRP Ledger, each stock is an issued currency from one SODAX issuer account, so a token's SDK address is `<40-hex currency>:<issuer>` ([XRP Ledger stock tokens](/developers/packages/foundation/sdk/functional-modules/swaps#xrp-ledger-stock-tokens)). XRP Ledger has no SpokeAssetManager contract. Deposits and releases go through the SODAX MPC relay. Deposits are paid to the relay's reserve account (`addresses.reserve` in the XRP Ledger spoke config, [`chains.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)). XRP Ledger stocks are available through the TypeScript SDK only: `GET /v1/swaps/tokens` and `GET /v1/bridge/tokens` have no XRP Ledger group, so the HTTP paths in this guide do not cover them.
+On XRP Ledger, each stock is an issued currency from one SODAX issuer account, so a token's SDK address is `<40-hex currency>:<issuer>` ([XRP Ledger stock tokens](/developers/packages/foundation/sdk/functional-modules/swaps#xrp-ledger-stock-tokens)). XRP Ledger has no SpokeAssetManager contract. Deposits and releases go through the SODAX MPC relay. Deposits are paid to the relay's reserve account (`addresses.reserve` in the XRP Ledger spoke config, [`chains.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)).
 
 ## Live tickers and networks {#live-tickers}
 
@@ -47,12 +46,12 @@ Tickers are added over time, so read the list from the API rather than hard-codi
 | Robinhood Chain | Where Robinhood issues the real tokens | 18 | `robinhoodSupportedTokens` / the `robinhood` group of `GET /v1/swaps/tokens` |
 | Hedera | Spoke, HTS tokens | 8 | `hederaSupportedTokens` / the `hedera` group |
 | Stellar | Spoke, Stellar asset contracts | 7 | `stellarSupportedTokens` / the `stellar` group |
-| XRP Ledger | Spoke, issued currencies settled through the MPC relay | 8 | `xrpSupportedTokens` / none: SDK only, `GET /v1/swaps/tokens` has no XRP Ledger group |
+| XRP Ledger | Spoke, issued currencies settled through the MPC relay | 8 | `xrpSupportedTokens` / none: SDK only. `GET /v1/swaps/tokens` and `GET /v1/bridge/tokens` have no XRP Ledger group, so the HTTP paths in this guide do not cover it |
 | Sonic | Hub, one vault token per ticker | — | `SodaTokens` / the `hubAsset` and `vault` fields on each token |
 
 Read addresses from `GET /v1/swaps/tokens` or `@sodax/sdk` in code rather than copying them from a page. Each ticker is priced by its Robinhood Chain Chainlink feed where one exists, otherwise by Robinhood's own price API.
 
-Some stocks and ETFs are also money-market reserves; [Money Market on Robinhood Chain](/robinhood-chain/money-market) lists them. Users can supply them from Robinhood Chain, Stellar, Hedera or Sonic, or from XRP Ledger with the TypeScript SDK, and borrow other assets against them; borrowing the stocks themselves is disabled. Every other stock is a swap asset only.
+Some stocks and ETFs are also money-market reserves; [Money Market on Robinhood Chain](/robinhood-chain/money-market) lists them. Users can supply them from every network in the table above and borrow other assets against them; borrowing the stocks themselves is disabled. Every other stock is a swap asset only.
 
 ## Choose a path {#choose-a-path}
 
@@ -86,7 +85,7 @@ The swap flow over HTTP uses the same endpoints as any other token. For the full
 
 #### Find the stock tokens {#find-stocks-http}
 
-`GET /v1/swaps/tokens` returns the swap tokens grouped by chain key. Keep the `robinhood`, `hedera` and `stellar` groups, then the tokens with `isRwa: true`. That filter returns every real-world-asset token on those chains, not only Robinhood stocks; match the result against the [Robinhood Tokenized Equities deployments list](/developers/deployments/mainnet#robinhood-tokenized-equities) to keep just the stocks. XRP Ledger stocks are not in this response; read them from the SDK (`xrpSupportedTokens`).
+`GET /v1/swaps/tokens` returns the swap tokens grouped by chain key. Keep the `robinhood`, `hedera` and `stellar` groups, then the tokens with `isRwa: true`. That filter returns every real-world-asset token on those chains, not only Robinhood stocks; match the result against the [Robinhood Tokenized Equities deployments list](/developers/deployments/mainnet#robinhood-tokenized-equities) to keep just the stocks. A network marked SDK only in [Live tickers and networks](#live-tickers) is not in this response; read its stocks from the SDK.
 
 ```bash
 curl -s 'https://api.sodax.com/v1/swaps/tokens' | jq '
@@ -312,7 +311,7 @@ const status = await sodax.bridge.getDetailedStatus({
 });
 ```
 
-The same flow works in every direction between Robinhood Chain, Hedera, Stellar and XRP Ledger. When Stellar is the destination, set up the trustline first, as in [Stellar trustline](/developers/how-to/stellar_trustline#destination-chain-trustline-flow-manual). When XRP Ledger is the destination, the recipient needs a trustline for the stock first, as in [XRP Ledger trustline](/developers/packages/foundation/sdk/functional-modules/swaps#xrp-ledger-trustline). Error codes and the timeout model are in [Bridge (SDK)](/developers/packages/foundation/sdk/functional-modules/bridge#error-handling).
+The same flow works in every direction between the networks a stock is on. When Stellar is the destination, set up the trustline first, as in [Stellar trustline](/developers/how-to/stellar_trustline#destination-chain-trustline-flow-manual). When XRP Ledger is the destination, the recipient needs a trustline for the stock first, as in [XRP Ledger trustline](/developers/packages/foundation/sdk/functional-modules/swaps#xrp-ledger-trustline). Error codes and the timeout model are in [Bridge (SDK)](/developers/packages/foundation/sdk/functional-modules/bridge#error-handling).
 
 ## dapp-kit hooks {#dapp-kit-hooks}
 
@@ -380,7 +379,7 @@ You can also read the same balances in a block explorer: [HashScan](https://hash
 The script subtracts only what the SpokeAssetManager holds, so it assumes the token's treasury account holds none. Read the treasury account from the Hedera mirror node (`/api/v1/tokens/<token id>`) and its balance from `/api/v1/tokens/<token id>/balances?account.id=<treasury>`, and subtract that too if it is not zero.
 
 <Note>
-  This script checks Hedera only. The same locked tokens also back that ticker on Stellar (7 decimals), XRP Ledger (8 decimals) and Sonic, so full backing means the locked balance covers the supply in users' hands on all of them combined. A `true` here does not prove that on its own.
+  This script checks Hedera only. The same locked tokens also back that ticker on every other network it is on ([Live tickers and networks](#live-tickers) lists them with their decimals), so full backing means the locked balance covers the supply in users' hands on all of them combined. A `true` here does not prove that on its own.
 </Note>
 
 On XRP Ledger, read the supply in users' hands from the issuer with the XRP Ledger `gateway_balances` method, passing the relay's reserve account as `hotwallet`. Take the issuer from a stock's `xrpSupportedTokens` address (the part after `:`) and the reserve from `spokeChainConfig[ChainKeys.XRP_MAINNET].addresses.reserve`. In the response, `obligations` is the amount of each currency held outside the reserve, keyed by the 40-hex currency code, and `balances` is what the reserve holds. Any other account that holds a stock counts as an obligation, so this can only overstate the supply in users' hands. A ticker missing from `obligations` has none in users' hands.
@@ -397,11 +396,11 @@ curl -s https://xrplcluster.com -H 'content-type: application/json' -d '{
 1. **Route through a stablecoin or native token.** Each stock trades only against USDG on Robinhood Chain, so every route passes through USDG. The best-supported swaps are a stablecoin or native token into a stock (for example `USDC`, `USDT`, `ETH` or `S`), and a stock back out to `USDC` or `S`.
 2. **Stock-to-stock swaps may fail.** They route stock → USDG → stock and only quote above a small minimum size. A stock on one spoke into another stock on a spoke (for example Hedera AAPL into Hedera NVDA) can need more hops than the router allows and return "no path". Sell into a stablecoin first, then buy.
 3. **Mind the decimals.** The same stock has 18 decimals on Robinhood Chain, 8 on Hedera and XRP Ledger, and 7 on Stellar. Input amounts are in the source token's smallest unit, `minOutputAmount` is in the destination token's smallest unit, and a bridge limit is in its own `limit.decimals`, so read `decimals` from each token object.
-4. **Tickers are added over time.** Over HTTP, `GET /v1/swaps/tokens` and `GET /v1/bridge/tokens` return the current live set. With the SDK, `sodax.swaps.getSupportedSwapTokensByChainId(chainKey).filter(isRealWorldAsset)` and `sodax.bridge.getBridgeableTokens` return the tokens bundled with your `@sodax/sdk` version, and `sodax.swaps` and `sodax.bridge` accept only those. A stock listed after your release needs an SDK update, or the backend API path: list tokens with `sodax.api.swaps.getTokens()` or `sodax.api.bridge.getTokens()` and run the flow through `sodax.api.swaps` or `sodax.api.bridge` (see [Where supported tokens come from](/developers/how-to/configure_sdk#where-supported-tokens-come-from)). XRP Ledger stocks have no backend path, so a new XRP Ledger ticker needs an SDK update. `isRealWorldAsset` also knows only the bundled tokens, so classify a newer one by `isRwa` in the raw `GET /v1/swaps/tokens` response (the field is outside the typed schema; see the [note above](#find-stocks-http)). Appearing in the vault registry is not proof that a feature is live.
+4. **Tickers are added over time.** Over HTTP, `GET /v1/swaps/tokens` and `GET /v1/bridge/tokens` return the current live set. With the SDK, `sodax.swaps.getSupportedSwapTokensByChainId(chainKey).filter(isRealWorldAsset)` and `sodax.bridge.getBridgeableTokens` return the tokens bundled with your `@sodax/sdk` version, and `sodax.swaps` and `sodax.bridge` accept only those. A stock listed after your release needs an SDK update, or the backend API path: list tokens with `sodax.api.swaps.getTokens()` or `sodax.api.bridge.getTokens()` and run the flow through `sodax.api.swaps` or `sodax.api.bridge` (see [Where supported tokens come from](/developers/how-to/configure_sdk#where-supported-tokens-come-from)). A network marked SDK only in [Live tickers and networks](#live-tickers) has no backend path, so a new ticker there needs an SDK update. `isRealWorldAsset` also knows only the bundled tokens, so classify a newer one by `isRwa` in the raw `GET /v1/swaps/tokens` response (the field is outside the typed schema; see the [note above](#find-stocks-http)). Appearing in the vault registry is not proof that a feature is live.
 5. **Check the bridge limit before you bridge.** `POST /v1/bridge/bridgeable-amount` (HTTP) or `sodax.bridge.getBridgeableAmount` (SDK) returns the most that can move right now. Disable the action, or cap the amount, when the user asks for more.
 6. **Stellar needs a trustline to receive.** When Stellar is the destination, check and create the trustline before you swap or bridge. When Stellar is the source, `isAllowanceValid` and `approve` handle it in the SDK. Over HTTP, use `POST /v1/swaps/allowance/check` and `POST /v1/swaps/approve` for swaps, and `POST /v1/bridge/allowance/check` and `POST /v1/bridge/approve` for bridges. No HTTP endpoint adds a trustline for a destination. For a new Stellar account, `POST /v1/sponsorships/stellar/accounts` activates it; it needs the sponsoring `x-api-key` and a base64 activation transaction signed by the new account (see [Stellar sponsoring](/developers/how-to/stellar-sponsoring-getting-started)). The trustline is still a separate transaction.
 7. **Hedera token association.** The SDK can associate tokens with `sodax.spoke.hedera.requestAssociation`, or dapp-kit’s `useEstablishHederaAssociation` / `useSwapLifecycle`. The HTTP API does not associate tokens, so HTTP users must associate first. The SDK refuses unassociated Hedera recipients before signing for swaps and bridges. See [Receiving tokens on Hedera](/hedera/swaps#receiving-tokens-on-hedera).
-8. **XRP Ledger needs a trustline to receive.** An XRP Ledger recipient needs a trustline to the stock's issuer for each ticker, and the account must exist. Before signing a swap or a cross-network move to XRP Ledger, the SDK refuses a recipient that cannot receive the release. Check with `sodax.spoke.xrp.checkDestination` and set the trustline with `sodax.spoke.xrp.requestTrustline`; the TrustSet costs an XRP network fee and can lock an owner reserve, which `sodax.spoke.xrp.canAffordTrustline` checks. In React, `useSwapLifecycle` runs it as its `xrpTrustline` step, and `useXrpGate` sequences the checks. See [XRP Ledger trustline](/developers/packages/foundation/sdk/functional-modules/swaps#xrp-ledger-trustline). XRP Ledger stocks are SDK only, so the HTTP API has no path for them.
+8. **XRP Ledger needs a trustline to receive.** An XRP Ledger recipient needs a trustline to the stock's issuer for each ticker, and the account must exist. Before signing a swap or a cross-network move to XRP Ledger, the SDK refuses a recipient that cannot receive the release. Check with `sodax.spoke.xrp.checkDestination` and set the trustline with `sodax.spoke.xrp.requestTrustline`; the TrustSet costs an XRP network fee and can lock an owner reserve, which `sodax.spoke.xrp.canAffordTrustline` checks. In React, `useSwapLifecycle` runs it as its `xrpTrustline` step, and `useXrpGate` sequences the checks. See [XRP Ledger trustline](/developers/packages/foundation/sdk/functional-modules/swaps#xrp-ledger-trustline). Whether the HTTP API covers XRP Ledger is in its row of [Live tickers and networks](#live-tickers).
 9. **Branch on `result.ok`, and discriminate on `error.code`.** SDK operations return a `Result` and never throw, and error messages are not stable. Over HTTP, treat `failed` status as real: act on `userMessage` and cancel an open swap intent as in [swap step 7](#swap-http-steps), and only log `failureReason` and `failedAtStep`.
 10. **Keep API keys on the server.** A key in a browser bundle is public. See [API key good practices](/developers/how-to/api-key-good-practices).
 
@@ -418,7 +417,7 @@ Install the [`@sodax/skills`](/ai-integration-guide) bundle before you start the
 
 ## FAQ {#faq}
 
-Backing on each network, how the supply works, the path back to Robinhood Chain, fees and limits are answered in the [Robinhood stocks FAQ](/developers/how-to/robinhood-stocks-faq).
+Backing on each network, how the supply works, the path back to Robinhood Chain, fees and limits, and the partner due diligence questions (issuer, token controls, audits, geo restrictions and liquidity) are answered in [Robinhood stocks FAQ and due diligence](/developers/how-to/robinhood-stocks-faq).
 
 ## Related
 

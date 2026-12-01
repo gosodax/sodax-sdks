@@ -1,45 +1,96 @@
 ---
-title: "Robinhood stocks FAQ"
-sidebarTitle: "Robinhood stocks FAQ"
-description: "Answers about Robinhood stock tokens across the networks they are on: which networks those are, how they are backed 1:1, how the supply on each network works, how to check the backing, the path back to Robinhood Chain, fees and limits."
+title: "Robinhood stocks FAQ and due diligence"
+sidebarTitle: "Robinhood stocks FAQ and due diligence"
+description: "Answers for builders, wallets and partners reviewing Robinhood stock tokens on SODAX, on every network they are on: who issues them, how they are backed 1:1 and how to check it, who controls the token contracts, custody, audits, sanctions screening, geo restrictions, the path back to Robinhood Chain, fees, limits and liquidity."
 icon: comment-question
-keywords: ["robinhood", "robinhood stocks", "robinhood stock tokens", "tokenized stocks", "stock tokens", "backing", "proof of reserves", "1:1", "bridge back", "robinhood chain", "hedera", "stellar", "xrp ledger", "xrpl"]
+keywords: ["robinhood", "robinhood stocks", "robinhood stock tokens", "tokenized stocks", "stock tokens", "due diligence", "issuer", "backing", "proof of reserves", "1:1", "bridge back", "geo restrictions", "restricted jurisdictions", "sanctions", "audits", "liquidity", "robinhood chain", "hedera", "stellar", "xrp ledger", "xrpl"]
 boost: 3
 ---
 
 ## About these answers
 
-These answers apply to Robinhood stock tokens on every network they are on. Where a network works differently, the answer says so. To integrate the stocks, read [Add Robinhood stocks to your app](/developers/how-to/robinhood-stocks). Questions about the issuer, geo restrictions, audits and liquidity are answered in [Robinhood stocks due diligence](/developers/how-to/robinhood-stocks-due-diligence).
+These answers are for builders, wallets, exchanges and partners that review Robinhood stock tokens before offering them through SODAX. They apply on every network the stocks are on, listed in [Live tickers and networks](/developers/how-to/robinhood-stocks#live-tickers). Where a network works differently, the answer says so. To integrate the stocks, read [Add Robinhood stocks to your app](/developers/how-to/robinhood-stocks).
+
+## Issuer and relationship to Robinhood
+
+#### Who issues the tokens, and what is SODAX's relationship to Robinhood?
+
+Robinhood Assets (Jersey) Limited issues the underlying Stock Tokens on Robinhood Chain. On every other network the stocks are on, SODAX issues the tokens, which wrap Robinhood tokens locked on Robinhood Chain. SODAX's development is supported by the ICON Foundation, a Swiss foundation. SODAX is independent of Robinhood and does not act on its behalf. To confirm that an address is a Robinhood Stock Token on Robinhood Chain, Robinhood's [Token Contracts](https://docs.robinhood.com/chain/contracts) page is the canonical list.
+
+Robinhood describes Stock Tokens as "tokenised debt securities" that give economic exposure to the underlying shares and ETFs but no legal or beneficial rights in them. See its [Stock Tokens documentation](https://docs.robinhood.com/chain/stock-tokens).
 
 ## Networks and backing
 
 #### Which stocks are live, and on which networks? {#networks}
 
-Robinhood issues each stock on Robinhood Chain, and each ticker has one vault token on Sonic, the SODAX hub. Tickers and networks are added over time, so read the live list over HTTP, filtered as in [Find the stock tokens](/developers/how-to/robinhood-stocks#find-stocks-http), or from the SDK. Every ticker and its address on each network are in [Mainnet deployments](/developers/deployments/mainnet#robinhood-tokenized-equities), with the XRP Ledger stocks under [XRP Ledger](/developers/deployments/mainnet#xrp-ledger). XRP Ledger stocks are available through the TypeScript SDK only; the HTTP token list has no XRP Ledger group.
+Robinhood issues each stock on Robinhood Chain, and each ticker has one vault token on Sonic, the SODAX hub. Tickers and networks are added over time, so read the live list from the API or the SDK rather than hard-coding it. [Live tickers and networks](/developers/how-to/robinhood-stocks#live-tickers) lists every network the stocks are on and where to read each network's tokens, and [Find the stock tokens](/developers/how-to/robinhood-stocks#find-stocks-http) shows the filter over HTTP. Every ticker and its address on each network are in [Mainnet deployments](/developers/deployments/mainnet#robinhood-tokenized-equities): the Robinhood tokenized equities section, plus the network's own section where a network isn't in that table.
 
 #### How are the stock tokens on each network related? {#how-related}
 
 Robinhood issues the real tokens on Robinhood Chain. On every other network, a stock is a SODAX-wrapped representation of the same Robinhood token. Each ticker has one vault token on Sonic that wraps that ticker's versions on every network, so the same stock can move between all of them. See [What it is](/developers/how-to/robinhood-stocks#what-it-is) and [Vault Token](/developers/technical-overview/vault-token).
 
+<a id="are-the-tokens-backed-11" />
+
 #### Is every stock token backed 1:1? {#backed}
 
-Yes, on every network. The real Robinhood tokens are locked in the SODAX SpokeAssetManager on Robinhood Chain. For each ticker, that locked balance covers the supply in users' hands on every other network combined, the Sonic hub included. Robinhood Chain holders hold the real token itself.
+Yes, on every network. The real Robinhood tokens are locked in the SODAX SpokeAssetManager on Robinhood Chain. For each ticker, it holds one Robinhood token for every token users hold on all the other networks combined, the Sonic hub included. Robinhood Chain holders hold the real token itself. You can [check the backing yourself](#check-backing).
 
 #### How does a stock reach another network, and how does it leave it? {#how-it-moves}
 
-Through the SODAX [Asset Manager](/developers/technical-overview/asset-manager). On the source network, the SpokeAssetManager locks the tokens and sends a message to the hub on Sonic, which mints the matching hub asset. On the way out, the hub burns the hub asset, and the SpokeAssetManager on the destination network releases tokens to the recipient within its withdrawal rate limit. The same flow runs in both directions, so moving a stock back to Robinhood Chain releases real Robinhood tokens from the lock. XRP Ledger has no SpokeAssetManager: the SODAX MPC relay takes its place, so a deposit is a payment to the relay's reserve account and a release is paid out of that account (see [How is the supply on other networks tied to the lock?](/developers/how-to/robinhood-stocks-due-diligence#tied-to-lock)).
+Through the SODAX [Asset Manager](/developers/technical-overview/asset-manager). On the source network, the SpokeAssetManager locks the tokens and sends a message to the hub on Sonic, which mints the matching hub asset. On the way out, the hub burns the hub asset, and the SpokeAssetManager on the destination network releases tokens to the recipient within its withdrawal rate limit. A spoke releases tokens only on a verified message from the hub. The same flow runs in both directions, so moving a stock back to Robinhood Chain releases real Robinhood tokens from the lock.
+
+XRP Ledger has no SpokeAssetManager: the SODAX MPC relay takes its place, so a deposit is a payment to the relay's reserve account and a release is paid out of that account. As Sherlock's [MPC relay audit report](https://github.com/gosodax/sodax-sdks/blob/main/Audits/2026_11_24_Final_Sodax_Collaborative_Audit_Report_1795541183.pdf) describes the relay, its verifiers confirm deposits on each source network, a contract on NEAR holds the deposit and withdrawal state and asks the MPC network to sign each release, and per-network executors send the signed release.
 
 #### How is the supply issued on each network? {#supply}
 
 - **Robinhood Chain:** Robinhood issues the tokens. The ones that back the other networks are locked in the SODAX SpokeAssetManager there.
-- **Hedera:** the supply of each stock token is created in advance and held by the SODAX SpokeAssetManager on Hedera, and users receive tokens when that contract releases them. [What it is](/developers/how-to/robinhood-stocks#what-it-is) explains how to work out the supply in users' hands, and [Who controls the token contracts?](/developers/how-to/robinhood-stocks-due-diligence#token-controls) covers the token's keys.
+- **Hedera:** the supply of each stock token is created in advance and held by the SODAX SpokeAssetManager on Hedera, and users receive tokens when that contract releases them. [What it is](/developers/how-to/robinhood-stocks#what-it-is) explains how to work out the supply in users' hands, and [Who controls the token contracts?](#token-controls) covers the token's keys.
 - **Stellar:** each stock is a classic Stellar asset, exposed to contracts through its Stellar Asset Contract. The asset code and issuer account for each ticker are in the Stellar spoke config (`trustlineConfigs` in [`chains.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)). New supply comes from the issuer account. Holders need a trustline to receive it (see [Gotchas](/developers/how-to/robinhood-stocks#gotchas)).
 - **XRP Ledger:** each stock is an XRP Ledger issued currency, and every ticker shares one SODAX issuer account, which is in the XRP Ledger spoke config (the part after `:` in each `xrpSupportedTokens` address in [`tokens.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/tokens.ts)). The supply comes from that account, deposits are paid to the SODAX MPC relay's reserve account, and users receive tokens when the relay releases them. Holders need a trustline to the issuer for each ticker to receive it (see [Gotchas](/developers/how-to/robinhood-stocks#gotchas)).
 - **Sonic:** each ticker is one vault token. The vault mints vault tokens when supported tokens are deposited and burns them on withdrawal ([Vault Token](/developers/technical-overview/vault-token)).
 
+#### How is the supply on other networks tied to the lock on Robinhood Chain? {#tied-to-lock}
+
+Tokens move between networks only through the flow in [How does a stock reach another network?](#how-it-moves). On some networks, new supply can also be created outside that flow, so check for it when you [verify the backing](/developers/how-to/robinhood-stocks#verify-backing):
+
+- **Hedera:** the token's supply key can mint new supply to the treasury account, so check the treasury balance as well as the SpokeAssetManager's.
+- **XRP Ledger:** the issuer account can issue new supply, so read the issuer's obligations, not only the reserve's balance.
+
 #### How can I check the backing myself? {#check-backing}
 
 There is no separately published proof of reserves, but anyone can read the balances on-chain. On Robinhood Chain, read what the SODAX SpokeAssetManager holds of each Robinhood token. That balance should cover the supply in users' hands on every other network combined. [Verify backing on-chain](/developers/how-to/robinhood-stocks#verify-backing) has a script that compares it with the Hedera supply, and an XRP Ledger `gateway_balances` call that returns an upper bound on the supply in users' hands on XRP Ledger. Each check covers one network, so a passing result does not prove full backing on its own.
+
+## Controls and security
+
+#### Who controls the token contracts? {#token-controls}
+
+- **Robinhood Chain:** the tokens are issued and governed by Robinhood, not SODAX. See Robinhood's [Stock Tokens](https://docs.robinhood.com/chain/stock-tokens) page for their controls.
+- **Hedera:** the stock tokens use Hedera's native token service (HTS). They have no KYC, freeze, wipe or pause keys. Each token does have an admin key, which can update or delete the token, and a supply key, which can mint new supply. The supply type is infinite. You can read the keys and treasury for each token from the Hedera mirror node (`https://mainnet-public.mirrornode.hedera.com/api/v1/tokens/<token id>`); check them there before you rely on them.
+- **Stellar:** each stock is a classic Stellar asset with a Stellar Asset Contract. The issuer account for each ticker is in the Stellar spoke config (`trustlineConfigs` in [`chains.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)). Its authorization flags (`auth_required`, `auth_revocable`, `auth_clawback_enabled`) are off. The issuer account is a multisig and can issue more of the asset. Check the flags and signers before you rely on them, on Horizon (`https://horizon.stellar.org/accounts/<issuer>`) or any Stellar explorer.
+- **XRP Ledger:** each stock is an XRP Ledger issued currency, and every ticker shares one issuer account. That account is in the XRP Ledger spoke config (the part after `:` in each `xrpSupportedTokens` address in [`tokens.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/tokens.ts)) and is listed in [Mainnet deployments](/developers/deployments/mainnet#xrp-ledger). The account is a multisig held by SODAX, and it can issue more of the asset. Its `Domain` field is `www.sodax.com`. Check the account's flags and signers before you rely on them, on an XRP Ledger explorer (`https://livenet.xrpl.org/accounts/<issuer>`).
+- **Sonic:** each ticker is a vault token. The vault has an owner that controls its token configuration and rate limits, and the rate limits apply to mints, burns and transfers ([Vault Token](/developers/technical-overview/vault-token)).
+
+SODAX holds the admin and upgrade keys for its side of the flow on every network: the SpokeAssetManager on each network that has one, the Hedera admin and supply keys, the Stellar issuer account, the XRP Ledger issuer account and the Sonic vault owner. Partners integrating SODAX deploy no contracts and hold no admin key for any part of the flow.
+
+#### Are swaps custodial?
+
+Swaps are non-custodial: users sign from their own wallets. The Robinhood tokens backing the wrapped tokens are held in SODAX protocol contracts.
+
+#### Where are the audit reports?
+
+The published reports are on the [Audits](/developers/audits) page, with the PDFs in the [sodax-sdks Audits folder](https://github.com/gosodax/sodax-sdks/tree/main/Audits). Robinhood Chain and Hedera run the same audited EVM spoke contracts as the other EVM networks SODAX supports, and adding them needed no code changes on SODAX's side. So there is no separate audit for these two networks: Sherlock's [Collaborative (Aug 2025)](https://github.com/gosodax/sodax-sdks/blob/main/Audits/2025.08.01%20-%20Final%20-%20Sodax%20Collaborative%20Audit%20Report%201754078902%20(1)%20(1).pdf) report covers that code. Its scope lists the SpokeAssetManager and its withdrawal rate limit, and the hub Asset Manager and asset token. The Stellar contracts are covered by the Soroban report on that page. XRP Ledger has no SODAX spoke contracts: its deposits and releases run through the MPC relay, which Sherlock's [MPC relay](https://github.com/gosodax/sodax-sdks/blob/main/Audits/2026_11_24_Final_Sodax_Collaborative_Audit_Report_1795541183.pdf) report covers, XRP Ledger included.
+
+#### Are wallet addresses screened against sanctions lists?
+
+Yes. SODAX screens wallet addresses against sanctions lists before swaps and bridges execute. Section 6.2 of the [SODAX API Terms](https://www.sodax.com/api-terms) covers swaps.
+
+## Compliance
+
+#### Who is responsible for the geo restrictions?
+
+Robinhood's [Stock Tokens documentation](https://docs.robinhood.com/chain/stock-tokens) states that Stock Tokens may not be offered, sold, or delivered in the United States or to U.S. persons. It also states that offers and sales are restricted in other jurisdictions. The list is on Robinhood's [restricted jurisdictions page](https://docs.robinhood.com/rhj/restricted-jurisdictions). Review those terms for your product. This page does not restate them.
+
+Partners that offer stock tokens through SODAX are responsible for compliance under sections 6.3 and 6.5 of the [SODAX API Terms](https://www.sodax.com/api-terms), on whichever network they offer them. That means checking users' eligibility, blocking restricted jurisdictions, obtaining users' confirmation of eligibility and showing the issuer's notices. A partner that cannot do this must not offer stock tokens (section 6.5). A quote for a stock does not mean a trade is permitted for that user. SODAX may tag these assets, require partners to opt in, or stop routing them at any time.
 
 ## Moving and trading
 
@@ -54,3 +105,7 @@ A stock swap pays the same fees as any SODAX swap ([swap fees](/developers/packa
 #### Are there limits on how much can move? {#limits}
 
 Yes. `POST /v1/bridge/bridgeable-amount` (HTTP) or `sodax.bridge.getBridgeableAmount` (SDK) returns the most that can be bridged right now. Stock-to-stock swaps only quote above a small minimum size (see [Gotchas](/developers/how-to/robinhood-stocks#gotchas)).
+
+#### Who provides the liquidity, and how deep is it?
+
+On every network, liquidity comes from the existing Robinhood Chain market for each stock, where every stock trades against USDG (see [Gotchas](/developers/how-to/robinhood-stocks#gotchas)). That market is the Uniswap pools on Robinhood Chain, and solvers use them to fill each swap. For a ticker's depth and the price impact of a given order size, look up its pools on [Uniswap](https://app.uniswap.org/explore/pools) with Robinhood Chain selected. Size limits are in [Are there limits on how much can move?](#limits). How each ticker is priced is in [Live tickers and networks](/developers/how-to/robinhood-stocks#live-tickers).
