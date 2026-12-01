@@ -29,7 +29,7 @@ Yes, on every network. The real Robinhood tokens are locked in the SODAX SpokeAs
 
 Through the SODAX [Asset Manager](/developers/technical-overview/asset-manager). On the source network, the SpokeAssetManager locks the tokens and sends a message to the hub on Sonic, which mints the matching hub asset. On the way out, the hub burns the hub asset, and the SpokeAssetManager on the destination network releases tokens to the recipient within its withdrawal rate limit. A spoke releases tokens only on a verified message from the hub. The same flow runs in both directions, so moving a stock back to Robinhood Chain releases real Robinhood tokens from the lock.
 
-Where a network has no SpokeAssetManager, a relay takes its place; [How is the supply issued on each network?](#supply) says which networks work that way.
+Where a network has no SODAX contract that holds deposits, the SODAX MPC relay takes its place; [How is the supply issued on each network?](#supply) says which networks work that way.
 
 #### How is the supply issued on each network? {#supply}
 

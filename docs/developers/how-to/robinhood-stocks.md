@@ -29,7 +29,7 @@ SODAX uses a hub-and-spoke design. Sonic is the hub, where the core contracts ru
 
 Three facts shape the integration:
 
-- **Every stock token outside Robinhood Chain is backed 1:1 by the real Robinhood token.** The real tokens are locked in the SODAX SpokeAssetManager contract on Robinhood Chain. The SpokeAssetManager is the SODAX contract on each spoke that holds deposits and pays out withdrawals. Where a network has no SpokeAssetManager, a relay takes its place ([How each network holds the supply](#supply-per-network)).
+- **Every stock token outside Robinhood Chain is backed 1:1 by the real Robinhood token.** The real tokens are locked in the SODAX SpokeAssetManager contract on Robinhood Chain. The SpokeAssetManager is the SODAX contract on each spoke that holds deposits and pays out withdrawals. Where a network has no SODAX contract that holds deposits, the SODAX MPC relay takes its place ([How each network holds the supply](#supply-per-network)).
 - **Each ticker is one vault token on Sonic.** A vault token is a single token on the hub that wraps the versions of the same asset from different networks. AAPL on every network it is on wraps into the one AAPL vault token, and that shared vault is what lets a stock move between those networks. See [Vault Token](/developers/technical-overview/vault-token).
 - **Stocks are swap assets.** A stock quotes and executes like any other token, through the [Swaps API](/developers/http-api/swaps). Moving the same stock from one network to another uses the [Bridge API](/developers/packages/foundation/bridge-api).
 
@@ -93,7 +93,7 @@ The swap flow over HTTP uses the same endpoints as any other token. For the full
 
 #### Find the stock tokens {#find-stocks-http}
 
-`GET /v1/swaps/tokens` returns the swap tokens grouped by chain key. Keep the groups listed in the SDK / HTTP column of [Live tickers and networks](#live-tickers), then the tokens with `isRwa: true`. That filter returns every real-world-asset token on those chains, not only Robinhood stocks; match the result against the [Robinhood Tokenized Equities deployments list](/developers/deployments/mainnet#robinhood-tokenized-equities) to keep just the stocks. A network marked SDK only in [Live tickers and networks](#live-tickers) is not in this response; read its stocks from the SDK. This example keeps the groups listed in that table when this page was written:
+`GET /v1/swaps/tokens` returns the swap tokens grouped by chain key. Keep the groups listed in the SDK / HTTP column of [Live tickers and networks](#live-tickers), then the tokens with `isRwa: true`. That filter returns every real-world-asset token on those chains, not only Robinhood stocks; match the result against the [Robinhood Tokenized Equities deployments list](/developers/deployments/mainnet#robinhood-tokenized-equities) to keep just the stocks. A network marked SDK only in [Live tickers and networks](#live-tickers) is not in this response; read its stocks from the SDK. This example names those groups explicitly, so update its list when the table changes:
 
 ```bash
 curl -s 'https://api.sodax.com/v1/swaps/tokens' | jq '
