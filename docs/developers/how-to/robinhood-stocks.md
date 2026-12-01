@@ -19,7 +19,7 @@ Use this guide to add Robinhood tokenized stocks to your app with SODAX. Your us
 | The React flow | [dapp-kit hooks](#dapp-kit-hooks) |
 | Check the backing yourself | [Verify backing on-chain](#verify-backing) |
 | Why a quote or transfer fails | [Gotchas](#gotchas) |
-| Backing, limits, the path back, and the issuer, token controls, geo restrictions, audits and liquidity for partner due diligence | [Robinhood stocks FAQ and due diligence](/developers/how-to/robinhood-stocks-faq) |
+| Backing, limits, the path back, and the issuer, token controls, geo restrictions, audits and liquidity for partner due diligence | [Robinhood stocks FAQ](/developers/how-to/robinhood-stocks-faq) |
 
 ## What it is {#what-it-is}
 
@@ -417,7 +417,7 @@ Install the [`@sodax/skills`](/ai-integration-guide) bundle before you start the
 
 ## FAQ {#faq}
 
-Backing on each network, how the supply works, the path back to Robinhood Chain, fees and limits, and the partner due diligence questions (issuer, token controls, audits, geo restrictions and liquidity) are answered in [Robinhood stocks FAQ and due diligence](/developers/how-to/robinhood-stocks-faq).
+Backing on each network, how the supply works, the path back to Robinhood Chain, fees and limits, and the partner due diligence questions (issuer, token controls, audits, geo restrictions and liquidity) are answered in [Robinhood stocks FAQ](/developers/how-to/robinhood-stocks-faq).
 
 ## Related
 
