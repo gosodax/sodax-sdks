@@ -65,7 +65,7 @@ Answers for wallets, exchanges and partners reviewing the stock tokens before th
 
 #### Who issues the tokens, and what is SODAX's relationship to Robinhood?
 
-Robinhood Assets (Jersey) Limited issues the underlying Stock Tokens on Robinhood Chain. On every other network the stocks are on, SODAX issues the tokens, which wrap Robinhood tokens locked on Robinhood Chain. SODAX's development is supported by the ICON Foundation, a Swiss foundation. SODAX is independent of Robinhood and does not act on its behalf. To confirm that an address is a Robinhood Stock Token on Robinhood Chain, Robinhood's [Token Contracts](https://docs.robinhood.com/chain/contracts) page is the canonical list.
+Robinhood Assets (Jersey) Limited issues the underlying Stock Tokens on Robinhood Chain. On every other network the stocks are on, the tokens are SODAX-wrapped representations, each backed by a Robinhood token locked on Robinhood Chain. SODAX's development is supported by the ICON Foundation, a Swiss foundation. SODAX is independent of Robinhood and does not act on its behalf. To confirm that an address is a Robinhood Stock Token on Robinhood Chain, Robinhood's [Token Contracts](https://docs.robinhood.com/chain/contracts) page is the canonical list.
 
 Robinhood describes Stock Tokens as "tokenised debt securities" that give economic exposure to the underlying shares and ETFs but no legal or beneficial rights in them. See its [Stock Tokens documentation](https://docs.robinhood.com/chain/stock-tokens).
 
@@ -113,4 +113,4 @@ The published reports are on the [Audits](/developers/audits) page, with the PDF
 
 #### Who provides the liquidity, and how deep is it?
 
-On every network, liquidity comes from the existing Robinhood Chain market for each stock, where every stock trades against USDG (see [Gotchas](/developers/how-to/robinhood-stocks#gotchas)). That market is the Uniswap pools on Robinhood Chain, and solvers use them to fill each swap. For a ticker's depth and the price impact of a given order size, look up its pools on [Uniswap](https://app.uniswap.org/explore/pools) with Robinhood Chain selected. Size limits are in [Are there limits on how much can move?](#limits). How each ticker is priced is in [Live tickers and networks](/developers/how-to/robinhood-stocks#live-tickers).
+On every network, liquidity comes from the existing Robinhood Chain market for each stock, where every stock trades against USDG (see [Gotchas](/developers/how-to/robinhood-stocks#gotchas)). That market is the Uniswap pools on Robinhood Chain, and a permissioned solver within the SODAX system uses them to fill each swap. For a ticker's depth and the price impact of a given order size, look up its pools on [Uniswap](https://app.uniswap.org/explore/pools) with Robinhood Chain selected. Size limits are in [Are there limits on how much can move?](#limits). How each ticker is priced is in [Live tickers and networks](/developers/how-to/robinhood-stocks#live-tickers).
