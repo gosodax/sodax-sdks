@@ -2,24 +2,20 @@ import { ChainKeys } from '@sodax/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const statusCheck = vi.fn();
-const trustlineCheck = vi.fn();
-const requiresTrustline = vi.fn(() => true);
+const destinationCheck = vi.fn();
 
 // Stubbing the child hooks keeps this a DOM-free assertion on the params the gate builds.
 vi.mock('../sponsoring/useStellarAccountStatus.js', () => ({
   useStellarAccountStatus: (args: unknown) => statusCheck(args),
 }));
-vi.mock('./useStellarTrustlineCheck.js', () => ({
-  useStellarTrustlineCheck: (args: unknown) => trustlineCheck(args),
+vi.mock('./useStellarDestinationCheck.js', () => ({
+  useStellarDestinationCheck: (args: unknown) => destinationCheck(args),
 }));
 vi.mock('../sponsoring/useActivateStellarAccount.js', () => ({
   useActivateStellarAccount: () => ({ mutateAsyncSafe: vi.fn(), isPending: false }),
 }));
 vi.mock('./useEstablishTrustline.js', () => ({
   useEstablishTrustline: () => ({ mutateAsyncSafe: vi.fn(), isPending: false }),
-}));
-vi.mock('./useSodaxContext.js', () => ({
-  useSodaxContext: () => ({ sodax: { spoke: { stellar: { requiresTrustline } } } }),
 }));
 
 const { useStellarGate } = await import('./useStellarGate.js');
@@ -29,10 +25,9 @@ const ADDRESS = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
 const idle = { isLoading: false, isError: false, data: undefined, error: null, refetch: vi.fn() };
 
-// An absent `walletAddress` leaves `useStellarTrustlineCheck` disabled: it stands in for "no Horizon read".
-const run = (status: unknown, overrides: Record<string, unknown> = {}) => {
+const run = (destination: unknown, status: unknown, overrides: Record<string, unknown>) => {
+  destinationCheck.mockReturnValue({ ...idle, ...(destination as object) });
   statusCheck.mockReturnValue({ ...idle, ...(status as object) });
-  trustlineCheck.mockReturnValue(idle);
 
   const gate = useStellarGate({
     dstChainKey: ChainKeys.STELLAR_MAINNET,
@@ -43,49 +38,78 @@ const run = (status: unknown, overrides: Record<string, unknown> = {}) => {
     ...overrides,
   } as never);
 
-  return { gate, trustlineAddress: trustlineCheck.mock.calls[0]?.[0]?.params?.walletAddress };
+  return {
+    gate,
+    destinationParams: destinationCheck.mock.calls[0]?.[0]?.params,
+    statusAddress: statusCheck.mock.calls[0]?.[0]?.params?.address,
+  };
 };
 
 beforeEach(() => {
   statusCheck.mockReset();
-  trustlineCheck.mockReset();
-  requiresTrustline.mockReset().mockReturnValue(true);
+  destinationCheck.mockReset();
 });
 
-describe('useStellarGate — the trustline read is gated on account existence', () => {
-  it('does NOT read the trustline for an account that does not exist', () => {
-    const { gate, trustlineAddress } = run({ data: { exists: false, canAffordTrustline: false } });
+describe('useStellarGate — driven by the SDK destination check', () => {
+  it('asks the destination check for the gated address, token and amount', () => {
+    expect(run({ isLoading: true }, {}, {}).destinationParams).toEqual({
+      chainId: ChainKeys.STELLAR_MAINNET,
+      token: TOKEN,
+      address: ADDRESS,
+      amount: 1_000_000n,
+    });
+  });
 
-    expect(trustlineAddress).toBeUndefined();
-    expect(gate.needsActivation).toBe(true);
-    expect(gate.blocksAction).toBe(true);
-    expect(gate.checkFailed).toBe(false);
+  it('passes a ready recipient without reading account status', () => {
+    const { gate, statusAddress } = run({ data: { ready: true } }, {}, {});
+
+    expect(statusAddress).toBeUndefined();
+    expect(gate.blocksAction).toBe(false);
     expect(gate.error).toBeUndefined();
   });
 
-  it('does NOT read the trustline while account status is still loading', () => {
-    expect(run({ isLoading: true }).trustlineAddress).toBeUndefined();
-  });
+  it('reports activation for a missing account', () => {
+    const { gate, statusAddress } = run(
+      { data: { ready: false, reason: 'account_not_found' } },
+      { data: { exists: false, canAffordTrustline: false } },
+      {},
+    );
 
-  it('does NOT read the trustline when the account-status read failed', () => {
-    const { gate, trustlineAddress } = run({ isError: true, error: new Error('horizon down') });
-
-    expect(trustlineAddress).toBeUndefined();
-    expect(gate.checkFailed).toBe(true);
+    expect(statusAddress).toBe(ADDRESS);
+    expect(gate.needsActivation).toBe(true);
     expect(gate.blocksAction).toBe(true);
   });
 
-  it('reads the trustline once the account is known to exist', () => {
-    expect(run({ data: { exists: true, canAffordTrustline: true } }).trustlineAddress).toBe(ADDRESS);
+  it.each(['no_trustline', 'trustline_limit'])('offers a trustline for a %s line the account can pay for', reason => {
+    const { gate } = run({ data: { ready: false, reason } }, { data: { exists: true, canAffordTrustline: true } }, {});
+    expect(gate.needsTrustline).toBe(true);
   });
 
-  it('does not read a Stellar trustline for a non-Stellar destination', () => {
-    const { gate, trustlineAddress } = run(
+  it('reports an unauthorized trustline as an issuer step, not one the user can add', () => {
+    const { gate } = run(
+      { data: { ready: false, reason: 'trustline_unauthorized' } },
       { data: { exists: true, canAffordTrustline: true } },
-      { dstChainKey: ChainKeys.SONIC_MAINNET },
+      {},
     );
 
-    expect(trustlineAddress).toBeUndefined();
+    expect(gate.needsIssuerAuthorization).toBe(true);
+    expect(gate.needsTrustline).toBe(false);
+    expect(gate.blocksAction).toBe(true);
+  });
+
+  it('reports checkFailed with the error when the destination read fails', () => {
+    const error = new Error('horizon down');
+    const { gate } = run({ isError: true, error }, {}, {});
+
+    expect(gate.checkFailed).toBe(true);
+    expect(gate.error).toBe(error);
+  });
+
+  it('reads nothing for a non-Stellar destination', () => {
+    const { gate, destinationParams, statusAddress } = run({}, {}, { dstChainKey: ChainKeys.SONIC_MAINNET });
+
+    expect(destinationParams?.address).toBeUndefined();
+    expect(statusAddress).toBeUndefined();
     expect(gate.isStellar).toBe(false);
     expect(gate.blocksAction).toBe(false);
   });

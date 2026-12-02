@@ -163,7 +163,6 @@
           "developers/how-to/integrate_leverage_yield",
           "developers/how-to/robinhood-stocks",
           "developers/how-to/robinhood-stocks-faq",
-          "developers/how-to/robinhood-stocks-due-diligence",
           "developers/how-to/wallet-balances",
           "developers/how-to/migrate_swap_to_submit_tx",
           "developers/how-to/api-keys",
@@ -876,6 +875,10 @@
     {
       "source": "/resources/blog/builders-mcp-agent",
       "destination": "/resources/blog/sodax-mcp-agent"
+    },
+    {
+      "source": "/developers/how-to/robinhood-stocks-due-diligence",
+      "destination": "/developers/how-to/robinhood-stocks-faq"
     }
   ],
   "thumbnails": {
@@ -898,7 +901,7 @@
     "raiseIssue": true
   },
   "markdown": {
-    "instructions": "SODAX is mainnet-only (no testnet chains or RPC endpoints exist) with a hub-and-spoke architecture; Sonic is the hub. SODAX is non-custodial protocol/software: it routes and settles; independent solvers on the marketplace fill \u2014 never say 'our solver', 'the SODAX solver', that SODAX trades, takes custody, or fills orders. For frontend/React integrations, prefer @sodax/dapp-kit hooks over calling @sodax/sdk directly. SDK operations \u2014 the methods that build, submit or await a transaction, and the API/quote calls \u2014 return Result<T, E> ({ ok: true, value } or { ok: false, error }): check result.ok, never wrap them in try/catch or branch on error.message; discriminate on the narrow error.code union instead. Synchronous config getters (getPartnerFee, getSupportedSwapTokens, getVault, ...) return their value directly, not a Result."
+    "instructions": "SODAX is mainnet-only (no testnet chains or RPC endpoints exist) with a hub-and-spoke architecture; Sonic is the hub. SODAX is non-custodial protocol/software: it routes and settles; a permissioned solver within the SODAX system fills \u2014 never say 'our solver', 'the SODAX solver', that SODAX trades, takes custody, or fills orders. For frontend/React integrations, prefer @sodax/dapp-kit hooks over calling @sodax/sdk directly. SDK operations \u2014 the methods that build, submit or await a transaction, and the API/quote calls \u2014 return Result<T, E> ({ ok: true, value } or { ok: false, error }): check result.ok, never wrap them in try/catch or branch on error.message; discriminate on the narrow error.code union instead. Synchronous config getters (getPartnerFee, getSupportedSwapTokens, getVault, ...) return their value directly, not a Result."
   },
   "integrations": {
     "ga4": {

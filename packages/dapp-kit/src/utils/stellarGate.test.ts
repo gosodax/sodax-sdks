@@ -24,12 +24,14 @@ const gate = (
     statusCheck?: StellarCheckResult<StellarAccountStatus>;
     trustlineCheck?: StellarCheckResult<boolean>;
     isNativeToken?: boolean;
+    trustlineUnauthorized?: boolean;
   } = {},
 ) =>
   resolveStellarGate(chainKey, {
     statusCheck: inputs.statusCheck ?? resolved(status()),
-    trustlineCheck: inputs.trustlineCheck ?? resolved(true),
+    trustlineCheck: inputs.trustlineCheck ?? idle(),
     isNativeToken: inputs.isNativeToken ?? false,
+    trustlineUnauthorized: inputs.trustlineUnauthorized,
   });
 
 describe('resolveStellarGate — non-Stellar destinations', () => {
@@ -39,6 +41,7 @@ describe('resolveStellarGate — non-Stellar destinations', () => {
       needsActivation: false,
       needsFunding: false,
       needsTrustline: false,
+      needsIssuerAuthorization: false,
       checkFailed: false,
       blocksAction: false,
     });
@@ -105,6 +108,7 @@ describe('resolveStellarGate — stage ordering', () => {
       needsActivation: true,
       needsFunding: false,
       needsTrustline: false,
+      needsIssuerAuthorization: false,
       checkFailed: false,
       blocksAction: true,
     });
@@ -140,6 +144,7 @@ describe('resolveStellarGate — stage ordering', () => {
       needsActivation: false,
       needsFunding: false,
       needsTrustline: true,
+      needsIssuerAuthorization: false,
       checkFailed: false,
       blocksAction: true,
     });
@@ -151,6 +156,7 @@ describe('resolveStellarGate — stage ordering', () => {
       needsActivation: false,
       needsFunding: false,
       needsTrustline: false,
+      needsIssuerAuthorization: false,
       checkFailed: false,
       blocksAction: false,
     });
@@ -192,5 +198,27 @@ describe('resolveStellarGate — native XLM skips funding and trustline', () => 
     });
     expect(result.needsActivation).toBe(true);
     expect(result.blocksAction).toBe(true);
+  });
+});
+
+describe('resolveStellarGate — a passing trustline read and an unauthorized line', () => {
+  it('passes on a passing trustline read even when account status cannot be read (contract or muxed recipient)', () => {
+    const result = gate(STELLAR, { statusCheck: errored(), trustlineCheck: resolved(true) });
+    expect(result.blocksAction).toBe(false);
+    expect(result.checkFailed).toBe(false);
+  });
+
+  it('still requires a native-XLM recipient to exist, whatever the trustline read says', () => {
+    const result = gate(STELLAR, {
+      statusCheck: resolved(status({ exists: false, canAffordTrustline: false })),
+      trustlineCheck: resolved(true),
+      isNativeToken: true,
+    });
+    expect(result.needsActivation).toBe(true);
+  });
+
+  it('reports an unauthorized trustline as an issuer step, not a trustline the user can add', () => {
+    const result = gate(STELLAR, { trustlineCheck: resolved(false), trustlineUnauthorized: true });
+    expect(result).toMatchObject({ needsIssuerAuthorization: true, needsTrustline: false, blocksAction: true });
   });
 });

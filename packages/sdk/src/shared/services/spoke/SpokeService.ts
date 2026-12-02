@@ -126,7 +126,7 @@ import type {
   WithdrawalRecord,
 } from '../mpcRelay/MpcRelayApiService.js';
 import { Erc20Service, type Erc20ApprovalPlan, type Erc20ApproveParams } from '../erc-20/Erc20Service.js';
-import type { RequestTrustlineParams } from './StellarSpokeService.js';
+import type { RequestTrustlineParams, StellarDestinationReadiness } from './StellarSpokeService.js';
 import type { WalletMode } from './BitcoinSpokeService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 
@@ -264,6 +264,32 @@ function xrpRefusalMessage(
     trustline_limit: `XRPL destination ${address} trustline limit for ${token} is too low for this amount — its owner must raise it (sodax.spoke.xrp.requestTrustline)`,
   } satisfies Record<typeof reason, string>;
   return refusals[reason];
+}
+
+/** Whether a release recipient can receive; a refusal names a `<chain>-<reason>` code and a message for whoever picked it. */
+export type ReleaseRecipientReadiness = { ready: true } | { ready: false; reason: string; message: string };
+
+const READY: ReleaseRecipientReadiness = { ready: true };
+const refusal = (reason: string, message: string): ReleaseRecipientReadiness => ({ ready: false, reason, message });
+
+/** Why a Stellar release to `address` would be refused, worded for whoever picked the destination. */
+function stellarRefusalMessage(
+  reason: Extract<StellarDestinationReadiness, { ready: false }>['reason'],
+  address: string,
+  token: string,
+): string {
+  const refusals = {
+    account_not_found: `Stellar destination ${address} does not exist — fund it with the XLM base reserve first (and add a trustline for a non-XLM asset)`,
+    no_trustline: `Stellar destination ${address} has no trustline for ${token} — its owner must set one up (sodax.spoke.stellar.requestTrustline)`,
+    trustline_unauthorized: `Stellar destination ${address} is not authorized by the issuer to hold ${token} — the issuer must authorize its trustline`,
+    trustline_limit: `Stellar destination ${address} trustline limit for ${token} is too low for this amount — its owner must raise it (sodax.spoke.stellar.requestTrustline)`,
+  } satisfies Record<typeof reason, string>;
+  return refusals[reason];
+}
+
+/** Why a NEAR release to `accountId` would be refused, worded for whoever picked the destination. */
+function nearRefusalMessage(accountId: string, token: string): string {
+  return `NEAR destination ${accountId} cannot hold ${token}: the account does not exist or has no storage registration for it — create the account if needed, then register storage (sodax.spoke.near.registerStorage)`;
 }
 
 /** Why a Hedera release to `address` would be refused, worded for whoever picked the destination. */
@@ -1742,44 +1768,66 @@ export class SpokeService {
   }
 
   /**
-   * Refuse a release its recipient would turn away (the relay fails it after the hub burned funds); only XRPL and an
-   * unassociated Hedera HTS recipient can refuse today. `recipient` is hub-encoded; `amount`/`maxAmount` are in the
-   * spoke token's decimals.
+   * Whether a release to `recipient` would be accepted (the release fails after the hub burned funds otherwise): an
+   * XRPL or Stellar recipient needs a usable trustline, a Hedera HTS recipient an association, and a NEAR account
+   * NEP-141 storage. `recipient` is hub-encoded; `amount`/`maxAmount` are in the spoke token's decimals. A refusal
+   * carries a `<chain>-<reason>` code; a failed read throws.
    */
-  public async assertReleaseRecipientReady({
-    feature,
+  public async checkReleaseRecipient({
     chainKey,
     recipient,
     token,
     amount,
     maxAmount,
-    context,
   }: {
-    feature: SodaxFeature;
     chainKey: SpokeChainKey;
     recipient: Hex;
     token: string;
     amount: bigint;
     maxAmount?: bigint;
-    context?: Partial<SodaxErrorContext>;
-  }): Promise<void> {
+  }): Promise<ReleaseRecipientReadiness> {
     if (chainKey === ChainKeys.HEDERA_MAINNET) {
       const address = reverseEncodeAddress(chainKey, recipient);
       const readiness = await this.hedera.checkDestination({ address, token });
-      if (readiness.ready) return;
-      sodaxInvariant(false, hederaRefusalMessage(readiness.reason, address, token), {
-        feature,
-        context: { ...context, reason: `hedera-${readiness.reason}` },
-      });
+      return readiness.ready
+        ? READY
+        : refusal(`hedera-${readiness.reason}`, hederaRefusalMessage(readiness.reason, address, token));
     }
-    if (!isXrpChainKeyType(chainKey)) return;
-    const address = reverseEncodeAddress(chainKey, recipient);
-    const readiness = await this.xrp.checkDestination({ address, token, amount, maxAmount });
+    if (isStellarChainKeyType(chainKey)) {
+      const address = reverseEncodeAddress(chainKey, recipient);
+      const readiness = await this.stellar.checkDestination({ address, token, amount: maxAmount ?? amount });
+      return readiness.ready
+        ? READY
+        : refusal(`stellar-${readiness.reason}`, stellarRefusalMessage(readiness.reason, address, token));
+    }
+    if (isNearChainKeyType(chainKey)) {
+      const accountId = reverseEncodeAddress(chainKey, recipient);
+      return (await this.near.isStorageRegistered(token, accountId))
+        ? READY
+        : refusal('near-storage_unregistered', nearRefusalMessage(accountId, token));
+    }
+    if (isXrpChainKeyType(chainKey)) {
+      const address = reverseEncodeAddress(chainKey, recipient);
+      const readiness = await this.xrp.checkDestination({ address, token, amount, maxAmount });
+      return readiness.ready
+        ? READY
+        : refusal(`xrpl-${readiness.reason}`, xrpRefusalMessage(readiness.reason, address, token));
+    }
+    return READY;
+  }
+
+  /** {@link checkReleaseRecipient}, refusing with `VALIDATION_FAILED` and `context.reason` set to the refusal code. */
+  public async assertReleaseRecipientReady({
+    feature,
+    context,
+    ...params
+  }: Parameters<SpokeService['checkReleaseRecipient']>[0] & {
+    feature: SodaxFeature;
+    context?: Partial<SodaxErrorContext>;
+  }): Promise<void> {
+    const readiness = await this.checkReleaseRecipient(params);
     if (readiness.ready) return;
-    sodaxInvariant(false, xrpRefusalMessage(readiness.reason, address, token), {
-      feature,
-      context: { ...context, reason: `xrpl-${readiness.reason}` },
-    });
+    sodaxInvariant(false, readiness.message, { feature, context: { ...context, reason: readiness.reason } });
   }
 
   /** The MPC-relay settlement service for a chain, or `undefined` when it rides the intent relay. */

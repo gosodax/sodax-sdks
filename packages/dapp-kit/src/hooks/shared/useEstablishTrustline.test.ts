@@ -45,6 +45,7 @@ describe('useEstablishTrustline — invalidation after a broadcast trustline', (
 
     expect(invalidatedKeys()).toEqual([
       ['shared', 'stellarTrustlineCheck', ChainKeys.STELLAR_MAINNET, TOKEN, ADDRESS],
+      ['shared', 'stellarDestinationCheck', ChainKeys.STELLAR_MAINNET, TOKEN, ADDRESS],
       ['sponsoring', 'stellarAccountStatus', ADDRESS],
       ['shared', 'balances', ChainKeys.STELLAR_MAINNET],
       ['shared', 'xBalances', ChainKeys.STELLAR_MAINNET],
@@ -60,6 +61,7 @@ describe('useEstablishTrustline — invalidation after a broadcast trustline', (
 
     expect(invalidatedKeys()).toEqual([
       ['shared', 'stellarTrustlineCheck'],
+      ['shared', 'stellarDestinationCheck'],
       ['sponsoring', 'stellarAccountStatus'],
       ['shared', 'balances', ChainKeys.STELLAR_MAINNET],
       ['shared', 'xBalances', ChainKeys.STELLAR_MAINNET],

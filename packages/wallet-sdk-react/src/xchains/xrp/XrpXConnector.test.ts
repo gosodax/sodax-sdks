@@ -61,11 +61,37 @@ describe('XrpXConnector.isInstalled', () => {
 });
 
 describe('XrpXConnector.detect', () => {
-  it("returns the extension's own answer, which is what sets the flag isInstalled reads", async () => {
-    isInstalled.mockResolvedValueOnce({ result: { isInstalled: false } });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-    expect(await XrpXConnector.detect()).toBe(false);
+  it("returns the extension's own answer, which is what sets the flag isInstalled reads", async () => {
     expect(await XrpXConnector.detect()).toBe(true);
+    expect(isInstalled).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again when a question is lost because the content script was not listening yet', async () => {
+    vi.useFakeTimers();
+    isInstalled
+      .mockResolvedValueOnce({ result: { isInstalled: false } })
+      .mockResolvedValueOnce({ result: { isInstalled: false } });
+
+    const detected = XrpXConnector.detect();
+    await vi.runAllTimersAsync();
+
+    expect(await detected).toBe(true);
+    expect(isInstalled).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports not installed after a bounded number of unanswered questions', async () => {
+    vi.useFakeTimers();
+    isInstalled.mockResolvedValue({ result: { isInstalled: false } });
+
+    const detected = XrpXConnector.detect();
+    await vi.runAllTimersAsync();
+
+    expect(await detected).toBe(false);
+    expect(isInstalled).toHaveBeenCalledTimes(5);
   });
 
   it('reports not installed in a non-browser environment, without throwing or asking the extension', async () => {

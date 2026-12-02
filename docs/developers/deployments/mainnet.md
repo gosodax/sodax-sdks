@@ -92,11 +92,11 @@ The Robinhood tokenized-equity vault tokens are `SodaTokens` entries too; they a
 
 ## Robinhood Tokenized Equities
 
-Tokenized equities, ETFs and commodity ETPs from Robinhood's "\<Company\> • Robinhood Token" line. Each is a Sonic vault token (an `ERC1967Proxy` over the shared `VaultTokenImpl` above) backed by three spokes: Robinhood Chain (18 dp), Hedera (HTS, 8 dp) and Stellar (SAC, 7 dp). Vault `name()`/`symbol()` are copied verbatim from the underlying Robinhood token. Priced by the Robinhood-chain Chainlink feeds where one exists, otherwise by Robinhood's own price API. Every address below is also in `@sodax/types` (`SodaTokens`, `robinhoodSupportedTokens`, `hederaSupportedTokens`, `stellarSupportedTokens`) — read it from there in code rather than from this page.
+Tokenized equities, ETFs and commodity ETPs from Robinhood's "\<Company\> • Robinhood Token" line. Each is a Sonic vault token (an `ERC1967Proxy` over the shared `VaultTokenImpl` above) that wraps the stock's token on every network SODAX supports it on ([Live tickers and networks](/developers/how-to/robinhood-stocks#live-tickers)). The spoke tokens have 18 decimals on Robinhood Chain, 8 on Hedera (HTS) and XRP Ledger (issued currency), and 7 on Stellar (SAC). The Sonic vault tokens have 18 decimals. Vault `name()`/`symbol()` are copied verbatim from the underlying Robinhood token. Priced by the Robinhood-chain Chainlink feeds where one exists, otherwise by Robinhood's own price API. Every address below is also in `@sodax/types` (`SodaTokens`, `robinhoodSupportedTokens`, `hederaSupportedTokens`, `stellarSupportedTokens`, `xrpSupportedTokens`). Read it from there in code rather than from this page.
 
 ### Vault and hub assets (Sonic)
 
-Each spoke deposit mints its own hub asset on Sonic, and all three hub assets for a ticker wrap into the one shared vault — that shared vault is what makes the three spokes bridgeable to each other.
+Each spoke deposit mints its own hub asset on Sonic, and every hub asset for a ticker wraps into the one shared vault. That shared vault is what lets a ticker move between the spokes. The table lists the Robinhood Chain, Hedera and Stellar hub assets; the XRP Ledger hub assets and issuer are in [XRP Ledger](#xrp-ledger) below.
 
 | Symbol | Name | Vault (Sonic) | Robinhood hub asset | Hedera hub asset | Stellar hub asset |
 |--------|------|---------------|---------------------|------------------|-------------------|

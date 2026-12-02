@@ -181,6 +181,8 @@ describe('BridgeService.createBridgeIntent — Bitcoin USER mode', () => {
       address: BTC_TOKEN,
       vault: '0xvault',
       symbol: 'BTC',
+      decimals: 8,
+      hubAsset: '0x0000000000000000000000000000000000000b7c',
     } as never);
     // Short-circuit data encoding — the test only cares about the Bitcoin wiring before buildBridgeData.
     vi.spyOn(sodax.bridge, 'buildBridgeData').mockReturnValue('0xdata');
@@ -593,6 +595,8 @@ describe('BridgeService.createBridgeIntent — Stacks raw srcPublicKey guard', (
       address: STACKS_TOKEN,
       vault: '0xvault',
       symbol: 'aBTC',
+      decimals: 8,
+      hubAsset: '0x0000000000000000000000000000000000000b7c',
     } as never);
     vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress').mockResolvedValue(HUB_WALLET);
     vi.spyOn(sodax.bridge, 'buildBridgeData').mockReturnValue('0xdata');
@@ -1742,6 +1746,56 @@ describe('BridgeService.createBridgeIntent — Hedera recipient', () => {
     expect(result.ok).toBe(true);
     expect(checkSpy).toHaveBeenCalledWith(expect.objectContaining({ address: SAMPLE_DST, token: dst.address }));
     expect(depositSpy).toHaveBeenCalledOnce();
+  });
+});
+
+describe('BridgeService.createBridgeIntent — Stellar and NEAR recipients', () => {
+  const sodaxBE = new Sodax({ logger: 'silent' });
+  const hubAsset = '0x2222222222222222222222222222222222222222' as Address;
+  const src = { address: SAMPLE_TOKEN, chainKey: ARBITRUM, symbol: 'USDC', decimals: 6, hubAsset };
+  const STELLAR = ChainKeys.STELLAR_MAINNET;
+  const NEAR = ChainKeys.NEAR_MAINNET;
+  const STELLAR_ADDRESS = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+  const NEAR_ACCOUNT = 'alice.near';
+
+  const run = async (dstChainKey: typeof STELLAR | typeof NEAR, recipient: string) => {
+    const dst = { address: 'dst-token', chainKey: dstChainKey, symbol: 'USDC', decimals: 6, hubAsset };
+    // Resolve a shared bridge route without relying on backend configuration.
+    const resolver = sodaxBE.bridge as unknown as { resolveBridgeEndpointToken: (chainKey: string) => unknown };
+    vi.spyOn(resolver, 'resolveBridgeEndpointToken').mockImplementation(chainKey =>
+      chainKey === dstChainKey ? dst : src,
+    );
+    const depositSpy = vi.spyOn(sodaxBE.spoke, 'deposit');
+    const input = bridgeInput(ARBITRUM, dstChainKey);
+    const result = await sodaxBE.bridge.createBridgeIntent({
+      ...input,
+      params: { ...input.params, dstToken: dst.address, recipient },
+    });
+    return { result, depositSpy };
+  };
+
+  it('refuses a Stellar recipient without a trustline before depositing on the source chain', async () => {
+    const checkSpy = vi
+      .spyOn(sodaxBE.spoke.stellar, 'checkDestination')
+      .mockResolvedValue({ ready: false, reason: 'no_trustline' });
+
+    const { result, depositSpy } = await run(STELLAR, STELLAR_ADDRESS);
+
+    const error = expectErr(result, 'VALIDATION_FAILED');
+    expect(error.context).toMatchObject({ field: 'recipient', reason: 'stellar-no_trustline' });
+    expect(checkSpy).toHaveBeenCalledWith(expect.objectContaining({ address: STELLAR_ADDRESS, token: 'dst-token' }));
+    expect(depositSpy).not.toHaveBeenCalled();
+  });
+
+  it('refuses a NEAR recipient without storage registration before depositing on the source chain', async () => {
+    const registered = vi.spyOn(sodaxBE.spoke.near, 'isStorageRegistered').mockResolvedValue(false);
+
+    const { result, depositSpy } = await run(NEAR, NEAR_ACCOUNT);
+
+    const error = expectErr(result, 'VALIDATION_FAILED');
+    expect(error.context).toMatchObject({ field: 'recipient', reason: 'near-storage_unregistered' });
+    expect(registered).toHaveBeenCalledWith('dst-token', NEAR_ACCOUNT);
+    expect(depositSpy).not.toHaveBeenCalled();
   });
 });
 

@@ -6,6 +6,7 @@ const stellarOff: StellarGateView = {
   needsActivation: false,
   needsFunding: false,
   needsTrustline: false,
+  needsIssuerAuthorization: false,
   checkFailed: false,
   blocksAction: false,
   isChecking: false,
@@ -70,6 +71,13 @@ describe('resolveDestinationGate', () => {
     const gate = resolveDestinationGate(stellar({ blocksAction: true, needsFunding: true }), nearOff);
     expect(gate.blocked).toBe(true);
     expect(gate.notice).toContain('spendable XLM');
+    expect(gate.action).toBeUndefined();
+  });
+
+  it('explains an unauthorized Stellar trustline without offering an action', () => {
+    const gate = resolveDestinationGate(stellar({ blocksAction: true, needsIssuerAuthorization: true }), nearOff);
+    expect(gate.blocked).toBe(true);
+    expect(gate.notice).toContain('issuer');
     expect(gate.action).toBeUndefined();
   });
 

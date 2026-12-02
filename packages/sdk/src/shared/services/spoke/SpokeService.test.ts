@@ -556,4 +556,87 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
       await expect(checkHedera()).rejects.toThrow(/HTTP 503/);
     });
   });
+
+  describe('Stellar', () => {
+    const STELLAR = ChainKeys.STELLAR_MAINNET;
+    const STELLAR_ADDRESS = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+    const USDC = spokeChainConfig[STELLAR].supportedTokens.USDC.address;
+    const checkStellar = (maxAmount?: bigint) =>
+      spoke.assertReleaseRecipientReady({
+        feature: 'swap',
+        chainKey: STELLAR,
+        recipient: encodeRecipient(STELLAR, STELLAR_ADDRESS),
+        token: USDC,
+        amount: 5n,
+        maxAmount,
+        context: { field: 'dstAddress' },
+      });
+
+    it('reads the decoded Stellar account, sized by maxAmount when the payout can exceed amount', async () => {
+      const checkSpy = vi.spyOn(spoke.stellar, 'checkDestination').mockResolvedValue({ ready: true });
+
+      await expect(checkStellar()).resolves.toBeUndefined();
+      await expect(checkStellar(10n)).resolves.toBeUndefined();
+
+      expect(checkSpy).toHaveBeenNthCalledWith(1, { address: STELLAR_ADDRESS, token: USDC, amount: 5n });
+      expect(checkSpy).toHaveBeenNthCalledWith(2, { address: STELLAR_ADDRESS, token: USDC, amount: 10n });
+    });
+
+    it.each([
+      ['account_not_found', /XLM base reserve/],
+      ['no_trustline', /sodax\.spoke\.stellar\.requestTrustline/],
+      ['trustline_unauthorized', /issuer must authorize/],
+      ['trustline_limit', /sodax\.spoke\.stellar\.requestTrustline/],
+    ] as const)('refuses a %s recipient before the hub burns the funds', async (reason, message) => {
+      vi.spyOn(spoke.stellar, 'checkDestination').mockResolvedValue({ ready: false, reason });
+
+      const error = await checkStellar().catch((e: unknown) => e);
+
+      invariant(isSodaxError(error), 'expected a SodaxError');
+      expect(error.code).toBe('VALIDATION_FAILED');
+      expect(error.feature).toBe('swap');
+      expect(error.message).toMatch(message);
+      expect(error.context).toMatchObject({ phase: 'validate', field: 'dstAddress', reason: `stellar-${reason}` });
+    });
+
+    it('fails closed when Horizon cannot be read', async () => {
+      vi.spyOn(spoke.stellar, 'checkDestination').mockRejectedValue(new Error('horizon 503'));
+
+      await expect(checkStellar()).rejects.toThrow(/horizon 503/);
+    });
+  });
+
+  describe('NEAR', () => {
+    const NEAR = ChainKeys.NEAR_MAINNET;
+    const ACCOUNT = 'alice.near';
+    const TOKEN_ID = 'usdc.near';
+    const checkNear = () =>
+      spoke.assertReleaseRecipientReady({
+        feature: 'bridge',
+        chainKey: NEAR,
+        recipient: encodeRecipient(NEAR, ACCOUNT),
+        token: TOKEN_ID,
+        amount: 5n,
+        context: { field: 'recipient' },
+      });
+
+    it('passes an account with NEP-141 storage for the token', async () => {
+      const registered = vi.spyOn(spoke.near, 'isStorageRegistered').mockResolvedValue(true);
+
+      await expect(checkNear()).resolves.toBeUndefined();
+
+      expect(registered).toHaveBeenCalledWith(TOKEN_ID, ACCOUNT);
+    });
+
+    it('refuses an account without storage and names the SDK call that fixes it', async () => {
+      vi.spyOn(spoke.near, 'isStorageRegistered').mockResolvedValue(false);
+
+      const error = await checkNear().catch((e: unknown) => e);
+
+      invariant(isSodaxError(error), 'expected a SodaxError');
+      expect(error.code).toBe('VALIDATION_FAILED');
+      expect(error.message).toMatch(/sodax\.spoke\.near\.registerStorage/);
+      expect(error.context).toMatchObject({ field: 'recipient', reason: 'near-storage_unregistered' });
+    });
+  });
 });

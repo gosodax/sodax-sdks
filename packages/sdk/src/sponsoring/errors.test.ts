@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BackendHttpError } from '../backendApi/api-utils.js';
 import { SodaxError } from '../errors/SodaxError.js';
 import { classifySponsorError, type SponsorFailureAction } from './errors.js';
-import { isHorizonNotFound } from './internal/horizon.js';
+import { isHorizonNotFound } from '../shared/utils/stellar-utils.js';
 
 const wireError = (status: number, body: unknown): SodaxError<'EXTERNAL_API_ERROR'> =>
   new SodaxError('EXTERNAL_API_ERROR', 'HTTP_REQUEST_FAILED', {

@@ -68,7 +68,7 @@ queryClient.invalidateQueries({ queryKey: ['swap', 'allowance'] }); // wipe all 
 // the inputs that actually scope the allowance). Match the read hook's shape exactly
 // from invalidations.
 queryKey: ['mm', 'allowance', srcChainKey, token, action]
-queryKey: ['swap', 'allowance', srcChainKey, srcAddress, inputToken, inputAmount.toString()]
+queryKey: ['swap', 'allowance', srcChainKey, srcAddress, inputToken, inputAmount.toString(), dstChainKey, dstAddress, outputToken, minOutputAmount.toString()]
 queryKey: ['bridge', 'allowance', srcChainKey, srcAddress, srcToken, amount.toString()]
 queryKey: ['bridge', 'approvalStrategy', srcChainKey, srcAddress, srcToken, amount.toString(), allowAccountUpgrade] // useBridgeApprovalStrategy
 queryKey: ['bridge', 'detailedStatus', srcChainKey, srcTxHash, dstChainKey?] // useBridgeDetailedStatus — dstChainKey only when passed, apiConfig excluded
@@ -109,7 +109,7 @@ Skip if you're writing a feature hook for the first time and want to align with 
 | Key | Hook |
 |---|---|
 | `['swap', 'quote', { ...payload, amount: payload.amount.toString() }]` | `useQuote` (object segment with bigint stringified) |
-| `['swap', 'allowance', srcChainKey, srcAddress, inputToken, inputAmount.toString()]` | `useSwapAllowance` |
+| `['swap', 'allowance', srcChainKey, srcAddress, inputToken, inputAmount.toString(), dstChainKey, dstAddress, outputToken, minOutputAmount.toString()]` | `useSwapAllowance` |
 | `['swap', 'status', intentTxHash]` | `useStatus` |
 | `['swap', 'detailedStatus', srcChainKey, srcTxHash]` | `useDetailedStatus` |
 | `['swap', 'approvalStrategy', srcChainKey, srcAddress, inputToken, inputAmount.toString(), allowAccountUpgrade]` | `useSwapApprovalStrategy` |
