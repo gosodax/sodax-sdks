@@ -435,7 +435,7 @@ Relaying a `createCancelIntent` tx yourself: on Solana pass `data: sodax.swaps.g
 | `createLimitOrder` / `createLimitOrderIntent` | Same as `createIntent` |
 | `cancelIntent` / `cancelLimitOrder` | `TxHashPair` = `{ srcChainTxHash, dstChainTxHash }` (not generic over `Raw`) |
 | `approve` | `TxReturnType<K, Raw>` |
-| `isAllowanceValid` | `boolean` |
+| `isAllowanceValid` | `boolean` — `true` only when the source allowance covers `inputAmount` **and** the refund (`srcAddress`) and payout (`dstAddress`) recipients can receive (Stellar/XRPL trustline, NEAR storage, Hedera association). `approve` fixes only the allowance; `createIntent` names the failing side in `context.field` / `context.reason` |
 | `getSwapSpeedTier` | `SwapSpeedTierResult` = `{ tier: 'fast' \| 'normal' \| 'slow', estimatedSeconds: number }` (synchronous, not a `Result`) |
 
 `RelayExtraData`:

@@ -59,6 +59,7 @@ const SETUP_LABELS: Record<SwapSetupReason, string> = {
   stellarFunding: 'Fund the Stellar account with XLM first',
   stellarTrustline: 'Request Trustline',
   stellarCheckFailed: 'Retry Stellar Check',
+  stellarBlocked: 'The token issuer has not authorized this Stellar trustline',
   nearStorage: 'Register Storage',
   nearStorageCheckFailed: 'Retry NEAR Storage Check',
   xrpTrustline: 'Add XRPL Trustline',
@@ -101,7 +102,9 @@ function primaryLabel(state: SwapLifecycleState): string {
 /** States the button cannot act on: waiting, or a prerequisite only the user (or the app) can resolve. */
 function isPassive(state: SwapLifecycleState): boolean {
   if (state.kind === 'needsSetup') {
-    return ['stellarFunding', 'xrpFunding', 'xrpBlocked', 'hederaBlocked', 'external'].includes(state.reason);
+    return ['stellarFunding', 'stellarBlocked', 'xrpFunding', 'xrpBlocked', 'hederaBlocked', 'external'].includes(
+      state.reason,
+    );
   }
   return state.kind === 'idle' || state.kind === 'checking' || state.kind === 'submitting' || state.kind === 'pending';
 }
@@ -698,6 +701,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
                   <div className="text-red-500">
                     Destination Stellar account holds no XLM, so it cannot pay for a trustline. Send it some XLM first —
                     receiving XLM needs no trustline.
+                  </div>
+                )}
+                {stellar.needsIssuerAuthorization && (
+                  <div className="text-red-500">
+                    The token issuer has not authorized this Stellar account's trustline. Only the issuer can fix that.
                   </div>
                 )}
                 {stellar.needsTrustline && (

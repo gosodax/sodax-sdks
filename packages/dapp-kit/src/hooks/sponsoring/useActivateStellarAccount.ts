@@ -28,6 +28,7 @@ export function useActivateStellarAccount({
       queryClient.invalidateQueries({ queryKey: ['sponsoring', 'stellarAccountStatus', vars.address] });
       // Clear trustline errors cached while the account did not exist.
       queryClient.invalidateQueries({ queryKey: ['shared', 'stellarTrustlineCheck'] });
+      queryClient.invalidateQueries({ queryKey: ['shared', 'stellarDestinationCheck'] });
       invalidateBalances(queryClient, ChainKeys.STELLAR_MAINNET);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

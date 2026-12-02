@@ -19,6 +19,7 @@ export type SwapSetupReason =
   | 'stellarFunding'
   | 'stellarTrustline'
   | 'stellarCheckFailed'
+  | 'stellarBlocked'
   | 'nearStorage'
   | 'nearStorageCheckFailed'
   | 'xrpTrustline'
@@ -198,6 +199,7 @@ function setupReason({
   if (stellar.needsActivation) return 'stellarActivation';
   if (stellar.needsFunding) return 'stellarFunding';
   if (stellar.needsTrustline) return 'stellarTrustline';
+  if (stellar.needsIssuerAuthorization) return 'stellarBlocked';
   if (stellar.checkFailed) return 'stellarCheckFailed';
   if (nearStorage.needsRegistration) return 'nearStorage';
   if (nearStorage.checkFailed) return 'nearStorageCheckFailed';

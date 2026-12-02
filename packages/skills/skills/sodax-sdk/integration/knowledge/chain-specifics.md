@@ -79,11 +79,11 @@ const stellarSpoke = sodax.spoke.getSpokeService(ChainKeys.STELLAR_MAINNET) as S
 
 ### When to gate
 
-Before any swap / bridge / money-market operation that **delivers** a non-XLM asset to a Stellar destination, the destination wallet must already trust the asset. Failed trustline checks surface as `VALIDATION_FAILED` errors; use `error.context.reason` to disambiguate. The standard pattern for app code is to call `sodax.bridge.approve(...)` (or the matching feature's approve) on the Stellar wallet first, which establishes the trustline as a side effect.
+Before any swap / bridge / money-market operation that **delivers** a non-XLM asset to a Stellar destination, the destination account must exist and already trust the asset. Before signing, the SDK refuses a release to a Stellar recipient that cannot receive it with `VALIDATION_FAILED` and `error.context.reason` set to `stellar-account_not_found`, `stellar-no_trustline`, `stellar-trustline_unauthorized` or `stellar-trustline_limit`. A contract (`C…`) recipient and trustline-exempt tokens (native XLM, legacy bnUSD) skip the trustline part. Check ahead with `sodax.spoke.stellar.checkDestination({ address, token, amount })`; for a swap, pass twice `minOutputAmount` as `amount`, since that is what the SDK checks.
 
 ### Pitfall
 
-Stellar accounts that have never held the asset have **no** trustline — receiving will fail. The error surfaces as `VALIDATION_FAILED` with `context.reason: 'trustlineMissing'` (or similar). Treat the missing-trustline state as a one-time setup step gated by the standard `approve` flow.
+Stellar accounts that have never held the asset have **no** trustline. The SDK refuses the operation (`stellar-no_trustline`) instead of letting the release fail after the hub burns the funds. Treat the missing-trustline state as a one-time setup step: the **recipient's** Stellar wallet signs `sodax.spoke.stellar.requestTrustline({ srcAddress, srcChainKey: ChainKeys.STELLAR_MAINNET, token, amount, walletProvider })`.
 
 ---
 
@@ -256,6 +256,8 @@ if (!(await near.isStorageRegistered(token, accountId))) {
   await near.registerStorage({ token, accountId, walletProvider });
 }
 ```
+
+The SDK runs `isStorageRegistered` before signing and refuses a NEP-141 release to an unregistered account with `VALIDATION_FAILED` and `error.context.reason: 'near-storage_unregistered'`, so the gate above is for a better UX, not for fund safety.
 
 The `sodax-dapp-kit` skill wraps these as the `useNearStorageCheck` / `useRegisterNearStorage` hooks plus a `resolveNearStorageGate` helper (integration mode).
 

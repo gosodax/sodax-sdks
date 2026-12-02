@@ -3,6 +3,7 @@ import {
   ChainKeys,
   IndeterminateOutcomeError,
   intentCreationFailed,
+  SOLVED_PAYOUT_HEADROOM_FACTOR,
   SodaxError,
   type CreateIntentParams,
 } from '@sodax/sdk';
@@ -123,7 +124,10 @@ describe('useSwapLifecycle', () => {
 
     expect(strategyHook).toHaveBeenCalledWith({ params: { payload: PARAMS, walletProvider: WALLET } });
     expect(stellarHook).toHaveBeenCalledWith(
-      expect.objectContaining({ dstChainKey: ChainKeys.ARBITRUM_MAINNET, amount: PARAMS.minOutputAmount }),
+      expect.objectContaining({
+        dstChainKey: ChainKeys.ARBITRUM_MAINNET,
+        amount: PARAMS.minOutputAmount * SOLVED_PAYOUT_HEADROOM_FACTOR,
+      }),
     );
     expect(nearHook).toHaveBeenCalledWith(expect.objectContaining({ dstChainKey: ChainKeys.ARBITRUM_MAINNET }));
     // No attempt yet, so the status read stays disabled.
@@ -133,7 +137,9 @@ describe('useSwapLifecycle', () => {
   it('checks the Stellar trustline for one unit when the minimum is 0n, so the check still runs', () => {
     stub();
     run({ intentParams: { ...PARAMS, minOutputAmount: 0n } });
-    expect(stellarHook).toHaveBeenLastCalledWith(expect.objectContaining({ amount: 1n }));
+    expect(stellarHook).toHaveBeenLastCalledWith(
+      expect.objectContaining({ amount: 1n * SOLVED_PAYOUT_HEADROOM_FACTOR }),
+    );
 
     run({ intentParams: undefined });
     expect(stellarHook).toHaveBeenLastCalledWith(expect.objectContaining({ amount: undefined }));

@@ -282,6 +282,11 @@ export function BridgeDialog({
               receiving XLM needs no trustline.
             </div>
           )}
+          {stellar.needsIssuerAuthorization && (
+            <div className="text-red-500">
+              The token issuer has not authorized this Stellar account's trustline. Only the issuer can fix that.
+            </div>
+          )}
 
           {stellar.needsTrustline && (
             <div className="text-red-500">Insufficient Stellar trustline — request trustline to proceed.</div>

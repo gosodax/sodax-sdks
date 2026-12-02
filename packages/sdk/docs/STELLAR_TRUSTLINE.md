@@ -12,7 +12,7 @@ In Stellar, trustlines are required to:
 The SDK handles trustlines differently depending on whether Stellar is used as the source chain or destination chain:
 
 - **Source Chain (Stellar)**: The SDK automatically handles trustlines through the standard `isAllowanceValid` and `approve` methods on each feature service (e.g. `sodax.swaps.isAllowanceValid`, `sodax.bridge.isAllowanceValid`).
-- **Destination Chain (Stellar)**: You must manually check and establish trustlines before executing operations.
+- **Destination Chain (Stellar)**: You must establish the trustline yourself before executing operations. Before signing, the SDK refuses a release to a Stellar account that cannot receive it (swap, bridge, money-market withdraw or borrow, DEX withdraw, recovery, leverage-yield) with `VALIDATION_FAILED` and `context.reason` set to `stellar-<reason>`, so a missing trustline no longer strands funds after the hub has burned them. For a swap, `sodax.swaps.isAllowanceValid` is `false` for such a recipient too.
 
 ## Architecture
 
@@ -74,7 +74,7 @@ const rawTx = await sodax.spoke.stellar.requestTrustline({
 
 ## Source-Chain Trustline Flow (Automated)
 
-When Stellar is the **source chain**, `isAllowanceValid` delegates to `hasSufficientTrustline` and `approve` delegates to `requestTrustline` internally. The exact signatures for swaps and bridge are shown below.
+When Stellar is the **source chain**, `approve` delegates to `requestTrustline` internally. Bridge's `isAllowanceValid` delegates to `hasSufficientTrustline`; swaps' checks that the source account holds an authorized trustline, so a refund can land, and that the payout recipient can receive. The exact signatures for swaps and bridge are shown below.
 
 ### SwapService
 
@@ -154,6 +154,17 @@ if (allowanceResult.ok && !allowanceResult.value) {
 ## Destination-Chain Trustline Flow (Manual)
 
 When Stellar is the **destination chain**, the SDK cannot establish a trustline on your behalf — you must check and establish it before executing any operation that delivers tokens to a Stellar address.
+
+`sodax.spoke.stellar.checkDestination({ address, token, amount })` is the check the SDK runs before signing. It resolves to `{ ready: true }` or `{ ready: false, reason }`:
+
+| `reason` | Meaning | Fix |
+| --- | --- | --- |
+| `account_not_found` | The `G…` account (or a muxed `M…` address's base account) does not exist yet, for native XLM or a trustline token | Fund it with the XLM base reserve, or use sponsored activation |
+| `no_trustline` | No trustline for the token | The owner calls `requestTrustline` |
+| `trustline_unauthorized` | The issuer has not authorized the trustline | The issuer must authorize it |
+| `trustline_limit` | The trustline has less room than `amount` | The owner raises it with `requestTrustline` |
+
+A contract (`C…`) address needs no trustline, native XLM needs only an existing account, and legacy bnUSD (a custom Soroban token) needs neither. For a swap, `amount` is twice `minOutputAmount`, because a fill can exceed it.
 
 ```typescript
 import { ChainKeys } from '@sodax/sdk';

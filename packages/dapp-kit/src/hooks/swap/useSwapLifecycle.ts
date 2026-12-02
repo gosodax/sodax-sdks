@@ -100,8 +100,10 @@ export function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({
   const stellar = useStellarGate({
     dstChainKey: intentParams?.dstChainKey,
     token: intentParams?.outputToken,
-    // A 0n amount disables the trustline check, which would hold the lifecycle in `checking`.
-    amount: intentParams && (intentParams.minOutputAmount > 0n ? intentParams.minOutputAmount : 1n),
+    // Sized as the SDK's check before signing; a 0n minimum still asks for one unit, since a trustline request needs one.
+    amount:
+      intentParams &&
+      (intentParams.minOutputAmount > 0n ? intentParams.minOutputAmount : 1n) * SOLVED_PAYOUT_HEADROOM_FACTOR,
     address: intentParams?.dstAddress,
     walletProvider: dstWalletProvider,
   });
@@ -133,7 +135,7 @@ export function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({
   // outlives the tx by one read.
   const fetchingSetupChecks =
     useIsFetching({ queryKey: ['sponsoring', 'stellarAccountStatus'] }) +
-    useIsFetching({ queryKey: ['shared', 'stellarTrustlineCheck'] }) +
+    useIsFetching({ queryKey: ['shared', 'stellarDestinationCheck'] }) +
     useIsFetching({ queryKey: ['shared', 'nearStorageCheck'] }) +
     useIsFetching({ queryKey: ['shared', 'xrpDestinationCheck'] }) +
     useIsFetching({ queryKey: ['shared', 'xrpTrustlineReserveCheck'] }) +
@@ -198,7 +200,7 @@ export function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({
           return hedera.requestAssociation();
         }
         if (state.reason === 'hederaCheckFailed') hedera.retry();
-        // `stellarFunding`, `xrpFunding`, `xrpBlocked`, `hederaBlocked` and `external` are for the app to resolve.
+        // `stellarFunding`, `stellarBlocked`, `xrpFunding`, `xrpBlocked`, `hederaBlocked` and `external` are for the app to resolve.
         return undefined;
       case 'ready':
         if (!intentParams || !srcWalletProvider) return undefined;

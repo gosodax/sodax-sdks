@@ -27,6 +27,7 @@ export type StellarGateView = {
   needsActivation: boolean;
   needsFunding: boolean;
   needsTrustline: boolean;
+  needsIssuerAuthorization: boolean;
   checkFailed: boolean;
   blocksAction: boolean;
   isChecking: boolean;
@@ -61,6 +62,13 @@ function stellarNotice(gate: StellarGateView): Pick<DestinationGate, 'notice' | 
   if (gate.needsFunding) {
     return {
       notice: 'The receiving Stellar account needs spendable XLM before it can hold this asset.',
+      action: undefined,
+    };
+  }
+  // Only the asset's issuer can authorize the line, so the widget has nothing to offer.
+  if (gate.needsIssuerAuthorization) {
+    return {
+      notice: "The asset's issuer has not authorized the receiving Stellar account to hold it.",
       action: undefined,
     };
   }

@@ -23,8 +23,8 @@ function invalidatedKeyPrefixes(): string[][] {
 }
 
 describe('useActivateStellarAccount — cache invalidation', () => {
-  it('hand-rolls exactly three query invalidations on success, the fourth routed through invalidateBalances', () => {
-    expect(invalidatedKeyPrefixes()).toHaveLength(3);
+  it('hand-rolls exactly four query invalidations on success, the fifth routed through invalidateBalances', () => {
+    expect(invalidatedKeyPrefixes()).toHaveLength(4);
   });
 
   it("invalidates the account-active query using that query's own key prefix", () => {

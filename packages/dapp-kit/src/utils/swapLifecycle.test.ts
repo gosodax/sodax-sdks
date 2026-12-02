@@ -52,6 +52,7 @@ const OPEN_STELLAR: StellarGateState = {
   needsActivation: false,
   needsFunding: false,
   needsTrustline: false,
+  needsIssuerAuthorization: false,
   checkFailed: false,
   blocksAction: false,
 };
@@ -259,6 +260,7 @@ describe('resolveSwapLifecycle', () => {
     [{ needsActivation: true, blocksAction: true }, 'stellarActivation'],
     [{ needsFunding: true, blocksAction: true }, 'stellarFunding'],
     [{ needsTrustline: true, blocksAction: true }, 'stellarTrustline'],
+    [{ needsIssuerAuthorization: true, blocksAction: true }, 'stellarBlocked'],
     [{ checkFailed: true, blocksAction: true }, 'stellarCheckFailed'],
   ] as const)('blocks on the Stellar gate (%o → %s)', (gate, reason) => {
     expect(resolveSwapLifecycle(inputs({ stellar: { ...OPEN_STELLAR, isStellar: true, ...gate } }))).toEqual({

@@ -1,12 +1,3 @@
-import { NotFoundError } from '@stellar/stellar-sdk';
-
-/** 404 vs transport failure; the structural fallback covers duplicate SDK copies where `instanceof` fails. */
-export function isHorizonNotFound(error: unknown): boolean {
-  if (error instanceof NotFoundError) return true;
-  const status = (error as { response?: { status?: unknown } } | null | undefined)?.response?.status;
-  return status === 404;
-}
-
 const XLM_DECIMALS = 7;
 
 /** Exact XLM-decimal to stroops; invalid input degrades to `0n` because this drives a UI hint. */
