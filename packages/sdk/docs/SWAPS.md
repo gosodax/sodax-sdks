@@ -176,7 +176,7 @@ Only the two `timeout` terms are yours to tune. Opting out with `useBackendSubmi
 
 ### Token Approval
 
-- `isAllowanceValid(params)` — Check if the spender contract has sufficient token allowance
+- `isAllowanceValid(params)` — Whether the swap is ready to send: the source allowance covers `inputAmount`, and the refund and payout recipients can receive
 - `approve(params)` — Approve token spend (EVM/Sonic/Stellar); supports raw and signed modes
 - `getApprovalStrategy(params)` — Which path `swapWithApproval` would take: `'not-required'`, `'atomic-batch'` (one signature) or `'sequential'`
 
@@ -584,12 +584,24 @@ console.log(estimatedSeconds); // e.g. 15
 
 ## Token Approval Flow
 
-`swap()` and `createIntent()` do not approve the input token for you. Before executing, call `isAllowanceValid()` and `approve()` when it returns `false` — or call [`swapWithApproval()`](#approve-and-swap-in-one-signature), which does both. On EVM chains this is an ERC-20 allowance; on Stellar it is a trustline; on other chains it returns `true` and no approval is needed. Native gas tokens on EVM need no approval.
+`swap()` and `createIntent()` do not approve the input token for you. Before executing, call `isAllowanceValid()` and `approve()` when it returns `false` — or call [`swapWithApproval()`](#approve-and-swap-in-one-signature), which does both. Native gas tokens on EVM need no approval.
 
-- **Hub (Sonic)**: checks allowance against the intents contract
-- **EVM spoke chains**: checks allowance against the spoke's asset manager
-- **Stellar**: checks trustline sufficiency
-- **Other chains (Solana, NEAR, etc.)**: always returns `true` — no on-chain allowance concept
+`isAllowanceValid()` is `true` only when the whole swap is ready to send:
+
+- **Source allowance**: on the Sonic hub, the ERC-20 allowance to the intents contract covers `inputAmount`; on an EVM spoke, the allowance to the spoke's asset manager does. Other sources have no allowance to grant.
+- **Refund recipient** (`srcAddress`) and **payout recipient** (`dstAddress`) can receive the token, by each chain's rule: a Stellar trustline, NEAR storage registration, an XRP Ledger trustline, a Hedera token association (see the chain sections below). The payout trustline needs room for twice `minOutputAmount`.
+
+`approve()` fixes only the source allowance. When the allowance is in place and `isAllowanceValid()` is still `false`, a recipient needs setting up first; `createIntent()` names which. `getApprovalStrategy()` looks at the source allowance alone.
+
+`createIntent()` (and so `swap()`) runs the same check before it builds anything, and refuses with `VALIDATION_FAILED`:
+
+| `context.field` | `context.reason` | Cause |
+|---|---|---|
+| `inputAmount` | `allowance-insufficient` | The source allowance does not cover `inputAmount` |
+| `srcAddress` | `<chain>-<reason>`, e.g. `stellar-no_trustline` | The refund recipient cannot receive `inputToken` |
+| `dstAddress` | `<chain>-<reason>`, e.g. `near-storage_unregistered` | The payout recipient cannot receive `outputToken` |
+
+A failed read (RPC, Horizon or mirror node) makes it fail with `INTENT_CREATION_FAILED` rather than send a swap it could not check. A raw `createIntent()` skips the source allowance, since the caller signs it after approving and `swapWithApproval()` builds it before the approval lands; it still checks both recipients.
 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
@@ -713,7 +725,11 @@ The Robinhood stock tokens on XRP Ledger share one issuer, so each token `addres
 
 ### Stellar Trustline
 
-For Stellar as the source chain, `isAllowanceValid` checks trustline balance sufficiency and `approve` adds/increases the trustline. For Stellar as the **destination** chain, frontends must manually establish trustlines before executing swaps. See `packages/sdk/docs/STELLAR_TRUSTLINE.md` for details.
+For Stellar as the source chain, `isAllowanceValid` checks that `srcAddress` still holds an authorized trustline for `inputToken`, so a refund can land, and `approve` adds the trustline. For Stellar as the **destination** chain, the recipient must already exist and hold a trustline for `outputToken` with room for twice `minOutputAmount` (a fill can exceed it), unless the token is trustline-exempt or the recipient is a contract (`C…`) address. `isAllowanceValid` is `false` for any other recipient, and `createIntent` refuses it with `VALIDATION_FAILED` and `context.reason` set to `stellar-<reason>` (`account_not_found`, `no_trustline`, `trustline_unauthorized`, `trustline_limit`). Check ahead with `sodax.spoke.stellar.checkDestination({ address, token, amount })` and fix a `no_trustline` or `trustline_limit` refusal with `sodax.spoke.stellar.requestTrustline`. See [`STELLAR_TRUSTLINE.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/STELLAR_TRUSTLINE.md) for details.
+
+### NEAR Storage Registration
+
+A NEAR account receives a NEP-141 token only after a one-time `storage_deposit` on that token's contract; native NEAR needs none. `isAllowanceValid` is `false` for an `outputToken` payout to a NEAR account without that registration, and `createIntent` refuses it with `VALIDATION_FAILED` and `context.reason: 'near-storage_unregistered'`. Check ahead with `sodax.spoke.near.isStorageRegistered(token, accountId)` and fix it with `sodax.spoke.near.registerStorage({ token, accountId, walletProvider })`.
 
 ## Approve and Swap in One Signature
 
@@ -735,9 +751,9 @@ if (result.ok) {
 
 | Strategy | When | Signatures |
 | --- | --- | --- |
-| `'not-required'` | The allowance already covers `inputAmount`, or the token needs none (native token, chains without allowances) | 1 |
+| `'not-required'` | The allowance already covers `inputAmount`, or the token needs none (native token, chains without allowances, including a Stellar source) | 1 |
 | `'atomic-batch'` | EVM spoke source, and the wallet reports EIP-5792 atomic support for that chain | 1 |
-| `'sequential'` | Anything else: the Sonic hub, Stellar trustlines, wallets without EIP-5792 | 2 (approve, wait for it to confirm, then swap), or 3 when the token must reset a stale allowance first |
+| `'sequential'` | Anything else: the Sonic hub, wallets without EIP-5792 | 2 (approve, wait for it to confirm, then swap), or 3 when the token must reset a stale allowance first |
 
 **Which wallets batch.** The wallet provider must implement the optional `getAtomicBatchSupport` / `sendAtomicBatch`
 / `waitForBatch` methods — `EvmWalletProvider` from `@sodax/wallet-sdk-core` does for a connected browser wallet, never

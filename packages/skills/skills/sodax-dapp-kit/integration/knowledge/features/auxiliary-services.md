@@ -326,6 +326,7 @@ const stellar = useStellarGate({ dstChainKey, token, amount, address, walletProv
 if (stellar.needsActivation) await stellar.activate();        // account does not exist — sponsor pays
 if (stellar.needsFunding) { /* send it XLM — needs no trustline */ }
 if (stellar.needsTrustline) await stellar.requestTrustline();
+if (stellar.needsIssuerAuthorization) { /* the issuer must authorize the line — nothing the user can sign */ }
 
 // A check FAILED — state unknown, not unmet. Say so and offer the retry; otherwise the action is
 // disabled with nothing on screen explaining why.
@@ -526,7 +527,7 @@ and origin gating are the real controls. Proxy through your own backend if that 
 | `useQuote` (swap) | 3s | refetchInterval |
 | `useDetailedStatus` (swap) | 3s | stops on the answering source's terminal state, on a rejected API key, and after 40 consecutive ambiguous reads |
 | `useStatus` (swap) | 3s | stops on status `3`/`4`, and after 40 consecutive NOT_FOUND fetches |
-| `useSwapAllowance` (swap) | 2s | refetchInterval |
+| `useSwapAllowance` (swap) | 2s, stops once `true` | refetchInterval |
 | `useMMAllowance` (mm) | 5s | refetchInterval; `enabled: false` with `data: true` for borrow/withdraw actions |
 | Reserves data (mm) | 5s | `useReservesData` / `useReservesHumanized` / user position hooks |
 | `useBalances` | 5s | refetchInterval |

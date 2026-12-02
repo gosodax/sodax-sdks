@@ -1,4 +1,5 @@
 import { SOLVED_PAYOUT_HEADROOM_FACTOR } from '../shared/utils/solved-payout.js';
+import { pollUntil } from '../shared/utils/pollUntil.js';
 import { isHex } from 'viem';
 import { invariant } from '../shared/utils/tiny-invariant.js';
 import {
@@ -24,7 +25,6 @@ import {
   type SendMessageParams,
   type SpokeIsAllowanceValidParamsEvmSpoke,
   type SpokeIsAllowanceValidParamsHub,
-  type SpokeIsAllowanceValidParamsStellar,
   isEvmSpokeOnlyChainKeyType,
   isStellarChainKeyType,
   isUndefinedOrValidWalletProviderForChainKey,
@@ -247,6 +247,20 @@ const RECONCILE_TIMEOUT_MS = 5_000;
 
 /** Solver status budget in `getDetailedStatus`; the relay leg keeps its own longer budget, since an expired one is untagged and would poll forever. */
 const DETAILED_STATUS_SOLVER_TIMEOUT_MS = 5_000;
+
+/** Why a swap cannot be signed yet; `field` names the failing side (allowance, refund or payout recipient). */
+type SwapReadiness =
+  | { ready: true }
+  | { ready: false; field: 'inputAmount' | 'srcAddress' | 'dstAddress'; reason: string; message: string };
+
+const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
+  if (settled.status === 'rejected') throw settled.reason;
+  return settled.value;
+};
+
+/** How long `swapWithApproval` waits for RPC reads to reflect an approval its receipt already confirmed. */
+const APPROVAL_VISIBLE_TIMEOUT_MS = 15_000;
+const APPROVAL_VISIBLE_POLL_MS = 500;
 
 /** Intent-based swaps: spoke intent relayed to the Sonic hub, filled by the solver on the destination chain. */
 export class SwapService {
@@ -560,8 +574,9 @@ export class SwapService {
   }
 
   /**
-   * Read-only: the approval path {@link swapWithApproval} would take. `'ready'` EIP-5792 wallets need an
-   * account upgrade on first batch (`allowAccountUpgrade: false` treats them as unable to batch).
+   * Read-only: the approval path {@link swapWithApproval} would take. Only the source allowance decides it, since a
+   * recipient that cannot receive is not fixed by approving. `'ready'` EIP-5792 wallets need an account upgrade on
+   * first batch (`allowAccountUpgrade: false` treats them as unable to batch).
    */
   public async getApprovalStrategy<K extends SpokeChainKey>(
     _params: SwapWithApprovalParams<K>,
@@ -569,18 +584,20 @@ export class SwapService {
     const { params, walletProvider, allowAccountUpgrade = true } = _params;
     const srcChainKey = params.srcChainKey;
 
-    const allowance = await this.isAllowanceValid(_params);
-    if (!allowance.ok) {
+    let approved: boolean;
+    try {
+      approved = await this.isSourceAllowanceValid(params);
+    } catch (error) {
       return {
         ok: false,
-        error: allowanceCheckFailed('swap', allowance.error, {
+        error: allowanceCheckFailed('swap', error, {
           srcChainKey,
           dstChainKey: params.dstChainKey,
           action: 'swapWithApproval',
         }),
       };
     }
-    if (allowance.value) return { ok: true, value: 'not-required' };
+    if (approved) return { ok: true, value: 'not-required' };
     return { ok: true, value: await resolveApprovalStrategy({ srcChainKey, walletProvider, allowAccountUpgrade }) };
   }
 
@@ -803,6 +820,11 @@ export class SwapService {
     });
     if (!confirmed.ok) return confirmed;
 
+    // A lagging RPC node can still report the old allowance; a failed read is retried, and createIntent rechecks.
+    await pollUntil(async () => ((await this.isSourceAllowanceValid(params).catch(() => false)) ? true : undefined), {
+      timeoutMs: APPROVAL_VISIBLE_TIMEOUT_MS,
+      intervalMs: APPROVAL_VISIBLE_POLL_MS,
+    });
     return this.createIntent(_params);
   }
 
@@ -960,47 +982,81 @@ export class SwapService {
     }
   }
 
-  /** EVM: ERC-20 allowance; Stellar: trustline; other chains have no allowance concept and return `true`. */
+  /**
+   * Whether the swap is ready to sign, on both sides of the route: the source allowance (ERC-20 on the hub and EVM
+   * spokes) covers `inputAmount`, and both release recipients can receive their token — the refund on the source chain
+   * and the payout on the destination (a Stellar or XRPL trustline, a Hedera association, NEAR storage). `createIntent`
+   * runs the same check and refuses with the reason. Only the source allowance is fixed by {@link approve}; the
+   * approval path ({@link getApprovalStrategy}) looks at that part alone.
+   */
   public async isAllowanceValid<K extends SpokeChainKey>(
     _params: SwapActionParams<K, boolean>,
   ): Promise<Result<boolean>> {
     try {
-      const { params } = _params;
-      const srcChainKey = params.srcChainKey;
-
-      if (isHubChainKeyType(srcChainKey)) {
-        return await this.spoke.isAllowanceValid({
-          srcChainKey,
-          token: params.inputToken,
-          amount: params.inputAmount,
-          owner: params.srcAddress,
-          spender: intentDepositSpender(this.config, srcChainKey),
-        } satisfies SpokeIsAllowanceValidParamsHub);
-      }
-
-      if (isEvmSpokeOnlyChainKeyType(srcChainKey)) {
-        return await this.spoke.isAllowanceValid({
-          srcChainKey,
-          token: params.inputToken,
-          amount: params.inputAmount,
-          owner: params.srcAddress,
-          spender: intentDepositSpender(this.config, srcChainKey),
-        } satisfies SpokeIsAllowanceValidParamsEvmSpoke);
-      }
-
-      if (isStellarChainKeyType(srcChainKey)) {
-        return await this.spoke.isAllowanceValid({
-          srcChainKey,
-          token: params.inputToken,
-          amount: params.inputAmount,
-          owner: params.srcAddress,
-        } satisfies SpokeIsAllowanceValidParamsStellar);
-      }
-
-      return { ok: true, value: true };
+      const readiness = await this.checkSwapReadiness(_params.params, { sourceAllowance: true });
+      return { ok: true, value: readiness.ready };
     } catch (error) {
       return { ok: false, error };
     }
+  }
+
+  /** {@link isAllowanceValid} with the failing side and reason; throws on a failed read. */
+  private async checkSwapReadiness<K extends SpokeChainKey>(
+    params: CreateIntentParams<K>,
+    { sourceAllowance }: { sourceAllowance: boolean },
+  ): Promise<SwapReadiness> {
+    const inputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.srcChainKey, params.inputToken);
+    const outputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.dstChainKey, params.outputToken);
+    const [allowance, refund, payout] = await Promise.allSettled([
+      sourceAllowance ? this.isSourceAllowanceValid(params) : true,
+      inputToken &&
+        this.spoke.checkReleaseRecipient({
+          chainKey: params.srcChainKey,
+          recipient: encodeRecipient(params.srcChainKey, params.srcAddress),
+          token: inputToken.address,
+          // The deposit takes more off this line than a refund puts back, so it needs no room beyond today's.
+          amount: 0n,
+        }),
+      outputToken &&
+        this.spoke.checkReleaseRecipient({
+          chainKey: params.dstChainKey,
+          recipient: encodeRecipient(params.dstChainKey, params.dstAddress),
+          token: outputToken.address,
+          amount: params.minOutputAmount,
+          maxAmount: params.minOutputAmount * SOLVED_PAYOUT_HEADROOM_FACTOR,
+        }),
+    ]);
+
+    // A definite missing allowance is more useful to the caller than a failed recipient read.
+    if (allowance.status === 'fulfilled' && !allowance.value) {
+      return {
+        ready: false,
+        field: 'inputAmount',
+        reason: 'allowance-insufficient',
+        message: `Source allowance for ${params.inputToken} on ${params.srcChainKey} does not cover inputAmount (${params.inputAmount}) — approve first (swaps.approve or swapWithApproval)`,
+      };
+    }
+    settledValue(allowance);
+    const refundReadiness = settledValue(refund);
+    if (refundReadiness && !refundReadiness.ready) return { ...refundReadiness, field: 'srcAddress' };
+    const payoutReadiness = settledValue(payout);
+    if (payoutReadiness && !payoutReadiness.ready) return { ...payoutReadiness, field: 'dstAddress' };
+    return { ready: true };
+  }
+
+  /** ERC-20 allowance for the intent deposit on the hub and EVM spokes; other sources have none to grant. */
+  private async isSourceAllowanceValid<K extends SpokeChainKey>(params: CreateIntentParams<K>): Promise<boolean> {
+    const { srcChainKey } = params;
+    if (!isHubChainKeyType(srcChainKey) && !isEvmSpokeOnlyChainKeyType(srcChainKey)) return true;
+    const allowance = await this.spoke.isAllowanceValid({
+      srcChainKey,
+      token: params.inputToken,
+      amount: params.inputAmount,
+      owner: params.srcAddress,
+      spender: intentDepositSpender(this.config, srcChainKey),
+    } satisfies SpokeIsAllowanceValidParamsHub | SpokeIsAllowanceValidParamsEvmSpoke);
+    if (!allowance.ok) throw allowance.error;
+    return allowance.value;
   }
 
   /**
@@ -1206,15 +1262,6 @@ export class SwapService {
           amount: refundAmount,
           context: { ...baseCtx, field: 'inputAmount' },
         });
-        await this.spoke.assertReleaseRecipientReady({
-          feature: 'swap',
-          chainKey: params.srcChainKey,
-          recipient: encodeRecipient(params.srcChainKey, params.srcAddress),
-          token: inputTokenInfo.address,
-          // The deposit takes more off this line than a refund puts back, so it needs no room beyond today's.
-          amount: 0n,
-          context: { ...baseCtx, field: 'srcAddress' },
-        });
       }
       if (outputTokenInfo) {
         if (
@@ -1241,15 +1288,11 @@ export class SwapService {
             { ...baseCtx, field: 'minOutputAmount' },
           );
         }
-        await this.spoke.assertReleaseRecipientReady({
-          feature: 'swap',
-          chainKey: params.dstChainKey,
-          recipient: encodeRecipient(params.dstChainKey, params.dstAddress),
-          token: outputTokenInfo.address,
-          amount: params.minOutputAmount,
-          maxAmount: params.minOutputAmount * SOLVED_PAYOUT_HEADROOM_FACTOR,
-          context: { ...baseCtx, field: 'dstAddress' },
-        });
+      }
+      // Raw callers sign after approving; `swapWithApproval` builds its raw intent before the approval lands.
+      const readiness = await this.checkSwapReadiness(params, { sourceAllowance: _params.raw !== true });
+      if (!readiness.ready) {
+        swapInvariant(false, readiness.message, { ...baseCtx, field: readiness.field, reason: readiness.reason });
       }
       if (isStacksChainKeyType(params.srcChainKey) && _params.raw === true) {
         swapInvariant(

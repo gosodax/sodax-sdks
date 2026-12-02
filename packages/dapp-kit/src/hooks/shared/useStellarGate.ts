@@ -9,8 +9,7 @@ import { resolveStellarGate, type StellarGateState } from '../../utils/stellarGa
 import { useActivateStellarAccount } from '../sponsoring/useActivateStellarAccount.js';
 import { useStellarAccountStatus } from '../sponsoring/useStellarAccountStatus.js';
 import { useEstablishTrustline } from './useEstablishTrustline.js';
-import { useSodaxContext } from './useSodaxContext.js';
-import { useStellarTrustlineCheck } from './useStellarTrustlineCheck.js';
+import { useStellarDestinationCheck } from './useStellarDestinationCheck.js';
 
 export interface UseStellarGateParams {
   dstChainKey: SpokeChainKey | undefined;
@@ -33,7 +32,7 @@ export interface StellarGate extends StellarGateState {
   requestTrustline: () => Promise<Result<string> | undefined>;
 }
 
-/** Gates Stellar delivery on account activation, trustline, and enough spendable XLM to create one. */
+/** Gates Stellar delivery on account activation, an authorized trustline with room, and enough spendable XLM to create one. */
 export function useStellarGate({
   dstChainKey,
   token,
@@ -41,24 +40,33 @@ export function useStellarGate({
   address,
   walletProvider,
 }: UseStellarGateParams): StellarGate {
-  const { sodax } = useSodaxContext();
   const isStellarDestination = dstChainKey === ChainKeys.STELLAR_MAINNET;
   const stellarWalletProvider = walletProvider?.chainType === 'STELLAR' ? walletProvider : undefined;
 
   const gatedAddress = isStellarDestination ? address : undefined;
 
-  const statusCheck = useStellarAccountStatus({ params: { address: gatedAddress } });
-  // `hasSufficientTrustline` 404s on a missing account, so keep the trustline query disabled until
-  // the account exists; otherwise its retries surface on `error` while the gate says `needsActivation`.
-  const trustlineAddress = statusCheck.data?.exists === true ? gatedAddress : undefined;
-  const trustlineCheck = useStellarTrustlineCheck({
-    params: { token, amount, chainId: dstChainKey, walletAddress: trustlineAddress },
+  // The SDK's own pre-signing check, so the gate cannot pass a recipient the swap is then refused for.
+  const destinationCheck = useStellarDestinationCheck({
+    params: { chainId: dstChainKey, token, address: gatedAddress, amount },
   });
+  const readiness = destinationCheck.data;
+  const statusCheck = useStellarAccountStatus({
+    // Only a not-ready account needs its existence and spendable XLM, which a contract or muxed address has no answer for.
+    params: { address: readiness?.ready === false ? gatedAddress : undefined },
+  });
+  const trustlineCheck = {
+    isLoading: destinationCheck.isLoading,
+    isError: destinationCheck.isError,
+    data: readiness?.ready,
+  };
 
-  // Trustline exemptions come from chain config, not token symbols.
-  const isNativeToken = isStellarDestination && !!token && !sodax.spoke.stellar.requiresTrustline(token);
-
-  const state = resolveStellarGate(dstChainKey, { statusCheck, trustlineCheck, isNativeToken });
+  // Native XLM and exempt tokens are settled by the destination check, which still requires the account to exist.
+  const state = resolveStellarGate(dstChainKey, {
+    statusCheck,
+    trustlineCheck,
+    isNativeToken: false,
+    trustlineUnauthorized: readiness?.ready === false && readiness.reason === 'trustline_unauthorized',
+  });
 
   const { mutateAsyncSafe: activateAccount, isPending: isActivating } = useActivateStellarAccount();
   const { mutateAsyncSafe: establishTrustline, isPending: isRequestingTrustline } = useEstablishTrustline();
@@ -79,14 +87,14 @@ export function useStellarGate({
   };
 
   const retry = (): void => {
+    void destinationCheck.refetch();
     void statusCheck.refetch();
-    void trustlineCheck.refetch();
   };
 
   return {
     ...state,
-    isChecking: statusCheck.isLoading || trustlineCheck.isLoading,
-    error: statusCheck.error ?? trustlineCheck.error ?? undefined,
+    isChecking: destinationCheck.isLoading || statusCheck.isLoading,
+    error: state.checkFailed ? (destinationCheck.error ?? statusCheck.error ?? undefined) : undefined,
     retry,
     isActivating,
     isRequestingTrustline,

@@ -271,9 +271,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     // A Bitcoin destination delivers to the Bound trading wallet, never the connected address, so
     // re-derive the same way the build did instead of comparing the account directly.
     const currentDstAddress =
-      dst.chain === ChainKeys.BITCOIN_MAINNET
-        ? loadRadfiSession(dstAccountAddress)?.tradingAddress
-        : dstAccountAddress;
+      dst.chain === ChainKeys.BITCOIN_MAINNET ? loadRadfiSession(dstAccountAddress)?.tradingAddress : dstAccountAddress;
     return intentParams.dstAddress === currentDstAddress ? undefined : 'destination';
   }, [intentParams, sourceAccount.address, destAccount.address, dst.chain]);
 
@@ -800,6 +798,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
                   <div className="text-red-500">
                     Destination Stellar account holds no XLM, so it cannot pay for a trustline. Send it some XLM first —
                     receiving XLM needs no trustline.
+                  </div>
+                )}
+                {stellar.needsIssuerAuthorization && (
+                  <div className="text-red-500">
+                    The token issuer has not authorized this Stellar account's trustline. Only the issuer can fix that.
                   </div>
                 )}
                 {stellar.needsTrustline && (

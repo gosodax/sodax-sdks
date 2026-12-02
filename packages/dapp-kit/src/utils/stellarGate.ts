@@ -10,6 +10,8 @@ export interface StellarGateState {
   /** Never set for native XLM or an existing trustline. */
   needsFunding: boolean;
   needsTrustline: boolean;
+  /** The trustline exists but the issuer has not authorized it; only the issuer can fix that. */
+  needsIssuerAuthorization: boolean;
   /** A query failed; disabled or unresolved queries do not set this. */
   checkFailed: boolean;
   /** Whether the downstream action must remain disabled. */
@@ -22,6 +24,8 @@ export interface StellarGateInputs {
   trustlineCheck: StellarCheckResult<boolean>;
   /** Resolve from chain config, never by comparing token symbols. */
   isNativeToken: boolean;
+  /** Set when the trustline read found a line the issuer has not authorized. */
+  trustlineUnauthorized?: boolean;
 }
 
 function unresolved<T>(check: StellarCheckResult<T>): boolean {
@@ -33,13 +37,14 @@ const NOT_STELLAR: StellarGateState = {
   needsActivation: false,
   needsFunding: false,
   needsTrustline: false,
+  needsIssuerAuthorization: false,
   checkFailed: false,
   blocksAction: false,
 };
 
 /** Checks the trustline before affordability because an existing trustline needs no extra XLM. Unknown states fail closed. */
 export function resolveStellarGate(chainKey: SpokeChainKey | undefined, inputs: StellarGateInputs): StellarGateState {
-  const { statusCheck, trustlineCheck, isNativeToken } = inputs;
+  const { statusCheck, trustlineCheck, isNativeToken, trustlineUnauthorized = false } = inputs;
 
   if (chainKey !== ChainKeys.STELLAR_MAINNET) return NOT_STELLAR;
   const base = {
@@ -47,8 +52,13 @@ export function resolveStellarGate(chainKey: SpokeChainKey | undefined, inputs: 
     needsActivation: false,
     needsFunding: false,
     needsTrustline: false,
+    needsIssuerAuthorization: false,
     checkFailed: false,
   };
+
+  // A passing trustline read already proves the account exists (it 404s otherwise), so status cannot block it.
+  if (!isNativeToken && trustlineCheck.data === true) return { ...base, blocksAction: false };
+  if (!isNativeToken && trustlineCheck.isError) return { ...base, checkFailed: true, blocksAction: true };
 
   // A failed read is unknown, not evidence that activation is needed.
   if (statusCheck.isError) return { ...base, checkFailed: true, blocksAction: true };
@@ -60,10 +70,9 @@ export function resolveStellarGate(chainKey: SpokeChainKey | undefined, inputs: 
   // Native XLM can fund an activated zero-balance account without a trustline.
   if (isNativeToken) return { ...base, blocksAction: false };
 
-  if (trustlineCheck.isError) return { ...base, checkFailed: true, blocksAction: true };
   if (unresolved(trustlineCheck)) return { ...base, blocksAction: true };
 
-  if (trustlineCheck.data === true) return { ...base, blocksAction: false };
+  if (trustlineUnauthorized) return { ...base, needsIssuerAuthorization: true, blocksAction: true };
 
   if (!status.canAffordTrustline) return { ...base, needsFunding: true, blocksAction: true };
 

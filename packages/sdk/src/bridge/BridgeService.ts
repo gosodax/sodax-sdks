@@ -55,7 +55,6 @@ import {
   type ApprovalStrategy,
 } from '../shared/utils/approvalBatch.js';
 import {
-  ChainKeys,
   type SpokeChainKey,
   type XToken,
   type Hex,
@@ -839,35 +838,32 @@ export class BridgeService {
           { ...baseCtx, field: 'amount' },
         );
       }
+      // Post-fee delivery in destination units; the fee is deducted in 18-dp vault units, so reuse buildBridgeData's math.
+      const { delivered } = this.computeBridgeAmounts(params.amount, srcToken, dstToken, partnerFee);
       if (isNativeBitcoinTransfer(this.config, params.dstChainKey, dstToken)) {
-        // Post-fee sats must clear dust; the fee is deducted in 18-dp vault units, so reuse buildBridgeData's math.
-        const { delivered } = this.computeBridgeAmounts(params.amount, srcToken, dstToken, partnerFee);
         bridgeInvariant(
           delivered >= BITCOIN_DUST_SATS,
           `Post-fee BTC delivery (${delivered}) is below the Bitcoin dust limit of ${BITCOIN_DUST_SATS} sats`,
           { ...baseCtx, field: 'amount' },
         );
       }
-      if (isMpcRelayChainKey(params.dstChainKey) || params.dstChainKey === ChainKeys.HEDERA_MAINNET) {
-        const { delivered } = this.computeBridgeAmounts(params.amount, srcToken, dstToken, partnerFee);
-        if (isMpcRelayChainKey(params.dstChainKey)) {
-          assertMpcPayoutAboveMinimum({
-            feature: 'bridge',
-            dstChainKey: params.dstChainKey,
-            token: dstToken,
-            amount: delivered,
-            context: { ...baseCtx, field: 'amount' },
-          });
-        }
-        await this.spoke.assertReleaseRecipientReady({
+      if (isMpcRelayChainKey(params.dstChainKey)) {
+        assertMpcPayoutAboveMinimum({
           feature: 'bridge',
-          chainKey: params.dstChainKey,
-          recipient: encodeRecipient(params.dstChainKey, params.recipient),
-          token: dstToken.address,
+          dstChainKey: params.dstChainKey,
+          token: dstToken,
           amount: delivered,
-          context: { ...baseCtx, field: 'recipient' },
+          context: { ...baseCtx, field: 'amount' },
         });
       }
+      await this.spoke.assertReleaseRecipientReady({
+        feature: 'bridge',
+        chainKey: params.dstChainKey,
+        recipient: encodeRecipient(params.dstChainKey, params.recipient),
+        token: dstToken.address,
+        amount: delivered,
+        context: { ...baseCtx, field: 'recipient' },
+      });
 
       // Stacks addresses can't yield the signer public key at raw-tx build time; fail early, not deep in deposit.
       if (isStacksChainKeyType(params.srcChainKey) && _params.raw === true) {

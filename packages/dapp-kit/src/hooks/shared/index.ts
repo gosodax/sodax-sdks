@@ -14,6 +14,7 @@ export * from './useRegisterNearStorage.js';
 export * from './useNearStorageGate.js';
 export * from './useStellarGate.js';
 export * from './useXrpDestinationCheck.js';
+export * from './useStellarDestinationCheck.js';
 export * from './useXrpTrustlineReserveCheck.js';
 export * from './useEstablishXrpTrustline.js';
 export * from './useXrpGate.js';

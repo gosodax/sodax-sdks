@@ -50,6 +50,11 @@ export function useEstablishTrustline({
           ? ['shared', 'stellarTrustlineCheck', vars.srcChainKey, vars.token, srcAddress]
           : ['shared', 'stellarTrustlineCheck'],
       });
+      queryClient.invalidateQueries({
+        queryKey: srcAddress
+          ? ['shared', 'stellarDestinationCheck', vars.srcChainKey, vars.token, srcAddress]
+          : ['shared', 'stellarDestinationCheck'],
+      });
       // A new trustline changes spendable XLM for subsequent trustlines.
       queryClient.invalidateQueries({
         queryKey: srcAddress

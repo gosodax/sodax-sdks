@@ -184,7 +184,9 @@ function buttonLabel(state: SwapLifecycleState): string {
 // Nothing to click: waiting, or a prerequisite only the user or the app can resolve.
 function isPassive(state: SwapLifecycleState): boolean {
   if (state.kind === 'needsSetup') {
-    return ['stellarFunding', 'xrpFunding', 'xrpBlocked', 'hederaBlocked', 'external'].includes(state.reason);
+    return ['stellarFunding', 'stellarBlocked', 'xrpFunding', 'xrpBlocked', 'hederaBlocked', 'external'].includes(
+      state.reason,
+    );
   }
   return ['idle', 'checking', 'submitting', 'pending'].includes(state.kind);
 }
@@ -223,6 +225,9 @@ function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
       </button>
       {state.kind === 'needsSetup' && state.reason === 'stellarFunding' && (
         <p>The destination Stellar account needs some XLM before it can add a trustline.</p>
+      )}
+      {state.kind === 'needsSetup' && state.reason === 'stellarBlocked' && (
+        <p>The token issuer has not authorized the destination account's trustline.</p>
       )}
       {state.kind === 'needsSetup' && state.reason === 'stellarCheckFailed' && <p>{stellar.error?.message}</p>}
       {state.kind === 'pending' && !state.srcTxHash && <p>Recover the original transaction without paying again.</p>}

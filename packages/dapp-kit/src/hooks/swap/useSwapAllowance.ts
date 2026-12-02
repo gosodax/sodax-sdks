@@ -31,6 +31,11 @@ export function useSwapAllowance<K extends SpokeChainKey>({
       payload?.srcAddress,
       payload?.inputToken,
       payload?.inputAmount?.toString(),
+      // The check also covers whether the refund and payout recipients can receive.
+      payload?.dstChainKey,
+      payload?.dstAddress,
+      payload?.outputToken,
+      payload?.minOutputAmount?.toString(),
     ],
     queryFn: async () => {
       if (!srcChainKey || !walletProvider || !payload) {
@@ -44,7 +49,8 @@ export function useSwapAllowance<K extends SpokeChainKey>({
       return allowance.ok ? allowance.value : false;
     },
     enabled: !!srcChainKey && !!walletProvider && !!payload,
-    refetchInterval: 2000,
+    // Polls until ready: an approval only flips it to true, and each tick also reads the recipients' chains.
+    refetchInterval: query => (query.state.data === true ? false : 2000),
     ...queryOptions,
   });
 }
