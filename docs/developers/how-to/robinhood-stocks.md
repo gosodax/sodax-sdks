@@ -415,10 +415,6 @@ curl -s https://xrplcluster.com -H 'content-type: application/json' -d '{
 }' | jq '.result.obligations'
 ```
 
-### Sonic {#verify-backing-sonic}
-
-Each ticker's vault token on Sonic combines that ticker's tokens from every network into one token. It is backed by the same locked Robinhood tokens, so there is no separate Sonic supply to add: check what the SODAX SpokeAssetManager holds on Robinhood Chain (see [Robinhood Chain](#verify-backing-robinhood-chain) above).
-
 ## Gotchas {#gotchas}
 
 1. **Route through a stablecoin or native token.** Each stock trades only against USDG on Robinhood Chain, so every route passes through USDG. The best-supported swaps are a stablecoin or native token into a stock (for example `USDC`, `USDT`, `ETH` or `S`), and a stock back out to `USDC` or `S`.
