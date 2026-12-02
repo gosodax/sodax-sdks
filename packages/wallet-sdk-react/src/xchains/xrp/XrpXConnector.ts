@@ -7,6 +7,8 @@ import { XConnector } from '@/core/index.js';
 const GEMWALLET_ICON =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%233ea8ff'/%3E%3Cpath d='M9 10l7 6 7-6M9 22l7-6 7 6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
 const GEMWALLET_INSTALL_URL = 'https://gemwallet.app/';
+const DETECT_ATTEMPTS = 5;
+const DETECT_RETRY_DELAY_MS = 500;
 
 /**
  * GemWallet connector for the XRP Ledger.
@@ -26,10 +28,18 @@ export class XrpXConnector extends XConnector {
   /**
    * Asks the extension whether it is there. Only `@gemwallet/api` sets the `window.gemWallet` flag that
    * {@link isInstalled} reads, and only after this round-trip, so a fresh page reads as not installed until then.
+   *
+   * The extension's content script loads at document idle, so an app that starts earlier asks before anything
+   * listens and that question is lost. Asking again a few times covers it; an absent extension costs a few seconds
+   * of background polling.
    */
   public static async detect(): Promise<boolean> {
     if (typeof window === 'undefined') return false;
-    return (await isInstalled()).result.isInstalled;
+    for (let attempt = 1; attempt <= DETECT_ATTEMPTS; attempt++) {
+      if ((await isInstalled()).result.isInstalled) return true;
+      if (attempt < DETECT_ATTEMPTS) await new Promise(resolve => setTimeout(resolve, DETECT_RETRY_DELAY_MS));
+    }
+    return false;
   }
 
   async connect(): Promise<XAccount | undefined> {
