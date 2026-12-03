@@ -28,12 +28,15 @@ import {
   isNativeToken,
 } from '@sodax/types';
 import { JsonRpcProvider } from 'near-api-js';
+import { UnknownTransactionError } from 'near-api-js/rpc-errors';
 
 export type QueryResponse = string | number | boolean | object | undefined;
 export type CallResponse = string | number | object | bigint | boolean;
 
 export const NEAR_DEFAULT_GAS = BigInt('300000000000000'); // 30 TGas derived from near documentation as max limit
 export const NEAR_STORAGE_DEPOSIT = BigInt('1250000000000000000000'); // 0.00125 NEAR
+/** How long the RPC must keep answering UNKNOWN_TRANSACTION before a receipt wait reports `not_found`. */
+export const NEAR_TX_NOT_FOUND_GRACE_MS = 30_000;
 
 export class NearSpokeService {
   private readonly config: ConfigService;
@@ -225,9 +228,7 @@ export class NearSpokeService {
   public async getWalletBalances(params: GetBalancesParams<NearChainKey>): Promise<WalletBalanceMap> {
     const { srcChainKey, srcAddress, tokens } = params;
     const collector = createBalanceCollector({ logger: this.config.logger, chainKey: srcChainKey });
-    await settleWalletBalances(collector, tokens, token =>
-      this.getWalletBalance({ srcChainKey, srcAddress, token }),
-    );
+    await settleWalletBalances(collector, tokens, token => this.getWalletBalance({ srcChainKey, srcAddress, token }));
     return collector.finish();
   }
 
@@ -325,10 +326,12 @@ export class NearSpokeService {
     const { txHash, pollingIntervalMs = this.pollingIntervalMs, maxTimeoutMs = this.maxTimeoutMs } = params;
     const accountId = this.config.getChainConfig(params.chainKey).addresses.assetManager;
     const maxRetries = Math.round(maxTimeoutMs / pollingIntervalMs);
+    let unknownSince: number | undefined;
 
     for (let retry = 0; retry <= maxRetries; retry++) {
       try {
         const outcome = await this.rpcProvider.viewTransactionStatus({ txHash, accountId, waitUntil: 'FINAL' });
+        unknownSince = undefined;
 
         const status = outcome?.status as Record<string, unknown> | undefined;
         if (status && ('SuccessValue' in status || 'SuccessReceiptId' in status)) {
@@ -340,14 +343,24 @@ export class NearSpokeService {
             value: { status: 'failure', error: new Error(`Transaction failed: ${JSON.stringify(status.Failure)}`) },
           };
         }
-
-        if (retry < maxRetries) {
-          await sleep(pollingIntervalMs);
+      } catch (error) {
+        if (error instanceof UnknownTransactionError) {
+          unknownSince ??= Date.now();
+          if (Date.now() - unknownSince >= NEAR_TX_NOT_FOUND_GRACE_MS) {
+            return {
+              ok: true,
+              value: {
+                status: 'not_found',
+                error: new Error(`NEAR transaction ${txHash} is unknown to the network`, { cause: error }),
+              },
+            };
+          }
+        } else {
+          unknownSince = undefined;
         }
-      } catch {
-        if (retry < maxRetries) {
-          await sleep(pollingIntervalMs);
-        }
+      }
+      if (retry < maxRetries) {
+        await sleep(pollingIntervalMs);
       }
     }
 

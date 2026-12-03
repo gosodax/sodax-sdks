@@ -145,7 +145,8 @@ export type GetTxReceiptType<C extends SpokeChainKey | ChainType> =
                               ? ZcashRawTransactionReceipt
                               : unknown;
 
-export type TxStatus = 'success' | 'failure' | 'timeout';
+/** `not_found`: the chain answered that the tx does not exist past a grace window (NEAR only); `timeout`: no answer in time. */
+export type TxStatus = 'success' | 'failure' | 'timeout' | 'not_found';
 export type WaitForTxReceiptParams<C extends SpokeChainKey> = {
   txHash: string;
   chainKey: C;

@@ -31,6 +31,8 @@ export type PrivateKeyNearWalletConfig = {
 /** Configuration for constructing a `NearWalletProvider` backed by a browser-extension wallet. */
 export type BrowserExtensionNearWalletConfig = {
   wallet: NearConnector;
+  /** RPC that confirms a submitted tx exists. Default: the connector's first provider for its network, else a public RPC. */
+  rpcUrl?: string;
   defaults?: NearWalletDefaults;
 };
 

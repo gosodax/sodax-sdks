@@ -386,7 +386,7 @@ export const chainRegistry: Record<string, ChainServiceFactory> = {
       const defaults = getEntryDefaults<typeof ChainKeys.NEAR_MAINNET>(
         getStore().walletConfig?.NEAR?.chains?.[ChainKeys.NEAR_MAINNET],
       );
-      return new NearWalletProvider({ wallet: service.walletSelector, defaults });
+      return new NearWalletProvider({ wallet: service.walletSelector, rpcUrl: service.rpcUrl, defaults });
     },
   }),
   STACKS: defineChain({

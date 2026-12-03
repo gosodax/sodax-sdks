@@ -261,6 +261,10 @@ The SDK runs `isStorageRegistered` before signing and refuses a NEP-141 release 
 
 The `sodax-dapp-kit` skill wraps these as the `useNearStorageCheck` / `useRegisterNearStorage` hooks plus a `resolveNearStorageGate` helper (integration mode).
 
+### A NEAR tx the network does not have is `not_found`
+
+`sodax.spoke.waitForTxReceipt` on NEAR resolves `{ status: 'not_found', error }` when the RPC keeps answering `UNKNOWN_TRANSACTION` for 30 s, and `{ status: 'timeout', error }` when the RPC is slow or unreachable. `sodax.spoke.verifyTxHash` maps them to `error.message` `'TRANSACTION_NOT_FOUND'` and `'TRANSACTION_VERIFICATION_FAILED'`, with the receipt result as `error.cause`. Treat `not_found` as a hash that never landed, not as one to retry.
+
 ### `ft_transfer_call` attaches 1 yoctoNEAR
 
 Deposits **from** NEAR (`deposit()` / `fillIntent()` on the NEAR spoke service) call the token's `ft_transfer_call`, which per NEP-141 must carry **exactly 1 yoctoNEAR** — the spoke service attaches it automatically. The signer only needs a small NEAR balance to cover gas (the 1 yoctoNEAR is dust). Native-token deposits use a plain `transfer` and aren't subject to this.

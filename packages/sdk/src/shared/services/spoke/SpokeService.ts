@@ -2005,9 +2005,11 @@ export class SpokeService {
 
   private async verifyReceiptStatus(receiptPromise: Promise<Result<{ status: string }>>): Promise<Result<boolean>> {
     const result = await receiptPromise;
-    return result.ok && result.value.status === 'success'
-      ? { ok: true, value: true }
-      : { ok: false, error: new Error('TRANSACTION_VERIFICATION_FAILED') };
+    if (result.ok && result.value.status === 'success') return { ok: true, value: true };
+    const cause = result.ok ? result.value : result.error;
+    const code =
+      result.ok && result.value.status === 'not_found' ? 'TRANSACTION_NOT_FOUND' : 'TRANSACTION_VERIFICATION_FAILED';
+    return { ok: false, error: new Error(code, { cause }) };
   }
 
   public async waitForTxReceipt<C extends SpokeChainKey = SpokeChainKey>(

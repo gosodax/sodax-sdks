@@ -1,5 +1,6 @@
 import { Account, JsonRpcProvider, KeyPairSigner, actions } from 'near-api-js';
-import type { KeyPairString } from 'near-api-js';
+import type { KeyPairString, Provider } from 'near-api-js';
+import { UnknownTransactionError } from 'near-api-js/rpc-errors';
 import type { INearWalletProvider, CallContractParams, JsonObject, NearRawTransaction } from '@sodax/types';
 import type { NearConnector } from '@hot-labs/near-connect';
 import { BaseWalletProvider } from '../BaseWalletProvider.js';
@@ -13,6 +14,15 @@ import type {
 
 const DEFAULT_THROW_ON_FAILURE = true;
 const DEFAULT_WAIT_UNTIL: NearTxExecutionStatus = 'FINAL';
+const DEFAULT_RPC_URLS: Record<'mainnet' | 'testnet', string> = {
+  mainnet: 'https://free.rpc.fastnear.com',
+  testnet: 'https://test.rpc.fastnear.com',
+};
+/** How long a wallet-returned hash may stay unknown to the RPC (propagation lag) before it is rejected. */
+const TX_LOOKUP_TIMEOUT_MS = 20_000;
+const TX_LOOKUP_INTERVAL_MS = 1_000;
+
+const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 /**
  * `JsonObject` from @sodax/types and `Record<string, unknown>` from near-api-js are
@@ -38,6 +48,7 @@ export class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> i
   public readonly account?: Account;
   public readonly rpcProvider?: JsonRpcProvider;
   private readonly wallet?: NearConnector;
+  private readonly walletRpcUrl?: string;
 
   constructor(config: NearWalletConfig) {
     super(config.defaults);
@@ -51,6 +62,7 @@ export class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> i
 
     if (isBrowserExtensionNearWalletConfig(config)) {
       this.wallet = config.wallet;
+      this.walletRpcUrl = config.rpcUrl;
       return;
     }
 
@@ -96,7 +108,13 @@ export class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> i
         throwOnFailure,
         waitUntil,
       });
-      return res.transaction_outcome.id;
+      const walletLabel = `private-key account ${this.account.accountId}`;
+      return this.confirmKnownToRpc(
+        this.account.provider,
+        res?.transaction_outcome?.id,
+        this.account.accountId,
+        walletLabel,
+      );
     }
 
     if (this.wallet) {
@@ -121,9 +139,45 @@ export class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> i
           },
         ],
       });
-      return res.transaction_outcome.id;
+      const walletLabel = `NEAR wallet "${connectedWallet.wallet.manifest?.name ?? 'unknown'}"`;
+      return this.confirmKnownToRpc(this.browserRpcProvider(), res?.transaction_outcome?.id, signerId, walletLabel);
     }
 
     throw new Error('Wallet not initialized');
+  }
+
+  private browserRpcProvider(): JsonRpcProvider {
+    const network = this.wallet?.network === 'testnet' ? 'testnet' : 'mainnet';
+    const url = this.walletRpcUrl ?? this.wallet?.providers?.[network]?.[0] ?? DEFAULT_RPC_URLS[network];
+    return new JsonRpcProvider({ url });
+  }
+
+  /** Resolves `txHash` only once the RPC has the transaction; a wallet-reported id the network never saw is rejected. */
+  private async confirmKnownToRpc(
+    rpc: Pick<Provider, 'viewTransactionStatus'>,
+    txHash: string | undefined,
+    signerId: string,
+    walletLabel: string,
+  ): Promise<string> {
+    if (!txHash) {
+      throw new Error(`${walletLabel} returned no transaction hash`);
+    }
+    const deadline = Date.now() + TX_LOOKUP_TIMEOUT_MS;
+    let lastError: unknown;
+    while (true) {
+      try {
+        await rpc.viewTransactionStatus({ txHash, accountId: signerId, waitUntil: 'NONE' });
+        return txHash;
+      } catch (error) {
+        lastError = error;
+      }
+      if (Date.now() >= deadline) break;
+      await sleep(TX_LOOKUP_INTERVAL_MS);
+    }
+    const reason =
+      lastError instanceof UnknownTransactionError
+        ? 'which the NEAR network does not know'
+        : 'which could not be confirmed with the NEAR RPC';
+    throw new Error(`${walletLabel} returned transaction ${txHash}, ${reason}`, { cause: lastError });
   }
 }

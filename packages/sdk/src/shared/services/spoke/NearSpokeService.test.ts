@@ -29,7 +29,8 @@ import {
 import { Sodax } from '../../entities/Sodax.js';
 import * as sharedUtils from '../../utils/shared-utils.js';
 import { expectOk } from '../../../test-utils/result.js';
-import { NEAR_DEFAULT_GAS } from './NearSpokeService.js';
+import { UnknownTransactionError } from 'near-api-js/rpc-errors';
+import { NEAR_DEFAULT_GAS, NEAR_TX_NOT_FOUND_GRACE_MS } from './NearSpokeService.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
 
 // --- fixtures -------------------------------------------------------------
@@ -556,5 +557,72 @@ describe('NearSpokeService.waitForTransactionReceipt', () => {
 
     expect(expectOk(result).status).toBe('success');
     expect(sleepSpy).toHaveBeenCalledWith(7);
+  });
+
+  describe('UNKNOWN_TRANSACTION', () => {
+    const unknown = () => new UnknownTransactionError(TX_HASH);
+    const params = { chainKey: NEAR, txHash: TX_HASH, pollingIntervalMs: 1_000, maxTimeoutMs: 120_000 } as const;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      sleepSpy.mockImplementation(async ms => {
+        vi.setSystemTime(Date.now() + ms);
+      });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('persisting past the grace window → status:not_found, without waiting out maxTimeoutMs', async () => {
+      const spy = vi.spyOn(nearSpoke.rpcProvider, 'viewTransactionStatus').mockRejectedValue(unknown());
+
+      const receipt = expectOk(await nearSpoke.waitForTransactionReceipt(params));
+
+      expect(receipt.status).toBe('not_found');
+      expect(spy).toHaveBeenCalledTimes(NEAR_TX_NOT_FOUND_GRACE_MS / params.pollingIntervalMs + 1);
+    });
+
+    it('unknown at first, then landed → status:success', async () => {
+      vi.spyOn(nearSpoke.rpcProvider, 'viewTransactionStatus')
+        .mockRejectedValueOnce(unknown())
+        .mockRejectedValueOnce(unknown())
+        .mockResolvedValueOnce({ status: { SuccessValue: '' } } as never);
+
+      expect(expectOk(await nearSpoke.waitForTransactionReceipt(params)).status).toBe('success');
+    });
+
+    it('maxTimeoutMs shorter than the grace window → status:timeout', async () => {
+      vi.spyOn(nearSpoke.rpcProvider, 'viewTransactionStatus').mockRejectedValue(unknown());
+      const short = { ...params, maxTimeoutMs: NEAR_TX_NOT_FOUND_GRACE_MS / 2 };
+
+      expect(expectOk(await nearSpoke.waitForTransactionReceipt(short)).status).toBe('timeout');
+    });
+
+    it('an unreachable RPC between unknown answers restarts the grace window → status:timeout', async () => {
+      const graceSteps = NEAR_TX_NOT_FOUND_GRACE_MS / params.pollingIntervalMs;
+      const spy = vi.spyOn(nearSpoke.rpcProvider, 'viewTransactionStatus');
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < graceSteps - 1; j++) spy.mockRejectedValueOnce(unknown());
+        spy.mockRejectedValueOnce(new Error('rpc 503'));
+      }
+      spy.mockRejectedValue(new Error('rpc 503'));
+
+      expect(expectOk(await nearSpoke.waitForTransactionReceipt(params)).status).toBe('timeout');
+    });
+
+    it('verifyTxHash reports TRANSACTION_NOT_FOUND for not_found and TRANSACTION_VERIFICATION_FAILED for timeout', async () => {
+      const receiptSpy = vi.spyOn(nearSpoke, 'waitForTransactionReceipt');
+      const notFound = { status: 'not_found', error: new Error('unknown') } as const;
+      const timeout = { status: 'timeout', error: new Error('slow') } as const;
+      receiptSpy
+        .mockResolvedValueOnce({ ok: true, value: notFound })
+        .mockResolvedValueOnce({ ok: true, value: timeout });
+
+      const missing = await sodax.spoke.verifyTxHash({ txHash: TX_HASH, chainKey: NEAR });
+      const slow = await sodax.spoke.verifyTxHash({ txHash: TX_HASH, chainKey: NEAR });
+
+      expect(!missing.ok && missing.error).toMatchObject({ message: 'TRANSACTION_NOT_FOUND', cause: notFound });
+      expect(!slow.ok && slow.error).toMatchObject({ message: 'TRANSACTION_VERIFICATION_FAILED', cause: timeout });
+    });
   });
 });

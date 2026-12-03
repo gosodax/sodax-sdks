@@ -25,6 +25,7 @@ type PrivateKeyNearWalletConfig = {
 
 type BrowserExtensionNearWalletConfig = {
   wallet: NearConnector;               // from @hot-labs/near-connect
+  rpcUrl?: string;                     // confirms the wallet's tx hash; default: connector RPC, else a public one
   defaults?: NearWalletDefaults;
 };
 ```
@@ -58,7 +59,7 @@ type NearTxExecutionStatus =
 |---|---|---|
 | `getWalletAddress` | `() => Promise<string>` | accountId (e.g. `alice.near`) |
 | `getRawTransaction` | `(params: CallContractParams) => Promise<NearRawTransaction>` | unsigned tx — useful for inspection |
-| `signAndSubmitTxn` | `(transaction: NearRawTransaction, options?: NearWalletDefaults) => Promise<string>` | tx hash |
+| `signAndSubmitTxn` | `(transaction: NearRawTransaction, options?: NearWalletDefaults) => Promise<string>` | tx hash the NEAR RPC knows |
 
 `signAndSubmitTxn` merges per-call `options` over `defaults` (flat, shallow).
 
@@ -81,6 +82,7 @@ type NearTxExecutionStatus =
 - **`privateKey` is the full `ed25519:…` string**, not just the bytes. NEAR stores keys with the algorithm prefix.
 - **`accountId` is mandatory in PK mode.** NEAR keys don't determine the account — accounts can hold multiple keys. The provider needs both.
 - **`waitUntil` defaults to `'FINAL'`.** Slowest but safest. Lower (`'EXECUTED'`) for faster scripts, with the usual caveats about reverts.
+- **`signAndSubmitTxn` never returns a hash the network does not have.** After signing it looks the hash up on the NEAR RPC for up to 20 s; if the RPC never knows it (or cannot be reached) it rejects with an `Error` naming the wallet, with the RPC error as `cause`.
 - **Browser-extension mode uses `@hot-labs/near-connect`'s `NearConnector`.** It already abstracts over multiple NEAR wallets (Meteor, MyNearWallet, …) — pass the connector instance, not a lower-level wallet object.
 
 ---
