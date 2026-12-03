@@ -263,7 +263,7 @@ The `sodax-dapp-kit` skill wraps these as the `useNearStorageCheck` / `useRegist
 
 ### A NEAR tx the network does not have is `not_found`
 
-`sodax.spoke.waitForTxReceipt` on NEAR resolves `{ status: 'not_found', error }` when the RPC keeps answering `UNKNOWN_TRANSACTION` for 30 s, and `{ status: 'timeout', error }` when the RPC is slow or unreachable. `sodax.spoke.verifyTxHash` maps them to `error.message` `'TRANSACTION_NOT_FOUND'` and `'TRANSACTION_VERIFICATION_FAILED'`, with the receipt result as `error.cause`. Treat `not_found` as a hash that never landed, not as one to retry.
+`sodax.spoke.waitForTxReceipt` on NEAR resolves `{ status: 'not_found', error }` when the RPC keeps answering `UNKNOWN_TRANSACTION` for 30 s, and `{ status: 'timeout', error }` when the RPC is slow or unreachable. `sodax.spoke.verifyTxHash` maps them to `error.message` `'TRANSACTION_NOT_FOUND'` and `'TRANSACTION_VERIFICATION_FAILED'`, with the receipt result as `error.cause`. For a freshly submitted tx, `not_found` means it never landed. A non-archival RPC (the packaged default) also forgets txs older than its garbage-collection window, so check an old hash against an archival RPC before concluding it never landed.
 
 ### `ft_transfer_call` attaches 1 yoctoNEAR
 

@@ -33,6 +33,18 @@ function jsonObjectToArgs(args: JsonObject): Record<string, unknown> {
   return args as Record<string, unknown>;
 }
 
+/** A signed tx whose hash the NEAR RPC never confirmed; `txHash` is kept so a caller can check it later instead of resubmitting. */
+export class NearTxNotConfirmedError extends Error {
+  constructor(
+    message: string,
+    public readonly txHash: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+    this.name = 'NearTxNotConfirmedError';
+  }
+}
+
 export function isPrivateKeyNearWalletConfig(config: NearWalletConfig): config is PrivateKeyNearWalletConfig {
   return 'rpcUrl' in config && 'accountId' in config && 'privateKey' in config;
 }
@@ -178,6 +190,8 @@ export class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> i
       lastError instanceof UnknownTransactionError
         ? 'which the NEAR network does not know'
         : 'which could not be confirmed with the NEAR RPC';
-    throw new Error(`${walletLabel} returned transaction ${txHash}, ${reason}`, { cause: lastError });
+    throw new NearTxNotConfirmedError(`${walletLabel} returned transaction ${txHash}, ${reason}`, txHash, {
+      cause: lastError,
+    });
   }
 }

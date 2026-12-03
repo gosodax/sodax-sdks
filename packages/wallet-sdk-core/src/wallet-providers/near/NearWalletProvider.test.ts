@@ -29,7 +29,7 @@ vi.mock('near-api-js', () => ({
   actions: { functionCall },
 }));
 
-const { NearWalletProvider } = await import('./NearWalletProvider.js');
+const { NearWalletProvider, NearTxNotConfirmedError } = await import('./NearWalletProvider.js');
 
 const RPC_URL = 'https://rpc.mainnet.near.org';
 const ACCOUNT_ID = 'alice.near';
@@ -189,6 +189,8 @@ describe('NearWalletProvider', () => {
         `NEAR wallet "Mock Wallet" returned transaction ${WALLET_TX_ID}, which the NEAR network does not know`,
       );
       expect(result.reason.cause).toBeInstanceOf(UnknownTransactionError);
+      expect(result.reason).toBeInstanceOf(NearTxNotConfirmedError);
+      expect(result.reason.txHash).toBe(WALLET_TX_ID);
     });
 
     it('an unreachable RPC → rejects as unconfirmed, naming the wallet', async () => {
@@ -199,6 +201,7 @@ describe('NearWalletProvider', () => {
       expect(result.reason.message).toBe(
         `private-key account ${ACCOUNT_ID} returned transaction near-tx-id, which could not be confirmed with the NEAR RPC`,
       );
+      expect(result.reason).toMatchObject({ name: 'NearTxNotConfirmedError', txHash: 'near-tx-id' });
     });
 
     it('a wallet response without a transaction id → rejects without an RPC lookup', async () => {

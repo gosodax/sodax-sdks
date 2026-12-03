@@ -82,7 +82,7 @@ type NearTxExecutionStatus =
 - **`privateKey` is the full `ed25519:…` string**, not just the bytes. NEAR stores keys with the algorithm prefix.
 - **`accountId` is mandatory in PK mode.** NEAR keys don't determine the account — accounts can hold multiple keys. The provider needs both.
 - **`waitUntil` defaults to `'FINAL'`.** Slowest but safest. Lower (`'EXECUTED'`) for faster scripts, with the usual caveats about reverts.
-- **`signAndSubmitTxn` never returns a hash the network does not have.** After signing it looks the hash up on the NEAR RPC for up to 20 s; if the RPC never knows it (or cannot be reached) it rejects with an `Error` naming the wallet, with the RPC error as `cause`.
+- **`signAndSubmitTxn` never returns a hash the network does not have.** After signing it looks the hash up on the NEAR RPC for up to 20 s; if the RPC never knows it (or cannot be reached) it rejects with a `NearTxNotConfirmedError` naming the wallet, with the hash on `error.txHash` and the RPC error as `cause`. The wallet may still have broadcast it, so check `txHash` later instead of resubmitting.
 - **Browser-extension mode uses `@hot-labs/near-connect`'s `NearConnector`.** It already abstracts over multiple NEAR wallets (Meteor, MyNearWallet, …) — pass the connector instance, not a lower-level wallet object.
 
 ---

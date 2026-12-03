@@ -414,12 +414,14 @@ new NearWalletProvider({
 `NearWalletDefaults` accepts: `throwOnFailure`, `waitUntil`, `gasDefault`, `depositDefault`.
 
 `signAndSubmitTxn` returns a hash only once the NEAR RPC knows the transaction. It waits up to 20 seconds for a
-wallet-reported hash to appear, then rejects with an error that names the wallet (or the private-key account) and
-carries the RPC error as `cause`. The browser path asks `rpcUrl`, else the connector's first RPC for its network,
+wallet-reported hash to appear, then rejects with a `NearTxNotConfirmedError` that names the wallet (or the
+private-key account), keeps the hash on `txHash` and carries the RPC error as `cause`. The wallet may still have broadcast
+the tx, so check `txHash` later instead of resubmitting. The browser path asks `rpcUrl`, else the connector's first RPC for its network,
 else a public NEAR RPC.
 
 On the SDK side, `sodax.spoke.waitForTxReceipt` on NEAR returns `status: 'not_found'` when the RPC keeps answering
-`UNKNOWN_TRANSACTION` for 30 seconds, and `status: 'timeout'` when the RPC is slow or unreachable.
+`UNKNOWN_TRANSACTION` for 30 seconds (a non-archival RPC also forgets old txs, so `not_found` is conclusive only for a
+fresh tx or against an archival RPC), and `status: 'timeout'` when the RPC is slow or unreachable.
 `sodax.spoke.verifyTxHash` fails with `TRANSACTION_NOT_FOUND` for the first and `TRANSACTION_VERIFICATION_FAILED`
 for the second, the receipt result attached as `cause`.
 

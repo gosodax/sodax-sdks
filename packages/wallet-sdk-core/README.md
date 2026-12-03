@@ -280,8 +280,8 @@ const nearBrowser = new NearWalletProvider({
 });
 ```
 
-`signAndSubmitTxn` returns a hash only once the NEAR RPC knows the transaction, and otherwise rejects with an error
-that names the wallet. The browser path checks against `rpcUrl`, else the connector's first RPC for its network, else
+`signAndSubmitTxn` returns a hash only once the NEAR RPC knows the transaction, and otherwise rejects with a
+`NearTxNotConfirmedError` that names the wallet and keeps the hash on `txHash`. The browser path checks against `rpcUrl`, else the connector's first RPC for its network, else
 a public NEAR RPC.
 
 ### Tron
