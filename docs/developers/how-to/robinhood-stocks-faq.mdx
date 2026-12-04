@@ -21,6 +21,10 @@ Robinhood issues each stock on Robinhood Chain, and each ticker has one vault to
 
 Robinhood issues the real tokens on Robinhood Chain. On every other network, a stock is a SODAX-wrapped representation of the same Robinhood token. Each ticker has one vault token on Sonic that wraps that ticker's versions on every network, so the same stock can move between all of them. See [What it is](/developers/how-to/robinhood-stocks#what-it-is) and [Vault Token](/developers/technical-overview/vault-token).
 
+#### How are dividends and stock splits handled? {#corporate-actions}
+
+Robinhood handles corporate actions such as dividends and stock splits for its Stock Tokens. How it does that is explained on Robinhood's [Stock Tokens](https://docs.robinhood.com/chain/stock-tokens#corporate-actions--the-multiplier) page.
+
 #### Is every stock token backed 1:1? {#backed}
 
 Yes, on every network. The real Robinhood tokens are locked in the SODAX SpokeAssetManager on Robinhood Chain. For each ticker, it holds one Robinhood token for every token users hold on all the other networks combined, the Sonic hub included. Robinhood Chain holders hold the real token itself. You can [check the backing yourself](#check-backing).
