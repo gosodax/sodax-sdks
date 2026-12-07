@@ -2436,6 +2436,16 @@ export const bscSupportedTokens = {
     hubAsset: '0xd0c38d58d592ef223c5331673a189795e0f5510c',
     vault: '0xd0c38d58d592ef223c5331673a189795e0f5510c',
   },
+  // Binance-Peg ZEC. Swaps route through BSC PancakeSwap; not a sodaZECv2 member yet.
+  ZEC: {
+    symbol: 'ZEC',
+    name: 'Zcash (BEP20)',
+    decimals: 18,
+    address: '0x1Ba42e5193dfA8B03D15dd1B86a3113bbBEF8Eeb',
+    chainKey: ChainKeys.BSC_MAINNET,
+    hubAsset: '0x3155dff552b2709bd5a444b4aadfe1bf294f5278',
+    vault: '0x3155dff552b2709bd5a444b4aadfe1bf294f5278',
+  },
 } as const satisfies Record<string, XToken>;
 
 export const polygonSupportedTokens = {
