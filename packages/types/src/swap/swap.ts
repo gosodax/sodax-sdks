@@ -190,6 +190,7 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.STABLE,
     spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.TUSD,
     spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.U,
+    spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.ZEC,
   ] as const satisfies XToken[],
   [ChainKeys.HYPEREVM_MAINNET]: [
     spokeChainConfig[ChainKeys.HYPEREVM_MAINNET].supportedTokens.HYPE,
@@ -634,10 +635,15 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.UPS,
     spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.ANT,
   ] as const satisfies XToken[],
+  [ChainKeys.MONAD_MAINNET]: [
+    spokeChainConfig[ChainKeys.MONAD_MAINNET].supportedTokens.MON,
+    spokeChainConfig[ChainKeys.MONAD_MAINNET].supportedTokens.USDC,
+  ] as const satisfies XToken[],
+  [ChainKeys.ZCASH_MAINNET]: [
+    spokeChainConfig[ChainKeys.ZCASH_MAINNET].supportedTokens.ZEC,
+  ] as const satisfies XToken[],
   // Staging-only for now.
-  [ChainKeys.MONAD_MAINNET]: [],
   [ChainKeys.TON_MAINNET]: [],
-  [ChainKeys.ZCASH_MAINNET]: [],
   [ChainKeys.CARDANO_MAINNET]: [],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
@@ -692,17 +698,13 @@ export const stagingSwapSupportedTokens = {
   ] as const satisfies XToken[],
   // XRPL assets and Robinhood stocks are all production — see swapSupportedTokens.
   [ChainKeys.XRP_MAINNET]: [],
-  [ChainKeys.MONAD_MAINNET]: [
-    spokeChainConfig[ChainKeys.MONAD_MAINNET].supportedTokens.MON,
-    spokeChainConfig[ChainKeys.MONAD_MAINNET].supportedTokens.USDC,
-  ] as const satisfies XToken[],
+  // Monad and Zcash promoted to production — see swapSupportedTokens.
+  [ChainKeys.MONAD_MAINNET]: [],
   [ChainKeys.TON_MAINNET]: [
     spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.TON,
     spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.USDT,
   ] as const satisfies XToken[],
-  [ChainKeys.ZCASH_MAINNET]: [
-    spokeChainConfig[ChainKeys.ZCASH_MAINNET].supportedTokens.ZEC,
-  ] as const satisfies XToken[],
+  [ChainKeys.ZCASH_MAINNET]: [],
   [ChainKeys.CARDANO_MAINNET]: [
     spokeChainConfig[ChainKeys.CARDANO_MAINNET].supportedTokens.ADA,
   ] as const satisfies XToken[],

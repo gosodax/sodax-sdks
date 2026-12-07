@@ -1,8 +1,9 @@
 name: Plan check
 
 on:
-  # `pull_request_target` so fork PRs can get the sticky comment; nothing from the PR is checked out or run.
-  pull_request_target:
+  # Not `pull_request_target`: GitHub blocks it by default on public repos. Fork PRs get a read-only
+  # token, so they see the annotations but no sticky comment.
+  pull_request:
     types:
       - opened
       - edited

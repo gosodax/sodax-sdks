@@ -181,4 +181,4 @@ See [SODAX MCP](/sodax-mcp) and [AI Integration](/ai-integration-guide).
 
 ### Does a Monad swap need asset-manager approval?
 
-Monad makes a direct transfer to the relay-derived deposit address. The swap does not use an asset-manager allowance on Monad. The production solver currently has no Monad routes.
+Monad makes a direct transfer to the relay-derived deposit address. The swap does not use an asset-manager allowance on Monad. MON and USDC on Monad are production swap tokens.

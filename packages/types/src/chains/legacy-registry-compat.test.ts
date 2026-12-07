@@ -520,7 +520,7 @@ describe('money market keeps its legacy lists and appends only the listed equity
       ...LEGACY_MONEY_MARKET_SONIC,
       ...moneyMarketEquityIds(SodaTokens),
       // The ZEC vault, a reserve since Zcash joined as a money-market spoke.
-      'sodaZECv2:0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
+      'sodaZEC:0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
       'sodaADA:0xa3e161c014b6285f06425f9fd78aa83b60c1ab9e',
     ]);
   });
