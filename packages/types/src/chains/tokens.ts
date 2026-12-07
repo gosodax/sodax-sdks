@@ -2334,7 +2334,7 @@ export const bscSupportedTokens = {
     address: '0x3EE2200Efb3400fAbB9AacF31297cBdD1d435D47',
     chainKey: ChainKeys.BSC_MAINNET,
     hubAsset: '0x40fbca9d5d0c298ceb95b15ef2e5dcd7fe573e2a',
-    vault: '0x40fbca9d5d0c298ceb95b15ef2e5dcd7fe573e2a',
+    vault: SodaTokens.sodaADA.address,
   },
   DOGE: {
     symbol: 'DOGE',

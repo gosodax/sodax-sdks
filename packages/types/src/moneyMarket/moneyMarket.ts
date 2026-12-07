@@ -115,6 +115,7 @@ export const moneyMarketSupportedTokens = {
     spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.weETH,
     spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.USDC,
     spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.USDT,
+    spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.ADA,
   ] as const satisfies XToken[],
   [ChainKeys.HYPEREVM_MAINNET]: [
     spokeChainConfig[ChainKeys.HYPEREVM_MAINNET].supportedTokens.HYPE,

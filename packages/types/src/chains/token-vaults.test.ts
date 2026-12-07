@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ChainKeys } from './chains.js';
 import {
   SodaTokens,
+  bscSupportedTokens,
   cardanoSupportedTokens,
   nearSupportedTokens,
   solanaSupportedTokens,
@@ -56,6 +57,8 @@ describe('ADA and ZEC vault feature membership', () => {
     expect(moneyMarketReserveAssets).toContain(token.address);
     expect(moneyMarketSupportedTokens[ChainKeys.CARDANO_MAINNET]).toEqual([cardanoSupportedTokens.ADA]);
     expect(cardanoSupportedTokens.ADA.vault).toBe(token.address);
+    expect(bscSupportedTokens.ADA.vault).toBe(token.address);
+    expect(moneyMarketSupportedTokens[ChainKeys.BSC_MAINNET]).toContainEqual(bscSupportedTokens.ADA);
   });
 
   it('lists the ZEC vault as a money-market reserve, backing Zcash and NEAR ZEC', () => {
