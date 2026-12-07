@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ChainKeys } from './chains.js';
 import {
   SodaTokens,
+  bscSupportedTokens,
   cardanoSupportedTokens,
+  nearSupportedTokens,
   solanaSupportedTokens,
   supportedTokensByChain,
   zcashSupportedTokens,
@@ -37,14 +39,14 @@ describe('ADA and ZEC vault feature membership', () => {
     expect(swapSupportedTokens[token.chainKey]).not.toContainEqual(token);
   });
 
-  it('uses the ZEC vault to back Solana ZEC without enabling hub swaps', () => {
+  it('keeps Solana ZEC out of the ZEC vault without enabling hub swaps of the vault', () => {
     const token = SodaTokens.sodaZEC;
     expect(token).toMatchObject({
-      address: '0xf4af0aa80f079d5bff230c5b12109fa19b24f558',
-      hubAsset: '0xf4af0aa80f079d5bff230c5b12109fa19b24f558',
-      vault: '0xf4af0aa80f079d5bff230c5b12109fa19b24f558',
+      address: '0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
+      hubAsset: '0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
+      vault: '0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
     });
-    expect(solanaSupportedTokens.ZEC.vault).toBe(token.address);
+    expect(solanaSupportedTokens.ZEC.vault).toBe(solanaSupportedTokens.ZEC.hubAsset);
     expect(stagingSwapSupportedTokens[token.chainKey]).not.toContainEqual(token);
     expect(swapSupportedTokens[token.chainKey]).not.toContainEqual(token);
   });
@@ -55,15 +57,18 @@ describe('ADA and ZEC vault feature membership', () => {
     expect(moneyMarketReserveAssets).toContain(token.address);
     expect(moneyMarketSupportedTokens[ChainKeys.CARDANO_MAINNET]).toEqual([cardanoSupportedTokens.ADA]);
     expect(cardanoSupportedTokens.ADA.vault).toBe(token.address);
+    expect(bscSupportedTokens.ADA.vault).toBe(token.address);
+    expect(moneyMarketSupportedTokens[ChainKeys.BSC_MAINNET]).toContainEqual(bscSupportedTokens.ADA);
   });
 
-  it('lists the ZEC vault as a money-market reserve, backing Zcash ZEC', () => {
-    const token = SodaTokens.sodaZECv2;
-    expect(moneyMarketReserveAssets).not.toContain(SodaTokens.sodaZEC.address);
-    expect(supportedTokensByChain[ChainKeys.SONIC_MAINNET].sodaZECv2).toBe(token);
+  it('lists the ZEC vault as a money-market reserve, backing Zcash and NEAR ZEC', () => {
+    const token = SodaTokens.sodaZEC;
+    expect(supportedTokensByChain[ChainKeys.SONIC_MAINNET].sodaZEC).toBe(token);
     expect(moneyMarketSupportedTokens[token.chainKey]).toContainEqual(token);
     expect(moneyMarketReserveAssets).toContain(token.address);
     expect(zcashSupportedTokens.ZEC.vault).toBe(token.address);
     expect(moneyMarketSupportedTokens[ChainKeys.ZCASH_MAINNET]).toContainEqual(zcashSupportedTokens.ZEC);
+    expect(nearSupportedTokens.ZEC.vault).toBe(token.address);
+    expect(moneyMarketSupportedTokens[ChainKeys.NEAR_MAINNET]).toContainEqual(nearSupportedTokens.ZEC);
   });
 });

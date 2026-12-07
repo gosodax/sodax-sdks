@@ -125,9 +125,6 @@ export class CardanoSpokeService implements MpcRelaySettlement {
       );
     }
     if (amount <= 0n) throw new Error(`[CardanoSpokeService.deposit] amount must be positive, got ${amount} lovelace`);
-    if (amount > 400_000_000n) {
-      throw new Error('[CardanoSpokeService.deposit] amount exceeds the 400 ADA single-deposit cap');
-    }
     // Refuses anything but a mainnet key-hash payment address before an ADA moves.
     const owner = parseCardanoAddress(srcAddress);
 

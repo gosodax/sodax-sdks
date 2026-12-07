@@ -43,7 +43,7 @@ These lists, and the tokens `sodax.swaps` accepts, are the ones bundled with you
 
 ### Production and staging token lists
 
-Monad makes a direct transfer to the relay-derived deposit address. The swap does not use an asset-manager allowance on Monad. The production solver currently has no Monad routes.
+Monad makes a direct transfer to the relay-derived deposit address. The swap does not use an asset-manager allowance on Monad. MON and USDC on Monad are production swap tokens.
 
 `getSupportedSolverTokens(chainKey)` returns production tokens.
 `getStagingSolverTokens(chainKey)` returns production tokens plus staging-only tokens.

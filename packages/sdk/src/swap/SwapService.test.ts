@@ -18,12 +18,11 @@ import {
   ChainKeys,
   MpcRelayChainMap,
   arbitrumSupportedTokens,
-  cardanoSupportedTokens,
-  monadSupportedTokens,
-  tonSupportedTokens,
-  zcashSupportedTokens,
   type MpcRelayChainKey,
+  getChainType,
   getIntentRelayChainId,
+  getSupportedSolverTokens,
+  solverConfig,
   spokeChainConfig,
   type AnalyticsEvent,
   type EvmAtomicBatchSupport,
@@ -71,7 +70,7 @@ import {
   mockStellarWalletProvider,
 } from '../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
-import { adjustAmountByFee, encodeAddress } from '../shared/utils/shared-utils.js';
+import { adjustAmountByFee, assertProductionSwapRoute, encodeAddress } from '../shared/utils/shared-utils.js';
 import { HttpRelayError, RELAY_FALLBACK_FLOOR_MS } from '../shared/services/intentRelay/IntentRelayApiService.js';
 
 import * as IntentRelayApiService from '../shared/services/intentRelay/IntentRelayApiService.js';
@@ -3309,28 +3308,51 @@ describe('SwapService.useBackendSubmitTx — deprecated forms', () => {
 });
 
 describe('Production solver routing', () => {
-  // `satisfies Record<MpcRelayChainKey, …>` forces a row for every MPC-relay chain added later.
-  const unsupportedTokens = {
-    [ChainKeys.TRON_MAINNET]: tronSupportedTokens.USDT.address,
-    [ChainKeys.XRP_MAINNET]: 'unlisted-xrp-token',
-    [ChainKeys.MONAD_MAINNET]: monadSupportedTokens.USDC.address,
-    [ChainKeys.TON_MAINNET]: tonSupportedTokens.TON.address,
-    [ChainKeys.ZCASH_MAINNET]: zcashSupportedTokens.ZEC.address,
-    [ChainKeys.CARDANO_MAINNET]: cardanoSupportedTokens.ADA.address,
-  } satisfies Record<MpcRelayChainKey, string>;
+  // Derived from MpcRelayChainMap and the production list, so a new chain or a promoted token needs no edit here.
+  const mpcRelayChainKeys = Object.keys(MpcRelayChainMap) as MpcRelayChainKey[];
+  const unlistedToken = (chainKey: MpcRelayChainKey): string =>
+    getChainType(chainKey) === 'EVM' ? '0x000000000000000000000000000000000000dEaD' : `unlisted-${chainKey}-token`;
+
+  it('accepts every production-listed MPC-relay token on the production solver', () => {
+    const supported = arbitrumSupportedTokens.WBTC.address;
+    for (const chainKey of mpcRelayChainKeys) {
+      for (const { address } of getSupportedSolverTokens(chainKey)) {
+        const routes = [
+          {
+            srcChainKey: chainKey,
+            inputToken: address,
+            dstChainKey: ChainKeys.ARBITRUM_MAINNET,
+            outputToken: supported,
+          },
+          {
+            srcChainKey: ChainKeys.ARBITRUM_MAINNET,
+            inputToken: supported,
+            dstChainKey: chainKey,
+            outputToken: address,
+          },
+        ];
+        for (const route of routes) {
+          expect(
+            () => assertProductionSwapRoute(solverConfig.solverApiEndpoint, route),
+            `${route.srcChainKey} → ${route.dstChainKey}`,
+          ).not.toThrow();
+        }
+      }
+    }
+  });
 
   it('refuses unsupported routes to and from every MPC-relay chain before signing', async () => {
     const production = new Sodax();
     vi.spyOn(production.config, 'isValidOriginalAssetAddress').mockReturnValue(true);
     const deposit = vi.spyOn(production.spoke, 'deposit');
     const supported = arbitrumSupportedTokens.WBTC.address;
-    const chainKeys = Object.keys(MpcRelayChainMap).filter((key): key is MpcRelayChainKey =>
-      Object.hasOwn(unsupportedTokens, key),
-    );
-    expect(chainKeys).toHaveLength(Object.keys(unsupportedTokens).length);
+    expect(mpcRelayChainKeys.length).toBeGreaterThan(0);
 
-    for (const chainKey of chainKeys) {
-      const unsupported = unsupportedTokens[chainKey];
+    for (const chainKey of mpcRelayChainKeys) {
+      const unsupported = unlistedToken(chainKey);
+      expect(getSupportedSolverTokens(chainKey).map(token => token.address.toLowerCase())).not.toContain(
+        unsupported.toLowerCase(),
+      );
       const routes = [
         {
           srcChainKey: chainKey,

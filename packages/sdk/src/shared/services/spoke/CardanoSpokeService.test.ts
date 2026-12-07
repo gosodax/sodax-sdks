@@ -193,12 +193,11 @@ describe('CardanoSpokeService.deposit', () => {
     );
   });
 
-  it('refuses a token, a non-positive or over-400-ADA amount and a bad source before registering or signing', async () => {
+  it('refuses a token, a non-positive amount and a bad source before registering or signing', async () => {
     const wallet = walletFor();
     const cases: [object, RegExp][] = [
       [{ token: '0x1234567890123456789012345678901234567890' }, /native ADA only/],
       [{ amount: 0n }, /must be positive/],
-      [{ amount: 400_000_001n }, /400 ADA/],
       [{ srcAddress: CARDANO_ADDRESSES.enterpriseTestnet.bech32 }, /not mainnet/],
       [{ srcAddress: 'not-an-address' }, /invalid Cardano bech32/],
     ];
@@ -327,11 +326,11 @@ describe('CardanoSpokeService.deposit', () => {
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '1815', submitted);
   });
 
-  it('signs and submits a deposit of exactly 400 ADA', async () => {
-    koios.utxos = [utxoRow(0, 410_000_000n)];
+  it('signs and submits a deposit above the old 400 ADA limit (the vault caps total holdings, not one deposit)', async () => {
+    koios.utxos = [utxoRow(0, 1_010_000_000n)];
     const wallet = walletFor();
 
-    await expect(cardano.deposit(depositParams(wallet, { amount: 400_000_000n }))).resolves.toMatch(/^[a-f0-9]{64}$/);
+    await expect(cardano.deposit(depositParams(wallet, { amount: 1_000_000_000n }))).resolves.toMatch(/^[a-f0-9]{64}$/);
     expect(wallet.signTransaction).toHaveBeenCalledOnce();
     expect(wallet.submitTransaction).toHaveBeenCalledOnce();
   });
