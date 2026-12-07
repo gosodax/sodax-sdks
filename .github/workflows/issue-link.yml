@@ -2,8 +2,8 @@ name: Issue Link
 
 on:
   # No path filter on purpose: a path-filtered workflow never reports, so a required check
-  # would sit pending forever. `pull_request_target` lets fork PRs report too; nothing is checked out.
-  pull_request_target:
+  # would sit pending forever. Not `pull_request_target`: GitHub blocks it by default on public repos.
+  pull_request:
     types:
       - opened
       - edited
