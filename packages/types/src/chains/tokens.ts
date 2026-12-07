@@ -1145,6 +1145,9 @@ export const redbellySupportedTokens = {
   },
 } as const satisfies Record<string, XToken>;
 
+// Solana ZEC is in no ZEC vault, so it is its own vault.
+const solanaZecHubAsset = '0xdfce285d5bb2da89fab4212d06683a4699e90560';
+
 export const solanaSupportedTokens = {
   SOL: {
     symbol: 'SOL',
@@ -1640,8 +1643,8 @@ export const solanaSupportedTokens = {
     decimals: 8,
     address: 'A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS',
     chainKey: ChainKeys.SOLANA_MAINNET,
-    hubAsset: '0xdfce285d5bb2da89fab4212d06683a4699e90560',
-    vault: '0xdfce285d5bb2da89fab4212d06683a4699e90560',
+    hubAsset: solanaZecHubAsset,
+    vault: solanaZecHubAsset,
   },
 } as const satisfies Record<string, XToken>;
 
@@ -2209,6 +2212,9 @@ export const optimismSupportedTokens = {
   },
 } as const satisfies Record<string, XToken>;
 
+// Becomes SodaTokens.sodaZEC.address once BSC ZEC joins that vault.
+const bscZecHubAsset = '0x3155dff552b2709bd5a444b4aadfe1bf294f5278';
+
 export const bscSupportedTokens = {
   BNB: {
     symbol: 'BNB',
@@ -2433,8 +2439,8 @@ export const bscSupportedTokens = {
     decimals: 18,
     address: '0x1Ba42e5193dfA8B03D15dd1B86a3113bbBEF8Eeb',
     chainKey: ChainKeys.BSC_MAINNET,
-    hubAsset: '0x3155dff552b2709bd5a444b4aadfe1bf294f5278',
-    vault: '0x3155dff552b2709bd5a444b4aadfe1bf294f5278',
+    hubAsset: bscZecHubAsset,
+    vault: bscZecHubAsset,
   },
 } as const satisfies Record<string, XToken>;
 
