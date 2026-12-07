@@ -50,7 +50,7 @@ const moneyMarketHubVaults = [
   SodaTokens.sodaUSDS,
   SodaTokens.sodaUSSD,
   ...moneyMarketEquitySymbols.map(symbol => SodaTokens[symbol]),
-  SodaTokens.sodaZECv2,
+  SodaTokens.sodaZEC,
   SodaTokens.sodaADA,
 ] as const satisfies XToken[];
 
@@ -205,6 +205,7 @@ export const moneyMarketSupportedTokens = {
     spokeChainConfig[ChainKeys.NEAR_MAINNET].supportedTokens.SODA,
     spokeChainConfig[ChainKeys.NEAR_MAINNET].supportedTokens.USDC,
     spokeChainConfig[ChainKeys.NEAR_MAINNET].supportedTokens.USDT,
+    spokeChainConfig[ChainKeys.NEAR_MAINNET].supportedTokens.ZEC,
   ] as const satisfies XToken[],
   [ChainKeys.ETHEREUM_MAINNET]: [
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.ETH,

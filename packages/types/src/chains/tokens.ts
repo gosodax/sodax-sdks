@@ -116,7 +116,6 @@ export const HubVaultSymbols = [
   'GLD',
   'sodaADA',
   'sodaZEC',
-  'sodaZECv2',
   'sodaTRX',
   'ANT',
 ] as const;
@@ -854,20 +853,11 @@ export const SodaTokens = {
     hubAsset: '0xa3e161c014b6285f06425f9fd78aa83b60c1ab9e',
     vault: '0xa3e161c014b6285f06425f9fd78aa83b60c1ab9e',
   },
+  // The ZEC vault and the money market's ZEC reserve. Members: Zcash 0x24312b2C… and NEAR 0xEd5d71eE… hub assets
+  // (read 2026-12-07); BSC (0x3155…) and Solana (0xdfce…) ZEC are not members.
   sodaZEC: {
     symbol: 'sodaZEC',
     name: 'SODA ZEC',
-    decimals: 18,
-    address: '0xf4af0aa80f079d5bff230c5b12109fa19b24f558',
-    chainKey: ChainKeys.SONIC_MAINNET,
-    hubAsset: '0xf4af0aa80f079d5bff230c5b12109fa19b24f558',
-    vault: '0xf4af0aa80f079d5bff230c5b12109fa19b24f558',
-  },
-  // Zcash deposit vault and the MM's ZEC reserve (Zcash 0x24312b2C… + NEAR 0xEd5d71eE… hub assets; read 2026-11-22). Legacy
-  // sodaZEC (0xf4af…) is non-reserve, holding Zcash + BSC (0x3155…) assets; neither registers Solana's (0xdfce…).
-  sodaZECv2: {
-    symbol: 'sodaZECv2',
-    name: 'SODA ZEC v2',
     decimals: 18,
     address: '0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
     chainKey: ChainKeys.SONIC_MAINNET,
@@ -1651,7 +1641,7 @@ export const solanaSupportedTokens = {
     address: 'A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS',
     chainKey: ChainKeys.SOLANA_MAINNET,
     hubAsset: '0xdfce285d5bb2da89fab4212d06683a4699e90560',
-    vault: SodaTokens.sodaZEC.address,
+    vault: '0xdfce285d5bb2da89fab4212d06683a4699e90560',
   },
 } as const satisfies Record<string, XToken>;
 
@@ -2436,7 +2426,7 @@ export const bscSupportedTokens = {
     hubAsset: '0xd0c38d58d592ef223c5331673a189795e0f5510c',
     vault: '0xd0c38d58d592ef223c5331673a189795e0f5510c',
   },
-  // Binance-Peg ZEC. Swaps route through BSC PancakeSwap; not a sodaZECv2 member yet.
+  // Binance-Peg ZEC. Swaps route through BSC PancakeSwap; not a sodaZEC member yet.
   ZEC: {
     symbol: 'ZEC',
     name: 'Zcash (BEP20)',
@@ -3357,7 +3347,7 @@ export const xrpSupportedTokens = {
 } as const satisfies Record<string, XToken>;
 
 export const zcashSupportedTokens = {
-  // Native transparent ZEC (8 decimals), deposited into the sodaZECv2 vault.
+  // Native transparent ZEC (8 decimals), deposited into the sodaZEC vault.
   ZEC: {
     symbol: 'ZEC',
     name: 'Zcash',
@@ -3365,7 +3355,7 @@ export const zcashSupportedTokens = {
     address: '0x0000000000000000000000000000000000000000',
     chainKey: ChainKeys.ZCASH_MAINNET,
     hubAsset: '0x24312b2Cc7A56ADdD3a849Db5e9B81704D6B20af',
-    vault: SodaTokens.sodaZECv2.address,
+    vault: SodaTokens.sodaZEC.address,
   },
 } as const satisfies Record<string, XToken>;
 
@@ -4390,7 +4380,7 @@ export const nearSupportedTokens = {
     address: 'zec.omft.near',
     chainKey: ChainKeys.NEAR_MAINNET,
     hubAsset: '0xed5d71eed7cb6b62a449522538a6960ea242b8c3',
-    vault: '0xed5d71eed7cb6b62a449522538a6960ea242b8c3',
+    vault: SodaTokens.sodaZEC.address,
   },
 } as const satisfies Record<string, XToken>;
 
