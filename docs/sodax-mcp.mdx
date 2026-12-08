@@ -1,16 +1,16 @@
 ---
 title: "SODAX MCP"
-description: "Give your AI coding agent live SODAX data, quotes and docs over one MCP endpoint, plus swap tools for swaps the user's own wallet signs."
+description: "Give your AI coding agent live SODAX data, quotes and docs over one MCP endpoint, plus tools to swap, bridge, use a vault or the money market for a user whose own wallet signs."
 icon: plug
 ---
 
-The **SODAX MCP** is a hosted [Model Context Protocol](https://modelcontextprotocol.io) server. Point an MCP-capable agent at it and the agent stops guessing: it can read the live chain and token lists, pull a real quote, look up an intent, and search these docs while it writes your integration. With a SODAX API key it can also make a swap for the user it is helping, without writing code, and the server [checks each swap](#what-the-server-checks-before-the-user-signs) before the user's wallet signs it.
+The **SODAX MCP** is a hosted [Model Context Protocol](https://modelcontextprotocol.io) server. Point an MCP-capable agent at it and the agent stops guessing: it can read the live chain and token lists, pull a real quote, look up an intent, and search these docs while it writes your integration. With a SODAX API key it can also [act for the user](#acting-for-a-user) it is helping, without writing code, and the server [checks each action](#what-the-server-checks-before-the-user-signs) before the user's wallet signs it.
 
 ```
 https://mcp.sodax.com/mcp
 ```
 
-The data and docs tools need no API key; the swap tools need one ([API keys](/developers/how-to/api-keys)). Landing page and per-client notes: [mcp.sodax.com](https://mcp.sodax.com/).
+The data and docs tools need no API key; the tools that act for a user need one ([API keys](/developers/how-to/api-keys)). Landing page and per-client notes: [mcp.sodax.com](https://mcp.sodax.com/).
 
 <Note>
   The MCP never holds a wallet key and never signs: every tool that touches a transaction either returns
@@ -52,7 +52,7 @@ VS Code keys servers under `servers` instead:
 }
 ```
 
-For the swap tools, send your key in an `x-api-key` header, so they need a client that can set one (VS Code takes the same `headers` under `servers`):
+For the tools that act for a user, send your key in an `x-api-key` header, so they need a client that can set one (VS Code takes the same `headers` under `servers`):
 
 ```json
 {
@@ -68,7 +68,9 @@ For the swap tools, send your key in an `x-api-key` header, so they need a clien
 
 In Claude Code: `claude mcp add --transport http --scope user sodax https://mcp.sodax.com/mcp --header "x-api-key: <your SODAX API key>"`.
 
-The key is a secret: put it in your own client's user-level config, never in a project file you commit or a config you hand to your users. The server sends it only on its own calls to the SODAX data, solver and Swaps APIs.
+The key is a secret: put it in your own client's user-level config, never in a project file you commit or a config you hand to your users. The server sends it only on its own calls to the SODAX APIs.
+
+The server checks that the key is active and holds the scopes each set of tools needs. The bridge tools need their own pair, which a key made before bridges lacks: create a new one in the [partner portal](https://portal.sodax.com). The [server's README](https://github.com/gosodax/sodax-mcp#api-key) lists the scopes and the error each refusal returns.
 
 An SSE endpoint is available at `https://mcp.sodax.com/sse`, with `"type": "sse"`, for clients that do not speak streamable HTTP. SSE clients send `x-api-key` on the stream and on every message.
 
@@ -82,15 +84,23 @@ The landing page at [mcp.sodax.com](https://mcp.sodax.com/) lists every tool, an
 
 **Documentation tools**: search and full-page reads over docs.sodax.com, plus tools to list, check and refresh them.
 
-**Swap tools**: resolve a token on a chain, read a wallet's balance, price a swap and prepare it, then submit and track it, or cancel it.
+**Tools that act for a user**, with an API key: [swaps](#swaps), [bridges](#bridges), [leverage yield vaults](#leverage-yield) and the [money market](#money-market).
 
-## Swaps
+## Acting for a user
 
 <Warning>
-  A swap moves real funds on mainnet, so test with a wallet holding only what you mean to swap.
+  These tools move real funds on mainnet, so test with a wallet holding only what you mean to use.
 </Warning>
 
-The swap tools let the agent make a swap the user asks for. The agent also needs a wallet tool that can switch chains, send the prepared transactions from the user's wallet (from a non-EVM chain, sign and send that family's raw transaction), and tell when each is confirmed; the [server's README](https://github.com/gosodax/sodax-mcp#swapping) lists what that tool must do.
+Every action follows the same flow: the agent reads or prices it, prepares it once the user is ready to sign, shows the user the amounts, has the user's wallet send the prepared transactions in order, then calls the toolset's `submit_and_track` tool with the transaction's hash. The agent makes that call at least once: from most chains, nothing reaches SODAX until it does.
+
+The agent also needs a wallet tool that can switch chains, send the prepared transactions (from a non-EVM chain, sign and send that family's raw transaction), and tell when each is confirmed; the [server's README](https://github.com/gosodax/sodax-mcp#swapping) lists what it must do.
+
+Every result carries a `nextAction` that tells the agent what to do next, and a `nextStep` that says it in words; the server serves the full contract as the MCP resource `sodax://next-action`. A tracked action that failed says where the funds are. The agent never sends the same action twice, unless the result says its own transaction failed on chain. When an action needs help, the user gives the result's `requestId` and the transaction hashes to the SODAX team on [Discord](https://www.sodax.com/discord).
+
+When a tool can't match a token, `sodax_resolve_token` looks it up, and `sodax_get_balance` reads a wallet's balance when the user isn't sure they hold enough. The agent never guesses a token or an address.
+
+## Swaps
 
 ### What the server checks before the user signs
 
@@ -98,6 +108,8 @@ Before `sodax_swap_prepare` hands the wallet anything to sign, the server checks
 
 - The intent matches the request field by field (amounts, deadline, chains, tokens, sender, recipient, partner fee) and comes from the user's own hub wallet.
 - On an EVM chain, the swap transaction matches, byte for byte, the one the SODAX SDK builds, and an approve lets the swap contract spend only the swap's amount. From a non-EVM chain, the SDK builds the transaction on the server.
+
+The other tools check what they prepare too: a bridge against the SDK's own build, a vault deposit's intent against its quote, and a money market action by simulating it on the hub.
 
 An all-zero address, or an EVM recipient of `0x…dEaD`, is refused as an invalid address. After the user sends, `sodax_swap_submit_and_track` submits only a transaction whose on-chain events show the prepared swap. The [server's README](https://github.com/gosodax/sodax-mcp#safety) lists its other safety rules.
 
@@ -126,34 +138,60 @@ An all-zero address, or an EVM recipient of `0x…dEaD`, is refused as an invali
     `sodax_swap_submit_and_track` takes the prepared quote's `quoteId` (or, without it, the source chain) and the swap transaction's hash. It
     checks the transaction on chain, submits the swap, and reports its progress. The agent makes it right
     after sending, before the quote's `expiresAt`, and again while the result asks it to: from any chain but
-    Sonic nothing submits the swap until this call, and a first call after `expiresAt` starts the deposit's
-    refund instead, within a window the [server's README](https://github.com/gosodax/sodax-mcp#swapping)
-    gives. From Sonic the swap transaction itself creates the intent on the hub, where a solver can fill it
-    before this call, and an expired one is refunded there.
+    Sonic nothing submits the swap until this call, and one submitted after its deadline is refunded
+    instead. From Sonic the swap transaction itself creates the intent on the hub, where a solver can
+    fill it before this call, and an expired one is refunded there.
   </Step>
 </Steps>
 
 - **Chains:** a swap can start on Sonic, another EVM chain, Solana, Sui, Stellar, NEAR or Injective, and end on any SODAX swap chain. Bitcoin, Stacks and ICON can't start one; a price from them names the chains that can.
-- **Tokens:** when the price or prepare tool can't match a token, `sodax_resolve_token` looks it up and returns the match, or the candidates for the user to pick. The agent never guesses a token or an address.
-- **Balances:** neither tool checks them, so `sodax_get_balance` reads a wallet's balance when the user isn't sure they hold enough.
 - **Cancel:** `sodax_swap_cancel` cancels a swap that hasn't been filled, once it's submitted (from Sonic, as soon as its transaction is mined). The first call returns the cancel transaction for the user's wallet; a second call with its hash relays it, or, from Sonic, confirms it on the hub.
-- **Next step and help:** every swap tool result carries a `nextStep` that tells the agent what to do next, and a `requestId`. When a swap needs help, the user gives the `requestId` and the transaction hashes to the SODAX team on [Discord](https://www.sodax.com/discord).
 
-### Profiles
+## Bridges
+
+A bridge moves a token to the same asset on another chain, 1:1 less any [partner fee](#partner-fee).
+
+1. `sodax_bridge_tokens` lists what bridges between two chains, and `sodax_bridge_preview` shows what a bridge would deliver and the most its route takes now.
+2. `sodax_bridge_prepare` returns the transactions to sign.
+3. Once the wallet has sent them, `sodax_bridge_submit_and_track` submits the bridge and reports its status.
+
+A sent bridge can't be cancelled.
+
+## Leverage yield
+
+A deposit swaps a token into the shares of a [leverage yield vault](/developers/how-to/integrate_leverage_yield); a withdraw swaps them back out to a token on any chain.
+
+1. `sodax_leverage_vaults` lists the vaults with their net yield a year, which can be negative, and `sodax_leverage_quote` prices a deposit or a withdraw.
+2. `sodax_leverage_deposit_prepare` or `sodax_leverage_withdraw_prepare` returns the steps to sign.
+3. Once the wallet has sent them, `sodax_leverage_submit_and_track` submits and tracks it.
+
+Shares never show in the wallet: they sit in the user's SODAX account, kept per chain and address they were deposited from, and `sodax_leverage_position` reads them. A withdraw is signed on that chain, from that address. `sodax_leverage_cancel` cancels a deposit that hasn't been filled; a withdraw can't be cancelled, and an unfilled one is refunded to the user's SODAX account.
+
+## Money market
+
+The money market tools supply, withdraw, borrow and repay on the [SODAX money market](/money-market) from the user's own wallet.
+
+1. `sodax_mm_markets` lists the reserves with their rates; for a chain or a token, it also says how much can be supplied from each chain and paid out to it now. `sodax_mm_position` reads a position, its health factor, and the most it can still withdraw and borrow.
+2. `sodax_mm_supply_prepare`, `sodax_mm_withdraw_prepare`, `sodax_mm_borrow_prepare` or `sodax_mm_repay_prepare` returns the steps to sign. A withdraw or a borrow can pay out on another chain.
+3. Once the wallet has sent them, `sodax_mm_submit_and_track` submits the action and reports whether the pool did it and, for a withdraw or a borrow, whether the tokens arrived.
+
+A position belongs to a chain and an address: the same address has a separate position on each chain, and its withdraws and borrows are signed there. A withdraw or a borrow that would let the position be liquidated is refused, and one that leaves its health factor low asks the user to agree first. A sent action can't be cancelled.
+
+## Profiles
 
 A connection picks its tools with `?profile=<name>` on the URL or the `x-sodax-profile` header.
 
 | Profile | Tools |
 |---|---|
-| `all` (default) | The live-system and documentation tools, plus the swap tools when you send a SODAX API key |
+| `all` (default) | The live-system and documentation tools, plus the tools that act for a user when you send a SODAX API key |
 | `builder` | The live-system and documentation tools |
-| `swap` | The swap tools only; refuses a connection without a SODAX API key |
+| `swap`, `bridge`, `leverage`, `moneyMarket` | That set of tools only; refuses a connection without a SODAX API key |
 
 The [server's README](https://github.com/gosodax/sodax-mcp#profiles) has the stdio settings and the errors a bad setting returns.
 
-### Partner fee
+## Partner fee
 
-A builder can take a fee on the swaps its agent quotes: add `?partnerAddress=<EVM address>&partnerFeeBps=<basis points>` to the URL, or send the `x-sodax-partner-address` and `x-sodax-partner-fee-bps` headers. Set both or neither; the [server's README](https://github.com/gosodax/sodax-mcp#partner-fee) has the allowed range and the error a bad value gets. The fee is taken from the amount the user sends and is part of the quote. It is never a tool input, so the agent can't change it.
+A builder can take a fee on the swaps, bridges, vault deposits and money market borrows its agent prepares: add `?partnerAddress=<EVM address>&partnerFeeBps=<basis points>` to the URL, or send the `x-sodax-partner-address` and `x-sodax-partner-fee-bps` headers. Set both or neither; the [server's README](https://github.com/gosodax/sodax-mcp#partner-fee) has the allowed range and the error a bad value gets. The fee is taken from the amount the user sends, and a borrow's from what it pays out. It is never a tool input, so the agent can't change it.
 
 ## MCP or `@sodax/skills`?
 
@@ -162,12 +200,12 @@ They solve different halves of the same problem, and they compose.
 | | **SODAX MCP** | **[`@sodax/skills`](/ai-integration-guide)** |
 |---|---|---|
 | What it is | Hosted server the agent calls at runtime | Skill files installed into your repo |
-| Gives the agent | Live data, doc search, and swaps it makes for a user | v2-correct API shapes, patterns, anti-patterns |
+| Gives the agent | Live data, doc search, and actions it takes for a user | v2-correct API shapes, patterns, anti-patterns |
 | Best at | "What tokens can I swap from Base today?" · "Swap 5 USDC from Arbitrum to Base for me" · "Why did this intent fail?" | Writing and porting `@sodax/*` code |
 | Needs a network call | Yes | No |
-| Setup | One config block, plus an API key and a wallet tool for swaps | `npx skills@latest add gosodax/sodax-sdks/packages/skills` |
+| Setup | One config block, plus an API key and a wallet tool to act for a user | `npx skills@latest add gosodax/sodax-sdks/packages/skills` |
 
-Install both. Skills keep the generated code correct; the MCP keeps the values in it real. A swap the user wants made now is the MCP's job; swaps inside your own app are the SDK's, written with the skills.
+Install both. Skills keep the generated code correct; the MCP keeps the values in it real. An action the user wants taken now is the MCP's job; the same action inside your own app is the SDK's, written with the skills.
 
 ## Try it
 
@@ -179,9 +217,11 @@ Once it is wired, ask in plain language:
 
 > "Swap 5 USDC on Arbitrum to USDC on Base. My wallet is `0x…`."
 
-The last one needs an API key and a wallet tool (see [Swaps](#swaps)). The agent shows the price and asks you to confirm, your wallet signs each transaction, and the agent tracks the swap until it's filled. Follow up with "Is my swap done?" or "Cancel that swap".
+> "Supply 50 USDC to the money market from Arbitrum, then show my health factor."
 
-The solver quote tool prices a pair without a key, with one wrinkle worth knowing: it quotes **hub-chain (Sonic) assets**, so the agent resolves the pair through the oracle tool first rather than passing a Solana or Base token address straight in. The swap tools take tokens as the user names them.
+The last two need an API key and a wallet tool (see [Acting for a user](#acting-for-a-user)). The agent shows the amounts and asks you to confirm, your wallet signs each transaction, and the agent tracks it until it's done. Follow up with "Is it done?" or "Cancel that swap".
+
+The solver quote tool prices a pair without a key, with one wrinkle worth knowing: it quotes **hub-chain (Sonic) assets**, so the agent resolves the pair through the oracle tool first rather than passing a Solana or Base token address straight in. The tools that act for a user take tokens as the user names them.
 
 ## Next
 
