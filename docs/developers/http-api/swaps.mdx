@@ -50,9 +50,18 @@ All amounts on the wire are **decimal strings**. Unauthenticated; write endpoint
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `POST` | `/allowance/check` | Whether allowance covers the intent |
+| `POST` | `/allowance/check` | Whether the allowance covers the intent and both recipients can receive. On `valid: false`, `reason` and `field` say what to fix (`allowance-insufficient` → `/approve`, `<chain>-no_trustline` → `/trustline/build`) |
 | `POST` | `/approve` | Build approve tx (`tx` + optional `resetTx`) |
 | `POST` | `/intents` | Build create-intent tx + intent + relayData |
+
+### Trustlines
+
+Stellar and XRP Ledger addresses can only receive a non-native token they hold a trustline for. Check the destination before you swap to it, and build the trustline when it is missing. `/allowance/check` also flags a recipient without a trustline, with a `<chain>-no_trustline` reason. Request and response fields are in the [OpenAPI spec](https://api.sodax.com/v1/swaps/docs).
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `POST` | `/trustline/check` | Whether an address on `stellar` or `xrp` can receive `amount` of a token (`valid`, plus a `reason` on XRP) |
+| `POST` | `/trustline/build` | Unsigned trustline tx (XRP `TrustSet`, Stellar `changeTrust`) for the holder to sign and broadcast |
 
 ### Intent lifecycle
 
@@ -98,6 +107,8 @@ Optional on quote / create-intent / allowance / approve / limit-orders. **Not** 
 ```
 
 If both `amount` and `percentage` are present, **`amount` wins**. There is no global default fee.
+
+The quote deducts the `partnerFee` you send, so send the same object on `/quote` and `/intents` (see the [`@sodax/swaps-api` README](https://github.com/gosodax/sodax-sdks/blob/main/packages/swaps-api/README.md)).
 
 ---
 

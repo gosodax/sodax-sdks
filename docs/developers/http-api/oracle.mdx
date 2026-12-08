@@ -5,14 +5,15 @@ icon: chart-line
 description: "USD OHLC price candles for charts, plus live solver oracle prices for SODAX-tracked assets."
 ---
 
-Two complementary price surfaces:
+Complementary price surfaces:
 
 | Surface | Path | Best for |
 |---------|------|----------|
 | **Candles** | `GET /v1/be/oracle/*` | Charts (candlestick / line) with fixed intervals |
 | **Solver oracle** | `GET /v1/intent/oracle` | Live USD mark prices used by the solver (per chain + token) |
+| **Solver oracle snapshot** | `GET /v1/be/oracle/latest` | The same feed, served by the backend with freshness headers |
 
-Both are **unauthenticated** `GET`s. Quote currency for candles is always **USD**. Prices in candle responses are **decimal strings**.
+All three are **unauthenticated** `GET`s. Quote currency for candles is always **USD**. Prices in candle responses are **decimal strings**.
 
 TypeScript consumers can call the candle endpoints through `@sodax/sdk` instead of `fetch` — `sodax.backendApi.getOracleMarkets()` and `sodax.backendApi.getOracleCandles({ symbol, interval, from, to })` return the same payloads, `Result`-wrapped and schema-validated. The solver oracle has no SDK wrapper.
 
@@ -182,12 +183,28 @@ curl -s 'https://api.sodax.com/v1/intent/oracle' | head
 | `priceUsd` | Live USD price (JSON number) |
 | `updatedAt` | Feed timestamp (ms) |
 
+### Backend snapshot with freshness
+
+```http
+GET /v1/be/oracle/latest
+GET /v1/be/oracle/latest/meta
+```
+
+`/v1/be/oracle/latest` returns the solver oracle feed verbatim, the same array as above, and adds `X-Oracle-Fetched-At`, `X-Oracle-Feed-Updated-At`, `X-Oracle-Age-Ms` and `X-Oracle-Stale` response headers. `/v1/be/oracle/latest/meta` returns that freshness as JSON, without the prices. Both answer `503` when the feed is disabled. Field details are in the [OpenAPI spec](https://api.sodax.com/v1/be/docs).
+
+```bash
+curl -s 'https://api.sodax.com/v1/be/oracle/latest/meta'
+```
+
+Check `X-Oracle-Stale` (or `stale` in `/meta`) before you show a price as live.
+
 **When to use which**
 
 | Need | Use |
 |------|-----|
 | Historical chart / OHLC | `/v1/be/oracle/candles` |
 | “What’s the mark right now?” for hub assets | `/v1/intent/oracle` |
+| The same marks, with how fresh they are | `/v1/be/oracle/latest` (headers) or `/v1/be/oracle/latest/meta` |
 | Swap quote | Prefer `POST /v1/swaps/quote` or solver `POST /v1/intent/quote` — not the oracle alone |
 
 Quotes for swaps should go through the [Swaps API](/developers/http-api/swaps) or the SDK. The solver oracle is for display, sanity checks, and tooling — not a substitute for a firm quote.

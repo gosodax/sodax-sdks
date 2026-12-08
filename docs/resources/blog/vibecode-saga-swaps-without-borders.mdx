@@ -2,8 +2,10 @@
 title: "VibeCode Saga: Swaps without Borders: a charity swap built in public"
 sidebarTitle: "Swaps without Borders"
 icon: hand-holding-heart
-description: "A two-week mainnet build on SODAX SDK V2 where 100% of the partner fee goes to a community-voted charity. One config object routes the fee, the SODAX MCP got me to a mainnet swap in an afternoon, and the solver's own status API makes points unfarmable."
+description: "A mainnet swap app where 100% of a 0.1% partner fee goes to a community-voted charity. Built in public with the SODAX MCP, then rebuilt on the SODAX HTTP API: the fee is set on the server, the pot is read from the partner summary, and points are checked against the hub intent."
 ---
+
+import SubmitTxPitfalls from '/snippets/submit-tx-pitfalls.mdx';
 
 <iframe
   className="w-full aspect-video rounded-xl"
@@ -17,138 +19,132 @@ description: "A two-week mainnet build on SODAX SDK V2 where 100% of the partner
 
 ## What it is
 
-[Swaps without Borders](https://charity-swap.vercel.app) is a cross-network swap app where every swap pays a flat 0.1% partner fee, and 100% of that fee goes to a charity the community picks. No protocol cut, no ops skim.
-
-The whole charity mechanism is one object in the SDK config. SODAX handles the fee deduction, the routing and the accrual. My code handles the community side: points, votes and payouts.
+[Swaps without Borders](https://charity-swap.vercel.app) is a cross-network swap app where every swap pays a flat 0.1% partner fee, and 100% of that fee goes to a charity the community picks. No protocol cut, no ops skim. Swaps are intents, and solvers fill them.
 
 The loop:
 
-1. You connect a wallet and swap across networks through the SODAX solver.
-2. The SDK deducts a 0.1% partner fee, which accrues on the Sonic hub to a public charity wallet (`0x95A8E0BcF616f7eF630b0D923667fbF52AA721AD`).
-3. Once the solver confirms your swap, you earn points based on its USD value.
-4. When the pot crosses a threshold, an admin opens a vote round with three charities from the shortlist. Connected wallets vote, weighted by their points.
-5. The winning charity takes the pot and the cycle restarts.
+1. You connect a wallet and swap any token SODAX routes, from any network SODAX supports ([live list](/developers/deployments/swaps-compatible-assets)).
+2. My server writes a 0.1% partner fee into the intent. It accrues on the hub to one public charity wallet, `0x95A8E0BcF616f7eF630b0D923667fbF52AA721AD`.
+3. Once SODAX reports the swap solved, my server checks the hub intent and credits points, one per dollar of input.
+4. When the pot is worth sending, an admin opens a round with three charities from the shortlist. Each wallet signs one ballot, weighted by its points.
+5. The winning charity takes the pot and the count starts again.
 
-I built it in public over two weeks (Day 3 scaffold on 2026-05-20, v1.0 on 2026-05-29). The community voted on the name, the charity shortlist, and the UI direction. It ran on mainnet from day one. The charity wallet is a single-key wallet today, and moving to a multisig is a one-line address change.
+## Built in public, scaffolded with the SODAX MCP
 
-## The design idea: the fee is the product
+I built the first version in public over two weeks in May 2026 (Day 3 scaffold on 2026-05-20, v1.0 on 2026-05-29). The community voted on the name and on the charity shortlist. It ran on mainnet from day one.
 
-Most swap apps hide the fee. This one is built around it, so the money path is the most auditable part of the codebase:
+The start was fast because I pointed my coding setup at the [SODAX MCP](/sodax-mcp) and asked for a cross-network swap with a partner fee. Going from an empty Next.js app to a working mainnet swap took one afternoon. The MCP served the provider setup, the swap call shapes and the token registry, so I read almost nothing outside it that day.
 
-- **One reviewable diff turns money on.** For the first week the `Sodax` config had no `partnerFee` at all, and the build log said so explicitly ("`partnerFee` config touched: 0"). The fee went live on Day 9 as its own commit.
-- **One dedicated wallet.** It is used only for charity fees, so every inflow is a fee and every outflow is a payout.
-- **Points only for real swaps.** The server asks the solver whether an intent executed before crediting anything. The client cannot self-confirm.
+That version ran on `@sodax/sdk` and `@sodax/dapp-kit`. I later rebuilt it on the [SODAX HTTP API](/developers/http-api) and dropped both. The only SODAX packages left are `@sodax/wallet-sdk-react` for connecting wallets and signing, and `@sodax/types`. The SDK-based "recover stuck funds" panel and the fee-claim card went with them. The charity wallet claims its fees with SODAX partner tooling, outside the app ([claiming your fees](/developers/how-to/payout-wallet#claiming-your-fees)).
 
-## Scaffolded against the SODAX MCP
+## The design idea: the fee is the product, so it lives on the server
 
-I pointed Claude Code at the [SODAX MCP](https://mcp.sodax.com/mcp) and asked for a cross-network swap component with partner fees. Going from `pnpm create next-app` to a working mainnet swap took one afternoon, and I read zero SDK docs outside the MCP that day.
+Most swap apps hide the fee. This one is built around it, so the money path has to be the most auditable part of the code. The HTTP API made that easier:
 
-What the MCP handed over, per the Day 3 build log:
+- **The client can't remove the fee.** The browser never talks to SODAX. It talks to a small proxy route that holds the API key and writes the charity `partnerFee` into every request that builds an intent.
+- **The pot is SODAX's number, not mine.** The headline figure is the partner summary for the charity wallet, priced with the solver oracle. My database never touches it.
+- **Points come from the hub intent.** Nothing the browser says about amounts or status is believed.
 
-- The `SodaxProvider` > `QueryClientProvider` > `SodaxWalletProvider` nesting, and why the config must be one stable reference.
-- The shapes of `useQuote`, `useSwap`, `useSwapAllowance`, `useSwapApprove`, including the nested `params.payload` pattern.
-- `CreateIntentParams` field by field, including `srcChainKey` (request side) vs `srcChain` (read side).
-- `ChainKeys` constants and token addresses with decimals.
+## The swap over HTTP
 
-Later the token registry came from the MCP too (`sodax_get_swap_tokens`). On Day 11 it filled out my picker with 13 more tokens, taking the catalog from 103 to 116.
+The browser runs the documented [bot flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll), every call through my proxy:
 
-## The SDK pieces that carried this
-
-### 1. Partner fee as config
-
-The whole charity mechanism is one object passed into the SDK config:
-
-```ts
-// `percentage` is basis points (FEE_PERCENTAGE_SCALE = 10_000): 10 = 0.1%
-const charityPartnerFee: PartnerFee = {
-  address: CHARITY_FEE_ADDRESS,
-  percentage: 10,
-};
-
-export const sodaxConfig: DeepPartial<SodaxConfig> = {
-  swaps: { partnerFee: charityPartnerFee },
-  bridge: { partnerFee: charityPartnerFee },
-  moneyMarket: { partnerFee: charityPartnerFee },
-  // ...
-};
+```text
+GET  /deadline            intent deadline
+POST /quote               exact_input; the proxy adds the 0.1% fee, and the quote comes back net of it
+POST /allowance/check     enough allowance, and can both ends receive?
+POST /approve             only when allowance is short; sign resetTx first if present
+POST /intents             unsigned tx + intent + relayData
+     wallet signs tx      @sodax/wallet-sdk-react, on the source network
+POST /submit-tx           txHash, srcChainKey, walletAddress, intent, relayData
+GET  /submit-tx/status    poll until solved | failed
 ```
 
-The same object covers swaps, bridging and the money market. Around it, the address is regex-checked at module load so a malformed env var throws early, and the comment documents the basis-point scale, which I confirmed in the SDK source (`amount * percentage / 10_000n`).
+The API builds an unsigned transaction for each wallet family, so the only wallet code in the app is one function that hands that transaction to the right provider from `@sodax/wallet-sdk-react`. Everything else is plain HTTP.
 
-### 2. The swap hooks from dapp-kit
+<SubmitTxPitfalls />
 
-Quote, allowance, approve, swap. The quote is `exact_input`, and the intent's minimum output comes from the quote minus user-set slippage:
+I keep each submit payload in local storage until its status is terminal. A closed tab re-sends on the next visit and no swap is lost.
 
-```ts
-const { data: quoteResult } = useQuote({
-  params: { payload: {
-    token_src: src.address, token_dst: dst.address,
-    token_src_blockchain_id: src.chain, token_dst_blockchain_id: dst.chain,
-    amount: parsedAmount, quote_type: "exact_input",
-  } },
-});
+## One proxy, one place the fee is set
 
-const { mutateAsync: swap } = useSwap();
-const swapRes = await swap({ params: intentParams, walletProvider, timeout: 120_000 });
-```
+The proxy at `/api/sodax/[...path]` forwards only the paths a swap needs, rate-limits per IP, caps the body size and adds `x-api-key` on the server. On `quote` and `intents` it overwrites any `partnerFee` the client sent with this:
 
-`useSwap` accepts a `timeout`, so the UI always gets an answer back within a bound I choose.
-
-### 3. Fees accrue on the hub
-
-Partner fees accumulate as wrapped tokens on the Sonic hub, one per source token people swapped from. The `/charities` panel reads the live basket server-side with one call:
-
-```ts
-const result = await sodax.partners.feeClaim.fetchAssetsBalances(CHARITY_WALLET);
-```
-
-That is the number the community sees grow. Claiming is available to the charity wallet through the `feeClaim` lifecycle on an admin page, and the claim card only acts for that wallet.
-
-### 4. Server-side confirmation with `getStatus`
-
-Points decide vote weight, so they cannot be farmable. After `useSwap` returns, the client logs every candidate hash (source tx, destination tx, solver intent hash). A server route then asks the solver which one it recognises:
-
-```ts
-const res = await sodax.swaps.getStatus({ intent_tx_hash: h });
-if (res.ok && res.value.status === SolverIntentStatusCode.SOLVED) {
-  return { verdict: "confirmed", matchedHash: h };
+```json
+{
+  "partnerFee": {
+    "address": "0x95A8E0BcF616f7eF630b0D923667fbF52AA721AD",
+    "percentage": 10
+  }
 }
 ```
 
-`SOLVED` credits points, `FAILED` credits nothing, and `NOT_FOUND` moves on to the next hash. The solver is the source of truth, and `getStatus` keeps the check to a few lines.
+`percentage` is basis points, so `10` is 0.1% ([partner fee](/developers/http-api/swaps#partner-fee)). On every other path it deletes `partnerFee`, and it deletes any `hook` too, so output always goes to the address the user typed.
 
-### 5. One wallet layer for every ecosystem
+With the fee set, the intent's `data` field carries it. The encoding is in the SDK's [`EvmSolverService.createIntentFeeData`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/swap/EvmSolverService.ts) and [`IntentDataService`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/swap/IntentDataService.ts).
 
-`@sodax/wallet-sdk-react` covers EVM plus Solana, Sui, Injective, ICON, Stellar, NEAR, and Bitcoin (via Radfi) with the same hooks: `useXAccount`, `useWalletProvider`, `useXBalances`, `useEvmSwitchChain`. v1.0 lists swaps across 19 networks, and non-EVM routes quote live through the same hooks.
+## The live pot from one endpoint
 
-`useEvmSwitchChain` also drives a clean pre-sign guard: when the wallet is on a different network than the route's source, the button becomes "Switch wallet to \{network\}". Balance is checked before signing too, so every swap that reaches the wallet is one that can go through.
+The pot page reads the [per-partner summary](/developers/http-api/stats#per-partner-summary) for the charity wallet and prints the same call so anyone can check it:
 
-### 6. Self-serve recovery from the hub
+```bash
+curl -s 'https://api.sodax.com/v1/be/partners/0x95A8E0BcF616f7eF630b0D923667fbF52AA721AD/summary'
+```
 
-v1.0.2 added a "Recover stuck funds" panel. Because assets that do not reach their destination wait in the user's hub wallet on Sonic, users can always get them back themselves. `recovery.ts` scans the user's EVM hub-wallet derivations, builds the withdrawal with `EvmAssetManagerService.withdrawAssetData`, decodes the payload to prove it is exactly one `AssetManager.transfer` of that asset back to the user, dry-runs it with `eth_call`, and only then asks for a signature. Every building block came from the SDK.
+Fees accrue per hub asset, one per source token people swapped from. Two more public reads turn that into dollars:
+
+```bash
+curl -s 'https://api.sodax.com/v1/be/config/hub/assets'   # hub asset -> symbol, decimals, source network
+curl -s 'https://api.sodax.com/v1/intent/oracle'          # live USD marks for hub assets
+```
+
+[Hub assets](/developers/http-api/stats#supported-assets) name each entry and the [solver oracle](/developers/http-api/oracle#solver-oracle-live-prices) prices it. The same summary also returns the swap volume behind the fees, priced the same way.
+
+## Points that can't be typed in
+
+Points set vote weight, so they can't be farmable. When a swap is submitted, the browser logs its source transaction hash. Nothing else it sends counts. A server route then reconciles the row:
+
+```text
+1. GET /v1/swaps/submit-tx/status?txHash=…&srcChainKey=…
+   solved -> continue, failed -> no points, anything else -> try later
+2. GET /v1/be/intent/{intent_hash}   (or /v1/be/intent/tx/{dstIntentTxHash})
+3. intent.data must pay the fee to the charity wallet
+4. intent.srcAddress must be the wallet claiming the points
+5. USD = intent.inputAmount x solver oracle price of that hub asset
+```
+
+Step 1 uses the [status poll](/developers/http-api/swaps#4-poll-status), and step 2 is the [on-chain journal](/developers/http-api/swaps#5-optional-on-chain-journal) read, using the `intent_hash` and `dstIntentTxHash` that status returns. The journal can trail the status, so a solved swap with no indexed intent yet stays pending and gets retried.
+
+Step 4 is the subtle one. Each wallet family shows up on the hub in its own encoding, so the server converts the claiming address into its hub forms and compares. If someone logs another person's transaction hash to grab the points, the row is deleted instead of credited.
+
+## Ballots are signed messages
+
+Voting costs no gas. The voter's EVM wallet signs `VOTE::{roundId}::{candidateId}::{wallet}` through `useXSignMessage` from `@sodax/wallet-sdk-react`. The server recovers the signer and rejects the ballot if it isn't the voting wallet. One ballot per wallet per round, weighted by a snapshot of that wallet's confirmed points.
+
+Opening and closing a round works the same way. The admin wallet signs a message with a single-use nonce, and the server burns the nonce so a captured signature can't be replayed.
 
 ## What made it easy
 
-- **The SODAX MCP.** An afternoon from an empty Next.js app to a real mainnet swap, with the provider tree, hook shapes and intent fields served straight to my coding agent.
-- **Partner fees as plain config.** One object routes 100% of the fee to the charity across swaps, bridge and money market.
-- **Readable fee accrual.** `fetchAssetsBalances` turns the hub basket into a live charity pot with one call.
-- **The wallet layer.** Eight ecosystems behind one hook shape.
-- **Smooth upgrades.** The mid-build bump from `2.0.0-rc.1` to `2.0.0-rc.8` was type-clean for my usage.
+- **The SODAX MCP.** An afternoon from an empty app to a real mainnet swap.
+- **The API covers the whole swap.** Quote, approve, build, submit and status are each one HTTP call, which made the fee rule one line on the server.
+- **The partner summary.** A live, auditable charity pot from one public `GET`.
+- **Unsigned transactions per family.** The API does the encoding. My code only routes each one to the right wallet.
+- **The fee lives in the intent.** Points are checked against the hub record instead of the browser.
 
 ## Tips for builders
 
-- Check the SODAX Intents spec when building a token picker: native gas tokens are used on the hub, so offer ERC-20s on spoke networks.
-- Pass a `timeout` to `useSwap` and validate network and balance before signing.
-- In Next.js, render the provider tree after a client mount, since wallet adapters touch browser globals.
+- Keep the API key and the fee on the server. A proxy route that allowlists paths is enough.
+- Treat `failed` on `submit-tx/status` as real, and keep polling on anything that isn't `solved` or `failed`.
+- If your code parses `intent.data`, keep the intent fee-only or decode the array envelope too.
 
 ## Stack
 
-Next.js 16 (webpack) · React 19 · `@sodax/sdk`, `@sodax/dapp-kit`, `@sodax/wallet-sdk-react`, `@sodax/types` all at `2.0.0-rc.8` · TanStack Query · viem · Prisma + Supabase Postgres · CoinGecko pricing · Vercel
+Next.js · React · SODAX Swaps API and backend API · `@sodax/wallet-sdk-react` · `@sodax/types` · TanStack Query · viem · Prisma + Postgres · Vercel
 
 ## Try it
 
-Live: [charity-swap.vercel.app](https://charity-swap.vercel.app)
+Live: [charity-swap.vercel.app](https://charity-swap.vercel.app). Add `?showcase=1` for a demo with live quotes and simulated signing.
 
-Repo (MIT): [github.com/hazy2go/swaps-without-borders](https://github.com/hazy2go/swaps-without-borders). `BUILD-LOG.md` and `CHANGELOG.md` have the full day-by-day story.
+Repo (MIT): [github.com/hazy2go/swaps-without-borders](https://github.com/hazy2go/swaps-without-borders). `BUILD-LOG.md` and `CHANGELOG.md` have the day-by-day story of the first build.
 
 This is mainnet code. If you run it locally, test with small amounts.

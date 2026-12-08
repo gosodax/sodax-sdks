@@ -2,145 +2,117 @@
 title: "VibeCode Saga: Yield Pachinko: a no-loss parlor on the SODAX money market"
 sidebarTitle: "Yield Pachinko"
 icon: gamepad
-description: "A neon pachinko board on top of real cross-network USDC deposits into the SODAX money market. Four dapp-kit hooks carry the money, a canvas physics board carries the fun, and principal comes back out whenever you want."
+description: "A Showa-era pachinko parlor on top of real USDC deposits into the SODAX money market. Any token buys in through the Swaps API, reads come from the backend API, and the interest your position earns drops balls into the tray."
 ---
+
+import SubmitTxPitfalls from '/snippets/submit-tx-pitfalls.mdx';
 
 ## What it is
 
-[Yield Pachinko](https://yield-pachinko.vercel.app) is a Showa-era neon pachinko parlor that runs on SODAX. The pitch fits on the sign over the door: the house pays in interest.
+[Yield Pachinko](https://yield-pachinko.vercel.app) is a pachinko parlor where the house pays in interest.
 
-You connect an EVM wallet and supply USDC from Base, Arbitrum, Polygon, or BNB Chain. SODAX relays it to the hub on Sonic and supplies it into the SODAX money market as your own position. You can withdraw your full supplied position whenever you want. While it sits there, balls drop into your tray, and you fire them through a peg field into multiplier buckets (×50, ×5, ×2, ×0.5, ×0).
+You buy in with USDC, or with any token SODAX can swap. If it isn't USDC, the SODAX Swaps API swaps it into USDC first. The USDC is then supplied to the SODAX money market as your own position. You can withdraw the whole position whenever you want. While it sits there, every micro-dollar of interest it earns (0.000001 USDC) drops one steel ball into your tray, and you fire the balls through a canvas peg board.
 
-The impressive part is how little code the real money takes. Cross-network deposits into a live money market, with approvals, relaying and hub settlement, are four hooks in one component. Everything else in the repo is the parlor.
+The money part is real. The prize part is not, and the page says so everywhere. There is no prize or custody contract, so the pocket multipliers and the prize credit wear a DEMO tag, and nothing is paid out or taken. The house rules fit in one line: a no-loss experiment, not gambling, not financial advice. Ball payouts are a demo.
 
-It is a no-loss mechanic demo, not a gambling product. The footer and the README both say so: not financial advice, not a licensed gambling product, an experiment in no-loss play.
+If you only want to see it move, the [showcase](https://yield-pachinko.vercel.app/parlor?showcase=1) runs the parlor on a pretend $250 position that earns the real live supply APY. No wallet, nothing signed.
 
-## The design idea: real money, playful game
+## The design idea: lit means live
 
-The build hangs on one split, written into the README as a table:
+The parlor is a night wall of enamel tin signs, the kind a Showa-era parlor street is made of, with neon tubes only where something is lit. That gave me one rule for the whole UI: lit means live.
 
-| Real (on-chain via SODAX) | Playful visualization |
-|---|---|
-| Wallet connect | Multiplier payouts |
-| `supply` / `withdraw` / `approve` against the live money market | The prize pool |
-| Cross-network USDC relay, per-network decimals | Yield-to-ball drip rate |
+Plates in vermilion, cobalt, cream and mustard carry the copy. Neon tube lettering is reserved for numbers that come live from the SODAX API: the supply APY, USDC supplied, the supplier count. If the API can't be reached, those tubes go dark instead of showing a guess. Demo numbers, like the prize credit, are drawn as unlit tubes.
 
-Deposits are real deposits on SODAX's money market, going in and coming out through the SDK, never custodied by me. The parlor's ball economy is a playful visualization on top: a client-side canvas physics toy. The comment at the top of `lib/config.ts` sets the rule: payouts are labelled DEMO "until a real prize/custody contract exists. We do not fake a house contract the SDK does not give us."
+## The split: API for everything it covers, SDK for the writes
 
-SODAX gives you a non-custodial money market, and the parlor builds right up to that edge. The tray panel says "Demo payouts" so players always know which part is which.
+The build follows one rule. Anything the SODAX HTTP API can do, the app does over HTTP:
 
-### How the balls flow
+- Money-market token config, per network, with decimals.
+- Reserve data (APY, total supplied, supplier count) and positions, from the `/v1/be/moneymarket/*` reads.
+- Swap tokens, quote, allowance, approve, intent build, submit and status, from `/v1/swaps/*`.
 
-The ball economy lives in `app/page.tsx` and is driven by deposits and a timer:
+The HTTP API has no money-market write endpoints, so `@sodax/sdk` stays for exactly two jobs: the money-market writes (allowance check, approve, supply, withdraw) and deriving the hub wallet a position lives under. Those calls follow the [SDK money-market guide](/developers/packages/foundation/sdk/functional-modules/money_market). The SDK is loaded on demand, so the landing page never ships it.
 
-```tsx
-// on a successful supply: 1 ball per $5 deposited, minimum 1
-setBalls((b) => b + Math.max(1, Math.floor(usd / 5)));
+`@sodax/wallet-sdk-react` connects wallets and hands back a wallet provider. That provider signs the transactions the Swaps API builds, and goes unchanged into the SDK's supply and withdraw calls.
 
-// "yield funds your balls": while principal is supplied, drip a ball
-useEffect(() => {
-  if (deposited <= 0) return;
-  const id = setInterval(() => {
-    setBalls((b) => b + 1);
-    setYieldBalls((y) => y + 1);
-  }, 9000);
-  return () => clearInterval(id);
-}, [deposited]);
+## How it's built on the API
+
+### 1. One proxy holds the key and locks the destination
+
+The browser never sees the API key. Every call goes to a same-origin route that adds `x-api-key` on the server, the pattern in [API key good practices](/developers/how-to/api-key-good-practices#pattern-2-proxy-through-your-own-backend). The proxy forwards only the paths the parlor uses and rate-limits per IP.
+
+For swaps it does one more thing. Every quote, allowance check, approve and intent build must end in the money market's USDC on the destination network, checked against the money-market token config. Anything else gets a `400`. It also strips any `partnerFee` or `hook` from the body. My key can turn any token into a deposit and nothing else.
+
+### 2. Networks come from the config, not from a constant
+
+There is no hard-coded network list. The landing page builds its network wall from two reads: the money-market token config, which says where USDC can go straight in, and the swap token list, which says what can be swapped in. Both are described on the [Stats page](/developers/http-api/stats#supported-assets) and the [Swaps page](/developers/http-api/swaps#tokens).
+
+```bash
+curl -s 'https://api.sodax.com/v1/be/config/money-market/tokens'
 ```
 
-A deposit earns balls up front, and while principal is supplied a ball drips every 9 seconds. It visualizes the loop of supplied money producing play. A natural next step is reading the user's reserve position so real accrued interest sets the drip rate.
+When SODAX adds a network, it shows up in the parlor without a release. For the live list, see [swaps-compatible assets](/developers/deployments/swaps-compatible-assets).
 
-## The SDK pieces that carried this
+### 3. Any token in: the Swaps API flow
 
-### 1. Three providers
+The buy-in for a non-USDC token is the [bot flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll), run from the browser through the proxy:
 
-`app/providers.tsx` nests three providers, and the README marks the order as "DO NOT loosen":
-
-```tsx
-const queryClient = createSodaxQueryClient();
-
-<SodaxProvider config={sodaxConfig}>
-  <QueryClientProvider client={queryClient}>
-    <SodaxWalletProvider config={walletConfig}>{children}</SodaxWalletProvider>
-  </QueryClientProvider>
-</SodaxProvider>
+```text
+POST /v1/swaps/quote               exact_input, the amount the player typed
+GET  /v1/swaps/deadline            a deadline for the intent
+POST /v1/swaps/allowance/check     only where the source token needs an approval
+POST /v1/swaps/approve             only when the check says the allowance is short
+POST /v1/swaps/intents             returns the unsigned tx, the intent and relayData
+     the wallet signs and broadcasts tx on the source network, wait for the receipt
+POST /v1/swaps/submit-tx           hand the intent to SODAX
+GET  /v1/swaps/submit-tx/status    poll until solved or failed
 ```
 
-`sodaxConfig` sets RPC URLs per network using `ChainKeys` (Sonic, Base, Arbitrum, Polygon, BSC). `walletConfig` tells the wallet layer which EVM networks to expose. The query client comes from `createSodaxQueryClient()` in `@sodax/dapp-kit`, preconfigured for the SDK.
+<SubmitTxPitfalls />
 
-### 2. Money-market hooks from dapp-kit
+A few more things cost me time:
 
-All of the real money movement is four hooks in `components/DepositPanel.tsx`:
+- If `/approve` returns a `resetTx`, broadcast it and wait before sending `tx`.
+- I retry submit with backoff on `429` and `5xx`. The submission is saved to `localStorage` first, so a closed tab doesn't lose it.
+- Polling treats a network blip as a blip. Only `failed` is a failure, and its `userMessage` goes straight to the screen. See [three different status fields](/developers/http-api/swaps#three-different-status-fields) before you mix them up.
 
-```tsx
-const { data: allowanceOk } = useMMAllowance(
-  supplyParams ? { params: { payload: supplyParams } } : undefined,
-);
-const { mutateAsyncSafe: approve } = useMMApprove();
-const { mutateAsyncSafe: supply } = useSupply();
-const { mutateAsyncSafe: withdraw } = useWithdraw();
-```
+The quote's minimum output (1% slippage) is what the app supplies once the swap is `solved`. The solvers may deliver more, but the minimum is the amount it knows has arrived.
 
-The supply params are small:
+### 4. Supply and withdraw through the SDK
 
-```ts
-{
-  srcChainKey: chainKey,   // e.g. ChainKeys.BASE_MAINNET
-  srcAddress: address,
-  token,                   // native USDC on that network
-  amount: amountWei,
-  action: 'supply',
-}
-```
+Once USDC is on a network where the money market takes it, the SDK does the write: check the allowance, approve if it's short, then supply. Withdraw sends the position back to the same network and address it came from. Each call returns a `Result` instead of throwing, so the handler is a flat run of `if (!r.ok)` checks. The details are in [allowance and approval](/developers/packages/foundation/sdk/functional-modules/money_market#allowance-and-approval), [supply](/developers/packages/foundation/sdk/functional-modules/money_market#supply-tokens) and [withdraw](/developers/packages/foundation/sdk/functional-modules/money_market#withdraw-tokens).
 
-Withdraw reuses the same object with `action: 'withdraw'`. The deposit flow is: check allowance, approve if `allowanceOk === false`, then `supply({ params, walletProvider })`. The status line tells the user the supply "relays cross-chain, about 1-2 min", because the deposit is signed on the source network and lands in the money market via the hub. I never wrote any relay or hub logic.
+If the swap source has no USDC market, the USDC lands on another connected network that has one, and the supply happens there.
 
-### 3. `mutateAsyncSafe` and `Result<T>`
+### 5. Finding every position
 
-The mutation hooks expose `mutateAsyncSafe`, which returns a `Result` and never throws. That shaped the handler into a flat sequence of `if (!r.ok)` checks:
+Positions live on the hub, under a hub wallet that is different for each (network, address) pair. So for every connected wallet and every network where the money market takes USDC, the parlor derives the hub wallet with the SDK, then reads that wallet's position from `/v1/be/moneymarket/*`.
 
-```ts
-const r = await supply({ params: supplyParams, walletProvider });
-if (!r.ok) {
-  setStatus({ kind: 'err', msg: `Deposit failed: ${errMsg(r.error)}` });
-  return;
-}
-```
+Two pitfalls here. A hub wallet that never supplied answers `404`, which is an empty position, not an error. And balances come back in 18-decimal hub units, so "Withdraw all" scales them down into the spoke token's own decimals before it calls `withdraw`. Take those decimals from the money-market config. USDC is not 6 decimals everywhere.
 
-A tiny `errMsg(e: unknown)` helper turns `r.error` into display text.
+### 6. Interest drives the balls
 
-### 4. EVM connect through wagmi
+The ball rate isn't a timer. It's the live position times the live supply APY, both read from the API. The app converts the reserve's liquidity rate into an APY, works out interest per second, and drops one ball per micro-dollar earned. At 5% APY, $100 supplied earns a ball about every six seconds.
 
-SODAX mounts a `WagmiProvider` inside `SodaxWalletProvider`, so `ConnectButton.tsx` uses wagmi's own `useConnectors`, `useConnect`, and `useDisconnect`. SODAX's EvmHydrator mirrors the connected account into `useXAccount` and `useWalletProvider`, so the deposit panel only ever talks to SODAX hooks. You get wagmi's full connector ecosystem with SODAX's chain-agnostic hooks on top.
+## Wallets
 
-### 5. Per-network decimals
-
-USDC on BNB Chain is 18 decimals, while Base, Arbitrum, and Polygon USDC are 6. `lib/config.ts` keeps a `USDC_DECIMALS_BY_CHAIN` map and the panel parses the typed amount with the right one, so the same deposit form works on all four networks.
-
-## The parlor
-
-On the presentation side, a chrome ball descends a right-gutter rail mapped to scroll progress, read inside a `requestAnimationFrame` loop, and `prefers-reduced-motion` parks it. The peg field is 12 staggered rows over 10 buckets, with the jackpots on the edges and the ×0 buckets in the middle, which is why the board feels chaotic. The physics are hand-written canvas code with no animation libraries.
-
-## What made it easy
-
-- **The money market is four hooks.** Approve, supply, and withdraw against a cross-network market fit in under 200 lines in one component.
-- **No relay code.** Signing on Base or BNB Chain and landing on the Sonic hub is handled by the SDK.
-- **One params object.** Supply and withdraw share the same shape, with only `action` changing.
-- **`mutateAsyncSafe`.** Error handling stays flat and predictable.
-- **wagmi under the hood.** Standard EVM connectors plug straight into SODAX's hooks.
+`SodaxWalletProvider` gets a config entry for every chain family, from EVM (one connection covers every EVM network) to the non-EVM families, and the wallet drawer lists the connectors it finds installed. Swapping in needs a wallet that can sign a transaction the API built, which the app wires per family. A wallet that can't still connects, and on a network where the money market takes USDC it can skip the swap and supply USDC directly.
 
 ## Tips for builders
 
-- For EVM wallets, connect with wagmi's hooks inside `SodaxWalletProvider` and read the account back through `useXAccount`.
-- Note the two param shapes: `useMMAllowance` takes `{ params: { payload } }`, while the mutation hooks take `{ params, walletProvider }`.
-- Pin `@sodax/*` packages to an explicit version (this build uses `2.0.0-rc.11`) and keep a per-network decimals map for stablecoins.
+- **Keep the key on the server and lock what it can do.** A proxy that only allows your app's one destination is a few lines, and nobody can borrow your key for arbitrary swaps.
+- **Read networks and decimals from the config.** Don't assume 6 decimals for USDC.
+- **Positions are per hub wallet.** A player with wallets on three networks has three positions. Derive each one.
+- **Supply what you know arrived.** After a swap, the quote's minimum output is safe to supply.
+- **Say which numbers are pretend.** If part of your app is a demo, label the number itself, not only the footer.
 
 ## Stack
 
-Next.js 15.5 (App Router) · React 19 · `@sodax/sdk`, `@sodax/dapp-kit`, `@sodax/wallet-sdk-react` all at `2.0.0-rc.11` · wagmi 2.x · `@tanstack/react-query` · hand-written canvas physics for the board and the scroll ball · Higgsfield-generated hero, chrome ball, and torii assets
+Next.js (App Router), React, TanStack Query, the SODAX HTTP API (`/v1/swaps/*` and `/v1/be/*`), `@sodax/sdk` for money-market writes and hub-wallet derivation, `@sodax/wallet-sdk-react` and `@sodax/types`. The board and the scroll ball are hand-written canvas code. Deployed on Vercel.
 
 ## Try it
 
-Live: [yield-pachinko.vercel.app](https://yield-pachinko.vercel.app)
+- Parlor: [yield-pachinko.vercel.app](https://yield-pachinko.vercel.app)
+- Showcase, no wallet: [yield-pachinko.vercel.app/parlor?showcase=1](https://yield-pachinko.vercel.app/parlor?showcase=1)
 
-The parlor, scroll ball, and board are explorable without a wallet. To exercise the real deposit path you need an EVM wallet holding at least 5 USDC on Base, Arbitrum, Polygon, or BNB Chain.
+To exercise the real path you need a wallet holding USDC, or any swappable token, on a network SODAX supports.

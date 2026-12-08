@@ -50,7 +50,7 @@ Send `x-api-key` from your server, never from a browser: a key in front-end code
 | `/v1/swaps/*` | Swaps API — quote, build intent, submit-tx, status | No key enforced yet (rate-limited writes) — see [API keys](/developers/how-to/api-keys) |
 | `/v1/leverage-yield/*` | Leveraged yield vaults over HTTP | No key enforced yet (same pattern as swaps) — see [API keys](/developers/how-to/api-keys) |
 | `/v1/bridge/*` | Bridge API — tokens, allowance, approve, build intent, submit-tx, status | Portal key as `x-api-key` — see the [`@sodax/bridge-api` key notes](https://github.com/gosodax/sodax-sdks/blob/main/packages/bridge-api/README.md#api-key) |
-| `/v1/be/oracle/*` | USD OHLC price candles for charts | Unauthenticated `GET` |
+| `/v1/be/oracle/*` | USD OHLC price candles for charts, plus the solver oracle snapshot | Unauthenticated `GET` |
 | `/v1/be/solver/*` | Solver volume / orderbook / intent journal reads | Unauthenticated `GET` |
 | `/v1/be/config/*` | Chains, tokens, hub assets | Unauthenticated `GET` |
 | `/v1/be/partners/*` | Partner receivers + fee/volume summary | Unauthenticated `GET` |
