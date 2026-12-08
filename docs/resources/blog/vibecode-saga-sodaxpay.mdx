@@ -2,8 +2,10 @@
 title: "VibeCode Saga: SodaxPay: cross-chain payment links, vibecoded"
 sidebarTitle: "SodaxPay"
 icon: credit-card
-description: "A weekend build on the SODAX SDK. One link accepts payment from any wallet on 12 networks, the recipient gets exactly what they asked for, and a departures board tracks every intent from signature to settlement."
+description: "A payment link built on the SODAX HTTP API. Anyone pays from the wallet they already have, the recipient gets exactly what they asked for, in any token SODAX routes, tokenized stocks included."
 ---
+
+import SubmitTxPitfalls from '/snippets/submit-tx-pitfalls.mdx';
 
 <iframe
   className="w-full aspect-video rounded-xl"
@@ -17,126 +19,118 @@ description: "A weekend build on the SODAX SDK. One link accepts payment from an
 
 ## What it is
 
-[SodaxPay](https://sodaxpay.vercel.app) turns one URL into cross-chain payment acceptance. You pick a destination network and token, an amount, a memo. You get a link. Whoever opens it pays with whatever they hold on whatever network they hold it. The recipient receives exactly what they asked for.
+[SodaxPay](https://sodaxpay.vercel.app) turns one URL into a payment request anyone can pay. You pick what you want to receive, on which network, how much, and a memo. You get a link, a QR code and a share sheet. Whoever opens it connects the wallet they already have, picks a token they hold, and pays. You receive exactly the amount you asked for, in exactly that token.
 
-Nobody signs up. SodaxPay never holds funds. Every transaction is signed in the payer's own wallet. SodaxPay takes no fee on top; the payer covers network and solver costs.
+The request can be any token the [Swaps API](/developers/http-api/swaps) routes, on every network SODAX supports ([live list](/developers/deployments/swaps-compatible-assets)). That includes tokenized stocks, so "pay me 25 TSLA" is a real invoice. The sample checkout at [sodaxpay.vercel.app/p/demo](https://sodaxpay.vercel.app/p/demo) is exactly that request, and it runs the whole flow without a wallet.
 
-Four surfaces:
+Nobody signs up. SodaxPay never holds funds. Every transaction is signed in the payer's own wallet.
 
-- `/create`: the requester builds a link. Desktop-shaped, deliberate.
-- `/p/[id]`: the payer opens it cold. Often mobile, one shot at credibility.
-- `/activity`: look up a wallet address and see its payment history as Arrivals (money requested to that address) and Departures (links it paid).
-- `/`: the landing page for both audiences.
+**Fees.** SodaxPay adds none. Its server proxy deletes any `partnerFee` from the bodies it forwards, so no [partner fee](/developers/http-api/swaps#partner-fee) rides on a payment. The payer pays the source network's gas and the solver's cut, because the input is solved so the output lands on the full request.
 
-## The mental model that drove the design
+The app has no `@sodax/sdk` dependency. Every quote, approval, intent build, submit and status poll is an HTTP call. `@sodax/wallet-sdk-react` does one job: connect a wallet and sign the transaction the API built.
 
-A payment is an itinerary. Origin, transfer at a hub, destination, and a wait in the middle you cannot shorten. The UI is a departures board. Settlement takes tens of seconds, and the design decision is to render the wait as the product rather than hide it behind a spinner.
+## The design idea: a payment request is a travel document
 
-The board carries all the way through: the landing page lists destinations like a departures screen, and checkout tracks the intent from signature to settlement.
+The first SodaxPay was a departures board: a payment is a trip from one network to another. I kept the trip and changed the object. The request is a passport visa page, with guilloche linework computed on the server and a machine-readable zone at the bottom that carries every number on the page, check digits included.
 
-## Real numbers, all read from the live registry
+The payment gets stamped as it crosses. Violet when a link is issued, green for the network it was paid from, blue for the hub, and red for one thing only: PAID. Red appears nowhere else, so a red stamp means money arrived.
 
-- **21** networks SODAX settles across, as the site reads it from the SDK
-- **12** networks wired in SodaxPay today
-- **164** swap-routable tokens on those 12
+## How it's built on the API
 
-Nothing on the board is hardcoded. The landing page regenerates at most once an hour from the registry, so if SODAX adds a network or a token, SodaxPay picks it up without a deploy. Both "settled" and "wired" are printed on the site, because the first grows when SODAX adds a network and the second grows when I wire another wallet adapter family.
+### 1. The key stays on the server, and the proxy only pays its own links
 
-## The five SDK pieces that carried this
+The browser never calls `api.sodax.com`. It calls `/api/sodax/*` on the same origin, and a route handler forwards an allowlisted set of Swaps API paths with `x-api-key` added. That is pattern 2 in [API key good practices](/developers/how-to/api-key-good-practices#pattern-2-proxy-through-your-own-backend).
 
-### 1. A live directory of everything supported
+A keyed proxy is a free API for whoever finds it. So every `POST /quote`, `POST /allowance/check`, `POST /approve` and `POST /intents` must carry a header naming a real SodaxPay link that is unpaid and unexpired. The body must deliver that link's token, on that link's network, and (where the body names one) to that link's recipient. Anything else is refused. The proxy is also rate-limited per IP.
 
-Networks, tokens, and their metadata come from `sodax.config.initialize()` and `sodax.config.getSwapTokensByChainId(key)`. Every number on the site is read this way.
+### 2. Networks, tokens and prices
 
-`initialize()` returns a `Result` and never throws. If the live fetch fails, the SDK falls back to the config bundled with the package, so the app always has a usable registry. SodaxPay logs that case so I can see when it happens.
+One server function builds the routing table: `GET /tokens` for every network and token, plus USD prices from the [SODAX oracle](/developers/http-api/oracle#backend-snapshot-with-freshness). Prices are keyed by hub asset, and each token row carries its `vault` and `hubAsset`, so one price covers every network's copy of the same asset.
 
-### 2. One wallet system for five blockchain worlds
+Tokens land on three shelves. Stocks are whatever the token list flags `isRwa`. Dollars are read from the symbol and the live price. Everything else is crypto. No ticker list to maintain: a stock SODAX adds shows up on its own.
 
-`@sodax/wallet-sdk-react` puts EVM, Solana, Sui, Stellar, and ICON behind one component and one hook shape:
+### 3. Pricing backwards with `exact_input`
 
-```tsx
-<SodaxWalletProvider config={walletConfig}>
-  {/* app */}
-</SodaxWalletProvider>
+An invoice fixes the output. The checkout quotes with `quoteType: "exact_input"` ([quote sketch](/developers/http-api/swaps#quote-sketch)), so it solves for the input:
 
-// Anywhere inside:
-const account = useXAccount({ xChainType });
-const connectors = useXConnectors({ xChainType });
-const provider = useWalletProvider({ xChainId });
+```text
+1. first guess = request amount × (request token USD / payer token USD), from the oracle
+2. POST /quote with that input, quoteType exact_input
+3. rescale the input by request ÷ quotedAmount
+4. repeat until two guesses agree within 0.08%, at most 4 probes
+5. add a 0.6% buffer to the input
 ```
 
-Anyone who has integrated even two of these families by hand knows what a week that saves. Without it the app would have been a month of adapter plumbing before any real logic.
+The request amount becomes the intent's `minOutputAmount`, so a solver delivers at least that or the payment does not fill. The buffer absorbs price movement between quote and fill. Seeding from the oracle matters: a 1:1 first guess is fine for dollars to dollars and badly off for SOL to TSLA.
 
-### 3. Pricing backwards, because invoices fix the output
+The checkout reads the payer's balance through the wallet kit and disables Pay when it is short of the buffered input.
 
-A normal swap says "here's \$100 of X, what do I get?" Input fixed, output solved. Invoices are the opposite: the recipient must receive exactly 250 USDC, so the output is fixed and the input is what you solve for.
+### 4. The payment, over HTTP
 
-SODAX quotes `exact_input`, and that is all an invoice needs. SodaxPay guesses an input, asks what that produces, rescales, and asks again until two estimates agree (at most three probes), then adds a small slippage buffer. Converging matters: paying a 100 USDC invoice in ETH, a naive first guess would quote 100 ETH.
+The checkout runs the [submit-tx flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll), every call through the proxy:
 
-An exact-output invoice costs the payer a little more than face value (a 1 USDC invoice paid from Solana needs about 1.0088 USDC), so checkout reads the payer's balance first (EVM and Solana today) and, if it is short, disables the button and says how much to add. On other families the check returns "unknown" and never blocks.
-
-### 4. A live progress board from the intent lifecycle
-
-A cross-chain payment is a sequence, and the SDK exposes every step:
-
-```
-createIntent            // 1. submit on the source network
-relayTxAndWaitPacket    // 2. relay to Sonic (the hub), await the packet
-postExecution           // 3. notify the solver
-getStatus               // 4. poll until SolverIntentStatusCode.SOLVED
+```text
+GET  /deadline               hub time + 10 minutes
+POST /allowance/check        approval, and whether both ends can receive
+POST /approve                only if the allowance is short; sign resetTx first if present
+POST /intents                unsigned tx + intent + relayData
+     ... the payer's wallet signs and broadcasts tx ...
+POST /submit-tx              SODAX relays it and hands it to the solvers
+GET  /submit-tx/status       poll every 3 seconds until solved or failed
 ```
 
-If you just want the payment done, one call runs the whole lifecycle:
+<SubmitTxPitfalls />
 
-```ts
-await sodax.swaps.swap(params);
+Here `walletAddress` is the payer, not the recipient. The body is saved to `localStorage` before it is sent, so if the payer closes the tab after signing, reopening the link resubmits it and keeps watching.
+
+If status comes back `failed`, the checkout shows `userMessage` and offers a cancel: `POST /intents/cancel` builds the transaction, the payer signs it, and the funds go back to them ([what to do on failure](/developers/http-api/swaps#4-poll-status)). SodaxPay never had them, so there is nothing to refund.
+
+### 5. One signer per wallet family
+
+[`@sodax/wallet-sdk-react`](/developers/packages/connection/wallet-sdk-react) mounts every wallet family it supports and hands back a typed provider. Each family takes the raw transaction in its own shape, so `lib/pay.ts` has one switch.
+
+Two traps. The JSON wire format turns bigints into decimal strings and Injective's byte arrays into index objects, so the signer converts them back before the wallet sees them. And EVM sends pin the expected chain ID, so a wallet on the wrong network fails loudly instead of paying on the wrong chain.
+
+Bitcoin is the one family a payer cannot pay from in the browser. A Bitcoin intent needs a co-signing session, which is more than a payment link should ask for. BTC is still a valid thing to request.
+
+### 6. Paid means verified on the server
+
+The browser reports its source transaction when a payment finishes, and the server trusts none of it:
+
+```text
+1. GET /submit-tx/status?txHash=…&srcChainKey=…   must be "solved"
+2. take result.dstIntentTxHash (the hub intent-creation tx)
+3. GET /intents/:txHash with that hash
+4. the intent must pay this link's recipient,
+   with outputToken = this link's token's hubAsset,
+   and minOutputAmount ≥ this link's amount
+5. write the settlement once
 ```
 
-SodaxPay drives the four steps itself, because the departures board wants to show the source transaction hash while the relay is still in flight. `lib/pay.ts` runs `createIntent`, then `relayTxAndWaitPacket`, then `postExecution`, then polls `getStatus`, and reports each phase to the UI as it starts. When the source network is Sonic itself, the relay step is skipped, since the source transaction already is the hub transaction.
+Step 4 needed work. The hub stores each family's address its own way: raw key bytes, a wrapped account, a 20-byte account ID, UTF-8 text, a versioned principal. I probed `POST /intents` with a known address per family, read what came back, and wrote small decoders to derive every form an address can take. The receipt shows what the payer paid, in the payer's token, read from the hub intent's `inputAmount`, not from the browser.
 
-### 5. Failure recovery that is real
+### 7. Trustlines, before they bite
 
-If the relay times out, or the solver cannot fill the order, the funds are not stuck with SodaxPay, because SodaxPay never has them. They are parked at the hub, under the payer's own control. The SDK gives you the tools to show them what is there and let them pull it back themselves:
+On Stellar and the XRP Ledger, an account has to opt in to a token before it can receive it. Ask for a stock on Stellar to an address without a trustline and every payment fails.
 
-```ts
-const balances = await sodax.recovery.fetchHubAssetBalances({
-  chainKey, srcAddress,
-});
-// each entry: { balance, spokeTokenAddress, decimal }
-await sodax.recovery.withdrawHubAsset({ params, raw: false, walletProvider });
-```
-
-No support ticket, no operator refund. The recovery panel only appears on a real failure, not on a settlement that happens to run long.
-
-## Two more things that shipped
-
-**Price charts.** The landing page board opens a network row into its token list, and picking a token draws candles inside the board. Checkout charts the token the payer is about to spend, so a solver rate has something to be judged against. Candles come straight from the SODAX oracle REST API. Hub-side wrapper tokens are charted at their underlying asset's price and marked with ≈.
-
-**A Solana RPC proxy.** Payments from Solana go through a same-origin proxy with an allowlist of RPC methods, which also keeps the provider key off the client. The SDK builds its own Solana connection for intent creation, and overriding `chains` in the `Sodax` constructor points it at the proxy. One constructor option, and every Solana call goes where I want.
-
-## What made it easy
-
-- **The wallet layer.** The biggest time saver by a wide margin: five chain families behind one provider and three hooks.
-- **The live registry.** Networks and tokens show up on the site as SODAX adds them.
-- **`Result<T, E>` everywhere.** Nothing throws, so error handling is explicit at every step.
-- **Recovery built in.** "What if it fails" becomes a self-serve button.
-- **Rich errors.** `SodaxError` carries `message`, `cause`, and `context`, which makes logs specific.
+The create form calls `POST /trustline/check` as you type (on XRP it also reports whether the account can afford the reserve) and `POST /trustline/build` for the recipient to sign ([Trustlines](/developers/http-api/swaps#trustlines)). The checkout catches the same case through `POST /allowance/check`, which reports when the destination cannot receive.
 
 ## Tips for builders
 
-- Use `swap()` for the full lifecycle; use the step-by-step calls when you want to render live progress.
-- Read SDK responses through their declared types (recovery balances are `{ balance, spokeTokenAddress, decimal }`) rather than casting.
-- For invoices, converge on the input with a few `exact_input` quotes and check the payer's balance before enabling pay.
+- **Lock your proxy to your own objects.** Allowlist paths, rate-limit, and make every trade-building call name something your app issued.
+- **Seed `exact_input` loops with the oracle.** Your first guess is usually close, and most quotes converge in a probe or two.
+- **Read `isRwa`, don't keep a ticker list.**
+- **Save the submit-tx body before you send it.** It is the only thing that picks a payment back up after a closed tab.
+- **Call `allowance/check` even where there is no allowance.** It also tells you whether the recipient can receive.
+- **Verify settlement against the hub intent, not the browser.** Check recipient, output token and `minOutputAmount`.
+- **Convert the wire format back before signing.**
 
-## What the app deliberately does not do
-
-No testimonials. No logo wall. No volume claims. No press citations. `PRODUCT.md` in the repo says it directly: users, transaction volume, testimonials, customer logos, press, funding, team size, uptime figures, and any partner relationship beyond SODAX do not exist and must never be fabricated. The landing page earns trust on mechanism and craft alone.
 ## Stack
 
-Next.js 16 · `@sodax/sdk` 2.0.0 · `@sodax/wallet-sdk-react` 2.0.0 · `@sodax/types` 2.0.0 · Neon Postgres · anime.js · Selawik · DM Mono
+Next.js · SODAX HTTP API (`/v1/swaps`, `/v1/be`) · `@sodax/wallet-sdk-react` · `@sodax/types` · Neon Postgres · `uqr` · Bodoni Moda · Schibsted Grotesk · Martian Mono
 
 ## Try it
 
-Live: [sodaxpay.vercel.app](https://sodaxpay.vercel.app)
+Live: [sodaxpay.vercel.app](https://sodaxpay.vercel.app) · Sample checkout, no wallet needed: [sodaxpay.vercel.app/p/demo](https://sodaxpay.vercel.app/p/demo)
 
-Repo: currently private. If you want a look at the code, ask.
+The repo is private. If you want a look at the code, ask.

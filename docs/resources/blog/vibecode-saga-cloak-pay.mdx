@@ -1,0 +1,148 @@
+---
+title: "VibeCode Saga: Cloak Pay: private payment links on the SODAX API"
+sidebarTitle: "Cloak Pay"
+icon: user-secret
+description: "A payment link with a private recipient. The payer pays with whatever they hold, the SODAX Swaps API delivers exact USDC on Solana to a one-time address, and the receiver shields it into a private Cloak balance. No SDK, one API key behind a proxy."
+---
+
+import SubmitTxPitfalls from '/snippets/submit-tx-pitfalls.mdx';
+
+## What it is
+
+[Cloak Pay](https://cloakpay-mu.vercel.app) is a payment link with a private recipient. You set an amount and a note and get a URL. Whoever opens it pays with any token the SODAX API can route, from [every network SODAX supports](/developers/deployments/swaps-compatible-assets) that has routable tokens. You get exactly the amount you asked for in USDC on Solana, and then you shield it into your private [Cloak](https://cloak.ag) balance.
+
+A normal payment link publishes your wallet. Anyone who pays you can read your balance and your history. Cloak Pay pays a fresh one-time address instead, and that address deposits into Cloak's shielded pool. On-chain, the story is "someone paid an unused address, and that address deposited into Cloak". Your wallet never shows up.
+
+Four surfaces:
+
+- `/create`: the receiver opens their Cloak account with one signed message, sets an amount and a note, and gets a link.
+- `/p/[id]`: the payer picks a network and a token, sees a live quote, signs in their own wallet and watches it settle.
+- `/dashboard`: the receiver finds every paid link on-chain and shields each one, in the browser.
+- `/`: the landing page.
+
+Nobody signs up. Cloak Pay never holds the payment and never sees the receiver's wallet address.
+
+## The design idea: a security envelope
+
+Banks solved a version of this long ago. The inside of a security envelope is printed with a dense blue pattern so nobody can read the letter through the paper. The amount goes on the outside. Who it's for stays sealed inside.
+
+- **Outside, public:** the payer's transaction, the amount in USDC, a one-time Solana address receiving it, and that address depositing into Cloak.
+- **Inside, private:** that the one-time address is yours, your wallet, your private balance, and where the money goes next.
+
+The whole visual system comes from that one object. A deep ultramarine with a fine crosshatch is the inside of the envelope, and it only ever means private. A banknote guilloche rosette, drawn from math in one SVG component, sits under the payment slip like a cheque on the envelope's lining. Headings are wide and heavy, the face of security printing. Every amount and address is in mono, the way a cheque prints its fields.
+
+## Built on the SODAX HTTP API, no SDK
+
+Everything that moves money goes through the [Swaps API](/developers/http-api/swaps) with a server-side `x-api-key`. `@sodax/sdk` is not a dependency. The only SODAX packages are `@sodax/wallet-sdk-react` and `@sodax/types`, used to connect wallets and sign the raw transactions the API builds.
+
+The payer flow is the [submit-tx bot flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll), end to end:
+
+```text
+1. POST /quote              exact_input, probed until the output lands on the invoice
+2. GET  /deadline           a short deadline, so a stalled intent expires
+3. POST /allowance/check    POST /approve when the allowance is short
+4. POST /intents            unsigned tx + intent + relayData
+5. the payer's wallet signs and broadcasts tx on the source network
+6. POST /submit-tx          SODAX relays, posts execution and notifies solvers
+7. GET  /submit-tx/status   poll until solved | failed
+```
+
+Step 5 is the only place a wallet library is involved.
+
+<SubmitTxPitfalls />
+
+### 1. A keyed, locked-down proxy
+
+The browser never sees the API key. It calls a same-origin route, and the server forwards to the API with the key added, the [proxy pattern](/developers/how-to/api-key-good-practices#pattern-2-proxy-through-your-own-backend) from the key guide. Only the paths checkout needs are forwarded.
+
+The part I'd tell anyone to copy: every request that builds or prices a trade must end in USDC on Solana, or the proxy refuses it. Without that lock, anyone who finds the route has a free keyed SODAX endpoint. The proxy also strips any `partnerFee` from the body, so a link delivers plain USDC, and it rate-limits per IP.
+
+### 2. Pricing backwards with `exact_input`
+
+An invoice fixes the output: the receiver must get exactly 420 USDC. The quote type the API takes is `exact_input` ([`QuoteTypeV2`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/backend/backendApiV2.ts)). So checkout probes with a trial input, rescales from what the quote returns, and re-probes until two estimates agree, at most three probes. Then it adds a 0.5% buffer to the input, and the intent's `minOutputAmount` is the exact target, so the receiver never gets less.
+
+The target is the invoice plus the privacy fee (see Fees below). The quote refreshes while the payer decides and locks once they start signing, so the amount on screen is the amount they sign for.
+
+### 3. One signing seam for every chain family
+
+`POST /intents` returns an unsigned transaction in each network's own shape. One function hands it to the wallet kit's provider for that family and returns the hash in the format `/submit-tx` wants. That's the whole wallet integration.
+
+The network picker is built from `@sodax/types` chain data and filtered by `GET /tokens`, so a network with no routable tokens stays hidden and appears on its own once the API lists tokens for it.
+
+### 4. Settlement the browser can't fake
+
+The payer's browser reports its source transaction hash, and nothing it says is trusted. The server marks a link paid only when two API reads agree:
+
+1. [`GET /submit-tx/status`](/developers/http-api/swaps#4-poll-status) says `solved`.
+2. `GET /intents/:txHash` on the hub intent (`result.dstIntentTxHash`) pays this link's address, in Solana USDC, at least this link's amount.
+
+Anyone with a link id can call the settle route, and they still can't mark a link paid with someone else's payment. If a payment fails with the intent still open, a recovery panel builds the cancel with `POST /intents/cancel` and the payer signs it.
+
+### 5. Pricing SOL with the same API
+
+The privacy fee is counted in SOL and charged in USDC. The SOL price is a SODAX quote too, not a separate price feed: 0.1 native SOL into Solana USDC, scaled up to one SOL and cached for a minute.
+
+```bash
+curl -s -X POST 'https://api.sodax.com/v1/swaps/quote' \
+  -H 'content-type: application/json' \
+  -H "x-api-key: $SODAX_API_KEY" \
+  -d '{
+    "tokenSrc": "11111111111111111111111111111111",
+    "tokenSrcChainKey": "solana",
+    "tokenDst": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "tokenDstChainKey": "solana",
+    "amount": "100000000",
+    "quoteType": "exact_input"
+  }'
+```
+
+## The privacy side: Cloak
+
+**One account, the Cloak app's own.** The receiver signs Cloak's account message once. That gives the same spend key the Cloak app derives, so the private balance Cloak Pay fills is the one the Cloak app opens. The key lives in React state only, never in storage, a cookie or the server.
+
+**A fresh address per link.** Each link gets its own receiving address, derived in the browser from the spend key and a counter. The server stores the amount, the note and that address, nothing else. If the browser loses its list, `/dashboard` rescans addresses on-chain until it hits a long run of unused ones, so every paid link turns up again.
+
+**Shielding in the browser.** For each paid address, `/dashboard` calls `depositFromDerivedKey` from `@cloak.dev/sdk` with the one-time address as the depositor and the receiver's spend key as the note owner, then closes the emptied token account.
+
+## Fees: who pays what
+
+The receiving address holds USDC and no SOL, and every Solana transaction needs SOL. The receiver's own wallet must never send it SOL, or the chain would link the two. So the payer covers it inside the payment:
+
+1. **Checkout shows a "Privacy fee" line.** It's the lamports the Cloak deposit needs (rent read live from Solana, Cloak's fee budgets, and the funding transaction's own fee), priced at the SODAX SOL quote, rounded up to the next USDC base unit, with no markup. It moves with the SOL price.
+2. **The solver delivers invoice plus fee** to the one-time address, so the invoice amount is intact.
+3. **At shield time, one transaction settles it.** A Cloak Pay gas station wallet signs a transaction that sends the deposit's accounts their SOL and, in the same transaction, moves the USDC fee from the one-time address back to the station. It only lands once the one-time address co-signs it in the browser, so the SOL never goes out unless the fee comes back. Leftover SOL is swept back to the station afterwards.
+
+Who pays what, as the code does it:
+
+- **Payer:** their own network's gas, the quoted input plus the 0.5% buffer, and the privacy fee on top of the invoice.
+- **Receiver:** pays nothing up front. The shielded amount is everything at the address minus the fee re-priced at shield time and pinned with a signed ticket. Any buffer surplus covers a higher fee first, and if the fee is still higher, the difference comes out of what is shielded. Shielding refuses if less than 1 USDC (Cloak's minimum) would be left. Withdrawing from Cloak later costs Cloak's own withdrawal fee.
+- **Cloak Pay:** takes no cut and adds no partner fee. Its gas station fronts the SOL and is paid back in the same transaction.
+
+## What made it easy
+
+- **The HTTP API as the whole backend.** Quote, allowance, approve, build, submit, status and intent lookup. A handful of endpoints and one key replaced an SDK dependency, and the server side is a thin proxy.
+- **One API for prices too.** The same `/quote` prices the payment and prices SOL for the fee.
+- **`/submit-tx` does the relay work.** After the payer broadcasts, one idempotent call hands it to SODAX. Retrying is safe.
+- **The wallet kit as a pure signer.** `@sodax/wallet-sdk-react` connects every family behind one hook shape and signs exactly what the API built.
+
+## Tips for builders
+
+- **Solve the input for invoices.** Probe with `exact_input`, rescale toward the target, then add a small buffer and set `minOutputAmount` to the exact target.
+- **Stacks needs `srcPublicKey`** on the build call, because its unsigned transaction needs the signer's public key.
+- **Lock your proxy's destination.** If your proxy adds the key, refuse any trade that doesn't end where your app settles. The key guide covers [what a proxy then owns](/developers/how-to/api-key-good-practices#your-proxy-is-now-your-problem).
+- **Verify settlement on the server, twice:** `submit-tx/status` must be `solved`, and the hub intent must pay your address your amount.
+- **Use a short deadline** from `GET /deadline`, so a stuck payment expires instead of sitting open.
+- **Withdraw a different amount at a different time.** A 250 USDC deposit and a 250 USDC withdrawal an hour later are easy to match.
+
+## Stack
+
+Next.js · React · Tailwind CSS · SODAX Swaps HTTP API · `@sodax/wallet-sdk-react` · `@sodax/types` · `@cloak.dev/sdk` · `@solana/web3.js` · Neon Postgres · Vercel
+
+## Try it
+
+- Live: [cloakpay-mu.vercel.app](https://cloakpay-mu.vercel.app)
+- No wallet needed: [showcase mode](https://cloakpay-mu.vercel.app/?showcase=1) runs the whole flow with real SODAX quotes and a simulated payment.
+
+Cloak Pay is mainnet code that moves real money. Test with small amounts.
+
+The repo is private. If you want a look at the code, ask.

@@ -1,160 +1,156 @@
 ---
-title: "VibeCode Saga: Crypto → Wall Street for macOS: a native menu-bar client for the SODAX oracle"
+title: "VibeCode Saga: Crypto → Wall Street for macOS: every tokenized stock SODAX routes, in your menu bar"
 sidebarTitle: "Crypto → Wall Street for macOS"
 icon: desktop
-description: "421 lines of SwiftUI, no SDK, one public endpoint. Live xStock prices and a coin to stock converter in the macOS menu bar, powered by the same oracle that prices SODAX swaps."
+description: "A native SwiftUI menu-bar board for the tokenized stocks SODAX can route into, built on public SODAX API reads, plus a web swapper on the Swaps API that buys them from any token."
 ---
+
+import SubmitTxPitfalls from '/snippets/submit-tx-pitfalls.mdx';
 
 ## What it is
 
-Crypto → Wall Street for macOS is a menu-bar widget for tokenized stocks, written in 421 lines of SwiftUI with zero dependencies. The whole SODAX integration is one public HTTP endpoint. The menu bar shows the live price of the xStock you picked (for example `TSLA $…`). Click it and a small panel opens with three things:
+Crypto → Wall Street for macOS is a menu-bar board for tokenized stocks. Version one had a hardcoded list of xStocks. I rebuilt it so the list comes from the SODAX API, and rebuilt the web swapper next to it so it can buy whatever the board shows.
 
-- **Live prices** for the 8 xStocks: TSLA, NVDA, SPY, QQQ, MSTR, COIN, GOOGL, CRCL.
-- **A two-way converter.** Type an amount of a coin and see how many shares it buys, or hit **⇄** to flip to shares → coin. It shows both unit rates and each leg's USD price.
-- **SWAPPER ↗**, which opens the [Crypto → Wall Street web app](https://crypto-to-wallstreet.vercel.app) where the actual swap happens.
+**The Mac app (the headline).** Click the menu-bar price and a panel opens:
 
-The widget is read-only on purpose. It never touches a wallet or a key. xStocks are tokenized equities that settle on Solana, and all swapping happens in the web app, where the user signs an intent with their own wallet and a SODAX solver fills it. The desktop app answers one question, fast: "what is my ETH worth in Tesla right now?"
+- **Board.** Every stock, ETF and commodity token SODAX lists, one row per ticker, with a 24h sparkline. Filter by network, search by ticker or name.
+- **Detail.** A bigger chart, every network the stock trades on, and a **Buy ↗** per network that opens the swapper with that listing picked.
+- **Pin to menu bar.** The pinned ticker's price sits in the menu bar, for example `TSLA $…`.
+- **Convert.** Coin to stock or stock to coin, at oracle prices.
 
-It runs as a menu-bar-only app (no Dock icon, no app-switcher entry) and targets macOS 13 and up.
+It is read-only and keyless. It never touches a wallet. Every request it makes is a public `GET` to `api.sodax.com`.
 
-## The design idea: the price feed is the product
+**The web swapper (the companion).** [crypto-to-wallstreet.vercel.app](https://crypto-to-wallstreet.vercel.app) is where you buy. Pick what you pay with, pick a stock and the network you want to hold it on, sign. It runs on the [Swaps API](/developers/http-api/swaps) and [`@sodax/wallet-sdk-react`](/developers/packages/connection/wallet-sdk-react), with no `@sodax/sdk`.
 
-The web swapper does the heavy lifting: wallets, quotes, intents, settlement. A desktop companion needs one trustworthy number per asset and a cheap way to keep it fresh.
+## The design idea: let the API say what a stock is
 
-SODAX already publishes that number. The solver oracle at `api.sodax.com/v1/intent/oracle` is the same price feed that drives the swap engine, it is public, and it needs no API key. So the whole app reduces to: fetch one JSON array every 60 seconds, build a `symbol → priceUsd` map, and do division in the UI.
+A list in the code is wrong the day SODAX lists another stock. So I stopped keeping one. `GET /v1/swaps/tokens` marks tokenized stocks, ETFs and commodities with `isRwa: true` ([Find the stock tokens](/developers/how-to/robinhood-stocks#find-stocks-http)). If the API says it is a real-world asset, it goes on the board. Both apps use that one rule, so they always show the same instruments.
 
-That is why there is no SDK in this repo. SODAX's SDKs are TypeScript, and this is a Swift Package with a single executable target. For a read-only consumer, plain HTTP was the whole integration, which shows how open SODAX's data is to any language.
+The second idea: one instrument is one row. The same stock can be listed on several networks, each with its own token address and decimals, but you are buying one thing. Both apps group listings by ticker and show the networks as a property of the row. xStocks drop their trailing `x`, so `TSLAx` groups with `TSLA`.
 
-## The SODAX pieces that carried this
+## The SODAX reads behind the board
 
-### 1. One public endpoint, no key
+### 1. The catalog: `/v1/swaps/tokens`
 
-All of the configuration lives in `Catalog.swift`:
+One `GET` returns every swap token grouped by chain key. The widget decodes `symbol`, `name`, `decimals`, `address`, `hubAsset` and `isRwa`, and nothing else.
 
-```swift
-/// Public SODAX solver oracle: same prices that drive the swap engine. No key.
-let ORACLE_URL = URL(string: "https://api.sodax.com/v1/intent/oracle")!
-
-/// Refresh cadence for the price feed.
-let REFRESH_SECONDS: TimeInterval = 60
+```bash
+curl -s 'https://api.sodax.com/v1/swaps/tokens' \
+  | jq '[to_entries[] | .value[] | select(.isRwa == true) | .symbol] | unique'
 ```
 
-The response is a flat array of rows. Each row carries `address`, `chainId`, `symbol`, `priceUsd`, `decimals`, and `updatedAt`. The app decodes only the two fields it needs:
+[Find the stock tokens](/developers/how-to/robinhood-stocks#find-stocks-http) covers how to test `isRwa`. In Swift the field is an optional, and a missing value falls through to a check on the issuer's naming (`xStock`, `Robinhood Token`). That same check covers the fallback catalog, `GET /v1/be/config/swap/tokens` ([Supported assets](/developers/http-api/stats#supported-assets)), which has no `isRwa` at all.
+
+Network display names come from `GET /v1/be/config/spoke/all-chains-configs` ([Integrated networks](/developers/http-api/stats#integrated-networks)). If that read fails, the widget shows the chain key and carries on.
+
+### 2. Prices: one hub asset per ticker
+
+The [solver oracle](/developers/http-api/oracle#solver-oracle-live-prices) returns live USD marks per chain and token address. Rows with `chainId` `"146"` are the Sonic hub.
+
+Every spoke token in the catalog carries a `hubAsset`, and each ticker is one vault token on the hub ([What it is](/developers/how-to/robinhood-stocks#what-it-is)). Every listing has its own hub asset, all sharing the stock's one vault, and the oracle prices each hub asset, so one hub-address map prices every listing. The widget builds a hub-address price map and looks each listing up through its `hubAsset`, with the symbol as a fallback:
 
 ```swift
-private struct OraclePrice: Decodable {
-  let symbol: String
-  let priceUsd: Double
+func price(_ t: APIToken) -> Double? {
+  if let h = t.hubAsset?.lowercased(), let p = hubPrice[h] { return p }
+  return symPrice[t.symbol]
 }
 ```
 
-`JSONDecoder` ignores the rest, so the model stays two lines long.
+That turns "price every listing" into "price every ticker". The web app does the same on the server.
 
-### 2. One price per asset
+The oracle is for display. The stock detail view says so: your fill is set by the quote at swap time. The [Oracle page](/developers/http-api/oracle#solver-oracle-live-prices) draws the same line.
 
-The oracle lists each asset once for every network it lives on. ETH shows up under multiple `chainId` values, for example, which is useful for a swap engine and easy to collapse for a price widget. `PriceStore` keeps the first positive price it sees per symbol:
+### 3. Sparklines: markets, then candles
 
-```swift
-let rows = try JSONDecoder().decode([OraclePrice].self, from: data)
-// First occurrence per symbol wins (prices are consistent across chains).
-var map: [String: Double] = [:]
-for r in rows where map[r.symbol] == nil && r.priceUsd > 0 {
-  map[r.symbol] = r.priceUsd
-}
-prices = map
-```
+`GET /v1/be/oracle/markets` lists the symbols that have candles. The widget picks the plain ticker if the oracle has a market for it, otherwise the first listing symbol that does. Then it asks [`/v1/be/oracle/candles`](/developers/http-api/oracle#fetch-candles) for 24 hours at `interval=1h`, six requests at a time.
 
-The `priceUsd > 0` guard keeps the converter's division clean.
+Check `markets` first. An unknown symbol returns `200` with an empty `candles` array, not a `404`, so a typo looks like a quiet market. The `to` bound is exclusive, and closes arrive as decimal strings.
 
-### 3. xStocks are just symbols with an `x`
+The web board does the same fan-out once on the server and caches it, so a page view never triggers a request per stock.
 
-On the oracle, tokenized stocks look like any other asset. Tesla is `TSLAx`, Nvidia is `NVDAx`, and so on. The catalog maps oracle symbols to display tickers:
+### 4. The converter
+
+Both legs are priced in USD by the same feed, so conversion is a division either way:
 
 ```swift
-let STOCKS: [Asset] = [
-  Asset(symbol: "TSLAx",  ticker: "TSLA",  name: "Tesla"),
-  Asset(symbol: "NVDAx",  ticker: "NVDA",  name: "NVIDIA"),
-  Asset(symbol: "SPYx",   ticker: "SPY",   name: "S&P 500"),
-  // QQQx, MSTRx, COINx, GOOGLx, CRCLx
-]
+coinToStock ? a * coinPrice / stockPrice : a * stockPrice / coinPrice
 ```
 
-Adding a stock is one line, as long as the `symbol` matches what the oracle returns.
+The coin list is every non-stock token in the catalog that has an oracle price, with the majors first. Hub vault receipts (`soda…`, `lsoda…`) are left out, since nobody spends those from a wallet.
 
-### 4. The coin list builds itself from the feed
+## The swapper on the Swaps API
 
-The coin picker lists every coin the oracle prices: the curated majors first (ETH, SOL, BTC, BNB, AVAX, USDC, USDT, bnUSD), then the long tail alphabetically.
+The widget's **Buy ↗** opens `crypto-to-wallstreet.vercel.app/?to=<chainKey>:<symbol>`, and the swapper preselects that listing. From there the order ticket runs the documented [bot flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll):
 
-```swift
-let stockSyms = Set(STOCKS.map(\.symbol))
-var out = COINS.filter { priced[$0.symbol] != nil }
-let have = Set(out.map(\.symbol))
-let tail = priced.keys
-  .filter { !stockSyms.contains($0) && !have.contains($0) }
-  .sorted()
-  .map { Asset(symbol: $0, ticker: $0, name: $0) }
-out.append(contentsOf: tail)
+```text
+POST /v1/swaps/quote              exact_input, token -> stock
+GET  /v1/swaps/deadline           hub-clock expiry for the intent
+POST /v1/swaps/allowance/check    loop until valid
+POST /v1/swaps/approve            if short: sign resetTx first when present, then tx
+POST /v1/swaps/trustline/build    if a recipient has no trustline: sign it, then check again
+POST /v1/swaps/intents            unsigned tx + intent + relayData
+(wallet signs and broadcasts tx on the source network, wait for the receipt)
+POST /v1/swaps/submit-tx          txHash, srcChainKey, walletAddress, intent, relayData
+GET  /v1/swaps/submit-tx/status   poll until solved or failed
 ```
 
-The picker shows only real coins and xStocks: xStocks get their own selector, and hub-side `_ASSET` entries from the feed are filtered out, so every option is something a user can actually hold. Before the first fetch lands, it falls back to the curated list. When SODAX prices a new token, it shows up in the widget without a rebuild.
+### A proxy that only buys stocks
 
-### 5. The converter is two prices and a division
+The browser never calls `api.sodax.com` directly. It calls `/api/sodax/<path>`, a Next.js route that adds `x-api-key` on the server ([API key good practices](/developers/how-to/api-key-good-practices#pattern-2-proxy-through-your-own-backend)). The route forwards an allowlist of swap paths, and before it forwards a quote, allowance check, approve or intent build, it checks that the destination token is an `isRwa` token on that chain. Anything else gets a `400`.
 
-Since both legs are priced in USD by the same feed, conversion in either direction is one line:
+It also strips any `partnerFee` the browser sends and sets its own on quote and intent builds: 15 basis points as a `percentage`, only when a hub fee address is configured. Without one the app charges nothing. That follows the [partner fee](/developers/http-api/swaps#partner-fee) rule: per request, no global default.
 
-```swift
-return coinToStock ? a * cp / sp : a * sp / cp
-```
+So the key can't be borrowed for some other app, and the browser can't set the fee.
 
-The widget is for orientation, and the README says so: oracle prices tell you where the market is, and the swapper gives you the exact quote, including fees and slippage, at swap time.
+### Getting the destination ready
+
+Some networks can't receive a stock until the account opts in ([Gotchas](/developers/how-to/robinhood-stocks#gotchas)). When `/allowance/check` reports a recipient without a trustline, `POST /v1/swaps/trustline/build` returns the unsigned trustline for that wallet to sign ([Trustlines](/developers/http-api/swaps#trustlines)), then the ticket checks again. Hedera needs a token association instead, and the ticket inserts that step before it asks for the order signature.
+
+The HTTP API does not associate Hedera tokens, so the app builds that call itself: the HTS token's own `associate()`, sent from the user's Hedera wallet with a fixed gas limit.
+
+### One signer per wallet family
+
+The Swaps API returns each transaction unsigned, in the source network's own shape. `wallet-sdk-react` gives a provider per chain family, and `lib/sign.ts` has one branch per family that signs, broadcasts and waits for the receipt. An EVM receipt with a reverted status throws before anything reaches `submit-tx`.
+
+### The details that cost me time
+
+<SubmitTxPitfalls />
+
+- `submit-tx/status` wraps the row in `data`. Read `data.status`, not a top-level `status`.
+- The app retries `429` and `5xx` on `submit-tx` with its own backoff, and saves the submit body to local storage before it is sent.
+- On `failed`, the ticket shows `userMessage`. It does not build a cancel. If you need one, the [poll step](/developers/http-api/swaps#4-poll-status) explains when an open intent should be cancelled.
 
 ## The look
 
-The panel uses a NieR:Automata terminal style: bone and khaki background, sepia ink, hairline boxes, monospaced labels, and SODAX Orange Sonic (`#FF9048`) as the accent. It forces `.environment(\.colorScheme, .light)` so the palette holds in both macOS appearances, and the selectors are built from a fully styleable SwiftUI `Menu`:
-
-```swift
-Menu {
-  ForEach(options) { a in
-    Button(a.ticker) { selection.wrappedValue = a.symbol }
-  }
-} label: {
-  HStack(spacing: 6) {
-    Text(current).mono(13, .bold).foregroundStyle(Color.nierInk)
-    // ...
-  }
-}
-.menuStyle(.borderlessButton)
-.menuIndicator(.hidden)
-```
-
-`@AppStorage` remembers the selected coin, stock, amount, and direction between launches.
-
-## What made it easy
-
-- **A public, keyless oracle.** One `GET` returns a flat JSON array that maps straight onto a `Decodable` struct.
-- **One source of truth.** The widget reads the same feed the solvers price against, so it and the swapper always agree about where the market is.
-- **xStocks as ordinary symbols.** Tokenized equities need no special handling, just a ticker map.
-- **Any language works.** Because the data is plain HTTP and JSON, a native Swift client was a one-file integration (`PriceStore.swift` is 52 lines).
+Both apps share one brand: newsprint. Warm paper (`#f3efe5`), green-black ink, a banker's green for up and a muted rust for down. Numbers are monospaced and tabular so the price column lines up. SODAX orange (`#ff9048`) is saved for the arrow in the wordmark.
 
 ## Tips for builders
 
-- Collapse the oracle's per-network rows to one price per symbol for display, and filter hub-side `_ASSET` symbols out of user-facing pickers.
-- Use oracle prices for display and orientation, and request a real quote at swap time for anything that moves money.
-- For read-only clients in any language, the oracle endpoint is all you need. Reach for the TypeScript SDK when you want to create and sign intents.
+- Group by ticker, not by token address. Users think in companies, not contracts.
+- Price RWA listings through `hubAsset` against the hub rows of the oracle. One lookup covers every network a stock lives on.
+- Test `isRwa == true`. A missing field means "not an RWA", not "unknown".
+- Validate candle symbols against `/v1/be/oracle/markets`. An empty `200` is easy to mistake for a flat market.
+- Put the Swaps API key behind a proxy that only allows your use case. An open keyed proxy is someone else's free backend.
+- Build a showcase mode early. The swapper's `?showcase=1` runs real quotes with a simulated wallet, which made the multi-step ticket easy to design without signing anything.
+- On a Command Line Tools-only Mac, SwiftUI's `@State` macro plugin isn't there. An `ObservableObject` holding the panel state works the same.
 
 ## Build and distribution
 
-It builds with the Swift command line toolchain only (`xcode-select --install`, no full Xcode). `bundle.sh` runs `swift build -c release`, writes an `Info.plist` with `LSUIElement` set so there is no Dock icon, and ad-hoc signs the `.app`. First launch is right-click, then **Open**.
+The Mac app builds with the Command Line Tools alone, no full Xcode. `bundle.sh` runs a release build, writes an `Info.plist` with `LSUIElement` (no Dock icon), adds the icon, ad-hoc signs, and zips the bundle. First launch is right-click, then **Open**. Running the binary with `--snapshot out.png` renders the panel offscreen from live data, which is how the README screenshot is made.
+
+The web app is Next.js on Vercel. Its only secret is the Swaps API key, kept in a server-side environment variable.
 
 ## Stack
 
-Swift 5.9 · SwiftUI `MenuBarExtra` (`.window` style) · `URLSession` + `JSONDecoder` · `@AppStorage` · SODAX solver oracle (`GET https://api.sodax.com/v1/intent/oracle`) · no third-party dependencies
+**Mac:** Swift 5.9 · SwiftUI `MenuBarExtra` (`.window` style) · `URLSession` + `JSONDecoder` · `ImageRenderer` · no third-party dependencies · SODAX reads: `/v1/swaps/tokens` (fallback `/v1/be/config/swap/tokens`), `/v1/intent/oracle`, `/v1/be/oracle/markets`, `/v1/be/oracle/candles`, `/v1/be/config/spoke/all-chains-configs`
+
+**Web:** Next.js · React · `@sodax/wallet-sdk-react` · `@sodax/types` · SODAX [Swaps API](/developers/http-api/swaps) through a server-side proxy · the same public reads as the Mac app
 
 ## Try it
 
-Download: [v0.1.0 release](https://github.com/hazy2go/crypto-to-wallstreet-mac/releases/tag/v0.1.0) (`CryptoWallStreet-macOS.zip`). Unzip, drag to `/Applications`, right-click → **Open** the first time.
+Download the Mac app from the [releases page](https://github.com/hazy2go/crypto-to-wallstreet-mac/releases) (`CryptoWallStreet-macOS.zip`). Unzip, drag it to `/Applications`, and right-click, then **Open** the first time.
 
-Build from source:
+Or build it:
 
 ```bash
 git clone https://github.com/hazy2go/crypto-to-wallstreet-mac.git
@@ -163,8 +159,6 @@ cd crypto-to-wallstreet-mac
 open "dist/Crypto → Wall Street.app"
 ```
 
-Or `swift run` during development.
-
 Repo: [github.com/hazy2go/crypto-to-wallstreet-mac](https://github.com/hazy2go/crypto-to-wallstreet-mac)
 
-The full swapper: [crypto-to-wallstreet.vercel.app](https://crypto-to-wallstreet.vercel.app)
+The swapper: [crypto-to-wallstreet.vercel.app](https://crypto-to-wallstreet.vercel.app). Add `?showcase=1` to walk through an order with a simulated wallet. Its code is not public.
