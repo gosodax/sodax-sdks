@@ -74,9 +74,9 @@ A few more things cost me time:
 
 - If `/approve` returns a `resetTx`, broadcast it and wait before sending `tx`.
 - I retry submit with backoff on `429` and `5xx`. The submission is saved to `localStorage` first, so a closed tab doesn't lose it.
-- Polling treats a network blip as a blip. Only `failed` is a failure, and its `userMessage` goes straight to the screen. See [three different status fields](/developers/http-api/swaps#three-different-status-fields) before you mix them up.
+- Polling treats a network blip as a blip. Only `failed`, or `abandonedAt` set, is a failure, and its `userMessage` goes straight to the screen. See [three different status fields](/developers/http-api/swaps#three-different-status-fields) before you mix them up.
 
-The quote's minimum output (1% slippage) is what the app supplies once the swap is `solved`. The solvers may deliver more, but the minimum is the amount it knows has arrived.
+`solved` doesn't mean the USDC has landed yet. The app reads the receiving wallet's USDC balance just before it broadcasts, and after `solved` it re-reads every few seconds until the balance has risen by at least the quote's minimum output (1% slippage). Then it supplies exactly that minimum. If the funds haven't landed within ten minutes, it stops and supplies nothing.
 
 ### 4. Supply and withdraw through the SDK
 
@@ -103,7 +103,7 @@ The ball rate isn't a timer. It's the live position times the live supply APY, b
 - **Keep the key on the server and lock what it can do.** A proxy that only allows your app's one destination is a few lines, and nobody can borrow your key for arbitrary swaps.
 - **Read networks and decimals from the config.** Don't assume 6 decimals for USDC.
 - **Positions are per hub wallet.** A player with wallets on three networks has three positions. Derive each one.
-- **Supply what you know arrived.** After a swap, the quote's minimum output is safe to supply.
+- **Supply what you know arrived.** Wait for the destination balance to rise after `solved`, then supply the quote's minimum output.
 - **Say which numbers are pretend.** If part of your app is a demo, label the number itself, not only the footer.
 
 ## Stack

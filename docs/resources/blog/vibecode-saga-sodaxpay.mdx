@@ -107,7 +107,7 @@ The browser reports its source transaction when a payment finishes, and the serv
 5. write the settlement once
 ```
 
-Step 4 needed work. The hub stores each family's address its own way: raw key bytes, a wrapped account, a 20-byte account ID, UTF-8 text, a versioned principal. I probed `POST /intents` with a known address per family, read what came back, and wrote small decoders to derive every form an address can take. The receipt's paid amount is read from the hub intent's `inputAmount`, not from the browser.
+Step 4 needed work. The hub stores each family's address its own way: raw key bytes, a wrapped account, a 20-byte account ID, UTF-8 text, a versioned principal. I probed `POST /intents` with a known address per family, read what came back, and wrote small decoders to derive every form an address can take. The receipt shows what the payer paid, in the payer's token, read from the hub intent's `inputAmount`, not from the browser.
 
 ### 7. Trustlines, before they bite
 

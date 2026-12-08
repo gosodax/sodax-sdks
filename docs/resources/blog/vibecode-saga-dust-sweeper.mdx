@@ -107,7 +107,7 @@ The `submit-tx` body is the one from the [Swaps API page](/developers/http-api/s
 
 ### 5. Returned items: resubmit or cancel
 
-A fragment that left the wallet but hasn't been seen filling stays in Returned items. That covers a `failed` status (the row shows the `userMessage`), a hand-off that never went through, and a tab that closed mid-sweep. The list checks `submit-tx/status` when it loads and clears anything that solved. From there you can hand it to SODAX again, which is safe because `submit-tx` is idempotent, or cancel it. Cancel uses `POST /intents/cancel` from the [intent lifecycle](/developers/http-api/swaps#intent-lifecycle) endpoints: it returns a transaction the intent's creator signs on the source network, and the funds come back.
+A fragment that left the wallet but hasn't been seen filling stays in Returned items. That covers a `failed` status or an `abandonedAt` set (the row shows the `userMessage`), a hand-off that never went through, and a tab that closed mid-sweep. The list checks `submit-tx/status` when it loads and clears anything that solved. From there you can hand it to SODAX again, which is safe because `submit-tx` is idempotent, or cancel it. Cancel uses `POST /intents/cancel` from the [intent lifecycle](/developers/http-api/swaps#intent-lifecycle) endpoints: it returns a transaction the intent's creator signs on the source network, and the funds come back. Cancel is only offered while the intent is still open: the status row's `intentCancelled` isn't `true` and `relayedForRefundAt` isn't set, checked again right before signing. Otherwise the row says the refund was relayed or the intent was already cancelled, because a cancel then would only cost gas.
 
 ### 6. Partner earnings over the API
 

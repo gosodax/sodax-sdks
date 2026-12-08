@@ -47,7 +47,7 @@ Network display names come from `GET /v1/be/config/spoke/all-chains-configs` ([I
 
 The [solver oracle](/developers/http-api/oracle#solver-oracle-live-prices) returns live USD marks per chain and token address. Rows with `chainId` `"146"` are the Sonic hub.
 
-Every spoke token in the catalog carries a `hubAsset`, and each ticker is one vault token on the hub ([What it is](/developers/how-to/robinhood-stocks#what-it-is)). So every listing of the same stock points at the same hub row. The widget builds a hub-address price map and looks each listing up through its `hubAsset`, with the symbol as a fallback:
+Every spoke token in the catalog carries a `hubAsset`, and each ticker is one vault token on the hub ([What it is](/developers/how-to/robinhood-stocks#what-it-is)). Every listing has its own hub asset, all sharing the stock's one vault, and the oracle prices each hub asset, so one hub-address map prices every listing. The widget builds a hub-address price map and looks each listing up through its `hubAsset`, with the symbol as a fallback:
 
 ```swift
 func price(_ t: APIToken) -> Double? {

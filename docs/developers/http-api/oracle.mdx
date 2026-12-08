@@ -196,7 +196,7 @@ GET /v1/be/oracle/latest/meta
 curl -s 'https://api.sodax.com/v1/be/oracle/latest/meta'
 ```
 
-Check `X-Oracle-Stale` (or `stale` in `/meta`) before you show a price as live.
+Before you show a price as live, check `X-Oracle-Stale` on the same `/latest` response. `/meta` describes the snapshot held by whichever process answers it, so use it for monitoring.
 
 **When to use which**
 

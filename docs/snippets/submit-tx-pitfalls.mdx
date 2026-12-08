@@ -1,3 +1,3 @@
 <Tip>
-  Three `submit-tx` details that cost time: `relayData` is the hex string `relayData.payload`, not the object `/intents` returns; `walletAddress` is the source signer; and `submit-tx` is idempotent on `(txHash, srcChainKey)`, so persist the body and resend it on a retry, never broadcast the intent twice. See [Submit](/developers/http-api/swaps#3-submit) and [Migrate to submit-tx](/developers/how-to/migrate_swap_to_submit_tx).
+  Three `submit-tx` details that cost time: `relayData` is the hex string `relayData.payload`, not the object `/intents` returns; `walletAddress` is the source signer; and `submit-tx` is idempotent on `(txHash, srcChainKey)`, so persist the body and resend it on a retry, never broadcast the source transaction twice. See [Submit](/developers/http-api/swaps#3-submit) and [Migrate to submit-tx](/developers/how-to/migrate_swap_to_submit_tx).
 </Tip>

@@ -50,13 +50,13 @@ All amounts on the wire are **decimal strings**. Unauthenticated; write endpoint
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `POST` | `/allowance/check` | Whether the allowance covers the intent and both recipients can receive. On `valid: false`, `reason` and `field` say what to fix (`allowance-insufficient` → `/approve`, `<chain>-no_trustline` → `/trustline/build`) |
+| `POST` | `/allowance/check` | Whether the allowance covers the intent and both recipients can receive. On `valid: false`, `reason` (when present) and `field` say what to fix: `allowance-insufficient` → `/approve`; `stellar-` or `xrpl-` `no_trustline` or `trustline_limit` → `/trustline/build` with `chainKey` `stellar` or `xrp`. Other reasons can't be fixed from the API |
 | `POST` | `/approve` | Build approve tx (`tx` + optional `resetTx`) |
 | `POST` | `/intents` | Build create-intent tx + intent + relayData |
 
 ### Trustlines
 
-Stellar and XRP Ledger addresses can only receive a non-native token they hold a trustline for. Check the destination before you swap to it, and build the trustline when it is missing. `/allowance/check` also flags a recipient without a trustline, with a `<chain>-no_trustline` reason. Request and response fields are in the [OpenAPI spec](https://api.sodax.com/v1/swaps/docs).
+Stellar and XRP Ledger addresses can only receive a non-native token they hold a trustline for. Check the destination before you swap to it, and build the trustline when it is missing. `/allowance/check` also flags a recipient without a usable trustline, with a `stellar-` or `xrpl-` reason such as `xrpl-no_trustline`; `/trustline/*` takes `chainKey` `stellar` or `xrp`. These two endpoints are HTTP-only for now: `@sodax/swaps-api` and `sodax.api.swaps` have no trustline methods. Request and response fields are in the [OpenAPI spec](https://api.sodax.com/v1/swaps/docs).
 
 | Method | Path | Purpose |
 |--------|------|---------|

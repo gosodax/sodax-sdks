@@ -134,7 +134,7 @@ Opening and closing a round works the same way. The admin wallet signs a message
 ## Tips for builders
 
 - Keep the API key and the fee on the server. A proxy route that allowlists paths is enough.
-- Treat `failed` on `submit-tx/status` as real, and keep polling on anything that isn't `solved` or `failed`.
+- Treat `failed` on `submit-tx/status`, or `abandonedAt` set, as final, and keep polling on anything else until it's `solved` ([status fields](/developers/how-to/migrate_swap_to_submit_tx)).
 - If your code parses `intent.data`, keep the intent fee-only or decode the array envelope too.
 
 ## Stack
