@@ -64,7 +64,7 @@ const OPEN_DEBT = {
 const failure = (message: string) => new SodaxError('EXECUTION_FAILED', message, { feature: 'leverageYield' });
 
 function stub(ok = true) {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ apiKey: 'test-api-key' });
   const routed: Result<TxHashPair, SodaxError> = ok
     ? { ok: true, value: HASHES }
     : { ok: false, error: failure('routing failed') };
@@ -134,7 +134,7 @@ describe('runLeveragePositionOperation', () => {
 
 describe('the intent / direct split is enforced by the compiler', () => {
   it('refuses a leverage change on the route-only path', () => {
-    const sodax = new Sodax();
+    const sodax = new Sodax({ apiKey: 'test-api-key' });
     const from = OPERATION.params.srcAddress as `0x${string}`;
     const add = sodax.leverageYield.buildAddLeverage({
       from,

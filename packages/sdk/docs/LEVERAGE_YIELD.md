@@ -111,6 +111,7 @@ Set it per feature, or globally:
 
 ```typescript
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   leverageYield: { partnerFee: { address: '0xYourFeeReceiver...', percentage: 100 } }, // 100 bps = 1%
   // ...rest of config
 });
@@ -263,14 +264,13 @@ To size a full exit, read the share balance with `getShareBalanceForUser(vault, 
   already *is* the hub tx — then call `notifySolver` so the solver fills the intent. This is also the
   fallback the backend path takes on any non-success.
 
-This is the leverage-yield counterpart of `swaps.useBackendSubmitTx`, and it defaults on the same way.
-Read the effective value on `sodax.config.leverageYieldUseBackendSubmitTx`.
+Unlike swaps and bridge, which complete only through the backend, leverage yield keeps this opt-out and
+fallback. Read the effective value on `sodax.config.leverageYieldUseBackendSubmitTx`.
 
 `POST /leverage-yield/submit-tx` declares an API-key scope (`swaps:write`) where the status read declares
-none, and key enforcement is a per-deployment setting. Where it is enforced, a keyless caller spends one
-rejected attempt per vault swap before the fallback completes it. Configure `apiKey`, pass `extras.apiKey`
-per call, or set `useBackendSubmitTx: false` to skip the attempt. `swaps.useBackendSubmitTx` declares the
-same scope, so this is not specific to leverage yield.
+none, and key enforcement is a per-deployment setting. Where it is enforced, a rejected key costs one
+attempt per vault swap before the fallback completes it. The attempt carries the required `apiKey` or a
+per-call `extras.apiKey`; set `useBackendSubmitTx: false` to skip it.
 
 `timeout` is a **per-attempt** budget, not an end-to-end one: the backend attempt (the POST plus its
 status poll) gets it, and if that attempt does not complete the client-side relay wait gets a fresh one
@@ -285,10 +285,10 @@ documents for swaps.
 
 ```typescript
 // Backend 2-step is the default (client-side fallback still applies).
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // Opt out — fully client-side relay + notify-solver.
-const sodaxClientSide = new Sodax({ leverageYield: { useBackendSubmitTx: false } });
+const sodaxClientSide = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', leverageYield: { useBackendSubmitTx: false } });
 
 // Key the backend leg for one vault swap, overriding the instance `apiKey`. Server-side only.
 const result = await sodax.leverageYield.vaultSwap({
@@ -403,7 +403,7 @@ if (result.ok) {
 
 **Why it exists.** `sodax.api.leverageYield.getSubmitTxStatus` cannot answer for every vault swap.
 Sometimes there is no record — you opted out with `useBackendSubmitTx: false`, or the submit was rejected
-(which a keyless caller hits every time). More often the record exists but is **stale**: the backend path
+(a rejected key, for example). More often the record exists but is **stale**: the backend path
 POSTs first and only falls back to the client-side relay once that stalls, so a fallback-completed vault
 swap leaves behind whatever state the backend last reached, including a record it abandoned outright.
 So the method routes:
@@ -620,12 +620,12 @@ Positions have no static registry — discovery goes through the factory.
 
 ### Configuration
 
-Position methods need the deployed factory, and it ships as a packaged default — `new Sodax()` can drive positions with no configuration at all.
+Position methods need the deployed factory, and it ships as a packaged default — `new Sodax({ apiKey })` can drive positions with no other configuration.
 
 Override it only to point somewhere else, such as a fork or a staging deployment:
 
 ```typescript
-const sodax = new Sodax({ leverageYield: { positionFactory: '0x…' } });
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', leverageYield: { positionFactory: '0x…' } });
 ```
 
 Config merging skips `undefined`, so an absent override cannot blank the default. Blanking it deliberately is honoured, and factory-backed methods then return a `LOOKUP_FAILED` error — they fail closed rather than falling back to a placeholder. Position-only reads (`getPositionInfo`, `getPositionAccount`, `getPositionCollateralBalance`, `getPositionPendingState`) target the position directly and never need the factory.

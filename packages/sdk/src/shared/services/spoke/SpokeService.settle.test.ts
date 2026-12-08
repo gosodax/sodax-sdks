@@ -15,7 +15,7 @@ import { Sodax } from '../../entities/Sodax.js';
 import * as IntentRelayApiService from '../intentRelay/IntentRelayApiService.js';
 import type { HubRelease } from '../mpcRelay/MpcRelayApiService.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const spoke = sodax.spoke;
 
 const ARBITRUM = '0xa4b1.arbitrum' satisfies SpokeChainKey;

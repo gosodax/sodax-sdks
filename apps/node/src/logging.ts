@@ -49,6 +49,7 @@ function createNdjsonLogger(): SodaxLogger {
 const logger = createNdjsonLogger();
 
 const sodax = new Sodax({
+  apiKey: process.env.SODAX_API_KEY ?? '',
   logger,
   api: {
     // A closed port, so the request fails locally with no network round trip.

@@ -5,7 +5,7 @@ import type { PoolBaseCurrencyHumanized, ReserveDataHumanized } from './MoneyMar
 
 const warn = vi.fn();
 const logger: SodaxLogger = { debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() };
-const sodax = new Sodax({ logger });
+const sodax = new Sodax({ apiKey: 'test-api-key', logger });
 
 // Full, type-safe reserve fixture. Only `lastUpdateTimestamp` matters for the skew check; the rest
 // are dummy values so the object satisfies `ReserveDataHumanized` without an unsafe cast.

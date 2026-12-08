@@ -15,7 +15,8 @@ export default function Page() {
   const serialized = SDK.serializeAddressData('SP1D5PA98M0PF9Z4Q4N2CDTMTD7XSZ6GE7QQG5XBX');
 
   // Full SDK init at SSR — exercises the full module graph on the server.
-  const sdk = new SDK.Sodax();
+  // Construction never calls the backend, so the smoke check needs no real key.
+  const sdk = new SDK.Sodax({ apiKey: process.env.NEXT_PUBLIC_SODAX_API_KEY ?? 'ssr-smoke-key' });
   const sdkReady = sdk ? 'ok' : 'fail';
 
   return (

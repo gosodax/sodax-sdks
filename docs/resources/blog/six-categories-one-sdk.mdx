@@ -26,7 +26,7 @@ Every category below rides on that same architecture, which is why one SDK can o
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 sodax.swaps;         // swaps, tokenized stocks, limit orders
 sodax.moneyMarket;   // supply, borrow, repay, withdraw

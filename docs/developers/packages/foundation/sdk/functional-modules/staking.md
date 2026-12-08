@@ -15,7 +15,7 @@ except the MPC-relay chains (Tron, XRP Ledger, Monad, TON, Zcash and Cardano), w
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 const initResult = await sodax.config.initialize();
 if (!initResult.ok) {
   console.error('SDK initialization failed:', initResult.error.message);

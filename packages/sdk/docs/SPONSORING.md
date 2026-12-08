@@ -213,6 +213,7 @@ The sponsoring service runs on its own host, so it gets its own `ApiConfig` slic
 
 ```ts
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   api: {
     sponsoringApiConfig: {
       baseURL: 'https://api.sodax.com/v1',   // base URL incl. any version prefix — the SDK appends /sponsorships/stellar

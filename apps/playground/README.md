@@ -95,7 +95,7 @@ and a full transaction-history list are not provided.
 | Variable | Purpose |
 | --- | --- |
 | `VITE_EMBED_ORIGIN` | Stable origin for the hosted widget. Set this before distributing copied embeds. |
-| `VITE_SWAPS_API_KEY` | Optional API key, sent through the SDK. It is public once bundled and every portal key carries the same scopes, so use a key dedicated to this app — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices). |
+| `VITE_SWAPS_API_KEY` | Required API key, sent through the SDK (`new Sodax` throws without it). It is public once bundled and every portal key carries the same scopes, so use a key dedicated to this app — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices). |
 | `VITE_PREVIEW_APP_ID` | SODAX's own 0% fee app ID. Lets the builder's preview quote and swap before a partner adds an app ID; the widget refuses it outside that preview and never exports it. Unset means the preview waits for the partner's ID. |
 | `VITE_WALLETCONNECT_PROJECT_ID` | Enables the EVM WalletConnect connector; configure allowed origins in its dashboard. |
 | `VITE_SOLANA_RPC_URL` | Overrides the built-in Solana mainnet endpoint used for both SDK balance reads and wallet signing/broadcast. Optional. Configure allowed origins and public-key restrictions with your RPC provider. |

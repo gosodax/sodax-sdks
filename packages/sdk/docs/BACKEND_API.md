@@ -30,7 +30,7 @@ All public methods return `Promise<Result<T>>` — they never throw. On network 
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 const backendApi = sodax.backendApi;
 ```
 
@@ -40,6 +40,7 @@ const backendApi = sodax.backendApi;
 import { Sodax } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   api: {
     baseURL: 'https://your-custom-api-endpoint.com',
     timeout: 60000, // 60 seconds
@@ -59,7 +60,7 @@ const backendApi = sodax.backendApi;
 `ConfigService.initialize()` does not fetch chain or token config from the backend today: it returns success and keeps the packaged config. To work with tokens the backend lists but your SDK version does not bundle, use the backend API clients; see [Configure SDK](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#where-supported-tokens-come-from).
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 const result = await sodax.config.initialize();
 if (!result.ok) {
   console.error('Config initialization failed:', result.error);
@@ -816,6 +817,7 @@ import { Sodax } from '@sodax/sdk';
 
 async function example() {
   const sodax = new Sodax({
+    apiKey: 'YOUR_SODAX_API_KEY',
     api: {
       baseURL: 'https://api.sodax.com/v1',
       timeout: 60000,

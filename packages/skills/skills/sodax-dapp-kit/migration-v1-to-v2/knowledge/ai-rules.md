@@ -72,7 +72,7 @@ grep -rE "@sodax/dapp-kit/[a-z]" src/                 # zero hits (no deep impor
 
 ## Done criteria
 
-- [ ] Provider stack updated: `<SodaxProvider config={...}>` + `<QueryClientProvider>` (preferably `createSodaxQueryClient()`).
+- [ ] Provider stack updated: `<SodaxProvider config={...}>` (with the required `apiKey`) + `<QueryClientProvider>` (preferably `createSodaxQueryClient()`).
 - [ ] Every v1 hook call site rewritten to single-object params + `mutate(vars)` flow for domain inputs.
 - [ ] Every approve hook usage rewritten to `mutateAsync` / `mutateAsyncSafe` + `isPending`.
 - [ ] Every mutation result handler converted from `data.ok` branching to `mutateAsyncSafe`'s `result.ok` branching, or to `try/catch` on `mutateAsync`.

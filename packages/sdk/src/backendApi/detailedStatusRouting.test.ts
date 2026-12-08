@@ -71,7 +71,7 @@ describe('readIntentJournalOutcome', () => {
 });
 
 describe('resolveDeliveredHubTxHash', () => {
-  const spoke = new Sodax().spoke;
+  const spoke = new Sodax({ apiKey: 'test-api-key' }).spoke;
   const TRON = 'tron' satisfies SpokeChainKey;
   const SRC_TX = '9022a4a1d99f86401e165bd55aa2076f2df5c7f8028c5f5363b4096d264f5d4f';
   const HUB_MINT = '0x6c627c5124b9cc3f4f64b62a0aad144178388647cb819633b05863716bce3437';

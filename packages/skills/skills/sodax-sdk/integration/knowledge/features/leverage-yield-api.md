@@ -231,7 +231,7 @@ leverage-yield slice on `ApiConfig` (unlike swaps, which has `swapsApiConfig`). 
 ```ts
 // The gateway ROOT — the client appends `/leverage-yield/*` itself. A legacy `/be`-suffixed value (the
 // data API's own mount) is trimmed back to the root with a warning, configured or per-call.
-const sodax = new Sodax({ api: { baseURL: 'https://api.example/v1' } });
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', api: { baseURL: 'https://api.example/v1' } });
 ```
 
 To send a single leverage-yield call elsewhere, use the per-call `RequestOverrideConfig` above. See
@@ -241,15 +241,15 @@ To send a single leverage-yield call elsewhere, use the per-call `RequestOverrid
 
 `sodax.leverageYield.vaultSwap` routes through this client's `submitTx` + `getSubmitTxStatus` (relay +
 post-execution server-side) **by default**, polling until `'solved'` and falling back to the client-side
-relay on any non-success — the leverage-yield mirror of `swaps.useBackendSubmitTx`, defaulting on the same
-way. Opt out with `new Sodax({ leverageYield: { useBackendSubmitTx: false } })`; read the effective value
+relay on any non-success. Unlike `swap()` / `bridge()`, which have no opt-out and no client-side fallback,
+leverage yield keeps both. Opt out with `new Sodax({ leverageYield: { useBackendSubmitTx: false } })`; read the effective value
 on `sodax.config.leverageYieldUseBackendSubmitTx`. `timeout` is a per-attempt budget: the backend attempt
 gets it and the fallback relay gets a fresh one.
 
 `POST /leverage-yield/submit-tx` declares an API-key scope (`swaps:write`) where
-`GET /leverage-yield/submit-tx/status` declares none. Enforcement is per-deployment, so a keyless submit
-is not necessarily rejected; where it is, the caller spends one rejected attempt per vault swap before the
-fallback completes it. Configure `apiKey`, pass `extras.apiKey` per call, or opt out. `swaps/submit-tx`
+`GET /leverage-yield/submit-tx/status` declares none. The attempt sends the configured `apiKey` (required on
+`new Sodax`) or a per-call `extras.apiKey`; enforcement is per-deployment, and where a key is rejected the caller
+spends one rejected attempt per vault swap before the fallback completes it. Fix the key, or opt out. `swaps/submit-tx`
 declares the same scope — this is not specific to leverage yield. See [`leverage-yield.md`](leverage-yield.md).
 
 ## Error handling

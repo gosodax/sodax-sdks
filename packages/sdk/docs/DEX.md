@@ -10,7 +10,7 @@ All DEX features are accessible through the `dex` property of a `Sodax` instance
 import { Sodax } from "@sodax/sdk";
 import { ChainKeys } from "@sodax/sdk";
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 await sodax.config.initialize();
 
 // Asset operations (deposit/withdraw/allowance)

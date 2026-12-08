@@ -14,7 +14,7 @@ const INTENT_TX_HASH = '0x242094c15594a9b9c443adfa390b57a99a587b19d57db9b74abb69
 const EXPECTED_FILL_TX_HASH = '0xfe2839879f18d3ededb1e5f9a60f267c1a6ed81a388ab47d4f97179e529c489b';
 
 describe('SwapService.getStatus (e2e, live solver + backend)', () => {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ apiKey: 'test-api-key' });
 
   it('recovers SOLVED and the fill tx hash for an intent the solver has forgotten', async () => {
     const raw = await SolverApiService.getStatus({ intent_tx_hash: INTENT_TX_HASH }, sodax.swaps.solver);

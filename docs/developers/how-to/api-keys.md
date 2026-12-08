@@ -123,7 +123,10 @@ The SDKs set that header for you when you pass the key in configuration:
 // @sodax/sdk — one instance-wide key. Server-side only: Node, a Route Handler or a Server Action.
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const apiKey = process.env.SODAX_API_KEY;
+if (!apiKey) throw new Error('Set SODAX_API_KEY');
+
+const sodax = new Sodax({ apiKey });
 ```
 
 It rides every SODAX backend transport the instance uses: the data API, `sodax.api.swaps`, `sodax.api.bridge`, the solver API, and the backend submit-tx legs of `sodax.swaps.swap()` and `sodax.bridge.bridge()`. Sponsoring is the exception — see [below](#sponsoring-keys-are-separate).

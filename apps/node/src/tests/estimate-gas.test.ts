@@ -10,7 +10,7 @@
 // } from '@sodax/sdk';
 // import { EvmWalletProvider, IconWalletProvider } from '@sodax/wallet-sdk-core';
 
-// const sodax = new Sodax();
+// const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 // const iconSpokeProvider = new IconSpokeProvider(
 //   new IconWalletProvider({

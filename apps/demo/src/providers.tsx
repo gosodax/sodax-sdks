@@ -175,7 +175,8 @@ export default function Providers({ children, privy }: { children: ReactNode; pr
         swapsApiConfig: { baseURL: effectiveSwapsApiBaseUrl(s) },
         sponsoringApiConfig,
       },
-      apiKey: effectiveSodaxApiKey(s),
+      // Unset leaves it empty, so `new Sodax` fails fast with its own "apiKey is required" error.
+      apiKey: effectiveSodaxApiKey(s) ?? '',
       logger: createDatadogLogger(),
       // Opt-in user-action analytics (issue #175). Enabled by default in the demo; the sink logs each
       // event and re-emits it as a `sodax:analytics` window CustomEvent. `false` when disabled, which
@@ -186,8 +187,6 @@ export default function Providers({ children, privy }: { children: ReactNode; pr
         solverApiEndpoint,
         protocolIntentsContract: s.protocolIntentsContract ?? solverBase.protocolIntentsContract,
       },
-      swaps: { useBackendSubmitTx: s.swapUseBackendSubmitTx ?? defaultUseBackendSubmitTx(solverApiEndpoint) },
-      bridge: { useBackendSubmitTx: s.bridgeUseBackendSubmitTx ?? true },
       // Auto follows swap's rule, not bridge's: a vault swap is a solver intent, and
       // `/leverage-yield/submit-tx` runs the same pipeline the production swaps API serves — so
       // pointing the demo at the staging solver must keep the backend route off (gh-401).

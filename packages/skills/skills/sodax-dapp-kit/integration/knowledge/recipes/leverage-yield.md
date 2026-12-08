@@ -415,5 +415,5 @@ would not cover the debt reverts on the pool's health-factor check rather than h
 the floor covers the debt before posting.
 
 > The deployed `leverageYield.positionFactory` ships as a packaged default, so positions work from
-> `new Sodax()` with no configuration. Override it for a fork or a staging deployment; blank it and
+> `<SodaxProvider config={{ apiKey }}>` with no other configuration. Override it for a fork or a staging deployment; blank it and
 > the SDK fails closed with a lookup error rather than guessing an address.

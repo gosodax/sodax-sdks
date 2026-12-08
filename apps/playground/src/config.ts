@@ -10,7 +10,7 @@ const env = import.meta.env as Record<string, string | undefined>;
 export const embedOrigin =
   env.VITE_EMBED_ORIGIN ?? (typeof window === 'undefined' ? 'https://localhost' : window.location.origin);
 
-/** Optional per-deployment quota on the swaps API. Anything in a Vite bundle is public. */
+/** Required SDK API key (`x-api-key`) for swaps and bridge. Anything in a Vite bundle is public. */
 export const swapsApiKey = env.VITE_SWAPS_API_KEY;
 
 /** SODAX's own app ID, used only by the builder's preview until a partner adds theirs. Never exported. */

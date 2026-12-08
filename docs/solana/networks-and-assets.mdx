@@ -54,7 +54,7 @@ Never hard-code mints or asset lists; read them from the SDK config at runtime:
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 await sodax.initialize(); // optional; adds no tokens
 
 // Swappable assets on Solana

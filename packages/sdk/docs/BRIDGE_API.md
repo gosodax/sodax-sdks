@@ -97,7 +97,7 @@ above lives in the package rather than in every integration.
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 const body = {
   srcChainKey, dstChainKey, inputToken, outputToken,
@@ -151,9 +151,9 @@ move the whole backend (bridge included) to a custom host, set the `baseApiConfi
 variant of `SodaxConfig.api` (see [`SWAPS_API.md`](SWAPS_API.md) § Configuration and
 [`BACKEND_API.md`](BACKEND_API.md)).
 
-The end-to-end orchestrator routes through this API by default via `bridge.useBackendSubmitTx`
-(default ON); set `new Sodax({ bridge: { useBackendSubmitTx: false } })` to force the client-side
-relay — see [`CONFIGURE_SDK.md`](CONFIGURE_SDK.md) and [`BRIDGE.md`](BRIDGE.md).
+The end-to-end orchestrator (`sodax.bridge.bridge()`) completes intent-relay routes only through this
+API, keyed by the required `apiKey`; a backend failure is returned with `srcTxHash` in its context, never
+relayed client-side — see [`CONFIGURE_SDK.md`](CONFIGURE_SDK.md) and [`BRIDGE.md`](BRIDGE.md).
 
 ## Result\<T\> and Error Handling
 

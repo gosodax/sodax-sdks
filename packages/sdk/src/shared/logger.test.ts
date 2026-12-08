@@ -38,7 +38,7 @@ describe('consoleLogger', () => {
 describe('Sodax logger wiring', () => {
   it('uses a custom logger and keeps it across initialize()', async () => {
     const custom: SodaxLogger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const sodax = new Sodax({ logger: custom });
+    const sodax = new Sodax({ apiKey: 'test-api-key', logger: custom });
     expect(sodax.config.logger).toBe(custom);
 
     // The resolved sink lives outside the swappable SodaxConfig, so initialize() never replaces it.

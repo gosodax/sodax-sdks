@@ -26,6 +26,7 @@ import { ChainKeys, type SodaxOptions } from '@sodax/sdk';
 const queryClient = createSodaxQueryClient();
 
 const sodaxConfig: SodaxOptions = {
+  apiKey: 'YOUR_SODAX_API_KEY', // required; public once bundled — proxy backend calls to keep it private
   chains: {
     [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://sonic-rpc.publicnode.com' },
     [ChainKeys.BSC_MAINNET]: { rpcUrl: 'https://bsc-dataseed.binance.org' },
@@ -170,7 +171,8 @@ Some query hooks return `Result<T>` as their `data` (the underlying SDK method r
 | `Type 'CreateIntentParams' is missing the following properties from ...: walletProvider` | v1 hooks took params at hook-init; v2 takes them via `mutate(vars)`. | Move `params` and `walletProvider` from hook init to `mutate({ params, walletProvider })`. |
 | `Property 'xChainId' does not exist on type 'XToken'` | SDK-leakage rename: `xChainId` → `chainKey` on `XToken` in v2. | Use `xToken.chainKey`. (Note: `useXBalances` params still use `xChainId` for the request shape — that's distinct from the read shape.) |
 | `Type ... is missing the following properties from type 'MoneyMarketSupplyParams': srcChainKey, srcAddress` | SDK-leakage: v2 added required `srcChainKey` + `srcAddress` to action params. | Add both to your `params` payload. See [`features/money-market.md`](features/money-market.md). |
-| `Cannot read properties of undefined (reading 'sodax')` | `useSodaxContext` (or any dapp-kit hook) called outside `<SodaxProvider>`. | Wrap your component tree in `<SodaxProvider>` from this package. |
+| `Cannot read properties of undefined (reading 'sodax')` | `useSodaxContext` (or any dapp-kit hook) called outside `<SodaxProvider>`. | Wrap your component tree in `<SodaxProvider config={sodaxConfig}>` from this package. |
+| `[Sodax] apiKey is required: new Sodax({ apiKey })` (or `Property 'apiKey' is missing in type`) | `SodaxProvider`'s `config` lacks the required `apiKey`, or it is blank. | Add `apiKey` to the config object. |
 
 For broader v1 → v2 migration, see [`README.md`](../../migration-v1-to-v2/knowledge/README.md).
 

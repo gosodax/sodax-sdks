@@ -20,7 +20,7 @@ const spokeEvmWallet = new EvmWalletProvider({
 
 const spokeProvider = new SonicSpokeProvider(spokeEvmWallet, spokeChainConfig[HUB_CHAIN_ID]);
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 async function unstake(amount: bigint) {
   const walletAddress = await spokeProvider.walletProvider.getWalletAddress();

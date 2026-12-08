@@ -1,10 +1,10 @@
-# Manual submit-tx with client-side fallback
+# Manual backend submit-tx
 
-`sodax.swaps.swap()` already does this internally: it creates the intent, tries the backend submit-tx path, and on **any** non-success falls back to the client-side relay. Prefer `swap()` unless the consumer must own each step (a bot that persists every transition, a backend with its own signing boundary, a UI that reports phases).
+`sodax.swaps.swap()` already does this internally: it creates the intent, hands it to the API-keyed backend submit-tx, and polls to a terminal status. That backend is the **only** completion path for an intent-relay source — `swap()` has no client-side relay fallback, and a backend non-success returns `EXECUTION_FAILED` (`UNKNOWN` on a throw) with `context.srcTxHash`. Prefer `swap()` unless the consumer must own each step (a bot that persists every transition, a backend with its own signing boundary, a UI that reports phases).
 
-This recipe applies to intent-relay sources. MPC-relay sources skip backend submit-tx. Resume an MPC deposit with its existing hash using the recovery steps in the swap feature guide.
+This recipe applies to intent-relay sources. MPC-relay sources skip backend submit-tx and settle client-side. Resume an MPC deposit with its existing hash using the recovery steps in the swap feature guide.
 
-When they do own the steps, reproduce **both** paths. The orchestration helpers behind `swap()` are package-internal — `SwapService.submitTx` and `SwapService.fallbackSwapSteps` are private, and the attempt budget and poll loop are not exported — so the loop is hand-written from the public pieces below.
+When they do own the steps, reproduce what `swap()` does. The orchestration helpers behind it are package-internal — `SwapService.submitTx` is private, and the attempt budget and poll loop are not exported — so the loop is hand-written from the public pieces below.
 
 Bindings shared by every step below:
 
@@ -13,7 +13,7 @@ import type { IEvmWalletProvider, SpokeChainKey } from '@sodax/sdk';
 
 declare const evmWallet: IEvmWalletProvider;
 declare const srcChainKey: SpokeChainKey;   // === params.srcChainKey
-declare const timeoutMs: number;            // per-attempt budget, e.g. DEFAULT_RELAY_TX_TIMEOUT
+declare const timeoutMs: number;            // backend attempt budget, e.g. DEFAULT_RELAY_TX_TIMEOUT
 ```
 
 ## 1. Create the intent, keep all three values
@@ -51,7 +51,7 @@ Passing `intent` straight to `submitTx` still needs no conversion — the wire c
 
 ## 3. Open the attempt budget, then submit
 
-The attempt starts **before** the POST — the submit draws on the same budget as the poll, so a stalled POST costs the attempt instead of silently extending it. Cap every request at the budget left, never above the service's own timeout.
+The attempt starts **before** the POST — the submit draws on the same budget as the poll, so a stalled POST costs the attempt instead of silently extending it. Cap every request at the budget left, never above the service's own timeout. The submit sends the `apiKey` configured on `new Sodax({ apiKey })`; pass `{ apiKey }` in the per-call config to override it.
 
 ```ts
 const serviceTimeoutMs = sodax.api.swaps.getTimeout();
@@ -64,20 +64,20 @@ const requestTimeout = (): number | null => {
 };
 
 const submitBudget = requestTimeout();
-if (submitBudget === null) return fallback();
+if (submitBudget === null) return fail(new Error('no budget left for the backend attempt'));
 
 const submitted = await sodax.api.swaps.submitTx(request, { timeout: submitBudget });
 
 // Two distinct arms — the reason lives in a different place on each.
-if (!submitted.ok) return fallback();              // transport: submitted.error.code
-if (!submitted.value.success) return fallback();   // 200 not queued: submitted.value.data.message
+if (!submitted.ok) return fail(submitted.error);   // transport: submitted.error.code
+if (!submitted.value.success) return fail(new Error(submitted.value.data.message));   // 200, not queued
 ```
 
-Do **not** call `verifyTxHash` before this. The backend verifies itself, so a client-side confirmation wait only delays every backend success. Verification belongs to the fallback.
+Do **not** call `verifyTxHash` before this. The backend verifies itself, so a client-side confirmation wait only delays every backend success.
 
 ## 4. Poll until `solved`
 
-Same budget, same cap per request, and no sleep the attempt cannot outlast — that wait only delays the fallback.
+Same budget, same cap per request, and no sleep the attempt cannot outlast.
 
 ```ts
 import { isAuthFailure } from '@sodax/sdk';
@@ -117,64 +117,37 @@ for (let budget = requestTimeout(); budget !== null; budget = requestTimeout()) 
   await new Promise(r => setTimeout(r, intervalMs));
 }
 
-return fallback();   // every exit other than `solved` is a non-success
+return fail(new Error('backend submit-tx did not reach solved'));   // every exit other than `solved`
 ```
 
-## 5. Fallback — the client-side relay
+## 5. Failure — return the source tx, keep reading status
 
-Returns the **same** `SwapResponse` as the backend path, so callers handle completion through one contract whichever path ran — as `swap()` does.
+Mirror `swap()`: a non-success is a failure result, not a cue to relay client-side. The source tx is already broadcast and the backend keeps processing at its own pace after the poll gives up, so carry `srcTxHash` and let the caller read the status from it instead of retrying the swap.
 
 ```ts
-import { relayTxAndWaitPacket, RELAY_FALLBACK_FLOOR_MS, isHubChainKeyType } from '@sodax/sdk';
+import { executionFailed } from '@sodax/sdk';
 import type { Result, SwapResponse } from '@sodax/sdk';
 
-async function fallback(): Promise<Result<SwapResponse>> {
-  const verified = await sodax.spoke.verifyTxHash({ txHash: spokeTxHash as string, chainKey: srcChainKey });
-  if (!verified.ok) return verified;
-
-  let hubTxHash: string;
-  if (isHubChainKeyType(srcChainKey)) {
-    hubTxHash = spokeTxHash as string;    // source IS the hub — nothing to relay
-  } else {
-    const packet = await relayTxAndWaitPacket({
-      srcTxHash: spokeTxHash as string,
-      data: relayData,                     // the OBJECT here, not the payload string
-      chainKey: srcChainKey,
-      relayerApiEndpoint: sodax.swaps.relayerApiEndpoint,
-      timeout: Math.max(timeoutMs, RELAY_FALLBACK_FLOOR_MS),   // a FRESH budget
-    });
-    if (!packet.ok) return packet;
-    hubTxHash = packet.value.dst_tx_hash;
-  }
-
-  const posted = await sodax.swaps.postExecution({ intent_tx_hash: hubTxHash as `0x${string}` });
-  if (!posted.ok) return posted;
-
+function fail(cause: unknown): Result<SwapResponse> {
   return {
-    ok: true,
-    value: {
-      solverExecutionResponse: posted.value,
-      intent,
-      intentDeliveryInfo: {
-        srcChainKey,
-        srcTxHash: spokeTxHash as string,
-        srcAddress: params.srcAddress,
-        dstChainKey: params.dstChainKey,
-        dstTxHash: hubTxHash,
-        dstAddress: params.dstAddress,
-      },
-    },
+    ok: false,
+    error: executionFailed('swap', cause, {
+      action: 'swap',
+      srcChainKey,
+      dstChainKey: params.dstChainKey,
+      srcTxHash: spokeTxHash as string,
+    }),
   };
 }
 ```
 
 ## Rules
 
-- **Two budgets, never one.** The backend attempt gets a timeout; the fallback relay gets a *fresh* one. A single shared deadline leaves the fallback only what the backend did not spend — that is how a relay that needs longer ends in a timeout.
-- **Falling back is safe.** Re-relaying and re-posting an already-processed swap is idempotent: the relay deduplicates and returns the existing `executed` packet, and the solver re-affirms the intent rather than filling twice. It is also load-bearing — the backend keeps processing after the poll gives up, so the two relays can race.
+- **Never sign a second deposit to recover.** Re-submit the persisted `request` (idempotent on `(txHash, srcChainKey)`) or read status; a new `createIntent` moves funds again.
+- **A rejected key is terminal.** A `401` / `403` (`isAuthFailure`) will not turn into success by polling or re-submitting; fix the key, then re-submit the persisted `request`.
 - **Solana / Bitcoin need the exact `relayData` bytes** — those deposits commit only a hash of the payload on-chain. If the runtime value is gone, recover it with `sodax.swaps.getIntentSubmitTxExtraData({ txHash })`, where `txHash` is the **hub-chain** tx hash (it reads the intent off the hub) — not the source-chain `spokeTxHash` used elsewhere here. From an `Intent` you already hold, `sodax.swaps.reconstructRelayData(intent)` derives the same bytes offline.
-- **Read status with `getDetailedStatus`**, which routes between the backend record and the solver — do not hand-roll that fallback too.
-- Opting out entirely is a config flag, not hand-written code: `new Sodax({ swaps: { useBackendSubmitTx: false } })` makes `swap()` take the client-side path only.
+- **Read status with `getDetailedStatus`**, which routes between the backend record and the solver.
+- There is no opt-out: `swaps.useBackendSubmitTx` was removed, and `swap()` always completes an intent-relay source through the backend.
 
 ---
 

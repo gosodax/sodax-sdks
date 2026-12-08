@@ -138,6 +138,7 @@ const exists = await radfi.checkIfTradingWalletExists(personalAddress);
 import { createHmac } from 'node:crypto';
 
 new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   radfi: {
     signRequest: () => {
       const ts = `${Date.now()}`;

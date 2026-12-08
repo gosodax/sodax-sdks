@@ -60,7 +60,7 @@ const walletProvider = new EvmWalletProvider({
   rpcUrl: RPC_URL,
 });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 const supportedTokens = spokeCfg.supportedTokens;
 type ChainSymbol = keyof typeof supportedTokens;

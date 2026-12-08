@@ -173,11 +173,6 @@ export class BridgeService {
 
   public readonly backendApi: BackendApiService;
 
-  /** Read live off `ConfigService` so config and behavior can never disagree. */
-  get useBackendSubmitTx(): boolean {
-    return this.config.bridgeUseBackendSubmitTx;
-  }
-
   constructor({ hubProvider, config, spoke, backendApi }: BridgeServiceConstructorParams) {
     this.config = config;
     this.hubProvider = hubProvider;
@@ -415,8 +410,8 @@ export class BridgeService {
   }
 
   /**
-   * Deposit, then relay via the backend submit-tx (default; falls back to client-side relay on any non-success,
-   * re-relaying is idempotent). `timeout` is PER-ATTEMPT, not end-to-end — see `docs/BRIDGE.md`.
+   * Deposit, then relay via the API-keyed backend submit-tx; a backend failure is returned, not relayed client-side
+   * (only an MPC-relay route settles client-side). `timeout` bounds the completion attempt — see `docs/BRIDGE.md`.
    */
   public async bridge<K extends SpokeChainKey>(
     _params: BridgeParams<K, false>,
@@ -686,32 +681,22 @@ export class BridgeService {
     return this.createBridgeIntent(_params);
   }
 
-  /** Backend submit-tx attempt when enabled, falling back to {@link fallbackBridgeSteps} on any non-success. */
+  /** API-keyed backend submit-tx; only a route with an MPC-relay end (which the backend cannot relay) settles client-side. */
   private async completeBridge<K extends SpokeChainKey>(
     _params: BridgeParams<K, false>,
     created: IntentTxResult<K, false>,
   ): Promise<Result<TxHashPair, BridgeOrchestrationError>> {
-    // PER-ATTEMPT budget: the fallback gets a fresh one, else a slow relay would hit RELAY_TIMEOUT on leftovers.
     const timeoutMs = resolveTimeoutMs(_params.timeout, DEFAULT_RELAY_TX_TIMEOUT);
 
-    // Falling back on ANY non-success is safe because re-relay is idempotent.
     const { srcChainKey, dstChainKey } = _params.params;
-    if (this.useBackendSubmitTx && backendRelaysBridge(srcChainKey, dstChainKey)) {
-      const submitted = await this.submitTx(_params, created, createSubmitTxAttempt(timeoutMs));
-      if (submitted.ok) return submitted;
-      this.config.logger.warn('[bridge] backend submit-tx did not complete; falling back to the client-side relay', {
-        error: submitted.error,
-      });
+    if (backendRelaysBridge(srcChainKey, dstChainKey)) {
+      return this.submitTx(_params, created, createSubmitTxAttempt(timeoutMs));
     }
-
-    return this.fallbackBridgeSteps(_params, created, timeoutMs);
+    return this.mpcRelayBridgeSteps(_params, created, timeoutMs);
   }
 
-  /**
-   * Client-side completion: verify the deposit, relay it, wait for the packet. Verification lives only here —
-   * the backend verifies itself, and pre-verifying would delay every backend success. No hub-source short-circuit.
-   */
-  private async fallbackBridgeSteps<K extends SpokeChainKey>(
+  /** Client-side completion for an MPC-relay route: verify the deposit, relay it, wait for the packet. */
+  private async mpcRelayBridgeSteps<K extends SpokeChainKey>(
     _params: BridgeParams<K, false>,
     created: IntentTxResult<K, false>,
     timeoutMs: number,
@@ -750,8 +735,8 @@ export class BridgeService {
   }
 
   /**
-   * Backend submit-tx attempt; never throws, so any non-success falls back to the client relay. The backend keeps
-   * going after we give up, so the fallback's relay can race it — safe because the relay dedups.
+   * Backend submit-tx attempt, keyed by the configured or per-action API key; never throws. A failure carries
+   * `srcTxHash`, since the backend keeps processing after this gives up and the status stays readable.
    */
   private async submitTx<K extends SpokeChainKey>(
     _params: BridgeParams<K, false>,
@@ -760,8 +745,8 @@ export class BridgeService {
   ): Promise<Result<TxHashPair, BridgeOrchestrationError>> {
     const { params } = _params;
     const srcChainKey = params.srcChainKey;
-    const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey };
     const { tx: spokeTxHash, relayData } = created;
+    const txCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'bridge', srcTxHash: spokeTxHash };
 
     try {
       const outcome = await runBackendSubmitTx({
@@ -783,9 +768,9 @@ export class BridgeService {
       });
       return outcome.ok
         ? { ok: true, value: outcome.value }
-        : { ok: false, error: executionFailed('bridge', outcome.cause, { ...baseCtx, action: 'bridge' }) };
+        : { ok: false, error: executionFailed('bridge', outcome.cause, txCtx) };
     } catch (error) {
-      return { ok: false, error: unknownFailed('bridge', error, { ...baseCtx, action: 'bridge' }) };
+      return { ok: false, error: unknownFailed('bridge', error, txCtx) };
     }
   }
 

@@ -38,19 +38,23 @@ export class Sodax {
   public readonly hubProvider: HubProvider; // hub provider for the hub chain (e.g. Sonic mainnet)
   public readonly spoke: SpokeService; // spoke service enabling spoke chain operations
 
-  constructor(options?: SodaxOptions) {
+  /** @throws {Error} When `options.apiKey` is missing or blank: swaps and bridge settle only through the keyed backend. */
+  constructor(options: SodaxOptions) {
+    // Runtime guard too, since JS callers and `as` casts bypass the required type.
+    if (typeof options?.apiKey !== 'string' || options.apiKey.trim() === '') {
+      throw new Error('[Sodax] apiKey is required: new Sodax({ apiKey }). See docs/CONFIGURE_SDK.md.');
+    }
     // Client-side options are resolved once and handed to services so they survive the dynamic-config swap
     // in `config.initialize()`; `mergeSodaxConfig` ignores these keys.
-    const logger = resolveLogger(options?.logger);
+    const logger = resolveLogger(options.logger);
     // No-op emitter unless `options.analytics` is set, so services can emit unconditionally.
-    const analytics = resolveAnalytics(options?.analytics);
-    const fee = options?.fee;
-    // Kept out of the merge below so the credential never lands on the publicly readable `instanceConfig`.
-    const apiKey = options?.apiKey || undefined;
-    const radfiSigner = options?.radfi?.signRequest;
-    // Also the `userConfig` a future dynamic-config re-merge would use, so the strip survives it.
-    const mergeOptions = options ? { ...options, apiKey: undefined } : undefined;
-    this.instanceConfig = mergeOptions ? mergeSodaxConfig(sodaxConfig, mergeOptions) : sodaxConfig;
+    const analytics = resolveAnalytics(options.analytics);
+    const fee = options.fee;
+    // Kept out of the merge below so the credential never lands on the publicly readable `instanceConfig`;
+    // `mergeOptions` is also the `userConfig` a future dynamic-config re-merge would use, so the strip survives it.
+    const { apiKey, ...mergeOptions } = options;
+    const radfiSigner = options.radfi?.signRequest;
+    this.instanceConfig = mergeSodaxConfig(sodaxConfig, mergeOptions);
     this.backendApi = new BackendApiService(this.instanceConfig.api, logger, { apiKey });
     this.api = this.backendApi;
     this.config = new ConfigService({

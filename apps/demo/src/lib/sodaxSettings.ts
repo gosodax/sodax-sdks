@@ -4,10 +4,6 @@ import { readJson, writeJson } from './storage';
 // Persisted "Sodax Settings" overrides (the header modal). `null` = unset — the effective
 // value falls back to the env solver config, a VITE_* var, or the SDK packaged default.
 export type SodaxSettings = {
-  /** null = Auto: backend submit-tx on, except off on Staging (see gh-401). */
-  swapUseBackendSubmitTx: boolean | null;
-  /** null = Auto: bridge backend submit-tx follows the SDK default (on). */
-  bridgeUseBackendSubmitTx: boolean | null;
   /** null = Auto: same rule as swap, not bridge — a vault swap is filled by the solver, and the
    *  backend route posts to the production API, so Auto is off on Staging (see gh-401). */
   leverageYieldUseBackendSubmitTx: boolean | null;
@@ -37,8 +33,6 @@ export type SodaxSettings = {
 };
 
 export const DEFAULT_SODAX_SETTINGS: SodaxSettings = {
-  swapUseBackendSubmitTx: null,
-  bridgeUseBackendSubmitTx: null,
   leverageYieldUseBackendSubmitTx: null,
   solverApiEndpoint: null,
   intentsContract: null,
@@ -120,10 +114,7 @@ export function nonEmptyEnv(value: unknown): value is string {
 }
 
 // The env stays a plain string here — importing the store's enum would create a module cycle.
-// `useBackendSubmitTx` is the pre-split storage key for swap submit-tx; keep reading it.
-type StoredPayload = { solverEnvironment?: unknown; useBackendSubmitTx?: unknown } & Partial<
-  Record<keyof SodaxSettings, unknown>
->;
+type StoredPayload = { solverEnvironment?: unknown } & Partial<Record<keyof SodaxSettings, unknown>>;
 
 /** Field-by-field sanitize: an invalid or missing stored value loads as `null` (unset). */
 export function loadSodaxSettings(): SodaxSettings {
@@ -131,11 +122,7 @@ export function loadSodaxSettings(): SodaxSettings {
   if (!raw || typeof raw !== 'object') {
     return { ...DEFAULT_SODAX_SETTINGS };
   }
-  const legacySwapSubmitTx = raw.swapUseBackendSubmitTx ?? raw.useBackendSubmitTx;
   return {
-    swapUseBackendSubmitTx: typeof legacySwapSubmitTx === 'boolean' ? legacySwapSubmitTx : null,
-    bridgeUseBackendSubmitTx: typeof raw.bridgeUseBackendSubmitTx === 'boolean' ? raw.bridgeUseBackendSubmitTx : null,
-    // No legacy storage key to honour — leverage yield never had one.
     leverageYieldUseBackendSubmitTx:
       typeof raw.leverageYieldUseBackendSubmitTx === 'boolean' ? raw.leverageYieldUseBackendSubmitTx : null,
     solverApiEndpoint: isHttpUrl(raw.solverApiEndpoint) ? raw.solverApiEndpoint : null,

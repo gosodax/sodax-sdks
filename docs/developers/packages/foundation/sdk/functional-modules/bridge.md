@@ -17,10 +17,9 @@ Three transfer directions are supported:
 
 > **Backend Bridge API.** For the typed HTTP client over the backend `/bridge/*` routes (`sodax.api.bridge`
 > — allowance/approve/create-intent, submit-tx + status, tokens), see [`BRIDGE_API.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE_API.md). The
-> `bridge()` orchestrator routes the spoke-deposit through that API by default (`bridge.useBackendSubmitTx`,
-> default ON) with a client-side fallback; set `new Sodax({ bridge: { useBackendSubmitTx: false } })` to
-> force the client-side relay — see
-> [`CONFIGURE_SDK.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-bridgeusebackendsubmittx).
+> `bridge()` orchestrator completes the spoke-deposit only through that API, keyed by the required `apiKey`;
+> there is no client-side fallback (an MPC-relay route excepted) — see
+> [`CONFIGURE_SDK.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-swaps-and-bridge).
 
 ## Methods
 
@@ -211,22 +210,22 @@ if (result.ok) {
 
 #### Completion paths and `timeout`
 
-`bridge()` completes through the **backend submit-tx path by default** (`bridge.useBackendSubmitTx`, default `true`): it hands the broadcast deposit to the bridge API (`sodax.api.bridge.submitTx`), which relays server-side, and polls submit-tx status. On **any** non-success — submission rejected, terminal `failed`/abandoned, or the poll running out — it falls back to the client-side `relayTxAndWaitPacket` flow so the bridge still completes, returning the same `TxHashPair` either way. That is safe because re-relaying an already-relayed deposit is idempotent, and it matters in practice: the backend keeps processing at its own pace after the SDK gives up, so the two relays can race. Set `new Sodax({ bridge: { useBackendSubmitTx: false } })` to force the client-side path. A bridge from or to an MPC-relay chain (Tron) skips the backend and settles client-side, since the backend relays only through the intent relay; the SDK drives the hub-to-Tron release itself, and `dstChainTxHash` is the Tron payout tx.
+`bridge()` completes through the **backend submit-tx path**, the only completion path for intent-relay routes: it hands the broadcast deposit to the bridge API (`sodax.api.bridge.submitTx`, keyed by the required `apiKey` or `extras.apiKey`), which relays server-side, and polls submit-tx status. There is no client-side relay fallback and no opt-out. On **any** non-success — submission rejected, terminal `failed`/abandoned, or the poll running out — it returns `EXECUTION_FAILED` (`UNKNOWN` if the attempt throws). The deposit is already on-chain and the backend keeps processing at its own pace, so the error `context` carries `srcTxHash` with `srcChainKey`, `dstChainKey` and `action`: read the bridge's status from it with [`getDetailedStatus`](#get-detailed-status) rather than bridging again. A bridge from or to an MPC-relay chain (Tron) skips the backend and settles client-side, since the backend relays only through the intent relay; the SDK drives the hub-to-Tron release itself, and `dstChainTxHash` is the Tron payout tx.
 
-On-chain verification (`verifyTxHash`) runs on the **client-side path only** — the backend runs its own, so verifying before handing the deposit over would delay every backend success by the source chain's confirmation wait and could fail a bridge the backend would have completed. `TX_VERIFICATION_FAILED` therefore never surfaces on a bridge the backend completes.
+On-chain verification runs on the **MPC-relay path only** — the backend runs its own, so `TX_VERIFICATION_FAILED` never surfaces on an intent-relay route.
 
-`timeout` is a **per-attempt** budget, not an end-to-end deadline. Each phase is bounded by a different thing:
+`timeout` bounds the completion attempt, not the whole call. Each phase is bounded by a different thing:
 
 | Phase | Bound |
 | --- | --- |
 | `createBridgeIntent` — build, sign, broadcast | **not** bounded by `timeout` |
-| Backend attempt — submit POST + status poll | `timeout` |
+| Backend attempt — submit POST + status poll (intent-relay routes) | `timeout` |
 | ↳ any single backend request within it | `min(budget left in the attempt, api.timeout)` |
-| On-chain verification — client-side path only | the source chain's `pollingConfig.maxTimeoutMs` |
-| Relay wait — client-side path only, starts after verification | `max(timeout, RELAY_FALLBACK_FLOOR_MS)` |
-| ↳ each MPC-relay leg, added to the worst case below | at least [`TRON_SETTLEMENT_FLOOR_MS`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/spoke/TronSpokeService.ts) |
+| On-chain verification — MPC-relay routes only | the source chain's `pollingConfig.maxTimeoutMs` |
+| Relay wait — MPC-relay routes only, starts after verification | `max(timeout, RELAY_FALLBACK_FLOOR_MS)` |
+| ↳ each MPC-relay leg | at least [`TRON_SETTLEMENT_FLOOR_MS`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/spoke/TronSpokeService.ts) |
 
-So a stalled backend cannot shorten the fallback's relay wait, and raising `timeout` grows both attempts. Worst-case wall-clock is `createBridgeIntent + timeout + verification + max(timeout, RELAY_FALLBACK_FLOOR_MS)` — reached only when the backend accepts the submission and then never finishes. Bridge has no solver post-execution, so unlike swaps there is no `'posting_execution'` step and no post-execution term.
+Worst-case wall-clock is `createBridgeIntent + timeout` on an intent-relay route, and `createBridgeIntent + verification + max(timeout, RELAY_FALLBACK_FLOOR_MS)` plus the MPC-relay leg on an MPC-relay route. Bridge has no solver post-execution, so unlike swaps there is no `'posting_execution'` step and no post-execution term.
 
 Read the constants from source rather than memorising them: `DEFAULT_RELAY_TX_TIMEOUT`, `DEFAULT_BACKEND_API_TIMEOUT` and per-chain `pollingConfig` live in [`@sodax/types`](https://github.com/gosodax/sodax-sdks/tree/main/packages/types/src), and `RELAY_FALLBACK_FLOOR_MS` in [`IntentRelayApiService.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/intentRelay/IntentRelayApiService.ts). Verification timeouts differ widely by chain, so derive them per chain from `chains.ts`. The swaps side documents the identical model in more depth — see [How `timeout` bounds each attempt](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#how-timeout-bounds-each-attempt) — and [BRIDGE_API.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE_API.md) covers the API client itself.
 
@@ -532,14 +531,14 @@ The optional second argument is a `RequestOverrideConfig` for the backend read (
 
 `sodax.api.bridge.getSubmitTxStatus` cannot answer for every bridge, in two different ways.
 
-Sometimes there is **no record**, and it reads 404 — you opted out with `useBackendSubmitTx: false`, or the submit itself never landed. More often the record exists but is **stale**: the backend path POSTs the tx *first* and only falls back to the client-side relay once that path stalls, so a fallback-completed bridge leaves behind whatever state the backend last reached — `pending`, `relaying`, or a record it abandoned outright. Neither shape reflects what actually happened to the bridge.
+Sometimes there is **no record**, and it reads 404 — an MPC-relay route, which never reaches the backend, or a submit that never landed. Otherwise the record can be **stale**: a bridge completed by another path (an older SDK's client-side relay, or your own relay of the deposit) leaves behind whatever state the backend last reached — `pending`, `relaying`, or a record it abandoned outright. Neither shape reflects what actually happened to the bridge.
 
 The relay can answer for it, but only if you know to ask it, and with what. So the caller had to know which path ran and pick a source. This method makes that choice instead:
 
 1. Read the backend record; return it while it is still in play. A bridge from Tron, or to Tron with `dstChainKey`, skips this step: the backend never holds one.
 2. Otherwise check the delivered relay packet for the source tx. For an MPC-relay source, use `dstChainKey` to check the last leg from the hub mint.
 
-A record the backend **gave up on** (`failed`, or `abandonedAt` set) takes step 2, and on the default path this is the *common* branch rather than an edge case: the record almost always exists, so abandonment — not a 404 — is what usually signals the fallback ran. It never self-heals, so keeping it would report `failed` for a bridge the fallback went on to complete. A `success: false` envelope takes step 2 as well — that is the wire contract's "no record found", whatever `data` carries. A transport or server error routes on too, so a transient backend outage does not fail a bridge the relay can still report on.
+A record the backend **gave up on** (`failed`, or `abandonedAt` set) takes step 2. It never self-heals, so keeping it would report `failed` for a bridge that another relay went on to complete. A `success: false` envelope takes step 2 as well — that is the wire contract's "no record found", whatever `data` carries. A transport or server error routes on too, so a transient backend outage does not fail a bridge the relay can still report on.
 
 **One failure does not route on: a rejected API key.** `GET /bridge/submit-tx/status` is guarded by an API key, so a 401/403 is a terminal configuration problem rather than a source that had nothing to say. Degrading to the relay would bury it behind a relay error and leave a poller retrying a request only a corrected key can satisfy, so it surfaces directly, with `context.status` set for `isAuthFailure`.
 
@@ -706,7 +705,7 @@ class SodaxError<C extends string = string> extends Error {
 | `getBridgeableAmount` | `VALIDATION_FAILED`, `LOOKUP_FAILED`, `UNKNOWN` |
 | `getBridgeableTokens` | `VALIDATION_FAILED`, `LOOKUP_FAILED`, `UNKNOWN` |
 
-**Important:** `bridge` orchestrates verify + relay only on the **client-side path** (the fallback, or `useBackendSubmitTx: false`), so `TX_VERIFICATION_FAILED`, `TX_SUBMIT_FAILED`, `RELAY_TIMEOUT` and `RELAY_FAILED` never surface on a bridge the backend completes. When the backend attempt does not complete, its own error is logged and discarded — the fallback runs and its outcome is what you receive, so the code you see always describes the client-side attempt, never the backend one. Check the logs, not the `Result`, to tell why the backend path was abandoned. See [Completion paths and `timeout`](#completion-paths-and-timeout).
+**Important:** `bridge` orchestrates verify + relay only on an **MPC-relay route**, so `TX_VERIFICATION_FAILED`, `TX_SUBMIT_FAILED`, `RELAY_TIMEOUT` and `RELAY_FAILED` surface only there. On an intent-relay route a backend failure is returned directly as `EXECUTION_FAILED` (`UNKNOWN` on a throw), with the backend error as its `cause` and `srcTxHash` in `context`. See [Completion paths and `timeout`](#completion-paths-and-timeout).
 
 The exported narrow types are `BridgeOrchestrationError` (for `bridge`), `BridgeWithApprovalError` (for `bridgeWithApproval`), `BridgeCreateIntentError` (for `createBridgeIntent`), `BridgeApproveError`, `BridgeAllowanceCheckError`, and a single `BridgeLookupError` shared by `getBridgeableAmount` and `getBridgeableTokens` (discriminate them at runtime via `error.context.method`). Each has a matching narrow guard listed above.
 

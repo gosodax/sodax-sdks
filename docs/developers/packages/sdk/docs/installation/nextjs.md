@@ -61,7 +61,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { Sodax } from '@sodax/sdk';
 
 // Create Sodax instance
-const sodaxInstance = new Sodax();
+const sodaxInstance = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // Create context
 const SodaxContext = createContext<Sodax | null>(null);
@@ -108,9 +108,10 @@ export default function RootLayout({
 }
 ```
 
-`SodaxProvider.tsx` is a `'use client'` module, so everything in it ships to the browser. Do not pass
-it an `apiKey` — renaming `SODAX_API_KEY` to `NEXT_PUBLIC_SODAX_API_KEY` publishes the key in your bundle.
-Keep keyed calls in a Server Action or Route Handler, or proxy them — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices).
+`SodaxProvider.tsx` is a `'use client'` module, so everything in it ships to the browser, including the
+`apiKey` that `new Sodax` requires: a key in this file is public, and so is one read from a
+`NEXT_PUBLIC_SODAX_API_KEY` variable. To keep a private key server-side, keep keyed calls in a Server Action or
+Route Handler, or proxy them — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices).
 
 ## Step 4: Start Your Build Process
 

@@ -81,7 +81,7 @@ Full SDK-level detail: `sodax-sdk`: `migration-v1-to-v2/knowledge/breaking-chang
 
 ## `SodaxConfig` reshape — `rpcConfig` → `chains`
 
-`SodaxProvider`'s config prop is `SodaxOptions` (`= DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig` — the data override plus client-side options `logger` + global `fee`). The SDK renamed/restructured the config:
+`SodaxProvider`'s config prop is required and typed `SodaxOptions` (`= DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig & { apiKey: string }` — the required backend `apiKey`, the data override, plus client-side options `logger` + global `fee`). The SDK renamed/restructured the config:
 
 ```diff
 - <SodaxProvider rpcConfig={{
@@ -89,6 +89,7 @@ Full SDK-level detail: `sodax-sdk`: `migration-v1-to-v2/knowledge/breaking-chang
 -   '0xa86a.avax': 'https://...',
 - }}>
 + <SodaxProvider config={{
++   apiKey: 'YOUR_SODAX_API_KEY', // required in v2
 +   chains: {
 +     [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://sonic-rpc.publicnode.com' },
 +     [ChainKeys.AVALANCHE_MAINNET]: { rpcUrl: 'https://...' },

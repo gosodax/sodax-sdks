@@ -9,6 +9,10 @@ import type { ResolvedLabTargets } from './lab/labConfig';
 
 const STELLAR = spokeChainConfig[ChainKeys.STELLAR_MAINNET];
 
+// The instance key `new Sodax` requires; unset leaves it empty so the SDK fails fast with its own error.
+const sodaxEnvApiKey: unknown = import.meta.env.VITE_SODAX_API_KEY;
+const SODAX_API_KEY = typeof sodaxEnvApiKey === 'string' ? sodaxEnvApiKey : '';
+
 // The wallet provider freezes config; remounting to repoint it would disconnect the wallet.
 const walletConfig: SodaxWalletConfig = {
   STELLAR: {
@@ -28,6 +32,7 @@ function buildSodaxConfig(
   analytics: SodaxOptions['analytics'],
 ): SodaxOptions {
   return {
+    apiKey: SODAX_API_KEY,
     api: {
       sponsoringApiConfig: {
         ...(resolved.sponsoringBaseUrl ? { baseURL: resolved.sponsoringBaseUrl } : {}),

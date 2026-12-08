@@ -53,7 +53,7 @@ import type { IEvmWalletProvider } from '@sodax/sdk';
 
 declare const evmWalletProvider: IEvmWalletProvider;
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 const result = await sodax.swaps.createLimitOrder({
   params: {
@@ -86,7 +86,7 @@ if (result.ok) {
 Source and destination do not have to match. The example above sells on BNB Chain and receives on Arbitrum, and the docs confirm limit orders work from Solana through the same `createLimitOrder` call.
 
 <Tip>
-  Set your partner fee once in the constructor with `new Sodax({ swaps: { partnerFee: { address, percentage } } })`, or per call through the `extras.partnerFee` slot. Limit orders carry it exactly like swaps do.
+  Set your partner fee once in the constructor with `new Sodax({ apiKey, swaps: { partnerFee: { address, percentage } } })`, or per call through the `extras.partnerFee` slot. Limit orders carry it exactly like swaps do.
 </Tip>
 
 ## How orders fill

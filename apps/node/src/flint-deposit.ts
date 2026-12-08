@@ -52,7 +52,7 @@ const sonicWallet = new EvmWalletProvider({
   rpcUrl: SONIC_RPC_URL,
 });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 await sodax.initialize();
 
 /** Shared by both Ethereum pre-flight checks below — they hit the same RPC, so one client suffices. */

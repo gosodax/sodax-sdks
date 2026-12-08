@@ -164,7 +164,7 @@ async function main(): Promise<void> {
   const token = requireArg('token') as Address;
   const owner = arg('owner') as Address | undefined;
 
-  const sodax = new Sodax();
+  const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
   if (!isHubChainKeyType(chainKey) && !isEvmSpokeOnlyChainKeyType(chainKey)) {
     console.error(`${chainKey} is not an EVM chain — the approve guard is an ERC-20 concern.`);

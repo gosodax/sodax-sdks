@@ -59,9 +59,6 @@ export type BridgeConfig = Prettify<BridgeDefaultConfig & BridgeOptions>;
 
 export type BridgeOptions = {
   partnerFee?: PartnerFee; // overrides the global partner fee
-  /** Route `bridge()` via backend submit-tx (default `true`; `false` = client-side relay). Client-side only.
-   * Omitted means the default, not off: read the effective value via `sodax.config.bridgeUseBackendSubmitTx`. */
-  useBackendSubmitTx?: boolean;
 };
 
 export type BridgeDefaultConfig = {}; // kept for future extension
@@ -81,38 +78,25 @@ export type RadfiOptions = {
   signRequest?: RadfiSigner; // extra headers (e.g. `x-api-signature`) merged onto each routed RadFi request
 };
 
-/** @deprecated Use `swaps: { partnerFee, useBackendSubmitTx }` ({@link SwapsOptions}); removed in v3.
- * Still honoured only when `swaps.useBackendSubmitTx` is omitted; the default is now `true`. */
-export type SwapsClientOptions = {
-  useBackendSubmitTx?: boolean;
-};
-
-/** @deprecated Use `bridge: { partnerFee, useBackendSubmitTx }` ({@link BridgeOptions}); removed in v3.
- * Still honoured only when `bridge.useBackendSubmitTx` is omitted; the default is now `true`. */
-export type BridgeClientOptions = {
-  useBackendSubmitTx?: boolean;
-};
-
 export type SodaxOptionalConfig = {
   logger?: SodaxLoggerOption;
   analytics?: AnalyticsOption; // off by default; client-side only, never from backend config
   fee?: PartnerFee;
-  /** Sent as `x-api-key`; client-side only. Overridable per request via `sodax.api.*` and swap()/bridge() submit-tx legs;
-   * legacy solver requests use this key only. Browser-bundled keys are public. */
-  apiKey?: string;
   radfi?: RadfiOptions; // client-side only, never part of the backend data contract
   swaps?: SwapsOptions;
   moneyMarket?: MoneyMarketOptions;
   bridge?: BridgeOptions;
   leverageYield?: LeverageYieldOptions;
-  /** @deprecated Use `swaps` instead; removed in v3. Still honoured, but only when `swaps.useBackendSubmitTx` is absent. */
-  swapsOptions?: SwapsClientOptions;
-  /** @deprecated Use `bridge` instead; removed in v3. Still honoured, but only when `bridge.useBackendSubmitTx` is absent. */
-  bridgeOptions?: BridgeClientOptions;
 };
 
 /** `new Sodax(...)` options: a deep-partial override of {@link SodaxDefaultConfig} plus client-side runtime options. */
-export type SodaxOptions = DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig;
+export type SodaxOptions = DeepPartial<SodaxDefaultConfig> &
+  SodaxOptionalConfig & {
+    /** Required backend API key, sent as `x-api-key`; `new Sodax()` throws when it is missing or blank. Client-side
+     * only, never on `instanceConfig`. Overridable per request via `sodax.api.*` and swap()/bridge() `extras.apiKey`.
+     * Browser-bundled keys are public. */
+    apiKey: string;
+  };
 export type SodaxConfig = Prettify<SodaxDefaultConfig & SodaxOptionalConfig>;
 
 /** Also the shape of backend API config responses. */

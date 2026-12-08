@@ -17,7 +17,7 @@ Supplying native S needs no approval: the SDK sends it as the transaction value 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // find() returns XToken | undefined, so narrow before using the address
 const sonicTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.SONIC_MAINNET);

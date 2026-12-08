@@ -17,7 +17,7 @@ Supplying an HTS token needs an ERC-20 allowance first, the same as any EVM netw
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // find() returns XToken | undefined, so narrow before using the address
 const hederaTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.HEDERA_MAINNET);

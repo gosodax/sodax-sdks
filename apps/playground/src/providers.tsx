@@ -7,7 +7,8 @@ import { SodaxWalletProvider, type SodaxWalletConfig } from '@sodax/wallet-sdk-r
 const queryClient = createSodaxQueryClient();
 
 const sodaxConfig: SodaxOptions = {
-  ...(swapsApiKey ? { apiKey: swapsApiKey } : {}),
+  // Unset leaves it empty, so `new Sodax` fails fast with its own "apiKey is required" error.
+  apiKey: swapsApiKey ?? '',
   chains: { [ChainKeys.SOLANA_MAINNET]: { rpcUrl: solanaRpcUrl } },
 };
 

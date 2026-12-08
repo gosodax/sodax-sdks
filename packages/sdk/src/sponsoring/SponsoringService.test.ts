@@ -68,6 +68,7 @@ function makeSodax(keys: { instanceApiKey?: string; sponsoringApiKey?: string } 
   // Install analytics in every test because disabled emitters do not evaluate payload builders.
   const events: AnalyticsEvent[] = [];
   const sodax = new Sodax({
+    apiKey: 'test-api-key',
     ...(keys.instanceApiKey ? { apiKey: keys.instanceApiKey } : {}),
     api: {
       sponsoringApiConfig: {

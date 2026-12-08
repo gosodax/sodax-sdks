@@ -15,7 +15,8 @@ import { ChainKeys, Sodax, encodeAddress, serializeAddressData, spokeChainConfig
 
 console.log('Attempting to load @sodax/sdk in CommonJS...');
 
-const sdk = new Sodax();
+// Interop harness only: construction never calls the backend, so a placeholder key is enough.
+const sdk = new Sodax({ apiKey: 'cjs-interop-key' });
 console.log('SDK loaded:', typeof sdk);
 console.log('NEAR_MAINNET key:', ChainKeys.NEAR_MAINNET);
 console.log('ICON_MAINNET key:', ChainKeys.ICON_MAINNET);

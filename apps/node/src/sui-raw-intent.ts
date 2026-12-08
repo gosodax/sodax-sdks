@@ -18,7 +18,7 @@ const inputToken =
   process.env.INPUT_TOKEN ?? '0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI';
 
 // No-arg Sodax uses the packaged static defaults (hub RPC, spoke configs, solver, relay).
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 /**
  * Does the Sui raw path still produce a signable transaction over gRPC?

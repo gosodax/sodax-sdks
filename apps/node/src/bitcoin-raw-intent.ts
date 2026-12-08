@@ -9,7 +9,7 @@ import { Sodax, ChainKeys, EvmSolverService, type CreateIntentParams } from '@so
 // separate concern — left for later.
 const srcAddress = process.env.BTC_ADDRESS ?? 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 async function buildBitcoinCalldata() {
   const params: CreateIntentParams = {

@@ -46,6 +46,7 @@ const hubConfig: EvmHubProviderConfig = {
 const moneyMarketConfig = getMoneyMarketConfig(HUB_CHAIN_ID);
 
 const sodax: Sodax = new Sodax({
+  apiKey: process.env.SODAX_API_KEY ?? '',
   moneyMarket: moneyMarketConfig,
   hubProviderConfig: hubConfig,
 } satisfies SodaxConfig);

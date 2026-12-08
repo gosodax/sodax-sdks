@@ -21,6 +21,7 @@ if (SPONSORING_API_URL_OVERRIDE !== undefined && !isHttpUrl(SPONSORING_API_URL_O
 const SPONSORING_API_URL: HttpUrl = SPONSORING_API_URL_OVERRIDE ?? DEFAULT_SPONSORING_API_ENDPOINT;
 
 const sodax = new Sodax({
+  apiKey: process.env.SODAX_API_KEY ?? '',
   api: {
     sponsoringApiConfig: {
       baseURL: SPONSORING_API_URL,

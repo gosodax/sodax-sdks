@@ -41,7 +41,7 @@ When you want real spoke txs but stubbed relay coordination, mock at the **featu
 import { Sodax } from '@sodax/sdk';
 import { vi } from 'vitest';
 
-const sodax = new Sodax({ /* … */ });
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' /* , … */ });
 
 // Stub the full feature method (it wraps relay coordination internally):
 vi.spyOn(sodax.swaps, 'swap').mockResolvedValue({
@@ -81,6 +81,7 @@ There is no constructor slot to inject a custom `IConfigApiV1` — the only back
 import { Sodax } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   // `baseURL` is the gateway root; the data API's `/be` mount is appended below it. A mock that
   // serves `/config/*` at its origin needs `basePath: ''`.
   api: { baseApiConfig: { baseURL: 'https://sandbox-api.example.com', basePath: '' } },

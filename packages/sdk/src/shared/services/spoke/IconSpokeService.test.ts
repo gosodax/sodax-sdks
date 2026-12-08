@@ -30,7 +30,7 @@ import type { DepositParams, SendMessageParams } from '../../types/spoke-types.j
 
 // --- fixtures -------------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const iconSpoke = sodax.spoke.icon;
 
 const ICON = ChainKeys.ICON_MAINNET;

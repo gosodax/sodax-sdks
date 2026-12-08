@@ -17,7 +17,7 @@ Supplying an ERC-20 needs an allowance first, the same as any EVM network:
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // find() returns XToken | undefined, so narrow before using the address
 const ethereumTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.ETHEREUM_MAINNET);

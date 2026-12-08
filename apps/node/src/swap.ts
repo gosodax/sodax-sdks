@@ -25,7 +25,7 @@ const arbWalletProvider: EvmWalletProvider = new EvmWalletProvider({
 });
 
 // Initialize Sodax (defaults to mainnet configuration)
-const sodax: Sodax = new Sodax();
+const sodax: Sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 await sodax.initialize();
 

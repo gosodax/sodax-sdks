@@ -34,7 +34,7 @@ asset. Canonical hub vault registration alone does not enable swaps or lending.
 
 Two execution paths:
 
-- **`swap`** — full flow in one call. Wraps `createIntent` + relay + `postExecution`. Returns `SwapResponse` on success. By default uses a **backend-driven 2-step** variant (`swaps.useBackendSubmitTx`, default `true` — the backend relays + post-executes server-side; a Tron source always takes the client-side path); on any non-success it falls back to the client-side relay, returning the same `SwapResponse`. Set `new Sodax({ swaps: { useBackendSubmitTx: false } })` to force client-side only. The SDK does NOT verify the tx on-chain before handing it to the backend — the backend verifies itself, so `verifyTxHash` (and `TX_VERIFICATION_FAILED`) belong to the client-side path only. `timeout` (defaults to `DEFAULT_RELAY_TX_TIMEOUT`) is a PER-ATTEMPT budget, not end-to-end: the backend attempt (submit POST + status poll) gets it, and if that attempt does not complete the client-side relay wait gets a fresh one starting after verification — so neither a stalled backend nor a slow source-chain confirmation shortens the fallback, and raising `timeout` grows both. Each backend request is clamped to `min(budget left in the attempt, api.timeout)`; `api.timeout` is configurable (packaged default `DEFAULT_BACKEND_API_TIMEOUT`), and once the attempt's remainder drops below it a single stalled request can spend what is left — the clamp bounds a request by the attempt, it does not guarantee a retry. Worst case is `createIntent + timeout + verification + max(timeout, RELAY_FALLBACK_FLOOR_MS) + postExecution`; verification is bounded by the source chain's `pollingConfig.maxTimeoutMs` (varies widely — Stacks is several times Sui — read `chains.ts`, and it is a no-op on EVM), and intent creation and post-execution are not bounded by `timeout` at all.
+- **`swap`** — full flow in one call. Wraps `createIntent` + completion. Returns `SwapResponse` on success. For an intent-relay source it completes **only** through the API-keyed **backend 2-step** submit-tx (the backend verifies, relays and post-executes server-side; the SDK polls status), keyed by the configured `apiKey` (`new Sodax({ apiKey })`, required) or `extras.apiKey`. There is no opt-out and no client-side relay fallback: a non-success (submission rejected — e.g. a 401/403 key — terminal `failed`/abandoned record, or poll timeout) returns `EXECUTION_FAILED` (`UNKNOWN` on a throw) whose `context` carries `srcTxHash`, `srcChainKey`, `dstChainKey` and `action`. The source tx is already broadcast and the backend keeps processing, so read status from `srcTxHash` (`getDetailedStatus`) instead of swapping again. An MPC-relay source (Tron-like) is the exception: the backend cannot relay it, so it settles client-side through the MPC relay, then `postExecution`. The SDK does NOT verify the tx on-chain before handing it to the backend — the backend verifies itself. `timeout` (defaults to `DEFAULT_RELAY_TX_TIMEOUT`) bounds the backend attempt (submit POST + status poll); each backend request is clamped to `min(budget left in the attempt, api.timeout)` (`api.timeout` packaged default `DEFAULT_BACKEND_API_TIMEOUT`), and once the attempt's remainder drops below it a single stalled request can spend what is left. Intent creation is not bounded by `timeout`.
 - **`createIntent` + backend submit** — break it apart for custom relay handling. `createIntent` returns `{ tx, intent, relayData }`; for an intent-relay source, submit `relayData.payload` to the backend swap-tx endpoint via `sodax.api.swaps.submitTx`. For an MPC-relay source, use the same-hash settlement and solver notification described above.
 
 ## Public methods
@@ -136,7 +136,7 @@ Do not chain your own `approve` after any of these; that is exactly the double p
 
 Three readers. Pick by which transaction hash you hold:
 
-- **`sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey })`** — the backend worker record, keyed on the **source** tx. Answers **404** when no record exists (`useBackendSubmitTx: false`, or the submit never landed). Otherwise the record may be *stale*: `swap()` submits before falling back to the client-side relay, so a fallback-completed swap leaves a `pending`/`relaying`/abandoned record behind.
+- **`sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey })`** — the backend worker record, keyed on the **source** tx. Answers **404** when no record exists (an MPC-relay source, which never submits, or the submit never landed). A record the backend gave up on (`failed` or `abandonedAt`) is terminal for the backend path.
 - **`sodax.swaps.getStatus({ intent_tx_hash })`** — the solver's view of one intent, keyed on the **hub** tx hash (`intentDeliveryInfo.dstTxHash`). Returns the legacy `SolverErrorResponse` error shape, so do not `switch (error.code)` on it.
 - **`sodax.swaps.getDetailedStatus({ srcChainKey, srcTxHash })`** — routes between the two, keyed on the **source** tx. Use this when you only have the source hash and do not know which path the swap took.
 
@@ -150,7 +150,7 @@ type DetailedSwapStatus =
 if (status.source === 'backend') status.data.processingAttempts;
 ```
 
-Routing: backend record while it is in play (`success: true` and not abandoned) → `source: 'backend'`. **Any** unusable backend response — 404, `success: false`, transport/server error, or a record the backend gave up on (`failed` or `abandonedAt`) — resolves the hub tx hash and asks the solver → `source: 'solver'`. On the default path the abandoned-record branch is the common one, not the 404: the record usually exists, and abandonment is what signals the client-side fallback ran.
+Routing: backend record while it is in play (`success: true` and not abandoned) → `source: 'backend'`. **Any** unusable backend response — 404, `success: false`, transport/server error, or a record the backend gave up on (`failed` or `abandonedAt`) — resolves the hub tx hash and asks the solver → `source: 'solver'`. An abandoned record means the backend stopped processing that submit; the solver answer is then the authoritative read.
 
 To render it without switching on `source`, collapse it with the pure `summarizeSwapStatus` (exported from `@sodax/sdk`):
 
@@ -363,7 +363,7 @@ const { tx: spokeTxHash, intent, relayData } = result.value;
 
 ### Backend submit-tx flow for intent-relay sources
 
-Submitting is only the first half. `swap()` also polls to a terminal status and falls back to the client-side relay on any non-success — code that drives the steps itself must do both. Full recipe: [`../recipes/manual-submit-tx-with-fallback.md`](../recipes/manual-submit-tx-with-fallback.md).
+Submitting is only the first half. `swap()` also polls to a terminal status and, on any non-success, returns `EXECUTION_FAILED` carrying `srcTxHash` — there is no client-side relay fallback. Code that drives the steps itself must poll too. Full recipe: [`../recipes/manual-submit-tx-with-fallback.md`](../recipes/manual-submit-tx-with-fallback.md).
 
 ```ts
 const submitResult = await sodax.api.swaps.submitTx({
@@ -378,23 +378,23 @@ const submitResult = await sodax.api.swaps.submitTx({
 if (!submitResult.ok) {
   // Transport / HTTP / validation: submitResult.error.code is 'EXTERNAL_API_ERROR'
   // with context.api: 'swaps'. There is no `value`.
-  return fallbackToClientSideRelay();
+  return failWithSrcTxHash(submitResult.error);
 }
 if (!submitResult.value.success) {
   // 200, but the backend did NOT queue it. There is no `error` here — the reason is
   // on the payload: submitResult.value.data.message.
-  return fallbackToClientSideRelay();
+  return failWithSrcTxHash(new Error(submitResult.value.data.message));
 }
 
 // Then poll `sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey })`:
 //   status 'solved' AND result.dstIntentTxHash AND result.intent_hash → done
-//   status 'failed', or `abandonedAt` set                             → terminal, fall back
-//   401/403 (isAuthFailure)                                           → stop polling, fall back
+//   status 'failed', or `abandonedAt` set                             → terminal failure
+//   401/403 (isAuthFailure)                                           → stop polling, fix the key
 //   pending | relaying | relayed | posting_execution | posted_execution → keep polling
-//   budget exhausted                                                  → fall back
+//   budget exhausted                                                  → failure; keep the srcTxHash
 ```
 
-Do NOT call `verifyTxHash` before submitting — the backend verifies itself, so a client-side confirmation wait only delays every backend success. Verification belongs to the fallback path. The fallback relay also needs its own FRESH timeout, never the remainder of the backend attempt's.
+Do NOT call `verifyTxHash` before submitting — the backend verifies itself, so a client-side confirmation wait only delays every backend success.
 
 ### Raw-tx flow
 
@@ -474,7 +474,7 @@ Solver-specific context on `EXTERNAL_API_ERROR`:
 
 ## Cross-references
 
-- Driving the steps yourself (backend submit-tx + fallback): [`../recipes/manual-submit-tx-with-fallback.md`](../recipes/manual-submit-tx-with-fallback.md).
+- Driving the steps yourself (backend submit-tx + status poll): [`../recipes/manual-submit-tx-with-fallback.md`](../recipes/manual-submit-tx-with-fallback.md).
 - v1 → v2 swap migration: [`features/swap.md`](../../../migration-v1-to-v2/knowledge/features/swap.md).
 - Error model: [`../architecture.md`](../architecture.md) § 8 and [`../reference/`](../reference/) § 3.
 - Stellar destinations require a trustline first: [`../chain-specifics.md`](../chain-specifics.md) § "Stellar trustline".

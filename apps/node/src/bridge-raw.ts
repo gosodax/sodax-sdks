@@ -27,7 +27,7 @@ import { Sodax, ChainKeys, type SpokeChainKey, type XToken } from '@sodax/sdk';
 // Native-token test: pass SRC_TOKEN = the chain's native sentinel to exercise the native path (EVM/S
 // sends `value` instead of an ERC20 transfer): EVM `0x0000000000000000000000000000000000000000`,
 // Solana `11111111111111111111111111111111`, Injective `inj`, Bitcoin `0:0` (BTC — already the default).
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 const asSpokeChainKey = (value: string, label: string): SpokeChainKey => {
   if (!sodax.config.isValidSpokeChainKey(value as SpokeChainKey)) {

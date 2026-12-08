@@ -54,7 +54,10 @@ Examples in this guide use TypeScript `declare const` placeholders so the surfac
 ```ts
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const apiKey = process.env.SODAX_API_KEY;
+if (!apiKey) throw new Error('Set SODAX_API_KEY');
+
+const sodax = new Sodax({ apiKey });   // apiKey is required; the constructor throws without it
 await sodax.config.initialize();   // optional; adds no tokens
 
 // All feature services are wired and ready:
@@ -63,7 +66,7 @@ await sodax.config.initialize();   // optional; adds no tokens
 //   sodax.config, sodax.backendApi, sodax.hubProvider, sodax.spoke
 ```
 
-`new Sodax()` accepts an optional `SodaxOptions` for custom RPC endpoints, solver / backend URLs, etc. — see [`recipes/`](recipes/) § "Initialize Sodax". `initialize()` is idempotent.
+`new Sodax(options)` takes a `SodaxOptions` whose `apiKey` is **required** (a missing or blank key throws `[Sodax] apiKey is required`); every other field is optional — custom RPC endpoints, solver / backend URLs, etc. — see [`recipes/`](recipes/) § "Initialize Sodax". `initialize()` is idempotent.
 
 ## 6. Reads without a wallet
 
@@ -72,7 +75,7 @@ Many SDK calls are pure reads — no wallet provider, no signing. They're the ch
 ```ts
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 await sodax.config.initialize();
 
 // Config / token lookups
@@ -142,7 +145,7 @@ For sign-elsewhere flows (gnosis safe, hardware wallet, custom multi-sig), use `
 ```ts
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 await sodax.config.initialize();
 
 const result = await sodax.swaps.createIntent({
@@ -175,7 +178,7 @@ declare const evmWallet: IEvmWalletProvider;
 //   ↑ At runtime, replace with your application's wallet-provider object.
 //     Any object that satisfies IEvmWalletProvider works.
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 await sodax.config.initialize();
 
 const result = await sodax.swaps.createIntent({

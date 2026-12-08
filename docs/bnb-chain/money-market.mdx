@@ -17,7 +17,7 @@ Supplying a BEP-20 token needs an ERC-20 allowance first. Native BNB needs none.
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // find() returns XToken | undefined, so narrow before using the address
 const bscTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.BSC_MAINNET);

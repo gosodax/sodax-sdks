@@ -7,7 +7,7 @@ All swap operations are accessed through the `swaps` property of a `Sodax` insta
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // All swap methods are available through sodax.swaps
 const quote = await sodax.swaps.getQuote(quoteRequest);
@@ -24,7 +24,7 @@ All configurations are reachable through the `config` property of the `Sodax` in
 import { Sodax, ChainKeys } from '@sodax/sdk';
 import type { SpokeChainKey, XToken } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // The current SDK keeps packaged defaults merged with constructor overrides.
 await sodax.initialize();
@@ -119,44 +119,47 @@ All swap methods are accessible through `sodax.swaps`:
 - `createIntent(params)` — Create an intent on the source spoke chain; supports both signed (`raw: false`) and raw (`raw: true`) modes
 - `createLimitOrder(params)` — Full end-to-end limit order (no deadline, must be cancelled manually); signed execution only
 - `createLimitOrderIntent(params)` — Create a limit order intent only (no relay/solver notify); supports raw and signed modes
-- `submitIntent(payload)` — Submit a spoke tx to the relay API (low-level, called automatically by `swap` on its fallback path)
-- `postExecution(request)` — Notify the solver that an intent is live on the hub chain (low-level, called automatically by `swap` on its fallback path)
+- `submitIntent(payload)` — Submit a spoke tx to the relay API (low-level; `swap` hands intent-relay routes to the backend instead)
+- `postExecution(request)` — Notify the solver that an intent is live on the hub chain (low-level, called automatically by `swap` for an MPC-relay source)
 
 Driving these steps yourself instead of calling `swap`? See [Migrate a manual swap to the backend submit-tx flow](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATE_SWAP_TO_SUBMIT_TX.md).
 
 #### Backend 2-step submit
 
-By default `swap()` uses a backend-driven 2-step flow (`swaps.useBackendSubmitTx`, default `true`): after `createIntent` broadcasts the intent tx, `swap()` hands the tx hash to the backend (`sodax.api.swaps.submitTx`), which relays + post-executes server-side; the SDK polls submit-tx status and returns the same `SwapResponse`. The SDK does **not** verify the tx on-chain first — the backend runs its own verification, so waiting for a client-side confirmation would delay every backend success by the source chain's confirmation wait and could fail a swap the backend would have completed. `verifyTxHash` therefore runs only on the client-side path. Set `new Sodax({ swaps: { useBackendSubmitTx: false } })` to force the fully client-side relay path. An MPC-relay source (one of the chains in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts): Tron, XRP Ledger, Monad, TON, Zcash and Cardano) skips the backend and settles client-side, since the backend relays only through the intent relay.
+`swap()` completes through a backend-driven 2-step flow, and this is the only completion path for intent-relay routes: after `createIntent` broadcasts the intent tx, `swap()` hands the tx hash to the backend (`sodax.api.swaps.submitTx`, keyed by the required `apiKey` or `extras.apiKey`), which verifies, relays and post-executes server-side; the SDK polls submit-tx status and returns the `SwapResponse`. The SDK does **not** verify the tx on-chain first — the backend runs its own verification. There is no client-side relay fallback and no option to opt out.
 
-On **any** non-success (submission rejected, terminal `failed`/abandoned, or poll timeout) `swap()` **falls back** to the client-side relay so the swap still completes — identical `SwapResponse` either way. This is **safe**: re-relaying / re-posting an already-processed swap is idempotent — the relay dedups and returns the existing `executed` packet, and the solver re-affirms the intent (no double-fill), verified live by `e2e-tests/e2e-relay.test.ts`. It also matters in practice: the backend keeps processing at its own pace after the SDK gives up, so the two relays can race. Each attempt gets its own `timeout` — see [How `timeout` bounds each attempt](#how-timeout-bounds-each-attempt). `useBackendSubmitTx` lives on `swaps` alongside `partnerFee` (not part of the backend `SodaxDefaultConfig`). See [CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-2-step-swapsusebackendsubmittx).
+On **any** non-success (submission rejected, terminal `failed`/abandoned, or poll timeout) `swap()` returns `EXECUTION_FAILED` (`UNKNOWN` if the attempt throws). The intent tx is already on-chain and the backend keeps processing at its own pace, so the error `context` carries `srcTxHash` with `srcChainKey`, `dstChainKey` and `action`: read the swap's status from that hash (see [Get Detailed Status](#get-detailed-status)) rather than starting a new swap. See [CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-swaps-and-bridge).
+
+An MPC-relay source (one of the chains in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts): Tron, XRP Ledger, Monad, TON, Zcash and Cardano) is the one exception: the backend relays only through the intent relay, so `swap()` settles that deposit client-side through the MPC relay and then calls `postExecution` itself.
 
 #### How `timeout` bounds each attempt
 
-`timeout` (defaults to `DEFAULT_RELAY_TX_TIMEOUT`) is a **per-attempt** budget, not an end-to-end deadline. The backend attempt — the submit POST plus the status poll — gets it, and if that attempt does not complete the client-side relay wait gets a fresh one. A stalled backend therefore cannot shorten the fallback's relay wait, and raising `timeout` grows both.
+`timeout` (defaults to `DEFAULT_RELAY_TX_TIMEOUT`) bounds the completion attempt, not the whole call. On an intent-relay route that attempt is the backend submit POST plus the status poll; for an MPC-relay source it is the client-side relay wait.
 
 Each phase is bounded by a different thing:
 
 | Phase | Bound |
 | --- | --- |
 | `createIntent` — build, sign, broadcast, optional simulation | **not** bounded by `timeout` |
-| Backend attempt — submit POST + status poll | `timeout` |
+| Backend attempt — submit POST + status poll (intent-relay routes) | `timeout` |
 | ↳ any single backend request within it | `min(budget left in the attempt, api.timeout)` |
-| On-chain verification — client-side path only | the source chain's `pollingConfig.maxTimeoutMs` |
-| Relay wait — client-side path only, starts after verification | `max(timeout, RELAY_FALLBACK_FLOOR_MS)` |
-| ↳ each MPC-relay leg, added to the worst case below | at least the source spoke's settlement floor: 5 min for Tron, XRP Ledger, Monad and TON, 15 min for Zcash and Cardano (`<CHAIN>_SETTLEMENT_FLOOR_MS` in each [spoke service](https://github.com/gosodax/sodax-sdks/tree/main/packages/sdk/src/shared/services/spoke)) |
-| `postExecution` — solver notify, client-side path only | **not** bounded by `timeout` |
+| On-chain verification — MPC-relay source only | the source chain's `pollingConfig.maxTimeoutMs` |
+| Relay wait — MPC-relay source only, starts after verification | `max(timeout, RELAY_FALLBACK_FLOOR_MS)` |
+| ↳ each MPC-relay leg | at least the source spoke's settlement floor: 5 min for Tron, XRP Ledger, Monad and TON, 15 min for Zcash and Cardano (`<CHAIN>_SETTLEMENT_FLOOR_MS` in each [spoke service](https://github.com/gosodax/sodax-sdks/tree/main/packages/sdk/src/shared/services/spoke)) |
+| `postExecution` — solver notify, MPC-relay source only | **not** bounded by `timeout` |
 
 Read the constants from source rather than memorising them: `DEFAULT_RELAY_TX_TIMEOUT`, `DEFAULT_BACKEND_API_TIMEOUT` and per-chain `pollingConfig` live in [`@sodax/types`](https://github.com/gosodax/sodax-sdks/tree/main/packages/types/src), and `RELAY_FALLBACK_FLOOR_MS` in [`IntentRelayApiService.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/intentRelay/IntentRelayApiService.ts). Verification timeouts differ widely by chain — Stacks alone is several times Sui's — so derive them per chain from `chains.ts`.
 
-**On the per-request bound.** `api.timeout` is configurable — `new Sodax({ api: { timeout } })` moves every backend service, and an `api.swapsApiConfig` slice moves swaps alone (there is no `bridgeApiConfig` slice; see [CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-api-api)). The packaged default is `DEFAULT_BACKEND_API_TIMEOUT`, and a non-positive value disables the backend submit-tx path outright. Which side of the `min` binds decides whether a stalled request retries: while `api.timeout` is the smaller bound the poll retries within the attempt, but once the attempt's remaining budget drops below it, **a single stalled request can consume the rest of the attempt**. The clamp guarantees a request can never be configured to outlive the attempt — not that the attempt survives a slow request.
+**On the per-request bound.** `api.timeout` is configurable — `new Sodax({ api: { timeout } })` moves every backend service, and an `api.swapsApiConfig` slice moves swaps alone (there is no `bridgeApiConfig` slice; see [CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-api-api)). The packaged default is `DEFAULT_BACKEND_API_TIMEOUT`; a non-positive value makes every backend attempt fail without sending a request, so `swap()` returns `EXECUTION_FAILED` after the intent tx is already broadcast. Which side of the `min` binds decides whether a stalled request retries: while `api.timeout` is the smaller bound the poll retries within the attempt, but once the attempt's remaining budget drops below it, **a single stalled request can consume the rest of the attempt**. The clamp guarantees a request can never be configured to outlive the attempt — not that the attempt survives a slow request.
 
-**Worst-case wall-clock**, when the backend accepts the submission and then never finishes:
+**Worst-case wall-clock**, per route:
 
 ```
-createIntent + timeout (backend attempt) + verification + max(timeout, RELAY_FALLBACK_FLOOR_MS) + postExecution
+intent-relay route:  createIntent + timeout (backend attempt)
+MPC-relay source:    createIntent + verification + max(timeout, RELAY_FALLBACK_FLOOR_MS, settlement floor) + postExecution
 ```
 
-Only the two `timeout` terms are yours to tune. Opting out with `useBackendSubmitTx: false` drops the backend-attempt term entirely.
+Only the `timeout` terms are yours to tune.
 
 ### Intent Management
 
@@ -289,7 +292,7 @@ function isSodaxError(e: unknown): e is SodaxError;
 | `swapWithApproval` | `SwapWithApprovalError` (guard `isSwapWithApprovalError`) | `swap`'s codes, plus `APPROVE_FAILED` and `ALLOWANCE_CHECK_FAILED` |
 | `getApprovalStrategy` | `ApprovalStrategyError` | `ALLOWANCE_CHECK_FAILED` |
 
-**Important:** `postExecution` alone never emits relay/verify codes — those appear only on `swap` because only `swap` orchestrates verify + relay. Don't write a unified switch that handles both with the same union. Note that `swap` orchestrates verify + relay only on the **client-side path** (the fallback, or `useBackendSubmitTx: false`), so `TX_VERIFICATION_FAILED` and `phase: 'verify'` never surface on a swap the backend completes.
+**Important:** `postExecution` alone never emits relay/verify codes — those appear only on `swap` because only `swap` orchestrates verify + relay. Don't write a unified switch that handles both with the same union. Note that `swap` orchestrates verify + relay only for an **MPC-relay source**, so `TX_VERIFICATION_FAILED`, `TX_SUBMIT_FAILED`, `RELAY_TIMEOUT`, `RELAY_FAILED` and `phase: 'verify'` surface only there; on an intent-relay route a backend failure is `EXECUTION_FAILED` (or `UNKNOWN`) carrying `srcTxHash`.
 
 #### Standard `context` fields
 
@@ -434,7 +437,7 @@ The quoting API supports a single quote type, `'exact_input'` — the user speci
 import { Sodax, ChainKeys } from '@sodax/sdk';
 import type { SolverIntentQuoteRequest, SolverErrorResponse } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 const bscEthToken = '0x2170Ed0880ac9A755fd29B2688956BD959F933F8';  // ETH on BSC
 const arbWbtcToken = '0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f'; // wBTC on Arbitrum
@@ -736,7 +739,7 @@ A NEAR account receives a NEP-141 token only after a one-time `storage_deposit` 
 `swapWithApproval()` is `swap()` with the approval folded in. On a wallet that supports
 [EIP-5792](https://eips.ethereum.org/EIPS/eip-5792) atomic batches it sends the approval and the swap transaction as
 **one batch — one signature, all or nothing** — and otherwise falls back to approving first. Completion afterwards is
-exactly `swap()`'s (backend submit-tx with the client-side relay fallback). `swap()`, `approve()` and `createIntent()`
+exactly `swap()`'s (backend submit-tx, or client-side settlement for an MPC-relay source). `swap()`, `approve()` and `createIntent()`
 are unchanged.
 
 ```typescript
@@ -875,12 +878,12 @@ if (createIntentResult.ok) {
 The `swap` method is the recommended way to perform a complete cross-chain swap. It orchestrates the full lifecycle automatically:
 
 1. Calls `createIntent` to submit the intent transaction on the source spoke chain
-2. **Backend attempt** (default, `swaps.useBackendSubmitTx`): hands the broadcast tx to `sodax.api.swaps.submitTx` — which verifies, relays and post-executes server-side — then polls submit-tx status until the intent is `solved`
-3. **On any non-success, falls back** to the fully client-side path: verifies the spoke transaction landed on-chain, then for intent-relay spokes submits the original tx and waits for its packet on Sonic. For MPC-relay sources, the client settles the original deposit to Sonic through the source spoke, then calls `postExecution` to notify the solver, triggering it to fill the intent
+2. **Intent-relay routes:** hands the broadcast tx to `sodax.api.swaps.submitTx` (keyed by the required `apiKey`) — which verifies, relays and post-executes server-side — then polls submit-tx status until the intent is `solved`. A backend failure returns `EXECUTION_FAILED` with `srcTxHash` in `context`; there is no client-side fallback
+3. **MPC-relay sources:** the client settles the original deposit to Sonic through the source spoke, then calls `postExecution` to notify the solver, triggering it to fill the intent
 
-Both paths return an identical `SwapResponse`. See [Backend 2-step submit](#backend-2-step-submit) for the flag, the fallback conditions and why re-relaying is safe.
+Both paths return the same `SwapResponse` shape. See [Backend 2-step submit](#backend-2-step-submit) for the failure handling.
 
-`swap` is signed-only (no `raw: true` mode) — use `createIntent` if you need raw transaction data. If you orchestrate the steps yourself instead of calling `swap`, see [Migrate a manual swap to the backend submit-tx flow](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATE_SWAP_TO_SUBMIT_TX.md) — the backend attempt and the fallback are not automatic on that path.
+`swap` is signed-only (no `raw: true` mode) — use `createIntent` if you need raw transaction data. If you orchestrate the steps yourself instead of calling `swap`, see [Migrate a manual swap to the backend submit-tx flow](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATE_SWAP_TO_SUBMIT_TX.md) — the backend submit is not automatic on that path.
 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
@@ -908,7 +911,7 @@ const swapResult = await sodax.swaps.swap({
     data: '0x',
   },
   walletProvider: evmWalletProvider,
-  timeout: 120_000,        // optional — relay timeout in ms (default: DEFAULT_RELAY_TX_TIMEOUT = 120 s)
+  timeout: 120_000,        // optional — completion-attempt timeout in ms (default: DEFAULT_RELAY_TX_TIMEOUT = 120 s)
   skipSimulation: false,   // optional — skip spoke tx simulation (default: false)
   // extras: { partnerFee, apiKey }, // optional per-action overrides — see note below
 });
@@ -1109,7 +1112,7 @@ if (cancelRelayData.ok) {
 
 ## Submit Intent to Relay API
 
-For intent-relay sources only. Called automatically by `swap` on its **fallback** path; the backend attempt relays server-side instead. Use this manually if you called `createIntent` separately. If you are orchestrating the steps yourself, try `sodax.api.swaps.submitTx` first and keep this as your fallback — see [Migrate a manual swap to the backend submit-tx flow](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATE_SWAP_TO_SUBMIT_TX.md).
+For intent-relay sources only. `swap` does not call it: the backend relays server-side. Use this manually if you called `createIntent` separately and relay the tx yourself. If you are orchestrating the steps yourself, prefer `sodax.api.swaps.submitTx` — see [Migrate a manual swap to the backend submit-tx flow](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATE_SWAP_TO_SUBMIT_TX.md).
 
 For an MPC-relay source, settle inbound with `sodax.spoke.settle({ chainKey: srcChainKey, tx: spokeTxHash, direction: 'inbound', relayData })`. Keep the original signed transaction's hash and relay data. Once `settle` succeeds, check `dstChainTxHash` with viem's `isHex`, then call `sodax.swaps.postExecution({ intent_tx_hash: dstChainTxHash })`. Check its Result before polling the original source hash. Resume the same settlement on timeout.
 
@@ -1175,7 +1178,7 @@ if (intentResult.ok) {
 
 ## Post Execution to Solver API
 
-Called automatically by `swap` after the relay packet lands on the hub — on its **fallback** path only; the backend attempt post-executes server-side. Use this manually when orchestrating the swap steps yourself; [Migrate a manual swap to the backend submit-tx flow](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATE_SWAP_TO_SUBMIT_TX.md) shows where it belongs in the two-path model.
+Called automatically by `swap` for an MPC-relay source, once the deposit lands on the hub; on intent-relay routes the backend post-executes server-side. Use this manually when orchestrating the swap steps yourself; [Migrate a manual swap to the backend submit-tx flow](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATE_SWAP_TO_SUBMIT_TX.md) shows where it belongs in the two-path model.
 
 ```typescript
 import type { SolverExecutionRequest } from '@sodax/sdk';
@@ -1314,14 +1317,14 @@ if (result.ok) {
 
 `sodax.api.swaps.getSubmitTxStatus` cannot answer for every swap, in two different ways.
 
-Sometimes there is **no record**, and it reads 404 — you opted out with `useBackendSubmitTx: false`, or the submit itself never landed. More often the record exists but is **stale**: [backend 2-step submit](#backend-2-step-submit) POSTs the tx *first* and only falls back to the client-side relay once that path stalls, so a fallback-completed swap leaves behind whatever state the backend last reached — `pending`, `relaying`, or a record it abandoned outright. Neither shape reflects what actually happened to the swap.
+Sometimes there is **no record**, and it reads 404 — an MPC-relay source, which settles client-side and never reaches the backend, or a submit that never landed. Otherwise the record can be **stale**: a swap completed by another path (an older SDK's client-side relay, or your own relay of the tx) leaves behind whatever state the backend last reached — `pending`, `relaying`, or a record it abandoned outright. Neither shape reflects what actually happened to the swap.
 
 `sodax.swaps.getStatus` can answer for it, but needs the **hub** tx hash, which the caller may not have. So the caller had to know which path ran and pick an API. This method makes that choice instead:
 
 1. Read the backend record; return it while it is still in play.
 2. Otherwise resolve the hub tx hash — the source tx itself for hub-source swaps, the MPC relay deposit record's hub mint for an MPC-relay source, else the delivered relay packet's `dst_tx_hash` — and return the solver's answer, reconciled as described below.
 
-A record the backend **gave up on** (`failed`, or `abandonedAt` set) takes step 2, and on the default path this is the *common* branch rather than an edge case: the record almost always exists, so abandonment — not a 404 — is what usually signals the fallback ran. It never self-heals, so keeping it would report `failed` for a swap the fallback went on to complete. A `success: false` envelope takes step 2 as well — that is the wire contract's "no record found", whatever `data` carries. A transport or server error routes on too, so a transient backend outage does not fail a swap the solver can still report on.
+A record the backend **gave up on** (`failed`, or `abandonedAt` set) takes step 2. It never self-heals, so keeping it would report `failed` for a swap that another relay went on to complete. A `success: false` envelope takes step 2 as well — that is the wire contract's "no record found", whatever `data` carries. A transport or server error routes on too, so a transient backend outage does not fail a swap the solver can still report on.
 
 **One failure does not route on: a rejected API key.** The swaps apiguard covers `POST /swaps/*`, so this `GET` does not normally see a 401/403 — unlike the bridge sibling, where the apiguard reads every `/bridge/*` route. Wherever one does arrive, it is a terminal configuration problem rather than a source that had nothing to say. Degrading to the solver would bury it behind a relay or solver error and leave a poller retrying a request only a corrected key can satisfy, so it surfaces directly, with `context.status` set for `isAuthFailure`. The transient key-verification `503` is not this case: it routes on like any other outage.
 

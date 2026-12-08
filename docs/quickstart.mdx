@@ -41,7 +41,7 @@ Prefer Solana-first? [Solana quickstart](/solana/quickstart).
     import { Sodax, ChainKeys, type CreateIntentParams, type Hex } from '@sodax/sdk';
     import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 
-    const sodax = new Sodax(); // mainnet defaults
+    const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' }); // mainnet defaults
     const init = await sodax.initialize(); // optional; adds no tokens
     if (!init.ok) {
       console.warn('Initialization failed', init.error);

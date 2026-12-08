@@ -2,8 +2,11 @@ import { Sodax, SolverIntentStatusCode, type EvmChainKey, type SpokeChainKey } f
 import type { Hex } from '@sodax/types';
 
 /** Configure SDK RPC reads for the source chain. */
-export function createSwapSdk(chainKey: EvmChainKey, rpcUrl?: `http${string}`): Sodax {
-  return new Sodax(rpcUrl ? { chains: { [chainKey]: { rpcUrl } } } : undefined);
+export function createSwapSdk(chainKey: EvmChainKey, apiKey: string, rpcUrl?: `http${string}`): Sodax {
+  return new Sodax({
+    apiKey,
+    ...(rpcUrl ? { chains: { [chainKey]: { rpcUrl } } } : {}),
+  });
 }
 
 type SwapSettlement = Pick<Sodax['swaps'], 'getStatus' | 'waitForIntentDelivery'>;

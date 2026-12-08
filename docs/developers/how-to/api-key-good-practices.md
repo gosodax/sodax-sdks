@@ -47,7 +47,10 @@ If your app already renders on a server, the simplest fix is to make the SODAX c
 import 'server-only';
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const apiKey = process.env.SODAX_API_KEY;
+if (!apiKey) throw new Error('Set SODAX_API_KEY');
+
+const sodax = new Sodax({ apiKey });
 
 export async function getSwapTokens() {
   const result = await sodax.api.swaps.getTokens();
@@ -121,12 +124,13 @@ const origin = process.env.NEXT_PUBLIC_APP_ORIGIN ?? 'http://localhost:3000';
 if (!isHttpUrl(origin)) throw new Error(`NEXT_PUBLIC_APP_ORIGIN must be an http(s) URL, got ${origin}`);
 
 export const sodaxConfig: SodaxOptions = {
+  apiKey: 'proxied', // required by the SDK; not a secret, the proxy replaces it
   api: { baseURL: `${origin}/api/sodax` },
   solver: { solverApiEndpoint: `${origin}/api/sodax/intent` },
 };
 ```
 
-Pass `sodaxConfig` to `<SodaxProvider config={sodaxConfig}>` or `new Sodax(sodaxConfig)`. There is no `apiKey` in it, and none is needed: the proxy adds the key.
+Pass `sodaxConfig` to `<SodaxProvider config={sodaxConfig}>` or `new Sodax(sodaxConfig)`. Its `apiKey` is a non-secret placeholder, because the SDK requires one; the proxy drops the browser's `x-api-key` and adds the real key.
 
 Both URLs are absolute because the SDK requires an `http(s)` URL, and a client component also renders on the server, where there is no `window.location` to resolve a relative path against.
 

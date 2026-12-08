@@ -52,7 +52,7 @@ Never hard-code token addresses or asset lists; read them from the SDK config at
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // Swappable assets on LightLink
 const swapTokens = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.LIGHTLINK_MAINNET);

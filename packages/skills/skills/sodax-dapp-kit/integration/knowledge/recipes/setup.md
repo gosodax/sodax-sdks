@@ -16,7 +16,7 @@ pnpm add @sodax/wallet-sdk-react
 
 ## Wire Providers
 
-RPC URLs are injected via `config.chains` — each chain entry takes `{ rpcUrl: string }`.
+`config` is required and must carry your SODAX `apiKey`: `useSwap` / `useBridge` complete only through the API-keyed backend (no client-side relay fallback), and a missing or blank key throws when `SodaxProvider` builds its `Sodax` instance. The key ships in the browser bundle, so it is public; to keep a private key server-side, point `api.baseURL` and `solver.solverApiEndpoint` at your own backend proxy and attach the key there (https://docs.sodax.com/developers/how-to/api-key-good-practices). RPC URLs are injected via `config.chains` — each chain entry takes `{ rpcUrl: string }`.
 
 ```tsx
 // providers.tsx
@@ -27,6 +27,7 @@ import { ChainKeys, type SodaxOptions } from '@sodax/sdk';
 const queryClient = createSodaxQueryClient();
 
 const sodaxConfig: SodaxOptions = {
+  apiKey: 'YOUR_SODAX_API_KEY', // required; public once bundled — proxy backend calls to keep it private
   chains: {
     [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: 'https://arb1.arbitrum.io/rpc' },
     [ChainKeys.BASE_MAINNET]: { rpcUrl: 'https://mainnet.base.org' },
@@ -55,18 +56,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
 // @ai-snippets-skip — illustrative; uses placeholder values + JSX without surrounding imports
 // ✅ Static config — module constant (preferred when nothing depends on runtime state).
 const sodaxConfig: SodaxOptions = {
+  apiKey: 'YOUR_SODAX_API_KEY',
   chains: { [ChainKeys.SONIC_MAINNET]: { rpcUrl: '...' } },
 };
 
 // ✅ Runtime-switchable config — useMemo with explicit deps.
 //    Re-runs only when listed deps change, so the SDK survives unrelated re-renders.
 const sodaxConfig = useMemo(
-  () => ({ solver: solverConfigMap[solverEnv], chains: { ... } }),
+  () => ({ apiKey, solver: solverConfigMap[solverEnv], chains: { ... } }),
   [solverEnv], // SDK re-inits when solverEnv switches.
 );
 
 // ❌ Inline — new identity every parent render, SDK churns on every render.
-<SodaxProvider config={{ chains: { ... } }}>
+<SodaxProvider config={{ apiKey, chains: { ... } }}>
 ```
 
 Drive runtime config switches (solver env, feature flags, etc.) through `useMemo` deps - never remount `SodaxProvider` for them.

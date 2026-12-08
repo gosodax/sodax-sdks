@@ -43,5 +43,5 @@ test('fails the CLI when the destination delivery fails after SOLVED', async t =
 test('applies the source RPC override to the SDK chain config', () => {
   const chainKey = ChainKeys.POLYGON_MAINNET;
   const rpcUrl = 'https://rpc.example';
-  assert.equal(createSwapSdk(chainKey, rpcUrl).config.getChainConfig(chainKey).rpcUrl, rpcUrl);
+  assert.equal(createSwapSdk(chainKey, 'test-api-key', rpcUrl).config.getChainConfig(chainKey).rpcUrl, rpcUrl);
 });

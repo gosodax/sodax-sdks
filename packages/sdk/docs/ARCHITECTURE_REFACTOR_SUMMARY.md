@@ -100,7 +100,7 @@ Sodax
 ### Initialization
 
 ```ts
-const sodax = new Sodax(optionalConfigOverride);
+const sodax = new Sodax({ apiKey, ...optionalConfigOverride }); // apiKey is required
 await sodax.config.initialize(); // fetch dynamic config from backend; falls back to packaged defaults
 ```
 

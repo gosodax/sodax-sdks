@@ -1,11 +1,14 @@
 # Initialize Sodax
 
-The minimal init — packaged defaults, no config override:
+The minimal init — packaged defaults plus the **required** `apiKey`. `new Sodax()` with no options does not compile, and a missing, blank or non-string key throws `[Sodax] apiKey is required` at construction: swaps and bridges complete only through the API-keyed backend, so there is no keyless mode.
 
 ```ts
-import { Sodax } from '@sodax/sdk';
+import { ChainKeys, Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const apiKey = process.env.SODAX_API_KEY;
+if (!apiKey) throw new Error('Set SODAX_API_KEY');
+
+const sodax = new Sodax({ apiKey });
 await sodax.config.initialize();   // optional; adds no tokens
 
 // All feature services are wired and ready:
@@ -18,8 +21,15 @@ const result = sodax.config.isValidSpokeChainKey(ChainKeys.ARBITRUM_MAINNET);   
 import { Sodax, ChainKeys, type SodaxOptions } from '@sodax/sdk';
 
 // `SodaxOptions` = `DeepPartial<SodaxDefaultConfig>` (the data override) plus the client-side options:
-// `logger`, the global `fee`, the global `apiKey` (one instance-wide key, sent as `x-api-key` on every backend request; override per request via `RequestOverrideConfig.apiKey`; server-side only — in a browser, proxy instead, see https://docs.sodax.com/developers/how-to/api-key-good-practices), and per-feature options on `swaps` / `bridge` (e.g. `{ useBackendSubmitTx: false }` — opt out of the default-on backend 2-step flow).
+// the REQUIRED `apiKey` (one instance-wide key, sent as `x-api-key` on every backend request; never stored on
+// `instanceConfig`; override per request via `RequestOverrideConfig.apiKey`; a browser-bundled key is public — proxy
+// instead, see https://docs.sodax.com/developers/how-to/api-key-good-practices), `logger`, the global `fee`, and
+// per-feature options (`swaps` / `bridge` / `moneyMarket` / `leverageYield` partner fees, etc.).
+const apiKey = process.env.SODAX_API_KEY;
+if (!apiKey) throw new Error('Set SODAX_API_KEY');
+
 const config: SodaxOptions = {
+  apiKey,
   // Per-chain overrides — merged with packaged defaults at the field level.
   chains: {
     [ChainKeys.SONIC_MAINNET]: { rpcUrl: process.env.SONIC_RPC_URL },
@@ -54,6 +64,7 @@ import { Sodax, ChainKeys, type SodaxOptions } from '@sodax/sdk';
 const SONIC_RPCS = ['https://rpc.soniclabs.com', 'https://sonic-backup.example.com'];
 
 const config: SodaxOptions = {
+  apiKey: 'YOUR_SODAX_API_KEY',
   // Hub provider failover.
   hub: {
     rpcUrls: SONIC_RPCS,

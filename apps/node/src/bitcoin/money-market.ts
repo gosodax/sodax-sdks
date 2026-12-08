@@ -35,7 +35,7 @@ if (!baseRecipient) {
 }
 
 // Default config targets mainnet (production defaults from @sodax/types) — enough for a relay E2E.
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 // Personal signer. Bound Exchange derives the trading wallet from its public key; `addressType` selects the
 // message-signing scheme used for the on-demand payload (P2TR/P2WPKH → BIP322, P2SH/P2PKH → ECDSA).

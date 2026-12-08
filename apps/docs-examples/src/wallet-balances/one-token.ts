@@ -1,7 +1,7 @@
 // #region one-token
 import { ChainKeys, Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: sodaxApiKey });
 await sodax.initialize();
 
 const tokens = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.ARBITRUM_MAINNET);
@@ -22,4 +22,5 @@ if (result.ok) {
 // #endregion one-token
 
 // Supplied by the reader; declared here so the shown region compiles.
+declare const sodaxApiKey: string;
 declare const userAddress: `0x${string}`;

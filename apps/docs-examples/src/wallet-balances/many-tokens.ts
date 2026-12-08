@@ -1,6 +1,6 @@
 import { ChainKeys, Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: sodaxApiKey });
 await sodax.initialize();
 
 // #region many-tokens
@@ -21,4 +21,5 @@ if (result.ok) {
 // #endregion many-tokens
 
 // Supplied by the reader; declared here so the shown region compiles.
+declare const sodaxApiKey: string;
 declare const userAddress: `0x${string}`;

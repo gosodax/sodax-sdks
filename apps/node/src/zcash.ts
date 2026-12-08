@@ -43,7 +43,7 @@ async function main() {
   }
   const walletProvider = new ZcashWalletProvider({ privateKey });
   const srcAddress = await walletProvider.getWalletAddress();
-  const sodax = new Sodax({ chains: { [ZCASH]: { rpcUrl } } });
+  const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '', chains: { [ZCASH]: { rpcUrl } } });
   const spoke = sodax.spoke.zcash;
   const hubWallet = await sodax.hubProvider.getUserHubWalletAddress(srcAddress, ZCASH);
 

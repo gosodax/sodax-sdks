@@ -50,11 +50,7 @@ import {
   ATOMIC_BATCH_UNCONFIRMED,
   DETAILED_STATUS_NOT_DELIVERED,
   SPEED_TIER_SECONDS,
-  SwapService,
   type IntentResponse,
-  type SodaxOptions,
-  type SwapsClientOptions,
-  type SwapServiceConstructorParams,
   type SpokeIsAllowanceValidParamsEvmSpoke,
   type SpokeIsAllowanceValidParamsHub,
   type WalletProviderSlot,
@@ -71,7 +67,7 @@ import {
 } from '../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import { adjustAmountByFee, assertProductionSwapRoute, encodeAddress } from '../shared/utils/shared-utils.js';
-import { HttpRelayError, RELAY_FALLBACK_FLOOR_MS } from '../shared/services/intentRelay/IntentRelayApiService.js';
+import { HttpRelayError } from '../shared/services/intentRelay/IntentRelayApiService.js';
 
 import * as IntentRelayApiService from '../shared/services/intentRelay/IntentRelayApiService.js';
 import { SonicSpokeService } from '../shared/services/spoke/SonicSpokeService.js';
@@ -113,10 +109,7 @@ import type { XrpDestinationReadiness } from '../shared/services/spoke/XrpSpokeS
 // functions) are spied in `beforeEach` with the `mocks` stubs as their implementations.
 
 const testSolver = { solverApiEndpoint: 'https://api.example.com/v1/intent' } as const;
-const sodax = new Sodax({
-  solver: testSolver,
-  swaps: { useBackendSubmitTx: false },
-});
+const sodax = new Sodax({ apiKey: 'test-api-key', solver: testSolver });
 
 // Wallet provider fakes — the type-level tests use them to prove walletProvider narrowing, and runtime tests
 // pass them through or drive their stubs.
@@ -1063,13 +1056,14 @@ describe('SwapService.getPartnerFee', () => {
     // 100 basis points = 1% → non-zero fee on a non-zero input. Asserting > 0 rather than a
     // specific value because calculateFeeAmount's rounding isn't what this test is about.
     const sodaxWithFee = new Sodax({
+      apiKey: 'test-api-key',
       swaps: { partnerFee: { address: '0x3333333333333333333333333333333333333333', percentage: 100 } },
     });
     expect(sodaxWithFee.swaps.getPartnerFee(1_000_000n)).toBeGreaterThan(0n);
 
     // Regression: the effective swap fee is `swaps.partnerFee ?? fee`, so a global-only fee is charged too.
     const globalFee = { address: '0x5555555555555555555555555555555555555555', percentage: 25 } as const;
-    const sodaxWithGlobalFee = new Sodax({ fee: globalFee });
+    const sodaxWithGlobalFee = new Sodax({ apiKey: 'test-api-key', fee: globalFee });
     expect(sodaxWithGlobalFee.swaps.partnerFee).toEqual(globalFee);
     expect(sodaxWithGlobalFee.swaps.getPartnerFee(1_000_000n)).toBeGreaterThan(0n);
   });
@@ -1421,7 +1415,10 @@ describe('SwapService.getStatus', () => {
       ['stricter configured timeout', 1_000, 1_000],
       ['default backend timeout', undefined, 5_000],
     ] as const) {
-      const s = configured === undefined ? new Sodax() : new Sodax({ api: { timeout: configured } });
+      const s =
+        configured === undefined
+          ? new Sodax({ apiKey: 'test-api-key' })
+          : new Sodax({ apiKey: 'test-api-key', api: { timeout: configured } });
       mocks.solverGetStatus.mockResolvedValueOnce({ ok: true, value: { status: SolverIntentStatusCode.NOT_FOUND } });
       const lookup = vi
         .spyOn(s.backendApi, 'getIntentByTxHash')
@@ -1816,7 +1813,7 @@ describe('SwapService.createIntent — extras (partnerFee + srcPublicKey)', () =
 
   // Build a Sodax whose configured swap fee IS CONFIGURED_FEE, with createIntent's deps stubbed.
   const makeConfiguredFeeSwaps = () => {
-    const s = new Sodax({ swaps: { partnerFee: CONFIGURED_FEE } });
+    const s = new Sodax({ apiKey: 'test-api-key', swaps: { partnerFee: CONFIGURED_FEE } });
     vi.spyOn(s.config, 'isValidOriginalAssetAddress').mockReturnValue(true);
     vi.spyOn(s.config, 'isValidSpokeChainKey').mockReturnValue(true);
     vi.spyOn(s.hubProvider, 'getUserHubWalletAddress').mockResolvedValue('0xhubwallet');
@@ -1946,7 +1943,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
   });
 
   const run = async (params: CreateIntentParams<SpokeChainKey>, partnerFee?: PartnerFee) => {
-    const s = new Sodax({ logger: 'silent', solver: testSolver });
+    const s = new Sodax({ apiKey: 'test-api-key', logger: 'silent', solver: testSolver });
     const pastValidation = vi
       .spyOn(s.hubProvider, 'getUserHubWalletAddress')
       .mockRejectedValue(new Error('past validation'));
@@ -1998,7 +1995,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
     };
 
     it('checks solved payout headroom before signing: refuses a minimum the trustline cannot take, passes one it can', async () => {
-      const s = new Sodax({ logger: 'silent' });
+      const s = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
       vi.spyOn(s.swaps, 'getQuote').mockResolvedValue({ ok: true, value: { quoted_amount: 100_000_000n } });
       vi.spyOn(s.spoke.xrp, 'checkDestination').mockImplementation(async ({ amount, maxAmount = amount }) =>
         maxAmount > 100_000_000n ? { ready: false, reason: 'trustline_limit' } : { ready: true },
@@ -2018,7 +2015,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
     });
 
     it('refuses a minimum one unit below half the current quote before checking the trustline or signing', async () => {
-      const s = new Sodax({ logger: 'silent' });
+      const s = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
       const quote = vi
         .spyOn(s.swaps, 'getQuote')
         .mockResolvedValue({ ok: true, value: { quoted_amount: 10_000_001n } });
@@ -2040,7 +2037,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
     });
 
     const runXrpl = async (params: CreateIntentParams<SpokeChainKey>, readiness: XrpDestinationReadiness) => {
-      const s = new Sodax({ logger: 'silent' });
+      const s = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
       vi.spyOn(s.swaps, 'getQuote').mockResolvedValue({ ok: true, value: { quoted_amount: 10_000_000n } });
       const checkSpy = vi.spyOn(s.spoke.xrp, 'checkDestination').mockResolvedValue(readiness);
       const pastValidation = vi
@@ -2117,11 +2114,24 @@ describe('SwapService.swap', () => {
   const swapOnBsc = () =>
     sodax.swaps.swap({ params: intentInput(ChainKeys.BSC_MAINNET), raw: false, walletProvider: mockEvmProvider });
 
-  it('on hub-chain srcChain (Sonic), skips relay and calls postExecution with the spoke tx hash', async () => {
+  it('on hub-chain srcChain (Sonic), completes through the backend submit-tx without relaying or posting', async () => {
     stubCreateIntentOk(ChainKeys.SONIC_MAINNET, '0xsonicTx');
-    mocks.solverPostExecution.mockResolvedValueOnce({
+    const submitSpy = vi.spyOn(sodax.api.swaps, 'submitTx').mockResolvedValueOnce({
       ok: true,
-      value: { answer: 'OK', intent_hash: '0xhash' },
+      value: { success: true, data: { status: 'inserted', message: 'accepted' } },
+    });
+    vi.spyOn(sodax.api.swaps, 'getSubmitTxStatus').mockResolvedValueOnce({
+      ok: true,
+      value: {
+        success: true,
+        data: {
+          txHash: '0xsonicTx',
+          srcChainKey: ChainKeys.SONIC_MAINNET,
+          status: 'solved',
+          processingAttempts: 1,
+          result: { dstIntentTxHash: '0xsonicTx', intent_hash: '0xhash' },
+        },
+      },
     });
 
     const result = await sodax.swaps.swap({
@@ -2129,36 +2139,41 @@ describe('SwapService.swap', () => {
       walletProvider: mockEvmProvider,
     });
 
-    expectOk(result);
-    // postExecution should receive the spoke tx hash as intent_tx_hash — no relay step between them.
-    expect(mocks.solverPostExecution).toHaveBeenCalledWith(
-      expect.objectContaining({ intent_tx_hash: '0xsonicTx' }),
-      sodax.swaps.solver,
-      sodax.swaps.config.logger,
-      sodax.swaps.config.apiKey,
-    );
+    expect(expectOk(result).solverExecutionResponse.intent_hash).toBe('0xhash');
+    expect(submitSpy.mock.calls[0]?.[0]).toMatchObject({ txHash: '0xsonicTx', srcChainKey: ChainKeys.SONIC_MAINNET });
     expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
+    expect(mocks.solverPostExecution).not.toHaveBeenCalled();
   });
 
-  it('on a spoke srcChain, relays the spoke tx with its relay data, then calls postExecution with the dst tx hash', async () => {
+  it('on a spoke srcChain, hands the spoke tx and its relay payload to the backend submit-tx', async () => {
     const params = intentInput(ChainKeys.BSC_MAINNET);
     stubCreateIntentOk(ChainKeys.BSC_MAINNET, '0xbscTx');
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xdstTx' } });
-    mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK' } });
+    const submitSpy = vi.spyOn(sodax.api.swaps, 'submitTx').mockResolvedValueOnce({
+      ok: true,
+      value: { success: true, data: { status: 'inserted', message: 'accepted' } },
+    });
+    vi.spyOn(sodax.api.swaps, 'getSubmitTxStatus').mockResolvedValueOnce({
+      ok: true,
+      value: {
+        success: true,
+        data: {
+          txHash: '0xbscTx',
+          srcChainKey: ChainKeys.BSC_MAINNET,
+          status: 'solved',
+          processingAttempts: 1,
+          result: { dstIntentTxHash: '0xdstTx', intent_hash: '0xhash' },
+        },
+      },
+    });
 
     const result = await sodax.swaps.swap({ params, raw: false, walletProvider: mockEvmProvider });
 
-    // The callsite always forwards relayData verbatim; the Solana/Bitcoin gate lives inside relayTxAndWaitPacket.
-    expect(mocks.relayTxAndWaitPacket.mock.calls[0]?.[0].data).toEqual({
-      address: makeIntent(ChainKeys.BSC_MAINNET).creator,
-      payload: '0xdata',
+    expect(submitSpy.mock.calls[0]?.[0]).toMatchObject({
+      txHash: '0xbscTx',
+      srcChainKey: ChainKeys.BSC_MAINNET,
+      walletAddress: params.srcAddress,
+      relayData: '0xdata',
     });
-    expect(mocks.solverPostExecution).toHaveBeenCalledWith(
-      expect.objectContaining({ intent_tx_hash: '0xdstTx' }),
-      sodax.swaps.solver,
-      sodax.swaps.config.logger,
-      sodax.swaps.config.apiKey,
-    );
     expect(expectOk(result).intentDeliveryInfo).toEqual({
       srcChainKey: ChainKeys.BSC_MAINNET,
       srcTxHash: '0xbscTx',
@@ -2167,6 +2182,7 @@ describe('SwapService.swap', () => {
       dstTxHash: '0xdstTx',
       dstAddress: params.dstAddress,
     });
+    expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
   });
 
   // Every failure after the broadcast carries the source tx, so its status can still be read.
@@ -2195,44 +2211,54 @@ describe('SwapService.swap', () => {
     const preserved = await swapOnBsc();
     expect(!preserved.ok && preserved.error).toBe(inner);
 
-    // verifyTxHash: wrapped in TX_VERIFICATION_FAILED with the cause.
+    // Backend submit-tx: a rejected POST (e.g. a refused API key) is EXECUTION_FAILED, never relayed client-side.
     stubCreateIntentOk(ChainKeys.BSC_MAINNET, '0xbscTx');
-    const verifyError = new Error('VERIFY_FAILED');
-    vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValueOnce({ ok: false, error: verifyError });
-    const verifyFailed = expectErr(await swapOnBsc(), 'TX_VERIFICATION_FAILED', {
-      phase: 'verify',
+    const backendError = new SodaxError('EXTERNAL_API_ERROR', 'invalid api key', { feature: 'backend' });
+    vi.spyOn(sodax.api.swaps, 'submitTx').mockResolvedValueOnce({ ok: false, error: backendError });
+    const backendFailed = expectErr(await swapOnBsc(), 'EXECUTION_FAILED', {
       srcChainKey: ChainKeys.BSC_MAINNET,
       srcTxHash: '0xbscTx',
     });
-    expect(verifyFailed.cause).toBe(verifyError);
+    expect(backendFailed.cause).toBe(backendError);
     expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
 
-    // Relay: each relay code's mapping is relay-error-mapping's to test; this pins that swap() applies it.
-    stubCreateIntentOk(ChainKeys.BSC_MAINNET, '0xbscTx');
+    // The MPC-relay path settles client-side, so verify / relay / postExecution failures map there.
+    const swapOnTron = () => {
+      stubCreateIntentOk(ChainKeys.TRON_MAINNET, '0xtronTx');
+      return sodax.swaps.swap({
+        params: intentInput(ChainKeys.TRON_MAINNET),
+        raw: false,
+        walletProvider: mockTronProvider,
+      });
+    };
+    const tronCtx = { srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash: '0xtronTx' };
+    const verifyError = new Error('VERIFY_FAILED');
     const relayError = new Error('RELAY_TIMEOUT');
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: false, error: relayError });
-    const relayFailed = expectErr(await swapOnBsc(), 'RELAY_TIMEOUT', {
+    const settleSpy = vi
+      .spyOn(sodax.spoke, 'settle')
+      .mockResolvedValueOnce({ ok: false, error: { phase: 'verification', cause: verifyError } })
+      .mockResolvedValueOnce({ ok: false, error: { phase: 'relay', cause: relayError } })
+      .mockResolvedValueOnce({ ok: true, value: { srcChainTxHash: '0xtronTx', dstChainTxHash: '0xbeef' } });
+
+    const verifyFailed = expectErr(await swapOnTron(), 'TX_VERIFICATION_FAILED', { phase: 'verify', ...tronCtx });
+    expect(verifyFailed.cause).toBe(verifyError);
+
+    // Each relay code's mapping is relay-error-mapping's to test; this pins that swap() applies it.
+    const relayFailed = expectErr(await swapOnTron(), 'RELAY_TIMEOUT', {
       relayCode: 'RELAY_TIMEOUT',
       phase: 'relay',
-      srcChainKey: ChainKeys.BSC_MAINNET,
-      srcTxHash: '0xbscTx',
+      ...tronCtx,
     });
     expect(relayFailed.cause).toBe(relayError);
     expect(mocks.solverPostExecution).not.toHaveBeenCalled();
 
     // postExecution: a SolverErrorResponse becomes EXTERNAL_API_ERROR, keeping the hub tx to notify again.
-    stubCreateIntentOk(ChainKeys.BSC_MAINNET, '0xbscTx');
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xdstTx' } });
     mocks.solverPostExecution.mockResolvedValueOnce({
       ok: false,
       error: { detail: { code: -7, message: 'no execution module found' } },
     });
-    expectErr(await swapOnBsc(), 'EXTERNAL_API_ERROR', {
-      solverCode: -7,
-      srcChainKey: ChainKeys.BSC_MAINNET,
-      srcTxHash: '0xbscTx',
-      dstTxHash: '0xdstTx',
-    });
+    expectErr(await swapOnTron(), 'EXTERNAL_API_ERROR', { solverCode: -7, ...tronCtx, dstTxHash: '0xbeef' });
+    expect(settleSpy).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -2470,16 +2496,15 @@ describe('SwapService.cancelIntent — non-hub (relay) path', () => {
 });
 
 // =========================================================================
-// Batch 7: swap — backend 2-step submit-tx flow (swaps.useBackendSubmitTx, default ON).
+// Batch 7: swap — backend 2-step submit-tx flow, the only completion path for intent-relay sources.
 // =========================================================================
 
-describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
-  // A separate Sodax instance with backend submit-tx ON (the default). Per-test we stub createIntent + verifyTxHash
-  // on this instance and the backend swaps API it calls (submitTx / getSubmitTxStatus); the
-  // module-level `mocks.relayTxAndWaitPacket` / `mocks.solverPostExecution` cover the fallback path.
-  const sodaxBE = new Sodax({ logger: 'silent' });
+describe('SwapService.swap — backend 2-step submit-tx', () => {
+  // Per-test we stub createIntent + verifyTxHash and the backend swaps API (submitTx / getSubmitTxStatus);
+  // the module-level `mocks.relayTxAndWaitPacket` / `mocks.solverPostExecution` prove no client-side relay runs.
+  const sodaxBE = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
 
-  // createIntent (broadcast) + on-chain verify both succeed, so swap() reaches the submit/fallback branch.
+  // createIntent (broadcast) + on-chain verify both succeed, so swap() reaches the completion branch.
   const stubCreatedAndVerified = (srcChain: SpokeChainKey) => {
     const intent = makeIntent(srcChain as Parameters<typeof getIntentRelayChainId>[0]);
     vi.spyOn(sodaxBE.swaps, 'createIntent').mockResolvedValueOnce({
@@ -2562,9 +2587,7 @@ describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
     expect(verifySpy).not.toHaveBeenCalled();
   });
 
-  // `timeout` is per-attempt: the backend spending all of its own budget must not shorten the relay wait.
-  // Sharing one deadline left the relay at the ~5s floor, which is how a slow chain hit RELAY_TIMEOUT.
-  it('treats "posted_execution" as non-terminal: keeps polling, then falls back with a FRESH full timeout', async () => {
+  it('treats "posted_execution" as non-terminal: keeps polling, then returns EXECUTION_FAILED without relaying', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     try {
@@ -2575,7 +2598,7 @@ describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
       });
       // `posted_execution` is a mid-lifecycle state, not the `solved` terminal. Even with the result
       // fields already populated, the success gate keys off `status === 'solved'` — so submitTx must
-      // keep polling until its reserved cutoff and fall back, never reconstructing a SwapResponse here.
+      // keep polling until its cutoff, never reconstructing a SwapResponse here.
       vi.spyOn(sodaxBE.api.swaps, 'getSubmitTxStatus').mockResolvedValue({
         ok: true,
         value: {
@@ -2589,41 +2612,28 @@ describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
           },
         },
       });
-      mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
-      mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK' } });
 
-      const overallTimeout = 30_000;
       const swapPromise = sodaxBE.swaps.swap({
         params: intentInput(ChainKeys.BSC_MAINNET),
         raw: false,
         walletProvider: mockEvmProvider,
-        timeout: overallTimeout,
+        timeout: 30_000,
       });
-      await vi.advanceTimersByTimeAsync(overallTimeout);
-      const result = await swapPromise;
+      await vi.advanceTimersByTimeAsync(30_000);
 
-      // Fell back to the client-side relay (0xFALLBACKDST, not the backend's 0xDST) — proving
-      // `posted_execution` did NOT satisfy the terminal-success gate.
-      expect(expectOk(result).intentDeliveryInfo.dstTxHash).toBe('0xFALLBACKDST');
-      expect(mocks.relayTxAndWaitPacket).toHaveBeenCalled();
-      expect(mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout).toBe(overallTimeout);
+      expectErr(await swapPromise, 'EXECUTION_FAILED', { srcTxHash: '0xspokeTx' });
+      expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
+      expect(mocks.solverPostExecution).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('falls back to the client-side relay when the backend submit POST is rejected, verifying exactly once', async () => {
+  it('returns EXECUTION_FAILED with the source tx, never relaying client-side, when the submit POST is rejected', async () => {
     const verifySpy = stubCreatedAndVerified(ChainKeys.BSC_MAINNET);
-    vi.spyOn(sodaxBE.api.swaps, 'submitTx').mockResolvedValueOnce({
-      ok: false,
-      error: new SodaxError('EXTERNAL_API_ERROR', 'backend down', { feature: 'backend' }),
-    });
+    const keyRejected = new SodaxError('EXTERNAL_API_ERROR', 'invalid api key', { feature: 'backend' });
+    vi.spyOn(sodaxBE.api.swaps, 'submitTx').mockResolvedValueOnce({ ok: false, error: keyRejected });
     const statusSpy = vi.spyOn(sodaxBE.api.swaps, 'getSubmitTxStatus');
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
-    mocks.solverPostExecution.mockResolvedValueOnce({
-      ok: true,
-      value: { answer: 'OK', intent_hash: '0xFBHASH' },
-    });
 
     const result = await sodaxBE.swaps.swap({
       params: intentInput(ChainKeys.BSC_MAINNET),
@@ -2632,15 +2642,16 @@ describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
       timeout: 30_000,
     });
 
-    expect(expectOk(result).intentDeliveryInfo.dstTxHash).toBe('0xFALLBACKDST');
+    const error = expectErr(result, 'EXECUTION_FAILED', {
+      srcChainKey: ChainKeys.BSC_MAINNET,
+      action: 'swap',
+      srcTxHash: '0xspokeTx',
+    });
+    expect(error.cause).toBe(keyRejected);
     expect(statusSpy).not.toHaveBeenCalled(); // POST failed before any status polling
-    expect(mocks.relayTxAndWaitPacket).toHaveBeenCalledOnce();
-    expect(mocks.solverPostExecution).toHaveBeenCalledOnce();
-    // The backend attempt costs nothing in verification; the fallback pays for it once, and only then.
-    expect(verifySpy).toHaveBeenCalledOnce();
-    // A backend that fails fast leaves the fallback the SAME full budget a stalled one does — the two
-    // paths never share a deadline.
-    expect(mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout).toBe(30_000);
+    expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
+    expect(mocks.solverPostExecution).not.toHaveBeenCalled();
+    expect(verifySpy).not.toHaveBeenCalled();
   });
 
   it('skips the backend POST when the caller leaves no budget, and treats a non-finite timeout as the default', async () => {
@@ -2652,29 +2663,24 @@ describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
     });
     const swapWithin = async (timeout: number) => {
       stubCreatedAndVerified(ChainKeys.BSC_MAINNET);
-      mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
-      mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK' } });
-      const result = await sodaxBE.swaps.swap({
+      return sodaxBE.swaps.swap({
         params: intentInput(ChainKeys.BSC_MAINNET),
         raw: false,
         walletProvider: mockEvmProvider,
         timeout,
       });
-      expectOk(result, `timeout ${timeout}`);
-      return mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout;
     };
 
-    // Firing the POST would only arm an abort at 0ms; the relay still runs on its floor because the
-    // intent tx has already landed on-chain.
-    expect(await swapWithin(0)).toBe(RELAY_FALLBACK_FLOOR_MS);
+    // Firing the POST would only arm an abort at 0ms.
+    expectErr(await swapWithin(0), 'EXECUTION_FAILED', { srcTxHash: '0xspokeTx' });
     expect(submitSpy).not.toHaveBeenCalled();
 
     // `Number(process.env.SWAP_TIMEOUT)` with the var unset. `?? DEFAULT` does not catch NaN, and an
-    // unresolved NaN would skip the POST and hand the relay `Math.max(NaN, floor)` = NaN, which
-    // `waitUntilIntentExecuted` reads as an already-expired budget on an intent tx live on-chain.
-    expect(await swapWithin(Number.NaN)).toBe(DEFAULT_RELAY_TX_TIMEOUT);
+    // unresolved NaN would skip the POST as an already-expired budget.
+    expectErr(await swapWithin(Number.NaN), 'EXECUTION_FAILED');
     expect(submitSpy).toHaveBeenCalledOnce();
     expect(submitSpy.mock.calls[0]?.[1]).toEqual({ timeout: DEFAULT_BACKEND_API_TIMEOUT });
+    expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
   });
 });
 
@@ -2876,9 +2882,26 @@ describe('SwapService approval strategy and swapWithApproval', () => {
       },
     };
   };
-  const stubRelayAndSolver = () => {
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xdstTx' } });
-    mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK', intent_hash: '0xhash' } });
+  // The backend submit-tx completes intent-relay sources; it echoes whichever deposit tx it was sent.
+  const stubBackendSolved = (instance: Sodax = sodax) => {
+    const submitSpy = vi.spyOn(instance.api.swaps, 'submitTx').mockResolvedValueOnce({
+      ok: true,
+      value: { success: true, data: { status: 'inserted', message: 'accepted' } },
+    });
+    vi.spyOn(instance.api.swaps, 'getSubmitTxStatus').mockImplementationOnce(async ({ txHash, srcChainKey }) => ({
+      ok: true,
+      value: {
+        success: true,
+        data: {
+          txHash,
+          srcChainKey,
+          status: 'solved',
+          processingAttempts: 1,
+          result: { dstIntentTxHash: '0xdstTx', intent_hash: '0xhash' },
+        },
+      },
+    }));
+    return submitSpy;
   };
   const allowance = (valid: boolean) =>
     vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: valid });
@@ -2932,13 +2955,13 @@ describe('SwapService approval strategy and swapWithApproval', () => {
     const swapWithBatch = (wallet: ReturnType<typeof makeBatchProvider>) =>
       sodax.swaps.swapWithApproval({ params: intentInput(ChainKeys.BSC_MAINNET), walletProvider: wallet });
 
-    it('sends [approve, deposit] as one batch and relays the batch tx', async () => {
+    it('sends [approve, deposit] as one batch and submits the batch tx to the backend', async () => {
       allowance(false);
       const wallet = makeBatchProvider();
       vi.spyOn(sodax.swaps, 'buildApproveTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: RAW_APPROVE } });
       const createSpy = vi.spyOn(sodax.swaps, 'createIntent').mockResolvedValueOnce(intentResult(RAW_DEPOSIT));
       const approveSpy = vi.spyOn(sodax.swaps, 'approve');
-      stubRelayAndSolver();
+      const submitSpy = stubBackendSolved();
 
       const result = await swapWithBatch(wallet);
 
@@ -2952,7 +2975,8 @@ describe('SwapService approval strategy and swapWithApproval', () => {
       expect(createSpy.mock.calls[0]?.[0]).not.toHaveProperty('walletProvider');
       expect(approveSpy).not.toHaveBeenCalled();
       expect(wallet.sendTransaction).not.toHaveBeenCalled();
-      expect(mocks.relayTxAndWaitPacket.mock.calls[0]?.[0].srcTxHash).toBe('0xbatchTx');
+      expect(submitSpy.mock.calls[0]?.[0].txHash).toBe('0xbatchTx');
+      expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
     });
 
     it('puts the stale-allowance reset first when the token needs one', async () => {
@@ -2963,7 +2987,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
         value: { resetTx: RAW_RESET, approveTx: RAW_APPROVE },
       });
       vi.spyOn(sodax.swaps, 'createIntent').mockResolvedValueOnce(intentResult(RAW_DEPOSIT));
-      stubRelayAndSolver();
+      stubBackendSolved();
 
       await swapWithBatch(wallet);
 
@@ -3003,7 +3027,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
       const wallet = makeBatchProvider();
       for (const timeout of [300_000, 0]) {
         stubBatchLegs();
-        stubRelayAndSolver();
+        stubBackendSolved();
         await sodax.swaps.swapWithApproval({
           params: intentInput(ChainKeys.BSC_MAINNET),
           walletProvider: wallet,
@@ -3031,7 +3055,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
         ok: true,
         value: { status: 'success', receipt: {} as never },
       });
-      stubRelayAndSolver();
+      const submitSpy = stubBackendSolved();
 
       const result = await swapWithBatch(wallet);
 
@@ -3040,7 +3064,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
       // The batch path already built (and so validated) the intent: no second unsigned build.
       expect(createSpy).toHaveBeenCalledTimes(2);
       expect(createSpy).toHaveBeenLastCalledWith(expect.objectContaining({ walletProvider: wallet }));
-      expect(mocks.relayTxAndWaitPacket.mock.calls[0]?.[0].srcTxHash).toBe('0xspokeTx');
+      expect(submitSpy.mock.calls[0]?.[0].txHash).toBe('0xspokeTx');
     });
   });
 
@@ -3132,7 +3156,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
         .spyOn(sodax.swaps, 'createIntent')
         .mockResolvedValueOnce(intentResult(RAW_DEPOSIT))
         .mockResolvedValueOnce(intentResult('0xspokeTx'));
-      stubRelayAndSolver();
+      stubBackendSolved();
 
       const result = await sodax.swaps.swapWithApproval({
         params: intentInput(ChainKeys.BSC_MAINNET),
@@ -3166,7 +3190,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
       mocks.getUserHubWalletAddress.mockResolvedValueOnce('0xhubwallet');
       mocks.constructCreateIntentData.mockReturnValueOnce(['0xintentdata', makeIntent(ChainKeys.BSC_MAINNET), 0n]);
       vi.spyOn(sodax.spoke, 'deposit').mockResolvedValueOnce({ ok: true, value: '0xspokeTx' });
-      stubRelayAndSolver();
+      stubBackendSolved();
 
       const result = await sodax.swaps.swapWithApproval({
         params: intentInput(ChainKeys.BSC_MAINNET),
@@ -3192,7 +3216,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
       vi.spyOn(sodax.swaps, 'createIntent')
         .mockResolvedValueOnce(intentResult(RAW_DEPOSIT))
         .mockResolvedValueOnce(intentResult('0xspokeTx'));
-      stubRelayAndSolver();
+      stubBackendSolved();
 
       const result = await sodax.swaps.swapWithApproval({
         params: intentInput(ChainKeys.BSC_MAINNET),
@@ -3251,15 +3275,15 @@ describe('SwapService approval strategy and swapWithApproval', () => {
   it('creates the intent directly when no approval is needed, tracked as its own action with the strategy that ran', async () => {
     const events: AnalyticsEvent[] = [];
     const tracked = new Sodax({
+      apiKey: 'test-api-key',
       logger: 'silent',
-      swaps: { useBackendSubmitTx: false },
       analytics: { tracker: event => void events.push(event) },
     });
     vi.spyOn(tracked.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
     const approveSpy = vi.spyOn(tracked.swaps, 'approve');
     const createSpy = vi.spyOn(tracked.swaps, 'createIntent').mockResolvedValueOnce(intentResult('0xspokeTx'));
     vi.spyOn(tracked.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
-    stubRelayAndSolver();
+    stubBackendSolved(tracked);
 
     const result = await tracked.swaps.swapWithApproval({
       params: intentInput(ChainKeys.BSC_MAINNET),
@@ -3274,36 +3298,6 @@ describe('SwapService approval strategy and swapWithApproval', () => {
       ['swapWithApproval', 'success'],
     ]);
     expect(events[1]?.data).toMatchObject({ approvalStrategy: 'not-required', srcTxHash: '0xspokeTx' });
-  });
-});
-
-// =========================================================================
-// swaps.useBackendSubmitTx — the deprecated forms stay honoured (type-wise and at runtime).
-// =========================================================================
-
-describe('SwapService.useBackendSubmitTx — deprecated forms', () => {
-  it('gives swaps.useBackendSubmitTx precedence over swapsOptions, honours the deprecated constructor flag, and keeps the deprecated types assignable', () => {
-    expect(
-      new Sodax({ swaps: { useBackendSubmitTx: false }, swapsOptions: { useBackendSubmitTx: true } }).swaps
-        .useBackendSubmitTx,
-    ).toBe(false);
-    expect(
-      new Sodax({ swaps: { useBackendSubmitTx: true }, swapsOptions: { useBackendSubmitTx: false } }).swaps
-        .useBackendSubmitTx,
-    ).toBe(true);
-
-    const configured = new Sodax();
-    const deps = {
-      config: configured.config,
-      spoke: configured.spoke,
-      hubProvider: configured.hubProvider,
-      backendApi: configured.swaps.backendApi,
-    };
-    expect(new SwapService({ ...deps, useBackendSubmitTx: false }).useBackendSubmitTx).toBe(false);
-    expect(new SwapService(deps).useBackendSubmitTx).toBe(true);
-
-    expectTypeOf<SwapsClientOptions>().toEqualTypeOf<NonNullable<SodaxOptions['swapsOptions']>>();
-    expectTypeOf<SwapServiceConstructorParams['useBackendSubmitTx']>().toEqualTypeOf<boolean | undefined>();
   });
 });
 
@@ -3342,7 +3336,7 @@ describe('Production solver routing', () => {
   });
 
   it('refuses unsupported routes to and from every MPC-relay chain before signing', async () => {
-    const production = new Sodax();
+    const production = new Sodax({ apiKey: 'test-api-key' });
     vi.spyOn(production.config, 'isValidOriginalAssetAddress').mockReturnValue(true);
     const deposit = vi.spyOn(production.spoke, 'deposit');
     const supported = arbitrumSupportedTokens.WBTC.address;
@@ -3383,7 +3377,7 @@ describe('Production solver routing', () => {
   });
 
   it('leaves production routes between non-MPC chains to the solver', async () => {
-    const production = new Sodax({ logger: 'silent' });
+    const production = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
     const pastValidation = vi
       .spyOn(production.hubProvider, 'getUserHubWalletAddress')
       .mockRejectedValue(new Error('past validation'));

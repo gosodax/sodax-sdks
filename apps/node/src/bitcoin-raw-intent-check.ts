@@ -137,7 +137,7 @@ function installBoundRequestLogger(): void {
 
 async function main(): Promise<void> {
   installBoundRequestLogger();
-  const sodax = new Sodax();
+  const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
   console.log('\n━━ Bitcoin raw createIntent ━━');
   console.log('  src        :', `${apiBody.srcChainKey}  ${apiBody.inputToken}  ${apiBody.inputAmount} sat`);

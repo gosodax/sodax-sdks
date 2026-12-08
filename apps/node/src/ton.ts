@@ -63,7 +63,7 @@ const walletProvider = new TonWalletProvider({
   ...(process.env.TON_SIGN_DATA_DOMAIN ? { signDataDomain: process.env.TON_SIGN_DATA_DOMAIN } : {}),
 });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 const ton = sodax.spoke.ton;
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 

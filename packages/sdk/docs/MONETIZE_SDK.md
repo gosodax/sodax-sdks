@@ -51,26 +51,31 @@ import { Sodax, PartnerFee } from '@sodax/sdk';
 
 // apply fee to swap feature
 const sodaxWithSwapFees = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   swaps: { partnerFee: partnerFeePercentage },
 });
 
 // apply fee to money market feature
 const sodaxWithMoneyMarketFees = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   moneyMarket: { partnerFee: partnerFeePercentage },
 });
 
 // apply fee to bridge feature
 const sodaxWithBridgeFees = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   bridge: { partnerFee: partnerFeePercentage },
 });
 
 // apply fee to leverage-yield vault deposits and withdrawals
 const sodaxWithLeverageYieldFees = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   leverageYield: { partnerFee: partnerFeePercentage },
 });
 
 // apply fee to multiple features
 const sodaxWithFees = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   swaps: { partnerFee: partnerFeePercentage },
   moneyMarket: { partnerFee: partnerFeePercentage },
   bridge: { partnerFee: partnerFeePercentage },

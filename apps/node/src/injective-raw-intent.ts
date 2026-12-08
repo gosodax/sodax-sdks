@@ -11,7 +11,7 @@ import { Sodax, ChainKeys } from '@sodax/sdk';
 // on-chain pubkey lookup in getRawTransaction succeeds. Override with INJ_ADDRESS to use your own.
 const srcAddress = process.env.INJ_ADDRESS ?? 'inj10ch5tlensr62n3fhgz4xecavgjnffu8p5z7f5y';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 async function testInjectiveRawIntent() {
   console.log('srcAddress :', srcAddress);

@@ -8,15 +8,18 @@ Learn how to configure the SODAX SDK for your application. The SDK supports Swap
 
 ### Default Configuration
 
-Initialize the SDK with default Sonic mainnet configurations (no fees):
+Initialize the SDK with default Sonic mainnet configurations (no fees). The only required option is your SODAX backend `apiKey` (see [API key](#api-key)):
 
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const apiKey = process.env.SODAX_API_KEY;
+if (!apiKey) throw new Error('Set SODAX_API_KEY');
+
+const sodax = new Sodax({ apiKey });
 ```
 
-The constructor signature is `new Sodax(config?: SodaxOptions)`, where `SodaxOptions = DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig` — a deep-partial override of the `SodaxDefaultConfig` data contract plus the client-side options: the `logger` sink (see [LOGGING.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LOGGING.md)), the opt-in `analytics` tracker (see [Analytics](#analytics)), the global partner `fee`, per-feature options on `swaps` / `bridge` / `moneyMarket` / `leverageYield` (including `partnerFee` and `useBackendSubmitTx` — see [Backend submit-tx 2-step](#backend-submit-tx-2-step-swapsusebackendsubmittx)), and `radfi` (see [RadFi/Bound request signer](#radfibound-request-signer-radfisignrequest)). The `logger`, `analytics`, global `fee`, and `radfi` are kept off the data contract: they are resolved once and never fetched from or overwritten by the backend config. `useBackendSubmitTx` lives on the feature option slots (`swaps` / `bridge` / `leverageYield`) alongside `partnerFee`; the effective value is resolved on `ConfigService` — `sodax.config.swapUseBackendSubmitTx` / `sodax.config.bridgeUseBackendSubmitTx` / `sodax.config.leverageYieldUseBackendSubmitTx` (all default `true`). When called with no arguments the SDK merges your overrides with the packaged static defaults ([`sodaxConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts)) using a recursive `deepMerge`. Omitted keys keep their default values.
+The constructor signature is `new Sodax(options: SodaxOptions)`, where `SodaxOptions = DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig & { apiKey: string }` — the required backend `apiKey`, a deep-partial override of the `SodaxDefaultConfig` data contract, plus the client-side options: the `logger` sink (see [LOGGING.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LOGGING.md)), the opt-in `analytics` tracker (see [Analytics](#analytics)), the global partner `fee`, per-feature options on `swaps` / `bridge` / `moneyMarket` / `leverageYield` (`partnerFee` on each, plus `useBackendSubmitTx` on `leverageYield` — see [Backend submit-tx](#backend-submit-tx-swaps-and-bridge)), and `radfi` (see [RadFi/Bound request signer](#radfibound-request-signer-radfisignrequest)). The `logger`, `analytics`, global `fee`, and `radfi` are kept off the data contract: they are resolved once and never fetched from or overwritten by the backend config. `apiKey` is client-side too and never lands on `sodax.instanceConfig`; the constructor throws when it is missing, blank or not a string. `useBackendSubmitTx` lives on the `leverageYield` option slot alongside `partnerFee`; the effective value is resolved on `ConfigService` as `sodax.config.leverageYieldUseBackendSubmitTx` (default `true`). The SDK merges your overrides with the packaged static defaults ([`sodaxConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts)) using a recursive `deepMerge`. Omitted keys keep their default values.
 
 ### Dynamic Configuration
 
@@ -42,14 +45,14 @@ To use a token listed after your SDK release, upgrade `@sodax/sdk`, or build the
 
 ## SodaxConfig overview
 
-Top-level keys of the consolidated `SodaxConfig` — the `SodaxDefaultConfig` data contract plus the per-feature client-side options merged over it. The feature rows are typed `SwapsConfig` / `BridgeConfig` / … (`<Feature>DefaultConfig & <Feature>Options`), so `partnerFee` and `useBackendSubmitTx` appear there even though neither is part of `SodaxDefaultConfig` and neither is ever fetched from the backend:
+Top-level keys of the consolidated `SodaxConfig` — the `SodaxDefaultConfig` data contract plus the per-feature client-side options merged over it. The feature rows are typed `SwapsConfig` / `BridgeConfig` / … (`<Feature>DefaultConfig & <Feature>Options`), so `partnerFee` (and `useBackendSubmitTx` on `leverageYield`) appear there even though neither is part of `SodaxDefaultConfig` and neither is ever fetched from the backend:
 
 | Key | Type (summary) | Role |
 |-----|----------------|------|
 | `chains` | `Record<SpokeChainKey, SpokeChainConfig>` | Per-spoke chain addresses, tokens, RPC settings, polling. |
-| `swaps` | `SwapsConfig` | Per-chain solver-supported token lists, plus optional per-feature `partnerFee` and `useBackendSubmitTx` (default ON). |
+| `swaps` | `SwapsConfig` | Per-chain solver-supported token lists, plus an optional per-feature `partnerFee`. |
 | `moneyMarket` | `MoneyMarketConfig` | Lending pool addresses, reserve assets, supported tokens, plus an optional per-feature `partnerFee`. |
-| `bridge` | `BridgeConfig` | Optional bridge per-feature `partnerFee` and `useBackendSubmitTx` (default ON). |
+| `bridge` | `BridgeConfig` | Optional bridge per-feature `partnerFee`. |
 | `dex` | `DexConfig` | Concentrated liquidity contract set and pool keys (Sonic hub). |
 | `leverageYield` | `LeverageYieldConfig` | Registry of leverage-yield ERC-4626 vaults on the hub, plus optional per-feature `partnerFee` and `useBackendSubmitTx` (default ON). |
 | `hub` | `HubConfig` | Hub chain (Sonic) metadata, contract addresses, and `rpcUrl` used by `EvmHubProvider`. |
@@ -72,7 +75,7 @@ const partnerFee: PartnerFee = {
 };
 
 // Global fee applied to every feature that has no per-feature override
-const sodaxWithGlobalFee = new Sodax({ fee: partnerFee });
+const sodaxWithGlobalFee = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', fee: partnerFee });
 ```
 
 ```typescript
@@ -85,21 +88,25 @@ const partnerFee: PartnerFee = {
 
 // Fee on swaps only
 const sodaxWithSwapFees = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   swaps: { partnerFee },
 });
 
 // Fee on money market only
 const sodaxWithMoneyMarketFees = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   moneyMarket: { partnerFee },
 });
 
 // Fee on bridge only
 const sodaxWithBridgeFees = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   bridge: { partnerFee },
 });
 
 // Fees on multiple features
 const sodaxWithFees = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   swaps: { partnerFee },
   moneyMarket: { partnerFee },
   bridge: { partnerFee },
@@ -126,13 +133,16 @@ const partnerFeeAmount: PartnerFee = {
 
 ### API key
 
-The backend guards its API-keyed routes (starting with the Swaps API, `POST /swaps/*`) with an `x-api-key` header check; keys are minted through the partner portal. There is **one** key for every backend request — set it once at construction and the SDK sends it as `x-api-key` on the data API, the swaps API, the bridge API, the solver API, and the backend submit-tx legs of `sodax.swaps.swap()` / `sodax.bridge.bridge()`:
+The backend guards its API-keyed routes (starting with the Swaps API, `POST /swaps/*`) with an `x-api-key` header check; keys are minted through the partner portal. The key is **required**: `sodax.swaps.swap()` and `sodax.bridge.bridge()` complete only through the keyed backend submit-tx, so `new Sodax()` throws when `apiKey` is missing or blank. There is **one** key for every backend request — set it once at construction and the SDK sends it as `x-api-key` on the data API, the swaps API, the bridge API, the solver API, and the backend submit-tx legs of `sodax.swaps.swap()` / `sodax.bridge.bridge()`:
 
 ```typescript
 // Server-side only — a key in a browser bundle is public
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const apiKey = process.env.SODAX_API_KEY;
+if (!apiKey) throw new Error('Set SODAX_API_KEY');
+
+const sodax = new Sodax({ apiKey });
 ```
 
 Per request, pass `apiKey` in the trailing `RequestOverrideConfig` of any `sodax.api.*` method, or in `extras` on the high-level swap / bridge actions:
@@ -178,6 +188,7 @@ The SDK can emit **structured, opt-in user-action events** to a tracker you supp
 import { Sodax } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   analytics: {
     // Required: called once per emitted event; forward it to your analytics backend.
     tracker: (event) => amplitude.track(event.action, event.data),
@@ -204,8 +215,8 @@ Intent-based swaps use the top-level **`solver`** block (not nested under `swaps
 ```typescript
 import { Sodax, getSolverConfig, type SolverConfig } from '@sodax/sdk';
 
-// Packaged defaults: omit `solver` on `new Sodax()`, or pass `getSolverConfig()` explicitly (same object as `solverConfig`)
-new Sodax({ solver: getSolverConfig() });
+// Packaged defaults: omit `solver`, or pass `getSolverConfig()` explicitly (same object as `solverConfig`)
+new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', solver: getSolverConfig() });
 
 const customSolver: SolverConfig = {
   intentsContract: '0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef',
@@ -213,7 +224,7 @@ const customSolver: SolverConfig = {
   protocolIntentsContract: '0xaFf2EDb3057ed6f9C1dA6c930b8ddDf2beE573A5',
 };
 
-const sodax = new Sodax({ solver: customSolver });
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', solver: customSolver });
 ```
 
 `getSolverConfig()` takes no parameters and returns the same object as the exported `solverConfig` constant from `@sodax/sdk`.
@@ -224,59 +235,27 @@ Partner fees for swaps belong in **`swaps.partnerFee`**, not inside `solver`.
 
 `SwapsConfig` includes `supportedTokens: Record<SpokeChainKey, readonly XToken[]>`. Normally you rely on the packaged lists. If you override them, remember that **`deepMerge` replaces arrays wholesale**—provide the full list for any chain you touch, or omit `supportedTokens` to keep defaults.
 
-### Backend submit-tx 2-step (`swaps.useBackendSubmitTx`)
+### Backend submit-tx (swaps and bridge)
 
-`useBackendSubmitTx` on `swaps` is a **client-side runtime option** on `SodaxOptions` (same slot as `swaps.partnerFee`) — it is NOT part of the backend-fetched `SodaxDefaultConfig`. Default `true`: after `createIntent` broadcasts the intent tx on the source chain, `sodax.swaps.swap()` hands the tx hash to the backend swaps API (`sodax.api.swaps.submitTx`), which relays and post-executes server-side; the SDK polls submit-tx status and returns the same `SwapResponse`. The SDK does **not** verify the tx on-chain first — the backend runs its own verification, so `verifyTxHash` would only delay every backend success. It runs on the client-side path only. Set `false` to force the fully client-side relay path.
+`sodax.swaps.swap()` and `sodax.bridge.bridge()` complete only through the API-keyed backend; there is no option to turn this off and no client-side relay fallback. After `createIntent` broadcasts the intent tx on the source chain, `swap()` hands the tx hash to the backend swaps API (`sodax.api.swaps.submitTx`), which verifies, relays and post-executes server-side; the SDK polls submit-tx status and returns the `SwapResponse`. `bridge()` does the same with the deposit through the bridge API (`sodax.api.bridge.submitTx`) and returns the `TxHashPair`. Both send the configured `apiKey`, or `extras.apiKey` when you pass one.
 
-```typescript
-// Default — backend submit-tx ON
-const sodax = new Sodax();
+If the backend path does not complete (submission rejected, terminal `failed`/abandoned status, or poll timeout), the call returns `EXECUTION_FAILED` (`UNKNOWN` if the attempt throws). The source tx is already broadcast at that point and the backend keeps processing at its own pace, so the error `context` carries `srcTxHash` together with `srcChainKey`, `dstChainKey` and `action`: read the status from it rather than retrying the swap or bridge. `timeout` bounds the backend attempt; it does not bound intent creation. See [SWAPS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#backend-2-step-submit) and [BRIDGE.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE.md#completion-paths-and-timeout).
 
-// Opt out
-const sodaxClientSide = new Sodax({ swaps: { useBackendSubmitTx: false } });
-```
-
-The earlier `swapsOptions` / `bridgeOptions` keys (`SwapsClientOptions` / `BridgeClientOptions`) are **deprecated but still honoured** in v2, so an existing explicit opt-out keeps working; they apply only when the matching `swaps` / `bridge` flag is omitted. **v3 removes them**: from v3 the flag lives only in the feature slot, next to `partnerFee`. Move now:
-
-```diff
-- new Sodax({ swaps: { partnerFee }, swapsOptions: { useBackendSubmitTx: false } });
-+ new Sodax({ swaps: { partnerFee, useBackendSubmitTx: false } });
-
-- new Sodax({ bridge: { partnerFee }, bridgeOptions: { useBackendSubmitTx: false } });
-+ new Sodax({ bridge: { partnerFee, useBackendSubmitTx: false } });
-```
-
-Read the effective value back from `sodax.config.swapUseBackendSubmitTx` (or `sodax.swaps.useBackendSubmitTx`), never from the raw `swaps` slot, which stays `undefined` when the flag is omitted. A `SwapService` constructed directly (rather than through `new Sodax`) still accepts the deprecated `useBackendSubmitTx` constructor field in v2, which wins over the configured value; v3 removes it too.
-
-If the backend path does not reach `solved` for **any** reason (submission rejected, terminal `failed`/abandoned status, or poll timeout), `swap()` automatically falls back to the fully client-side relay + post-execution so the swap still completes — **safely**, because re-relaying / re-posting an already-processed swap is idempotent (no double-fill; verified by `e2e-tests/e2e-relay.test.ts`). `timeout` is a **per-attempt** budget: the backend attempt gets it, and the fallback relay then gets a fresh one that starts after on-chain verification, so neither a stalled backend nor a slow source-chain confirmation shortens the client-side wait, and raising `timeout` grows both. It does not bound intent creation, verification (the source chain's `pollingConfig.maxTimeoutMs`) or post-execution. See [SWAPS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#backend-2-step-submit) for the flow and [How `timeout` bounds each attempt](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#how-timeout-bounds-each-attempt) for the full breakdown.
-
-### Backend submit-tx (`bridge.useBackendSubmitTx`)
-
-`useBackendSubmitTx` on `bridge` is the bridge counterpart — same slot as `bridge.partnerFee`, resolved live via `config.bridgeUseBackendSubmitTx`. Default `true`: `sodax.bridge.bridge()` routes the spoke-deposit through the backend bridge API (`sodax.api.bridge.submitTx`), which relays server-side; the SDK polls submit-tx status and returns the same `TxHashPair`. Set `false` to force the client-side `relayTxAndWaitPacket` path.
-
-```typescript
-// Default — backend submit-tx ON
-const sodax = new Sodax();
-
-// Opt out
-const sodaxClientSide = new Sodax({ bridge: { useBackendSubmitTx: false } });
-```
-
-On any non-success (submission rejected, terminal `failed`/abandoned, or poll timeout) `bridge()` falls back to the client-side `relayTxAndWaitPacket` flow so the bridge still completes — safe because re-relaying an already-relayed bridge tx is idempotent. `timeout` is per-attempt on the [same terms as swaps](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#how-timeout-bounds-each-attempt): the backend attempt gets it and the fallback relay gets a fresh one. Bridge has no solver post-execution, so unlike swaps there is no `'posting_execution'` step. See [BRIDGE_API.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE_API.md) for the API client.
+The one exception is an MPC-relay route (a chain in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)), which the backend cannot relay: a swap from an MPC-relay source, or a bridge with an MPC-relay chain on either end, settles client-side through the MPC relay (followed by solver post-execution for a swap).
 
 ### Backend submit-tx (`leverageYield.useBackendSubmitTx`)
 
-`useBackendSubmitTx` on `leverageYield` is the leverage-yield counterpart — same slot as `leverageYield.partnerFee`, resolved live via `config.leverageYieldUseBackendSubmitTx`. Default `true`, like the other two: `sodax.leverageYield.vaultSwap()` (so `deposit` / `withdraw` too) routes the broadcast intent through the Leverage Yield API (`sodax.api.leverageYield.submitTx`, carrying the required `operation: 'deposit' | 'withdraw'`), which relays and post-executes server-side; the SDK polls submit-tx status until `solved` and returns the same `VaultSwapResponse`. Set `false` to force the fully client-side relay path. Unlike `swaps` / `bridge` there is no deprecated `leverageYieldOptions` key — leverage yield arrived after those were already deprecated.
+`useBackendSubmitTx` on `leverageYield` is a client-side runtime option (same slot as `leverageYield.partnerFee`), resolved live via `config.leverageYieldUseBackendSubmitTx`. Unlike swaps and bridge, leverage yield keeps the opt-out and the client-side fallback. Default `true`: `sodax.leverageYield.vaultSwap()` (so `deposit` / `withdraw` too) routes the broadcast intent through the Leverage Yield API (`sodax.api.leverageYield.submitTx`, carrying the required `operation: 'deposit' | 'withdraw'`), which relays and post-executes server-side; the SDK polls submit-tx status until `solved` and returns the same `VaultSwapResponse`. Set `false` to force the fully client-side relay path.
 
 ```typescript
 // Backend submit-tx is the default
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // Opt out — fully client-side relay + notify-solver
-const sodaxClientSide = new Sodax({ leverageYield: { useBackendSubmitTx: false } });
+const sodaxClientSide = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', leverageYield: { useBackendSubmitTx: false } });
 ```
 
-`POST /leverage-yield/submit-tx` declares an API-key scope (`swaps:write`) where `GET /leverage-yield/submit-tx/status` declares none. Key enforcement is a per-deployment setting, so whether a keyless submit is actually rejected depends on the deployment you point at; where it is enforced, a keyless caller spends one rejected attempt per vault swap before the client-side fallback completes it. Configure `apiKey`, pass `extras.apiKey` per call, or set `useBackendSubmitTx: false` to skip the attempt. `swaps.useBackendSubmitTx` declares the same scope and has defaulted on since it shipped, so this is not specific to leverage yield.
+`POST /leverage-yield/submit-tx` declares an API-key scope (`swaps:write`) where `GET /leverage-yield/submit-tx/status` declares none. Key enforcement is a per-deployment setting; where it is enforced, a rejected key costs one attempt per vault swap before the client-side fallback completes it. The configured `apiKey` (required on `new Sodax`) or a per-call `extras.apiKey` is sent on the attempt; set `useBackendSubmitTx: false` to skip it.
 
 On any non-success (submission rejected, a 200 the backend did not accept, terminal `failed`/abandoned, a rejected API key, or poll timeout) `vaultSwap()` falls back to the client-side verify → relay → notify-solver flow so the vault swap still completes — safe because re-relaying / re-posting an already-processed vault swap is idempotent. `timeout` is per-attempt on the [same terms as swaps](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#how-timeout-bounds-each-attempt): the backend attempt gets it and the fallback relay gets a fresh one. A vault swap IS a solver swap, so unlike bridge the terminal status is `'solved'` and the `'posting_execution'` step applies. See [LEVERAGE_YIELD.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LEVERAGE_YIELD.md#completion-paths-and-timeout) for the flow and [LEVERAGE_YIELD_API.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LEVERAGE_YIELD_API.md) for the API client.
 
@@ -288,6 +267,7 @@ On any non-success (submission rejected, a 200 the backend did not accept, termi
 import { createHmac } from 'node:crypto';
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   radfi: {
     signRequest: () => {
       const ts = `${Date.now()}`;
@@ -311,6 +291,7 @@ import { Sodax, moneyMarketConfig, type MoneyMarketConfig } from '@sodax/sdk';
 
 // Start from defaults and override specific fields
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   moneyMarket: {
     ...moneyMarketConfig,
     lendingPool: '0x553434896D39F867761859D0FE7189d2Af70514E',
@@ -330,6 +311,7 @@ The hub is a single **`HubConfig`**: chain metadata, hub contract addresses, and
 import { Sodax } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   hub: {
     rpcUrl: 'https://rpc.soniclabs.com',
   },
@@ -346,6 +328,7 @@ There is no separate `sharedConfig`. Spoke RPC URLs and chain-specific settings 
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   chains: {
     [ChainKeys.STELLAR_MAINNET]: {
       horizonRpcUrl: 'https://horizon.stellar.org',
@@ -395,6 +378,7 @@ So a `baseURL` must never end in a service segment. If it ends in `/be`, the SDK
 import { Sodax } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   api: {
     baseURL: 'https://api.sodax.com/v1',
     timeout: 30_000,
@@ -407,6 +391,7 @@ Only the backend data API's path is deployment-owned, so only it is configurable
 
 ```typescript
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   api: { baseApiConfig: { baseURL: 'http://localhost:4000', basePath: '' } },
 });
 // → http://localhost:4000/config/all
@@ -450,6 +435,7 @@ const partnerFee = {
 } satisfies PartnerFee;
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   solver: getSolverConfig(),
   swaps: { partnerFee },
   moneyMarket: { ...moneyMarketConfig, partnerFee },

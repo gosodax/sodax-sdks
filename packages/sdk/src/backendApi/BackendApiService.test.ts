@@ -41,7 +41,7 @@ const mockFetch = stubFetch();
 
 // --- test fixtures --------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 // `api.baseURL` is the gateway ROOT; the backend data API's own `/be` mount is appended by the service.
 // So request URLs are prefixed with DATA_API, while `getBaseURL()` reports ROOT.
 const ROOT = 'https://api.sodax.com/v1';

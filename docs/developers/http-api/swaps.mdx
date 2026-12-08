@@ -264,9 +264,9 @@ Two packages hit the same HTTP API with **different error contracts**:
 ```ts
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 // Gateway root — client appends /swaps/*
-// new Sodax({ api: { baseApiConfig: { baseURL: 'https://api.sodax.com/v1' } } })
+// new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', api: { baseApiConfig: { baseURL: 'https://api.sodax.com/v1' } } })
 
 const quote = await sodax.api.swaps.getQuote({ /* … */ });
 if (!quote.ok) {

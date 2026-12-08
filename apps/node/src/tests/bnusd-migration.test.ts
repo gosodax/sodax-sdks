@@ -35,7 +35,7 @@
 // };
 
 // async function iconToSolTwoWayMigration() {
-//   const sodax = new Sodax();
+//   const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 //   const iconSpokeProvider = new IconSpokeProvider(
 //     new IconWalletProvider({
@@ -106,7 +106,7 @@
 // }
 
 // async function iconToArbTwoWayMigration() {
-//   const sodax = new Sodax();
+//   const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 //   const iconSpokeProvider = new IconSpokeProvider(
 //     new IconWalletProvider({
@@ -191,7 +191,7 @@
 // }
 
 // async function suiToSonicTwoWayMigration() {
-//   const sodax = new Sodax();
+//   const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 //   const suiConfig = spokeChainConfig[SUI_MAINNET_CHAIN_ID];
 //   const suiWalletMnemonics = process.env.SUI_MNEMONICS;
@@ -281,7 +281,7 @@
 // }
 
 // async function stellarToSonicTwoWayMigration() {
-//   const sodax = new Sodax();
+//   const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 //   const stellarConfig = spokeChainConfig[STELLAR_MAINNET_CHAIN_ID] as StellarSpokeChainConfig;
 //   const STELLAR_PRIVATE_KEY = process.env.STELLAR_PRIVATE_KEY ?? '';

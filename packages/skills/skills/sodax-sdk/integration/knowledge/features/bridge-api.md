@@ -191,14 +191,14 @@ The Bridge API has no dedicated config slice — it always shares the base backe
 move the whole backend (including bridge) to a custom host, use the `CustomApiConfig` `baseApiConfig` slice
 (see [`backend-api.md`](backend-api.md) § "Custom backend").
 
-## Orchestrator integration — `bridge.useBackendSubmitTx`
+## Orchestrator integration
 
-`bridge.useBackendSubmitTx` (default `true`) routes the end-to-end `sodax.bridge.bridge()` through this
-API (`submit-tx` + status poll) with an automatic fall back to the client-side relay on any non-success.
-It still validates tokens against the installed SDK's bundled config before that, so it does not accept
-tokens newer than the release; for those, call this client end to end.
-Set `new Sodax({ bridge: { useBackendSubmitTx: false } })` to force the client-side path. Independent of
-`swaps.useBackendSubmitTx`. See [`bridge.md`](bridge.md) and the `CONFIGURE_SDK` doc.
+The end-to-end `sodax.bridge.bridge()` always completes an intent-relay route through this API (`submit-tx` +
+status poll), keyed by the configured `apiKey` or `extras.apiKey`. There is no toggle and no client-side relay
+fallback: a backend non-success returns `EXECUTION_FAILED` (`UNKNOWN` on a throw) with `context.srcTxHash`. Only a
+route with an MPC-relay chain at either end settles client-side. The orchestrator still validates tokens against
+the installed SDK's bundled config first, so it does not accept tokens newer than the release; for those, call
+this client end to end. See [`bridge.md`](bridge.md) and the `CONFIGURE_SDK` doc.
 
 ## Error handling
 

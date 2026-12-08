@@ -1,7 +1,7 @@
 /**
  * Regression guard for the packaged API URL defaults.
  *
- * These assert the FULL request URL of one route per backend service, built from `new Sodax()` with no
+ * These assert the FULL request URL of one route per backend service, built from `new Sodax({ apiKey })` with no
  * `api` config at all — the exact path a consumer takes who never configures a base URL.
  *
  * This test exists because the resolver-level unit tests could not catch the defect it guards: they
@@ -18,7 +18,7 @@ import { okResponse, stubFetch } from '../test-utils/fetch.js';
 const mockFetch = stubFetch();
 
 /** No `api` config whatsoever — the packaged defaults are the whole point. */
-const sodax = new Sodax({ logger: silentLogger });
+const sodax = new Sodax({ apiKey: 'test-api-key', logger: silentLogger });
 
 const requestedUrl = (): string => String(mockFetch.mock.calls.at(-1)?.[0]);
 
@@ -55,6 +55,7 @@ describe('a legacy /be-suffixed baseURL still resolves every service', () => {
   // its URLs; the siblings are corrected rather than nested one level deeper.
   it('leaves the data API URLs untouched and no longer nests swaps, bridge and leverage-yield under /be', async () => {
     const legacy = new Sodax({
+      apiKey: 'test-api-key',
       api: { baseApiConfig: { baseURL: 'https://api.sodax.com/v1/be' } },
       logger: silentLogger,
     });
@@ -91,6 +92,7 @@ describe('a legacy /be-suffixed per-call baseURL override', () => {
     // `/be` that is a real path segment for this deployment gets eaten out of the override. (PR review
     // finding 1: the opt-out once never reached the sibling clients.)
     const gw = new Sodax({
+      apiKey: 'test-api-key',
       api: { baseApiConfig: { baseURL: 'https://gw.example/be', basePath: '' } },
       logger: silentLogger,
     });
@@ -124,7 +126,7 @@ describe('a bare-origin baseURL on the packaged host', () => {
   // service path. Diagnosed at construction, since only the data API could be rescued with `basePath`.
   it('still resolves one segment short — and says so', () => {
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    new Sodax({ api: { baseURL: 'https://api.sodax.com' }, logger });
+    new Sodax({ apiKey: 'test-api-key', api: { baseURL: 'https://api.sodax.com' }, logger });
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('missing the gateway'));
   });
@@ -138,7 +140,7 @@ describe('a bare-origin baseURL on the packaged host', () => {
     ] as const;
     for (const [service, api] of slices) {
       const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-      new Sodax({ api, logger });
+      new Sodax({ apiKey: 'test-api-key', api, logger });
       expect(logger.warn, service).toHaveBeenCalledTimes(1);
       expect(logger.warn, service).toHaveBeenCalledWith(expect.stringContaining('missing the gateway'));
       expect(logger.warn, service).toHaveBeenCalledWith(expect.stringContaining(service));
@@ -147,8 +149,16 @@ describe('a bare-origin baseURL on the packaged host', () => {
 
   it('stays quiet for a per-service slice that carries the prefix, and for a local service at its bare origin', () => {
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    new Sodax({ api: { swapsApiConfig: { baseURL: 'https://canary-api.sodax.com/v1' } }, logger });
-    new Sodax({ api: { baseApiConfig: { baseURL: 'http://localhost:4000', basePath: '' } }, logger });
+    new Sodax({
+      apiKey: 'test-api-key',
+      api: { swapsApiConfig: { baseURL: 'https://canary-api.sodax.com/v1' } },
+      logger,
+    });
+    new Sodax({
+      apiKey: 'test-api-key',
+      api: { baseApiConfig: { baseURL: 'http://localhost:4000', basePath: '' } },
+      logger,
+    });
     expect(logger.warn).not.toHaveBeenCalled();
   });
 });
@@ -157,6 +167,7 @@ describe('basePath retargets a directly addressed backend', () => {
   // A local or non-gateway deployment serves `/config/*` at its origin, with no `/be` mount.
   it('drops the mount entirely when basePath is empty', async () => {
     const local = new Sodax({
+      apiKey: 'test-api-key',
       api: { baseApiConfig: { baseURL: 'http://localhost:4000', basePath: '' } },
       logger: silentLogger,
     });

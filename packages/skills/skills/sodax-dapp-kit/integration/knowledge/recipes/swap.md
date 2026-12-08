@@ -117,7 +117,8 @@ function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
 ## Track Status
 
 Read status from the **source** tx you already hold after `swap()` — `useDetailedStatus` works whichever completion
-path ran (backend submit-tx or the client-side relay fallback). `summarizeSwapStatus` collapses its two sources into
+path ran (the backend submit-tx, or client-side settlement for an MPC-relay source), and after a failed `swap()`
+too: key it on `error.context.srcTxHash`, since the backend keeps processing. `summarizeSwapStatus` collapses its two sources into
 one vocabulary:
 
 ```tsx

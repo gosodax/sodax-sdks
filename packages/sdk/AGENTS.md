@@ -8,7 +8,7 @@ Consumer-facing AI material lives in `packages/skills`; keep this file focused o
 
 ## Architecture
 
-- `Sodax` is the facade. It constructs feature services and shared services from one config object.
+- `Sodax` is the facade. It constructs feature services and shared services from one config object. `apiKey` is required: the constructor throws on a missing or blank key, and swaps and bridges always settle through the API-keyed backend submit-tx (MPC-relay routes and atomic-batch resumes excepted).
 - Sonic is the hub chain. Cross-chain operations route through hub contracts and per-chain-family spoke services.
 - `ConfigService` holds the packaged defaults from `@sodax/types` merged with constructor overrides, and feature services validate tokens against them. The backend fetch in `initialize()` is disabled under `TODO(config-v2)`.
 - `SpokeService` is the runtime router for chain-family services. Feature code should call `this.spoke.getSpokeService(chainKey)` instead of constructing chain-specific providers directly.
@@ -175,8 +175,8 @@ varies by deployment — it disappears when that service is addressed directly r
 gateway. A new service puts its segment in its route strings, like `BridgeApiService` and
 `SponsoringApiService` do; it does not get a config knob it has no deployment variance to justify.
 Sponsoring is the one service that does **not** inherit the configured root — see `resolveSponsoringApiConfig`.
-`src/backendApi/defaultApiUrls.test.ts` pins one full request URL per service from a no-config
-`new Sodax()` and is the gate for all of this.
+`src/backendApi/defaultApiUrls.test.ts` pins one full request URL per service from a
+`new Sodax({ apiKey })` with no other config and is the gate for all of this.
 
 ### Sponsoring Contract Gate
 

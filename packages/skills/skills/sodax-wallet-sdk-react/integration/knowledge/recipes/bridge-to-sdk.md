@@ -28,7 +28,7 @@ import { useWalletProvider, useXAccount } from '@sodax/wallet-sdk-react';
 import { Sodax, ChainKeys } from '@sodax/sdk';
 import type { CreateIntentParams } from '@sodax/sdk';
 
-const sodax = new Sodax(); // or hold one in context / pass via @sodax/dapp-kit
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' }); // apiKey required; or hold one in context / pass via @sodax/dapp-kit
 
 export function SwapButton({ params }: { params: CreateIntentParams<typeof ChainKeys.BSC_MAINNET> }) {
   const walletProvider = useWalletProvider({ xChainId: ChainKeys.BSC_MAINNET });
@@ -144,7 +144,10 @@ import { Sodax } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys } from '@sodax/types';
 
-const sodax = new Sodax();
+const apiKey = process.env.SODAX_API_KEY;
+if (!apiKey) throw new Error('Set SODAX_API_KEY');
+
+const sodax = new Sodax({ apiKey });
 const walletProvider = new EvmWalletProvider({
   privateKey: process.env.PRIVATE_KEY!,
   chainId: ChainKeys.BSC_MAINNET,
