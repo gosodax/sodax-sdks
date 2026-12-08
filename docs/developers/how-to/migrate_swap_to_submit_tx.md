@@ -6,12 +6,14 @@ generatedFrom: packages/sdk/docs/MIGRATE_SWAP_TO_SUBMIT_TX.md
 
 This recipe applies to intent-relay sources. MPC-relay sources skip backend submit-tx and recover with the original deposit hash using the MPC recovery steps in the swap guide.
 
-`sodax.swaps.swap()` no longer runs a single linear pipeline. It creates the intent, then tries a
-**backend submit-tx attempt**, and on any non-success **falls back** to the client-side relay so the
-swap still completes.
+`sodax.swaps.swap()` creates the intent, then completes it only through the API-keyed **backend
+submit-tx**. There is no client-side relay fallback: on any non-success it returns `EXECUTION_FAILED`
+(`UNKNOWN` on a throw) with the broadcast `srcTxHash` in `error.context`, and `new Sodax` requires an
+`apiKey`.
 
 If you drive the swap steps yourself — `createIntent`, then relay submission, then `postExecution` —
-you get neither the backend path nor the fallback. This guide shows how to adopt both.
+you do not get the backend path. This guide shows how to adopt it, and what your own code can do when the
+backend does not finish.
 
 | Find an answer | Section |
 | --- | --- |
@@ -19,8 +21,8 @@ you get neither the backend path nor the fallback. This guide shows how to adopt
 | What actually changed | [What changed](#what-changed) |
 | Shortest migration | [Option A — hand the whole flow to `swap()`](#option-a--hand-the-whole-flow-to-swap) |
 | Keep driving the steps myself | [Option B — keep manual control](#option-b--keep-manual-control) |
-| How long each phase may take | [Two budgets, never one](#two-budgets-never-one) |
-| Is retrying safe? | [Why falling back is safe](#why-falling-back-is-safe) |
+| How long each phase may take | [Budgets](#budgets) |
+| Is relaying it myself safe? | [Why a client-side relay is safe](#why-a-client-side-relay-is-safe) |
 | What to do on each outcome | [Outcome → action](#outcome--action) |
 | Reference for every method | [SWAPS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md) |
 
@@ -29,8 +31,9 @@ you get neither the backend path nor the fallback. This guide shows how to adopt
 ## Who needs this
 
 **You can stop reading** if your code calls `sodax.swaps.swap()` or `sodax.swaps.createLimitOrder()`.
-Both already run the backend attempt and the fallback for you, and the shape of `SwapResponse` is
-unchanged.
+Both already run the backend submit for you, and the shape of `SwapResponse` is unchanged. Pass an
+`apiKey` to `new Sodax`, and handle a failure by reading status from `error.context.srcTxHash` (see
+[Status and recovery](#status-and-recovery)) rather than swapping again.
 
 **This guide is for you** if you call `createIntent` and then handle the relay and solver notification
 yourself — a bot, a backend orchestrator, or a frontend that persists each step. That code still works,
@@ -45,27 +48,28 @@ but it now takes the slow path every time and misses the backend's server-side r
 1. **`createIntent`** — build, sign and broadcast the intent transaction on the source chain. Unchanged.
 2. **Backend submit-tx attempt** — hand the broadcast transaction to `sodax.api.swaps.submitTx`. The
    backend verifies, relays and post-executes server-side; the SDK polls `getSubmitTxStatus` until the
-   swap is `solved`. Controlled by `swaps.useBackendSubmitTx`, default `true`.
-3. **Client-side fallback** — on *any* non-success in step 2: verify the transaction landed, relay it to
-   the hub and wait for the packet, then call `postExecution`. This is the path your manual code
-   already implements.
+   swap is `solved`. This is mandatory; there is no option to turn it off.
+3. **No client-side fallback** — on *any* non-success in step 2, `swap()` returns `EXECUTION_FAILED`
+   with `srcTxHash`, `srcChainKey`, `dstChainKey` and `action` in `error.context`. The backend keeps
+   processing at its own pace, so the swap may still complete. Only an MPC-relay source settles
+   client-side (then `postExecution`), because the backend cannot relay it.
 
 Step by step, against the flow you have today:
 
 | Your manual step today | After |
 | --- | --- |
 | `createIntent` | Unchanged — still the source of `{ tx, intent, relayData }` |
-| `submitIntent({ action: 'submit', params: { chain_id, tx_hash, data? } })` | Try `sodax.api.swaps.submitTx` first; relay submission becomes the fallback |
-| Poll the relay yourself / `waitUntilIntentExecuted` | Poll `sodax.api.swaps.getSubmitTxStatus` to `solved` first; relay polling becomes the fallback |
-| `postExecution({ intent_tx_hash })` | Done server-side on the backend path; still yours on the fallback |
-| — | **New:** `verifyTxHash` before the fallback relay — and *not* before the backend submit |
-| — | **New:** a second, fresh `timeout` for the fallback |
+| `submitIntent({ action: 'submit', params: { chain_id, tx_hash, data? } })` | `sodax.api.swaps.submitTx`; `swap()` never relays client-side |
+| Poll the relay yourself / `waitUntilIntentExecuted` | Poll `sodax.api.swaps.getSubmitTxStatus` to `solved` |
+| `postExecution({ intent_tx_hash })` | Done server-side on the backend path |
+| — | **New:** no `verifyTxHash` before the backend submit |
+| — | **New:** a backend non-success is returned with `srcTxHash`, not completed client-side |
 | Solver is the only status source | `getDetailedStatus` routes between the backend record and the solver |
 
-> **The orchestration helpers are internal.** `SwapService.submitTx` and `SwapService.fallbackSwapSteps`
-> are private, and the attempt budget and poll loop behind them are not exported from `@sodax/sdk`. The
-> pieces they call — `sodax.api.swaps.submitTx`, `getSubmitTxStatus`, `relayTxAndWaitPacket`,
-> `postExecution` — are public, so [Option B](#option-b--keep-manual-control) rebuilds the loop in your
+> **The orchestration helpers are internal.** `SwapService.submitTx` is private, and the attempt budget
+> and poll loop behind it are not exported from `@sodax/sdk`. The pieces it calls —
+> `sodax.api.swaps.submitTx` and `getSubmitTxStatus` — are public, as are `relayTxAndWaitPacket` and
+> `postExecution`, so [Option B](#option-b--keep-manual-control) rebuilds the loop in your
 > own code rather than importing it.
 
 ---
@@ -86,32 +90,28 @@ declare const createIntentParams: Parameters<typeof sodax.swaps.swap>[0]['params
 const swapResult = await sodax.swaps.swap({
   params: createIntentParams,
   walletProvider: evmWalletProvider,
-  timeout: 120_000, // optional — a PER-ATTEMPT budget, see below
+  timeout: 120_000, // optional — bounds the backend attempt, see below
 });
 
 if (!swapResult.ok) {
-  // Both paths failed. Branch on swapResult.error.code — see SWAPS.md § Error Handling.
+  // The backend did not finish it. Read status from swapResult.error.context.srcTxHash — see
+  // Status and recovery below, and SWAPS.md § Error Handling.
   return;
 }
 
 const { solverExecutionResponse, intent, intentDeliveryInfo }: SwapResponse = swapResult.value;
 ```
 
-To keep exactly the old behaviour — client-side relay only, no backend attempt — opt out at construction:
-
-```typescript
-const sodaxClientSideOnly = new Sodax({ swaps: { useBackendSubmitTx: false } });
-```
-
-That flag is a client-side runtime option, not part of the backend-fetched config. See
-[CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-2-step-swapsusebackendsubmittx).
+`swap()` has no client-side-only mode. See
+[CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-swaps-and-bridge).
 
 ---
 
 ## Option B — keep manual control
 
 Use this when you must own the steps: a bot that persists every transition, a backend with its own
-signing boundary, or a UI that reports each phase. You reimplement what `swap()` does internally.
+signing boundary, or a UI that reports each phase. You reimplement what `swap()` does internally, and
+decide for yourself what happens when the backend does not finish (Step 5).
 
 ### Step 1 — create the intent
 
@@ -184,37 +184,38 @@ const serviceTimeoutMs = sodax.api.swaps.getTimeout();
 const attemptDeadline = Date.now() + timeoutMs;
 
 const remaining = (): number => Math.max(0, attemptDeadline - Date.now());
-// `null` means no request should go out at all — fall back rather than arm an abort at 0 ms.
+// `null` means no request should go out at all — go to Step 5 rather than arm an abort at 0 ms.
 const requestTimeout = (): number | null => {
   const capped = Math.min(remaining(), serviceTimeoutMs);
   return capped > 0 ? capped : null;
 };
 
 const submitBudget = requestTimeout();
-if (submitBudget === null) return fallbackSwapSteps(); // Step 5
+if (submitBudget === null) return onBackendNotFinished(); // Step 5
 
 const submitted = await sodax.api.swaps.submitTx(request, { timeout: submitBudget });
 
 if (!submitted.ok) {
   // Transport / HTTP / validation failure — `submitted.error.code` is 'EXTERNAL_API_ERROR'
   // with `context.api: 'swaps'`.
-  return fallbackSwapSteps();
+  return onBackendNotFinished();
 }
 if (!submitted.value.success) {
   // A 200 can still report the submission was not queued. There is nothing to poll for, and the
   // reason is on the payload, not on an error: `submitted.value.data.message`.
-  return fallbackSwapSteps();
+  return onBackendNotFinished();
 }
 ```
 
 Do **not** call `verifyTxHash` before this. The backend runs its own verification, so waiting for a
 client-side confirmation delays every backend success by the source chain's confirmation time and can
-fail a swap the backend would have completed. Verification belongs to the fallback only.
+fail a swap the backend would have completed. Verification belongs only to a client-side relay you run
+yourself (Step 5).
 
 ### Step 4 — poll until `solved`
 
 Same budget, same cap on every request — and no sleep that the attempt cannot outlast, since that
-would be dead wait standing between you and the fallback.
+would be dead wait before you can act on the outcome.
 
 ```typescript
 import { isAuthFailure } from '@sodax/sdk';
@@ -250,31 +251,35 @@ for (let budget = requestTimeout(); budget !== null; budget = requestTimeout()) 
     // pending | relaying | relayed | posting_execution | posted_execution → keep going.
   } else if (isAuthFailure(snapshot.error)) {
     // A rejected API key cannot become success by waiting. Stop instead of burning the
-    // budget the fallback is waiting on. Other transport failures are worth retrying.
+    // rest of the budget. Other transport failures are worth retrying.
     break;
   }
 
-  // Give up rather than sleep past the attempt — that wait only delays the fallback.
+  // Give up rather than sleep past the attempt.
   if (remaining() <= intervalMs) break;
   await new Promise(resolve => setTimeout(resolve, intervalMs));
 }
 
-return fallbackSwapSteps(); // Step 5 — every exit above is a non-success
+return onBackendNotFinished(); // Step 5 — every exit above is a non-success
 ```
 
-Every way out of that loop other than `solved` means "the backend did not finish it" — fall back.
+Every way out of that loop other than `solved` means "the backend did not finish it in time".
 
-### Step 5 — fall back to the client-side relay
+### Step 5 — when the backend does not finish
 
-This is the flow you already have, with two additions: the relay gets its **own** fresh timeout, and it
-returns the **same** `SwapResponse` the backend path does — so callers handle completion through one
-contract no matter which path ran, exactly as `swap()` does.
+`swap()` stops here: it returns `EXECUTION_FAILED` carrying `srcTxHash`, and the caller keeps reading
+status from that hash (see [Status and recovery](#status-and-recovery)). Mirror that unless you have a
+reason to complete the swap yourself.
+
+If you do, your own code can still relay the transaction client-side — the flow you already have, with
+two additions: the relay gets its **own** fresh timeout, and it returns the **same** `SwapResponse` the
+backend path does, so callers handle completion through one contract no matter which path ran.
 
 ```typescript
 import { relayTxAndWaitPacket, RELAY_FALLBACK_FLOOR_MS, isHubChainKeyType } from '@sodax/sdk';
 import type { Result, SwapResponse } from '@sodax/sdk';
 
-async function fallbackSwapSteps(): Promise<Result<SwapResponse>> {
+async function onBackendNotFinished(): Promise<Result<SwapResponse>> {
   const verified = await sodax.spoke.verifyTxHash({ txHash: spokeTxHash as string, chainKey: srcChainKey });
   if (!verified.ok) return verified;
 
@@ -322,12 +327,12 @@ Step 2 takes `relayData.payload`.
 
 ---
 
-## Two budgets, never one
+## Budgets
 
-`timeout` is a **per-attempt** budget, not an end-to-end deadline. The backend attempt gets one; if it
-does not complete, the fallback relay gets a fresh one. Give your manual flow the same shape — a single
-shared deadline leaves the fallback only what the backend did not spend, which is how a relay that needs
-longer than the leftovers ends in a timeout.
+In `swap()`, `timeout` bounds the backend attempt — the submit POST plus the status poll. If your manual
+flow adds a client-side relay after it, give that relay a fresh budget: a single shared deadline leaves it
+only what the backend did not spend, which is how a relay that needs longer than the leftovers ends in a
+timeout.
 
 Phases bounded by different things:
 
@@ -336,9 +341,9 @@ Phases bounded by different things:
 | `createIntent` — build, sign, broadcast | **not** bounded by `timeout` |
 | Backend attempt — submit POST + status poll | `timeout` |
 | ↳ any single backend request within it | `min(budget left in the attempt, api.timeout)` |
-| On-chain verification — fallback only | the source chain's `pollingConfig.maxTimeoutMs` |
-| Relay wait — fallback only, starts after verification | `max(timeout, RELAY_FALLBACK_FLOOR_MS)` |
-| `postExecution` — fallback only | **not** bounded by `timeout` |
+| On-chain verification — your own client-side relay only | the source chain's `pollingConfig.maxTimeoutMs` |
+| Relay wait — your own client-side relay only, starts after verification | `max(timeout, RELAY_FALLBACK_FLOOR_MS)` |
+| `postExecution` — your own client-side relay only | **not** bounded by `timeout` |
 
 Read the constants from source rather than memorising them:
 `DEFAULT_RELAY_TX_TIMEOUT`, `DEFAULT_BACKEND_API_TIMEOUT` and per-chain `pollingConfig` live in
@@ -350,15 +355,14 @@ The full breakdown is in
 
 ---
 
-## Why falling back is safe
+## Why a client-side relay is safe
 
 Re-relaying and re-posting an already-processed swap is **idempotent**: the relay deduplicates and
 returns the existing `executed` packet, and the solver re-affirms the intent rather than filling it
 twice. This is covered by the SDK's live relay end-to-end test.
 
-The fallback is also load-bearing rather than belt-and-braces. The backend keeps processing at its own
-pace after your poll gives up, so your fallback relay may race the backend's — and that is fine, for the
-same reason.
+The backend keeps processing at its own pace after your poll gives up, so a relay you run yourself may
+race the backend's — and that is fine, for the same reason.
 
 ---
 
@@ -366,14 +370,14 @@ same reason.
 
 | Backend outcome | What it means | Do |
 | --- | --- | --- |
-| `submitTx` returns `!ok` | Transport, HTTP or validation failure | Fall back |
-| `submitTx` returns `success: false` | 200, but the submission was not queued | Fall back — there is nothing to poll for |
+| `submitTx` returns `!ok` | Transport, HTTP or validation failure | Stop; Step 5 |
+| `submitTx` returns `success: false` | 200, but the submission was not queued | Stop; Step 5 — there is nothing to poll for |
 | `status: 'solved'` with `dstIntentTxHash` + `intent_hash` | Done, server-side | Return the result |
 | `status: 'solved'` missing either field | Not complete yet | Keep polling |
-| `status: 'failed'`, or `abandonedAt` set | Terminal; the backend will not finish it | Fall back |
+| `status: 'failed'`, or `abandonedAt` set | Terminal; the backend will not finish it | Stop; Step 5 |
 | `pending` / `relaying` / `relayed` / `posting_execution` / `posted_execution` | In flight | Keep polling |
-| Status request rejects the API key (401/403) | Cannot become success by waiting | Stop polling, fall back |
-| Poll budget exhausted | Backend never finished in time | Fall back |
+| Status request rejects the API key (401/403) | Cannot become success by waiting | Stop polling; Step 5 |
+| Poll budget exhausted | Backend never finished in time | Stop; Step 5 — keep reading status from `srcTxHash` |
 
 ---
 
@@ -387,7 +391,7 @@ same reason.
   lookup reads the intent off the hub. From a populated `Intent` you already hold,
   `sodax.swaps.reconstructRelayData(intent)` derives the same bytes offline with no RPC call.
 - **Sonic as the source chain** has no relay leg — the spoke transaction already is the hub transaction.
-  The fallback must skip the relay and go straight to `postExecution`.
+  A client-side relay must skip the relay leg and go straight to `postExecution`.
 - **Stellar destinations** still need a trustline before the swap; see
   [STELLAR_TRUSTLINE.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/STELLAR_TRUSTLINE.md).
 
@@ -423,10 +427,9 @@ unchanged.
 - [ ] Both `result.ok` and `result.value.success` are checked
 - [ ] Poll treats only `solved` (with both result fields) as success
 - [ ] Poll bails on `failed` / `abandonedAt` and on 401/403
-- [ ] Every non-success path reaches the fallback
-- [ ] No `verifyTxHash` before the backend submit — only in the fallback
-- [ ] The fallback relay gets its own fresh timeout, floored at `RELAY_FALLBACK_FLOOR_MS`
-- [ ] Hub-source swaps skip the relay leg
+- [ ] Every non-success path keeps `srcTxHash` so status can still be read
+- [ ] No `verifyTxHash` before the backend submit
+- [ ] If you relay client-side yourself, the relay gets its own fresh timeout, floored at `RELAY_FALLBACK_FLOOR_MS`, and hub-source swaps skip the relay leg
 - [ ] Solana/Bitcoin keep or recover the exact `relayData` bytes
 
 ---
@@ -435,5 +438,5 @@ unchanged.
 
 - [SWAPS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md) — full `SwapService` reference, including § Backend 2-step submit and § Error Handling
 - [HOW_TO_MAKE_A_SWAP.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/HOW_TO_MAKE_A_SWAP.md) — end-to-end walkthrough of a first swap
-- [CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-2-step-swapsusebackendsubmittx) — `useBackendSubmitTx`, API keys and timeouts
-- [INTENT_RELAY_API.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/INTENT_RELAY_API.md) — the relay layer the fallback uses
+- [CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-swaps-and-bridge) — backend submit-tx, API keys and timeouts
+- [INTENT_RELAY_API.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/INTENT_RELAY_API.md) — the relay layer a client-side relay uses

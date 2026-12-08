@@ -1,7 +1,7 @@
 // #region quote
 import { ChainKeys, hederaSupportedTokens, Sodax, type SolverIntentQuoteRequest } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: sodaxApiKey });
 await sodax.initialize();
 
 const usdc = hederaSupportedTokens.USDC;
@@ -26,3 +26,6 @@ const slippageBps = 100n; // 1%
 const minOutputAmount = (quoteResult.value.quoted_amount * (10_000n - slippageBps)) / 10_000n;
 console.log('Minimum AAPL out, in its smallest unit:', minOutputAmount);
 // #endregion quote
+
+// Supplied by the reader; declared here so the shown region compiles.
+declare const sodaxApiKey: string;

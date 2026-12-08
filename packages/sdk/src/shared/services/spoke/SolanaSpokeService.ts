@@ -241,9 +241,7 @@ export class SolanaSpokeService {
   public async getWalletBalances(params: GetBalancesParams<SolanaChainKey>): Promise<WalletBalanceMap> {
     const { srcChainKey, srcAddress, tokens } = params;
     const collector = createBalanceCollector({ logger: this.config.logger, chainKey: srcChainKey });
-    await settleWalletBalances(collector, tokens, token =>
-      this.getWalletBalance({ srcChainKey, srcAddress, token }),
-    );
+    await settleWalletBalances(collector, tokens, token => this.getWalletBalance({ srcChainKey, srcAddress, token }));
     return collector.finish();
   }
 

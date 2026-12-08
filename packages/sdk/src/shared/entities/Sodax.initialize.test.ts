@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe('Sodax.initialize — current no-op contract (dynamic fetch/merge disabled)', () => {
   it('resolves ok, preserves the constructor-merged override, and does not fetch while initialize() is a no-op', async () => {
-    const sodax = new Sodax({ fee: USER_FEE });
+    const sodax = new Sodax({ apiKey: 'test-api-key', fee: USER_FEE });
     const getAllConfig = vi.spyOn(sodax.backendApi, 'getAllConfig');
 
     const result = await sodax.initialize();

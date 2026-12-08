@@ -53,7 +53,7 @@ Token addresses and decimals come from the SDK config, so you never hard-code mi
 ```typescript
 import { Sodax, ChainKeys, type XToken } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 await sodax.initialize(); // optional; adds no tokens
 
 // find() returns XToken | undefined, so narrow before using the address

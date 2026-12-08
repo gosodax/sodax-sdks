@@ -58,7 +58,7 @@ const amountUnits = BigInt(Math.round(AMOUNT_XRP * 1e6));
 // so it cannot drift from the provider the SDK actually uses.
 const walletProvider = new XrpWalletProvider({ privateKey: PK });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 const xrp = sodax.spoke.xrp; // XrpSpokeService, already constructed with the mainnet config
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 

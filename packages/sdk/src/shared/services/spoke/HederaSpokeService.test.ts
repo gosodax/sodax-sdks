@@ -9,7 +9,7 @@ import { isIndeterminateOutcomeError } from '../../../errors/IndeterminateOutcom
 import { Sodax } from '../../entities/Sodax.js';
 import { HEDERA_DEFAULT_MIRROR_NODE_URL, hederaTokenId } from './HederaSpokeService.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const hedera = sodax.spoke.hedera;
 
 const HBAR = '0x0000000000000000000000000000000000000000';

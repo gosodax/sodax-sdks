@@ -35,7 +35,7 @@ import { abortingFetch } from '../../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 import { nativeTransferRaw, trc20TransferRaw } from './tron-test-fixtures.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const tron = sodax.spoke.tron;
 
 const TRON = 'tron' as const;

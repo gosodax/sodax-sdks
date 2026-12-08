@@ -32,7 +32,7 @@ import { expectErr, expectOk } from '../test-utils/result.js';
 const mockFetch = stubFetch();
 
 // --- fixtures -------------------------------------------------------------
-const sodax = new Sodax({ logger: silentLogger });
+const sodax = new Sodax({ apiKey: 'test-api-key', logger: silentLogger });
 const BASE = DEFAULT_API_BASE_URL;
 const TX_HASH = '0x46b053464f50836328b6158e1e33e5cf66c0e3ebe5004d30459b23acae5047a0';
 const VAULT = '0x1D0f1D0F1d0F1d0f1D0f1d0F1D0f1D0f1D0F1d0F';
@@ -532,6 +532,7 @@ describe('LeverageYieldApiService RequestOverrideConfig', () => {
     // The config-level trim stands down for an explicit `basePath`; the per-call path must agree, or
     // a `/be` that is a real path segment for this deployment gets eaten out of the override.
     const gw = new Sodax({
+      apiKey: 'test-api-key',
       api: { baseApiConfig: { baseURL: 'https://gw.example/be', basePath: '' } },
       logger: silentLogger,
     });

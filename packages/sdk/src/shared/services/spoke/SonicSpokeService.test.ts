@@ -44,7 +44,7 @@ import { TRON_TEST_ADDRESS } from './tron-test-fixtures.js';
 
 // --- fixtures -------------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const sonicSpoke = sodax.spoke.sonic;
 
 // SonicSpokeService.deposit and .sendMessage both decode `data` as a calls tuple; an empty one

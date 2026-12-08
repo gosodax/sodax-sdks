@@ -54,7 +54,7 @@ type UseSwapVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SwapActionParam
 const result = await swap({ params: intentParams, walletProvider });
 ```
 
-`vars` also carries the SDK's optional exec fields: `timeout` (per-attempt relay budget),
+`vars` also carries the SDK's optional exec fields: `timeout` (backend submit-tx attempt budget),
 `skipSimulation`, and `extras` — per-action overrides of the configured swap `partnerFee` and the
 backend API key (`extras.apiKey`, sent as `x-api-key` on the backend submit-tx leg). Both fall back to
 the `SodaxProvider` config when omitted.
@@ -141,7 +141,7 @@ To render it without switching on `source`, collapse it with `summarizeSwapStatu
 
 For an MPC-relay source that timed out before solver notification, first resume with the original deposit hash. Wait for the hub mint, notify the solver with that hub hash, then use `useDetailedStatus` with the original source hash. Do not invoke the swap mutation again to recover the attempt.
 
-That is what distinguishes it from `useSwapsApiSubmitTxStatus`, which reads the backend record directly — 404 when none exists, and a stale or abandoned record for a swap the client-side fallback completed. A swap whose relay packet has not landed has no hub tx hash and reads as `LOOKUP_FAILED`; that spends the same 40-read budget as a solver `NOT_FOUND`, so a swap nothing can resolve stops instead of polling forever. A dependency outage does **not** spend the budget — it keeps polling so the read recovers on its own.
+That is what distinguishes it from `useSwapsApiSubmitTxStatus`, which reads the backend record directly — 404 when none exists (e.g. an MPC-relay source, which settles client-side and never submits), and an abandoned record once the backend gives up. A swap whose relay packet has not landed has no hub tx hash and reads as `LOOKUP_FAILED`; that spends the same 40-read budget as a solver `NOT_FOUND`, so a swap nothing can resolve stops instead of polling forever. A dependency outage does **not** spend the budget — it keeps polling so the read recovers on its own.
 
 ### `useSwapWithApproval` — approve and swap in one signature
 

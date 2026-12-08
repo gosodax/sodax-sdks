@@ -15,6 +15,8 @@ const queryClient = new QueryClient();
 const SONIC_RPC = process.env.SONIC_RPC_URL ?? 'https://rpc.soniclabs.com';
 
 const sodaxConfig: SodaxOptions = {
+  // Required by the SDK; this smoke app never swaps or bridges, so a placeholder stands in when unset.
+  apiKey: process.env.NEXT_PUBLIC_SODAX_API_KEY ?? 'ssr-smoke-key',
   chains: {
     [ChainKeys.SONIC_MAINNET]: { rpcUrl: SONIC_RPC },
   },

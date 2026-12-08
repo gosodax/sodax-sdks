@@ -78,7 +78,7 @@ const stubIntentRelay = (): void => {
   vi.spyOn(IntentRelayApiService, 'waitUntilIntentExecuted').mockImplementation(mocks.waitUntilIntentExecuted);
 };
 
-const sodax = new Sodax({ bridge: { useBackendSubmitTx: false } });
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 
 // Local SpokeChainKey fixtures. Matches the relay-error-mapping.test.ts pattern: avoids
 // the `../../../types/src/...` deep import workaround so tests stay decoupled from the
@@ -155,6 +155,7 @@ describe('BridgeService.getFee — global-fee fallback', () => {
     // bridge fee is `bridge.partnerFee ?? fee` (via config.bridgePartnerFee), so a global-only fee
     // is no longer silently dropped. `fee` is a typed SodaxOptions slot — no cast needed.
     const sodaxWithGlobalFee = new Sodax({
+      apiKey: 'test-api-key',
       fee: { address: '0x3333333333333333333333333333333333333333', percentage: 100 },
     });
 
@@ -755,7 +756,9 @@ describe('BridgeService.bridge — integration error-path coverage', () => {
       .mockResolvedValueOnce({ ok: true, value: true });
     const relayError = new Error('RELAY_TIMEOUT');
     mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: false, error: relayError });
-    const run = () => sodax.bridge.bridge(bridgeInput(BSC, ARBITRUM));
+    // A payout on an MPC-relay chain is the route that still settles client-side.
+    const run = () => sodax.bridge.bridge(bridgeInput(BSC, ChainKeys.TRON_MAINNET));
+    const ctx = { srcChainKey: BSC, dstChainKey: ChainKeys.TRON_MAINNET };
 
     const forwarded = expectErr(await run());
     // Identity check — the SodaxError must be the *same* instance, not a re-wrapped clone.
@@ -764,7 +767,7 @@ describe('BridgeService.bridge — integration error-path coverage', () => {
     // Nothing was broadcast, so there is no source tx to keep reading.
     expect(forwarded.context?.srcTxHash).toBeUndefined();
 
-    const wrapped = expectErr(await run(), 'EXECUTION_FAILED', { srcChainKey: BSC, dstChainKey: ARBITRUM });
+    const wrapped = expectErr(await run(), 'EXECUTION_FAILED', ctx);
     expect(wrapped.cause).toBe(outOfUnion);
     // Neither failure reached the relay.
     expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
@@ -772,8 +775,7 @@ describe('BridgeService.bridge — integration error-path coverage', () => {
     // The original errors stay reachable on `cause` for forensics.
     const verifyFailure = expectErr(await run(), 'TX_VERIFICATION_FAILED', {
       phase: 'verify',
-      srcChainKey: BSC,
-      dstChainKey: ARBITRUM,
+      ...ctx,
       srcTxHash: '0xspokeTxHash',
     });
     expect(verifyFailure.cause).toBe(verifyError);
@@ -784,8 +786,7 @@ describe('BridgeService.bridge — integration error-path coverage', () => {
     const relayFailure = expectErr(await run(), 'RELAY_TIMEOUT', {
       relayCode: 'RELAY_TIMEOUT',
       phase: 'relay',
-      srcChainKey: BSC,
-      dstChainKey: ARBITRUM,
+      ...ctx,
       srcTxHash: '0xspokeTxHash',
     });
     expect(relayFailure.cause).toBe(relayError);
@@ -793,20 +794,17 @@ describe('BridgeService.bridge — integration error-path coverage', () => {
 });
 
 // =========================================================================
-// bridge — backend submit-tx flow (bridge.useBackendSubmitTx, default ON).
+// bridge — backend submit-tx flow, the only completion path for intent-relay routes.
 // Mirrors SwapService.test.ts Batch 7, with bridge deltas: no intent / intent_hash,
-// success value is TxHashPair, fallback relays (no post-execution).
+// success value is TxHashPair, MPC-relay routes settle client-side (no post-execution).
 // =========================================================================
 
-describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () => {
-  // A separate Sodax instance with backend submit-tx ON (the default). Per-test we stub createBridgeIntent +
-  // verifyTxHash on this instance and the backend bridge API it calls (submitTx / getSubmitTxStatus);
-  // the module-level `mocks.relayTxAndWaitPacket` covers the client-side fallback path.
-  const sodaxBE = new Sodax({ logger: 'silent' });
+describe('BridgeService.bridge — backend submit-tx', () => {
+  // Per-test we stub createBridgeIntent + verifyTxHash and the backend bridge API (submitTx / getSubmitTxStatus);
+  // the module-level `mocks.relayTxAndWaitPacket` proves the client-side relay never runs for these routes.
+  const sodaxBE = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
 
-  // createBridgeIntent (broadcast) succeeds + on-chain verify succeeds, so bridge() reaches the
-  // submit/fallback branch. verifyTxHash is only consumed on the fallback path — returned so a test can
-  // assert whether it ran.
+  // createBridgeIntent (broadcast) succeeds; verifyTxHash is returned so a test can assert it never ran.
   const stubCreatedAndVerified = () => {
     vi.spyOn(sodaxBE.bridge, 'createBridgeIntent').mockResolvedValueOnce({
       ok: true,
@@ -880,26 +878,21 @@ describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () =
     expect(verifySpy).not.toHaveBeenCalled();
   });
 
-  it('falls back to the client-side relay, verifying exactly once, on a rejected POST or a terminal "failed" status', async () => {
+  it('returns EXECUTION_FAILED with the source tx, never relaying client-side, on a rejected POST or a "failed" status', async () => {
     const verifySpy = stubCreatedAndVerified();
-    vi.spyOn(sodaxBE.api.bridge, 'submitTx').mockResolvedValueOnce({
-      ok: false,
-      error: new SodaxError('EXTERNAL_API_ERROR', 'backend down', { feature: 'backend' }),
-    });
+    const keyRejected = new SodaxError('EXTERNAL_API_ERROR', 'invalid api key', { feature: 'backend' });
+    vi.spyOn(sodaxBE.api.bridge, 'submitTx').mockResolvedValueOnce({ ok: false, error: keyRejected });
     const statusSpy = vi.spyOn(sodaxBE.api.bridge, 'getSubmitTxStatus');
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
 
-    const result = await sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM, 30_000));
-
-    expect(expectOk(result).dstChainTxHash).toBe('0xFALLBACKDST');
+    const rejected = expectErr(await sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM, 30_000)), 'EXECUTION_FAILED', {
+      srcChainKey: BSC,
+      dstChainKey: ARBITRUM,
+      action: 'bridge',
+      srcTxHash: '0xspokeTx',
+    });
+    expect(rejected.cause).toBe(keyRejected);
     expect(statusSpy).not.toHaveBeenCalled(); // POST failed before any status polling
-    expect(mocks.relayTxAndWaitPacket).toHaveBeenCalledOnce();
-    // A backend that fails fast leaves the fallback the SAME full budget a stalled one does — the two
-    // paths never share a deadline. The stalled counterpart is asserted below.
-    expect(mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout).toBe(30_000);
-    expect(verifySpy).toHaveBeenCalledOnce();
 
-    mocks.relayTxAndWaitPacket.mockClear();
     stubCreatedAndVerified();
     vi.spyOn(sodaxBE.api.bridge, 'submitTx').mockResolvedValueOnce({
       ok: true,
@@ -912,48 +905,34 @@ describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () =
         data: { txHash: '0xspokeTx', srcChainKey: BSC, status: 'failed', processingAttempts: 1, failureReason: 'boom' },
       },
     });
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
 
-    const failed = await sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM));
-
-    expect(expectOk(failed).dstChainTxHash).toBe('0xFALLBACKDST');
-    expect(mocks.relayTxAndWaitPacket).toHaveBeenCalledOnce();
+    expectErr(await sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM)), 'EXECUTION_FAILED', { srcTxHash: '0xspokeTx' });
+    expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
+    expect(verifySpy).not.toHaveBeenCalled();
   });
 
-  /** Backend accepts the submission but never reaches `executed`, so the attempt runs to its full budget. */
-  const stubStalledBackend = () => {
-    vi.spyOn(sodaxBE.api.bridge, 'submitTx').mockResolvedValueOnce({
-      ok: true,
-      value: { success: true, data: { status: 'inserted', message: 'accepted' } },
-    });
-    vi.spyOn(sodaxBE.api.bridge, 'getSubmitTxStatus').mockResolvedValue({
-      ok: true,
-      value: {
-        success: true,
-        data: { txHash: '0xspokeTx', srcChainKey: BSC, status: 'pending', processingAttempts: 1 },
-      },
-    });
-  };
-
-  it('gives the fallback a FRESH full timeout after a stalled backend consumed its own', async () => {
+  it('returns EXECUTION_FAILED once a stalled backend exhausts the budget, without relaying', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     try {
       stubCreatedAndVerified();
-      stubStalledBackend();
-      mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
+      vi.spyOn(sodaxBE.api.bridge, 'submitTx').mockResolvedValueOnce({
+        ok: true,
+        value: { success: true, data: { status: 'inserted', message: 'accepted' } },
+      });
+      vi.spyOn(sodaxBE.api.bridge, 'getSubmitTxStatus').mockResolvedValue({
+        ok: true,
+        value: {
+          success: true,
+          data: { txHash: '0xspokeTx', srcChainKey: BSC, status: 'pending', processingAttempts: 1 },
+        },
+      });
 
-      const overallTimeout = 30_000;
-      const bridgePromise = sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM, overallTimeout));
-      // Drive the backend attempt past its own deadline so bridge() falls back.
-      await vi.advanceTimersByTimeAsync(overallTimeout);
-      const result = await bridgePromise;
+      const bridgePromise = sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM, 30_000));
+      await vi.advanceTimersByTimeAsync(30_000);
 
-      expectOk(result);
-      // `timeout` is per-attempt: the backend spending all of its own budget must not shorten the relay
-      // wait. Sharing one deadline left this at the ~5s floor, which is how a slow chain hit RELAY_TIMEOUT.
-      const relayTimeout = mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout as number;
-      expect(relayTimeout).toBe(overallTimeout);
+      expectErr(await bridgePromise, 'EXECUTION_FAILED', { srcTxHash: '0xspokeTx' });
+      expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
@@ -965,40 +944,45 @@ describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () =
       ok: false,
       error: new SodaxError('EXTERNAL_API_ERROR', 'backend down', { feature: 'backend' }),
     });
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
 
-    // `?? DEFAULT` does not catch NaN; unresolved it would skip the POST and hand the relay
-    // `Math.max(NaN, floor)` = NaN, which reads as an already-expired budget — RELAY_TIMEOUT in
-    // milliseconds on a deposit that is live on-chain.
-    const result = await sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM, Number.NaN));
-
-    expectOk(result);
+    // `?? DEFAULT` does not catch NaN; unresolved it would skip the POST as an already-expired budget.
+    expectErr(await sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM, Number.NaN)), 'EXECUTION_FAILED');
     expect(submitSpy).toHaveBeenCalledOnce();
     expect(submitSpy.mock.calls[0]?.[1]).toEqual({ timeout: DEFAULT_BACKEND_API_TIMEOUT });
-    expect(mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout).toBe(DEFAULT_RELAY_TX_TIMEOUT);
 
-    // A zero budget: firing the POST would only arm an abort at 0ms; the relay still runs on its floor
-    // because the deposit has already landed on-chain. The spy stays stubbed so a regression never POSTs live.
+    // A zero budget: firing the POST would only arm an abort at 0ms. The spy stays stubbed so a regression never POSTs live.
     submitSpy.mockClear().mockResolvedValue({
       ok: false,
       error: new SodaxError('EXTERNAL_API_ERROR', 'unreachable', { feature: 'backend' }),
     });
-    vi.spyOn(sodaxBE.bridge, 'createBridgeIntent').mockResolvedValueOnce({
+    stubCreatedAndVerified();
+
+    expectErr(await sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM, 0)), 'EXECUTION_FAILED', {
+      srcTxHash: '0xspokeTx',
+    });
+    expect(submitSpy).not.toHaveBeenCalled();
+    expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
+  });
+
+  it('on an MPC-relay route, raises a sub-floor caller timeout to the relay floor', async () => {
+    vi.spyOn(sodax.bridge, 'createBridgeIntent').mockResolvedValueOnce({
       ok: true,
       value: { tx: '0xspokeTx', relayData: { address: HUB_WALLET, payload: '0x' } },
     });
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
+    const submitSpy = vi.spyOn(sodax.api.bridge, 'submitTx');
+    const settleSpy = vi
+      .spyOn(sodax.spoke, 'settle')
+      .mockResolvedValueOnce({ ok: true, value: { srcChainTxHash: '0xspokeTx', dstChainTxHash: 'TronPayout' } });
 
-    const noBudget = await sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM, 0));
+    expectOk(await sodax.bridge.bridge(bridgeInput(BSC, ChainKeys.TRON_MAINNET, 2_000)));
 
-    expectOk(noBudget);
     expect(submitSpy).not.toHaveBeenCalled();
-    expect(mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout).toBe(
-      IntentRelayApiService.RELAY_FALLBACK_FLOOR_MS,
-    );
+    // The floor deliberately outranks a sub-floor caller `timeout` (matching SwapService): the spoke
+    // deposit has already landed, and the relay submits before `timeout` bounds the wait.
+    expect(settleSpy.mock.calls.at(-1)?.[0]?.timeout).toBe(IntentRelayApiService.RELAY_FALLBACK_FLOOR_MS);
   });
 
-  it('with the flag off, never touches the backend and raises a sub-floor caller timeout to the relay floor', async () => {
+  it('does not let a slow source-chain confirmation eat the relay budget on an MPC-relay route', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     try {
@@ -1006,87 +990,26 @@ describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () =
         ok: true,
         value: { tx: '0xspokeTx', relayData: { address: HUB_WALLET, payload: '0x' } },
       });
-      vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValueOnce({ ok: true, value: true });
-      // The module-level `sodax` opts out via `bridge.useBackendSubmitTx: false` → pure client-side flow.
-      const submitSpy = vi.spyOn(sodax.api.bridge, 'submitTx');
-      mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xdstTx' } });
-
-      const result = await sodax.bridge.bridge(bridgeInput(BSC, ARBITRUM, 2_000));
-
-      expectOk(result);
-      expect(submitSpy).not.toHaveBeenCalled();
-      // The floor deliberately outranks a sub-floor caller `timeout` (matching SwapService): the spoke
-      // deposit has already landed, and `relayTxAndWaitPacket` submits before `timeout` bounds the wait.
-      expect(mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout).toBe(
-        IntentRelayApiService.RELAY_FALLBACK_FLOOR_MS,
-      );
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('does not let a slow source-chain confirmation eat the relay budget', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(0);
-    try {
-      vi.spyOn(sodax.bridge, 'createBridgeIntent').mockResolvedValueOnce({
-        ok: true,
-        value: { tx: '0xspokeTx', relayData: { address: HUB_WALLET, payload: '0x' } },
-      });
-      // A slow source-chain confirmation (Stacks polls for up to its full 120s `maxTimeoutMs`) used to
-      // come out of the relay's share, because the fallback's deadline started before `verifyTxHash`.
+      // A slow source-chain confirmation (Stacks polls for up to its full 120s `maxTimeoutMs`) must not
+      // come out of the relay's share.
       vi.spyOn(sodax.spoke, 'verifyTxHash').mockImplementationOnce(async () => {
         vi.setSystemTime(10_000);
         return { ok: true, value: true };
       });
-      mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xdstTx' } });
+      mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xHUBTX' } });
+      vi.spyOn(sodax.spoke, 'settleHubRelease').mockResolvedValueOnce({
+        ok: true,
+        value: { srcChainTxHash: '0xHUBTX', dstChainTxHash: 'TronPayout' },
+      });
 
-      const result = await sodax.bridge.bridge(bridgeInput(BSC, ARBITRUM, 30_000));
+      const result = await sodax.bridge.bridge(bridgeInput(BSC, ChainKeys.TRON_MAINNET, 30_000));
 
-      // Verification is now a separate phase, bounded by the chain's own `maxTimeoutMs`, so the relay
-      // wait gets the caller's `timeout` in full however long confirmation took.
       expectOk(result);
       expect(mocks.relayTxAndWaitPacket).toHaveBeenCalledOnce();
       expect(mocks.relayTxAndWaitPacket.mock.calls.at(-1)?.[0]?.timeout).toBe(30_000);
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-// =========================================================================
-// Sodax wiring — bridge.useBackendSubmitTx flows into BridgeService,
-// and sodax.api.bridge is reachable.
-// =========================================================================
-
-describe('Sodax bridge.useBackendSubmitTx wiring', () => {
-  it('honours the deprecated swapsOptions / bridgeOptions, with the new keys taking precedence', () => {
-    // Pre-existing callers that explicitly turned the flag OFF must keep the client-side path —
-    // the default flips to ON only for callers that never set it.
-    const legacyOff = new Sodax({
-      swapsOptions: { useBackendSubmitTx: false },
-      bridgeOptions: { useBackendSubmitTx: false },
-    });
-    expect(legacyOff.config.swapUseBackendSubmitTx).toBe(false);
-    expect(legacyOff.config.bridgeUseBackendSubmitTx).toBe(false);
-    expect(legacyOff.swaps.useBackendSubmitTx).toBe(false);
-    expect(legacyOff.bridge.useBackendSubmitTx).toBe(false);
-
-    const legacyOn = new Sodax({
-      swapsOptions: { useBackendSubmitTx: true },
-      bridgeOptions: { useBackendSubmitTx: true },
-    });
-    expect(legacyOn.swaps.useBackendSubmitTx).toBe(true);
-    expect(legacyOn.bridge.useBackendSubmitTx).toBe(true);
-
-    const s = new Sodax({
-      swaps: { useBackendSubmitTx: true },
-      swapsOptions: { useBackendSubmitTx: false },
-      bridge: { useBackendSubmitTx: false },
-      bridgeOptions: { useBackendSubmitTx: true },
-    });
-    expect(s.swaps.useBackendSubmitTx).toBe(true);
-    expect(s.bridge.useBackendSubmitTx).toBe(false);
   });
 });
 
@@ -1197,7 +1120,7 @@ describe('BridgeService.buildApproveTxs', () => {
 });
 
 describe('BridgeService.getDetailedStatus', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
   const SRC_TX = '0xabc123';
   const DST_TX = '0xdef456';
   const key = { srcChainKey: ARBITRUM, srcTxHash: SRC_TX } as const;
@@ -1608,7 +1531,7 @@ describe('BridgeService.getDetailedStatus', () => {
 });
 
 describe('BridgeService.createBridgeIntent — small payout to an MPC-relay chain', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
   // Any non-vault hub asset: each endpoint translates through the 18-dp vault units.
   const hubAsset = '0x2222222222222222222222222222222222222222' as Address;
   const src = { address: SAMPLE_TOKEN, chainKey: ARBITRUM, symbol: 'USDT', decimals: 18, hubAsset };
@@ -1662,7 +1585,7 @@ describe('BridgeService.createBridgeIntent — small payout to an MPC-relay chai
 
 // An XRPL account can refuse a release outright, after the hub has already burned the funds.
 describe('BridgeService.createBridgeIntent — XRPL recipient', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
   const XRPL_ADDRESS = 'rBTwLga3i2gz3doX6Gva3MgEV8ZCD8jjah';
   const hubAsset = '0x2222222222222222222222222222222222222222' as Address;
   const src = { address: SAMPLE_TOKEN, chainKey: ARBITRUM, symbol: 'USDC', decimals: 6, hubAsset };
@@ -1705,7 +1628,7 @@ describe('BridgeService.createBridgeIntent — XRPL recipient', () => {
 });
 
 describe('BridgeService.createBridgeIntent — Hedera recipient', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
   const hubAsset = '0x2222222222222222222222222222222222222222' as Address;
   const src = { address: SAMPLE_TOKEN, chainKey: ARBITRUM, symbol: 'USDC', decimals: 6, hubAsset };
   const dst = { ...hederaSupportedTokens.USDC, chainKey: ChainKeys.HEDERA_MAINNET, hubAsset };
@@ -1750,7 +1673,7 @@ describe('BridgeService.createBridgeIntent — Hedera recipient', () => {
 });
 
 describe('BridgeService.createBridgeIntent — Stellar and NEAR recipients', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
   const hubAsset = '0x2222222222222222222222222222222222222222' as Address;
   const src = { address: SAMPLE_TOKEN, chainKey: ARBITRUM, symbol: 'USDC', decimals: 6, hubAsset };
   const STELLAR = ChainKeys.STELLAR_MAINNET;
@@ -1841,9 +1764,25 @@ describe('BridgeService.getApprovalStrategy and bridgeWithApproval', () => {
         async ({ raw }) =>
           ({ ok: true, value: { tx: raw ? RAW_DEPOSIT : '0xspokeTx', relayData: RELAY_DATA } }) as never,
       );
+  // The backend submit-tx completes these intent-relay routes; it echoes whichever deposit tx it was sent.
   const stubCompletion = () => {
-    vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
-    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xDST' } });
+    vi.spyOn(sodax.api.bridge, 'submitTx').mockResolvedValueOnce({
+      ok: true,
+      value: { success: true, data: { status: 'inserted', message: 'accepted' } },
+    });
+    vi.spyOn(sodax.api.bridge, 'getSubmitTxStatus').mockImplementationOnce(async ({ txHash }) => ({
+      ok: true,
+      value: {
+        success: true,
+        data: {
+          txHash,
+          srcChainKey: BSC,
+          status: 'executed',
+          processingAttempts: 1,
+          result: { dstIntentTxHash: '0xDST' },
+        },
+      },
+    }));
   };
 
   describe('getApprovalStrategy', () => {
@@ -1891,7 +1830,7 @@ describe('BridgeService.getApprovalStrategy and bridgeWithApproval', () => {
   });
 
   describe('bridgeWithApproval', () => {
-    it('sends approve + deposit as one batch — any allowance reset first — and relays the batch tx', async () => {
+    it('sends approve + deposit as one batch — any allowance reset first — and submits the batch tx to the backend', async () => {
       allowance(false);
       vi.spyOn(sodax.bridge, 'buildApproveTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: RAW_APPROVE } });
       const createSpy = stubCreate();
@@ -1948,13 +1887,16 @@ describe('BridgeService.getApprovalStrategy and bridgeWithApproval', () => {
     it("returns bridge()'s own error once the deposit is broadcast", async () => {
       allowance(true);
       stubCreate();
-      vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
-      mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: false, error: new Error('RELAY_TIMEOUT') });
+      vi.spyOn(sodax.api.bridge, 'submitTx').mockResolvedValueOnce({
+        ok: false,
+        error: new SodaxError('EXTERNAL_API_ERROR', 'invalid api key', { feature: 'backend' }),
+      });
 
       const result = await sodax.bridge.bridgeWithApproval(input(makeBatchProvider()));
 
-      const error = expectErr(result, 'RELAY_TIMEOUT');
-      expect(error.context?.phase).toBe('relay');
+      const error = expectErr(result, 'EXECUTION_FAILED');
+      expect(error.context?.srcTxHash).toBe('0xspokeTx');
+      expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
       expect(error.context?.action).not.toBe('bridgeWithApproval');
       expect(error.context?.approvalStrategy).toBeUndefined();
     });

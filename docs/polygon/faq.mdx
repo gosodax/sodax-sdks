@@ -24,7 +24,7 @@ POL. Polygon replaced MATIC with POL as the gas token of Polygon PoS, and the SO
 
 #### Why does `isAllowanceValid` fail with a 401 error?
 
-Usually the RPC endpoint. Pass an endpoint you control when you construct the SDK: `new Sodax({ chains: { [ChainKeys.POLYGON_MAINNET]: { rpcUrl } } })`. Set the same endpoint on `EvmWalletProvider` and in the `@sodax/wallet-sdk-react` config. Polygon lists public endpoints on its [RPC endpoints page](https://docs.polygon.technology/pos/reference/rpc-endpoints/); for production traffic, use your own provider.
+Usually the RPC endpoint. Pass an endpoint you control when you construct the SDK: `new Sodax({ apiKey, chains: { [ChainKeys.POLYGON_MAINNET]: { rpcUrl } } })`. Set the same endpoint on `EvmWalletProvider` and in the `@sodax/wallet-sdk-react` config. Polygon lists public endpoints on its [RPC endpoints page](https://docs.polygon.technology/pos/reference/rpc-endpoints/); for production traffic, use your own provider.
 
 #### Why is my USDC not accepted?
 

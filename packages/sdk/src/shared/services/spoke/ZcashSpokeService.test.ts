@@ -18,7 +18,7 @@ import { abortingFetch } from '../../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 import { inspectZcashV5Deposit, zcashIdentityBytes, zcashP2pkhScript, zcashZip317Fee } from './zcash-utils.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const zcash = sodax.spoke.zcash;
 
 const ZCASH = ChainKeys.ZCASH_MAINNET;

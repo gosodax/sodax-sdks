@@ -21,7 +21,7 @@ const RECEIPT = {
 };
 
 const setup = () => ({
-  sodax: new Sodax(),
+  sodax: new Sodax({ apiKey: 'test-api-key' }),
   walletProvider: new EvmWalletProvider({
     privateKey: `0x${'01'.repeat(32)}`, // throwaway key, never funded
     chainId: ChainKeys.BASE_MAINNET,

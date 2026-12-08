@@ -35,7 +35,7 @@ import type { SendMessageParams } from '../../types/spoke-types.js';
 
 // --- fixtures -------------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const btcSpoke = sodax.spoke.bitcoin;
 
 const BTC = ChainKeys.BITCOIN_MAINNET;

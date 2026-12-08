@@ -41,7 +41,7 @@ function freshConfig(): SodaxConfig {
 type FeeField = {
   name: string;
   get: (cfg: SodaxConfig) => PartnerFee | undefined;
-  override: (fee: PartnerFee) => SodaxOptions;
+  override: (fee: PartnerFee) => Omit<SodaxOptions, 'apiKey'>;
   // Distinct percentage variant per feature so a cross-feature leak would change the charged amount.
   userFee: PartnerFee;
   // A static default sibling that must survive a partnerFee-only override. Bridge has none

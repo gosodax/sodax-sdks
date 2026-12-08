@@ -36,7 +36,7 @@ import { invariant } from '../../utils/tiny-invariant.js';
 import { isSodaxError } from '../../../errors/SodaxError.js';
 import { mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const spoke = sodax.spoke;
 
 afterEach(() => {

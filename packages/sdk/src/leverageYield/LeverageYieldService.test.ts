@@ -109,9 +109,9 @@ function spyOnStaticCollaborators(): void {
 // Pins the CLIENT-SIDE path for every test below that does not opt in explicitly — the shipped
 // default is the backend one. Same pattern as `SwapService.test.ts`; without it the client-side
 // assertions would be testing a path the SDK no longer takes by default.
-const sodax = new Sodax({ leverageYield: { useBackendSubmitTx: false } });
+const sodax = new Sodax({ apiKey: 'test-api-key', leverageYield: { useBackendSubmitTx: false } });
 /** Nothing configured at all — what a consumer calling `new Sodax()` actually gets. */
-const sodaxDefaults = new Sodax();
+const sodaxDefaults = new Sodax({ apiKey: 'test-api-key' });
 const HUB = sodax.hubProvider.chainConfig.chain.key;
 
 const ARBITRUM = ChainKeys.ARBITRUM_MAINNET satisfies SpokeChainKey;
@@ -835,6 +835,7 @@ describe('LeverageYieldService — partner-fee precedence', () => {
   it('applies the leverage-yield fee, not swaps.partnerFee, on the Sonic-source branch', async () => {
     const LY_FEE = { address: SAMPLE_USER, percentage: 100 } as const satisfies PartnerFee;
     const s = new Sodax({
+      apiKey: 'test-api-key',
       swaps: { partnerFee: { address: HUB_WALLET, percentage: 50 } },
       leverageYield: { partnerFee: LY_FEE },
     });
@@ -878,16 +879,16 @@ describe('LeverageYieldService.getQuote', () => {
   };
 
   it('deducts the vault fee the intent will charge (per-call ?? leverageYield ?? none), never swaps.partnerFee', async () => {
-    const lyConfigured = new Sodax({ leverageYield: { partnerFee: LY_FEE } });
+    const lyConfigured = new Sodax({ apiKey: 'test-api-key', leverageYield: { partnerFee: LY_FEE } });
     expect(await quotedAmount(lyConfigured)).toBe(990_000n); // 1% of 1_000_000
-    expect(await quotedAmount(new Sodax())).toBe(1_000_000n);
-    expect(await quotedAmount(new Sodax({ swaps: { partnerFee: SWAP_FEE } }))).toBe(1_000_000n);
+    expect(await quotedAmount(new Sodax({ apiKey: 'test-api-key' }))).toBe(1_000_000n);
+    expect(await quotedAmount(new Sodax({ apiKey: 'test-api-key', swaps: { partnerFee: SWAP_FEE } }))).toBe(1_000_000n);
     // 0.1% per-call override beats the configured 1%.
     expect(await quotedAmount(lyConfigured, { partnerFee: { address: HUB_WALLET, percentage: 10 } })).toBe(999_000n);
   });
 
   it('forwards the request fields unchanged and returns the solver response', async () => {
-    const s = new Sodax();
+    const s = new Sodax({ apiKey: 'test-api-key' });
     mocks.solverGetQuote.mockResolvedValueOnce({ ok: true, value: { quoted_amount: 4_242n } });
     const result = await s.leverageYield.getQuote(quoteParams);
 
@@ -903,7 +904,7 @@ describe('LeverageYieldService.getQuote', () => {
 
   // The other LY methods return a Result for bad input; getQuote must not be the one that throws.
   it('returns VALIDATION_FAILED, without asking the solver, for a non-positive amount or a fee that cannot be applied', async () => {
-    const zero = await new Sodax().leverageYield.getQuote({ ...quoteParams, amount: 0n });
+    const zero = await new Sodax({ apiKey: 'test-api-key' }).leverageYield.getQuote({ ...quoteParams, amount: 0n });
     // A withdraw quote's token_src lives on the hub, so `srcChainKey` would misreport the chain
     // the user signs on. Neutral names keep the field meanings intact across both directions.
     const error = expectErr(zero, 'VALIDATION_FAILED', {
@@ -924,7 +925,7 @@ describe('LeverageYieldService.getQuote', () => {
       ['a fractional percentage', { percentage: 0.5 }],
     ] as const;
     for (const [label, fee] of fees) {
-      const s = new Sodax({ leverageYield: { partnerFee: { address: SAMPLE_USER, ...fee } } });
+      const s = new Sodax({ apiKey: 'test-api-key', leverageYield: { partnerFee: { address: SAMPLE_USER, ...fee } } });
       expectErr(await s.leverageYield.getQuote(quoteParams), 'VALIDATION_FAILED', undefined, label); // amount is 1_000_000n
     }
     expect(mocks.solverGetQuote).not.toHaveBeenCalled();
@@ -934,7 +935,7 @@ describe('LeverageYieldService.getQuote', () => {
     // SolverApiService asserts its own preconditions as a rejection — it must not escape getQuote.
     mocks.solverGetQuote.mockRejectedValueOnce(new Error('unsupported token_src for src chain'));
 
-    expectErr(await new Sodax().leverageYield.getQuote(quoteParams), 'LOOKUP_FAILED');
+    expectErr(await new Sodax({ apiKey: 'test-api-key' }).leverageYield.getQuote(quoteParams), 'LOOKUP_FAILED');
   });
 });
 
@@ -1064,7 +1065,7 @@ describe('LeverageYieldService.vaultSwap — backend submit-tx (useBackendSubmit
   // module-level `sodax` is the one pinned to the opt-out. Per test we stub createVaultIntent +
   // verifyTxHash on this instance and the backend leverage-yield API it calls; the module-level
   // `mocks.relayTxAndWaitPacket` covers the fallback.
-  const sodaxBE = new Sodax({ leverageYield: { useBackendSubmitTx: true }, logger: 'silent' });
+  const sodaxBE = new Sodax({ apiKey: 'test-api-key', leverageYield: { useBackendSubmitTx: true }, logger: 'silent' });
 
   /** Deposit params on an EVM spoke, with the wallet-provider wrapper `vaultSwap` takes. */
   const vaultSwapInput = (timeout?: number) => ({
@@ -1216,22 +1217,12 @@ describe('LeverageYieldService.vaultSwap — backend submit-tx (useBackendSubmit
     }
   });
 
-  it('defaults the backend submit-tx path ON, like swaps and bridge', () => {
-    // `new Sodax()` with nothing configured. The three features resolve independently, so a caller
-    // opting one out must not move the others.
+  it('defaults the backend submit-tx path ON, and honours an explicit opt-out', () => {
     expect(sodaxDefaults.config.leverageYieldUseBackendSubmitTx).toBe(true);
     expect(sodaxDefaults.leverageYield.useBackendSubmitTx).toBe(true);
 
-    const lyOff = new Sodax({ leverageYield: { useBackendSubmitTx: false } });
+    const lyOff = new Sodax({ apiKey: 'test-api-key', leverageYield: { useBackendSubmitTx: false } });
     expect(lyOff.config.leverageYieldUseBackendSubmitTx).toBe(false);
-    expect(lyOff.config.swapUseBackendSubmitTx).toBe(true);
-    expect(lyOff.config.bridgeUseBackendSubmitTx).toBe(true);
-
-    const swapOff = new Sodax({ swaps: { useBackendSubmitTx: false } });
-    expect(swapOff.config.leverageYieldUseBackendSubmitTx).toBe(true);
-
-    const bridgeOff = new Sodax({ bridge: { useBackendSubmitTx: false } });
-    expect(bridgeOff.config.leverageYieldUseBackendSubmitTx).toBe(true);
   });
 
   it('with the flag explicitly off, never touches the backend and raises a sub-floor timeout to the relay floor', async () => {
@@ -1366,7 +1357,7 @@ describe('LeverageYieldService.vaultSwap — backend submit-tx extras.apiKey on 
 // =========================================================================
 
 describe('LeverageYieldService.getDetailedStatus', () => {
-  const sodaxDS = new Sodax({ logger: 'silent' });
+  const sodaxDS = new Sodax({ apiKey: 'test-api-key', logger: 'silent' });
   const SRC_TX = '0xabc123';
   const HUB_TX = '0x00000000000000000000000000000000000000000000000000000000000000ff';
   const key = { srcChainKey: ARBITRUM, srcTxHash: SRC_TX } as const;
@@ -1835,8 +1826,8 @@ describe('LeverageYieldService — partner-fee precedence end to end', () => {
   const GLOBAL = { address: POOL, percentage: 25 } as const satisfies PartnerFee;
   const SWAPS = { address: BORROW_TOKEN, percentage: 77 } as const satisfies PartnerFee;
 
-  const mk = (o: SodaxOptions) => {
-    const s = new Sodax(o);
+  const mk = (o: Omit<SodaxOptions, 'apiKey'>) => {
+    const s = new Sodax({ apiKey: 'test-api-key', ...o });
     vi.spyOn(s.config, 'isValidOriginalAssetAddress').mockReturnValue(true);
     vi.spyOn(s.config, 'isValidSpokeChainKey').mockReturnValue(true);
     vi.spyOn(s.hubProvider, 'getUserHubWalletAddress').mockResolvedValue(HUB_WALLET);
@@ -1844,7 +1835,7 @@ describe('LeverageYieldService — partner-fee precedence end to end', () => {
     return s;
   };
 
-  const runDeposit = async (o: SodaxOptions, partnerFee?: PartnerFee) => {
+  const runDeposit = async (o: Omit<SodaxOptions, 'apiKey'>, partnerFee?: PartnerFee) => {
     const s = mk(o);
     mocks.constructCreateIntentData.mockClear();
     mocks.constructCreateIntentData.mockReturnValueOnce(['0xd', makeIntent(ARBITRUM), 0n]);
@@ -1863,7 +1854,7 @@ describe('LeverageYieldService — partner-fee precedence end to end', () => {
     return mocks.constructCreateIntentData.mock.calls[0]?.[3];
   };
 
-  const runWithdraw = async (o: SodaxOptions, partnerFee?: PartnerFee) => {
+  const runWithdraw = async (o: Omit<SodaxOptions, 'apiKey'>, partnerFee?: PartnerFee) => {
     const s = mk(o);
     mocks.constructCreateIntentData.mockClear();
     mocks.constructCreateIntentData.mockReturnValueOnce(['0xd', makeIntent(ARBITRUM), 0n]);
@@ -1912,7 +1903,7 @@ const POS_BORROW_TOKEN = '0xb780e09576C2667ba9F5B80FbAb2e6b8A0a21e37' as Address
 
 /** A Sodax instance with the position factory configured, for the happy paths. */
 function sodaxWithFactory(): Sodax {
-  const instance = new Sodax({ leverageYield: { positionFactory: POSITION_FACTORY } });
+  const instance = new Sodax({ apiKey: 'test-api-key', leverageYield: { positionFactory: POSITION_FACTORY } });
   // Fresh instance, fresh public client — the `beforeEach` stub is on the shared `sodax`, so without
   // this every hub-side test here waits on a real RPC and times out.
   vi.spyOn(instance.hubProvider.publicClient, 'waitForTransactionReceipt').mockResolvedValue({
@@ -1926,7 +1917,7 @@ function sodaxWithFactory(): Sodax {
  * overriding it with an empty value — which is exactly what a bad env var produces.
  */
 function sodaxWithoutFactory(): Sodax {
-  return new Sodax({ leverageYield: { positionFactory: '' as Address } });
+  return new Sodax({ apiKey: 'test-api-key', leverageYield: { positionFactory: '' as Address } });
 }
 
 describe('LeverageYieldService — hub operations wait for the transaction', () => {
@@ -2114,7 +2105,10 @@ describe('LeverageYieldService — positions, factory misconfigured', () => {
   } as const;
 
   it('uses the deployed factory from the default config, and still honours an explicit override', () => {
-    const fromDefault = expectOk(new Sodax().leverageYield.buildCreatePositionAndLeverage(createParams), 'default');
+    const fromDefault = expectOk(
+      new Sodax({ apiKey: 'test-api-key' }).leverageYield.buildCreatePositionAndLeverage(createParams),
+      'default',
+    );
     // An override is for a fork or a staging deployment.
     const overridden = expectOk(
       sodaxWithFactory().leverageYield.buildCreatePositionAndLeverage(createParams),
@@ -3111,7 +3105,11 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
 
     it('skips the approval strategy and the submit-tx backend', async () => {
       const wallet = makeBatchProvider();
-      const backendOn = new Sodax({ logger: 'silent', leverageYield: { useBackendSubmitTx: true } });
+      const backendOn = new Sodax({
+        apiKey: 'test-api-key',
+        logger: 'silent',
+        leverageYield: { useBackendSubmitTx: true },
+      });
       const allowanceSpy = vi.spyOn(backendOn.spoke, 'isAllowanceValid');
       const submitSpy = vi.spyOn(backendOn.api.leverageYield, 'submitTx');
       mocks.getIntent.mockResolvedValueOnce(makeIntent(ARBITRUM));

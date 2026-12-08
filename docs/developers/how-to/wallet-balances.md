@@ -15,7 +15,7 @@ Use this guide to show a user what they hold before they swap, bridge or deposit
 ```typescript
 import { ChainKeys, Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: sodaxApiKey });
 await sodax.initialize();
 
 const tokens = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.ARBITRUM_MAINNET);

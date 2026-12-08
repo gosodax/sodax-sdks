@@ -22,7 +22,7 @@ Every v2 design concept the hooks rest on, in one TOC-navigable file. Read it on
 
 ```tsx
 // @ai-snippets-skip
-<SodaxProvider config={sodaxConfig}>            {/* SDK instance + RPC config */}
+<SodaxProvider config={sodaxConfig}>            {/* SDK instance + RPC config; config.apiKey required */}
   <QueryClientProvider client={queryClient}>    {/* prefer createSodaxQueryClient() */}
     <SodaxWalletProvider config={walletConfig}> {/* from @sodax/wallet-sdk-react (optional) */}
       <YourApp />

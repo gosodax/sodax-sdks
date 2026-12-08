@@ -88,7 +88,11 @@ import type { DepositParams, SendMessageParams } from '../../types/spoke-types.j
 // --- fixtures -------------------------------------------------------------
 
 // The service only reads `config`, so skip building every other service behind the `Sodax` facade.
-const config = new ConfigService({ api: new BackendApiService(sodaxConfig.api), config: sodaxConfig });
+const config = new ConfigService({
+  api: new BackendApiService(sodaxConfig.api),
+  config: sodaxConfig,
+  apiKey: 'test-api-key',
+});
 const injSpoke = new InjectiveSpokeService(config);
 
 const INJ = ChainKeys.INJECTIVE_MAINNET;

@@ -19,16 +19,19 @@ name or a custom implementation:
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-new Sodax();                       // default — same as { logger: 'console' }
-new Sodax({ logger: 'console' });  // mirror the SDK's historical console.* behavior
-new Sodax({ logger: 'silent' });   // drop all SodaxLogger output
-new Sodax({ logger: myLogger });   // forward to your own sink
+const apiKey = 'YOUR_SODAX_API_KEY';
+
+new Sodax({ apiKey });                     // default — same as { apiKey, logger: 'console' }
+new Sodax({ apiKey, logger: 'console' });  // mirror the SDK's historical console.* behavior
+new Sodax({ apiKey, logger: 'silent' });   // drop all SodaxLogger output
+new Sodax({ apiKey, logger: myLogger });   // forward to your own sink
 ```
 
 Pass it alongside any other constructor option:
 
 ```typescript
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   logger: myLogger,
   api: { baseApiConfig: { baseURL: 'https://api.sodax.com/v1' } },
 });
@@ -133,7 +136,7 @@ const sentryLogger: SodaxLogger = {
       : Sentry.captureMessage(message, { level: 'error', extra: data }),
 };
 
-const sodax = new Sodax({ logger: sentryLogger });
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', logger: sentryLogger });
 ```
 
 ## Example: structured JSON on a backend
@@ -163,7 +166,7 @@ const ndjsonLogger: SodaxLogger = {
   error: (message, error, data) => write('error', message, data, error),
 };
 
-const sodax = new Sodax({ logger: ndjsonLogger });
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', logger: ndjsonLogger });
 ```
 
 A runnable version lives at

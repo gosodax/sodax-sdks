@@ -34,7 +34,7 @@ import type { DepositParams, SendMessageParams } from '../../types/spoke-types.j
 
 // --- fixtures -------------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const nearSpoke = sodax.spoke.near;
 
 const NEAR = ChainKeys.NEAR_MAINNET;

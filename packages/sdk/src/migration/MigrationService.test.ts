@@ -31,7 +31,7 @@ import { LockupPeriod, type BalnMigrateParams } from './BalnSwapService.js';
 
 // --- test fixtures --------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 
 const mockEvmProvider = mockEvmWalletProvider();
 const mockStellarProvider = mockStellarWalletProvider();

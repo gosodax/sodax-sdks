@@ -4,8 +4,8 @@ import { SodaxContext } from '@/contexts/index.js';
 
 interface SodaxProviderProps {
   children: ReactNode;
-  /** Tracked by reference: a new identity re-creates the SDK and resets consumers, so memoize it. */
-  config?: SodaxOptions;
+  /** Tracked by reference: a new identity re-creates the SDK and resets consumers, so memoize it. `apiKey` is required. */
+  config: SodaxOptions;
 }
 
 /** Root provider for `@sodax/dapp-kit`. Must be paired with `QueryClientProvider`. */

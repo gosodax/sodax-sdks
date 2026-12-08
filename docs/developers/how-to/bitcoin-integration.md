@@ -37,13 +37,16 @@ A second flow — **direct deposit** from the user's personal wallet without an 
 
 ### Step 1: Enable Bitcoin in your wallet provider
 
-Add `BITCOIN: {}` to `SodaxWalletProvider`. Defaults already point at production endpoints — no API key, no contract addresses, no per-dApp registration.
+Add `BITCOIN: {}` to `SodaxWalletProvider`. Defaults already point at production endpoints — no Bitcoin-specific API key, no contract addresses, no per-dApp registration.
 
 ```tsx
 import { SodaxProvider } from "@sodax/dapp-kit";
 import { SodaxWalletProvider } from "@sodax/wallet-sdk-react";
+import type { SodaxOptions } from "@sodax/sdk";
 
-<SodaxProvider>
+const sodaxConfig: SodaxOptions = { apiKey: "YOUR_SODAX_API_KEY" }; // your existing config; apiKey is required
+
+<SodaxProvider config={sodaxConfig}>
   <QueryClientProvider client={queryClient}>
     <SodaxWalletProvider config={{ BITCOIN: {} }}>
       {children}
@@ -75,6 +78,7 @@ config (**not** on the wallet provider):
 
 ```tsx
 new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   chains: {
     [ChainKeys.BITCOIN_MAINNET]: {
       radfi: { apiUrl: "https://my-proxy.internal/bound" },

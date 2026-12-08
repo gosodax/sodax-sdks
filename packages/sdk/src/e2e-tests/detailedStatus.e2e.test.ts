@@ -18,7 +18,7 @@ import { readIntentJournalOutcome } from '../backendApi/detailedStatusRouting.js
 const UNKNOWN_TX_HASH = '0x0000000000000000000000000000000000000000000000000000000000000001';
 
 describe('SwapService.getDetailedStatus (e2e, live backend + relay + solver)', () => {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ apiKey: 'test-api-key' });
   const key = { srcChainKey: ChainKeys.ARBITRUM_MAINNET, srcTxHash: UNKNOWN_TX_HASH } as const;
 
   it('answers 404 for a submit-tx record that does not exist', async () => {

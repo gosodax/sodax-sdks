@@ -37,7 +37,7 @@
 //   throw new Error('private keys environment variables are required');
 // }
 
-// const sodax = new Sodax();
+// const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 // const arbWalletProvider = new EvmWalletProvider({
 //   privateKey: evmPrivateKey as Hex,

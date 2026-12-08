@@ -1,6 +1,6 @@
 # `SodaxConfig` constructor reshape
 
-The v2 `Sodax` constructor accepts a `SodaxOptions` (`DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig`). Several config fields renamed, moved, or were added between v1 and v2; if your project passed a custom config, check these.
+The v2 `Sodax` constructor requires a `SodaxOptions` (`DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig & { apiKey: string }`). Several config fields renamed, moved, or were added between v1 and v2; if your project passed a custom config, check these.
 
 ## v2 config data shape (`SodaxDefaultConfig`, source of truth)
 
@@ -21,9 +21,9 @@ type SodaxDefaultConfig = {
 };
 ```
 
-A matching default `sodaxConfig` const is exported from the same module — `new Sodax()` deep-merges your `DeepPartial<SodaxDefaultConfig>` over it.
+A matching default `sodaxConfig` const is exported from the same module — `new Sodax(options)` deep-merges your `DeepPartial<SodaxDefaultConfig>` over it.
 
-The `new Sodax(...)` argument is actually `SodaxOptions = DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig`, where `SodaxOptionalConfig` carries the client-side options `{ logger?; fee? }` plus the per-feature option objects. The global partner `fee` and `logger` are **client-side options, NOT `SodaxDefaultConfig` data fields**: the integrator sets them, they are resolved once, and they are never fetched from or overwritten by the backend config. Read the resolved global fee back via `sodax.config.fee`. It is the **fallback applied to any feature whose own `partnerFee` is unset** (effective fee = `featureFee ?? fee`, via `sodax.config.swapPartnerFee` / `moneyMarketPartnerFee` / `bridgePartnerFee` / `leverageYieldPartnerFee`). (Per-feature partner-fee overrides — `swaps.partnerFee`, `moneyMarket.partnerFee`, `bridge.partnerFee`, `leverageYield.partnerFee` — live on the feature options.)
+The `new Sodax(...)` argument is actually `SodaxOptions = DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig & { apiKey: string }`. The argument and its `apiKey` are **required** (new in v2; v1 had no key): `new Sodax()` does not compile, and a missing, blank or non-string key throws `[Sodax] apiKey is required` at construction. The key is sent as `x-api-key` and never stored on `instanceConfig`. `SodaxOptionalConfig` carries the client-side options `{ logger?; analytics?; fee?; radfi? }` plus the per-feature option objects. The global partner `fee` and `logger` are **client-side options, NOT `SodaxDefaultConfig` data fields**: the integrator sets them, they are resolved once, and they are never fetched from or overwritten by the backend config. Read the resolved global fee back via `sodax.config.fee`. It is the **fallback applied to any feature whose own `partnerFee` is unset** (effective fee = `featureFee ?? fee`, via `sodax.config.swapPartnerFee` / `moneyMarketPartnerFee` / `bridgePartnerFee` / `leverageYieldPartnerFee`). (Per-feature partner-fee overrides — `swaps.partnerFee`, `moneyMarket.partnerFee`, `bridge.partnerFee`, `leverageYield.partnerFee` — live on the feature options.)
 
 ## v1 shape (for reference)
 
@@ -52,7 +52,7 @@ All v1 fields were **optional**. v1 had **no** top-level `rpcConfig` on `SodaxCo
 | `SodaxConfig.swaps` (`SolverConfigParams` — `{ intentsContract, solverApiEndpoint, protocolIntentsContract?, partnerFee? }`) | **Split into two:** `SodaxConfig.solver: SolverConfig` (`{ intentsContract, solverApiEndpoint, protocolIntentsContract }`) and `SodaxConfig.swaps: SwapsConfig` (supported tokens per chain — new in v2). | v1 partner-fee inside `SolverConfigParams` moves to the global `SodaxOptions.fee` option or per-feature configs. |
 | `SodaxConfig.hubProviderConfig` (`EvmHubProviderConfig` — `{ hubRpcUrl, chainConfig }`) | **`SodaxConfig.hub`** (`HubConfig` — full hub addresses + native token + bnUSD + polling + RPC URL). | Field renamed `hubProviderConfig` → `hub`. Shape expanded: v1 just had RPC URL + chain config; v2 ships the full hub-contract address map. |
 | `SodaxConfig.moneyMarket` (`MoneyMarketConfigParams`) | `SodaxConfig.moneyMarket` (`MoneyMarketConfig` — required, shape changed). | Reshape, see `@sodax/types/src/common/common.ts` MoneyMarketConfig. |
-| `SodaxConfig.bridge` (`BridgeServiceConfig`) | `SodaxConfig.bridge` (`BridgeConfig` — `{ partnerFee }`). | Reshape; smaller. Client-side option `bridge.useBackendSubmitTx` (default **on**) selects the backend submit-tx path. |
+| `SodaxConfig.bridge` (`BridgeServiceConfig`) | `SodaxConfig.bridge` (`BridgeConfig` — `{ partnerFee }`). | Reshape; smaller. `bridge()` completes through the API-keyed backend submit-tx; there is no toggle and no client-side relay fallback (a route with an MPC-relay end still settles client-side). |
 | `SodaxConfig.dex` (`DexServiceConfig`) | `SodaxConfig.dex` (`DexConfig`). | Reshape. |
 | `SodaxConfig.relayerApiEndpoint: HttpUrl` (string) | **`SodaxConfig.relay`** (`RelayConfig` — object with relayer URL + chain-id map). | Renamed + reshaped from string to object. |
 | `SodaxConfig.backendApiConfig` (`BackendApiConfig`) | **`SodaxConfig.api`** (`ApiConfig`). | Renamed. |
@@ -60,16 +60,19 @@ All v1 fields were **optional**. v1 had **no** top-level `rpcConfig` on `SodaxCo
 | `SodaxConfig.migration` (`MigrationServiceConfig`) | **Removed.** Migration service runs with hard-coded defaults. | No replacement on `SodaxConfig`. v2 surfaces customization via per-method params on `sodax.migration.*`, not constructor config — see [`../features/migration.md`](../features/migration.md). |
 | `SodaxConfig.partners` (`PartnerServiceConfig`) | **Removed.** Partner service runs with defaults. | Per-claim partner-fee config now flows via call-level params on `sodax.partners.*` methods. |
 | `SodaxConfig.sharedConfig` (`typeof defaultSharedConfig`) | **Removed.** | Absorbed into `ConfigService` + per-chain `SpokeChainConfig`. Override individual chains via `SodaxConfig.chains[key]`. |
+| (none in v1) | **`SodaxOptions.apiKey: string`** (new — **required** client-side option). | Backend API key, sent as `x-api-key` on every backend request. `new Sodax` throws without it. Override per action with `extras.apiKey` (swap / bridge) or per request with `RequestOverrideConfig.apiKey` (`sodax.api.*`). |
 | (none in v1) | **`SodaxOptions.fee?: PartnerFee`** (new — a client-side option, NOT a `SodaxConfig` data field). | Global partner fee, set via `new Sodax({ fee })` and read back on `sodax.config.fee`. A client option like `logger` — never fetched from or overwritten by the backend. Per-feature overrides still live on `SodaxConfig` (`bridge.partnerFee`, `swaps.partnerFee`, `moneyMarket.partnerFee`). |
 | (v1 had no top-level `configService` injection slot on `SodaxConfig` — `ConfigService` was always constructed internally from `backendApiConfig` + `sharedConfig`.) | Same — `ConfigService` is internal. v2 does **not** expose a typed slot to inject a custom `IConfigApi` either. To swap the backend in tests, point `SodaxConfig.api.baseURL` at a mock server. | See Pitfall below. |
 
-**Within v2, too:** `swaps.useBackendSubmitTx` / `bridge.useBackendSubmitTx` (client-side options, default **on**)
-replace the earlier `swapsOptions` / `bridgeOptions` keys (`SwapsClientOptions` / `BridgeClientOptions`). The old keys
-are deprecated, honoured only when the new flag is omitted, and removed in v3, where the only form is
-`swaps: { partnerFee, useBackendSubmitTx }` / `bridge: { partnerFee, useBackendSubmitTx }`. Do not generate the old
-keys; an explicit `false` on the new key keeps the fully client-side relay path. A `SwapService` built directly
-(not through `new Sodax`) also still accepts a deprecated `useBackendSubmitTx` constructor field, which wins over the
-configured value; it is removed in v3 too.
+**Within v2, too:** the swap / bridge submit-tx toggles are gone. `swaps.useBackendSubmitTx`,
+`bridge.useBackendSubmitTx`, the deprecated `swapsOptions` / `bridgeOptions` keys (`SwapsClientOptions` /
+`BridgeClientOptions`), the `SwapService` constructor field `useBackendSubmitTx`, and the
+`sodax.config.swapUseBackendSubmitTx` / `bridgeUseBackendSubmitTx` and `sodax.swaps` / `sodax.bridge`
+`useBackendSubmitTx` getters no longer exist. The only feature options left are `swaps: { partnerFee }` /
+`bridge: { partnerFee }`; delete any of those keys rather than translating them. `swap()` / `bridge()` complete an
+intent-relay route only through the API-keyed backend submit-tx, with no client-side relay fallback: a backend
+failure returns `EXECUTION_FAILED` (`UNKNOWN` on a throw) carrying `context.srcTxHash`. `leverageYield.useBackendSubmitTx`
+is unaffected.
 
 Migration:
 
@@ -91,6 +94,7 @@ Migration:
 
 + // v2 — SodaxOptions (DeepPartial<SodaxDefaultConfig> & client options) passed directly to new Sodax(...)
 + const sodax = new Sodax({
++   apiKey: 'YOUR_SODAX_API_KEY',  // required in v2 — the constructor throws without it
 +   hub: { /* HubConfig — usually omit, default ships full hub addresses */ },
 +   solver: {
 +     intentsContract: '0x…',

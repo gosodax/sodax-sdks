@@ -34,7 +34,8 @@ Serves on <http://localhost:3003>; the mock backend on port 9011. Open the Test 
 **Run all** — the whole failure taxonomy runs against the mock, offline, in a couple of seconds.
 
 To point at a real deployment instead, set `VITE_SPONSORING_API_BASE_URL` (unset uses the SDK's
-packaged endpoint) and `VITE_SPONSORING_API_KEY` — both endpoints are `x-api-key` gated. Put the
+packaged endpoint) and `VITE_SPONSORING_API_KEY` — both endpoints are `x-api-key` gated. Set
+`VITE_SODAX_API_KEY` too: `new Sodax` requires an instance key and throws without one. Put the
 `.env` in this directory, not in `src/`: Vite reads env files from the project root.
 
 ## The three ordered steps

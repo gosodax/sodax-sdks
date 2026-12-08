@@ -153,7 +153,7 @@ Filter a network's swap tokens with `isRealWorldAsset`. How tokens are flagged, 
 ```typescript
 import { ChainKeys, isRealWorldAsset, Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: sodaxApiKey });
 await sodax.initialize();
 
 // Every tokenized stock and ETF the SDK can swap on Hedera.
@@ -172,7 +172,7 @@ This example buys AAPL on Hedera with USDC on Hedera. Amounts are always in the 
 ```typescript
 import { ChainKeys, hederaSupportedTokens, Sodax, type SolverIntentQuoteRequest } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: sodaxApiKey });
 await sodax.initialize();
 
 const usdc = hederaSupportedTokens.USDC;
@@ -361,7 +361,7 @@ import {
   spokeChainConfig,
 } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: sodaxApiKey });
 const hedera = sodax.spoke.evm.getPublicClient(ChainKeys.HEDERA_MAINNET);
 const robinhood = sodax.spoke.evm.getPublicClient(ChainKeys.ROBINHOOD_MAINNET);
 

@@ -24,7 +24,7 @@ function endpointUrls(transport: unknown): string[] {
 
 describe('Sodax hub RPC failover wiring', () => {
   it('threads hub.rpcUrls into the hub client only, leaving the Sonic spoke client at its default', () => {
-    const sodax = new Sodax({ hub: { rpcUrls: [A, B] } });
+    const sodax = new Sodax({ apiKey: 'test-api-key', hub: { rpcUrls: [A, B] } });
     const transport = sodax.hubProvider.publicClient.transport;
     expect(transport.type).toBe('fallback');
     expect(endpointUrls(transport)).toEqual([A, B]);
@@ -33,7 +33,7 @@ describe('Sodax hub RPC failover wiring', () => {
   });
 
   it('threads chains.sonic.rpcUrls into the Sonic spoke client only, leaving the hub client at its default', () => {
-    const sodax = new Sodax({ chains: { [ChainKeys.SONIC_MAINNET]: { rpcUrls: [A, B, C] } } });
+    const sodax = new Sodax({ apiKey: 'test-api-key', chains: { [ChainKeys.SONIC_MAINNET]: { rpcUrls: [A, B, C] } } });
     const transport = sodax.spoke.sonic.publicClient.transport;
     expect(transport.type).toBe('fallback');
     expect(endpointUrls(transport)).toEqual([A, B, C]);

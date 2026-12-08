@@ -74,7 +74,7 @@ vi.mock('viem', async () => {
 
 // --- fixtures -----------------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const cl = sodax.dex.clService;
 
 const sqrtPriceAtTick = (tick: number): bigint => BigInt(TickMath.getSqrtRatioAtTick(tick).toString());

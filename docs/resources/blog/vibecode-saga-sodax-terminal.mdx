@@ -45,9 +45,10 @@ The app is three packages, all at `2.0.0`: `@sodax/sdk`, `@sodax/dapp-kit` (Reac
 The whole app sits under this:
 
 ```tsx
-const sodaxConfig: SodaxOptions = PARTNER_FEE
-  ? { swaps: { partnerFee: PARTNER_FEE } }
-  : {};
+const sodaxConfig: SodaxOptions = {
+  apiKey: 'YOUR_SODAX_API_KEY',
+  ...(PARTNER_FEE ? { swaps: { partnerFee: PARTNER_FEE } } : {}),
+};
 
 <SodaxProvider config={sodaxConfig}>
   <QueryClientProvider client={queryClient}>

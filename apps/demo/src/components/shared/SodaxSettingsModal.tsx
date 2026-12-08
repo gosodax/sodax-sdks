@@ -51,8 +51,6 @@ type TextField = (typeof TEXT_FIELDS)[number];
 /** Modal draft: the text fields hold the EFFECTIVE value (default prefilled, copyable). */
 type Draft = {
   env: SolverEnv;
-  swapUseBackendSubmitTx: SubmitTxChoice;
-  bridgeUseBackendSubmitTx: SubmitTxChoice;
   leverageYieldUseBackendSubmitTx: SubmitTxChoice;
 } & Record<TextField, string>;
 
@@ -92,8 +90,6 @@ function seedDraft(env: SolverEnv, s: SodaxSettings): Draft {
   const defaults = defaultsFor(env, effectiveGateway(s.apiBaseUrl));
   return {
     env,
-    swapUseBackendSubmitTx: s.swapUseBackendSubmitTx === null ? 'auto' : s.swapUseBackendSubmitTx ? 'on' : 'off',
-    bridgeUseBackendSubmitTx: s.bridgeUseBackendSubmitTx === null ? 'auto' : s.bridgeUseBackendSubmitTx ? 'on' : 'off',
     leverageYieldUseBackendSubmitTx:
       s.leverageYieldUseBackendSubmitTx === null ? 'auto' : s.leverageYieldUseBackendSubmitTx ? 'on' : 'off',
     solverApiEndpoint: s.solverApiEndpoint ?? defaults.solverApiEndpoint,
@@ -158,9 +154,6 @@ function draftToSettings(draft: Draft): SodaxSettings {
     return value !== null && isEvmAddress(value) ? value : null;
   };
   return {
-    swapUseBackendSubmitTx: draft.swapUseBackendSubmitTx === 'auto' ? null : draft.swapUseBackendSubmitTx === 'on',
-    bridgeUseBackendSubmitTx:
-      draft.bridgeUseBackendSubmitTx === 'auto' ? null : draft.bridgeUseBackendSubmitTx === 'on',
     leverageYieldUseBackendSubmitTx:
       draft.leverageYieldUseBackendSubmitTx === 'auto' ? null : draft.leverageYieldUseBackendSubmitTx === 'on',
     solverApiEndpoint: url('solverApiEndpoint'),
@@ -191,19 +184,14 @@ function submitTxChoiceToBoolean(choice: SubmitTxChoice, autoValue: boolean): bo
 
 /** Effective-config snapshot for pasting into a bug report; the API key is masked. */
 function draftToDebugJson(draft: Draft): string {
-  const swapBackendSubmitTx = defaultUseBackendSubmitTx(effectiveSolverEndpoint(draft));
+  const leverageYieldAutoSubmitTx = defaultUseBackendSubmitTx(effectiveSolverEndpoint(draft));
   return JSON.stringify(
     {
       swapSolverEnvironment: draft.env,
-      swapSubmitTxMode: draft.swapUseBackendSubmitTx,
-      swapUseBackendSubmitTx: submitTxChoiceToBoolean(draft.swapUseBackendSubmitTx, swapBackendSubmitTx),
-      bridgeSubmitTxMode: draft.bridgeUseBackendSubmitTx,
-      bridgeUseBackendSubmitTx: submitTxChoiceToBoolean(draft.bridgeUseBackendSubmitTx, true),
       leverageYieldSubmitTxMode: draft.leverageYieldUseBackendSubmitTx,
       leverageYieldUseBackendSubmitTx: submitTxChoiceToBoolean(
         draft.leverageYieldUseBackendSubmitTx,
-        // Same Auto rule as swap, so the same computed value.
-        swapBackendSubmitTx,
+        leverageYieldAutoSubmitTx,
       ),
       solverApiEndpoint: draft.solverApiEndpoint.trim(),
       intentsContract: draft.intentsContract.trim(),
@@ -395,12 +383,8 @@ export function SodaxSettingsModal({ open, onOpenChange }: { open: boolean; onOp
   const hasErrors = Object.keys(errors).length > 0;
 
   const defaults = defaultsFor(draft.env, effectiveGateway(draft.apiBaseUrl));
-  const swapAutoSubmitTx = defaultUseBackendSubmitTx(effectiveSolverEndpoint(draft));
-  const bridgeAutoSubmitTx = true;
-  const swapSubmitTxMismatch = draft.swapUseBackendSubmitTx === 'on' && !swapAutoSubmitTx;
-  // A vault swap is a solver intent posted through the swaps pipeline, so it inherits swap's Auto
-  // rule and swap's staging mismatch — not bridge's unconditional on.
-  const leverageYieldAutoSubmitTx = swapAutoSubmitTx;
+  // A vault swap is a solver intent posted through the swaps pipeline: Auto is off on a non-production solver.
+  const leverageYieldAutoSubmitTx = defaultUseBackendSubmitTx(effectiveSolverEndpoint(draft));
   const leverageYieldSubmitTxMismatch = draft.leverageYieldUseBackendSubmitTx === 'on' && !leverageYieldAutoSubmitTx;
   // What the per-action row falls back to: the typed instance key, or the env one behind it.
   const inheritedApiKey = draft.apiKey.trim() !== '' || Boolean(envSodaxApiKey);
@@ -461,8 +445,6 @@ export function SodaxSettingsModal({ open, onOpenChange }: { open: boolean; onOp
   const handleReset = () => {
     setDraft(prev => ({
       ...prev,
-      swapUseBackendSubmitTx: 'auto',
-      bridgeUseBackendSubmitTx: 'auto',
       leverageYieldUseBackendSubmitTx: 'auto',
       ...defaultsFor(prev.env),
     }));
@@ -496,20 +478,6 @@ export function SodaxSettingsModal({ open, onOpenChange }: { open: boolean; onOp
             </p>
           </div>
 
-          <SubmitTxRow
-            label="Submit-tx"
-            value={draft.swapUseBackendSubmitTx}
-            autoEnabled={swapAutoSubmitTx}
-            warning={
-              swapSubmitTxMismatch
-                ? 'Backend submit posts to the production swaps API — the selected solver never sees the intent and its /status stays NOT_FOUND.'
-                : undefined
-            }
-            hint="Used by the Swap SDK page. On: swaps API relays + post-executes. Off: client calls /execute on the solver below."
-            onText="On — backend submit via swaps API"
-            offText="Off — client-side relay to the solver"
-            onChange={value => set('swapUseBackendSubmitTx', value)}
-          />
           <TextRow
             label="Solver API endpoint"
             value={draft.solverApiEndpoint}
@@ -534,15 +502,6 @@ export function SodaxSettingsModal({ open, onOpenChange }: { open: boolean; onOp
             swap solver env above is set to.
           </p>
 
-          <SubmitTxRow
-            label="Submit-tx"
-            value={draft.bridgeUseBackendSubmitTx}
-            autoEnabled={bridgeAutoSubmitTx}
-            hint="Used by the Bridge SDK page. Auto follows the SDK default (on)."
-            onText="On — backend submit via gateway"
-            offText="Off — client-side relay"
-            onChange={value => set('bridgeUseBackendSubmitTx', value)}
-          />
           <TextRow
             label="Bridge API base URL"
             value={draft.bridgeApiBaseUrl}

@@ -13,7 +13,7 @@ describe('e2e', () => {
    * Runs in the non-blocking `e2e` CI job — see `.github/workflows/ci.yml`.
    */
 
-  const sodax = new Sodax();
+  const sodax = new Sodax({ apiKey: 'test-api-key' });
 
   const sonicPublicClient = createPublicClient({
     chain: sonic,

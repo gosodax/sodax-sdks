@@ -238,8 +238,6 @@ export type SwapServiceConstructorParams = {
   spoke: SpokeService;
   hubProvider: HubProvider;
   backendApi: BackendApiService;
-  /** @deprecated Use `new Sodax({ swaps: { useBackendSubmitTx } })`; removed in v3. When set, it wins over config. */
-  useBackendSubmitTx?: boolean;
 };
 
 /** Durable-record lookup budget in `getStatus`: a polled read must not inherit the long default request budget. */
@@ -273,26 +271,18 @@ export class SwapService {
 
   readonly backendApi: BackendApiService;
 
-  private readonly useBackendSubmitTxOverride: boolean | undefined;
-
-  /** Read live off `ConfigService` so config and behavior cannot disagree (unless the deprecated override is set). */
-  get useBackendSubmitTx(): boolean {
-    return this.useBackendSubmitTxOverride ?? this.config.swapUseBackendSubmitTx;
-  }
-
   /** Read live (not snapshotted) so it tracks `config.swapPartnerFee` if the config object is replaced. */
   get partnerFee(): PartnerFee | undefined {
     return this.config.swapPartnerFee;
   }
 
-  public constructor({ config, hubProvider, spoke, backendApi, useBackendSubmitTx }: SwapServiceConstructorParams) {
+  public constructor({ config, hubProvider, spoke, backendApi }: SwapServiceConstructorParams) {
     this.solver = config.solver;
     this.relayerApiEndpoint = config.relay.relayerApiEndpoint;
     this.config = config;
     this.hubProvider = hubProvider;
     this.spoke = spoke;
     this.backendApi = backendApi;
-    this.useBackendSubmitTxOverride = useBackendSubmitTx;
   }
 
   public async estimateGas<C extends SpokeChainKey>(
@@ -527,7 +517,8 @@ export class SwapService {
   }
 
   /**
-   * End-to-end swap: createIntent, then backend submit-tx (falls back to client-side relay + postExecution; idempotent).
+   * End-to-end swap: createIntent, then the API-keyed backend submit-tx. A backend failure is returned, never relayed
+   * client-side; only an MPC-relay source (which the backend cannot relay) settles client-side + postExecution.
    * `timeout` is per attempt, not end-to-end — see `docs/SWAPS.md` § How `timeout` bounds each attempt.
    */
   public async swap<K extends SpokeChainKey>(
@@ -832,24 +823,17 @@ export class SwapService {
     _params: SwapActionParams<K, false>,
     created: CreateIntentResult<K, false>,
   ): Promise<Result<SwapResponse, SwapError>> {
-    // Per-attempt budget: a shared deadline would leave the fallback relay only the backend's leftovers.
     const timeoutMs = resolveTimeoutMs(_params.timeout, DEFAULT_RELAY_TX_TIMEOUT);
 
-    // Fallback on any non-success is safe: re-relay / re-post are idempotent.
     // The backend only relays through the intent relay, so an MPC-relay source settles client-side.
-    if (this.useBackendSubmitTx && !isMpcRelayChainKey(_params.params.srcChainKey)) {
-      const submitted = await this.submitTx(_params, created, createSubmitTxAttempt(timeoutMs));
-      if (submitted.ok) return submitted;
-      this.config.logger.warn('[swap] backend submit-tx did not complete; falling back to the client-side relay', {
-        error: submitted.error,
-      });
+    if (isMpcRelayChainKey(_params.params.srcChainKey)) {
+      return this.mpcRelaySwapSteps(_params, created, timeoutMs);
     }
-
-    return this.fallbackSwapSteps(_params, created, timeoutMs);
+    return this.submitTx(_params, created, createSubmitTxAttempt(timeoutMs));
   }
 
-  /** Client-side completion. Verification lives only here: the backend verifies itself, and pre-verifying would delay it. */
-  private async fallbackSwapSteps<K extends SpokeChainKey>(
+  /** Client-side completion for an MPC-relay source: settle the deposit on the hub, then postExecution. */
+  private async mpcRelaySwapSteps<K extends SpokeChainKey>(
     _params: SwapActionParams<K, false>,
     created: CreateIntentResult<K, false>,
     timeoutMs: number,
@@ -860,35 +844,26 @@ export class SwapService {
     // Every failure from here on is post-broadcast: carry the tx so the caller can keep reading its status.
     const txCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'swap', srcTxHash: spokeTxHash };
 
-    let dstIntentTxHash: string;
-    if (isHubChainKeyType(srcChainKey)) {
-      const verifyTxHashResult = await this.spoke.verifyTxHash({ txHash: created.tx, chainKey: srcChainKey });
-      if (!verifyTxHashResult.ok) {
-        return { ok: false, error: verifyFailed('swap', verifyTxHashResult.error, txCtx) };
-      }
-      dstIntentTxHash = spokeTxHash;
-    } else {
-      const settled = await this.spoke.settle({
-        chainKey: srcChainKey,
-        tx: spokeTxHash,
-        direction: 'inbound',
-        relayData,
-        // Full budget starting after verification; the floor keeps a tiny `timeout` from stranding a landed tx unrelayed.
-        timeout: Math.max(timeoutMs, RELAY_FALLBACK_FLOOR_MS),
-      });
-      if (!settled.ok) {
-        return {
-          ok: false,
-          error:
-            settled.error.phase === 'verification'
-              ? verifyFailed('swap', settled.error.cause, txCtx)
-              : mapRelayFailure(settled.error.cause, { feature: 'swap', ...txCtx }),
-        };
-      }
-      dstIntentTxHash = settled.value.dstChainTxHash;
+    const settled = await this.spoke.settle({
+      chainKey: srcChainKey,
+      tx: spokeTxHash,
+      direction: 'inbound',
+      relayData,
+      // The floor keeps a tiny `timeout` from stranding a landed tx unrelayed.
+      timeout: Math.max(timeoutMs, RELAY_FALLBACK_FLOOR_MS),
+    });
+    if (!settled.ok) {
+      return {
+        ok: false,
+        error:
+          settled.error.phase === 'verification'
+            ? verifyFailed('swap', settled.error.cause, txCtx)
+            : mapRelayFailure(settled.error.cause, { feature: 'swap', ...txCtx }),
+      };
     }
+    const dstIntentTxHash = settled.value.dstChainTxHash;
 
-    if (isMpcRelayChainKey(srcChainKey) && !isHex(dstIntentTxHash)) {
+    if (!isHex(dstIntentTxHash)) {
       return {
         ok: false,
         error: mapRelayFailure(new Error('MPC relay returned an invalid hub mint hash'), {
@@ -931,8 +906,8 @@ export class SwapService {
   }
 
   /**
-   * Backend submit-tx attempt; never throws. The backend keeps processing after this gives up, so the
-   * fallback relay can race it — safe because relay and solver dedup (see `e2e-tests/e2e-relay.test.ts`).
+   * Backend submit-tx attempt, keyed by the configured or per-action API key; never throws. A failure carries
+   * `srcTxHash`, since the backend keeps processing after this gives up and the status stays readable.
    */
   private async submitTx<K extends SpokeChainKey>(
     _params: SwapActionParams<K, false>,
@@ -941,8 +916,8 @@ export class SwapService {
   ): Promise<Result<SwapResponse, SwapError>> {
     const { params } = _params;
     const srcChainKey = params.srcChainKey;
-    const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey };
     const { tx: spokeTxHash, intent, relayData } = created;
+    const txCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'swap', srcTxHash: spokeTxHash };
     try {
       const outcome = await runBackendSubmitTx({
         attempt,
@@ -976,9 +951,9 @@ export class SwapService {
       });
       return outcome.ok
         ? { ok: true, value: outcome.value }
-        : { ok: false, error: executionFailed('swap', outcome.cause, { ...baseCtx, action: 'swap' }) };
+        : { ok: false, error: executionFailed('swap', outcome.cause, txCtx) };
     } catch (error) {
-      return { ok: false, error: unknownFailed('swap', error, { ...baseCtx, action: 'swap' }) };
+      return { ok: false, error: unknownFailed('swap', error, txCtx) };
     }
   }
 

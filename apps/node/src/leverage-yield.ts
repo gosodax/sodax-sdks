@@ -42,7 +42,7 @@ if (!PRIVATE_KEY.startsWith('0x')) throw new Error('PRIVATE_KEY must start with 
 // RPCs come from the per-chain `rpcUrl` shipped in `@sodax/types` (`spokeChainConfig`).
 // Override via SPOKE_RPC / SONIC_RPC env vars only when you need a custom provider —
 // public defaults rate-limit aggressively but are fine for smoke tests.
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 const SPOKE_RPC = (process.env.SPOKE_RPC ?? sodax.config.getChainConfig(SPOKE_CHAIN_KEY as EvmChainKey).rpcUrl) as
   | `http${string}`
   | undefined;

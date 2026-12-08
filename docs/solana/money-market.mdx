@@ -13,7 +13,7 @@ Four actions, all through `sodax.moneyMarket`: `supply`, `borrow`, `withdraw`, `
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // find() returns XToken | undefined, so narrow before using the address
 const solanaTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.SOLANA_MAINNET);

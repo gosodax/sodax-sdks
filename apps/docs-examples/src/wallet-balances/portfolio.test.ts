@@ -4,7 +4,7 @@ import { readPortfolio } from './portfolio.js';
 
 describe('readPortfolio', () => {
   it('reports a failed network as null without hiding the others', async () => {
-    const sodax = new Sodax();
+    const sodax = new Sodax({ apiKey: 'test-api-key' });
     vi.spyOn(sodax.swaps, 'getSupportedSwapTokensByChainId').mockReturnValue([]);
     vi.spyOn(sodax.spoke, 'getWalletBalances').mockImplementation(async ({ srcChainKey }) =>
       srcChainKey === ChainKeys.ARBITRUM_MAINNET

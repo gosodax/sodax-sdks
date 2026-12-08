@@ -44,7 +44,7 @@ type BridgeParams<K extends SpokeChainKey, Raw extends boolean> = {
   params: CreateBridgeIntentParams<K>;
   extras?: BridgeExtras<K>;
   skipSimulation?: boolean;
-  timeout?: number;              // per-attempt budget (backend attempt, then fallback relay); defaults to DEFAULT_RELAY_TX_TIMEOUT
+  timeout?: number;              // bounds the backend submit-tx attempt (or the MPC-relay settle); defaults to DEFAULT_RELAY_TX_TIMEOUT
 } & WalletProviderSlot<K, Raw>;  // raw: true ⇒ no walletProvider; raw: false ⇒ required, chain-narrowed
 
 type CreateBridgeIntentParams<K extends SpokeChainKey> = {
@@ -97,7 +97,7 @@ const result = await sodax.bridge.bridge({
 
 ## Routing the spoke deposit through the backend
 
-`bridge()` routes the spoke-deposit through the backend Bridge API by default (`bridge.useBackendSubmitTx`, default ON; a bridge to or from Tron always settles client-side) — `sodax.api.bridge` relays server-side and falls back to the client-side relay on any non-success — safe because re-relaying is idempotent. Set `new Sodax({ bridge: { useBackendSubmitTx: false } })` to force the client-side path. As with swaps, the SDK does not verify the deposit on-chain before handing it over — the backend verifies itself, so `verifyTxHash` runs on the client-side path only. `timeout` (defaults to `DEFAULT_RELAY_TX_TIMEOUT`) is a PER-ATTEMPT budget, same terms as swaps: the backend attempt gets it and the fallback relay gets a fresh one starting after verification, so neither a stalled backend nor a slow confirmation shortens the fallback. Worst case is `createBridgeIntent + timeout + verification + max(timeout, RELAY_FALLBACK_FLOOR_MS)` — intent creation and verification (the source chain's `pollingConfig.maxTimeoutMs`) are not bounded by `timeout`. Bridge has no post-execution term. See [`bridge-api.md`](bridge-api.md).
+`bridge()` (and `bridgeWithApproval()` after the deposit) completes through the API-keyed backend Bridge API — `sodax.api.bridge` verifies and relays server-side, keyed by the configured `apiKey` or `extras.apiKey`. There is no toggle and no client-side relay fallback: a non-success (submission rejected, terminal `failed`/abandoned record, poll timeout) returns `EXECUTION_FAILED` (`UNKNOWN` on a throw) whose `context` carries `srcTxHash`, `srcChainKey`, `dstChainKey` and `action`. The deposit is already broadcast and the backend keeps processing, so read status from `srcTxHash` rather than bridging again. The exception is a route with an MPC-relay chain at either end (Tron-like), which the backend cannot relay: it settles client-side. Resuming an unconfirmed atomic batch (`resumeBatchId`) also relays client-side. The SDK does not verify the deposit on-chain before handing it over — the backend verifies itself. `timeout` (defaults to `DEFAULT_RELAY_TX_TIMEOUT`) bounds the backend attempt (submit POST + status poll); intent creation is not bounded by it. See [`bridge-api.md`](bridge-api.md).
 
 ## Common call shapes
 

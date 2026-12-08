@@ -123,7 +123,7 @@ These v1 names still ship through `@sodax/sdk` (re-exported from `@sodax/types`)
 `ConfigService` is a stateful service owned by `Sodax`. It holds the packaged defaults from `@sodax/types` merged with constructor overrides (`initialize()` does not fetch backend config today), and every lookup goes through it:
 
 ```ts
-const sodax = new Sodax(/* optional config override */);
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' /* , …optional config override */ });
 await sodax.config.initialize();   // optional; adds no tokens
 
 // Token lookups

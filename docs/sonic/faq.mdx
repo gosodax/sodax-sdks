@@ -36,7 +36,7 @@ To a Sonic address, whichever network your users trade from. Fees accrue there a
 
 #### Which RPC endpoint should I use?
 
-Any Sonic mainnet RPC. The SODAX config uses Sonic's public endpoint, `https://rpc.soniclabs.com`; Sonic documents that it limits requests per second and batch size. Pass your own through `rpcUrl` on `EvmWalletProvider`, or per chain in the `@sodax/wallet-sdk-react` config. The SDK's hub provider also reads Sonic for every integration, whatever network your users are on, for example to resolve hub wallets; set its endpoint with `new Sodax({ hub: { rpcUrl } })`.
+Any Sonic mainnet RPC. The SODAX config uses Sonic's public endpoint, `https://rpc.soniclabs.com`; Sonic documents that it limits requests per second and batch size. Pass your own through `rpcUrl` on `EvmWalletProvider`, or per chain in the `@sodax/wallet-sdk-react` config. The SDK's hub provider also reads Sonic for every integration, whatever network your users are on, for example to resolve hub wallets; set its endpoint with `new Sodax({ apiKey, hub: { rpcUrl } })`.
 
 #### Is there a testnet?
 

@@ -156,7 +156,8 @@ The Bridge API is different: omitted `partnerFee` falls back to `bridgePartnerFe
 
 The backend guards `POST /swaps/*` routes with an `x-api-key` header check (keys come from the partner
 portal). Unlike `partnerFee`, the config-level key DOES reach this wire path: there is ONE
-instance-wide key, `new Sodax({ apiKey })`, sent on every backend request — this client,
+instance-wide key, `new Sodax({ apiKey })` — **required**; the constructor throws when it is missing or blank,
+because `swap()` / `bridge()` complete only through the keyed backend — sent on every backend request — this client,
 `sodax.backendApi`, `sodax.api.bridge`, the solver API, and the backend submit-tx legs of `swap()` /
 `bridge()`. There is no per-feature or per-slice swaps key. Override per call via the trailing
 `RequestOverrideConfig`:
@@ -233,8 +234,8 @@ the full canonical contract on `SwapExtrasV2.hook`'s own doc comment in `@sodax/
 (`backendApiV2.ts`) — read that before implementing server-side hook resolution.
 
 When you need hook support independent of the deployment, build with `sodax.swaps` instead: it resolves
-the hook client-side into `dstAddress`/`data`, and under the default `useBackendSubmitTx` still hands the
-broadcast tx to this API's `submitTx`. See [`swap.md`](swap.md) § "Delivery hooks".
+the hook client-side into `dstAddress`/`data`, and `swap()` still hands the broadcast tx to this API's
+`submitTx`. See [`swap.md`](swap.md) § "Delivery hooks".
 
 ### Sign and broadcast `tx`
 
@@ -316,6 +317,7 @@ To point the swaps API at its own host (separate from the base backend API), con
 
 ```ts
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   api: {
     baseApiConfig: { baseURL: 'https://api.example/v1' },
     swapsApiConfig: { baseURL: 'https://swaps.example/v1' },

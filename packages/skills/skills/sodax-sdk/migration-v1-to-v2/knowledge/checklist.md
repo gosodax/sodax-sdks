@@ -37,6 +37,9 @@ Work this top-down. Each step is independent enough to land as its own commit; t
         SodaTokens, supportedSpokeChains) with the equivalent sodax.config.* /
         sodax.moneyMarket.getSupportedTokens*() call. Per-symbol deleted-vs-
         still-exported status: see breaking-changes/architecture.md § 2.
+[ ] 11b. Pass a backend API key to every construction: new Sodax({ apiKey, ... }).
+        Required in v2 (v1 had none); new Sodax() does not compile and a blank
+        key throws. See reference/sodax-config.md.
 [ ] 12. Optional: await sodax.config.initialize() at app startup. It fetches nothing
         today; tokens and chains come from the installed SDK version.
 [ ] 13. Add { raw: true } to any read-only allowance check that previously took

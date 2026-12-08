@@ -21,7 +21,7 @@ import * as IntentRelayApiService from '../shared/services/intentRelay/IntentRel
 import { TRON_TEST_ADDRESS, TRON_TEST_RECIPIENT_WORD } from '../shared/services/spoke/tron-test-fixtures.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const asset = sodax.dex.assetService;
 
 const SRC_ADDRESS: Address = '0x1111111111111111111111111111111111111111';

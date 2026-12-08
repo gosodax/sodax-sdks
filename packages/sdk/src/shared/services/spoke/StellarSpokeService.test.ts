@@ -80,7 +80,7 @@ import type { DepositParams, SendMessageParams } from '../../types/spoke-types.j
 
 // --- fixtures -------------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const stellarSpoke = sodax.spoke.stellar;
 
 const STELLAR = ChainKeys.STELLAR_MAINNET;

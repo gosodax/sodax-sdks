@@ -37,7 +37,7 @@ import type { DepositParams } from '../../types/spoke-types.js';
 
 // --- fixtures -------------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const evmSpoke = sodax.spoke.evm;
 
 // ARB is the canonical sample chain for chain-independent tests.

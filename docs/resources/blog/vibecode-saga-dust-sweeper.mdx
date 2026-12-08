@@ -52,13 +52,14 @@ export const PARTNER_FEE: PartnerFee = {
   percentage: 15,
 };
 
-<SodaxProvider config={{ swaps: { partnerFee: PARTNER_FEE } }}>
+<SodaxProvider config={{ apiKey: 'YOUR_SODAX_API_KEY', swaps: { partnerFee: PARTNER_FEE } }}>
 ```
 
 `percentage` is in basis points, capped at 100 (which is 1%). So `15` is 0.15%. Because the fee helpers are synchronous, I locked that in with a zero-network script (`pnpm spike:fee`) before building anything else:
 
 ```ts
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   swaps: { partnerFee: { address: PARTNER_ADDRESS, percentage: 15 } },
 });
 const partnerFee = sodax.swaps.getPartnerFee(1_000_000n); // 1 USDC

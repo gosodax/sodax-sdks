@@ -15,7 +15,7 @@ import { type Intent, getChainKeyFromRelayChainId, relayTxAndWaitPacket, Sodax }
  * `{ address, payload }` are available to hardcode.
  */
 describe('e2e relay/submit/post solver execution tests', () => {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ apiKey: 'test-api-key' });
 
   it('test post solver execution response for already posted intent', async () => {
     const postExecResult = await sodax.swaps.postExecution({

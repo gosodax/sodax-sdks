@@ -712,9 +712,6 @@ export const stagingSwapSupportedTokens = {
 
 export type SwapsOptions = {
   partnerFee?: PartnerFee; // overrides the global partner fee
-  /** Route `swap()` via the 2-step backend submit-tx (default `true`; `false` = client-side relay). Client-side only.
-   * Omitted means the default, not off: read the effective value via `sodax.config.swapUseBackendSubmitTx`. */
-  useBackendSubmitTx?: boolean;
 };
 
 export type SwapsDefaultConfig = {

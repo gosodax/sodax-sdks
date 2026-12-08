@@ -56,6 +56,7 @@ Never hard-code token addresses or asset lists; read them from the SDK config at
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   chains: {
     [ChainKeys.POLYGON_MAINNET]: { rpcUrl: 'https://polygon.drpc.org' }, // not the packaged default
   },

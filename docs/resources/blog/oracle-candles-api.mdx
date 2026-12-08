@@ -105,7 +105,7 @@ A few conventions keep chart code simple:
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 const to = Math.floor(Date.now() / 1000);
 
 const result = await sodax.backendApi.getOracleCandles({

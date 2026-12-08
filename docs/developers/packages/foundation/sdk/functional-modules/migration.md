@@ -85,7 +85,7 @@ Before creating migration intents, you should check if the allowance is valid. F
 - **Destination Chain (Stellar)**: When Stellar is specified as the destination chain, frontends/clients need to manually check trustlines using `StellarSpokeService.hasSufficientTrustline` before executing migration operations.
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // For forward ICX/BALN migration (no allowance required — returns true immediately for ICON source)
 const migrationParams: IcxMigrateParams = {
@@ -139,7 +139,7 @@ the same way.
 - **Destination Chain (Stellar)**: When Stellar is specified as the destination chain, frontends/clients need to manually establish trustlines using `StellarSpokeService.requestTrustline` before executing migration operations.
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 const revertParams: IcxCreateRevertMigrationParams = {
   srcChainKey: ChainKeys.SONIC_MAINNET,
@@ -178,7 +178,7 @@ For Stellar-based migration operations, you need to handle trustlines differentl
 Migrate ICX or wICX tokens to SODA tokens on the hub chain.
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 const migrationParams: IcxMigrateParams = {
   srcChainKey: ChainKeys.ICON_MAINNET,
@@ -212,7 +212,7 @@ if (result.ok) {
 Revert SODA tokens back to wICX tokens on ICON. A SODA approval from the caller to their hub wallet must be set before calling this method (use `isAllowanceValid` to check and `approve` to set it).
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 const revertParams: IcxCreateRevertMigrationParams = {
   srcChainKey: ChainKeys.SONIC_MAINNET,
@@ -282,7 +282,7 @@ Migrate legacy bnUSD tokens to new bnUSD tokens on any spoke chain (besides Icon
 **Note**: When migrating to Stellar as the destination chain, ensure you have established the necessary trustlines using `StellarSpokeService.hasSufficientTrustline` and `StellarSpokeService.requestTrustline` before executing the migration.
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 const migrationParams: UnifiedBnUSDMigrateParams<typeof ChainKeys.ICON_MAINNET> = {
   srcChainKey: ChainKeys.ICON_MAINNET,
@@ -318,7 +318,7 @@ Revert new bnUSD tokens back to legacy bnUSD tokens. Legacy bnUSD exists on Icon
 **Note**: When migrating to Stellar as the destination chain, ensure you have established the necessary trustlines using `StellarSpokeService.hasSufficientTrustline` and `StellarSpokeService.requestTrustline` before executing the migration.
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 const revertParams: UnifiedBnUSDMigrateParams<typeof ChainKeys.SONIC_MAINNET> = {
   srcChainKey: ChainKeys.SONIC_MAINNET,
@@ -381,7 +381,7 @@ Migrate BALN tokens to SODA tokens on the hub chain. Use `LockupPeriod` enum val
 ```typescript
 import { LockupPeriod } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 const migrationParams: BalnMigrateParams = {
   srcChainKey: ChainKeys.ICON_MAINNET,
@@ -456,7 +456,7 @@ import { Sodax, ChainKeys, type IcxMigrateParams } from '@sodax/sdk';
 import { IconWalletProvider } from '@sodax/wallet-sdk-core';
 import type { Address } from 'viem';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 const iconWalletProvider = new IconWalletProvider({ privateKey: '...', rpcUrl: '...' });
 
 async function migrateIcx(amount: bigint, recipient: Address): Promise<void> {
@@ -494,7 +494,7 @@ import { Sodax, ChainKeys, type IcxCreateRevertMigrationParams } from '@sodax/sd
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import type { IconEoaAddress } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 const sonicWalletProvider = new EvmWalletProvider({ privateKey: '...', rpcUrl: '...' });
 
 async function reverseMigrateIcx(amount: bigint, to: IconEoaAddress): Promise<void> {
@@ -557,7 +557,7 @@ import { Sodax, ChainKeys, type UnifiedBnUSDMigrateParams, type SpokeChainKey } 
 import { IconWalletProvider } from '@sodax/wallet-sdk-core';
 import type { Address } from 'viem';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 const iconWalletProvider = new IconWalletProvider({ privateKey: '...', rpcUrl: '...' });
 
 async function migrateBnUSD(
@@ -609,7 +609,7 @@ import { Sodax, ChainKeys, LockupPeriod, type BalnMigrateParams } from '@sodax/s
 import { IconWalletProvider } from '@sodax/wallet-sdk-core';
 import type { Address } from 'viem';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 const iconWalletProvider = new IconWalletProvider({ privateKey: '...', rpcUrl: '...' });
 
 async function migrateBaln(amount: bigint, recipient: Address): Promise<void> {
@@ -746,6 +746,7 @@ The MigrationService is wired internally by the `Sodax` facade. Custom relay end
 import { Sodax } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   relay: {
     relayerApiEndpoint: 'https://custom-relay-api.example.com',
   },

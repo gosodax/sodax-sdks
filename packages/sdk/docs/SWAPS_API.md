@@ -161,7 +161,7 @@ Call it once and `await` the result — do **not** poll it client-side in a loop
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // Quote
 const quote = await sodax.api.swaps.getQuote({
@@ -216,10 +216,9 @@ These are unrelated; don't treat one as another:
 | `submitTx` | `SubmitTxResponseV2.data.status` | string | `'inserted'` (new) or `'duplicate'` (already submitted — idempotent on `(txHash, srcChainKey)`). |
 | `getSubmitTxStatus` | `SubmitTxStatusResponseV2.data.status` | string | `'pending'` / `'relaying'` / `'relayed'` / `'posting_execution'` / `'posted_execution'` / `'solved'` / `'failed'` (`'solved'` / `'failed'` terminal). |
 
-This record tracks the backend submit path only. It answers **404** when no record exists
-(`useBackendSubmitTx: false`, or the submit never landed), and returns a **stale or abandoned** record for a
-swap `sodax.swaps.swap()` finished via its client-side relay fallback — that path submits first and falls
-back afterwards, so the record survives without reflecting the outcome. To cover every case from a source tx
+This record tracks the backend submit path only. It answers **404** when no record exists (an MPC-relay
+source, which `sodax.swaps.swap()` settles client-side, or a submit that never landed), and can return a
+**stale or abandoned** record for a swap completed by another relay, which the record does not reflect. To cover every case from a source tx
 hash, use `sodax.swaps.getDetailedStatus` —
 [SWAPS.md § Get Detailed Status](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md).
 
@@ -237,6 +236,7 @@ variant — see
 
 ```typescript
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   api: {
     baseApiConfig: { baseURL: 'https://api.example/v1' },
     swapsApiConfig: { baseURL: 'https://swaps.example/v1' },

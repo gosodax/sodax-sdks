@@ -25,13 +25,13 @@ Before you begin, ensure you have:
 
 ## Step 1: Initialize Sodax Instance
 
-First, create and initialize a Sodax instance. The Sodax constructor defaults to mainnet configuration, so no configuration is required for basic usage.
+First, create and initialize a Sodax instance. The Sodax constructor defaults to mainnet configuration, so your SODAX `apiKey` is the only option required for basic usage.
 
 ```typescript
 import { Sodax } from "@sodax/sdk";
 
 // Create Sodax instance (defaults to mainnet configs)
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // The current SDK keeps the constructor configuration when initialized.
 const initResult = await sodax.initialize();
@@ -43,7 +43,7 @@ if (!initResult.ok) {
 
 **Note**:
 
-- The `new Sodax()` constructor defaults to mainnet configuration automatically. No configuration is required for basic usage.
+- `new Sodax({ apiKey })` defaults to mainnet configuration automatically. The SODAX backend `apiKey` is the only required option: `swap()` completes through the keyed backend, and the constructor throws without it.
 - Read effective configuration from `sodax.config` to include constructor overrides. For initialization behavior and configuration options, see [Configure SDK](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#default-configuration).
 - `sodax.swaps` accepts only the tokens bundled with your `@sodax/sdk` version. For a token listed after your release, see [Where supported tokens come from](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#where-supported-tokens-come-from).
 
@@ -55,6 +55,7 @@ If you need to use custom solver configuration or hub provider settings, you can
 import { Sodax, getSolverConfig } from "@sodax/sdk";
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   solver: getSolverConfig(), // Custom solver config (takes no args; returns the packaged default object)
   hub: {
     rpcUrl: 'https://rpc.soniclabs.com', // override only what you need; the rest merges with the packaged HubConfig

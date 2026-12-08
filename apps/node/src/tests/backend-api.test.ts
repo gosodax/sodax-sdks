@@ -1,6 +1,6 @@
 // import { Sodax } from '@sodax/sdk';
 
-// const sodax = new Sodax();
+// const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 
 // async function main() {
 //   const orderbook = await sodax.backendApi.getOrderbook({

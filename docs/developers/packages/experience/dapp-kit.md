@@ -34,7 +34,7 @@ pnpm add @sodax/wallet-sdk-react
 
 ### 1. Set up providers
 
-RPC URLs are injected through `config.chains`. `SodaxProvider` is the outermost wrapper; `QueryClientProvider` wraps everything inside it.
+`config` is required and must carry your SODAX `apiKey`; RPC URLs are injected through `config.chains`. `SodaxProvider` is the outermost wrapper; `QueryClientProvider` wraps everything inside it.
 
 ```tsx
 // providers.tsx
@@ -46,6 +46,7 @@ import { ChainKeys, type SodaxOptions } from '@sodax/sdk';
 const queryClient = createSodaxQueryClient();
 
 const sodaxConfig: SodaxOptions = {
+  apiKey: 'YOUR_SODAX_API_KEY', // required; public once bundled
   chains: {
     [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://sonic-rpc.publicnode.com' },
     [ChainKeys.BSC_MAINNET]: { rpcUrl: 'https://bsc-dataseed.binance.org' },
@@ -77,9 +78,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
 }
 ```
 
-`SodaxProvider` builds its `Sodax` instance in the browser, so `sodaxConfig` ships in your bundle. Leave
-`apiKey` out of it: to send a SODAX API key, point `api.baseURL` and `solver.solverApiEndpoint` at your own
-backend proxy and attach the key there — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices).
+`SodaxProvider` builds its `Sodax` instance in the browser, so `sodaxConfig` ships in your bundle and the
+`apiKey` in it is public. The key is still required, because `useSwap` and `useBridge` complete only through
+the keyed backend. To keep a private key server-side, point `api.baseURL` and `solver.solverApiEndpoint` at your
+own backend proxy and attach the key there — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices).
 
 ### 2. Get a wallet provider
 
@@ -135,7 +137,7 @@ function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
 
 ### Provider
 
-- [`SodaxProvider`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/providers/SodaxProvider.tsx) — Wraps your app, creates the `Sodax` SDK instance. Accepts `config?: SodaxOptions`.
+- [`SodaxProvider`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/providers/SodaxProvider.tsx) — Wraps your app, creates the `Sodax` SDK instance. Requires `config: SodaxOptions`, including `apiKey`.
 - [`createSodaxQueryClient()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/providers/createSodaxQueryClient.ts) — Factory for a `QueryClient` with global mutation observability (`onMutationError` hook, `meta.silent` opt-out).
 
 ### Swap Hooks

@@ -10,7 +10,7 @@ import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 import { cardanoDepositAuxiliaryData } from './cardano-tx.js';
 import { cardanoAddressFromRecipientBytes } from './cardano-utils.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const cardano = sodax.spoke.cardano;
 
 const CARDANO = ChainKeys.CARDANO_MAINNET;

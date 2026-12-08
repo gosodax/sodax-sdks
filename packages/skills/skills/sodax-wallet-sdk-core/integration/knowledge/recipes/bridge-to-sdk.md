@@ -61,7 +61,7 @@ const walletProvider = new EvmWalletProvider({
   rpcUrl: process.env.EVM_RPC,
 });
 
-const sodax = new Sodax(/* optional SodaxConfig — see @sodax/sdk docs */);
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' /* , …optional SodaxOptions — see @sodax/sdk docs */ });
 
 // Example: supply to the money market on BSC. The wallet provider goes in
 // at the feature-method call, not at facade construction.

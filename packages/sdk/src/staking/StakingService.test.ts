@@ -36,7 +36,7 @@ import type {
 
 const mocks = { relayTxAndWaitPacket: vi.fn() };
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 
 // Local SpokeChainKey fixtures — staking is initiated from a non-hub chain so the
 // relay branch fires. BSC is a well-supported EVM spoke.

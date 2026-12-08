@@ -50,7 +50,7 @@ See [Where supported tokens come from](/developers/how-to/configure_sdk#where-su
 Pass a partial `hub` block to the constructor:
 
 ```tsx
-new Sodax({ hub: { rpcUrl: 'https://rpc.soniclabs.com' } })
+new Sodax({ apiKey: 'YOUR_SODAX_API_KEY', hub: { rpcUrl: 'https://rpc.soniclabs.com' } })
 ```
 
 Read the merged config from `sodax.instanceConfig.hub`. Note that `sodax.config.getHubChainConfig()` returns the packaged snapshot, not your overrides.

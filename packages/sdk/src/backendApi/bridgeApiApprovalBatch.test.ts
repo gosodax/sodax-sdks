@@ -33,7 +33,7 @@ import { expectErr, expectOk } from '../test-utils/result.js';
 
 const mockFetch = stubFetch();
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const BASE = DEFAULT_API_BASE_URL;
 const ACCOUNT = '0x0000000000000000000000000000000000000001';
 const TOKEN = '0x00000000000000000000000000000000000000aa';

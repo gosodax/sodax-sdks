@@ -19,7 +19,7 @@ import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 import { xrpCurrencyCode, xrpIdentityBytes } from './xrp-utils.js';
 import { abortingFetch } from '../../../test-utils/fetch.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const xrp = sodax.spoke.xrp;
 
 const XRP = 'xrp' as const;

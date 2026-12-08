@@ -10,7 +10,11 @@ declare const evmWallet: IEvmWalletProvider;
 //     or install `@sodax/wallet-sdk-core` (separate package) which ships an `EvmWalletProvider`
 //     class you can construct with `{ privateKey, rpcUrl }`.
 
+const apiKey = process.env.SODAX_API_KEY;
+if (!apiKey) throw new Error('Set SODAX_API_KEY');
+
 const sodax = new Sodax({
+  apiKey, // required: swaps and bridges complete only through the API-keyed backend
   chains: {
     [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: process.env.ARBITRUM_RPC_URL! },
     [ChainKeys.SONIC_MAINNET]: { rpcUrl: process.env.SONIC_RPC_URL! },

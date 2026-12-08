@@ -13,7 +13,7 @@ All money market operations are accessed through the `moneyMarket` property of a
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 
 // All money market methods are available through sodax.moneyMarket
 const supplyResult = await sodax.moneyMarket.supply({
@@ -37,7 +37,7 @@ The configuration is the one bundled with the SDK version you are using. `sodax.
 ```typescript
 import { Sodax, ChainKeys, type SpokeChainKey, type Address } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'YOUR_SODAX_API_KEY' });
 await sodax.config.initialize(); // optional; adds no tokens
 
 // All supported spoke chains (general config)

@@ -48,7 +48,7 @@ const amountUnits = BigInt(Math.round(AMOUNT_TRX * 1e6)); // TRX/USDT are 6 deci
 // the bare message hash, which NEAR rejected with "Recovered address does not match sender".
 const walletProvider = new TronWalletProvider({ privateKey: PK });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY ?? '' });
 const tron = sodax.spoke.tron; // TronSpokeService, already constructed with the mainnet config
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 

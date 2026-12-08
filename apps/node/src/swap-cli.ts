@@ -36,7 +36,7 @@ Options:
   --rpc <url>              source chain RPC override (default: the SDK's configured RPC)
   --no-wait                do not wait for solver fill or destination delivery after sending
 
---execute signs and broadcasts on MAINNET with --prompt-key or EVM_PRIVATE_KEY from apps/node/.env. Use a dedicated test wallet.`;
+--execute signs and broadcasts on MAINNET with --prompt-key or EVM_PRIVATE_KEY from apps/node/.env; SODAX_API_KEY is required. Use a dedicated test wallet.`;
 
 type Options = {
   from: string;
@@ -146,7 +146,7 @@ async function main(): Promise<number> {
   if (!isEvmChainKey(srcChainKey)) {
     throw new UsageError(`This CLI signs with an EVM key, so the source must be an EVM chain; ${srcChainKey} is not.`);
   }
-  const sodax = createSwapSdk(srcChainKey, options.rpc);
+  const sodax = createSwapSdk(srcChainKey, process.env.SODAX_API_KEY ?? '', options.rpc);
   await sodax.initialize();
   const srcToken = resolveToken(sodax, src);
   const dstToken = resolveToken(sodax, dst);

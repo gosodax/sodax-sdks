@@ -8,7 +8,7 @@ import {
   spokeChainConfig,
 } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: sodaxApiKey });
 const hedera = sodax.spoke.evm.getPublicClient(ChainKeys.HEDERA_MAINNET);
 const robinhood = sodax.spoke.evm.getPublicClient(ChainKeys.ROBINHOOD_MAINNET);
 
@@ -35,3 +35,6 @@ console.log(`In users' hands on Hedera: ${hederaCirculating} (${hederaToken.deci
 console.log(`Locked on Robinhood Chain: ${robinhoodLocked} (${robinhoodToken.decimals} decimals)`);
 console.log('Covers Hedera:', robinhoodLocked >= hederaCirculating * scale);
 // #endregion verify-backing
+
+// Supplied by the reader; declared here so the shown region compiles.
+declare const sodaxApiKey: string;

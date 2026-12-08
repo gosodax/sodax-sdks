@@ -19,7 +19,7 @@ import { abortingFetch } from '../../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 import { buildTonCommentBody, tonWalletAddress } from './ton-utils.js';
 
-let sodax = new Sodax();
+let sodax = new Sodax({ apiKey: 'test-api-key' });
 let ton = sodax.spoke.ton;
 
 const TON = 'ton' as const;
@@ -150,7 +150,7 @@ const sentMessage = (): SentMessage => {
 };
 
 beforeEach(() => {
-  sodax = new Sodax();
+  sodax = new Sodax({ apiKey: 'test-api-key' });
   ton = sodax.spoke.ton;
   calls = [];
   vi.spyOn(MpcRelayApiService, 'getDepositAddress').mockResolvedValue({

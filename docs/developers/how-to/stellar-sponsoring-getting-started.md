@@ -30,6 +30,7 @@ const apiKey = process.env.SODAX_SPONSORING_API_KEY;
 if (!apiKey) throw new Error('SODAX_SPONSORING_API_KEY is required');
 
 const sodax = new Sodax({
+  apiKey: 'YOUR_SODAX_API_KEY',
   api: {
     sponsoringApiConfig: { apiKey }, // sugar for the x-api-key header
   },

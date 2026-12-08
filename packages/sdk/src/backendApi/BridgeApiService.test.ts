@@ -25,7 +25,7 @@ import { expectErr } from '../test-utils/result.js';
 const mockFetch = stubFetch();
 
 // --- fixtures -------------------------------------------------------------
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const BASE = DEFAULT_API_BASE_URL;
 const TX_HASH = '0x46b053464f50836328b6158e1e33e5cf66c0e3ebe5004d30459b23acae5047a0';
 

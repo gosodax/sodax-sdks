@@ -39,6 +39,7 @@ const spokeEvmWallet = new EvmWalletProvider({
 const spokeProvider = new SonicSpokeProvider(spokeEvmWallet, spokeChainConfig[SONIC_MAINNET_CHAIN_ID]);
 
 const sodax = new Sodax({
+  apiKey: process.env.SODAX_API_KEY ?? '',
   moneyMarket: moneyMarketConfig,
   hubProviderConfig: hubConfig,
 } satisfies SodaxConfig);

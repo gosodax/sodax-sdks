@@ -6,7 +6,8 @@ const FEE_RECEIVER = '0x4444444444444444444444444444444444444444' as const;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000' as const;
 
 /** `leverageYield.partnerFee` wins, then the global `fee`, then none. */
-const sodaxWith = (fee?: { address: `0x${string}`; percentage: number }) => new Sodax(fee ? { fee } : undefined);
+const sodaxWith = (fee?: { address: `0x${string}`; percentage: number }) =>
+  new Sodax({ apiKey: 'test-api-key', ...(fee ? { fee } : {}) });
 
 describe('getEffectivePositionFee', () => {
   it('is zero with no fee configured, so a projection without it is still right', () => {
@@ -53,6 +54,7 @@ describe('getEffectivePositionFee', () => {
   it('caps the leverageYield.partnerFee config at MAX_POSITION_FEE_BPS', () => {
     const resolve = (pct: number) =>
       new Sodax({
+        apiKey: 'test-api-key',
         leverageYield: { partnerFee: { address: FEE_RECEIVER, percentage: pct } },
       }).leverageYield.getEffectivePositionFee();
     expect(expectOk(resolve(MAX_POSITION_FEE_BPS)).feeBps).toBe(MAX_POSITION_FEE_BPS);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Sodax } from '../index.js';
 import { resolvePositionFundingAddress } from './positionFunding.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const HUB = sodax.hubProvider.chainConfig.chain.key;
 const CHAINS = Object.keys(spokeChainConfig) as (keyof typeof spokeChainConfig)[];
 

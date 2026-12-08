@@ -19,6 +19,7 @@ The structural shape of every dapp-kit hook changed in v2. Five categories of br
 -   '0xa4b1.arbitrum': 'https://arb1.arbitrum.io/rpc',
 - }}>
 + <SodaxProvider config={{
++   apiKey: 'YOUR_SODAX_API_KEY', // required in v2
 +   chains: {
 +     [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://sonic-rpc.publicnode.com' },
 +     [ChainKeys.AVALANCHE_MAINNET]: { rpcUrl: 'https://...' },
@@ -27,7 +28,7 @@ The structural shape of every dapp-kit hook changed in v2. Five categories of br
 + }}>
 ```
 
-The `config` prop is `SodaxOptions` from `@sodax/sdk` (`= DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig`). Data override fields: `chains`, `api`, `solver`, `swaps`, `bridge`, `dex`, `moneyMarket`, `leverageYield`, `hub`, `relay`. Client-side options (not data fields, never fetched from the backend): the `logger` sink and the global partner `fee` (read back via `sodax.config.fee`). See `sodax-sdk`: `migration-v1-to-v2/knowledge/breaking-changes/architecture.md` for the SDK-side reshape.
+The `config` prop is required and typed `SodaxOptions` from `@sodax/sdk` (`= DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig & { apiKey: string }`). `apiKey` is required — a missing or blank key throws when the provider builds its `Sodax` instance. Data override fields: `chains`, `api`, `solver`, `swaps`, `bridge`, `dex`, `moneyMarket`, `leverageYield`, `hub`, `relay`. Client-side options (not data fields, never fetched from the backend): the `logger` sink and the global partner `fee` (read back via `sodax.config.fee`). See `sodax-sdk`: `migration-v1-to-v2/knowledge/breaking-changes/architecture.md` for the SDK-side reshape.
 
 **Recommended pairing**: replace `new QueryClient()` with `createSodaxQueryClient()` for global mutation observability.
 

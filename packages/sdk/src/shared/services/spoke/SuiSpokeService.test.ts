@@ -43,7 +43,7 @@ import { expectOk } from '../../../test-utils/result.js';
 
 // --- fixtures -------------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: 'test-api-key' });
 const suiSpoke = sodax.spoke.sui;
 
 const SUI = ChainKeys.SUI_MAINNET;
@@ -108,8 +108,8 @@ afterEach(() => {
 
 describe('SuiSpokeService — constructor', () => {
   it('honors a `grpc_url` override, and a pre-gRPC `rpc_url` one so existing consumer config keeps working', () => {
-    const grpc = new Sodax({ chains: { [SUI]: { grpc_url: 'https://my-grpc.example' } } });
-    const legacy = new Sodax({ chains: { [SUI]: { rpc_url: 'https://my-node.example' } } });
+    const grpc = new Sodax({ apiKey: 'test-api-key', chains: { [SUI]: { grpc_url: 'https://my-grpc.example' } } });
+    const legacy = new Sodax({ apiKey: 'test-api-key', chains: { [SUI]: { rpc_url: 'https://my-node.example' } } });
 
     expect(grpc.spoke.sui.transport.endpoint).toBe('https://my-grpc.example');
     expect(legacy.spoke.sui.transport.endpoint).toBe('https://my-node.example');

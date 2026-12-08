@@ -12,6 +12,7 @@ import {
 } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  apiKey: process.env.SODAX_API_KEY ?? '',
   moneyMarket: {
     partnerFee: {
       address: '0x0Ab764AB3816cD036Ea951bE973098510D8105A6',
