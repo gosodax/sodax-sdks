@@ -33,7 +33,7 @@ Every chain family has a named interface that `@sodax/sdk` exports:
 | `IInjectiveWalletProvider` | `'INJECTIVE'` | Injective |
 | `IStellarWalletProvider` | `'STELLAR'` | Stellar |
 | `IStacksWalletProvider` | `'STACKS'` | Stacks |
-| `IBitcoinWalletProvider` | `'BITCOIN'` | Bitcoin |
+| `IBitcoinWalletProvider` | `'BITCOIN'` | Bitcoin, and MPC Bitcoin (`BITCOIN_MPC_MAINNET`) |
 | `INearWalletProvider` | `'NEAR'` | NEAR |
 | `ITronWalletProvider` | `'TRON'` | Tron |
 | `ICardanoWalletProvider` | `'CARDANO'` | Cardano |
@@ -195,7 +195,7 @@ All config types include an optional `defaults` field for per-method behavioral 
 | Injective | `InjectiveWalletProvider` | @injectivelabs/sdk-ts | `'INJECTIVE'` |
 | Stellar | `StellarWalletProvider` | @stellar/stellar-sdk | `'STELLAR'` |
 | Stacks | `StacksWalletProvider` | @stacks/transactions | `'STACKS'` |
-| Bitcoin | `BitcoinWalletProvider` | bitcoinjs-lib (PSBT) | `'BITCOIN'` |
+| Bitcoin, MPC Bitcoin | `BitcoinWalletProvider` | bitcoinjs-lib (PSBT) | `'BITCOIN'` |
 | NEAR | `NearWalletProvider` | near-api-js | `'NEAR'` |
 | Tron | `TronWalletProvider` | none (TronWeb typed structurally) | `'TRON'` |
 | Cardano | `CardanoWalletProvider` | none (a CIP-30 wallet typed structurally) | `'CARDANO'` |

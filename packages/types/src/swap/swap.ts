@@ -645,6 +645,8 @@ export const swapSupportedTokens = {
   // Staging-only for now.
   [ChainKeys.TON_MAINNET]: [],
   [ChainKeys.CARDANO_MAINNET]: [],
+  // Staging until the solver routes relay chain 322.
+  [ChainKeys.BITCOIN_MPC_MAINNET]: [],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
 // Staging-only tokens, disjoint per chain from swapSupportedTokens; full staging set is `getStagingSolverTokens`.
@@ -707,6 +709,9 @@ export const stagingSwapSupportedTokens = {
   [ChainKeys.ZCASH_MAINNET]: [],
   [ChainKeys.CARDANO_MAINNET]: [
     spokeChainConfig[ChainKeys.CARDANO_MAINNET].supportedTokens.ADA,
+  ] as const satisfies XToken[],
+  [ChainKeys.BITCOIN_MPC_MAINNET]: [
+    spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC,
   ] as const satisfies XToken[],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 

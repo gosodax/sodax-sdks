@@ -300,6 +300,9 @@ export const moneyMarketSupportedTokens = {
   [ChainKeys.CARDANO_MAINNET]: [
     spokeChainConfig[ChainKeys.CARDANO_MAINNET].supportedTokens.ADA,
   ] as const satisfies XToken[],
+  [ChainKeys.BITCOIN_MPC_MAINNET]: [
+    spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC,
+  ] as const satisfies XToken[],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
 export const moneyMarketReserveAssets = [

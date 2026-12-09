@@ -21,6 +21,7 @@ The `ChainKey` type is the union of every `ChainKeys.*` value — the table belo
 | `TON_MAINNET` | `'ton'` | TON | spoke (MPC relay) | 32-byte ed25519 public key `0x${string}` (not a TON address) |
 | `ZCASH_MAINNET` | `'zcash'` | ZCASH | spoke (MPC relay) | transparent `t1…` address (string) |
 | `CARDANO_MAINNET` | `'cardano'` | CARDANO | spoke (MPC relay) | mainnet `addr1…` key-hash payment address (string) |
+| `BITCOIN_MPC_MAINNET` | `'bitcoin-mpc'` | BITCOIN_MPC | spoke (MPC relay) | mainnet `1…`, `bc1q…` or `bc1p…` address (string) |
 | `ROBINHOOD_MAINNET` | `'robinhood'` | EVM | spoke | `0x${string}` |
 | `SOLANA_MAINNET` | `'solana'` | SOLANA | spoke | base58 PublicKey string |
 | `SUI_MAINNET` | `'sui'` | SUI | spoke | `0x${string}` (32-byte) |
