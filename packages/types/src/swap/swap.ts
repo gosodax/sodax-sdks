@@ -647,8 +647,10 @@ export const swapSupportedTokens = {
   [ChainKeys.CARDANO_MAINNET]: [
     spokeChainConfig[ChainKeys.CARDANO_MAINNET].supportedTokens.ADA,
   ] as const satisfies XToken[],
-  // Staging-only for now.
-  [ChainKeys.TON_MAINNET]: [],
+  [ChainKeys.TON_MAINNET]: [
+    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.TON,
+    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.USDT,
+  ] as const satisfies XToken[],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
 // Staging-only tokens, disjoint per chain from swapSupportedTokens; full staging set is `getStagingSolverTokens`.
@@ -701,12 +703,9 @@ export const stagingSwapSupportedTokens = {
   ] as const satisfies XToken[],
   // XRPL assets and Robinhood stocks are all production — see swapSupportedTokens.
   [ChainKeys.XRP_MAINNET]: [],
-  // Monad, Zcash and Cardano promoted to production — see swapSupportedTokens.
+  // Monad, Zcash, Cardano and TON promoted to production — see swapSupportedTokens.
   [ChainKeys.MONAD_MAINNET]: [],
-  [ChainKeys.TON_MAINNET]: [
-    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.TON,
-    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.USDT,
-  ] as const satisfies XToken[],
+  [ChainKeys.TON_MAINNET]: [],
   [ChainKeys.ZCASH_MAINNET]: [],
   [ChainKeys.CARDANO_MAINNET]: [],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
