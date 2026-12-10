@@ -99,6 +99,7 @@ export const ROUTES = {
   LEVERAGE_YIELD_API: '/leverage-yield-api',
   LEVERAGE_POSITIONS: '/leverage-positions',
   ORACLE: '/oracle',
+  BITCOIN_MPC: '/bitcoin-mpc',
 } as const;
 
 /**

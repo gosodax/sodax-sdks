@@ -28,7 +28,8 @@ src/
 │   ├── dex/             # concentrated liquidity / AMM
 │   ├── staking/         # SODA staking
 │   ├── partner-fee-claim/
-│   └── recovery/        # withdraw stuck hub-wallet assets
+│   ├── recovery/        # withdraw stuck hub-wallet assets
+│   └── bitcoin-mpc/     # MPC Bitcoin: deposit BTC from your own address, withdraw it back (shares the Bitcoin wallet slot)
 ├── components/          # feature components grouped by domain (mm, dex, bridge, staking, swaps, bitcoin, shared, ui)
 ├── hooks/               # demo-specific composite hooks
 ├── lib/                 # utilities (chains, scan URLs, logging, etc.)
