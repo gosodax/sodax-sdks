@@ -22,6 +22,7 @@ import type {
   TonRawTransactionReceipt,
   ZcashRawTransactionReceipt,
   CardanoRawTransactionReceipt,
+  BitcoinMpcRawTransactionReceipt,
   ChainType,
   GetAddressType,
   EvmSpokeOnlyChainKey,
@@ -143,7 +144,9 @@ export type GetTxReceiptType<C extends SpokeChainKey | ChainType> =
                             ? CardanoRawTransactionReceipt
                             : GetChainType<C> extends 'ZCASH'
                               ? ZcashRawTransactionReceipt
-                              : unknown;
+                              : GetChainType<C> extends 'BITCOIN_MPC'
+                                ? BitcoinMpcRawTransactionReceipt
+                                : unknown;
 
 export type TxStatus = 'success' | 'failure' | 'timeout';
 export type WaitForTxReceiptParams<C extends SpokeChainKey> = {

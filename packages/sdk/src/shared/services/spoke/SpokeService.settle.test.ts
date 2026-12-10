@@ -242,6 +242,7 @@ describe('SpokeService.settle — Tron MPC relay', () => {
       ton: spoke.ton,
       zcash: spoke.zcash,
       cardano: spoke.cardano,
+      'bitcoin-mpc': spoke.bitcoinMpc,
     };
     const relay = stubRelay();
     const spies = Object.values(services).map(service =>

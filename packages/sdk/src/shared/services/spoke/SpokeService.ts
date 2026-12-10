@@ -32,6 +32,7 @@ import {
   type TonChainKey,
   type ZcashChainKey,
   type CardanoChainKey,
+  type BitcoinMpcChainKey,
   getChainType,
   type EvmSpokeOnlyChainKey,
   ChainTypeArr,
@@ -71,6 +72,7 @@ import { MonadSpokeService } from './MonadSpokeService.js';
 import { TonSpokeService } from './TonSpokeService.js';
 import { ZcashSpokeService } from './ZcashSpokeService.js';
 import { CardanoSpokeService } from './CardanoSpokeService.js';
+import { BitcoinMpcSpokeService } from './BitcoinMpcSpokeService.js';
 import {
   isHubChainKeyType,
   isNearChainKeyType,
@@ -146,7 +148,8 @@ export type SpokeServiceType =
   | MonadSpokeService
   | TonSpokeService
   | ZcashSpokeService
-  | CardanoSpokeService;
+  | CardanoSpokeService
+  | BitcoinMpcSpokeService;
 
 export type GetSpokeServiceType<C extends SpokeChainKey> = C extends EvmSpokeOnlyChainKey
   ? EvmSpokeService
@@ -180,7 +183,9 @@ export type GetSpokeServiceType<C extends SpokeChainKey> = C extends EvmSpokeOnl
                               ? ZcashSpokeService
                               : C extends CardanoChainKey
                                 ? CardanoSpokeService
-                                : SpokeServiceType;
+                                : C extends BitcoinMpcChainKey
+                                  ? BitcoinMpcSpokeService
+                                  : SpokeServiceType;
 
 export type SpokeServiceConstructorParams = {
   config: ConfigService;
@@ -329,6 +334,7 @@ export class SpokeService {
   public readonly ton: TonSpokeService;
   public readonly zcash: ZcashSpokeService;
   public readonly cardano: CardanoSpokeService;
+  public readonly bitcoinMpc: BitcoinMpcSpokeService;
 
   public constructor({ config, hubProvider }: SpokeServiceConstructorParams) {
     this.config = config;
@@ -350,6 +356,7 @@ export class SpokeService {
     this.ton = new TonSpokeService(this.config);
     this.zcash = new ZcashSpokeService(this.config);
     this.cardano = new CardanoSpokeService(this.config);
+    this.bitcoinMpc = new BitcoinMpcSpokeService(this.config);
   }
 
   public getSpokeService<C extends SpokeChainKey>(chainKey: C): GetSpokeServiceType<C> {
@@ -405,6 +412,9 @@ export class SpokeService {
       }
       case 'CARDANO': {
         return this.cardano satisfies GetSpokeServiceType<CardanoChainKey> as GetSpokeServiceType<C>;
+      }
+      case 'BITCOIN_MPC': {
+        return this.bitcoinMpc satisfies GetSpokeServiceType<BitcoinMpcChainKey> as GetSpokeServiceType<C>;
       }
       default: {
         const exhaustiveCheck: never = chainType; // The never type is used to ensure that the default case is exhaustive
@@ -770,6 +780,12 @@ export class SpokeService {
           )) satisfies GetEstimateGasReturnType<CardanoChainKey> as GetEstimateGasReturnType<C>;
           return { ok: true, value };
         }
+        case 'BITCOIN_MPC': {
+          const value = (await this.bitcoinMpc.estimateGas(
+            params as EstimateGasParams<BitcoinMpcChainKey>,
+          )) satisfies GetEstimateGasReturnType<BitcoinMpcChainKey> as GetEstimateGasReturnType<C>;
+          return { ok: true, value };
+        }
         default: {
           const exhaustiveCheck: never = chainType;
           this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
@@ -1022,6 +1038,12 @@ export class SpokeService {
           )) satisfies TxReturnType<CardanoChainKey, R> as DepositReturnType<K, R>;
           return { ok: true, value };
         }
+        case 'BITCOIN_MPC': {
+          const value = (await this.bitcoinMpc.deposit(
+            params as DepositParams<BitcoinMpcChainKey, R>,
+          )) satisfies TxReturnType<BitcoinMpcChainKey, R> as DepositReturnType<K, R>;
+          return { ok: true, value };
+        }
         default: {
           const exhaustiveCheck: never = chainType;
           this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
@@ -1126,6 +1148,10 @@ export class SpokeService {
           const value = await this.cardano.getDeposit(params as GetDepositParams<CardanoChainKey>);
           return { ok: true, value };
         }
+        case 'BITCOIN_MPC': {
+          const value = await this.bitcoinMpc.getDeposit(params as GetDepositParams<BitcoinMpcChainKey>);
+          return { ok: true, value };
+        }
         default: {
           const exhaustiveCheck: never = chainType;
           this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
@@ -1208,6 +1234,10 @@ export class SpokeService {
         }
         case 'CARDANO': {
           const value = await this.cardano.getWalletBalance(params as GetBalanceParams<CardanoChainKey>);
+          return { ok: true, value };
+        }
+        case 'BITCOIN_MPC': {
+          const value = await this.bitcoinMpc.getWalletBalance(params as GetBalanceParams<BitcoinMpcChainKey>);
           return { ok: true, value };
         }
         default: {
@@ -1297,6 +1327,10 @@ export class SpokeService {
         }
         case 'CARDANO': {
           const value = await this.cardano.getWalletBalances(params as GetBalancesParams<CardanoChainKey>);
+          return { ok: true, value };
+        }
+        case 'BITCOIN_MPC': {
+          const value = await this.bitcoinMpc.getWalletBalances(params as GetBalancesParams<BitcoinMpcChainKey>);
           return { ok: true, value };
         }
         default: {
@@ -1456,6 +1490,12 @@ export class SpokeService {
           const value = (await this.cardano.sendMessage(
             params as SendMessageParams<CardanoChainKey, Raw>,
           )) as TxReturnType<CardanoChainKey, Raw> as SendMessageReturnType<K, Raw>;
+          return { ok: true, value };
+        }
+        case 'BITCOIN_MPC': {
+          const value = (await this.bitcoinMpc.sendMessage(
+            params as SendMessageParams<BitcoinMpcChainKey, Raw>,
+          )) as TxReturnType<BitcoinMpcChainKey, Raw> as SendMessageReturnType<K, Raw>;
           return { ok: true, value };
         }
         default: {
@@ -1847,6 +1887,8 @@ export class SpokeService {
         return this.zcash;
       case 'CARDANO':
         return this.cardano;
+      case 'BITCOIN_MPC':
+        return this.bitcoinMpc;
       case 'EVM':
         if (isMonadChainKeyType(chainKey)) return this.monad;
         throw new Error(`[SpokeService.settle] no MPC relay settlement service for chain ${chainKey}`);
@@ -2104,6 +2146,11 @@ export class SpokeService {
           return (await this.cardano.waitForTransactionReceipt(
             effectiveParams as WaitForTxReceiptParams<CardanoChainKey>,
           )) satisfies Result<WaitForTxReceiptReturnType<CardanoChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
+        }
+        case 'BITCOIN_MPC': {
+          return (await this.bitcoinMpc.waitForTransactionReceipt(
+            effectiveParams as WaitForTxReceiptParams<BitcoinMpcChainKey>,
+          )) satisfies Result<WaitForTxReceiptReturnType<BitcoinMpcChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
         }
         default: {
           const exhaustiveCheck: never = chainType;

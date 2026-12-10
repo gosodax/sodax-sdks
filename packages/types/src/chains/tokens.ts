@@ -3379,6 +3379,20 @@ export const cardanoSupportedTokens = {
   },
 } as const satisfies Record<string, XToken>;
 
+/** Native BTC over the MPC relay (relay id 322). `address` is the EVM-zero native sentinel; `decimals` is sats, and the hub
+ * asset is the MPC wrapped BTC (distinct from RadFi's), deposited into the sodaBTC vault. */
+export const bitcoinMpcSupportedTokens = {
+  BTC: {
+    symbol: 'BTC',
+    name: 'Bitcoin',
+    decimals: 8,
+    address: '0x0000000000000000000000000000000000000000',
+    chainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+    hubAsset: '0xaB98DE1d93a192a29406B0a5CD97edE21c30E3F1',
+    vault: SodaTokens.sodaBTC.address,
+  },
+} as const satisfies Record<string, XToken>;
+
 export const tonSupportedTokens = {
   // Native TON (9 decimals). There is no TON vault, so `vault` is the wrapped hub asset itself.
   TON: {
@@ -6072,6 +6086,7 @@ export const supportedTokensByChain = {
   [ChainKeys.TON_MAINNET]: tonSupportedTokens,
   [ChainKeys.ZCASH_MAINNET]: zcashSupportedTokens,
   [ChainKeys.CARDANO_MAINNET]: cardanoSupportedTokens,
+  [ChainKeys.BITCOIN_MPC_MAINNET]: bitcoinMpcSupportedTokens,
 } as const satisfies Record<ChainKey, Record<string, XToken>>;
 
 /** Matches by chain + address only (EVM case-insensitive, non-EVM exact); unknown → false. Does not imply swap support. */

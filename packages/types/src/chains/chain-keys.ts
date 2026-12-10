@@ -14,6 +14,7 @@ export const ChainTypeArr = [
   'TON',
   'ZCASH',
   'CARDANO',
+  'BITCOIN_MPC',
 ] as const;
 
 export const ChainKeys = {
@@ -45,6 +46,7 @@ export const ChainKeys = {
   TON_MAINNET: 'ton',
   ZCASH_MAINNET: 'zcash',
   CARDANO_MAINNET: 'cardano',
+  BITCOIN_MPC_MAINNET: 'bitcoin-mpc',
 } as const;
 
 export type ChainKey = (typeof ChainKeys)[keyof typeof ChainKeys];

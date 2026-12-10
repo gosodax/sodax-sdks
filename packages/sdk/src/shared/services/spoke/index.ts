@@ -20,6 +20,7 @@ export * from './ton-utils.js';
 export * from './ZcashSpokeService.js';
 export * from './zcash-utils.js';
 export * from './CardanoSpokeService.js';
+export * from './BitcoinMpcSpokeService.js';
 export * from './cardano-utils.js';
 export * from './xrp-utils.js';
 export * from './mpc-message.js';

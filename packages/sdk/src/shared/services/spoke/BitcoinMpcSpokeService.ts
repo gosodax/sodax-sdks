@@ -1,0 +1,435 @@
+import * as ecc from '@bitcoinerlab/secp256k1';
+import {
+  type BitcoinMpcChainKey,
+  type BitcoinMpcGasEstimate,
+  type BitcoinMpcRawTransaction,
+  type BitcoinMpcRawTransactionReceipt,
+  type BitcoinMpcSpokeChainConfig,
+  ChainKeys,
+  getMpcRelayChainInfo,
+  type IBitcoinWalletProvider,
+  IndeterminateOutcomeError,
+  type Result,
+  type TxReturnType,
+} from '@sodax/types';
+import { initEccLib, networks, payments } from 'bitcoinjs-lib';
+import { hexToBytes, isAddress, type Hex } from 'viem';
+import type { ConfigService } from '../../config/ConfigService.js';
+import type {
+  DepositParams,
+  EstimateGasParams,
+  GetBalanceParams,
+  GetBalancesParams,
+  GetDepositParams,
+  SendMessageParams,
+  WaitForTxReceiptParams,
+  WaitForTxReceiptReturnType,
+} from '../../types/spoke-types.js';
+import { pollUntil } from '../../utils/pollUntil.js';
+import { resolveTimeoutMs } from '../../utils/resolveTimeoutMs.js';
+import { retry } from '../../utils/shared-utils.js';
+import {
+  computePayloadHash,
+  getDeposit,
+  getDepositAddress,
+  getWithdrawal,
+  notify,
+  submitFreshWithdrawWithBackoff,
+  submitWithdraw,
+  toDepositId,
+  toHubReleaseId,
+  waitForDeposit,
+  waitForHubRelease,
+  waitForWithdrawal,
+  type DepositRecord,
+  type HubRelease,
+  type MpcRelaySettlement,
+  type NotifyResponse,
+  type WithdrawalRecord,
+  type WithdrawalSettledOn,
+} from '../mpcRelay/MpcRelayApiService.js';
+import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from './balance-utils.js';
+import { createEsploraClient } from './bitcoin-mpc-esplora.js';
+import {
+  assertBitcoinMpcDeposit,
+  bitcoinMpcDepositVsize,
+  buildBitcoinMpcDeposit,
+  toSignedBitcoinTransaction,
+  type BitcoinMpcUtxo,
+} from './bitcoin-mpc-tx.js';
+import {
+  bitcoinMpcSignText,
+  normalizeBitcoinMpcSignature,
+  parseBitcoinMpcAddress,
+  verifyBitcoinMpcSignature,
+  type ParsedBitcoinMpcAddress,
+} from './bitcoin-mpc-utils.js';
+import { computeSignedMessageHash, randomWithdrawNonce } from './mpc-message.js';
+
+initEccLib(ecc);
+
+/** Floor over the caller's settlement timeout: the relay waits a confirmation, and a Bitcoin block can take an hour. */
+const BITCOIN_SETTLEMENT_FLOOR_MS = 3_600_000;
+
+/** How often to re-notify the relay while waiting; `/notify` is idempotent. */
+const RENOTIFY_INTERVAL_MS = 60_000;
+
+/** The reserve payment is built first, so the relay keys the deposit on output index 0. */
+const DEPOSIT_OUTPUT_INDEX = 0;
+
+/** A Bitcoin txid in the lowercase display form the verifier keys deposits on. */
+const canonicalTxHash = (txHash: string): string => txHash.replace(/^0x/i, '').toLowerCase();
+
+/** The wallet's x-only internal key for a Taproot owner, checked against the address. */
+async function taprootInternalKey(
+  walletProvider: IBitcoinWalletProvider,
+  owner: ParsedBitcoinMpcAddress,
+): Promise<Uint8Array> {
+  if (!walletProvider.getPublicKey) {
+    throw new Error('[BitcoinMpcSpokeService.deposit] a Taproot deposit needs the wallet public key (getPublicKey)');
+  }
+  const raw = hexToBytes(`0x${(await walletProvider.getPublicKey()).replace(/^0x/i, '')}`);
+  const xOnly = raw.length === 33 ? raw.subarray(1) : raw;
+  const derived =
+    xOnly.length === 32 && ecc.isXOnlyPoint(xOnly)
+      ? payments.p2tr({ internalPubkey: Buffer.from(xOnly), network: networks.bitcoin })
+      : undefined;
+  if (!derived?.output || !derived.output.equals(Buffer.from(owner.script))) {
+    throw new Error(
+      '[BitcoinMpcSpokeService.deposit] the wallet public key does not derive the Taproot sender address',
+    );
+  }
+  return xOnly;
+}
+
+/**
+ * Bitcoin over the MPC relay (relay id 322). Deposits ride memo mode: the reserve at output 0 and one
+ * `OP_RETURN 6a20<payloadHash>`, built here from the sender's confirmed UTXOs and only signed by the wallet. Withdrawals
+ * are authorised by a BIP-322 (scheme 9) or BIP-137 (scheme 8) signature over `0x<messageHash>`.
+ */
+export class BitcoinMpcSpokeService implements MpcRelaySettlement {
+  private readonly config: ConfigService;
+
+  constructor(config: ConfigService) {
+    this.config = config;
+  }
+
+  // Read live: `ConfigService` can swap in backend-fetched config after construction.
+  private get chainConfig(): BitcoinMpcSpokeChainConfig {
+    return this.config.getChainConfig(ChainKeys.BITCOIN_MPC_MAINNET);
+  }
+
+  private get relayApiUrl(): BitcoinMpcSpokeChainConfig['mpcRelayApiEndpoint'] {
+    return this.chainConfig.mpcRelayApiEndpoint;
+  }
+
+  /** The relay's id for this chain (322). */
+  private get chainId(): string {
+    return getMpcRelayChainInfo(ChainKeys.BITCOIN_MPC_MAINNET).chainId.toString();
+  }
+
+  private get esplora() {
+    return createEsploraClient(this.chainConfig.rpcUrl);
+  }
+
+  /**
+   * Deposit BTC via the MPC relay. A failed notify after broadcast warns and still resolves to the txid; an uncertain
+   * broadcast error throws {@link IndeterminateOutcomeError} carrying the txid, which must be settled, not resent.
+   */
+  public async deposit<R extends boolean = false>(
+    params: DepositParams<BitcoinMpcChainKey, R>,
+  ): Promise<TxReturnType<BitcoinMpcChainKey, R>> {
+    const { srcAddress, token, amount, data, to } = params;
+    if (token !== this.chainConfig.nativeToken) {
+      throw new Error('[BitcoinMpcSpokeService.deposit] MPC Bitcoin deposits carry native BTC only');
+    }
+    if (amount <= 0n) throw new Error(`[BitcoinMpcSpokeService.deposit] amount must be positive, got ${amount} sat`);
+    // Refuses P2SH, P2WSH and non-mainnet senders before any BTC moves.
+    const owner = parseBitcoinMpcAddress(srcAddress);
+
+    const addr = await getDepositAddress(this.relayApiUrl, srcAddress, this.chainId, data);
+    if (!addr.ok) throw addr.error;
+    if (addr.value.depositMethod !== 'memo') {
+      throw new Error(
+        `[BitcoinMpcSpokeService.deposit] relay returned a ${addr.value.depositMethod}-mode deposit, expected memo`,
+      );
+    }
+    const { reserveAddress, memo, hubWallet } = addr.value;
+    // The payment is irreversible, so the reserve is pinned: a tampered relay response must not redirect it.
+    if (reserveAddress !== this.chainConfig.addresses.reserve) {
+      throw new Error(
+        `[BitcoinMpcSpokeService.deposit] relay reserve ${reserveAddress} is not the configured reserve ${this.chainConfig.addresses.reserve}; refusing to pay it`,
+      );
+    }
+    // The relay derives the hub wallet from `srcAddress`, so `to` is an assertion, not an instruction.
+    if (to.toLowerCase() !== hubWallet.toLowerCase()) {
+      throw new Error(
+        `[BitcoinMpcSpokeService.deposit] relay derives hub wallet ${hubWallet} for ${srcAddress}, but the deposit targets ${to}`,
+      );
+    }
+    // Verifiers attest whatever payload the relay stored under the memo, so the memo must commit to our `data`.
+    const expectedMemo = computePayloadHash(hubWallet, data);
+    if (memo.toLowerCase() !== expectedMemo) {
+      throw new Error(
+        `[BitcoinMpcSpokeService.deposit] relay memo ${memo} does not commit to this deposit's payload (expected ${expectedMemo})`,
+      );
+    }
+
+    if ('raw' in params && params.raw) {
+      return {
+        from: srcAddress,
+        to: reserveAddress,
+        value: amount,
+        data: memo.slice(2).toLowerCase(),
+        token,
+      } satisfies BitcoinMpcRawTransaction as TxReturnType<BitcoinMpcChainKey, R>;
+    }
+
+    const { walletProvider } = params;
+    const reserveScript = parseBitcoinMpcAddress(reserveAddress).script;
+    const tapInternalKey = owner.kind === 'p2tr' ? await taprootInternalKey(walletProvider, owner) : undefined;
+    const esplora = this.esplora;
+    const [utxos, feeRate] = await Promise.all([esplora.getUtxos(srcAddress), esplora.getFeeRate()]);
+    // Unconfirmed coins are left alone, so a deposit never chains onto a transaction that may be replaced.
+    const confirmed: BitcoinMpcUtxo[] = utxos.filter(u => u.confirmed);
+    const spendable =
+      owner.kind === 'p2pkh'
+        ? await Promise.all(confirmed.map(async u => ({ ...u, prevTxHex: await esplora.getTxHex(u.txid) })))
+        : confirmed;
+
+    let built: ReturnType<typeof buildBitcoinMpcDeposit>;
+    try {
+      built = buildBitcoinMpcDeposit({ owner, tapInternalKey, utxos: spendable, reserveScript, amount, memo, feeRate });
+    } catch (error) {
+      throw new Error(
+        `[BitcoinMpcSpokeService.deposit] ${srcAddress}: ${error instanceof Error ? error.message : String(error)}`,
+        {
+          cause: error,
+        },
+      );
+    }
+
+    // finalize=true: a private-key Taproot wallet signs the key path only then; every wallet's result shape is accepted.
+    const signed = toSignedBitcoinTransaction(await walletProvider.signTransaction(built.psbt.toBase64(), true));
+    assertBitcoinMpcDeposit(signed, built, { owner, reserveScript, amount, memo });
+
+    const txHash = signed.getId();
+    let broadcastId: string;
+    try {
+      broadcastId = await esplora.broadcast(signed.toHex());
+    } catch (error) {
+      // The node may have accepted it before the error surfaced; notifying is harmless if it did not.
+      const notifiedAfterThrow = await this.submitDeposit(txHash);
+      if (!notifiedAfterThrow.ok) {
+        this.config.logger.warn('[BitcoinMpcSpokeService.deposit] relay notify failed after a broadcast error', {
+          txHash,
+          error: notifiedAfterThrow.error,
+        });
+      }
+      throw new IndeterminateOutcomeError(`Settle txHash ${txHash} and do not send again.`, { cause: error, txHash });
+    }
+    if (broadcastId !== txHash) {
+      throw new IndeterminateOutcomeError(
+        `[BitcoinMpcSpokeService.deposit] node reported txid ${broadcastId}, but the signed tx is ${txHash}. Settle txHash ${txHash} and do not send again.`,
+        { cause: undefined, txHash },
+      );
+    }
+    const notified = await this.submitDeposit(txHash);
+    if (!notified.ok) {
+      this.config.logger.warn(
+        '[BitcoinMpcSpokeService.deposit] relay notify failed; settle or submitMpcDeposit re-notifies it',
+        {
+          txHash,
+          error: notified.error,
+        },
+      );
+    }
+    return txHash satisfies string as TxReturnType<BitcoinMpcChainKey, R>;
+  }
+
+  /** Notify the relay of a broadcast deposit with retries; a failure keeps the txid, the only handle to re-notify. */
+  public async submitDeposit(txHash: string): Promise<Result<void>> {
+    const hash = canonicalTxHash(txHash);
+    try {
+      await this.retryNotify(() => notify(this.relayApiUrl, this.chainId, hash));
+      return { ok: true, value: undefined };
+    } catch (error) {
+      return {
+        ok: false,
+        error: new Error(`mpc-relay: deposit ${hash} was not notified — re-notify this tx hash to settle it`, {
+          cause: error,
+        }),
+      };
+    }
+  }
+
+  /** `retry` reacts to a throw while `notify` reports failure in its Result, so rethrow it. */
+  private async retryNotify(send: () => Promise<Result<NotifyResponse>>): Promise<void> {
+    await retry(async () => {
+      const res = await send();
+      if (!res.ok) throw res.error;
+    });
+  }
+
+  public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
+    const hash = canonicalTxHash(txHash);
+    // The relay retries an under-confirmed notify for a while; re-notifying covers a confirmation that takes longer.
+    const renotify = setInterval(() => {
+      void notify(this.relayApiUrl, this.chainId, hash);
+    }, RENOTIFY_INTERVAL_MS);
+    try {
+      return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash, DEPOSIT_OUTPUT_INDEX), {
+        timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
+        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+      });
+    } finally {
+      clearInterval(renotify);
+    }
+  }
+
+  public async getDepositRecord(txHash: string): Promise<Result<DepositRecord>> {
+    return getDeposit(this.relayApiUrl, toDepositId(this.chainId, canonicalTxHash(txHash), DEPOSIT_OUTPUT_INDEX));
+  }
+
+  /** Confirmed balance in sats; MPC Bitcoin is BTC only, so `token` does not choose anything. */
+  public async getDeposit(params: GetDepositParams<BitcoinMpcChainKey>): Promise<bigint> {
+    return this.esplora.getBalance(params.srcAddress);
+  }
+
+  public async getWalletBalance(params: GetBalanceParams<BitcoinMpcChainKey>): Promise<bigint> {
+    return this.getDeposit({
+      srcChainKey: params.srcChainKey,
+      srcAddress: params.srcAddress,
+      token: params.token.address,
+    });
+  }
+
+  /** Keyed by `token.address`. */
+  public async getWalletBalances(params: GetBalancesParams<BitcoinMpcChainKey>): Promise<WalletBalanceMap> {
+    const { srcChainKey, srcAddress, tokens } = params;
+    const collector = createBalanceCollector({ logger: this.config.logger, chainKey: srcChainKey });
+    await settleWalletBalances(collector, tokens, token => this.getWalletBalance({ srcChainKey, srcAddress, token }));
+    return collector.finish();
+  }
+
+  /** Fee (sats) of a one-input deposit with change from the sender's address type, at the current 3-block rate. */
+  public async estimateGas(params: EstimateGasParams<BitcoinMpcChainKey>): Promise<BitcoinMpcGasEstimate> {
+    const kind = parseBitcoinMpcAddress(params.tx.from).kind;
+    const feeRate = await this.esplora.getFeeRate();
+    return { fee: BigInt(Math.ceil(bitcoinMpcDepositVsize(kind, 1, true) * feeRate)), feeRate };
+  }
+
+  /** Withdraw / borrow (hub→Bitcoin) via the MPC relay; resolves to the `trackingId`. Raw mode is unsupported. */
+  public async sendMessage<Raw extends boolean>(
+    params: SendMessageParams<BitcoinMpcChainKey, Raw>,
+  ): Promise<TxReturnType<BitcoinMpcChainKey, Raw>> {
+    if ('raw' in params && params.raw) {
+      throw new Error('[BitcoinMpcSpokeService.sendMessage] raw mode is not supported for MPC Bitcoin withdrawals');
+    }
+    // `data` is variable-length inside the signed digest's unframed concat, so `to` must be exactly 20 bytes.
+    if (!isAddress(params.dstAddress)) {
+      throw new Error(`[BitcoinMpcSpokeService.sendMessage] invalid hub wallet address: ${params.dstAddress}`);
+    }
+
+    const sender: Hex = `0x${Buffer.from(parseBitcoinMpcAddress(params.srcAddress).identity).toString('hex')}`;
+    const message = {
+      to: params.dstAddress as Hex, // hub wallet that executes the calls
+      data: params.payload,
+      nonce: randomWithdrawNonce(),
+      chainId: BigInt(this.chainId), // the relay's source-chain id, not the hub's
+      sender,
+    };
+    const text = bitcoinMpcSignText(computeSignedMessageHash(message));
+    const signature = normalizeBitcoinMpcSignature(await params.walletProvider.signBip322Message(text));
+    // Fails here, with a specific reason, rather than at the relay if the wallet signed for another key or text.
+    verifyBitcoinMpcSignature(text, sender, signature);
+
+    const request = {
+      message: { ...message, nonce: message.nonce.toString(), chainId: message.chainId.toString() },
+      signature: signature.signature,
+      scheme: signature.scheme,
+    };
+    const trackingId = await submitFreshWithdrawWithBackoff(async () => {
+      const res = await submitWithdraw(this.relayApiUrl, request);
+      if (!res.ok) throw res.error;
+      return res.value.trackingId;
+    });
+    return trackingId satisfies string as TxReturnType<BitcoinMpcChainKey, Raw>;
+  }
+
+  public async getWithdrawalRecord(trackingId: string): Promise<Result<WithdrawalRecord>> {
+    return getWithdrawal(this.relayApiUrl, trackingId);
+  }
+
+  public async waitForWithdrawal(
+    trackingId: string,
+    timeout?: number,
+    until?: WithdrawalSettledOn,
+  ): Promise<Result<WithdrawalRecord>> {
+    return waitForWithdrawal(this.relayApiUrl, trackingId, {
+      until,
+      timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
+      pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+    });
+  }
+
+  /** Notify the relay of a hub tx releasing to Bitcoin; it has no hub watcher and learns of it only through `/notify`. */
+  public async submitHubRelease(release: HubRelease): Promise<Result<void>> {
+    const { hubChainId, hubTxHash } = release;
+    try {
+      await this.retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
+      return { ok: true, value: undefined };
+    } catch (error) {
+      // The hub has already burned the tokens; the hash is what a retry has to re-notify.
+      return {
+        ok: false,
+        error: new Error(`mpc-relay: hub tx ${hubTxHash} was not notified — re-notify it to release`, { cause: error }),
+      };
+    }
+  }
+
+  /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
+  public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
+    const { hubChainId, hubTxHash } = release;
+    const renotify = setInterval(() => {
+      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
+    }, RENOTIFY_INTERVAL_MS);
+    try {
+      return await waitForHubRelease(this.relayApiUrl, release, {
+        timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
+        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+      });
+    } finally {
+      clearInterval(renotify);
+    }
+  }
+
+  public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {
+    return getDeposit(this.relayApiUrl, toHubReleaseId(release));
+  }
+
+  public async waitForTransactionReceipt(
+    params: WaitForTxReceiptParams<BitcoinMpcChainKey>,
+  ): Promise<Result<WaitForTxReceiptReturnType<BitcoinMpcChainKey>>> {
+    const txid = canonicalTxHash(params.txHash);
+    const polling = this.chainConfig.pollingConfig;
+    const receipt = await pollUntil(
+      async (remainingMs): Promise<BitcoinMpcRawTransactionReceipt | undefined> => {
+        if (remainingMs <= 0) return undefined;
+        try {
+          const status = await this.esplora.getTxStatus(txid);
+          if (status?.confirmed) return { txid, confirmed: true, block_height: status.blockHeight };
+        } catch (error) {
+          this.config.logger.debug('[BitcoinMpcSpokeService.waitForTransactionReceipt] poll error', { error });
+        }
+        return undefined;
+      },
+      {
+        intervalMs: resolveTimeoutMs(params.pollingIntervalMs, polling.pollingIntervalMs),
+        timeoutMs: resolveTimeoutMs(params.maxTimeoutMs, polling.maxTimeoutMs),
+      },
+    );
+    if (receipt) return { ok: true, value: { status: 'success', receipt } };
+    return { ok: true, value: { status: 'timeout', error: new Error(`bitcoin tx ${txid} not confirmed in time`) } };
+  }
+}

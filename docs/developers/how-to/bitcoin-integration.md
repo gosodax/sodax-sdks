@@ -4,6 +4,18 @@ icon: bitcoin-sign
 generatedFrom: packages/sdk/docs/BITCOIN_INTEGRATION.md
 ---
 
+The SDK offers Bitcoin as two separate chains. Pick one per flow; the same Bitcoin wallet connection serves both.
+
+| | `ChainKeys.BITCOIN_MAINNET` (`'bitcoin'`) | `ChainKeys.BITCOIN_MPC_MAINNET` (`'bitcoin-mpc'`) |
+| --- | --- | --- |
+| Settlement | Intent relay, through a Bound Exchange trading wallet | MPC relay (relay id 322), straight from the user's own address |
+| Setup | Sign in to Bound and fund a trading wallet | None |
+| Senders | Bound-supported addresses | Legacy `1…`, native SegWit `bc1q…`, Taproot `bc1p…` (`3…` and P2WSH are refused) |
+| Hub asset | RadFi wrapped BTC | MPC wrapped BTC; both deposit into the sodaBTC vault |
+| Speed | Hub settles before the BTC confirms | The relay waits for one Bitcoin confirmation |
+
+The rest of this page describes `BITCOIN_MAINNET`. [MPC Bitcoin](#mpc-bitcoin-bitcoin_mpc_mainnet) is at the end.
+
 ### Why Bitcoin is different
 
 Bitcoin's UTXO model and \~10-minute block time make it behave very differently from account-based chains like EVM. A naive integration would require a fresh on-chain Bitcoin transaction for every swap — slow (10+ minutes per operation) and expensive (miner fees per swap). To deliver an EVM-like UX, SODAX routes every Bitcoin operation through a per-user **trading wallet**: a 2-of-2 multisig the user controls jointly with a transaction-signing partner.
@@ -383,6 +395,20 @@ A complete working example is in [`apps/demo/src/components/swaps/SwapCard.tsx`]
 
 
 ---
+
+## MPC Bitcoin (`BITCOIN_MPC_MAINNET`)
+
+MPC Bitcoin settles through the MPC relay like Zcash and Cardano: no trading wallet, no sign-in. It reuses `IBitcoinWalletProvider`, so pass the same provider you use for `BITCOIN_MAINNET`.
+
+**Deposit.** `sodax.spoke.deposit` registers the payload with the relay, then builds a PSBT from the sender's **confirmed** UTXOs: the reserve payment at output 0, one `OP_RETURN 6a20<payloadHash>` memo, and change back to the sender. The wallet only signs. Before broadcasting, the SDK re-reads the signed transaction and refuses it if an output, the memo, the fee or an input's sighash differs from what it built. UTXOs of 1,000 sat or less are never spent, because they may carry an inscription. A Taproot sender needs `getPublicKey()` on the provider, to put its internal key in the PSBT.
+
+**Withdraw.** A hub-wallet action (bridge, swap or money-market payout from MPC Bitcoin) is authorised by `signBip322Message` over the text `0x<messageHash>`. A BIP-322 witness is submitted as scheme 9. A `bc1q…` or `1…` wallet that answers with a 65-byte BIP-137 signature is submitted as scheme 8. The SDK verifies the signature against the sender before submitting it.
+
+**Identity and recipients.** The hub wallet is derived from relay chain 322 and the sender's identity: hash160 for `1…` and `bc1q…` (one key's two addresses share a hub wallet), the 32-byte output key for `bc1p…`. A payout pays the recipient's output script (`encodeRecipient`), and any standard mainnet address may receive.
+
+**Minimums.** The relay keeps a 2,000 sat fee from every payout and refuses one that cannot cover the fee plus the 546 sat dust output. The SDK refuses a payout under **2,546 sat** with `VALIDATION_FAILED` and `context.reason: 'mpc-payout-below-minimum'` before anything is signed.
+
+**Availability.** MPC BTC swaps are listed for the **staging** solver only. Against the production solver, `createIntent` refuses them with `VALIDATION_FAILED` before signing. Bridging into sodaBTC and money-market supply settle only once the hub accepts MPC wrapped BTC in the sodaBTC vault.
 
 # Agent Instructions: Querying This Documentation
 

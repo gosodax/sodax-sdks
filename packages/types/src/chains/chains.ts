@@ -30,6 +30,7 @@ import {
   tonSupportedTokens,
   zcashSupportedTokens,
   cardanoSupportedTokens,
+  bitcoinMpcSupportedTokens,
 } from './tokens.js';
 
 import { ChainKeys, CHAIN_KEYS, type ChainKey, type ChainType } from './chain-keys.js';
@@ -68,14 +69,15 @@ export const RelayChainIdMap = {
   [ChainKeys.TON_MAINNET]: 607n,
   [ChainKeys.ZCASH_MAINNET]: 133n,
   [ChainKeys.CARDANO_MAINNET]: 1815n,
+  [ChainKeys.BITCOIN_MPC_MAINNET]: 322n,
 } as const satisfies Record<ChainKey, bigint>;
 
 export type IntentChainId = (typeof RelayChainIdMap)[keyof typeof RelayChainIdMap];
 export const INTENT_CHAIN_IDS = Object.values(RelayChainIdMap);
 
 /** MPC-relay withdraw-auth scheme; pins curve, signature wrapping and identity derivation so a client cannot mix them to
- * forge an identity: `0` EVM, `1` Tron, `2` ed25519, `3` XRP, `4` Aptos, `5` TON, `6` Zcash, `7` Cardano. */
-export type MpcWithdrawScheme = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+ * forge an identity: `0` EVM, `1` Tron, `2` ed25519, `3` XRP, `4` Aptos, `5` TON, `6` Zcash, `7` Cardano, `8` Bitcoin `signmessage` (BIP-137), `9` Bitcoin BIP-322 simple. */
+export type MpcWithdrawScheme = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 /** A withdraw-auth message as the MPC relay takes it: numeric fields are u64 decimal strings. */
 export type MpcWithdrawMessage = {
@@ -112,6 +114,9 @@ export const MpcRelayChainMap = {
   // Cardano's relay id is 1815 (SLIP-44 ADA; one id for every Cardano network). Scheme 7 is a CIP-30 `signData`
   // over the text `0x<hash>`, submitted with the wallet's COSE_Sign1 and COSE_Key.
   [ChainKeys.CARDANO_MAINNET]: { chainId: 1815n, withdrawScheme: 7 },
+  // Bitcoin's relay id is 322. Scheme 9 is BIP-322 "simple" over the text `0x<hash>`; a wallet that answers a `bc1q`
+  // request with a 65-byte BIP-137 signature is submitted under scheme 8 instead, which the relay accepts for P2WPKH.
+  [ChainKeys.BITCOIN_MPC_MAINNET]: { chainId: 322n, withdrawScheme: 9 },
 } as const satisfies Partial<Record<ChainKey, MpcRelayChainInfo>>;
 
 export type MpcRelayChainKey = keyof typeof MpcRelayChainMap;
@@ -148,11 +153,15 @@ export const MpcRelayPayoutMinimums: Readonly<Record<MpcRelayChainKey, Readonly<
   },
   [ChainKeys.ZCASH_MAINNET]: { [zcashSupportedTokens.ZEC.address]: 100_000n },
   [ChainKeys.CARDANO_MAINNET]: { [cardanoSupportedTokens.ADA.address]: 0n },
+  // The relay's BTC withdraw fee (2,000 sat); a payout at or below it releases nothing.
+  [ChainKeys.BITCOIN_MPC_MAINNET]: { [bitcoinMpcSupportedTokens.BTC.address]: 2_000n },
 };
 
 /** Smallest payout the relay releases, by chain and token address. The amount may equal this floor. */
 export const MpcRelayPayoutFloors: Partial<Record<ChainKey, Readonly<Record<string, bigint>>>> = {
   [ChainKeys.CARDANO_MAINNET]: { [cardanoSupportedTokens.ADA.address]: 1_000_000n },
+  // The relay refuses a burn that does not cover its fee plus the 546-sat dust output.
+  [ChainKeys.BITCOIN_MPC_MAINNET]: { [bitcoinMpcSupportedTokens.BTC.address]: 2_546n },
 };
 
 export const IntentRelayChainIdToChainKey = new Map<IntentRelayChainId, ChainKey>(
@@ -561,6 +570,21 @@ export const baseChainInfo = {
       contractUrl: 'https://cardanoscan.io/address/',
     },
   },
+  [ChainKeys.BITCOIN_MPC_MAINNET]: {
+    name: 'Bitcoin (MPC)',
+    key: ChainKeys.BITCOIN_MPC_MAINNET,
+    type: 'BITCOIN_MPC',
+    // The relay's internal routing id for Bitcoin; RadFi Bitcoin keeps its own key and id.
+    chainId: 322,
+    mainnet: true,
+    logo: chainLogo(ChainKeys.BITCOIN_MPC_MAINNET),
+    explorer: {
+      baseUrl: 'https://mempool.space/',
+      txUrl: 'https://mempool.space/tx/',
+      addressUrl: 'https://mempool.space/address/',
+      contractUrl: 'https://mempool.space/address/',
+    },
+  },
 } as const satisfies Record<ChainKey, BaseChainInfo<ChainType>>;
 
 type ChainKeysByType<T extends ChainType> = {
@@ -587,6 +611,7 @@ export type HederaChainKey = typeof ChainKeys.HEDERA_MAINNET;
 export type TonChainKey = ChainKeysByType<'TON'>;
 export type ZcashChainKey = ChainKeysByType<'ZCASH'>;
 export type CardanoChainKey = ChainKeysByType<'CARDANO'>;
+export type BitcoinMpcChainKey = ChainKeysByType<'BITCOIN_MPC'>;
 
 const filterChainKeysByType = <T extends ChainType>(type: T) =>
   CHAIN_KEYS.filter((key): key is ChainKeysByType<T> => baseChainInfo[key].type === type);
@@ -626,6 +651,8 @@ export const ZCASH_CHAIN_KEYS = filterChainKeysByType('ZCASH');
 export const ZCASH_CHAIN_KEYS_SET = new Set(ZCASH_CHAIN_KEYS);
 export const CARDANO_CHAIN_KEYS = filterChainKeysByType('CARDANO');
 export const CARDANO_CHAIN_KEYS_SET = new Set(CARDANO_CHAIN_KEYS);
+export const BITCOIN_MPC_CHAIN_KEYS = filterChainKeysByType('BITCOIN_MPC');
+export const BITCOIN_MPC_CHAIN_KEYS_SET = new Set(BITCOIN_MPC_CHAIN_KEYS);
 
 export type HubChainKey = typeof HUB_CHAIN_KEY;
 export type HubChainType = 'EVM';
@@ -851,6 +878,12 @@ export type CardanoSpokeChainConfig = BaseSpokeChainConfig<'CARDANO'> &
     rpcUrl: string;
   };
 
+export type BitcoinMpcSpokeChainConfig = BaseSpokeChainConfig<'BITCOIN_MPC'> &
+  MpcRelayChainConfig & {
+    /** Esplora REST base URL: UTXOs, fee estimates, broadcast and confirmation status. */
+    rpcUrl: string;
+  };
+
 /** Monad: an EVM chain settling through the MPC relay in address mode (per-deposit derived EOAs). */
 export type MonadSpokeChainConfig = BaseSpokeChainConfig<'EVM'> &
   MpcRelayChainConfig & {
@@ -858,6 +891,7 @@ export type MonadSpokeChainConfig = BaseSpokeChainConfig<'EVM'> &
   };
 
 export type SpokeChainConfig =
+  | BitcoinMpcSpokeChainConfig
   | CardanoSpokeChainConfig
   | ZcashSpokeChainConfig
   | TonSpokeChainConfig
@@ -910,7 +944,9 @@ export type GetSpokeChainConfigType<T extends SpokeChainKey> = T extends SonicCh
                                 ? ZcashSpokeChainConfig
                                 : GetChainType<T> extends 'CARDANO'
                                   ? CardanoSpokeChainConfig
-                                  : SpokeChainConfig;
+                                  : GetChainType<T> extends 'BITCOIN_MPC'
+                                    ? BitcoinMpcSpokeChainConfig
+                                    : SpokeChainConfig;
 
 export type IconAddress = `hx${string}` | `cx${string}`;
 export type IconSpokeChainConfig = BaseSpokeChainConfig<'ICON'> & {
@@ -1746,6 +1782,24 @@ export const spokeChainConfig = {
       maxTimeoutMs: 900_000,
     },
   } as const satisfies CardanoSpokeChainConfig,
+  [ChainKeys.BITCOIN_MPC_MAINNET]: {
+    chain: baseChainInfo[ChainKeys.BITCOIN_MPC_MAINNET] satisfies BaseChainInfo<'BITCOIN_MPC'>,
+    rpcUrl: 'https://blockstream.info/api',
+    // MPC-relay REST endpoint (notify + deposit-address). Not the intent relay.
+    mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com',
+    addresses: {
+      // P2WPKH of the bridge contract's derived key; the relay returns the current one per deposit.
+      reserve: 'bc1qmml7kkhmkaxazntnpevs4tjr9jw4r35z2ltcdy',
+    },
+    nativeToken: '0x0000000000000000000000000000000000000000',
+    bnUSD: '',
+    supportedTokens: bitcoinMpcSupportedTokens,
+    pollingConfig: {
+      pollingIntervalMs: 30_000,
+      // The relay waits for one confirmation; a Bitcoin block can take well over 10 minutes.
+      maxTimeoutMs: 3_600_000,
+    },
+  } as const satisfies BitcoinMpcSpokeChainConfig,
 } as const satisfies Record<SpokeChainKey, SpokeChainConfig>;
 
 export const supportedSpokeChains: SpokeChainKey[] = Object.keys(spokeChainConfig) as SpokeChainKey[];
