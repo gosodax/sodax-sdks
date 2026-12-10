@@ -144,9 +144,8 @@ describe('swap', () => {
     expect(low.pastValidation).not.toHaveBeenCalled();
   });
 
-  it('refuses MPC BTC on the production solver, which does not route relay chain 322 yet', async () => {
-    const { result, pastValidation } = await run(intent({}), 'https://api.sodax.com/v1/intent');
-    expectErr(result, 'VALIDATION_FAILED', { field: 'inputToken' });
-    expect(pastValidation).not.toHaveBeenCalled();
+  it('accepts MPC BTC on the production solver, where it is listed', async () => {
+    const { pastValidation } = await run(intent({}), 'https://api.sodax.com/v1/intent');
+    expect(pastValidation).toHaveBeenCalled();
   });
 });

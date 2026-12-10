@@ -408,7 +408,7 @@ MPC Bitcoin settles through the MPC relay like Zcash and Cardano: no trading wal
 
 **Minimums.** The relay keeps a 2,000 sat fee from every payout and refuses one that cannot cover the fee plus the 546 sat dust output. The SDK refuses a payout under **2,546 sat** with `VALIDATION_FAILED` and `context.reason: 'mpc-payout-below-minimum'` before anything is signed.
 
-**Availability.** MPC BTC swaps are listed for the **staging** solver only. Against the production solver, `createIntent` refuses them with `VALIDATION_FAILED` before signing. Bridging into sodaBTC and money-market supply settle only once the hub accepts MPC wrapped BTC in the sodaBTC vault.
+**Availability.** MPC BTC is listed for swaps on both the production and staging solvers, and for the money market. Bridging and money-market supply go through the sodaBTC vault, which accepts MPC wrapped BTC.
 
 # Agent Instructions: Querying This Documentation
 
