@@ -27,7 +27,7 @@ export * from './wallet/index.js';
 
 /** SDK release of a config; derived by `scripts/bump-versions.sh`, never hand-edit. Compare with `GetAllConfigResponseV2.version`
  * to detect SDK/API release drift. Encoding: `major*1e6 + minor*1e4 + patch*100 + (rc ?? 99)`; 99 marks a stable release. */
-export const CONFIG_VERSION = 2050001; // 2.5.0-rc.1
+export const CONFIG_VERSION = 2050002; // 2.5.0-rc.2
 
 /** Highest rc slot, reserved for a stable release so it outranks every rc of the same triple. */
 const RC_STABLE = 99;
