@@ -2,8 +2,10 @@
 title: "VibeCode Saga: HARENA: a cross-network swap staged as a gladiator duel"
 sidebarTitle: "HARENA"
 icon: trophy
-description: "A token swap on the SODAX SDK where the finishing blow of the duel is the solver fill. Twenty champions across five networks, each one a real swappable token, with the animation held open until the intent settles on mainnet."
+description: "A token swap on the SODAX HTTP API where the finishing blow of the duel is the solver fill. Houses and champions come from the API's token list, tokenized stocks fight for a Stock Exchange house, and the animation holds until /submit-tx/status says solved."
 ---
+
+import SubmitTxPitfalls from '/snippets/submit-tx-pitfalls.mdx';
 
 <iframe
   className="w-full aspect-video rounded-xl"
@@ -17,157 +19,124 @@ description: "A token swap on the SODAX SDK where the finishing blow of the duel
 
 ## The finishing blow is the fill
 
-In [HARENA](https://harena-fawn.vercel.app), you send a champion onto the sand and the trade settles by single combat. The duel is choreographed, but its last beat is real: the timeline pauses right before the finishing blow and only plays it once the SODAX solver reports the intent as `SOLVED`. What the crowd sees is the truth about where the money went.
+In [HARENA](https://harena-fawn.vercel.app), you send a champion onto the sand and the trade settles by single combat. The duel is choreographed, but its last beat is real. The timeline pauses right before the finishing blow and only plays it once [`GET /submit-tx/status`](/developers/http-api/swaps#4-poll-status) reports the intent as `solved`. What the crowd sees is the truth about where the money went.
 
-Everything around that moment is theatre. The swap itself is a real cross-network intent, signed in your own wallet, routed through the hub on Sonic and filled by solvers. The app never holds funds.
+Everything around that moment is theatre. The swap is a real cross-network intent. The SODAX API builds it, your own wallet signs it, and solvers fill it. The app never holds funds.
 
 ## What it is
 
 HARENA is a token swap dressed as an arena fight bill. The flow reads like a card at the Colosseum:
 
-`fight bill → connect a seal → house → champion → opposing house → opposition → wager → versus → duel → record`
+`fight bill → present a seal → house → champion → opposing house → opposition → wager → versus → duel → record`
 
-Each house is one real network, and each champion is a token SODAX swaps:
+Each house is a network and each champion is a token SODAX swaps. I don't keep a roster. The server reads [`GET /tokens`](/developers/http-api/swaps#tokens) and builds the card from it, so HARENA fights on every network SODAX supports ([the live list](/developers/deployments/swaps-compatible-assets)). A network that the token list carries with no tokens yet shows up as a house in training: named on the card, nobody to send out.
 
-| Solana | Base | BNB Chain | Arbitrum | Sonic |
-| --- | --- | --- | --- | --- |
-| SOL, BONK, JUP, PYTH | ETH, cbBTC, AERO, VIRTUAL | BNB, CAKE, ASTER, XRP | ARB, LINK, UNI, PENDLE | S, SODA, USDC, WETH |
+Tokenized stocks don't fight for their network. They fight for the Stock Exchange, the *Societas Publicanorum*. The Romans had trading companies with shares, so a tokenized share walks out as a publicanus. Its roster is a ticker board with a filter per venue, the network each share settles on.
 
-That is 20 champions across 5 houses. The epithets, stat lines and finishers are arena fiction; the tokens, quotes and settlement are not.
+The original champions keep their engraved plates and written lore. Everyone else gets lore generated from what the token is (a stablecoin fights as a murmillo, a memecoin as a dimachaerus) and seeded by its symbol, so a champion reads the same on every visit.
 
-You connect a wallet (the "seal"), pick a champion from your house and an opponent from another, and name the stake on the wager screen. That screen is the only place anything is signed. Once your signature lands, the duel begins and plays while the intent settles. The record at the end links your source transaction and the fill transaction on the right explorer.
+You connect a wallet (the "seal"), pick a champion and an opponent from another house, and name the stake on the wager screen. That screen is the only place anything is signed. The record at the end links your source transaction and, when the API reports one, the fill.
 
-There is also a `?showcase=1` mode that runs the whole flow with a simulated quote and an instantly settling duel, so the piece can be shown or recorded without a funded wallet. Nothing in that mode touches a network. Any stage can be deep linked too, for example `/?stage=wager&a=sol&b=soda`.
+`?showcase=1` runs the whole flow with a simulated quote and an instantly settling duel, so the piece can be shown or recorded without a funded wallet. It touches no network. Any stage can be deep linked too, for example `/?stage=wager&a=sol&b=soda`.
 
 ## The design idea: the duel is the loading state
 
-Cross-network swaps take a few seconds to settle, and most apps fill that gap with a spinner. I wanted the wait to be the show.
+Cross-network swaps take time to settle, and most apps fill that gap with a spinner. I wanted the wait to be the show.
 
-So the signature is the hinge of the whole experience. Everything before the wager is choosing. Everything after it is watching your intent travel through the hub to a solver, told as a fight. The animation runs its exchanges, reaches the finisher, and holds there with a pulsing vignette and the line "The crowd holds its breath. The ledger is still counting." When the solver reports the fill, the blow lands and the record shows the fill hash.
+So the signature is the hinge. Everything before the wager is choosing. Everything after it is watching your intent travel to a solver, told as a fight. The animation runs its exchanges, reaches the finisher and holds there with a pulsing vignette. While it holds, the announcer reads the real pipeline step: "A herald rides for the hub" while the intent is `relaying`, "A solver steps forward" at `posted_execution`. When the status says `solved`, the blow lands.
 
-That only works because SODAX gives a clean status signal for every intent. One hook tells the arena exactly when to release the timeline.
+If the intent fails, there is no knockout. The duel stops where it stands, the record is stamped UNSETTLED, and a "Recall the stake" button builds the cancel transaction so you get your coin back. Faking a victory over a swap that did not settle would be the one lie this theatre can't afford.
 
-## The SDK pieces that carried this
+## The API pieces that carried this
 
-### 1. The roster resolves against the SDK's own token tables
+HARENA has no `@sodax/sdk` and no `@sodax/dapp-kit`. Every SODAX call is HTTP against the [Swaps API](/developers/http-api/swaps). `@sodax/wallet-sdk-react` only connects wallets and signs what the API built.
 
-No champion has a hardcoded address. Each fighter is resolved by network and symbol against `swapSupportedTokens` from `@sodax/sdk`:
+### 1. A proxy holds the key and the house fee
 
-```ts
-import { swapSupportedTokens } from "@sodax/sdk";
+The browser never sees the API key. It calls `/api/sodax/<path>` on HARENA's own origin, and a Next.js route forwards to `https://api.sodax.com/v1/swaps/<path>` with `x-api-key` attached. That's [pattern 2 in the API key guide](/developers/how-to/api-key-good-practices#pattern-2-proxy-through-your-own-backend). Two details made it safe to leave public:
 
-export function tokensOn(network: NetworkId): readonly XToken[] {
-  return swapSupportedTokens[CHAIN_KEY[network]] ?? [];
-}
+- **An allowlist.** Only the paths a duel needs are forwarded, so the route isn't a free keyed SODAX endpoint for anyone who finds it.
+- **The fee is set server side.** Any `partnerFee` a client sends is dropped, and the house's own goes on `/quote` and `/intents`. The number on the wager plate and the intent you sign always agree.
 
-export function tokenFor(fighter: Fighter): XToken | undefined {
-  return tokensOn(fighter.network).find((t) => t.symbol === fighter.symbol);
-}
+The house cut is 15 basis points, sent as the `percentage` form of the [partner fee](/developers/http-api/swaps#partner-fee). If the partner address env var is missing or malformed, the house takes nothing rather than sending the fee to the zero address. HARENA doesn't claim fees itself. That side is in the [Monetize guide](/developers/how-to/monetize_sdk).
+
+### 2. The card is the token list
+
+The page fetches `GET /tokens` on the server and caches it with Next.js revalidation, so a token SODAX lists walks onto the fight bill without a deploy. Each chain key in the response becomes a house, and each token on it becomes a champion. The same symbol on another network is the same champion abroad.
+
+Stocks are found by data, not by a ticker list: the token entries carry `isRwa: true` on real-world assets ([Find the stock tokens](/developers/how-to/robinhood-stocks#find-stocks-http)). Every `isRwa` token goes to the Exchange.
+
+If the token list can't be reached, the card falls back to the original hand-drawn roster so `?showcase=1` still works.
+
+### 3. The wager is the submit-tx flow
+
+The wager walks the [bot flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll) step by step:
+
+```text
+POST /quote              exact_input; minOutputAmount = quote less 0.5%
+GET  /deadline           a deadline ten minutes out on the hub clock
+POST /allowance/check    is the allowance enough? can the purse receive?
+POST /trustline/build    only when the purse has no trustline; the purse wallet signs it
+POST /approve            only when the allowance is short; sign resetTx first
+POST /intents            returns { tx, intent, relayData }, tx unsigned
+     sign + broadcast tx on the champion's network
+POST /submit-tx          txHash, srcChainKey, walletAddress, intent, relayData
+GET  /submit-tx/status   polled by the duel until solved | failed
 ```
 
-`CHAIN_KEY` maps each house to a `ChainKeys` value (`SOLANA_MAINNET`, `BASE_MAINNET`, `BSC_MAINNET`, `ARBITRUM_MAINNET`, `SONIC_MAINNET`). The SDK stays the source of truth for contract addresses, so the arena follows SODAX automatically.
+<SubmitTxPitfalls />
 
-### 2. One provider tree, two wallet families
+The [submit-tx migration guide](/developers/how-to/migrate_swap_to_submit_tx) covers the same fields. `walletAddress` is not the address the winnings go to. I persist the body in `localStorage` before sending it, and retry `429` and `5xx` with backoff.
 
-`app/providers.tsx` wraps the app in `SodaxProvider` and `SodaxWalletProvider`. Solana and the four EVM networks sit behind one config:
+### 4. One signer for every wallet family
 
-```ts
-const walletConfig: SodaxWalletConfig = {
-  SOLANA: {
-    autoConnect: true,
-    chains: { [ChainKeys.SOLANA_MAINNET]: {} },
-  },
-  EVM: {
-    ssr: true,
-    reconnectOnMount: true,
-    chains: {
-      [ChainKeys.SONIC_MAINNET]: {},
-      [ChainKeys.BASE_MAINNET]: {},
-      [ChainKeys.BSC_MAINNET]: {},
-      [ChainKeys.ARBITRUM_MAINNET]: {},
-    },
-  },
-};
+The API builds each transaction unsigned, in its network's own format. `@sodax/wallet-sdk-react` is mounted with every chain family it supports, and every EVM chain key listed explicitly, so one EVM seal signs for every EVM house. Most providers have a `signAndSendTransaction` for exactly this case, so the signer is one `switch` on the family that signs, broadcasts and, where the provider can, waits for confirmation before `/submit-tx`.
+
+Some houses have their own rules:
+
+- A Stellar or XRP Ledger purse needs a trustline before it can receive. When the receiving wallet is connected, HARENA builds one with `POST /trustline/build` and has it signed before the intent ([Trustlines](/developers/http-api/swaps#trustlines)).
+- Bitcoin fights only as the opposition. A Bitcoin-source intent needs a session with the [Bitcoin signing partner](/developers/how-to/bitcoin-integration), which HARENA doesn't set up.
+
+### 5. `/submit-tx/status` releases the finisher
+
+The duel polls `GET /submit-tx/status?txHash=…&srcChainKey=…` every three seconds:
+
+```bash
+curl -s 'https://api.sodax.com/v1/swaps/submit-tx/status?txHash=0x…&srcChainKey=sonic' \
+  -H "x-api-key: $SODAX_API_KEY"
 ```
 
-The seal screen is built from `useXConnectors`, `useXConnect`, `useXAccount` and `useXDisconnect`, so every installed wallet shows up as a connectable seal with its own icon.
+The row comes back wrapped in `data`. Every status before `solved` only changes what the announcer says. `solved` flips the phase to settled. `failed` calls the bout off and shows `userMessage`. The docs say transient relay blips stay on intermediate statuses, so I treat `failed` as real and a single failed read as nothing.
 
-### 3. The wager is four dapp-kit hooks
+On the animation side, the GSAP master timeline places `master.addPause()` just before the finisher. The pause callback checks the phase. If the intent already settled while the exchanges played, the timeline keeps going. If not, it holds, and an effect calls `tl.play()` the moment the phase flips. That is the whole bridge between a solver and a sword.
 
-The wager screen reads the balance with `useXBalances`, prices the stake with `useQuote`, and signs with `useSwapAllowance`, `useSwapApprove` and `useSwap`. The quote feeds straight into the intent:
+After six minutes the duel stops waiting and says so. The intent is unaffected and may still fill.
 
-```ts
-const minOut: bigint | null =
-  quotedOut !== null ? (quotedOut * (10000n - SLIPPAGE_BPS)) / 10000n : null;
-```
+### 6. A failed bout recalls the stake
 
-`SLIPPAGE_BPS` is `50n`, so 0.5%. At submit, the deadline comes from the hub's own clock:
-
-```ts
-const dl = await sodax.swaps.getSwapDeadline();
-const deadline = dl.ok
-  ? dl.value
-  : BigInt(Math.floor(Date.now() / 1000)) + 300n;
-
-const r = await swap({ params: { ...intentParams, deadline }, walletProvider });
-```
-
-The result carries `intentDeliveryInfo`, which gives the app both handles it needs: `srcTxHash` for the receipt link on the champion's network, and the hub transaction hash that the solver answers status questions about.
-
-### 4. `useStatus` releases the finisher
-
-`lib/duel.ts` turns solver status into something the arena can act on:
-
-```ts
-const { data } = useStatus({
-  params: {
-    intentTxHash: sub && !sub.showcase ? sub.hubTxHash : undefined,
-  },
-});
-
-if (data?.ok) {
-  const { status, fill_tx_hash } = data.value;
-  if (status === SolverIntentStatusCode.SOLVED) {
-    return { phase: "settled", fillTxHash: fill_tx_hash };
-  }
-}
-```
-
-`useStatus` polls every three seconds and stops on a terminal code. On the animation side, the GSAP master timeline places `master.addPause()` just before the finisher, and an effect calls `tl.play()` the moment the phase flips to `settled`. That is the whole bridge between a solver and a sword.
-
-### 5. A partner fee in one config field
-
-HARENA takes a 15 bps house cut through the SDK's partner fee:
-
-```ts
-export const PARTNER_FEE: PartnerFee | undefined = /^0x[0-9a-fA-F]{40}$/.test(
-  PARTNER_ADDRESS,
-)
-  ? { address: PARTNER_ADDRESS as `0x${string}`, percentage: 15 }
-  : undefined;
-```
-
-It is passed once as `{ swaps: { partnerFee: PARTNER_FEE } }` to `SodaxProvider`. Fees accrue on the Sonic hub as wrapped ERC-20 and are claimed through `sodax.partners.feeClaim`.
+On `failed`, the record offers [`POST /intents/cancel`](/developers/http-api/swaps#intent-lifecycle) with the intent kept from `/intents`. The sender's wallet signs the returned transaction, the same way it signed the wager.
 
 ## What made it easy
 
-- **The token tables ship with the SDK.** Building a roster of 20 real assets across 5 networks was a list of symbols, with `swapSupportedTokens` supplying every address and decimal.
-- **Every swap step is a hook.** Quote, allowance, approve, swap and status each come from `@sodax/dapp-kit`, so the wager screen is mostly UI.
-- **A single status signal.** `SolverIntentStatusCode.SOLVED` plus `fill_tx_hash` was everything the animation needed to know when to land the blow and what to show on the record.
-- **Solana and EVM in one place.** `@sodax/wallet-sdk-react` handled both wallet families with the same hooks, keyed by `xChainType`.
-- **Monetization is one field.** The partner fee is a config value, not a contract.
+- **The token list is the whole roster.** Houses, champions and the Exchange all come out of one `GET`, with no address typed into the app.
+- **The API builds every transaction.** Approval, intent and cancel all come back ready to sign, in each network's own format.
+- **One status signal.** The `/submit-tx/status` pipeline gave the announcer something true to say during the hold, and gave the animation the moment to land the blow.
+- **The wallet kit covers every family.** One provider config, one signer.
+- **Monetization is one object.** The partner fee is a per-request field, set once in the proxy.
 
 ## Tips for builders
 
-- Treat intent status as a creative input. Any long animation, progress story or reveal can be gated on `useStatus`, which turns settlement time into part of the experience.
-- Resolve tokens by `(chainKey, symbol)` against `swapSupportedTokens` rather than copying addresses into your app.
-- Define your `SodaxProvider` config at module level so it keeps a stable reference across renders.
+- Treat intent status as a creative input. Any long animation, progress story or reveal can be gated on `/submit-tx/status`, and the in-between steps are worth narrating.
+- Don't count on `result.fillTxHash` on `solved`. The [status docs](/developers/http-api/swaps#4-poll-status) say it can be absent, so HARENA only links the fill when it's there.
+- Derive your UI from `GET /tokens` and give anything unfamiliar a graceful default. Generated lore here, a fallback card elsewhere, so a network SODAX adds doesn't break your layout.
+- Keep the API key and the partner fee in a server route. The browser should only ever talk to your own origin.
+- Persist the `/submit-tx` body before you send it. Those exact bytes are what let you resume after a closed tab.
 
 ## Stack
 
-Next.js 16 · React 19 · TypeScript · `@sodax/sdk` ^2.1.0 · `@sodax/dapp-kit` ^2.1.0 · `@sodax/wallet-sdk-react` ^2.1.0 · `@sodax/types` ^2.1.0 · TanStack Query · wagmi · viem · GSAP · Tailwind CSS 4 · Vercel
+Next.js · React · TypeScript · SODAX Swaps API · `@sodax/wallet-sdk-react` · `@sodax/types` · TanStack Query · GSAP · Tailwind CSS · Vercel
 
-The fighter plates were generated with `gpt_image_2` through the Higgsfield CLI. The look is ink on cream with one oxblood accent.
+The fighter plates were generated with `gpt_image_2` through the Higgsfield CLI and keyed onto transparent paper with a small sharp script. The look is ink on cream with one oxblood accent.
 
 ## Try it
 

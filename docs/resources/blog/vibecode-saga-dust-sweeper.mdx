@@ -2,8 +2,10 @@
 title: "VibeCode Saga: Just Sweep It: consolidating scattered balances with a 0.15% partner fee"
 sidebarTitle: "Just Sweep It"
 icon: broom
-description: "A cross-network consolidator built on the SODAX SDK. Eight networks scanned, fragments swept into one token with intents, a partner fee set in one line of config, and self-serve recovery through the hub."
+description: "A cross-network consolidator built on the SODAX HTTP API. Fragments on every network SODAX supports, swept into one token through the submit-tx flow, with a 15 bps partner fee stamped by a server proxy and earnings read from the partner summary."
 ---
+
+import SubmitTxPitfalls from '/snippets/submit-tx-pitfalls.mdx';
 
 <iframe
   className="w-full aspect-video rounded-xl"
@@ -17,133 +19,128 @@ description: "A cross-network consolidator built on the SODAX SDK. Eight network
 
 ## What it is
 
-[Just Sweep It](https://just-sweep-it-app.vercel.app) finds the small balances you have scattered across networks and sweeps the ones you pick into one token on one network. Connect an EVM wallet and a Solana wallet, and the app scans eight networks (Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Solana), prices what it finds, and shows you which fragments are worth moving. You review, you sign, and they land as USDC (the default target) wherever you choose.
+[Just Sweep It](https://just-sweep-it-app.vercel.app) finds the small balances you have scattered across networks and sweeps the ones you pick into one token on one network. Connect whatever wallets you have, and it reads every SODAX-swappable balance on the networks those wallets cover. It prices what it finds, sets aside the dust that fees would eat, and lets you sweep the rest into one destination token. Tokenized stocks are tokens here like anything else, on either end of a sweep.
 
-The app never holds funds. Every swap is an intent signed in your own wallet and filled by SODAX solvers, routed through the hub on Sonic. The business model is one line of config: a 0.15% partner fee on every swap, accruing to an address I control on the Sonic hub.
+The app never holds funds. Every fragment is an intent you sign in your own wallet on its own network, and solvers fill it through the hub on Sonic. The business model is a 0.15% partner fee on every sweep, accruing to an address I control on the hub.
 
-Version 0.2.0 ("First Yen") is where real fragments got swept across multiple networks by a real wallet and the 0.15% fees showed up on the Sonic hub.
+The first version ran on `@sodax/sdk`. This rebuild moves the whole swap flow onto the [SODAX HTTP API](/developers/http-api). The SDK stays for two hub jobs the API has no endpoint for, and I say exactly where below.
 
-Two routes do the work:
+Three routes:
 
-- `/sweep`: Discover, then a Review gate, then Execute.
-- `/fees`: partner fee earnings, plus a recovery panel for anything parked at the hub.
+- `/`: the landing page, with every network and every stock listing the API returns.
+- `/sweep`: connect, scan, pick a destination, review, then clear fragments one at a time. `/sweep?demo=1` uses real tokens and prices with sample balances, and never signs anything.
+- `/fees`: the partner fee statement, fee claiming and hub recovery.
 
-There is also a Demo mode that runs the full flow with sample balances and a simulated queue, so the live URL works as a showcase without a wallet.
+## The design: a deposit ticket
 
-## The design: a clear plan, then a queue
+"Sweep it all into one place" looks like a bank deposit ticket. You list your loose items one per line, total them, subtract fees and sign at the bottom. The teller stamps it. So the site is that form: fragments are line items, the confirm step is the teller window, rows that clear get a stamp, and rows that fail land in a "Returned items" box with the reason.
 
-I checked two facts against the SDK before writing any UI, and they shaped the product.
+Two product rules carried over from the first version.
 
-**Each token is its own intent.** Each token gets its own approve, swap, relay, and fill. So the product is a resumable per-token queue, and the UI tells you up front exactly what you will sign.
+**Each fragment is its own intent.** It gets its own quote, approval, signature, hand-off and fill. So the app is a sequential queue, grouped by network, and the teller window tells you before the first prompt how many wallet prompts and network switches are coming. One failed fragment never stops the batch.
 
-**SODAX routes a curated canonical token set per network.** On Base that is assets like ETH, USDC, weETH, wstETH, cbBTC, bnUSD, SODA. On Solana it is SOL, USDC, bnUSD, SODA. So Just Sweep It consolidates major-asset fragments, and the README says so plainly.
+**The registry is the filter.** Discovery only reads tokens that [`GET /v1/swaps/tokens`](/developers/http-api/swaps) lists, so when SODAX adds a network or a token, the sweeper picks it up with no code change. The live list is on [Swaps: Compatible Assets](/developers/deployments/swaps-compatible-assets). Anything worth less than about twice its estimated cost to move is held back as dust, and you can still tick it.
 
-The design followed. Discovery only surfaces tokens SODAX can route. A viability filter hides anything where fees would eat the value. Before anything fires, a confirm modal shows the per-network plan with exact signature counts (EVM native is 1, ERC-20 is at most 2, Solana is 1) and how many network switches you will be asked for.
+## How it's built on the API
 
-## The SDK pieces that carried this
+### 1. A server proxy that owns the key and the fee
 
-### 1. The partner fee, verified before any UI existed
+The browser never sees the API key. It calls `/api/sodax/<path>` on the app's own origin, and a Next.js route adds `x-api-key` and forwards to `https://api.sodax.com/v1/swaps/*` or `/v1/be/*`. That is the backend-for-frontend shape from [API key good practices](/developers/how-to/api-key-good-practices#pattern-2-proxy-through-your-own-backend).
 
-The partner fee is set once on the `Sodax` instance and applies to every swap routed through it:
+The proxy has an allowlist: only the calls a sweep needs get through. It also writes the [partner fee](/developers/http-api/swaps#partner-fee) itself. On `quote` and `intents` it sets the fee object, and on every other path it strips any `partnerFee` the browser sent:
 
-```ts
-export const PARTNER_FEE: PartnerFee = {
-  address: PARTNER_SONIC_ADDRESS,
-  percentage: 15,
-};
-
-<SodaxProvider config={{ swaps: { partnerFee: PARTNER_FEE } }}>
+```json
+{ "partnerFee": { "address": "0x<hub-fee-receiver>", "percentage": 15 } }
 ```
 
-`percentage` is in basis points, capped at 100 (which is 1%). So `15` is 0.15%. Because the fee helpers are synchronous, I locked that in with a zero-network script (`pnpm spike:fee`) before building anything else:
+`percentage` is in basis points, so `15` is 0.15%. Setting it on the server matters. Nobody can strip it from the client, and nobody can borrow a keyed endpoint to collect a fee for their own address.
 
-```ts
-const sodax = new Sodax({
-  swaps: { partnerFee: { address: PARTNER_ADDRESS, percentage: 15 } },
-});
-const partnerFee = sodax.swaps.getPartnerFee(1_000_000n); // 1 USDC
-// expect 1_500n (15 bps). Fail loudly otherwise.
+### 2. Tokens and prices from SODAX
+
+Discovery runs per wallet family. EVM and Solana balances are read on the server through Alchemy and Helius, with public RPC as the fallback, so those keys stay server-side too. Every other family is read in the browser through the wallet kit's own balance service, one network at a time.
+
+Prices come from the [SODAX oracle](/developers/http-api/oracle#backend-snapshot-with-freshness), joined to the token list by hub asset. The first version priced through a third-party market feed. Stocks are flagged from the token metadata the API returns, so the landing page lists every stock by network without a hand-kept list. For what those tokens are, see [Add Robinhood stocks to your app](/developers/how-to/robinhood-stocks).
+
+### 3. One fragment over the submit-tx flow
+
+The executor is the documented [bot flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll), written as a state machine:
+
+```text
+POST /quote               exact_input; the proxy adds the partner fee
+GET  /deadline            hub time plus an offset
+POST /allowance/check     does the allowance cover the intent?
+POST /approve             { tx, resetTx? } when it does not
+POST /trustline/build     when a Stellar or XRP recipient has no trustline
+POST /intents             { tx, intent, relayData }, tx unsigned
+     wallet signs tx on the source network, wait for the receipt
+POST /submit-tx           hand off txHash + intent + relayData
+GET  /submit-tx/status    poll until solved | failed
 ```
 
-`getPartnerFee` and `getSolverFee` run with no keys and no RPC, so fee math is unit-testable offline.
+The quote sets `minOutputAmount`: the app takes the quoted amount minus 0.5% slippage. When `approve` returns a `resetTx`, it goes first, then `tx`. When the check says a Stellar or XRP receiver needs a trustline, the app gets the unsigned trustline from `POST /trustline/build` and has that wallet sign it before the intent ([Trustlines](/developers/http-api/swaps#trustlines)).
 
-Fees accrue on Sonic as wrapped ERC-20. The `/fees` page reads them with one call:
+The quote body the proxy forwards looks like this:
 
-```ts
-const r = await sodax.partners.feeClaim.fetchAssetsBalances(PARTNER_SONIC_ADDRESS);
-if (!r.ok) throw new Error(/* ... */);
-return Array.from(r.value.values());
+```bash
+curl -s -X POST 'https://api.sodax.com/v1/swaps/quote' \
+  -H 'content-type: application/json' \
+  -H "x-api-key: $SODAX_API_KEY" \
+  -d '{
+    "tokenSrc": "0x…",
+    "tokenSrcChainKey": "0x2105.base",
+    "tokenDst": "0x…",
+    "tokenDstChainKey": "sonic",
+    "amount": "1000000",
+    "quoteType": "exact_input"
+  }'
 ```
 
-### 2. A live token registry as the discovery filter
+The `submit-tx` body is the one from the [Swaps API page](/developers/http-api/swaps#3-submit), with the `intent` exactly as `/intents` built it. My executor accepts `relayData` either as a string or as an object with a `payload` field, and always sends the string.
 
-Balance discovery runs server-side (Alchemy for the seven EVM networks, Helius for Solana). The SDK decides what counts. For each network I build an index from `sodax.config.getSupportedSwapTokensByChainId(chainKey)`, keyed by network key plus lowercased address, and only tokens in that index are offered. If SODAX adds an asset, the sweeper picks it up without code changes.
+<SubmitTxPitfalls />
 
-The same read-only server `Sodax` instance carries the partner fee, so quotes reflect what the user will actually receive.
+**The pending record.** The app writes the full `submit-tx` body to local storage after the source transaction lands and before it calls `submit-tx`. If the tab closes mid-sweep, that saved body is everything the app needs to hand the intent off again or cancel it. The hand-off retries on `429` and `5xx` with backoff.
 
-### 3. One token, three steps
+### 4. One signing boundary for every wallet family
 
-The per-token executor is short. Quote, approve if needed, swap:
+`@sodax/wallet-sdk-react` mounts every chain family the kit can connect, EVM networks on one connection and each other family as one more config key. The API builds a raw transaction for each family, and each family's provider has its own "sign and send this" method. All of them live in one dispatch function. The rest of the app never touches a wallet library, and I wrote no chain-specific transaction code.
 
-```ts
-const quote = await sodax.swaps.getQuote({
-  token_src: req.inputToken,
-  token_src_blockchain_id: req.srcChainKey,
-  token_dst: req.outputToken,
-  token_dst_blockchain_id: req.dstChainKey,
-  amount: req.rawAmount,
-  quote_type: 'exact_input',
-});
-// minOut = quoted_amount minus 0.5% slippage
+### 5. Returned items: resubmit or cancel
 
-if (req.isEvm) {
-  const allow = await sodax.swaps.isAllowanceValid({ params, walletProvider });
-  if (allow.ok && allow.value === false) {
-    await sodax.swaps.approve({ params, walletProvider });
-  }
-}
+A fragment that left the wallet but hasn't been seen filling stays in Returned items. That covers a `failed` status or an `abandonedAt` set (the row shows the `userMessage`), a hand-off that never went through, and a tab that closed mid-sweep. The list checks `submit-tx/status` when it loads and clears anything that solved. From there you can hand it to SODAX again, which is safe because `submit-tx` is idempotent, or cancel it. Cancel uses `POST /intents/cancel` from the [intent lifecycle](/developers/http-api/swaps#intent-lifecycle) endpoints: it returns a transaction the intent's creator signs on the source network, and the funds come back. Cancel is only offered while the intent is still open: the status row's `intentCancelled` isn't `true` and `relayedForRefundAt` isn't set, checked again right before signing. Otherwise the row says the refund was relayed or the intent was already cancelled, because a cancel then would only cost gas.
 
-const res = await sodax.swaps.swap({ params, walletProvider });
+### 6. Partner earnings over the API
+
+The `/fees` statement reads one endpoint through the proxy:
+
+```bash
+curl -s "https://api.sodax.com/v1/be/partners/$PARTNER_ADDRESS/summary"
 ```
 
-`swap()` is the all-in-one path: it creates the intent, relays it to the hub, and hands it to the solver. A small localStorage marker is written before the swap call and cleared on success, which is all the app needs to know whether to offer recovery.
+That [per-partner summary](/developers/http-api/stats#per-partner-summary) gives fee and volume rollups for the receiver address, and the page prices them with the same oracle prices as the sweeper.
 
-Every call returns `Result<T, E>`, so each step becomes a clean terminal state (`failed` at `quote`, `approve`, or `swap`) rather than an exception. A failure at `swap` is flagged `recoverable: true`, which routes the user to the recovery panel.
+## Where the SDK stays
 
-### 4. A queue where one failure never stops the batch
+Two hub jobs have no HTTP endpoint, so `/fees` loads `@sodax/sdk` on demand for them and nothing else. The landing page and the sweeper never import it.
 
-The queue (Zustand) runs tokens sequentially, one wallet prompt at a time. Tokens are grouped by network so you get one network-switch prompt per network instead of one per token. If a switch is declined, or a quote fails, that token is marked failed and the loop moves on. Providers are read at execution time, and the Sweep button enables once every needed wallet family is ready, so a long batch runs straight through.
-
-### 5. Recovery through the hub
-
-If an in-flight marker survives, the app checks the hub on every network:
-
-```ts
-const r = await sodax.recovery.fetchHubAssetBalances({ chainKey: c.key, srcAddress });
-```
-
-Anything with a nonzero balance gets a withdraw button that calls `sodax.recovery.withdrawHubAsset(...)` with the user's own wallet provider. If nothing is parked, the banner flips to a green "delivered" state you can dismiss. No support ticket, no operator refund. The funds are always under the user's control.
-
-## What made it easy
-
-- **Monetization is one field.** The partner fee is a single config value with synchronous helpers you can test offline, and one call reads accrued earnings.
-- **One wallet layer for two ecosystems.** `@sodax/wallet-sdk-react` put seven EVM networks and Solana behind one provider and one `useWalletProvider` hook, with `useEnabledChainTypes()` to know when wallets are ready.
-- **`Result<T, E>` everywhere.** The per-token state machine became almost mechanical: every step either returns `ok` or becomes a labeled failure.
-- **A real answer to "what if it gets stuck".** The recovery service lets users pull assets back from the hub themselves.
-- **The registry is the filter.** `getSupportedSwapTokensByChainId` decides what is sweepable, so discovery stays current with SODAX for free.
+- **Hub recovery.** If a deposit is parked in a user's hub wallet on Sonic, `sodax.recovery.fetchHubAssetBalances` finds it for each connected network, and `sodax.recovery.withdrawHubAsset` sends it back with the user's own wallet. No support ticket. See the SDK's [recovery doc](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/RECOVERY.md).
+- **Fee claiming.** `sodax.partners.feeClaim` reads claimable balances, sets the auto-swap destination, approves a fee token and claims it. See [Partner Fee Claiming](/developers/how-to/monetize_sdk#partner-fee-claiming).
 
 ## Tips for builders
 
-- Pin your `@sodax/*` packages to one explicit version (this build uses `2.0.0-rc.8` across all three) so the SDK, wallet layer and hooks move together.
-- Load the SDK in client-only dynamic islands: making `/sweep` and `/fees` mount their own providers took first load from 2.36 MB to 110 kB, with the SDK streaming in after the shell paints.
-- Write a ten-line `getPartnerFee` assertion before you ship a fee, so the basis-point math is checked in CI.
+- Put the partner fee in your server proxy, not the client. Strip it on every path that isn't supposed to carry it.
+- Save the `submit-tx` body before you call it. The `relayData` comes from the build step, and if the tab dies you want the exact body back.
+- Wait for the source-chain receipt before `submit-tx`. My signing boundary waits for it wherever the wallet provider offers a way to.
+- Treat `failed` as real and offer the cancel. Transient relay blips stay on intermediate statuses.
+- Read wallet providers at call time. After an EVM network switch the kit rebuilds the provider, so the app reads it through a ref instead of capturing it at the start of the queue.
+- Load the SDK lazily if you only need it for hub actions.
 
 ## Stack
 
-Next.js 15 · React 19 · TypeScript · `@sodax/sdk` 2.0.0-rc.8 · `@sodax/wallet-sdk-react` 2.0.0-rc.8 · `@sodax/dapp-kit` 2.0.0-rc.8 · Zustand · TanStack Query · Alchemy · Helius · CoinGecko · Vitest · Vercel
+Next.js 16 · React 19 · TypeScript · SODAX HTTP API (swaps and backend) · `@sodax/wallet-sdk-react` · `@sodax/types` · `@sodax/sdk` (hub recovery and fee claiming only) · Zustand · TanStack Query · Alchemy · Helius · Vitest · Vercel
 
 ## Try it
 
-Live: [just-sweep-it-app.vercel.app](https://just-sweep-it-app.vercel.app) (Demo mode works without a wallet)
+Live: [just-sweep-it-app.vercel.app](https://just-sweep-it-app.vercel.app) (the demo at [/sweep?demo=1](https://just-sweep-it-app.vercel.app/sweep?demo=1) works without a wallet)
 
 Repo: [github.com/hazy2go/dust-sweeper](https://github.com/hazy2go/dust-sweeper)
