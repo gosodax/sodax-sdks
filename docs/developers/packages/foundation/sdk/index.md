@@ -96,7 +96,7 @@ How to setup local development
 * NEAR ✅
 * Stacks ✅
 * Bitcoin ✅ (BTC only)
-* Tron ✅ (USDT only)
+* Tron ✅ (TRX and USDT)
 
 <a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/bridge" class="button secondary" data-icon="bridge-suspension">Bridge</a>- Cross-chain token bridging
 
