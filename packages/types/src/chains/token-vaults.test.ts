@@ -33,10 +33,12 @@ describe('staging swap token references', () => {
 });
 
 describe('ADA and ZEC vault feature membership', () => {
-  it('enables the ADA vault only for staging swaps', () => {
+  it('enables the ADA vault and Cardano and BSC ADA for production swaps', () => {
     const token = SodaTokens.sodaADA;
-    expect(stagingSwapSupportedTokens[token.chainKey]).toContain(token);
-    expect(swapSupportedTokens[token.chainKey]).not.toContainEqual(token);
+    expect(swapSupportedTokens[token.chainKey]).toContainEqual(token);
+    expect(stagingSwapSupportedTokens[token.chainKey]).not.toContainEqual(token);
+    expect(swapSupportedTokens[ChainKeys.CARDANO_MAINNET]).toContainEqual(cardanoSupportedTokens.ADA);
+    expect(swapSupportedTokens[ChainKeys.BSC_MAINNET]).toContainEqual(bscSupportedTokens.ADA);
   });
 
   it('keeps Solana ZEC out of the ZEC vault without enabling hub swaps of the vault', () => {
