@@ -508,8 +508,8 @@ const params = {
 ```
 
 - `srcAddress` still owns the intent: it makes the deposit, its hub wallet is `intent.creator`, and the allowance and approval are its own.
-- `refundAddress` must be a valid address on `srcChainKey` (not the EVM zero address), and the intent needs a `deadline`. Before the deadline only the owner can cancel; after it anyone can, so the refund recipient can always reclaim the funds. `createIntent` refuses either mistake with `VALIDATION_FAILED` and `context.field: 'refundAddress'`. Limit orders have no deadline, so `CreateLimitOrderParams` has no `refundAddress`.
-- The readiness check tests the refund address, instead of `srcAddress`, for whether it can receive `inputToken`.
+- `refundAddress` must be a valid address on `srcChainKey` (not a zero address, such as the EVM, Tron or XRPL one), and the intent needs a `deadline`. Before the deadline only the owner can cancel; after it anyone can, so the refund recipient can always reclaim the funds. `createIntent` refuses either mistake with `VALIDATION_FAILED` and `context.field: 'refundAddress'`. Limit orders have no deadline, so `CreateLimitOrderParams` has no `refundAddress`.
+- The readiness check tests the refund address, instead of `srcAddress`, for whether it can receive `inputToken`, with trustline room for the whole `inputAmount` (a refund to the depositor fits in the room its deposit frees).
 
 ### `CreateLimitOrderParams<K>`
 
@@ -1089,7 +1089,7 @@ if (cancelResult.ok) {
 
 `cancelIntent` relays the cancel the same way `swap()` relays the intent: on Solana it submits the cancel payload alongside the spoke tx (the tx itself carries only the payload hash), and on Bitcoin it relays the signed on-demand payload — no extra input is needed from the caller. On Bitcoin no spoke transaction is broadcast, so `srcChainTxHash` is the relay's derived `od:<hash>` identifier rather than a chain tx hash.
 
-The cancel message is sent from the intent's `srcAddress` by default. When the intent has a [refund address](#refund-address), that address does not own the intent: a signed cancel is sent from the `walletProvider`'s address instead, and is refused before signing unless that wallet owns the intent or the deadline has passed. A raw cancel of such an intent must pass the owner as `params.srcAddress`. A Bitcoin intent created in TRADING mode stores the trading address, while the cancel must be signed from the personal wallet — signed cancels read that address from `walletProvider`, so nothing changes for `cancelIntent`. Pass `params.srcAddress` only to override it (required for a raw Bitcoin cancel, see below).
+The cancel message is sent from the intent's `srcAddress` by default. When the intent has a [refund address](#refund-address), that address does not own the intent: a signed cancel is sent from the `walletProvider`'s address instead, and is refused before signing unless that wallet owns the intent or the hub's latest block is past the deadline. A raw cancel of such an intent must pass the owner as `params.srcAddress`. A Bitcoin intent created in TRADING mode stores the trading address, while the cancel must be signed from the personal wallet — signed cancels read that address from `walletProvider`, so nothing changes for `cancelIntent`. Pass `params.srcAddress` only to override it (required for a raw Bitcoin cancel, see below).
 
 > **Error-type note:** `cancelIntent` and `cancelLimitOrder` return `Result<TxHashPair, Error | unknown>` — they were **not** migrated to the `SodaxError<C>` family. Don't `switch` on `error.code` here; treat the error as an opaque `Error` and use `instanceof Error` / `error.message` for diagnostics. The rest of this module (swap, createIntent, postExecution, createLimitOrder, createLimitOrderIntent) uses `SodaxError<SwapErrorCode>` — see [Error Handling](#error-handling).
 

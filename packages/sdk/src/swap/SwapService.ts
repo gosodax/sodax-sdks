@@ -158,7 +158,6 @@ import {
   BITCOIN_DUST_SATS,
   type DepositReturnType,
   type SendMessageReturnType,
-  getChainType,
 } from '@sodax/types';
 
 export type GetIntentSubmitTxExtraDataParams = { txHash: Hash } | { intent: Intent };
@@ -262,12 +261,10 @@ type SwapReadiness =
       message: string;
     };
 
-/** Encodable as a source-chain recipient and not the EVM zero address, which `encodeAddress` accepts. */
+/** Encodable as a source-chain recipient and not an all-zero identity (EVM, Tron, XRPL or Zcash zero address). */
 function isValidRefundAddress(chainKey: SpokeChainKey, address: string): boolean {
-  if (getChainType(chainKey) === 'EVM' && /^0x0{40}$/i.test(address)) return false;
   try {
-    encodeRecipient(chainKey, address);
-    return true;
+    return !/^0x0*$/i.test(encodeRecipient(chainKey, address));
   } catch {
     return false;
   }
@@ -1034,8 +1031,8 @@ export class SwapService {
           chainKey: params.srcChainKey,
           recipient: encodeRecipient(params.srcChainKey, params.refundAddress ?? params.srcAddress),
           token: inputToken.address,
-          // The deposit takes more off this line than a refund puts back, so it needs no room beyond today's.
-          amount: 0n,
+          // A refund to the depositor fits the room its deposit frees; a separate refund address needs room for all of it.
+          amount: params.refundAddress === undefined ? 0n : params.inputAmount,
         }),
       outputToken &&
         this.spoke.checkReleaseRecipient({
@@ -1623,14 +1620,20 @@ export class SwapService {
       { srcChainKey: params.srcChainKey, field: 'srcAddress' },
     );
     const walletAddress = (await _params.walletProvider.getWalletAddress()) as GetAddressType<K>;
-    const deadlinePassed =
-      params.intent.deadline > 0n && BigInt(Math.floor(Date.now() / 1000)) > params.intent.deadline;
     swapInvariant(
-      deadlinePassed || (await this.ownsIntent(walletAddress, params.srcChainKey, params.intent)),
+      (await this.ownsIntent(walletAddress, params.srcChainKey, params.intent)) ||
+        (await this.isPastHubDeadline(params.intent.deadline)),
       'Only the intent owner can cancel before the deadline; this wallet does not own the intent',
       { srcChainKey: params.srcChainKey, field: 'srcAddress' },
     );
     return walletAddress;
+  }
+
+  /** The contract compares against the hub block time, so a local clock running ahead must not decide this. */
+  private async isPastHubDeadline(deadline: bigint): Promise<boolean> {
+    if (deadline <= 0n) return false;
+    const block = await this.hubProvider.publicClient.getBlock({ includeTransactions: false, blockTag: 'latest' });
+    return block.timestamp > deadline;
   }
 
   private async ownsIntent(address: string, chainKey: SpokeChainKey, intent: Intent): Promise<boolean> {

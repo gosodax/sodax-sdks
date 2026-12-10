@@ -218,7 +218,7 @@ type CreateIntentParams<K extends SpokeChainKey> = {
 };
 ```
 
-`refundAddress` is for a deposit made on the user's behalf (e.g. a router contract as `srcAddress`) whose refund must reach the user: it is written as the intent's source address, while `srcAddress` keeps the deposit, approval and ownership (`intent.creator`). It needs a `deadline > 0n` (only the owner can cancel before it, anyone after it), must be valid on `srcChainKey` and not the EVM zero address; `createIntent` refuses otherwise with `VALIDATION_FAILED`, `context.field: 'refundAddress'`. The readiness check tests the refund address instead of `srcAddress`. Leverage-yield vault swaps do not take one.
+`refundAddress` is for a deposit made on the user's behalf (e.g. a router contract as `srcAddress`) whose refund must reach the user: it is written as the intent's source address, while `srcAddress` keeps the deposit, approval and ownership (`intent.creator`). It needs a `deadline > 0n` (only the owner can cancel before it, anyone after it), must be valid on `srcChainKey` and not a zero address (EVM, Tron, XRPL); `createIntent` refuses otherwise with `VALIDATION_FAILED`, `context.field: 'refundAddress'`. The readiness check tests the refund address instead of `srcAddress`. Leverage-yield vault swaps do not take one.
 
 `CreateLimitOrderParams<K>` is `Omit<CreateIntentParams<K>, 'deadline' | 'refundAddress'> & { deadline?: bigint }` — it makes `deadline` optional rather than removing it, and drops `refundAddress` (a limit order has no deadline); when omitted the SDK forces it to `0n` internally (limit orders use a different expiry mechanism). A Tron source refuses a limit order: see [`chain-specifics.md`](../chain-specifics.md#6-tron-mpc-relay).
 

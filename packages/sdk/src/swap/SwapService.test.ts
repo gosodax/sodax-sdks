@@ -1033,6 +1033,9 @@ describe('SwapService.createIntent — refundAddress', () => {
     const cases = [
       [ChainKeys.BSC_MAINNET, '0x1234'],
       [ChainKeys.BSC_MAINNET, '0x0000000000000000000000000000000000000000'],
+      // Zero identities outside EVM, which encodeRecipient accepts as 20 zero bytes.
+      [ChainKeys.TRON_MAINNET, 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb'],
+      [ChainKeys.XRP_MAINNET, 'rrrrrrrrrrrrrrrrrrrrrhoLvTp'],
       [ChainKeys.SONIC_MAINNET, STELLAR_ADDRESS],
       [ChainKeys.SOLANA_MAINNET, 'not-a-solana-address'],
       [ChainKeys.STELLAR_MAINNET, 'GNOTASTELLARADDRESS'],
@@ -1101,6 +1104,21 @@ describe('SwapService.createIntent — refundAddress', () => {
         ([call]) => call.recipient.toLowerCase() === encodeRecipient(ChainKeys.BSC_MAINNET, SENDER).toLowerCase(),
       ),
     ).toBe(false);
+  });
+
+  it('asks the refund address for room for the whole input, but the depositor for none', async () => {
+    const recipientCheck = vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
+    const refundSide = (srcChainKey: SpokeChainKey) =>
+      recipientCheck.mock.calls.map(([call]) => call).filter(call => call.chainKey === srcChainKey);
+    const params = { ...withRefund(ChainKeys.BSC_MAINNET), dstChainKey: ChainKeys.STELLAR_MAINNET };
+
+    expectOk(await sodax.swaps.isAllowanceValid({ params, raw: true }));
+    expect(refundSide(ChainKeys.BSC_MAINNET)).toEqual([expect.objectContaining({ amount: params.inputAmount })]);
+
+    recipientCheck.mockClear();
+    const { refundAddress: _omit, ...withoutRefund } = params;
+    expectOk(await sodax.swaps.isAllowanceValid({ params: withoutRefund, raw: true }));
+    expect(refundSide(ChainKeys.BSC_MAINNET)).toEqual([expect.objectContaining({ amount: 0n })]);
   });
 });
 
@@ -2467,20 +2485,32 @@ describe('SwapService.createCancelIntent — intent with a refundAddress', () =>
     );
   });
 
-  it('cancels from the wallet when it owns the intent, or from any wallet once the deadline has passed', async () => {
+  // Hub time, not the local clock: the contract compares the deadline against the hub block.
+  const HUB_NOW = 1_000_000n;
+  type HubBlock = Awaited<ReturnType<typeof sodax.hubProvider.publicClient.getBlock>>;
+  const hubBlockAt = (timestamp: bigint) => {
+    // Only `timestamp` is read; a full viem Block fixture would be noise.
+    const block = { timestamp } as unknown as HubBlock;
+    return vi.spyOn(sodax.hubProvider.publicClient, 'getBlock').mockResolvedValue(block);
+  };
+
+  it('cancels from the wallet when it owns the intent, or from any wallet once the hub passes the deadline', async () => {
     const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({ ok: true, value: '0xcancel' });
+    const getBlock = hubBlockAt(HUB_NOW);
 
     expectOk(await cancelFrom(OWNER, refundIntent()), 'owner');
-    expectOk(await cancelFrom(STRANGER, refundIntent(1n)), 'expired');
+    expect(getBlock).not.toHaveBeenCalled();
+    expectOk(await cancelFrom(STRANGER, refundIntent(HUB_NOW - 1n)), 'expired');
 
     expect(sendMessage.mock.calls.map(call => call[0].srcAddress)).toEqual([OWNER, STRANGER]);
   });
 
   it('refuses a non-owner before the deadline, a no-deadline intent, and a raw cancel without srcAddress, before signing', async () => {
     const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
-    const future = BigInt(Math.floor(Date.now() / 1000) + 3600);
+    hubBlockAt(HUB_NOW);
 
-    expectErr(await cancelFrom(STRANGER, refundIntent(future)), 'VALIDATION_FAILED', { field: 'srcAddress' });
+    // The local clock is far past HUB_NOW, but the hub has not passed the deadline yet.
+    expectErr(await cancelFrom(STRANGER, refundIntent(HUB_NOW)), 'VALIDATION_FAILED', { field: 'srcAddress' });
     expectErr(await cancelFrom(STRANGER, refundIntent()), 'VALIDATION_FAILED', { field: 'srcAddress' });
     const raw = await sodax.swaps.createCancelIntent({
       params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent() },
