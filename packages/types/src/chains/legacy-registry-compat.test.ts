@@ -515,17 +515,19 @@ const moneyMarketEquityIds = (registry: Record<(typeof EQUITY_SYMBOLS)[number], 
   MONEY_MARKET_EQUITY_SYMBOLS.map(symbol => `${symbol}:${registry[symbol].address}`);
 
 describe('money market keeps its legacy lists and appends only the listed equity reserves', () => {
-  it('Sonic supported tokens: all 28 legacy entries unchanged, then the equity vaults, the ZEC vault and the ADA vault', () => {
+  it('Sonic supported tokens: all 28 legacy entries unchanged, then the equity vaults and the ZEC, ADA, TRX and TON vaults', () => {
     expect(identify(moneyMarketSupportedTokens[ChainKeys.SONIC_MAINNET])).toEqual([
       ...LEGACY_MONEY_MARKET_SONIC,
       ...moneyMarketEquityIds(SodaTokens),
       // The ZEC vault, a reserve since Zcash joined as a money-market spoke.
       'sodaZEC:0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
       'sodaADA:0xa3e161c014b6285f06425f9fd78aa83b60c1ab9e',
+      'sodaTRX:0x40931ea2e572bd298c371ea4312ca58db2c3b646',
+      'sodaTON:0x817137fcddde07b2f662ccaa6550257cfca6445e',
     ]);
   });
 
-  it('reserve assets: legacy reserves unchanged, then the equity vaults, the ZEC vault and the ADA vault', () => {
+  it('reserve assets: legacy reserves unchanged, then the equity vaults and the ZEC, ADA, TRX and TON vaults', () => {
     // hubConfig.bnUSD is appended after the hub vaults, so it stays last of the legacy list; later reserves follow it.
     expect(LEGACY_MONEY_MARKET_RESERVE_ASSETS.at(-1)).toBe(hubConfig.bnUSD);
     expect(APPENDED_MONEY_MARKET_RESERVE_ASSETS).toEqual([
@@ -536,6 +538,8 @@ describe('money market keeps its legacy lists and appends only the listed equity
       ...MONEY_MARKET_EQUITY_SYMBOLS.map(symbol => SodaTokens[symbol].address),
       '0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
       '0xa3e161c014b6285f06425f9fd78aa83b60c1ab9e',
+      '0x40931ea2e572bd298c371ea4312ca58db2c3b646',
+      '0x817137fcddde07b2f662ccaa6550257cfca6445e',
       hubConfig.bnUSD,
       ...APPENDED_MONEY_MARKET_RESERVE_ASSETS,
     ]);

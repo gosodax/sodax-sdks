@@ -118,6 +118,7 @@ export const HubVaultSymbols = [
   'sodaZEC',
   'sodaTRX',
   'ANT',
+  'sodaTON',
 ] as const;
 
 export type HubVaultSymbol = (typeof HubVaultSymbols)[number];
@@ -882,6 +883,15 @@ export const SodaTokens = {
     chainKey: ChainKeys.SONIC_MAINNET,
     hubAsset: '0x8357d42E4d9Dc67e2dc2A0056af1E25E788cFAf8',
     vault: '0x8357d42E4d9Dc67e2dc2A0056af1E25E788cFAf8',
+  },
+  sodaTON: {
+    symbol: 'sodaTON',
+    name: 'SODA TON',
+    decimals: 18,
+    address: '0x817137fcddde07b2f662ccaa6550257cfca6445e',
+    chainKey: ChainKeys.SONIC_MAINNET,
+    hubAsset: '0x817137fcddde07b2f662ccaa6550257cfca6445e',
+    vault: '0x817137fcddde07b2f662ccaa6550257cfca6445e',
   },
 } as const satisfies Record<HubVaultSymbol, XToken>;
 
@@ -3380,7 +3390,7 @@ export const cardanoSupportedTokens = {
 } as const satisfies Record<string, XToken>;
 
 export const tonSupportedTokens = {
-  // Native TON (9 decimals). There is no TON vault, so `vault` is the wrapped hub asset itself.
+  // Native TON (9 decimals), deposited into the sodaTON vault.
   TON: {
     symbol: 'TON',
     name: 'Toncoin',
@@ -3388,7 +3398,7 @@ export const tonSupportedTokens = {
     address: '0x0000000000000000000000000000000000000000',
     chainKey: ChainKeys.TON_MAINNET,
     hubAsset: '0x40ccbaf7FeE4Af5d15E2356c9Cc8fE0d93b3D76e',
-    vault: '0x40ccbaf7FeE4Af5d15E2356c9Cc8fE0d93b3D76e',
+    vault: SodaTokens.sodaTON.address,
   },
   // A jetton is identified by its master contract; `address` is that master.
   USDT: {
