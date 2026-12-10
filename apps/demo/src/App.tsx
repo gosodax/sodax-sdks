@@ -17,7 +17,6 @@ import LeverageYieldPage from './pages/leverage-yield/page';
 import LeverageYieldApiPage from './pages/leverage-yield-api/page';
 import LeveragePositionsPage from './pages/leverage-positions/page';
 import OraclePage from './pages/oracle/page';
-import BitcoinMpcPage from './pages/bitcoin-mpc/page';
 import { ROUTES } from './constants';
 
 const router = createBrowserRouter([
@@ -79,10 +78,6 @@ const router = createBrowserRouter([
       {
         path: ROUTES.RECOVERY,
         element: <RecoveryPage />,
-      },
-      {
-        path: ROUTES.BITCOIN_MPC,
-        element: <BitcoinMpcPage />,
       },
       {
         path: ROUTES.LEVERAGE_YIELD,

@@ -46,7 +46,6 @@ const navEntries: NavEntry[] = [
       { to: ROUTES.ORACLE, label: 'Oracle' },
       { to: ROUTES.PARTNER_FEE_CLAIM, label: 'Partner Fee Claim' },
       { to: ROUTES.RECOVERY, label: 'Recovery' },
-      { to: ROUTES.BITCOIN_MPC, label: 'MPC Bitcoin' },
     ],
   },
 ];

@@ -68,6 +68,7 @@ export const availableChains: ChainUI[] = [
   ChainKeys.SOLANA_MAINNET,
   ChainKeys.TRON_MAINNET,
   ChainKeys.XRP_MAINNET,
+  ChainKeys.BITCOIN_MPC_MAINNET,
   ChainKeys.BASE_MAINNET,
   ChainKeys.ARBITRUM_MAINNET,
   ChainKeys.SUI_MAINNET,
@@ -99,7 +100,6 @@ export const ROUTES = {
   LEVERAGE_YIELD_API: '/leverage-yield-api',
   LEVERAGE_POSITIONS: '/leverage-positions',
   ORACLE: '/oracle',
-  BITCOIN_MPC: '/bitcoin-mpc',
 } as const;
 
 /**
