@@ -112,5 +112,3 @@ export function createEsploraClient(baseUrl: string) {
     },
   };
 }
-
-export type EsploraClient = ReturnType<typeof createEsploraClient>;

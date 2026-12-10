@@ -198,7 +198,6 @@ export const bitcoinMpcVectors = {
       chain_id: 322,
     },
     messageHash: '7d2997039378f2a412b11728656ffcd4bdba65e17f987c21295f57e5704ba3c9',
-    privateKey: '1111111111111111111111111111111111111111111111111111111111111111',
     sender: 'fc7250a211deddc70ee5a2738de5f07817351cef',
     signatures: [
       {
