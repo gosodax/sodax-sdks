@@ -751,5 +751,5 @@ await sodax.config.initialize(); // optional; adds no tokens
 ```
 
 Default configuration:
-- `relayerApiEndpoint`: `https://relay.soniclabs.com`
-- `timeout`: 120000 ms (120 seconds) — overridable per call via the `timeout` field in action params
+- `relayerApiEndpoint`: `DEFAULT_RELAYER_API_ENDPOINT` from `@sodax/types` ([constants.ts](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/common/constants.ts))
+- `timeout`: `DEFAULT_RELAY_TX_TIMEOUT` from the same file — overridable per call via the `timeout` field in action params
