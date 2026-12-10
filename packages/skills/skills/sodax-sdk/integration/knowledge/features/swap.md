@@ -202,7 +202,8 @@ type BitcoinBoundExtras = {
 type CreateIntentParams<K extends SpokeChainKey> = {
   srcChainKey: K;
   dstChainKey: SpokeChainKey;
-  srcAddress: string;       // source-chain address (chain-specific format)
+  srcAddress: string;       // source-chain address (chain-specific format); sends the deposit and owns the intent
+  refundAddress?: string;   // source-chain address that receives a cancel/expiry refund; defaults to srcAddress
   dstAddress: string;       // chain-specific format on the destination side
   inputToken: string;       // token ADDRESS on srcChainKey (the XToken's .address)
   outputToken: string;      // token ADDRESS on dstChainKey (the XToken's .address)
@@ -217,7 +218,9 @@ type CreateIntentParams<K extends SpokeChainKey> = {
 };
 ```
 
-`CreateLimitOrderParams<K>` is `Omit<CreateIntentParams<K>, 'deadline'> & { deadline?: bigint }` — it makes `deadline` optional rather than removing it; when omitted the SDK forces it to `0n` internally (limit orders use a different expiry mechanism). A Tron source refuses a limit order: see [`chain-specifics.md`](../chain-specifics.md#6-tron-mpc-relay).
+`refundAddress` is for a deposit made on the user's behalf (e.g. a router contract as `srcAddress`) whose refund must reach the user: it is written as the intent's source address, while `srcAddress` keeps the deposit, approval and ownership (`intent.creator`). It needs a `deadline > 0n` (only the owner can cancel before it, anyone after it), must be valid on `srcChainKey` and not the EVM zero address; `createIntent` refuses otherwise with `VALIDATION_FAILED`, `context.field: 'refundAddress'`. The readiness check tests the refund address instead of `srcAddress`. Leverage-yield vault swaps do not take one.
+
+`CreateLimitOrderParams<K>` is `Omit<CreateIntentParams<K>, 'deadline' | 'refundAddress'> & { deadline?: bigint }` — it makes `deadline` optional rather than removing it, and drops `refundAddress` (a limit order has no deadline); when omitted the SDK forces it to `0n` internally (limit orders use a different expiry mechanism). A Tron source refuses a limit order: see [`chain-specifics.md`](../chain-specifics.md#6-tron-mpc-relay).
 
 ### Delivery hooks (`hook` / `deliveryData`)
 
@@ -421,7 +424,7 @@ await sodax.swaps.cancelIntent({
 
 A Tron source cannot be cancelled: see [`chain-specifics.md`](../chain-specifics.md#6-tron-mpc-relay). Relay handling is chain-aware and needs no caller input: Solana cancels submit the cancel payload with the spoke tx, Bitcoin cancels relay the signed on-demand payload. On Bitcoin `srcChainTxHash` is the relay's `od:<hash>` id, not a chain tx hash.
 
-`params.srcAddress` (optional) overrides the wallet the cancel is sent from; it defaults to the intent's `srcAddress`, or on Bitcoin TRADING mode to `walletProvider.getWalletAddress()` (the intent stores the trading address). A raw (`raw: true`) Bitcoin TRADING-mode cancel must pass it.
+`params.srcAddress` (optional) overrides the wallet the cancel is sent from; it defaults to the intent's `srcAddress`, or on Bitcoin TRADING mode to `walletProvider.getWalletAddress()` (the intent stores the trading address). A raw (`raw: true`) Bitcoin TRADING-mode cancel must pass it. When the intent has a `refundAddress` (its source address does not own it), a signed cancel is sent from `walletProvider.getWalletAddress()` and refused before signing unless that wallet owns the intent or the deadline has passed; a raw cancel must pass the owner as `params.srcAddress`.
 
 Relaying a `createCancelIntent` tx yourself: on Solana pass `data: sodax.swaps.getCancelIntentRelayData(intent).value` to `submitIntent` (the create-intent extra data does not match a cancel tx); on Bitcoin the returned value is the signed on-demand payload JSON — relay it via `sodax.spoke.bitcoin.getOnDemandRelayIdentity(json)` (`srcTxHash: 'withdraw'`, `data`, `pollTxHash`).
 
@@ -435,7 +438,7 @@ Relaying a `createCancelIntent` tx yourself: on Solana pass `data: sodax.swaps.g
 | `createLimitOrder` / `createLimitOrderIntent` | Same as `createIntent` |
 | `cancelIntent` / `cancelLimitOrder` | `TxHashPair` = `{ srcChainTxHash, dstChainTxHash }` (not generic over `Raw`) |
 | `approve` | `TxReturnType<K, Raw>` |
-| `isAllowanceValid` | `boolean` — `true` only when the source allowance covers `inputAmount` **and** the refund (`srcAddress`) and payout (`dstAddress`) recipients can receive (Stellar/XRPL trustline, NEAR storage, Hedera association). `approve` fixes only the allowance; `createIntent` names the failing side in `context.field` / `context.reason` |
+| `isAllowanceValid` | `boolean` — `true` only when the source allowance covers `inputAmount` **and** the refund (`refundAddress`, else `srcAddress`) and payout (`dstAddress`) recipients can receive (Stellar/XRPL trustline, NEAR storage, Hedera association). `approve` fixes only the allowance; `createIntent` names the failing side in `context.field` / `context.reason` |
 | `getSwapSpeedTier` | `SwapSpeedTierResult` = `{ tier: 'fast' \| 'normal' \| 'slow', estimatedSeconds: number }` (synchronous, not a `Result`) |
 
 `RelayExtraData`:

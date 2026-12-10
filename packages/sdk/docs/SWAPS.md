@@ -487,6 +487,26 @@ const createIntentParams = {
 } satisfies CreateIntentParams<typeof ChainKeys.BSC_MAINNET>;
 ```
 
+#### Refund address
+
+A cancelled or expired intent refunds its input to the intent's source address on the source chain, which is `srcAddress` by default. Pass the optional `refundAddress` to send that refund somewhere else, for example when your contract makes the deposit on the user's behalf but must not hold the user's funds:
+
+```typescript
+const deadline = await sodax.swaps.getSwapDeadline();
+if (!deadline.ok) throw deadline.error;
+
+const params = {
+  ...createIntentParams,
+  srcAddress: routerContract,    // Sends the deposit and owns the intent
+  refundAddress: userAddress,    // Receives the refund of a cancelled or expired intent
+  deadline: deadline.value,      // Required with a refundAddress
+} satisfies CreateIntentParams<typeof ChainKeys.BSC_MAINNET>;
+```
+
+- `srcAddress` still owns the intent: it makes the deposit, its hub wallet is `intent.creator`, and the allowance and approval are its own.
+- `refundAddress` must be a valid address on `srcChainKey` (not the EVM zero address), and the intent needs a `deadline`. Before the deadline only the owner can cancel; after it anyone can, so the refund recipient can always reclaim the funds. `createIntent` refuses either mistake with `VALIDATION_FAILED` and `context.field: 'refundAddress'`. Limit orders have no deadline, so `CreateLimitOrderParams` has no `refundAddress`.
+- The readiness check tests the refund address, instead of `srcAddress`, for whether it can receive `inputToken`.
+
 ### `CreateLimitOrderParams<K>`
 
 Same as `CreateIntentParams` but `deadline` is optional (it is forced to `0n` by `createLimitOrder` / `createLimitOrderIntent`):
@@ -589,7 +609,7 @@ console.log(estimatedSeconds); // e.g. 15
 `isAllowanceValid()` is `true` only when the whole swap is ready to send:
 
 - **Source allowance**: on the Sonic hub, the ERC-20 allowance to the intents contract covers `inputAmount`; on an EVM spoke, the allowance to the spoke's asset manager does. Other sources have no allowance to grant.
-- **Refund recipient** (`srcAddress`) and **payout recipient** (`dstAddress`) can receive the token, by each chain's rule: a Stellar trustline, NEAR storage registration, an XRP Ledger trustline, a Hedera token association (see the chain sections below). The payout trustline needs room for twice `minOutputAmount`.
+- **Refund recipient** (`refundAddress`, else `srcAddress`) and **payout recipient** (`dstAddress`) can receive the token, by each chain's rule: a Stellar trustline, NEAR storage registration, an XRP Ledger trustline, a Hedera token association (see the chain sections below). The payout trustline needs room for twice `minOutputAmount`.
 
 `approve()` fixes only the source allowance. When the allowance is in place and `isAllowanceValid()` is still `false`, a recipient needs setting up first; `createIntent()` names which. `getApprovalStrategy()` looks at the source allowance alone.
 
@@ -598,7 +618,8 @@ console.log(estimatedSeconds); // e.g. 15
 | `context.field` | `context.reason` | Cause |
 |---|---|---|
 | `inputAmount` | `allowance-insufficient` | The source allowance does not cover `inputAmount` |
-| `srcAddress` | `<chain>-<reason>`, e.g. `stellar-no_trustline` | The refund recipient cannot receive `inputToken` |
+| `srcAddress` | `<chain>-<reason>`, e.g. `stellar-no_trustline` | The refund recipient (`srcAddress`, no `refundAddress` given) cannot receive `inputToken` |
+| `refundAddress` | `<chain>-<reason>`, e.g. `stellar-no_trustline` | The [refund address](#refund-address) cannot receive `inputToken` |
 | `dstAddress` | `<chain>-<reason>`, e.g. `near-storage_unregistered` | The payout recipient cannot receive `outputToken` |
 
 A failed read (RPC, Horizon or mirror node) makes it fail with `INTENT_CREATION_FAILED` rather than send a swap it could not check. A raw `createIntent()` skips the source allowance, since the caller signs it after approving and `swapWithApproval()` builds it before the approval lands; it still checks both recipients.
@@ -1064,7 +1085,7 @@ if (cancelResult.ok) {
 
 `cancelIntent` relays the cancel the same way `swap()` relays the intent: on Solana it submits the cancel payload alongside the spoke tx (the tx itself carries only the payload hash), and on Bitcoin it relays the signed on-demand payload — no extra input is needed from the caller. On Bitcoin no spoke transaction is broadcast, so `srcChainTxHash` is the relay's derived `od:<hash>` identifier rather than a chain tx hash.
 
-The cancel message is sent from the intent's `srcAddress` by default. A Bitcoin intent created in TRADING mode stores the trading address, while the cancel must be signed from the personal wallet — signed cancels read that address from `walletProvider`, so nothing changes for `cancelIntent`. Pass `params.srcAddress` only to override it (required for a raw Bitcoin cancel, see below).
+The cancel message is sent from the intent's `srcAddress` by default. When the intent has a [refund address](#refund-address), that address does not own the intent: a signed cancel is sent from the `walletProvider`'s address instead, and is refused before signing unless that wallet owns the intent or the deadline has passed. A raw cancel of such an intent must pass the owner as `params.srcAddress`. A Bitcoin intent created in TRADING mode stores the trading address, while the cancel must be signed from the personal wallet — signed cancels read that address from `walletProvider`, so nothing changes for `cancelIntent`. Pass `params.srcAddress` only to override it (required for a raw Bitcoin cancel, see below).
 
 > **Error-type note:** `cancelIntent` and `cancelLimitOrder` return `Result<TxHashPair, Error | unknown>` — they were **not** migrated to the `SodaxError<C>` family. Don't `switch` on `error.code` here; treat the error as an opaque `Error` and use `instanceof Error` / `error.message` for diagnostics. The rest of this module (swap, createIntent, postExecution, createLimitOrder, createLimitOrderIntent) uses `SodaxError<SwapErrorCode>` — see [Error Handling](#error-handling).
 

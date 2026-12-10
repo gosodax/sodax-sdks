@@ -158,6 +158,7 @@ import {
   BITCOIN_DUST_SATS,
   type DepositReturnType,
   type SendMessageReturnType,
+  getChainType,
 } from '@sodax/types';
 
 export type GetIntentSubmitTxExtraDataParams = { txHash: Hash } | { intent: Intent };
@@ -216,7 +217,10 @@ export type LimitOrderActionParams<K extends SpokeChainKey, Raw extends boolean 
 export type CancelIntentParams<K extends SpokeChainKey> = {
   srcChainKey: K;
   intent: Intent;
-  /** Defaults to `intent.srcAddress`. Bitcoin TRADING mode cancels from the personal wallet, so raw cancels must pass it. */
+  /**
+   * Defaults to `intent.srcAddress` when that address owns the intent, else (non-raw) to the wallet provider's address.
+   * Pass the owner for a raw cancel of an intent with a `refundAddress`, and for a raw Bitcoin TRADING-mode cancel.
+   */
   srcAddress?: GetAddressType<K>;
   skipSimulation?: boolean;
   timeout?: number;
@@ -251,7 +255,23 @@ const DETAILED_STATUS_SOLVER_TIMEOUT_MS = 5_000;
 /** Why a swap cannot be signed yet; `field` names the failing side (allowance, refund or payout recipient). */
 type SwapReadiness =
   | { ready: true }
-  | { ready: false; field: 'inputAmount' | 'srcAddress' | 'dstAddress'; reason: string; message: string };
+  | {
+      ready: false;
+      field: 'inputAmount' | 'srcAddress' | 'refundAddress' | 'dstAddress';
+      reason: string;
+      message: string;
+    };
+
+/** Encodable as a source-chain recipient and not the EVM zero address, which `encodeAddress` accepts. */
+function isValidRefundAddress(chainKey: SpokeChainKey, address: string): boolean {
+  if (getChainType(chainKey) === 'EVM' && /^0x0{40}$/i.test(address)) return false;
+  try {
+    encodeRecipient(chainKey, address);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
   if (settled.status === 'rejected') throw settled.reason;
@@ -1012,7 +1032,7 @@ export class SwapService {
       inputToken &&
         this.spoke.checkReleaseRecipient({
           chainKey: params.srcChainKey,
-          recipient: encodeRecipient(params.srcChainKey, params.srcAddress),
+          recipient: encodeRecipient(params.srcChainKey, params.refundAddress ?? params.srcAddress),
           token: inputToken.address,
           // The deposit takes more off this line than a refund puts back, so it needs no room beyond today's.
           amount: 0n,
@@ -1038,7 +1058,9 @@ export class SwapService {
     }
     settledValue(allowance);
     const refundReadiness = settledValue(refund);
-    if (refundReadiness && !refundReadiness.ready) return { ...refundReadiness, field: 'srcAddress' };
+    if (refundReadiness && !refundReadiness.ready) {
+      return { ...refundReadiness, field: params.refundAddress === undefined ? 'srcAddress' : 'refundAddress' };
+    }
     const payoutReadiness = settledValue(payout);
     if (payoutReadiness && !payoutReadiness.ready) return { ...payoutReadiness, field: 'dstAddress' };
     return { ready: true };
@@ -1234,6 +1256,18 @@ export class SwapService {
         `Invalid spoke chain (params.dstChain): ${params.dstChainKey}`,
         { ...baseCtx, field: 'dstChainKey' },
       );
+      if (params.refundAddress !== undefined) {
+        swapInvariant(
+          isValidRefundAddress(params.srcChainKey, params.refundAddress),
+          `Invalid refundAddress for ${params.srcChainKey}: ${params.refundAddress}`,
+          { ...baseCtx, field: 'refundAddress' },
+        );
+        swapInvariant(
+          params.deadline > 0n,
+          'refundAddress needs a deadline: before it only the intent owner can cancel, so the refund recipient could never reclaim the funds (limit orders cannot take one)',
+          { ...baseCtx, field: 'refundAddress' },
+        );
+      }
       // Native BTC (address '0:0', in sats) must clear the dust limit on both source and destination;
       // resolve to token descriptors rather than comparing the address against 'BTC'.
       const inputTokenInfo = this.config.getSpokeTokenFromOriginalAssetAddress(params.srcChainKey, params.inputToken);
@@ -1330,6 +1364,7 @@ export class SwapService {
           solverConfig: this.solver,
           fee: partnerFee,
           hubProvider: this.hubProvider,
+          refundAddress: params.refundAddress,
         } as const;
 
         const [txResult, intent, feeAmount, data] = await SonicSpokeService.createSwapIntent(
@@ -1352,10 +1387,11 @@ export class SwapService {
         };
       }
 
+      // The builder writes srcAddress only into intent.srcAddress (the refund recipient); the deposit below keeps the sender.
       const [data, intent, feeAmount] = EvmSolverService.constructCreateIntentData(
         {
           ...params,
-          srcAddress: walletAddress,
+          srcAddress: params.refundAddress ?? walletAddress,
         },
         creatorHubWalletAddress,
         this.config,
@@ -1577,7 +1613,29 @@ export class SwapService {
       return (await walletProvider.getWalletAddress()) as GetAddressType<K>;
     }
 
-    return reverseEncodeAddress(params.srcChainKey, params.intent.srcAddress) as GetAddressType<K>;
+    const intentSrcAddress = reverseEncodeAddress(params.srcChainKey, params.intent.srcAddress) as GetAddressType<K>;
+    if (await this.ownsIntent(intentSrcAddress, params.srcChainKey, params.intent)) return intentSrcAddress;
+
+    // intent.srcAddress is a refundAddress, not the owner: only the owner can cancel before the deadline, anyone after.
+    swapInvariant(
+      _params.walletProvider !== undefined,
+      'This intent refunds to an address that does not own it: pass params.srcAddress (the intent owner) for raw: true',
+      { srcChainKey: params.srcChainKey, field: 'srcAddress' },
+    );
+    const walletAddress = (await _params.walletProvider.getWalletAddress()) as GetAddressType<K>;
+    const deadlinePassed =
+      params.intent.deadline > 0n && BigInt(Math.floor(Date.now() / 1000)) > params.intent.deadline;
+    swapInvariant(
+      deadlinePassed || (await this.ownsIntent(walletAddress, params.srcChainKey, params.intent)),
+      'Only the intent owner can cancel before the deadline; this wallet does not own the intent',
+      { srcChainKey: params.srcChainKey, field: 'srcAddress' },
+    );
+    return walletAddress;
+  }
+
+  private async ownsIntent(address: string, chainKey: SpokeChainKey, intent: Intent): Promise<boolean> {
+    const hubWallet = await this.hubProvider.getUserHubWalletAddress(address, chainKey);
+    return hubWallet.toLowerCase() === intent.creator.toLowerCase();
   }
 
   /**

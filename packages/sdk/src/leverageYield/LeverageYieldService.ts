@@ -409,9 +409,15 @@ export type LeverageYieldQuoteParams = SolverIntentQuoteRequest & {
   partnerFee?: PartnerFee;
 };
 
+/** Swap intent params without `refundAddress`, which only `SwapService.createIntent` validates and applies. */
+export type VaultSwapIntentParams<K extends SpokeChainKey = SpokeChainKey> = Omit<
+  CreateIntentParams<K>,
+  'refundAddress'
+>;
+
 /** Built by `deposit` / `withdraw`; spread into `vaultSwap` with a wallet provider. */
 export type LeverageYieldSwapPayload = {
-  params: CreateIntentParams;
+  params: VaultSwapIntentParams;
   hubWalletSwap?: true;
   /** Override only; when absent the configured leverage-yield fee still applies in both directions. */
   partnerFee?: PartnerFee;
@@ -430,7 +436,7 @@ export type LeverageYieldExtras = {
 export type VaultSwapActionParams<K extends SpokeChainKey, Raw extends boolean = false> = SpokeExecActionParams<
   K,
   Raw,
-  CreateIntentParams<K>,
+  VaultSwapIntentParams<K>,
   LeverageYieldExtras
 > & { hubWalletSwap?: boolean; partnerFee?: PartnerFee };
 
