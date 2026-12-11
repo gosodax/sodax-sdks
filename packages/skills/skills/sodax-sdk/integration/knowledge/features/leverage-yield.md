@@ -100,7 +100,8 @@ type LeverageYieldSwapWithdrawParams = {
 
 // The execute-mode wrapper (createVaultIntent / vaultSwap). The two vault execution modifiers
 // live HERE, never on the generic swap surface:
-type VaultSwapActionParams<K, Raw> = SpokeExecActionParams<K, Raw, CreateIntentParams<K>, LeverageYieldExtras> & {
+// No refundAddress: a vault intent refunds to srcAddress, and createVaultIntent refuses one at runtime too.
+type VaultSwapActionParams<K, Raw> = SpokeExecActionParams<K, Raw, Omit<CreateIntentParams<K>, 'refundAddress'>, LeverageYieldExtras> & {
   hubWalletSwap?: boolean;  // withdraw: inputToken is hub-wallet lsoda*, authorise via Connection.sendMessage
   partnerFee?: PartnerFee;  // beats config.leverageYield.partnerFee for this intent only
 };
@@ -230,7 +231,7 @@ await sodax.leverageYield.notifySolver({ intent_tx_hash: hubIntentTxHash });
 | Method | Success type |
 |---|---|
 | `getQuote` | `SolverIntentQuoteResponse` (`{ quoted_amount }`) — error is `SolverErrorResponse \| LeverageYieldLookupError`, so discriminate with `isSodaxError(error)` before reading `.code` |
-| `deposit`, `withdraw` | `LeverageYieldSwapPayload` (`{ params: CreateIntentParams; hubWalletSwap?: true; partnerFee? }`) |
+| `deposit`, `withdraw` | `LeverageYieldSwapPayload` (`{ params: Omit<CreateIntentParams, 'refundAddress'>; hubWalletSwap?: true; partnerFee? }`) |
 | `createVaultIntent` | `CreateVaultIntentResult<K, Raw>` (`{ tx, intent & feeAmount, relayData }`) |
 | `vaultSwap` | `VaultSwapResponse` (`{ solverExecutionResponse, intent, intentDeliveryInfo }`) |
 | `notifySolver` | `SolverExecutionResponse` (`{ answer, intent_hash }`) |

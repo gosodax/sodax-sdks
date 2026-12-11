@@ -411,7 +411,8 @@ export type LeverageYieldQuoteParams = SolverIntentQuoteRequest & {
 
 /** Built by `deposit` / `withdraw`; spread into `vaultSwap` with a wallet provider. */
 export type LeverageYieldSwapPayload = {
-  params: CreateIntentParams;
+  /** No `refundAddress`: a vault swap refunds to `srcAddress`. */
+  params: Omit<CreateIntentParams, 'refundAddress'>;
   hubWalletSwap?: true;
   /** Override only; when absent the configured leverage-yield fee still applies in both directions. */
   partnerFee?: PartnerFee;
@@ -430,7 +431,7 @@ export type LeverageYieldExtras = {
 export type VaultSwapActionParams<K extends SpokeChainKey, Raw extends boolean = false> = SpokeExecActionParams<
   K,
   Raw,
-  CreateIntentParams<K>,
+  Omit<CreateIntentParams<K>, 'refundAddress'>,
   LeverageYieldExtras
 > & { hubWalletSwap?: boolean; partnerFee?: PartnerFee };
 
@@ -714,6 +715,12 @@ export class LeverageYieldService {
     const baseCtx = { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey };
 
     try {
+      // The vault intent refunds to srcAddress; refuse a refundAddress an untyped caller passes rather than drop it.
+      leverageYieldInvariant(
+        !('refundAddress' in params) || params.refundAddress === undefined,
+        'Vault swaps take no refundAddress: a cancelled or expired vault intent refunds to srcAddress',
+        { ...baseCtx, field: 'refundAddress' },
+      );
       leverageYieldInvariant(!isBitcoinChainKeyType(params.srcChainKey), VAULT_BITCOIN_UNSUPPORTED_MESSAGE, {
         ...baseCtx,
         field: 'srcChainKey',

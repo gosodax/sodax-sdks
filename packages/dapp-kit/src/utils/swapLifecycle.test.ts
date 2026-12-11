@@ -100,6 +100,18 @@ describe('isSameIntent', () => {
     expect(isSameIntent(PARAMS, { ...PARAMS, dstAddress: '0x3333333333333333333333333333333333333333' })).toBe(false);
   });
 
+  it('treats setting or changing the refund address as a different swap', () => {
+    const refundAddress = '0x4444444444444444444444444444444444444444';
+    expect(isSameIntent(PARAMS, { ...PARAMS, refundAddress })).toBe(false);
+    expect(isSameIntent({ ...PARAMS, refundAddress }, { ...PARAMS, refundAddress })).toBe(true);
+    expect(
+      isSameIntent(
+        { ...PARAMS, refundAddress },
+        { ...PARAMS, refundAddress: '0x5555555555555555555555555555555555555555' },
+      ),
+    ).toBe(false);
+  });
+
   it('treats turning a delivery hook on, or changing data or fill mode, as a different swap', () => {
     expect(isSameIntent(PARAMS, { ...PARAMS, hook: { kind: HookKind.FLINT_DEPOSIT } })).toBe(false);
     expect(isSameIntent(PARAMS, { ...PARAMS, data: '0x01' })).toBe(false);

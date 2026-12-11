@@ -51,8 +51,9 @@ import { DEFAULT_SELECTED_CHAIN, SolverEnv, useAppStore } from '@/zustand/useApp
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
 import { loadLastSelection, saveLastSelection } from '@/lib/lastSelection';
 import { appendOrder } from '@/lib/orderHistory';
-import { buildOrderSummary } from '@/components/swaps/OrderStatus';
+import { buildOrderSummary, toStoredIntent } from '@/components/swaps/OrderStatus';
 import { HOOK_LABELS, resolveAvailableHookKind, toHookRequest } from '@/lib/deliveryHooks';
+import { getChainName } from '@/constants';
 
 const SETUP_LABELS: Record<SwapSetupReason, string> = {
   stellarActivation: 'Activate Stellar Account',
@@ -179,6 +180,9 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   const [actionError, setActionError] = useState<string | null>(null);
   const [slippage, setSlippage] = useState<string>('0.5');
   const [deliveryHookEnabled, setDeliveryHookEnabled] = useState(false);
+  const [refundAddress, setRefundAddress] = useState('');
+  // Demo-only: asks for twice the quote so no solver fills, to exercise cancel and refund.
+  const [forceNoFill, setForceNoFill] = useState(false);
   const [isBitcoinReady, setIsBitcoinReady] = useState(false);
   const [isDestBitcoinReady, setIsDestBitcoinReady] = useState(false);
   // App policy, not SDK: once the user declines the smart-account upgrade, stop offering it this session.
@@ -370,7 +374,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       inputToken: src.token.address, // The address of the input token on hub chain
       outputToken: dst.token.address, // The address of the output token on hub chain
       inputAmount: parseUnits(sourceAmount, src.token.decimals), // The amount of input tokens
-      minOutputAmount: BigInt(minOutputAmount.toFixed(0)), // The minimum amount of output tokens to accept
+      // The minimum amount of output tokens to accept
+      minOutputAmount: forceNoFill ? quote.quoted_amount * 2n : BigInt(minOutputAmount.toFixed(0)),
       deadline: BigInt(Math.floor(Date.now() / 1000) + 60 * 5), // Optional timestamp after which intent expires (0 = no deadline)
       allowPartialFill: false, // Whether the intent can be partially filled
       srcChainKey: src.chain, // Chain ID where input tokens originate
@@ -381,6 +386,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       data: '0x', // Additional arbitrary data
       // When set, the SDK routes the output through this hook (overrides dstAddress, encodes deliveryData).
       hook: hookRequest,
+      // Where a cancelled or expired intent refunds; omitted, it refunds to srcAddress.
+      ...(refundAddress.trim() ? { refundAddress: refundAddress.trim() } : {}),
     } satisfies CreateIntentParams;
 
     setIntentOrderPayload(createIntentParams);
@@ -416,6 +423,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
             statusEndpoint: sodax.config.solver.solverApiEndpoint,
             createdAt: Date.now(),
             summary: submittedSummary.current ?? buildOrderSummary(src, dst, sourceAmount, quote?.quoted_amount),
+            intent: toStoredIntent(intent),
+            refundAddress: intentOrderPayload?.refundAddress,
           }),
         );
       },
@@ -588,6 +597,17 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           </div>
         </div>
 
+        <div className="grow">
+          <Label htmlFor="refundAddress">Refund address (optional)</Label>
+          <Input
+            id="refundAddress"
+            type="text"
+            value={refundAddress}
+            onChange={e => setRefundAddress(e.target.value)}
+            placeholder={`${getChainName(src.chain) ?? src.chain} address for a cancelled or expired swap's refund`}
+          />
+        </div>
+
         {destBitcoinWallet && (
           <BitcoinSetupPanel
             walletProvider={destBitcoinWallet}
@@ -616,7 +636,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           <div className="flex justify-between items-center gap-2">
             <span>Minimum Output Amount</span>
             <span className="text-right">
-              {minOutputAmount ? formatUnits(BigInt(minOutputAmount.toFixed(0)), dst.token?.decimals ?? 0) : '0'}{' '}
+              {forceNoFill && quote
+                ? formatUnits(quote.quoted_amount * 2n, dst.token?.decimals ?? 0)
+                : minOutputAmount
+                  ? formatUnits(BigInt(minOutputAmount.toFixed(0)), dst.token?.decimals ?? 0)
+                  : '0'}{' '}
               {dst.token?.symbol}
             </span>
           </div>
@@ -632,6 +656,19 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         <div className="wrap-anywhere">
           {quoteQuery.data?.ok === false && <div className="text-red-500">{quoteQuery.data.error.detail.message}</div>}
           {isZeroMinOutput && <div className="text-red-500">The minimum output rounds to 0. Lower the slippage.</div>}
+        </div>
+
+        <div className="flex items-center gap-2 w-full">
+          <label htmlFor="force-no-fill-toggle" className="text-sm font-medium cursor-pointer">
+            Don't fill (test refund): asks for twice the quote, so the swap can only be cancelled or expire
+          </label>
+          <input
+            id="force-no-fill-toggle"
+            type="checkbox"
+            checked={forceNoFill}
+            onChange={e => setForceNoFill(e.target.checked)}
+            className="h-4 w-4 cursor-pointer"
+          />
         </div>
 
         {availableHookKind && (
@@ -688,6 +725,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
                 <div>deadline: {new Date(Number(intentOrderPayload?.deadline) * 1000).toLocaleString()}</div>
                 <div>allowPartialFill: {intentOrderPayload?.allowPartialFill.toString()}</div>
                 <div>srcAddress: {intentOrderPayload?.srcAddress}</div>
+                {intentOrderPayload?.refundAddress && <div>refundAddress: {intentOrderPayload.refundAddress}</div>}
                 <div>dstAddress: {intentOrderPayload?.dstAddress}</div>
                 <div>solver: {intentOrderPayload?.solver}</div>
                 <div>data: {intentOrderPayload?.data}</div>
