@@ -602,6 +602,18 @@ describe('LeverageYieldService.createVaultIntent', () => {
     expect(deposit.mock.calls[1]?.[0].raw).toBe(true);
   });
 
+  it('refuses a refundAddress a structurally typed caller passes, instead of refunding to srcAddress', async () => {
+    const deposit = vi.spyOn(sodax.spoke, 'deposit');
+    // Not a literal, so excess-property checks let it through, as a plain CreateIntentParams would be.
+    const params = { ...vaultIntentParams(ARBITRUM), refundAddress: '0x8888888888888888888888888888888888888888' };
+
+    expectErr(await sodax.leverageYield.createVaultIntent({ params, raw: true }), 'VALIDATION_FAILED', {
+      field: 'refundAddress',
+    });
+    expect(mocks.constructCreateIntentData).not.toHaveBeenCalled();
+    expect(deposit).not.toHaveBeenCalled();
+  });
+
   it('on Sonic (hub) source, creates the intent directly via SonicSpokeService.createSwapIntent', async () => {
     const intent = makeIntent(SONIC);
     mocks.sonicCreateSwapIntent.mockResolvedValueOnce(['0xsonicTx', intent, 0n, '0xdata']);

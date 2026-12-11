@@ -1,14 +1,18 @@
-import { ChainKeys, type CreateIntentParams } from '@sodax/sdk';
+import { ChainKeys, SodaxError, type CreateIntentParams } from '@sodax/sdk';
 import { describe, expect, it, vi } from 'vitest';
 
 type CapturedQuery = {
   queryKey: unknown[];
-  refetchInterval: (query: { state: { data: boolean | undefined } }) => number | false;
+  queryFn: () => Promise<boolean>;
+  refetchInterval: (query: {
+    state: { data: boolean | undefined; status?: 'pending' | 'success' | 'error' };
+  }) => number | false;
 };
 let captured: CapturedQuery;
+const isAllowanceValid = vi.hoisted(() => vi.fn());
 
 vi.mock('../shared/useSodaxContext.js', () => ({
-  useSodaxContext: () => ({ sodax: { swaps: { isAllowanceValid: vi.fn() } } }),
+  useSodaxContext: () => ({ sodax: { swaps: { isAllowanceValid } } }),
 }));
 vi.mock('@tanstack/react-query', () => ({
   useQuery: (options: CapturedQuery) => {
@@ -71,5 +75,22 @@ describe('useSwapAllowance', () => {
     expect(captured.refetchInterval({ state: { data: undefined } })).toBe(2000);
     expect(captured.refetchInterval({ state: { data: false } })).toBe(2000);
     expect(captured.refetchInterval({ state: { data: true } })).toBe(false);
+    expect(captured.refetchInterval({ state: { data: false, status: 'error' } })).toBe(false);
+  });
+
+  it('throws a validation error, such as an invalid refund address, instead of reading it as not ready', async () => {
+    useSwapAllowance({
+      params: { payload: PAYLOAD, srcChainKey: ChainKeys.BSC_MAINNET, walletProvider: { chainType: 'EVM' } as never },
+    });
+    const invalid = new SodaxError('VALIDATION_FAILED', 'Invalid refundAddress', {
+      feature: 'swap',
+      context: { field: 'refundAddress' },
+    });
+    isAllowanceValid.mockResolvedValueOnce({ ok: false, error: invalid });
+    await expect(captured.queryFn()).rejects.toBe(invalid);
+
+    // A failed read may clear up, so it still reads as not ready and keeps polling.
+    isAllowanceValid.mockResolvedValueOnce({ ok: false, error: new Error('rpc timeout') });
+    await expect(captured.queryFn()).resolves.toBe(false);
   });
 });
