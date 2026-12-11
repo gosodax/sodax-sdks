@@ -20,6 +20,7 @@ import {
 import { Sodax } from '../shared/entities/Sodax.js';
 import { IntentsAbi } from '../shared/abis/intents.abi.js';
 import { encodeAddress, encodeRecipient, reverseEncodeAddress } from '../shared/utils/shared-utils.js';
+import { calculateFeeAmount } from '../shared/index.js';
 import { mockSolanaWalletProvider } from '../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import type { CreateIntentParams, Intent } from './SwapService.js';
@@ -333,6 +334,55 @@ describe('createIntent with a refundAddress on non-EVM sources', () => {
     expect({ ...same.intent, intentId: 0n }).toEqual({ ...plain.intent, intentId: 0n });
   });
 
+  it.each([
+    [ChainKeys.BITCOIN_MAINNET, 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx'],
+    [ChainKeys.BITCOIN_MAINNET, 'mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn'],
+    [ChainKeys.BITCOIN_MAINNET, '2MzQwSSnBHWHqSAqtTVQ6v47XtaisrJa1Vc'],
+    [ChainKeys.STACKS_MAINNET, 'ST2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKQYAC0RQ'],
+    [ChainKeys.STACKS_MAINNET, 'SN2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKP6D2ZK9'],
+  ])('%s: a testnet refund address %s is refused on the mainnet source', async (chainKey, refund) => {
+    expectErr(await build(paramsFor(caseFor(chainKey), refund)), 'VALIDATION_FAILED', { field: 'refundAddress' });
+    expect(deposit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [ChainKeys.BITCOIN_MAINNET, '1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2'],
+    [ChainKeys.BITCOIN_MAINNET, '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy'],
+    [ChainKeys.STACKS_MAINNET, 'SM2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKQVX8X0G'],
+  ])('%s: a mainnet refund address %s is accepted', async (chainKey, refund) => {
+    expectOk(await build(paramsFor(caseFor(chainKey), refund)));
+  });
+
+  it.each([
+    [ChainKeys.STELLAR_MAINNET, 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF'],
+    [ChainKeys.STACKS_MAINNET, 'SP000000000000000000002Q6VF78'],
+    [ChainKeys.ICON_MAINNET, 'hx0000000000000000000000000000000000000000'],
+    [ChainKeys.ICON_MAINNET, 'cx0000000000000000000000000000000000000000'],
+    [ChainKeys.TON_MAINNET, '00'.repeat(32)],
+    [ChainKeys.SOLANA_MAINNET, '11111111111111111111111111111111'],
+    [ChainKeys.SUI_MAINNET, '0x0'],
+    [ChainKeys.TRON_MAINNET, 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb'],
+  ])('%s: the all-zero account %s is refused as a refund address', async (chainKey, refund) => {
+    expectErr(await build(paramsFor(caseFor(chainKey), refund)), 'VALIDATION_FAILED', { field: 'refundAddress' });
+    expect(deposit).not.toHaveBeenCalled();
+  });
+
+  it('asks a separate refund address for room for the input less the partner fee, which is what it is refunded', async () => {
+    const xrp = caseFor(ChainKeys.XRP_MAINNET);
+    const partnerFee = { address: '0x00000000000000000000000000000000feec0b02', percentage: 100 } as const;
+    const refundAmount = INPUT_AMOUNT - calculateFeeAmount(INPUT_AMOUNT, partnerFee);
+    expect(refundAmount).toBeLessThan(INPUT_AMOUNT);
+
+    expectOk(
+      await sodax.swaps.isAllowanceValid({ params: paramsFor(xrp, xrp.refund), raw: true, extras: { partnerFee } }),
+    );
+    expectOk(await sodax.swaps.createIntent({ params: paramsFor(xrp, xrp.refund), raw: true, extras: { partnerFee } }));
+    expect(sourceChecks(ChainKeys.XRP_MAINNET)).toEqual([
+      expect.objectContaining({ recipient: encodeRecipient(ChainKeys.XRP_MAINNET, xrp.refund), amount: refundAmount }),
+      expect.objectContaining({ recipient: encodeRecipient(ChainKeys.XRP_MAINNET, xrp.refund), amount: refundAmount }),
+    ]);
+  });
+
   it.each(CASES)('$chainKey: a refund address without a deadline is refused', async c => {
     expectErr(await build({ ...paramsFor(c, c.refund), deadline: 0n }), 'VALIDATION_FAILED', {
       field: 'refundAddress',
@@ -382,6 +432,21 @@ describe('cancelling a refund-address intent on non-EVM sources', () => {
       }),
     );
     expect(sendMessage.mock.calls[0]?.[0]).toMatchObject({ srcAddress: c.sender, dstAddress: intent.creator });
+  });
+
+  it.each(
+    CANCELLABLE.filter(c => c.chainKey !== ChainKeys.STACKS_MAINNET),
+  )('$chainKey: a raw cancel naming a non-owner as srcAddress is refused before signing', async c => {
+    const intent = await builtIntent(c, c.refund);
+    expectErr(
+      await sodax.swaps.createCancelIntent({
+        params: { srcChainKey: c.chainKey, intent, srcAddress: c.refund },
+        raw: true,
+      }),
+      'VALIDATION_FAILED',
+      { field: 'srcAddress' },
+    );
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 
   it.each(

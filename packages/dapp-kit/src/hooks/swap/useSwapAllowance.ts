@@ -1,4 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { isSodaxError } from '@sodax/sdk';
 import { useSodaxContext } from '../shared/useSodaxContext.js';
 import type { CreateIntentParams, CreateLimitOrderParams } from '@sodax/sdk';
 import type { GetWalletProviderType, SpokeChainKey } from '@sodax/sdk';
@@ -49,11 +50,14 @@ export function useSwapAllowance<K extends SpokeChainKey>({
         raw: false,
         walletProvider,
       });
-      return allowance.ok ? allowance.value : false;
+      if (allowance.ok) return allowance.value;
+      // Polling cannot fix invalid params (such as a malformed refundAddress): surface the error instead of `false`.
+      if (isSodaxError(allowance.error) && allowance.error.code === 'VALIDATION_FAILED') throw allowance.error;
+      return false;
     },
     enabled: !!srcChainKey && !!walletProvider && !!payload,
-    // Polls until ready: an approval only flips it to true, and each tick also reads the recipients' chains.
-    refetchInterval: query => (query.state.data === true ? false : 2000),
+    // Polls until ready or refused: an approval only flips it to true, and each tick also reads the recipients' chains.
+    refetchInterval: query => (query.state.data === true || query.state.status === 'error' ? false : 2000),
     ...queryOptions,
   });
 }

@@ -116,6 +116,7 @@ import type { XrpDestinationReadiness } from '../shared/services/spoke/XrpSpokeS
 // Captured before `beforeEach` spies on them, so refundAddress tests can build real intents.
 const realConstructCreateIntentData = EvmSolverService.constructCreateIntentData;
 const realSonicCreateSwapIntent = SonicSpokeService.createSwapIntent;
+const realEncodeCreateIntent = EvmSolverService.encodeCreateIntent;
 
 // --- test fixtures --------------------------------------------------------
 //
@@ -1010,12 +1011,34 @@ describe('SwapService.createIntent — refundAddress', () => {
     expect(tx).toMatchObject({ from: SENDER });
   });
 
-  it('refunds to the sender when no refund address is given', async () => {
-    stubDeposit();
-    const params = { ...intentInput(ChainKeys.BSC_MAINNET), deadline: DEADLINE };
+  it('builds byte-identical calldata to the pre-refundAddress SDK when none is given (EVM spoke and Sonic)', async () => {
+    // A fixed intentId makes the encoding deterministic; the hashes were taken from main before refundAddress existed.
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(array => {
+      if (array instanceof Uint8Array) array.fill(7);
+      return array;
+    });
+    mocks.encodeCreateIntent.mockImplementation(realEncodeCreateIntent);
+    const deposit = stubDeposit();
 
-    const { intent } = expectOk(await sodax.swaps.createIntent({ params, raw: true }));
-    expect(intent.srcAddress).toBe(encodeRecipient(ChainKeys.BSC_MAINNET, SENDER));
+    const evm = expectOk(
+      await sodax.swaps.createIntent({
+        params: { ...intentInput(ChainKeys.BSC_MAINNET), deadline: DEADLINE },
+        raw: true,
+      }),
+    );
+    expect(evm.intent.srcAddress).toBe(encodeRecipient(ChainKeys.BSC_MAINNET, SENDER));
+    expect(deposit.mock.calls[0]?.[0]).toMatchObject({ data: evm.relayData.payload });
+    expect(keccak256(evm.relayData.payload)).toBe('0x3644201e7ad457c26437f42adc3f2e2db90571ea4ea52a5bc8a940fdf12085ec');
+
+    const sonic = expectOk(
+      await sodax.swaps.createIntent({
+        params: { ...intentInput(ChainKeys.SONIC_MAINNET), deadline: DEADLINE },
+        raw: true,
+      }),
+    );
+    expect(sonic.intent.srcAddress).toBe(encodeRecipient(ChainKeys.SONIC_MAINNET, SENDER));
+    if (typeof sonic.tx === 'string') throw new Error('expected an unsigned Sonic tx');
+    expect(keccak256(sonic.tx.data)).toBe('0xa0f6be52c5a7d79d6fb6dbb7e2f8fddbdbc66ba7e372f21fc11fcc863d5f88b8');
   });
 
   it('refuses a refund address that is invalid for the source chain, or a zero address, before building or checking readiness', async () => {

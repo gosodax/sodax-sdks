@@ -47,6 +47,7 @@ import {
 } from '../shared/index.js';
 import { readIntentJournalOutcome, resolveDeliveredHubTxHash } from '../backendApi/detailedStatusRouting.js';
 import { SolverApiService } from './SolverApiService.js';
+import { isValidRefundAddress } from './refundAddress.js';
 import { EvmSolverService } from './EvmSolverService.js';
 import type { BackendApiService } from '../backendApi/index.js';
 import { runBackendSubmitTx } from '../backendApi/runBackendSubmitTx.js';
@@ -260,15 +261,6 @@ type SwapReadiness =
       reason: string;
       message: string;
     };
-
-/** Encodable as a source-chain recipient and not an all-zero identity (EVM, Tron, XRPL or Zcash zero address). */
-function isValidRefundAddress(chainKey: SpokeChainKey, address: string): boolean {
-  try {
-    return !/^0x0*$/i.test(encodeRecipient(chainKey, address));
-  } catch {
-    return false;
-  }
-}
 
 const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
   if (settled.status === 'rejected') throw settled.reason;
@@ -1010,7 +1002,10 @@ export class SwapService {
     _params: SwapActionParams<K, boolean>,
   ): Promise<Result<boolean>> {
     try {
-      const readiness = await this.checkSwapReadiness(_params.params, { sourceAllowance: true });
+      const readiness = await this.checkSwapReadiness(_params.params, {
+        sourceAllowance: true,
+        partnerFee: _params.extras?.partnerFee ?? this.partnerFee,
+      });
       return { ok: true, value: readiness.ready };
     } catch (error) {
       return { ok: false, error };
@@ -1020,7 +1015,7 @@ export class SwapService {
   /** {@link isAllowanceValid} with the failing side and reason; throws on an invalid refundAddress or a failed read. */
   private async checkSwapReadiness<K extends SpokeChainKey>(
     params: CreateIntentParams<K>,
-    { sourceAllowance }: { sourceAllowance: boolean },
+    { sourceAllowance, partnerFee }: { sourceAllowance: boolean; partnerFee: PartnerFee | undefined },
   ): Promise<SwapReadiness> {
     if (params.refundAddress !== undefined) {
       swapInvariant(
@@ -1039,8 +1034,10 @@ export class SwapService {
           chainKey: params.srcChainKey,
           recipient: encodeRecipient(params.srcChainKey, params.refundAddress ?? params.srcAddress),
           token: inputToken.address,
-          // A refund to the depositor fits the room its deposit frees; a separate refund address needs room for all of it.
-          amount: refundField === 'srcAddress' ? 0n : params.inputAmount,
+          // A refund to the depositor fits the room its deposit frees; a separate refund address needs room for all of
+          // it, which is the input less the partner fee (an XRPL account the refund activates gets only that).
+          amount:
+            refundField === 'srcAddress' ? 0n : params.inputAmount - calculateFeeAmount(params.inputAmount, partnerFee),
         }),
       outputToken &&
         this.spoke.checkReleaseRecipient({
@@ -1322,7 +1319,7 @@ export class SwapService {
         }
       }
       // Raw callers sign after approving; `swapWithApproval` builds its raw intent before the approval lands.
-      const readiness = await this.checkSwapReadiness(params, { sourceAllowance: _params.raw !== true });
+      const readiness = await this.checkSwapReadiness(params, { sourceAllowance: _params.raw !== true, partnerFee });
       if (!readiness.ready) {
         swapInvariant(false, readiness.message, { ...baseCtx, field: readiness.field, reason: readiness.reason });
       }
@@ -1601,7 +1598,17 @@ export class SwapService {
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<GetAddressType<K>> {
     const { params } = _params;
-    if (params.srcAddress !== undefined) return params.srcAddress;
+    if (params.srcAddress !== undefined) {
+      // Bitcoin re-derives its trading address from this one; a raw Stacks cancel overloads it as the signer public key.
+      const checkable =
+        !isBitcoinChainKeyType(params.srcChainKey) && !(isStacksChainKeyType(params.srcChainKey) && _params.raw);
+      swapInvariant(
+        !checkable || (await this.ownsIntent(params.srcAddress, params.srcChainKey, params.intent)),
+        'Only the intent owner can cancel it; params.srcAddress does not own the intent',
+        { srcChainKey: params.srcChainKey, field: 'srcAddress' },
+      );
+      return params.srcAddress;
+    }
 
     if (isBitcoinChainKeyType(params.srcChainKey) && this.spoke.bitcoin.walletMode === 'TRADING') {
       const walletProvider = _params.walletProvider;
