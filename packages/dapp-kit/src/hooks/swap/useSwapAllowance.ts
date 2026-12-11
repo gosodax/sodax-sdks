@@ -19,6 +19,8 @@ export function useSwapAllowance<K extends SpokeChainKey>({
 }: UseSwapAllowanceParams<K> = {}): UseQueryResult<boolean, Error> {
   const { sodax } = useSodaxContext();
   const payload = params?.payload;
+  // Limit orders carry no refund address.
+  const refundAddress = payload && 'refundAddress' in payload ? payload.refundAddress : undefined;
   const srcChainKey = params?.srcChainKey;
   const walletProvider = params?.walletProvider;
 
@@ -32,7 +34,7 @@ export function useSwapAllowance<K extends SpokeChainKey>({
       payload?.inputToken,
       payload?.inputAmount?.toString(),
       // The check also covers whether the refund and payout recipients can receive.
-      payload && 'refundAddress' in payload ? payload.refundAddress : undefined,
+      refundAddress,
       payload?.dstChainKey,
       payload?.dstAddress,
       payload?.outputToken,
