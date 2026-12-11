@@ -2477,6 +2477,7 @@ describe('SwapService.createCancelIntent', () => {
 describe('SwapService.createCancelIntent — intent with a refundAddress', () => {
   const OWNER = '0x6666666666666666666666666666666666666666';
   const STRANGER = '0x7777777777777777777777777777777777777777';
+  const STRANGER_HUB_WALLET = '0x9999999999999999999999999999999999999999';
   // intent.srcAddress (0x1111…) is the refund recipient; only OWNER's hub wallet is intent.creator.
   const refundIntent = (deadline = 0n): Intent => ({ ...makeIntent(ChainKeys.BSC_MAINNET), deadline });
   const cancelFrom = (wallet: string, intent: Intent) => {
@@ -2490,23 +2491,45 @@ describe('SwapService.createCancelIntent — intent with a refundAddress', () =>
 
   beforeEach(() => {
     mocks.getUserHubWalletAddress.mockImplementation(async (address: string) =>
-      address.toLowerCase() === OWNER ? makeIntent().creator : '0x9999999999999999999999999999999999999999',
+      address.toLowerCase() === OWNER ? makeIntent().creator : STRANGER_HUB_WALLET,
     );
   });
 
-  it('cancels from the wallet that owns the intent', async () => {
+  const HUB_NOW = 1_000_000n;
+  const hubBlockAt = (timestamp: bigint) => {
+    type HubBlock = Awaited<ReturnType<typeof sodax.hubProvider.publicClient.getBlock>>;
+    // Only `timestamp` is read; a full viem Block fixture would be noise.
+    const block = { timestamp } as unknown as HubBlock;
+    return vi.spyOn(sodax.hubProvider.publicClient, 'getBlock').mockResolvedValue(block);
+  };
+
+  it('cancels from the owner wallet through intent.creator, without reading the hub clock', async () => {
     const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({ ok: true, value: '0xcancel' });
+    const getBlock = hubBlockAt(HUB_NOW);
 
-    expectOk(await cancelFrom(OWNER, refundIntent()), 'owner');
+    expectOk(await cancelFrom(OWNER, refundIntent(HUB_NOW + 3600n)), 'owner');
 
-    expect(sendMessage.mock.calls.map(call => call[0].srcAddress)).toEqual([OWNER]);
+    expect(sendMessage.mock.calls[0]?.[0]).toMatchObject({ srcAddress: OWNER, dstAddress: makeIntent().creator });
+    expect(getBlock).not.toHaveBeenCalled();
   });
 
-  // The cancel runs on the owner's hub wallet, which a non-owner cannot reach even once the deadline has passed.
-  it('refuses a non-owner, even past the deadline, and a raw cancel without srcAddress, before signing', async () => {
-    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
+  // Past the deadline the contract lets anyone cancel; the canceller's own hub wallet runs it, the refund still
+  // goes to intent.srcAddress.
+  it('lets a non-owner cancel through its own hub wallet once the hub is past the deadline', async () => {
+    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({ ok: true, value: '0xcancel' });
+    hubBlockAt(HUB_NOW);
 
-    expectErr(await cancelFrom(STRANGER, refundIntent(1n)), 'VALIDATION_FAILED', { field: 'srcAddress' });
+    expectOk(await cancelFrom(STRANGER, refundIntent(HUB_NOW - 1n)), 'expired');
+
+    expect(sendMessage.mock.calls[0]?.[0]).toMatchObject({ srcAddress: STRANGER, dstAddress: STRANGER_HUB_WALLET });
+  });
+
+  it('refuses a non-owner before the hub deadline or with no deadline, and a raw cancel without srcAddress', async () => {
+    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
+    hubBlockAt(HUB_NOW);
+
+    // The local clock is far past HUB_NOW; only the hub's time decides.
+    expectErr(await cancelFrom(STRANGER, refundIntent(HUB_NOW)), 'VALIDATION_FAILED', { field: 'srcAddress' });
     expectErr(await cancelFrom(STRANGER, refundIntent()), 'VALIDATION_FAILED', { field: 'srcAddress' });
     const raw = await sodax.swaps.createCancelIntent({
       params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent() },
@@ -2514,6 +2537,22 @@ describe('SwapService.createCancelIntent — intent with a refundAddress', () =>
     });
     expectErr(raw, 'VALIDATION_FAILED', { field: 'srcAddress' });
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('relays an expired non-owner cancel with the same hub wallet it was sent to', async () => {
+    vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({ ok: true, value: '0xcancel' });
+    vi.mocked(mockEvmProvider.getWalletAddress).mockResolvedValue(STRANGER);
+    mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xdst' } });
+    hubBlockAt(HUB_NOW);
+
+    expectOk(
+      await sodax.swaps.cancelIntent({
+        params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent(HUB_NOW - 1n) },
+        walletProvider: mockEvmProvider,
+      }),
+    );
+
+    expect(mocks.relayTxAndWaitPacket.mock.calls[0]?.[0]?.data?.address).toBe(STRANGER_HUB_WALLET);
   });
 
   it('sends a raw cancel from params.srcAddress', async () => {

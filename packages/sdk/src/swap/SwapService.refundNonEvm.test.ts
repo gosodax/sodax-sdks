@@ -204,7 +204,16 @@ beforeEach(() => {
   deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: { raw: 'tx' } });
   checkRecipient = vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
   sendMessage = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({ ok: true, value: 'tx' });
+  hubClockAt(DEADLINE);
 });
+
+// The hub clock decides whether a non-owner may cancel; tests set it rather than read a live block.
+function hubClockAt(timestamp: bigint) {
+  type HubBlock = Awaited<ReturnType<typeof sodax.hubProvider.publicClient.getBlock>>;
+  // Only `timestamp` is read; a full viem Block fixture would be noise.
+  const block = { timestamp } as unknown as HubBlock;
+  return vi.spyOn(sodax.hubProvider.publicClient, 'getBlock').mockResolvedValue(block);
+}
 
 describe('createIntent with a refundAddress on non-EVM sources', () => {
   it.each(CASES)('$chainKey: only srcAddress changes; the sender still owns and deposits', async c => {
@@ -436,7 +445,7 @@ describe('cancelling a refund-address intent on non-EVM sources', () => {
 
   it.each(
     CANCELLABLE.filter(c => c.chainKey !== ChainKeys.STACKS_MAINNET),
-  )('$chainKey: a raw cancel naming a non-owner as srcAddress is refused before signing', async c => {
+  )('$chainKey: a raw cancel naming a non-owner as srcAddress is refused before the hub deadline', async c => {
     const intent = await builtIntent(c, c.refund);
     expectErr(
       await sodax.swaps.createCancelIntent({
@@ -464,17 +473,24 @@ describe('cancelling a refund-address intent on non-EVM sources', () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  it("Solana: a non-owner is refused, even past the deadline (the cancel runs on the owner's hub wallet)", async () => {
+  it('Solana: a non-owner is refused before the hub deadline, and cancels through its own hub wallet after it', async () => {
     const solana = caseFor(ChainKeys.SOLANA_MAINNET);
     const intent = await builtIntent(solana, solana.refund);
-    const getBlock = vi.spyOn(sodax.hubProvider.publicClient, 'getBlock');
-    const result = await sodax.swaps.createCancelIntent({
-      params: { srcChainKey: ChainKeys.SOLANA_MAINNET, intent },
-      raw: false,
-      walletProvider: mockSolanaWalletProvider({ getWalletAddress: vi.fn().mockResolvedValue(solana.refund) }),
-    });
-    expectErr(result, 'VALIDATION_FAILED', { field: 'srcAddress' });
+    const cancel = () =>
+      sodax.swaps.createCancelIntent({
+        params: { srcChainKey: ChainKeys.SOLANA_MAINNET, intent },
+        raw: false,
+        walletProvider: mockSolanaWalletProvider({ getWalletAddress: vi.fn().mockResolvedValue(solana.refund) }),
+      });
+
+    expectErr(await cancel(), 'VALIDATION_FAILED', { field: 'srcAddress' });
     expect(sendMessage).not.toHaveBeenCalled();
-    expect(getBlock).not.toHaveBeenCalled();
+
+    hubClockAt(DEADLINE + 1n);
+    expectOk(await cancel());
+    expect(sendMessage.mock.calls[0]?.[0]).toMatchObject({
+      srcAddress: solana.refund,
+      dstAddress: hubWalletOf(solana.refund, ChainKeys.SOLANA_MAINNET),
+    });
   });
 });
