@@ -57,14 +57,28 @@ Not production-grade UX. Intentionally exposes raw SDK knobs (solver env, recove
 
 ```bash
 pnpm dev          # vite dev server on :3000
-pnpm build        # cross-env NODE_OPTIONS=--max-old-space-size=6144 vite build
+pnpm build        # vite build, then fails if the dev wallet or its key reached dist/
 pnpm preview      # serve built bundle
-pnpm checkTs      # tsc --noEmit
+pnpm checkTs      # tsc --noEmit for src/ and e2e/
 pnpm lint         # biome lint --write
 pnpm pretty       # biome format --write
+pnpm test         # node:test unit tests for the dev wallet signer (no network)
+pnpm dev-wallet   # local dev wallet signer on 127.0.0.1:9010 (see "Dev wallet")
+pnpm e2e          # Playwright: connect the dev wallet and quote; sends no transaction
+pnpm e2e:spend    # Playwright: a real swap from the funded dev wallet, then a key-leak scan
 ```
 
-`pnpm test` is a no-op (`true`) — there are no tests in this app.
+## Dev wallet (automated wallet for agents and e2e)
+
+A low-funds EVM wallet that signs for the local demo with no approval prompt, so agents and Playwright can drive real wallet flows. Use it instead of a browser-extension wallet whenever a flow must run unattended.
+
+- **Pieces.** `scripts/dev-wallet/server.mjs` is a JSON-RPC signer that holds the key, listens only on `127.0.0.1:9010` and answers only the demo's localhost origin. `src/lib/dev-wallet/` is a page-side EIP-1193 provider that forwards to it and announces "SODAX Dev Wallet" over EIP-6963, so it appears in the wallet modal's EVM row. The key never enters the page.
+- **Guards.** The signer signs only on allowed chains (default Sonic, Base, Arbitrum) and refuses any transaction whose native value is above that chain's cap. Token amounts are bounded only by what the wallet holds, so keep it at amounts the team can afford to lose. It refuses `eth_sign`, `eth_signTransaction` and EIP-5792 batches. Every signed or refused request is appended to `~/.config/sodax/dev-wallet-audit.jsonl`.
+- **Setup, once per machine.** The developer (never an agent) creates `~/.config/sodax/dev-wallet.env` with `chmod 600` and the line `SODAX_DEV_WALLET_PRIVATE_KEY=0x…`. `pnpm dev-wallet` loads only that file, into the signer process alone. Do not export the key in a shell profile: `vite.config.ts` inlines the shell environment into the bundle as `process.env`; it strips `SODAX_DEV_WALLET_*`, and `pnpm build` checks `dist/`, but nothing else should see the key. Never paste the key into chat, a file in the repo, a URL or a log.
+- **Run it by hand.** Terminal A: `pnpm dev-wallet` (or `pnpm dev-wallet --ephemeral` for a throwaway in-memory key that moves no funds). Terminal B: `VITE_SODAX_DEV_WALLET=1 pnpm dev`. Open http://localhost:3000, click Connect, then "SODAX Dev Wallet". The flag is read only in `vite dev`; a production build never contains the wallet. Claude Code's preview tools can start both with the `dev-wallet` (or `dev-wallet (ephemeral key)`) and `demo (dev wallet)` entries in `.claude/launch.json`.
+- **Automated runs.** `pnpm e2e` starts an ephemeral signer and the dev server itself (or reuses ones already running on :9010 and :3000: a reused demo must have been started with `VITE_SODAX_DEV_WALLET=1`). `pnpm e2e:spend` swaps from the real dev wallet; the route defaults to 0.002 ETH from Base to Arbitrum and is set with `SODAX_DEV_WALLET_SPEND_FROM`, `_TO` and `_AMOUNT` (chain names as the swap card lists them). It prints the source tx hash. Playwright uses the installed Chrome; set `PLAYWRIGHT_CHANNEL` for another.
+- **Settings** (environment of the signer process): `SODAX_DEV_WALLET_CHAINS` (`<chainId>:<cap in native units>,…`, default `146:40,8453:0.006,42161:0.006`), `SODAX_DEV_WALLET_RPC_<chainId>`, `SODAX_DEV_WALLET_PORT`, `SODAX_DEV_WALLET_ORIGINS`, `SODAX_DEV_WALLET_AUDIT_LOG`, `SODAX_DEV_WALLET_ENV_FILE`. Page side: `VITE_SODAX_DEV_WALLET=1`, `VITE_SODAX_DEV_WALLET_URL`.
+- **Agents.** Spend only when the user asks for a run that moves funds; the default `pnpm e2e` covers connect and quote. Read the audit log, not the key, to see what was signed. A refused request comes back to the page as error `4001`, or `4902` for a chain outside the allowlist.
 
 ## Local observability testing (Sentry + Datadog, no DNS)
 

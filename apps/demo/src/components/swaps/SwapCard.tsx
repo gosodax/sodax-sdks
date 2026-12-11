@@ -479,6 +479,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           <div className="grow">
             <Input
               type="number"
+              aria-label="Source amount"
               placeholder="0.0"
               value={sourceAmount}
               onChange={e => onSourceAmountChange(e.target.value)}
@@ -508,7 +509,9 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
             {sourceAccount.address ? (
               <Button onClick={handleSourceAccountDisconnect}>Disconnect</Button>
             ) : (
-              <Button onClick={openWalletModal}>Connect</Button>
+              <Button onClick={openWalletModal} aria-label="Connect source wallet">
+                Connect
+              </Button>
             )}
           </div>
         </div>
@@ -540,6 +543,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           <div className="grow">
             <Input
               type="number"
+              aria-label="Quoted amount"
               placeholder="0.0"
               value={quote ? formatUnits(quote?.quoted_amount, dst.token?.decimals ?? 0) : ''}
               readOnly
