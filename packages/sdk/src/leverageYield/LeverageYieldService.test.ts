@@ -51,6 +51,8 @@ import {
   type SpokeChainKey,
   type SubmitTxStatusDataV2,
   type SubmitTxStatusResponseV2,
+  type LeverageYieldSwapPayload,
+  type VaultSwapActionParams,
 } from '../index.js';
 import type { CreateIntentParams, Intent } from '../shared/types/intent-types.js';
 import { SodaxError } from '../errors/SodaxError.js';
@@ -600,6 +602,21 @@ describe('LeverageYieldService.createVaultIntent', () => {
     );
     expect(raw.tx).toBe('0xrawtx');
     expect(deposit.mock.calls[1]?.[0].raw).toBe(true);
+  });
+
+  it('keeps refundAddress off the vault-swap param types', () => {
+    const REFUND = '0x8888888888888888888888888888888888888888';
+    const action: VaultSwapActionParams<typeof ARBITRUM, true>['params'] = {
+      ...vaultIntentParams(ARBITRUM),
+      // @ts-expect-error — a vault swap refunds to srcAddress, so it takes no refund address.
+      refundAddress: REFUND,
+    };
+    const payload: LeverageYieldSwapPayload['params'] = {
+      ...vaultIntentParams(ARBITRUM),
+      // @ts-expect-error — the deposit/withdraw payload feeds vaultSwap, so it cannot carry one either.
+      refundAddress: REFUND,
+    };
+    expect([action.srcChainKey, payload.srcChainKey]).toEqual([ARBITRUM, ARBITRUM]);
   });
 
   it('refuses a refundAddress a structurally typed caller passes, instead of refunding to srcAddress', async () => {
