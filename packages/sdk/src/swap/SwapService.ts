@@ -262,6 +262,9 @@ type SwapReadiness =
       message: string;
     };
 
+const REFUND_NEEDS_DEADLINE =
+  'refundAddress needs a deadline: before it only the intent owner can cancel, so the refund recipient could never reclaim the funds (limit orders cannot take one)';
+
 const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
   if (settled.status === 'rejected') throw settled.reason;
   return settled.value;
@@ -1012,7 +1015,7 @@ export class SwapService {
     }
   }
 
-  /** {@link isAllowanceValid} with the failing side and reason; throws on an invalid refundAddress or a failed read. */
+  /** {@link isAllowanceValid} with the failing side and reason; throws on an invalid or deadline-less refundAddress, or a failed read. */
   private async checkSwapReadiness<K extends SpokeChainKey>(
     params: CreateIntentParams<K>,
     { sourceAllowance, partnerFee }: { sourceAllowance: boolean; partnerFee: PartnerFee | undefined },
@@ -1023,6 +1026,11 @@ export class SwapService {
         `Invalid refundAddress for ${params.srcChainKey}: ${params.refundAddress}`,
         { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey, field: 'refundAddress' },
       );
+      swapInvariant(params.deadline > 0n, REFUND_NEEDS_DEADLINE, {
+        srcChainKey: params.srcChainKey,
+        dstChainKey: params.dstChainKey,
+        field: 'refundAddress',
+      });
     }
     const inputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.srcChainKey, params.inputToken);
     const outputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.dstChainKey, params.outputToken);
@@ -1257,11 +1265,7 @@ export class SwapService {
         { ...baseCtx, field: 'dstChainKey' },
       );
       if (params.refundAddress !== undefined) {
-        swapInvariant(
-          params.deadline > 0n,
-          'refundAddress needs a deadline: before it only the intent owner can cancel, so the refund recipient could never reclaim the funds (limit orders cannot take one)',
-          { ...baseCtx, field: 'refundAddress' },
-        );
+        swapInvariant(params.deadline > 0n, REFUND_NEEDS_DEADLINE, { ...baseCtx, field: 'refundAddress' });
       }
       // Native BTC (address '0:0', in sats) must clear the dust limit on both source and destination;
       // resolve to token descriptors rather than comparing the address against 'BTC'.

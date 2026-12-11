@@ -1077,6 +1077,13 @@ describe('SwapService.createIntent — refundAddress', () => {
       { field: 'refundAddress' },
       'needs a deadline',
     );
+    // The readiness check refuses it the same way, so it never reports a swap createIntent would refuse.
+    expectErr(
+      await sodax.swaps.isAllowanceValid({ params: noDeadline, raw: true }),
+      'VALIDATION_FAILED',
+      { field: 'refundAddress' },
+      'needs a deadline',
+    );
     // Untyped callers can still pass one; the type refuses it below.
     const limitOrder = await sodax.swaps.createLimitOrderIntent({
       params: { ...intentInput(ChainKeys.BSC_MAINNET), refundAddress: SENDER } as CreateIntentParams<'0x38.bsc'>,
