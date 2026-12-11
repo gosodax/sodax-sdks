@@ -43,11 +43,26 @@ describe('useSwapAllowance', () => {
       PAYLOAD.srcAddress,
       PAYLOAD.inputToken,
       '1000000',
+      undefined,
       PAYLOAD.dstChainKey,
       PAYLOAD.dstAddress,
       PAYLOAD.outputToken,
       '900000',
     ]);
+  });
+
+  it('keys on the refund address, since the check covers the refund recipient', () => {
+    const keyFor = (payload: CreateIntentParams) => {
+      useSwapAllowance({
+        params: { payload, srcChainKey: ChainKeys.BSC_MAINNET, walletProvider: { chainType: 'EVM' } as never },
+      });
+      return captured.queryKey;
+    };
+    const plain = keyFor(PAYLOAD);
+    const withRefund = keyFor({ ...PAYLOAD, refundAddress: '0x2222222222222222222222222222222222222222' });
+
+    expect(withRefund).not.toEqual(plain);
+    expect(withRefund).toContain('0x2222222222222222222222222222222222222222');
   });
 
   it('polls every 2 s until the swap is ready, then stops', () => {

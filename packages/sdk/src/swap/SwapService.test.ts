@@ -2485,32 +2485,19 @@ describe('SwapService.createCancelIntent — intent with a refundAddress', () =>
     );
   });
 
-  // Hub time, not the local clock: the contract compares the deadline against the hub block.
-  const HUB_NOW = 1_000_000n;
-  type HubBlock = Awaited<ReturnType<typeof sodax.hubProvider.publicClient.getBlock>>;
-  const hubBlockAt = (timestamp: bigint) => {
-    // Only `timestamp` is read; a full viem Block fixture would be noise.
-    const block = { timestamp } as unknown as HubBlock;
-    return vi.spyOn(sodax.hubProvider.publicClient, 'getBlock').mockResolvedValue(block);
-  };
-
-  it('cancels from the wallet when it owns the intent, or from any wallet once the hub passes the deadline', async () => {
+  it('cancels from the wallet that owns the intent', async () => {
     const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({ ok: true, value: '0xcancel' });
-    const getBlock = hubBlockAt(HUB_NOW);
 
     expectOk(await cancelFrom(OWNER, refundIntent()), 'owner');
-    expect(getBlock).not.toHaveBeenCalled();
-    expectOk(await cancelFrom(STRANGER, refundIntent(HUB_NOW - 1n)), 'expired');
 
-    expect(sendMessage.mock.calls.map(call => call[0].srcAddress)).toEqual([OWNER, STRANGER]);
+    expect(sendMessage.mock.calls.map(call => call[0].srcAddress)).toEqual([OWNER]);
   });
 
-  it('refuses a non-owner before the deadline, a no-deadline intent, and a raw cancel without srcAddress, before signing', async () => {
+  // The cancel runs on the owner's hub wallet, which a non-owner cannot reach even once the deadline has passed.
+  it('refuses a non-owner, even past the deadline, and a raw cancel without srcAddress, before signing', async () => {
     const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
-    hubBlockAt(HUB_NOW);
 
-    // The local clock is far past HUB_NOW, but the hub has not passed the deadline yet.
-    expectErr(await cancelFrom(STRANGER, refundIntent(HUB_NOW)), 'VALIDATION_FAILED', { field: 'srcAddress' });
+    expectErr(await cancelFrom(STRANGER, refundIntent(1n)), 'VALIDATION_FAILED', { field: 'srcAddress' });
     expectErr(await cancelFrom(STRANGER, refundIntent()), 'VALIDATION_FAILED', { field: 'srcAddress' });
     const raw = await sodax.swaps.createCancelIntent({
       params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent() },

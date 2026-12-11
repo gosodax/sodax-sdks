@@ -1613,7 +1613,7 @@ export class SwapService {
     const intentSrcAddress = reverseEncodeAddress(params.srcChainKey, params.intent.srcAddress) as GetAddressType<K>;
     if (await this.ownsIntent(intentSrcAddress, params.srcChainKey, params.intent)) return intentSrcAddress;
 
-    // intent.srcAddress is a refundAddress, not the owner: only the owner can cancel before the deadline, anyone after.
+    // intent.srcAddress is a refundAddress, not the owner: the cancel runs on the owner's hub wallet, so only the owner can send it.
     swapInvariant(
       _params.walletProvider !== undefined,
       'This intent refunds to an address that does not own it: pass params.srcAddress (the intent owner) for raw: true',
@@ -1621,19 +1621,11 @@ export class SwapService {
     );
     const walletAddress = (await _params.walletProvider.getWalletAddress()) as GetAddressType<K>;
     swapInvariant(
-      (await this.ownsIntent(walletAddress, params.srcChainKey, params.intent)) ||
-        (await this.isPastHubDeadline(params.intent.deadline)),
-      'Only the intent owner can cancel before the deadline; this wallet does not own the intent',
+      await this.ownsIntent(walletAddress, params.srcChainKey, params.intent),
+      'Only the intent owner can cancel it; this wallet does not own the intent',
       { srcChainKey: params.srcChainKey, field: 'srcAddress' },
     );
     return walletAddress;
-  }
-
-  /** The contract compares against the hub block time, so a local clock running ahead must not decide this. */
-  private async isPastHubDeadline(deadline: bigint): Promise<boolean> {
-    if (deadline <= 0n) return false;
-    const block = await this.hubProvider.publicClient.getBlock({ includeTransactions: false, blockTag: 'latest' });
-    return block.timestamp > deadline;
   }
 
   private async ownsIntent(address: string, chainKey: SpokeChainKey, intent: Intent): Promise<boolean> {

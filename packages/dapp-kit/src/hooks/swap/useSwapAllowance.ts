@@ -32,6 +32,7 @@ export function useSwapAllowance<K extends SpokeChainKey>({
       payload?.inputToken,
       payload?.inputAmount?.toString(),
       // The check also covers whether the refund and payout recipients can receive.
+      payload && 'refundAddress' in payload ? payload.refundAddress : undefined,
       payload?.dstChainKey,
       payload?.dstAddress,
       payload?.outputToken,

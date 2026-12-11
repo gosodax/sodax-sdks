@@ -17,7 +17,7 @@ export type CreateIntentParams<K extends SpokeChainKey = SpokeChainKey> = {
   srcAddress: string;
   /**
    * Source-chain address that receives the refund of a cancelled or expired intent; defaults to the sender. It does not
-   * change who owns the intent, so it needs a `deadline`: only the owner can cancel before it, anyone after it.
+   * change who owns the intent, so it needs a `deadline`: only the owner can cancel before it, anyone after it on the hub.
    */
   refundAddress?: string;
   dstAddress: string;
