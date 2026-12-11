@@ -487,6 +487,41 @@ const createIntentParams = {
 } satisfies CreateIntentParams<typeof ChainKeys.BSC_MAINNET>;
 ```
 
+#### Refund address
+
+Use `refundAddress` when your contract makes the deposit for a user, such as a router, but must not keep funds that come back. An intent that is not filled refunds its input to the intent's source address. By default that is `srcAddress`, your contract. With a `refundAddress`, the refund goes to the user instead.
+
+```typescript
+const deadline = await sodax.swaps.getSwapDeadline();
+if (!deadline.ok) throw deadline.error;
+
+const params = {
+  ...createIntentParams,
+  srcAddress: routerContract,    // Deposits, approves and owns the intent
+  refundAddress: userAddress,    // Receives the refund if the intent is not filled
+  deadline: deadline.value,      // Required with a refundAddress
+} satisfies CreateIntentParams<typeof ChainKeys.BSC_MAINNET>;
+```
+
+How the swap flow treats it:
+
+1. **Readiness.** [`isAllowanceValid`](#token-approval-flow) checks that the refund address can receive `inputToken`, instead of `srcAddress`. It needs room for `inputAmount` less the partner fee.
+2. **Create.** `createIntent` stores the refund address as the intent's source address. `srcAddress` still makes the deposit, grants the approval and owns the intent: its hub wallet is `intent.creator`.
+3. **Filled.** The refund address plays no part.
+4. **Not filled.** Before the deadline, only the owner can [cancel](#cancel-limit-order--cancel-intent). A contract owner sends the cancel itself: build it with [`createCancelIntent`](#build-cancel-intent-raw-or-signed--no-relay-wait) and `raw: true`, with the contract as `params.srcAddress`. Once the deadline passes, SODAX cancels the intent on the hub and the refund reaches the refund address, with no action from you or the user.
+
+The refund address cannot cancel the intent, before or after the deadline: `createCancelIntent` refuses any sender that does not own it.
+
+Rules `createIntent` enforces, each failing with `VALIDATION_FAILED` and `context.field: 'refundAddress'`:
+
+- **A deadline is required.** Without one, only the owner could ever cancel, so the user might never get the refund.
+- **The address must encode on `srcChainKey`.** On an EVM chain it must be a valid, non-zero address. On TON it is the wallet's ed25519 public key in hex. The check is by format only: it does not confirm the address is a mainnet one or that anyone can spend from it, and NEAR, Sui and TON each accept some addresses of other chain families.
+- **Not for limit orders or leverage-yield vault swaps.** Limit orders have no deadline, so `CreateLimitOrderParams` has no `refundAddress`. Vault swaps refuse one.
+
+A refund address equal to `srcAddress` is ignored, so integrators that always fill the field need no deadline for it. Bitcoin TRADING mode is the exception: there the deposit comes from the trading address, so a personal-wallet refund address is a real redirect and follows the rules above.
+
+From an MPC-relay source an intent cannot be cancelled at all. The refund comes only after the deadline, once the relay is notified of the hub cancel (see [The solver answer is reconciled](#the-solver-answer-is-reconciled)).
+
 ### `CreateLimitOrderParams<K>`
 
 Same as `CreateIntentParams` but `deadline` is optional (it is forced to `0n` by `createLimitOrder` / `createLimitOrderIntent`):
@@ -589,7 +624,7 @@ console.log(estimatedSeconds); // e.g. 15
 `isAllowanceValid()` is `true` only when the whole swap is ready to send:
 
 - **Source allowance**: on the Sonic hub, the ERC-20 allowance to the intents contract covers `inputAmount`; on an EVM spoke, the allowance to the spoke's asset manager does. Other sources have no allowance to grant.
-- **Refund recipient** (`srcAddress`) and **payout recipient** (`dstAddress`) can receive the token, by each chain's rule: a Stellar trustline, NEAR storage registration, an XRP Ledger trustline, a Hedera token association (see the chain sections below). The payout trustline needs room for twice `minOutputAmount`.
+- **Refund recipient** (`refundAddress`, else `srcAddress`) and **payout recipient** (`dstAddress`) can receive the token, by each chain's rule: a Stellar trustline, NEAR storage registration, an XRP Ledger trustline, a Hedera token association (see the chain sections below). The payout trustline needs room for twice `minOutputAmount`.
 
 `approve()` fixes only the source allowance. When the allowance is in place and `isAllowanceValid()` is still `false`, a recipient needs setting up first; `createIntent()` names which. `getApprovalStrategy()` looks at the source allowance alone.
 
@@ -598,7 +633,8 @@ console.log(estimatedSeconds); // e.g. 15
 | `context.field` | `context.reason` | Cause |
 |---|---|---|
 | `inputAmount` | `allowance-insufficient` | The source allowance does not cover `inputAmount` |
-| `srcAddress` | `<chain>-<reason>`, e.g. `stellar-no_trustline` | The refund recipient cannot receive `inputToken` |
+| `srcAddress` | `<chain>-<reason>`, e.g. `stellar-no_trustline` | The refund recipient (`srcAddress`, no `refundAddress` given) cannot receive `inputToken` |
+| `refundAddress` | `<chain>-<reason>`, e.g. `stellar-no_trustline` | The [refund address](#refund-address) cannot receive `inputToken` |
 | `dstAddress` | `<chain>-<reason>`, e.g. `near-storage_unregistered` | The payout recipient cannot receive `outputToken` |
 
 A failed read (RPC, Horizon or mirror node) makes it fail with `INTENT_CREATION_FAILED` rather than send a swap it could not check. A raw `createIntent()` skips the source allowance, since the caller signs it after approving and `swapWithApproval()` builds it before the approval lands; it still checks both recipients.
@@ -725,7 +761,7 @@ The Robinhood stock tokens on XRP Ledger share one issuer, so each token `addres
 
 ### Stellar Trustline
 
-For Stellar as the source chain, `isAllowanceValid` checks that `srcAddress` still holds an authorized trustline for `inputToken`, so a refund can land, and `approve` adds the trustline. For Stellar as the **destination** chain, the recipient must already exist and hold a trustline for `outputToken` with room for twice `minOutputAmount` (a fill can exceed it), unless the token is trustline-exempt or the recipient is a contract (`C…`) address. `isAllowanceValid` is `false` for any other recipient, and `createIntent` refuses it with `VALIDATION_FAILED` and `context.reason` set to `stellar-<reason>` (`account_not_found`, `no_trustline`, `trustline_unauthorized`, `trustline_limit`). Check ahead with `sodax.spoke.stellar.checkDestination({ address, token, amount })` and fix a `no_trustline` or `trustline_limit` refusal with `sodax.spoke.stellar.requestTrustline`. See [`STELLAR_TRUSTLINE.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/STELLAR_TRUSTLINE.md) for details.
+For Stellar as the source chain, `isAllowanceValid` checks that the refund recipient (`srcAddress`, or the [refund address](#refund-address) when given) holds an authorized trustline for `inputToken`, so a refund can land. `approve` adds the trustline for `srcAddress` only: a separate refund address must add its own, with room for the refunded amount. For Stellar as the **destination** chain, the recipient must already exist and hold a trustline for `outputToken` with room for twice `minOutputAmount` (a fill can exceed it), unless the token is trustline-exempt or the recipient is a contract (`C…`) address. `isAllowanceValid` is `false` for any other recipient, and `createIntent` refuses it with `VALIDATION_FAILED` and `context.reason` set to `stellar-<reason>` (`account_not_found`, `no_trustline`, `trustline_unauthorized`, `trustline_limit`). Check ahead with `sodax.spoke.stellar.checkDestination({ address, token, amount })` and fix a `no_trustline` or `trustline_limit` refusal with `sodax.spoke.stellar.requestTrustline`. See [`STELLAR_TRUSTLINE.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/STELLAR_TRUSTLINE.md) for details.
 
 ### NEAR Storage Registration
 
@@ -1064,7 +1100,7 @@ if (cancelResult.ok) {
 
 `cancelIntent` relays the cancel the same way `swap()` relays the intent: on Solana it submits the cancel payload alongside the spoke tx (the tx itself carries only the payload hash), and on Bitcoin it relays the signed on-demand payload — no extra input is needed from the caller. On Bitcoin no spoke transaction is broadcast, so `srcChainTxHash` is the relay's derived `od:<hash>` identifier rather than a chain tx hash.
 
-The cancel message is sent from the intent's `srcAddress` by default. A Bitcoin intent created in TRADING mode stores the trading address, while the cancel must be signed from the personal wallet — signed cancels read that address from `walletProvider`, so nothing changes for `cancelIntent`. Pass `params.srcAddress` only to override it (required for a raw Bitcoin cancel, see below).
+The cancel message is sent from the intent's `srcAddress` by default. When the intent has a [refund address](#refund-address), that address does not own the intent: a signed cancel is sent from the `walletProvider`'s address instead, and is refused before signing unless that wallet owns the intent, even past the deadline (SODAX cancels an expired intent and refunds the refund address). A raw cancel of such an intent must pass the owner as `params.srcAddress`. An explicit `params.srcAddress` must own the intent too, on every chain. In a raw Stacks cancel the raw builder reads `params.srcAddress` as the signer's public key: pass the sender's public key there, and ownership and the hub wallet follow the mainnet address it derives. A Bitcoin intent created in TRADING mode stores the trading address, while the cancel must be signed from the personal wallet — signed cancels read that address from `walletProvider`, so nothing changes for `cancelIntent`. Pass `params.srcAddress` only to override it (required for a raw Bitcoin cancel, see below). On Bitcoin the hub wallet derives from the sender's effective wallet, as the deposit's did: in TRADING mode, the trading wallet of that personal address.
 
 > **Error-type note:** `cancelIntent` and `cancelLimitOrder` return `Result<TxHashPair, Error | unknown>` — they were **not** migrated to the `SodaxError<C>` family. Don't `switch` on `error.code` here; treat the error as an opaque `Error` and use `instanceof Error` / `error.message` for diagnostics. The rest of this module (swap, createIntent, postExecution, createLimitOrder, createLimitOrderIntent) uses `SodaxError<SwapErrorCode>` — see [Error Handling](#error-handling).
 
@@ -1081,6 +1117,7 @@ const rawCancelResult = await sodax.swaps.createCancelIntent({
 
 // Raw Bitcoin cancel in TRADING mode: there is no wallet provider to read the personal address
 // from, and the intent stores the trading address, so the personal wallet address is required.
+// It must own the intent: its trading wallet's hub wallet is `intent.creator`.
 const rawBtcCancelResult = await sodax.swaps.createCancelIntent({
   params: { srcChainKey: ChainKeys.BITCOIN_MAINNET, intent: btcIntent, srcAddress: personalBtcAddress },
   raw: true,

@@ -109,7 +109,7 @@ Skip if you're writing a feature hook for the first time and want to align with 
 | Key | Hook |
 |---|---|
 | `['swap', 'quote', { ...payload, amount: payload.amount.toString() }]` | `useQuote` (object segment with bigint stringified) |
-| `['swap', 'allowance', srcChainKey, srcAddress, inputToken, inputAmount.toString(), dstChainKey, dstAddress, outputToken, minOutputAmount.toString()]` | `useSwapAllowance` |
+| `['swap', 'allowance', srcChainKey, srcAddress, inputToken, inputAmount.toString(), refundAddress, dstChainKey, dstAddress, outputToken, minOutputAmount.toString()]` | `useSwapAllowance` |
 | `['swap', 'status', intentTxHash]` | `useStatus` |
 | `['swap', 'detailedStatus', srcChainKey, srcTxHash]` | `useDetailedStatus` |
 | `['swap', 'approvalStrategy', srcChainKey, srcAddress, inputToken, inputAmount.toString(), allowAccountUpgrade]` | `useSwapApprovalStrategy` |

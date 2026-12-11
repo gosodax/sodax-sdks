@@ -99,7 +99,7 @@ The service does **not** expose bespoke "deposit into vault" / "redeem from vaul
 >
 > A vault withdraw to an MPC-relay `dstChainKey` is refused, with `context.reason: 'mpc-payout-below-minimum'`, when its `minOutputAmount` is at or below `MpcRelayPayoutMinimums`: the relay's release fee comes out of the payout. For the same reason it refuses `allowPartialFill: true`, which would split the payout into smaller releases. The solver notifies the relay of that release; `sodax.swaps.waitForIntentDelivery` waits for the payout once the intent is `SOLVED`.
 
-`createVaultIntent` / `vaultSwap` are leverage-yield copies of the swap domain's `createIntent` / `swap()` — duplicated **deliberately** so the vault-specific execution modifiers (`hubWalletSwap`, per-intent `partnerFee`) live on the leverage-yield action wrapper (`VaultSwapActionParams`) and never leak into the generic swap surface.
+`createVaultIntent` / `vaultSwap` are leverage-yield copies of the swap domain's `createIntent` / `swap()` — duplicated **deliberately** so the vault-specific execution modifiers (`hubWalletSwap`, per-intent `partnerFee`) live on the leverage-yield action wrapper (`VaultSwapActionParams`) and never leak into the generic swap surface. Vault swaps take no [`refundAddress`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#refund-address): a cancelled or expired vault intent refunds to `srcAddress`, and `createVaultIntent` refuses one with `VALIDATION_FAILED` and `context.field: 'refundAddress'`.
 
 ### Partner fee
 
@@ -163,7 +163,7 @@ Whichever quote method you use, keep the fee consistent across both calls: pass 
 
 ### Deposit (any token → `lsoda*`)
 
-`deposit()` builds the `LeverageYieldSwapPayload` — `{ params: CreateIntentParams }` — for swapping any solver-supported `inputToken` on a spoke chain into the vault's `lsoda*` share token. The output is delivered to the user's **hub wallet** on Sonic (not back to the spoke) so a later `withdraw()` can spend it from there. The `deadline` defaults to the hub (Sonic) block timestamp + 5 minutes — anchored to on-chain time rather than the client clock; `solver` defaults to `0x0` (any solver). To size `minOutputAmount`, quote via `sodax.leverageYield.getQuote` with the vault address as the destination token (`token_dst`) — `lsoda*` shares are solver-tradeable — then subtract your slippage tolerance. An optional `partnerFee` overrides the configured leverage-yield fee for this intent; pass the same value to the quote.
+`deposit()` builds the `LeverageYieldSwapPayload` — `{ params: Omit<CreateIntentParams, 'refundAddress'> }` — for swapping any solver-supported `inputToken` on a spoke chain into the vault's `lsoda*` share token. The output is delivered to the user's **hub wallet** on Sonic (not back to the spoke) so a later `withdraw()` can spend it from there. The `deadline` defaults to the hub (Sonic) block timestamp + 5 minutes — anchored to on-chain time rather than the client clock; `solver` defaults to `0x0` (any solver). To size `minOutputAmount`, quote via `sodax.leverageYield.getQuote` with the vault address as the destination token (`token_dst`) — `lsoda*` shares are solver-tradeable — then subtract your slippage tolerance. An optional `partnerFee` overrides the configured leverage-yield fee for this intent; pass the same value to the quote.
 
 ```typescript
 import { ChainKeys } from '@sodax/sdk';

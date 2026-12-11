@@ -68,7 +68,8 @@ export default defineConfig(({ command, mode }: ConfigEnv) => {
     },
     define: {
       global: 'globalThis',
-      'process.env': env,
+      // `env` holds the whole shell environment (empty prefix), so the dev wallet key must be dropped here.
+      'process.env': Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith('SODAX_DEV_WALLET_'))),
       'process.version': JSON.stringify(''),
     },
   };

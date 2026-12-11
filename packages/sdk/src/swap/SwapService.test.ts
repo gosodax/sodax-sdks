@@ -70,7 +70,12 @@ import {
   mockStellarWalletProvider,
 } from '../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
-import { adjustAmountByFee, assertProductionSwapRoute, encodeAddress } from '../shared/utils/shared-utils.js';
+import {
+  adjustAmountByFee,
+  assertProductionSwapRoute,
+  encodeAddress,
+  encodeRecipient,
+} from '../shared/utils/shared-utils.js';
 import { HttpRelayError, RELAY_FALLBACK_FLOOR_MS } from '../shared/services/intentRelay/IntentRelayApiService.js';
 
 import * as IntentRelayApiService from '../shared/services/intentRelay/IntentRelayApiService.js';
@@ -98,9 +103,20 @@ const mocks = {
   solverGetStatus: vi.fn(),
   solverPostExecution: vi.fn(),
 };
-import type { CancelIntentActionParams, CreateIntentParams, Intent, SwapActionParams } from './SwapService.js';
+import type {
+  CancelIntentActionParams,
+  CreateIntentParams,
+  Intent,
+  LimitOrderActionParams,
+  SwapActionParams,
+} from './SwapService.js';
 import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
 import type { XrpDestinationReadiness } from '../shared/services/spoke/XrpSpokeService.js';
+
+// Captured before `beforeEach` spies on them, so refundAddress tests can build real intents.
+const realConstructCreateIntentData = EvmSolverService.constructCreateIntentData;
+const realSonicCreateSwapIntent = SonicSpokeService.createSwapIntent;
+const realEncodeCreateIntent = EvmSolverService.encodeCreateIntent;
 
 // --- test fixtures --------------------------------------------------------
 //
@@ -458,6 +474,8 @@ beforeEach(() => {
   };
   mocks.encodeCancelIntent.mockReturnValue(emptyContractCall);
   mocks.encodeCreateIntent.mockReturnValue(emptyContractCall);
+  // Every sender owns the intent fixture unless a test says otherwise.
+  mocks.getUserHubWalletAddress.mockResolvedValue(makeIntent().creator);
 });
 afterEach(() => {
   // vitest 4: restoreAllMocks only restores `vi.spyOn` spies, so the `mocks` stubs
@@ -947,6 +965,196 @@ describe('SwapService.createIntent', () => {
       expectOk(await sodax.swaps.createIntent({ params: intentInput(ChainKeys.BSC_MAINNET), raw: true }), 'raw');
       expect(allowance).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('SwapService.createIntent — refundAddress', () => {
+  const REFUND = '0x8888888888888888888888888888888888888888';
+  const SENDER = intentInput(ChainKeys.BSC_MAINNET).srcAddress;
+  const DEADLINE = 1_900_000_000n;
+  const withRefund = <K extends SpokeChainKey>(srcChainKey: K, refundAddress: string = REFUND) => ({
+    ...intentInput(srcChainKey),
+    deadline: DEADLINE,
+    refundAddress,
+  });
+  const CREATOR = makeIntent().creator;
+  beforeEach(() => {
+    mocks.constructCreateIntentData.mockImplementation(realConstructCreateIntentData);
+    mocks.sonicCreateSwapIntent.mockImplementation(realSonicCreateSwapIntent);
+  });
+  const stubDeposit = () =>
+    vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({
+      ok: true,
+      value: { from: SENDER, to: '0x2', data: '0x', value: 0n },
+    });
+
+  it('writes the refund address as intent.srcAddress while the sender still creates and deposits (EVM spoke)', async () => {
+    const deposit = stubDeposit();
+
+    const { intent } = expectOk(
+      await sodax.swaps.createIntent({ params: withRefund(ChainKeys.BSC_MAINNET), raw: true }),
+    );
+
+    expect(intent.srcAddress).toBe(encodeRecipient(ChainKeys.BSC_MAINNET, REFUND));
+    expect(intent.creator).toBe(CREATOR);
+    expect(mocks.getUserHubWalletAddress).toHaveBeenCalledWith(SENDER, ChainKeys.BSC_MAINNET);
+    expect(deposit.mock.calls[0]?.[0]).toMatchObject({ srcAddress: SENDER, to: intent.creator });
+  });
+
+  it('writes the refund address as intent.srcAddress while the tx still comes from the sender (Sonic)', async () => {
+    const { tx, intent } = expectOk(
+      await sodax.swaps.createIntent({ params: withRefund(ChainKeys.SONIC_MAINNET), raw: true }),
+    );
+
+    expect(intent.srcAddress).toBe(encodeRecipient(ChainKeys.SONIC_MAINNET, REFUND));
+    expect(intent.creator).toBe(CREATOR);
+    expect(tx).toMatchObject({ from: SENDER });
+  });
+
+  it('builds byte-identical calldata to the pre-refundAddress SDK when none is given (EVM spoke and Sonic)', async () => {
+    // A fixed intentId makes the encoding deterministic; the hashes were taken from main before refundAddress existed.
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(array => {
+      if (array instanceof Uint8Array) array.fill(7);
+      return array;
+    });
+    mocks.encodeCreateIntent.mockImplementation(realEncodeCreateIntent);
+    const deposit = stubDeposit();
+
+    const evm = expectOk(
+      await sodax.swaps.createIntent({
+        params: { ...intentInput(ChainKeys.BSC_MAINNET), deadline: DEADLINE },
+        raw: true,
+      }),
+    );
+    expect(evm.intent.srcAddress).toBe(encodeRecipient(ChainKeys.BSC_MAINNET, SENDER));
+    expect(deposit.mock.calls[0]?.[0]).toMatchObject({ data: evm.relayData.payload });
+    expect(keccak256(evm.relayData.payload)).toBe('0x3644201e7ad457c26437f42adc3f2e2db90571ea4ea52a5bc8a940fdf12085ec');
+
+    const sonic = expectOk(
+      await sodax.swaps.createIntent({
+        params: { ...intentInput(ChainKeys.SONIC_MAINNET), deadline: DEADLINE },
+        raw: true,
+      }),
+    );
+    expect(sonic.intent.srcAddress).toBe(encodeRecipient(ChainKeys.SONIC_MAINNET, SENDER));
+    if (typeof sonic.tx === 'string') throw new Error('expected an unsigned Sonic tx');
+    expect(keccak256(sonic.tx.data)).toBe('0xa0f6be52c5a7d79d6fb6dbb7e2f8fddbdbc66ba7e372f21fc11fcc863d5f88b8');
+  });
+
+  it('refuses a refund address that does not encode on the source chain, or the EVM zero address, before building or checking readiness', async () => {
+    const recipientCheck = vi.spyOn(sodax.spoke, 'checkReleaseRecipient');
+    const deposit = vi.spyOn(sodax.spoke, 'deposit');
+    const cases = [
+      [ChainKeys.BSC_MAINNET, '0x1234'],
+      [ChainKeys.BSC_MAINNET, '0x0000000000000000000000000000000000000000'],
+      [ChainKeys.SONIC_MAINNET, STELLAR_ADDRESS],
+      [ChainKeys.SOLANA_MAINNET, 'not-a-solana-address'],
+      [ChainKeys.STELLAR_MAINNET, 'GNOTASTELLARADDRESS'],
+    ] as const;
+
+    for (const [chainKey, refundAddress] of cases) {
+      const result = await sodax.swaps.createIntent({ params: withRefund(chainKey, refundAddress), raw: true });
+      expectErr(result, 'VALIDATION_FAILED', { field: 'refundAddress' }, 'Invalid refundAddress');
+      const readiness = await sodax.swaps.isAllowanceValid({ params: withRefund(chainKey, refundAddress), raw: true });
+      expectErr(readiness, 'VALIDATION_FAILED', { field: 'refundAddress' }, 'Invalid refundAddress');
+    }
+    expect(recipientCheck).not.toHaveBeenCalled();
+    expect(deposit).not.toHaveBeenCalled();
+    expect(mocks.constructCreateIntentData).not.toHaveBeenCalled();
+    expect(mocks.sonicCreateSwapIntent).not.toHaveBeenCalled();
+  });
+
+  it('refuses a refund address without a deadline, including through createLimitOrderIntent', async () => {
+    const deposit = vi.spyOn(sodax.spoke, 'deposit');
+    const noDeadline = { ...withRefund(ChainKeys.BSC_MAINNET), deadline: 0n };
+
+    expectErr(
+      await sodax.swaps.createIntent({ params: noDeadline, raw: true }),
+      'VALIDATION_FAILED',
+      { field: 'refundAddress' },
+      'needs a deadline',
+    );
+    // The readiness check refuses it the same way, so it never reports a swap createIntent would refuse.
+    expectErr(
+      await sodax.swaps.isAllowanceValid({ params: noDeadline, raw: true }),
+      'VALIDATION_FAILED',
+      { field: 'refundAddress' },
+      'needs a deadline',
+    );
+    // Untyped callers can still pass one; the type refuses it below.
+    const limitOrder = await sodax.swaps.createLimitOrderIntent({
+      params: { ...intentInput(ChainKeys.BSC_MAINNET), refundAddress: REFUND } as CreateIntentParams<'0x38.bsc'>,
+      raw: true,
+    });
+    expectErr(limitOrder, 'VALIDATION_FAILED', { field: 'refundAddress' });
+    expect(deposit).not.toHaveBeenCalled();
+  });
+
+  // Integrators that always fill the field must not be refused for repeating the sender (any EVM address case).
+  it('treats a refund address equal to the sender as absent: no deadline needed, no extra refund room', async () => {
+    const deposit = stubDeposit();
+    const recipientCheck = vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
+    const params = {
+      ...intentInput(ChainKeys.BSC_MAINNET),
+      deadline: 0n,
+      refundAddress: SENDER.toUpperCase().replace('0X', '0x'),
+    };
+
+    const { intent } = expectOk(await sodax.swaps.createIntent({ params, raw: true }));
+    expect(intent.srcAddress).toBe(encodeRecipient(ChainKeys.BSC_MAINNET, SENDER));
+    expect(deposit).toHaveBeenCalledTimes(1);
+    expect(expectOk(await sodax.swaps.isAllowanceValid({ params, raw: true }))).toBe(true);
+    const refundSide = recipientCheck.mock.calls
+      .map(([call]) => call)
+      .filter(c => c.chainKey === ChainKeys.BSC_MAINNET);
+    expect(refundSide.map(call => call.amount)).toEqual([0n, 0n]);
+  });
+
+  it('keeps refundAddress off the limit-order param type', () => {
+    const limitOrder: LimitOrderActionParams<'0x38.bsc', true>['params'] = {
+      ...intentInput(ChainKeys.BSC_MAINNET),
+      // @ts-expect-error — a limit order has no deadline, so it cannot take a refund address.
+      refundAddress: REFUND,
+    };
+    expect(limitOrder.srcChainKey).toBe(ChainKeys.BSC_MAINNET);
+  });
+
+  it('checks the refund address, not the sender, on the refund side of the readiness check', async () => {
+    const refundRecipient = encodeRecipient(ChainKeys.BSC_MAINNET, REFUND).toLowerCase();
+    const recipientCheck = vi
+      .spyOn(sodax.spoke, 'checkReleaseRecipient')
+      .mockImplementation(async ({ recipient }) =>
+        recipient.toLowerCase() === refundRecipient
+          ? { ready: false, reason: 'refund-recipient-blocked', message: 'refund recipient cannot receive' }
+          : { ready: true },
+      );
+    const params = withRefund(ChainKeys.BSC_MAINNET);
+
+    expectErr(await sodax.swaps.createIntent({ params, raw: true }), 'VALIDATION_FAILED', {
+      field: 'refundAddress',
+      reason: 'refund-recipient-blocked',
+    });
+    expect(expectOk(await sodax.swaps.isAllowanceValid({ params, raw: true }))).toBe(false);
+    expect(
+      recipientCheck.mock.calls.some(
+        ([call]) => call.recipient.toLowerCase() === encodeRecipient(ChainKeys.BSC_MAINNET, SENDER).toLowerCase(),
+      ),
+    ).toBe(false);
+  });
+
+  it('asks the refund address for room for the whole input, but the depositor for none', async () => {
+    const recipientCheck = vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
+    const refundSide = (srcChainKey: SpokeChainKey) =>
+      recipientCheck.mock.calls.map(([call]) => call).filter(call => call.chainKey === srcChainKey);
+    const params = { ...withRefund(ChainKeys.BSC_MAINNET), dstChainKey: ChainKeys.STELLAR_MAINNET };
+
+    expectOk(await sodax.swaps.isAllowanceValid({ params, raw: true }));
+    expect(refundSide(ChainKeys.BSC_MAINNET)).toEqual([expect.objectContaining({ amount: params.inputAmount })]);
+
+    recipientCheck.mockClear();
+    const { refundAddress: _omit, ...withoutRefund } = params;
+    expectOk(await sodax.swaps.isAllowanceValid({ params: withoutRefund, raw: true }));
+    expect(refundSide(ChainKeys.BSC_MAINNET)).toEqual([expect.objectContaining({ amount: 0n })]);
   });
 });
 
@@ -2283,6 +2491,84 @@ describe('SwapService.createCancelIntent', () => {
   });
 });
 
+describe('SwapService.createCancelIntent — intent with a refundAddress', () => {
+  const OWNER = '0x6666666666666666666666666666666666666666';
+  const STRANGER = '0x7777777777777777777777777777777777777777';
+  const STRANGER_HUB_WALLET = '0x9999999999999999999999999999999999999999';
+  // intent.srcAddress (0x1111…) is the refund recipient; only OWNER's hub wallet is intent.creator.
+  const refundIntent = (deadline = 0n): Intent => ({ ...makeIntent(ChainKeys.BSC_MAINNET), deadline });
+  const cancelFrom = (wallet: string, intent: Intent) => {
+    vi.mocked(mockEvmProvider.getWalletAddress).mockResolvedValue(wallet as `0x${string}`);
+    return sodax.swaps.createCancelIntent({
+      params: { srcChainKey: ChainKeys.BSC_MAINNET, intent },
+      raw: false,
+      walletProvider: mockEvmProvider,
+    });
+  };
+
+  beforeEach(() => {
+    mocks.getUserHubWalletAddress.mockImplementation(async (address: string) =>
+      address.toLowerCase() === OWNER ? makeIntent().creator : STRANGER_HUB_WALLET,
+    );
+  });
+
+  const PAST_DEADLINE = 1n;
+  const FUTURE_DEADLINE = BigInt(Math.floor(Date.now() / 1000) + 3600);
+
+  it('cancels from the owner wallet through intent.creator', async () => {
+    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({ ok: true, value: '0xcancel' });
+
+    expectOk(await cancelFrom(OWNER, refundIntent(FUTURE_DEADLINE)), 'owner');
+
+    expect(sendMessage.mock.calls[0]?.[0]).toMatchObject({ srcAddress: OWNER, dstAddress: makeIntent().creator });
+  });
+
+  // A non-owner's hub wallet may never have been deployed, so its cancel would run nothing; SODAX's canceller
+  // refunds an expired intent instead.
+  it('refuses a non-owner whatever the deadline, and a raw cancel without srcAddress', async () => {
+    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
+
+    for (const deadline of [PAST_DEADLINE, FUTURE_DEADLINE, 0n]) {
+      expectErr(await cancelFrom(STRANGER, refundIntent(deadline)), 'VALIDATION_FAILED', { field: 'srcAddress' });
+    }
+    const raw = await sodax.swaps.createCancelIntent({
+      params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent() },
+      raw: true,
+    });
+    expectErr(raw, 'VALIDATION_FAILED', { field: 'srcAddress' });
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('cancelIntent refuses an expired non-owner cancel before sending or relaying', async () => {
+    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
+    vi.mocked(mockEvmProvider.getWalletAddress).mockResolvedValue(STRANGER);
+
+    const result = await sodax.swaps.cancelIntent({
+      params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent(PAST_DEADLINE) },
+      walletProvider: mockEvmProvider,
+    });
+
+    expectErr(result, 'VALIDATION_FAILED', { field: 'srcAddress' });
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
+  });
+
+  it('sends a raw cancel from params.srcAddress', async () => {
+    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({
+      ok: true,
+      value: { from: OWNER, to: '0x2', data: '0x', value: 0n },
+    });
+
+    const raw = await sodax.swaps.createCancelIntent({
+      params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent(), srcAddress: OWNER },
+      raw: true,
+    });
+
+    expectOk(raw, 'raw');
+    expect(sendMessage.mock.calls[0]?.[0].srcAddress).toBe(OWNER);
+  });
+});
+
 describe('SwapService.cancelIntent — non-hub (relay) path', () => {
   // Solana addresses are 32 bytes; Bitcoin addresses are utf8-encoded. `makeIntent` carries a 20-byte
   // EVM srcAddress, which `reverseEncodeAddress` rejects for both.
@@ -2438,12 +2724,17 @@ describe('SwapService.cancelIntent — non-hub (relay) path', () => {
     expect(!missing.ok && String((missing.error as { cause?: unknown }).cause ?? missing.error)).toMatch(/srcAddress/);
     expect(sendMessageSpy).not.toHaveBeenCalled();
 
+    // The sender's hub wallet derives from its trading wallet, as the deposit's did.
+    const getTradingWalletSpy = vi
+      .spyOn(sodax.spoke.bitcoin.radfi, 'getTradingWallet')
+      .mockResolvedValue({ tradingAddress: BTC_TRADING } as never);
     sendMessageSpy.mockResolvedValueOnce({ ok: true, value: JSON.stringify({ payload_hex: '00' }) });
     const provided = await sodax.swaps.createCancelIntent({
       params: { srcChainKey: ChainKeys.BITCOIN_MAINNET, intent, srcAddress: BTC_PERSONAL, skipSimulation: true },
       raw: true,
     });
     expectOk(provided);
+    expect(getTradingWalletSpy).toHaveBeenCalledWith(BTC_PERSONAL);
     expect(sendMessageSpy.mock.calls[0]?.[0]).toMatchObject({
       srcAddress: BTC_PERSONAL,
       dstAddress: intent.creator,

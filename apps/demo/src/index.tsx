@@ -15,6 +15,11 @@ if (!window.Buffer) {
   window.Buffer = Buffer; // Optional, for packages expecting Buffer to be global
 }
 
+// Dead code in production builds, so the dev wallet is never bundled there; wagmi picks up a late EIP-6963 announce.
+if (import.meta.env.DEV && import.meta.env.VITE_SODAX_DEV_WALLET === '1') {
+  void import('./lib/dev-wallet').then(m => m.installDevWallet());
+}
+
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 // SodaxWalletProvider reads its config once, so the optional Privy source is resolved before the first render;
 // if loading it fails, the app still renders without it.

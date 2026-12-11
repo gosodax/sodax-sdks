@@ -33,7 +33,7 @@ Do not hardcode supported chain counts or chain lists in agent guidance. When ex
 
 | App | Role | Guide |
 | --- | --- | --- |
-| `apps/demo` | Vite + React showcase for SDK and dapp-kit flows | [`apps/demo/AGENTS.md`](apps/demo/AGENTS.md) |
+| `apps/demo` | Vite + React showcase for SDK and dapp-kit flows; its "Dev wallet" section is how agents and Playwright run wallet flows unattended (never put a wallet key in chat or the repo) | [`apps/demo/AGENTS.md`](apps/demo/AGENTS.md) |
 | `apps/node` | Node.js mainnet smoke scripts and E2E-style reproductions | [`apps/node/AGENTS.md`](apps/node/AGENTS.md) |
 | `apps/node-cjs` | CommonJS interop regression harness for `@sodax/sdk` | [`apps/node-cjs/AGENTS.md`](apps/node-cjs/AGENTS.md) |
 | `apps/wallet-modal-example` | Headless wallet-modal reference app for wallet-sdk-react primitives | [`apps/wallet-modal-example/AGENTS.md`](apps/wallet-modal-example/AGENTS.md) |

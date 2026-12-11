@@ -15,6 +15,12 @@ export type CreateIntentParams<K extends SpokeChainKey = SpokeChainKey> = {
   srcChainKey: K;
   dstChainKey: SpokeChainKey;
   srcAddress: string;
+  /**
+   * Source-chain address that receives the refund of a cancelled or expired intent; defaults to the sender, and one that
+   * encodes as the sender is ignored. A different one does not own the intent and cannot cancel it, so it needs a
+   * `deadline`: only the owner can cancel, and once the deadline passes SODAX cancels the intent and refunds this address.
+   */
+  refundAddress?: string;
   dstAddress: string;
   solver?: Address; // Optional specific solver address (address(0) = any solver)
   data: Hex;
@@ -27,9 +33,10 @@ export type CreateIntentParams<K extends SpokeChainKey = SpokeChainKey> = {
   deliveryData?: Hex;
 };
 
+// No `refundAddress`: a limit order has no deadline, so nothing but the owner's cancel could ever refund it.
 export type CreateLimitOrderParams<K extends SpokeChainKey = SpokeChainKey> = Omit<
   CreateIntentParams<K>,
-  'deadline'
+  'deadline' | 'refundAddress'
 > & { deadline?: bigint };
 
 // Only Stacks needs srcPublicKey (its `SP…` address can't be derived at raw-tx build time).
