@@ -265,7 +265,7 @@ type SwapReadiness =
     };
 
 const REFUND_NEEDS_DEADLINE =
-  'refundAddress needs a deadline: before it only the intent owner can cancel, so the refund recipient could never reclaim the funds (limit orders cannot take one)';
+  'refundAddress needs a deadline: only the intent owner can cancel, and SODAX refunds the refund address only once the deadline passes (limit orders cannot take one)';
 
 /** Encodes as a source-chain recipient; EVM is checked here because `encodeAddress` passes it through unchecked. */
 function isValidRefundAddress(chainKey: SpokeChainKey, address: string): boolean {

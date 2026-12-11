@@ -20,7 +20,7 @@ import { getChainIcon, getChainName } from '@/constants';
 import { sodaxScanSearchUrl } from '@/lib/sodaxScan';
 import { useSolverStatus } from '@/hooks/useSolverStatus';
 import { useAppStore } from '@/zustand/useAppStore';
-import { useWalletProvider } from '@sodax/wallet-sdk-react';
+import { useEvmSwitchChain, useWalletProvider } from '@sodax/wallet-sdk-react';
 import { Button } from '@/components/ui/button';
 
 /** One side of a swap, for the "AMOUNT TOKEN (NETWORK)" summary. `chain` is a chain key. */
@@ -619,12 +619,14 @@ function SwapLiveCard({
  */
 function CancelSwapAction({ srcChainKey, intent }: { srcChainKey: SpokeChainKey; intent: StoredIntent }) {
   const walletProvider = useWalletProvider({ xChainId: srcChainKey });
+  const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: srcChainKey });
   const cancel = useCancelSwap();
+  const chainName = getChainName(srcChainKey) ?? srcChainKey;
   const [message, setMessage] = useState<{ text: string; isError: boolean }>();
 
   const onCancel = async (): Promise<void> => {
     if (!walletProvider) {
-      setMessage({ text: `Connect a ${getChainName(srcChainKey) ?? srcChainKey} wallet to cancel`, isError: true });
+      setMessage({ text: `Connect a ${chainName} wallet to cancel`, isError: true });
       return;
     }
     setMessage(undefined);
@@ -641,10 +643,16 @@ function CancelSwapAction({ srcChainKey, intent }: { srcChainKey: SpokeChainKey;
 
   return (
     <div className="space-y-1 border-t border-cherry-grey/10 pt-2">
-      <Button size="sm" variant="outline" onClick={onCancel} disabled={cancel.isPending}>
-        <X className="mr-1 h-4 w-4" />
-        {cancel.isPending ? 'Cancelling…' : 'Cancel swap'}
-      </Button>
+      {walletProvider && isWrongChain ? (
+        <Button size="sm" variant="outline" onClick={handleSwitchChain}>
+          Switch to {chainName} to cancel
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" onClick={onCancel} disabled={cancel.isPending}>
+          <X className="mr-1 h-4 w-4" />
+          {cancel.isPending ? 'Cancelling…' : 'Cancel swap'}
+        </Button>
+      )}
       {message && (
         <div className={cn('wrap-anywhere text-xs', message.isError ? 'text-red-500' : 'text-muted-foreground')}>
           {message.text}

@@ -17,8 +17,8 @@ export type CreateIntentParams<K extends SpokeChainKey = SpokeChainKey> = {
   srcAddress: string;
   /**
    * Source-chain address that receives the refund of a cancelled or expired intent; defaults to the sender, and one that
-   * encodes as the sender is ignored. A different one does not change who owns the intent, so it needs a `deadline`:
-   * only the owner can cancel before it, anyone after it.
+   * encodes as the sender is ignored. A different one does not own the intent and cannot cancel it, so it needs a
+   * `deadline`: only the owner can cancel, and once the deadline passes SODAX cancels the intent and refunds this address.
    */
   refundAddress?: string;
   dstAddress: string;
@@ -33,7 +33,7 @@ export type CreateIntentParams<K extends SpokeChainKey = SpokeChainKey> = {
   deliveryData?: Hex;
 };
 
-// No `refundAddress`: a limit order has no deadline, so the refund recipient could never cancel it.
+// No `refundAddress`: a limit order has no deadline, so nothing but the owner's cancel could ever refund it.
 export type CreateLimitOrderParams<K extends SpokeChainKey = SpokeChainKey> = Omit<
   CreateIntentParams<K>,
   'deadline' | 'refundAddress'
