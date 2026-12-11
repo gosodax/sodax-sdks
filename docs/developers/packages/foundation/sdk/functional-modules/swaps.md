@@ -493,7 +493,7 @@ const createIntentParams = {
 
 #### Refund address
 
-A cancelled or expired intent refunds its input to the intent's source address on the source chain, which is `srcAddress` by default. Pass the optional `refundAddress` to send that refund somewhere else, for example when your contract makes the deposit on the user's behalf but must not hold the user's funds:
+Use `refundAddress` when your contract makes the deposit for a user, such as a router, but must not keep funds that come back. An intent that is not filled refunds its input to the intent's source address. By default that is `srcAddress`, your contract. With a `refundAddress`, the refund goes to the user instead.
 
 ```typescript
 const deadline = await sodax.swaps.getSwapDeadline();
@@ -501,18 +501,30 @@ if (!deadline.ok) throw deadline.error;
 
 const params = {
   ...createIntentParams,
-  srcAddress: routerContract,    // Sends the deposit and owns the intent
-  refundAddress: userAddress,    // Receives the refund of a cancelled or expired intent
+  srcAddress: routerContract,    // Deposits, approves and owns the intent
+  refundAddress: userAddress,    // Receives the refund if the intent is not filled
   deadline: deadline.value,      // Required with a refundAddress
 } satisfies CreateIntentParams<typeof ChainKeys.BSC_MAINNET>;
 ```
 
-- `srcAddress` still owns the intent: it makes the deposit, its hub wallet is `intent.creator`, and the allowance and approval are its own.
-- `refundAddress` must encode as a recipient on `srcChainKey`; on an EVM chain it must be a valid, non-zero address. The SDK does not check that the address is a mainnet one or that someone can spend from it, so pass an address you control. On TON it is the wallet's ed25519 public key in hex, not a friendly address. The check is by format, so where formats overlap it cannot tell chain families apart: a NEAR account id, a Sui address and a TON key each accept some addresses of other families.
-- A refund address that encodes the same as `srcAddress` is the default refund, so it is treated as if omitted: no deadline needed, and readiness asks for no extra room. Integrators that always fill the field are not refused for repeating the sender. In Bitcoin TRADING mode the deposit comes from the trading address, so a personal-wallet refund address is a real redirect and keeps the rules below.
-- A refund address that differs needs a `deadline`. Only the owner can cancel through the SDK; once the deadline passes, SODAX cancels the expired intent on the hub, so the refund reaches the refund address even if the owner never cancels. The refund address itself cannot cancel: a cancel runs on the sender's hub wallet, and only the owner's can cancel the intent. From an MPC-relay source the relay pays that refund only once the cancel's hub tx is notified (see [The solver answer is reconciled](#the-solver-answer-is-reconciled)).
-- `createIntent` refuses an invalid refund address, or one without a deadline, with `VALIDATION_FAILED` and `context.field: 'refundAddress'`. Limit orders have no deadline, so `CreateLimitOrderParams` has no `refundAddress`, and leverage-yield vault swaps refuse one.
-- The readiness check tests the refund address, instead of `srcAddress`, for whether it can receive `inputToken`, with trustline room for the amount it would be refunded: `inputAmount` less the partner fee (a refund to the depositor fits in the room its deposit frees). An invalid refund address makes `isAllowanceValid` return the same `VALIDATION_FAILED` error as `createIntent`.
+How the swap flow treats it:
+
+1. **Readiness.** [`isAllowanceValid`](#token-approval-flow) checks that the refund address can receive `inputToken`, instead of `srcAddress`. It needs room for `inputAmount` less the partner fee.
+2. **Create.** `createIntent` stores the refund address as the intent's source address. `srcAddress` still makes the deposit, grants the approval and owns the intent: its hub wallet is `intent.creator`.
+3. **Filled.** The refund address plays no part.
+4. **Not filled.** Before the deadline, only the owner can [cancel](#cancel-limit-order--cancel-intent). A contract owner sends the cancel itself: build it with [`createCancelIntent`](#build-cancel-intent-raw-or-signed--no-relay-wait) and `raw: true`, with the contract as `params.srcAddress`. Once the deadline passes, SODAX cancels the intent on the hub and the refund reaches the refund address, with no action from you or the user.
+
+The refund address cannot cancel the intent, before or after the deadline: `createCancelIntent` refuses any sender that does not own it.
+
+Rules `createIntent` enforces, each failing with `VALIDATION_FAILED` and `context.field: 'refundAddress'`:
+
+- **A deadline is required.** Without one, only the owner could ever cancel, so the user might never get the refund.
+- **The address must encode on `srcChainKey`.** On an EVM chain it must be a valid, non-zero address. On TON it is the wallet's ed25519 public key in hex. The check is by format only: it does not confirm the address is a mainnet one or that anyone can spend from it, and NEAR, Sui and TON each accept some addresses of other chain families.
+- **Not for limit orders or leverage-yield vault swaps.** Limit orders have no deadline, so `CreateLimitOrderParams` has no `refundAddress`. Vault swaps refuse one.
+
+A refund address equal to `srcAddress` is ignored, so integrators that always fill the field need no deadline for it. Bitcoin TRADING mode is the exception: there the deposit comes from the trading address, so a personal-wallet refund address is a real redirect and follows the rules above.
+
+From an MPC-relay source an intent cannot be cancelled at all. The refund comes only after the deadline, once the relay is notified of the hub cancel (see [The solver answer is reconciled](#the-solver-answer-is-reconciled)).
 
 ### `CreateLimitOrderParams<K>`
 
