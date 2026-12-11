@@ -505,7 +505,7 @@ const params = {
 
 - `srcAddress` still owns the intent: it makes the deposit, its hub wallet is `intent.creator`, and the allowance and approval are its own.
 - `refundAddress` must be a valid address on `srcChainKey` (not a zero address, such as the EVM, Tron or XRPL one), and the intent needs a `deadline`. Before the deadline only the owner can cancel; after it anyone can cancel on the hub, where SODAX cancels expired intents, so the refund reaches the refund address even if the owner never cancels. `createIntent` refuses either mistake with `VALIDATION_FAILED` and `context.field: 'refundAddress'`. Limit orders have no deadline, so `CreateLimitOrderParams` has no `refundAddress`.
-- The readiness check tests the refund address, instead of `srcAddress`, for whether it can receive `inputToken`, with trustline room for the whole `inputAmount` (a refund to the depositor fits in the room its deposit frees).
+- The readiness check tests the refund address, instead of `srcAddress`, for whether it can receive `inputToken`, with trustline room for the whole `inputAmount` (a refund to the depositor fits in the room its deposit frees). An invalid refund address makes `isAllowanceValid` return the same `VALIDATION_FAILED` error as `createIntent`.
 
 ### `CreateLimitOrderParams<K>`
 

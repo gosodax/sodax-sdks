@@ -1017,13 +1017,21 @@ export class SwapService {
     }
   }
 
-  /** {@link isAllowanceValid} with the failing side and reason; throws on a failed read. */
+  /** {@link isAllowanceValid} with the failing side and reason; throws on an invalid refundAddress or a failed read. */
   private async checkSwapReadiness<K extends SpokeChainKey>(
     params: CreateIntentParams<K>,
     { sourceAllowance }: { sourceAllowance: boolean },
   ): Promise<SwapReadiness> {
+    if (params.refundAddress !== undefined) {
+      swapInvariant(
+        isValidRefundAddress(params.srcChainKey, params.refundAddress),
+        `Invalid refundAddress for ${params.srcChainKey}: ${params.refundAddress}`,
+        { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey, field: 'refundAddress' },
+      );
+    }
     const inputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.srcChainKey, params.inputToken);
     const outputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.dstChainKey, params.outputToken);
+    const refundField = params.refundAddress === undefined ? 'srcAddress' : 'refundAddress';
     const [allowance, refund, payout] = await Promise.allSettled([
       sourceAllowance ? this.isSourceAllowanceValid(params) : true,
       inputToken &&
@@ -1032,7 +1040,7 @@ export class SwapService {
           recipient: encodeRecipient(params.srcChainKey, params.refundAddress ?? params.srcAddress),
           token: inputToken.address,
           // A refund to the depositor fits the room its deposit frees; a separate refund address needs room for all of it.
-          amount: params.refundAddress === undefined ? 0n : params.inputAmount,
+          amount: refundField === 'srcAddress' ? 0n : params.inputAmount,
         }),
       outputToken &&
         this.spoke.checkReleaseRecipient({
@@ -1055,9 +1063,7 @@ export class SwapService {
     }
     settledValue(allowance);
     const refundReadiness = settledValue(refund);
-    if (refundReadiness && !refundReadiness.ready) {
-      return { ...refundReadiness, field: params.refundAddress === undefined ? 'srcAddress' : 'refundAddress' };
-    }
+    if (refundReadiness && !refundReadiness.ready) return { ...refundReadiness, field: refundField };
     const payoutReadiness = settledValue(payout);
     if (payoutReadiness && !payoutReadiness.ready) return { ...payoutReadiness, field: 'dstAddress' };
     return { ready: true };
@@ -1254,11 +1260,6 @@ export class SwapService {
         { ...baseCtx, field: 'dstChainKey' },
       );
       if (params.refundAddress !== undefined) {
-        swapInvariant(
-          isValidRefundAddress(params.srcChainKey, params.refundAddress),
-          `Invalid refundAddress for ${params.srcChainKey}: ${params.refundAddress}`,
-          { ...baseCtx, field: 'refundAddress' },
-        );
         swapInvariant(
           params.deadline > 0n,
           'refundAddress needs a deadline: before it only the intent owner can cancel, so the refund recipient could never reclaim the funds (limit orders cannot take one)',
@@ -1593,7 +1594,8 @@ export class SwapService {
 
   /**
    * Bitcoin TRADING intents store the trading address, but the spoke layer needs the personal wallet to
-   * re-derive it and pick the signing scheme; every other chain uses the intent's address.
+   * re-derive it and pick the signing scheme. Other chains use the intent's address when it owns the intent; an
+   * intent with a `refundAddress` falls back to the wallet provider's, which must own it.
    */
   private async resolveCancelSrcAddress<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
