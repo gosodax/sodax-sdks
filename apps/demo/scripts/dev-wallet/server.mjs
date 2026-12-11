@@ -46,16 +46,15 @@ export function createDevWalletServer({ handle, origins, port, audit }) {
     const origin = req.headers.origin;
     const originAllowed = Boolean(origin) && origins.includes(origin);
     const send = (status, body) => {
-      const headers = { 'content-type': 'application/json' };
-      if (originAllowed) {
-        Object.assign(headers, {
-          'access-control-allow-origin': origin,
-          'access-control-allow-methods': 'POST',
-          'access-control-allow-headers': 'content-type',
-          vary: 'origin',
-        });
-      }
-      res.writeHead(status, headers);
+      const cors = originAllowed
+        ? {
+            'access-control-allow-origin': origin,
+            'access-control-allow-methods': 'POST',
+            'access-control-allow-headers': 'content-type',
+            vary: 'origin',
+          }
+        : {};
+      res.writeHead(status, { 'content-type': 'application/json', ...cors });
       res.end(body === undefined ? undefined : JSON.stringify(body));
     };
 

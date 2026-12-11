@@ -140,49 +140,54 @@ describe('dev wallet server', () => {
   });
   after(() => server.close());
 
-  const post = (body, headers = {}) =>
-    fetch(`http://127.0.0.1:${port}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', origin: ORIGIN, ...headers },
-      body: JSON.stringify(body),
+  // Sends one request to the loopback server and resolves its status, headers and parsed JSON body.
+  const send = ({ method = 'POST', path = '/', headers = {}, body } = {}) =>
+    new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port, method, path, headers }, res => {
+        let text = '';
+        res.on('data', chunk => {
+          text += chunk;
+        });
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, json: () => JSON.parse(text) }));
+      });
+      req.on('error', reject);
+      req.end(body);
     });
+  const post = (body, headers = {}) =>
+    send({ headers: { 'content-type': 'application/json', origin: ORIGIN, ...headers }, body: JSON.stringify(body) });
 
   it('answers the allowed origin', async () => {
     const res = await post({ id: 1, method: 'dev_wallet_info' });
     assert.equal(res.status, 200);
-    assert.deepEqual((await res.json()).result, { address: account.address, chainIds: [BASE] });
-    assert.equal(res.headers.get('access-control-allow-origin'), ORIGIN);
+    assert.deepEqual(res.json().result, { address: account.address, chainIds: [BASE] });
+    assert.equal(res.headers['access-control-allow-origin'], ORIGIN);
   });
 
   it('refuses and logs another origin', async () => {
     const res = await post({ id: 1, method: 'eth_accounts' }, { origin: 'http://evil.test' });
     assert.equal(res.status, 403);
-    assert.equal(res.headers.get('access-control-allow-origin'), null);
+    assert.equal(res.headers['access-control-allow-origin'], undefined);
     assert.equal(ctx.auditLines().at(-1).reason, 'origin or host not allowed');
   });
 
   it('refuses a request without an origin', async () => {
-    const res = await fetch(`http://127.0.0.1:${port}`, { method: 'POST', body: '{}' });
+    const res = await send({ body: '{}' });
     assert.equal(res.status, 403);
   });
 
   it('answers the health probe without auditing it', async () => {
     const before = ctx.auditLines().length;
-    const res = await fetch(`http://127.0.0.1:${port}/health`);
+    const res = await send({ method: 'GET', path: '/health' });
     assert.equal(res.status, 200);
     assert.equal(ctx.auditLines().length, before);
   });
 
   it('refuses a request for another Host, as a DNS-rebinding page would send', async () => {
-    const status = await new Promise((resolve, reject) => {
-      const req = http.request(
-        { host: '127.0.0.1', port, method: 'POST', headers: { host: `rebind.test:${port}`, origin: ORIGIN } },
-        res => resolve(res.statusCode),
-      );
-      req.on('error', reject);
-      req.end('{"method":"eth_accounts"}');
+    const res = await send({
+      headers: { host: `rebind.test:${port}`, origin: ORIGIN },
+      body: '{"method":"eth_accounts"}',
     });
-    assert.equal(status, 403);
+    assert.equal(res.status, 403);
   });
 
   it('never writes the key to the audit log', async () => {
