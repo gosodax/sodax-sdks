@@ -351,10 +351,24 @@ describe('createIntent with a refundAddress on non-EVM sources', () => {
 
   it.each(
     CASES.filter(c => c.chainKey !== ChainKeys.BITCOIN_MAINNET),
-  )('$chainKey: refundAddress equal to the sender builds the same intent', async c => {
-    const plain = expectOk(await build(paramsFor(c)));
-    const same = expectOk(await build(paramsFor(c, c.sender)));
+  )('$chainKey: refundAddress equal to the sender is treated as absent, even with no deadline', async c => {
+    // MPC-relay intents need a deadline of their own, refund address or not.
+    const deadline = isMpcRelayChainKey(c.chainKey) ? DEADLINE : 0n;
+    const plain = expectOk(await build({ ...paramsFor(c), deadline }));
+    const same = expectOk(await build({ ...paramsFor(c, c.sender), deadline }));
     expect({ ...same.intent, intentId: 0n }).toEqual({ ...plain.intent, intentId: 0n });
+    // The refund side asks the depositor for no extra room, as without the field.
+    expect(sourceChecks(c.chainKey).map(arg => arg.amount)).toEqual([0n, 0n]);
+  });
+
+  it('Bitcoin TRADING: a refund to the personal wallet is a real redirect from the trading address, so it is kept', async () => {
+    const btc = caseFor(ChainKeys.BITCOIN_MAINNET);
+    expect(sodax.spoke.bitcoin.walletMode).toBe('TRADING');
+    expectErr(await build({ ...paramsFor(btc, btc.sender), deadline: 0n }), 'VALIDATION_FAILED', {
+      field: 'refundAddress',
+    });
+    const { intent } = expectOk(await build(paramsFor(btc, btc.sender)));
+    expect(intent.srcAddress).toBe(encodeRecipient(ChainKeys.BITCOIN_MAINNET, btc.sender));
   });
 
   it.each([

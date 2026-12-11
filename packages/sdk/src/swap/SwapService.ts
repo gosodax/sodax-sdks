@@ -1019,11 +1019,31 @@ export class SwapService {
     }
   }
 
+  /**
+   * A `refundAddress` that encodes as the depositor's own address is the default refund, so it is dropped: integrators
+   * that always fill the field get the behaviour of omitting it. Bitcoin TRADING deposits from the trading address, so
+   * a personal-wallet refund address there is a real redirect and is kept.
+   */
+  private withoutSelfRefund<K extends SpokeChainKey>(params: CreateIntentParams<K>): CreateIntentParams<K> {
+    const { refundAddress, ...rest } = params;
+    if (refundAddress === undefined) return params;
+    if (isBitcoinChainKeyType(params.srcChainKey) && this.spoke.bitcoin.walletMode === 'TRADING') return params;
+    try {
+      const same =
+        encodeRecipient(params.srcChainKey, refundAddress).toLowerCase() ===
+        encodeRecipient(params.srcChainKey, params.srcAddress).toLowerCase();
+      return same ? rest : params;
+    } catch {
+      return params; // An address that does not encode is left for the refundAddress validation to refuse.
+    }
+  }
+
   /** {@link isAllowanceValid} with the failing side and reason; throws on an invalid or deadline-less refundAddress, or a failed read. */
   private async checkSwapReadiness<K extends SpokeChainKey>(
-    params: CreateIntentParams<K>,
+    _swapParams: CreateIntentParams<K>,
     { sourceAllowance, partnerFee }: { sourceAllowance: boolean; partnerFee: PartnerFee | undefined },
   ): Promise<SwapReadiness> {
+    const params = this.withoutSelfRefund(_swapParams);
     if (params.refundAddress !== undefined) {
       swapInvariant(
         isValidRefundAddress(params.srcChainKey, params.refundAddress),
@@ -1238,7 +1258,8 @@ export class SwapService {
   public async createIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: SwapActionParams<K, Raw>,
   ): Promise<Result<CreateIntentResult<K, Raw>, SwapCreateIntentError>> {
-    const { params, skipSimulation, extras } = _params;
+    const { skipSimulation, extras } = _params;
+    const params = this.withoutSelfRefund(_params.params);
     const partnerFee = extras?.partnerFee ?? this.partnerFee;
     const baseCtx = { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey };
 

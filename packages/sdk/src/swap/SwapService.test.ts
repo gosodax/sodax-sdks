@@ -1086,11 +1086,31 @@ describe('SwapService.createIntent — refundAddress', () => {
     );
     // Untyped callers can still pass one; the type refuses it below.
     const limitOrder = await sodax.swaps.createLimitOrderIntent({
-      params: { ...intentInput(ChainKeys.BSC_MAINNET), refundAddress: SENDER } as CreateIntentParams<'0x38.bsc'>,
+      params: { ...intentInput(ChainKeys.BSC_MAINNET), refundAddress: REFUND } as CreateIntentParams<'0x38.bsc'>,
       raw: true,
     });
     expectErr(limitOrder, 'VALIDATION_FAILED', { field: 'refundAddress' });
     expect(deposit).not.toHaveBeenCalled();
+  });
+
+  // Integrators that always fill the field must not be refused for repeating the sender (any EVM address case).
+  it('treats a refund address equal to the sender as absent: no deadline needed, no extra refund room', async () => {
+    const deposit = stubDeposit();
+    const recipientCheck = vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
+    const params = {
+      ...intentInput(ChainKeys.BSC_MAINNET),
+      deadline: 0n,
+      refundAddress: SENDER.toUpperCase().replace('0X', '0x'),
+    };
+
+    const { intent } = expectOk(await sodax.swaps.createIntent({ params, raw: true }));
+    expect(intent.srcAddress).toBe(encodeRecipient(ChainKeys.BSC_MAINNET, SENDER));
+    expect(deposit).toHaveBeenCalledTimes(1);
+    expect(expectOk(await sodax.swaps.isAllowanceValid({ params, raw: true }))).toBe(true);
+    const refundSide = recipientCheck.mock.calls
+      .map(([call]) => call)
+      .filter(c => c.chainKey === ChainKeys.BSC_MAINNET);
+    expect(refundSide.map(call => call.amount)).toEqual([0n, 0n]);
   });
 
   it('keeps refundAddress off the limit-order param type', () => {
