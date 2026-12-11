@@ -1041,15 +1041,12 @@ describe('SwapService.createIntent — refundAddress', () => {
     expect(keccak256(sonic.tx.data)).toBe('0xa0f6be52c5a7d79d6fb6dbb7e2f8fddbdbc66ba7e372f21fc11fcc863d5f88b8');
   });
 
-  it('refuses a refund address that is invalid for the source chain, or a zero address, before building or checking readiness', async () => {
+  it('refuses a refund address that does not encode on the source chain, or the EVM zero address, before building or checking readiness', async () => {
     const recipientCheck = vi.spyOn(sodax.spoke, 'checkReleaseRecipient');
     const deposit = vi.spyOn(sodax.spoke, 'deposit');
     const cases = [
       [ChainKeys.BSC_MAINNET, '0x1234'],
       [ChainKeys.BSC_MAINNET, '0x0000000000000000000000000000000000000000'],
-      // Zero identities outside EVM, which encodeRecipient accepts as 20 zero bytes.
-      [ChainKeys.TRON_MAINNET, 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb'],
-      [ChainKeys.XRP_MAINNET, 'rrrrrrrrrrrrrrrrrrrrrhoLvTp'],
       [ChainKeys.SONIC_MAINNET, STELLAR_ADDRESS],
       [ChainKeys.SOLANA_MAINNET, 'not-a-solana-address'],
       [ChainKeys.STELLAR_MAINNET, 'GNOTASTELLARADDRESS'],

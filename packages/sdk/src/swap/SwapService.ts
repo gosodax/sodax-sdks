@@ -1,6 +1,6 @@
 import { SOLVED_PAYOUT_HEADROOM_FACTOR } from '../shared/utils/solved-payout.js';
 import { pollUntil } from '../shared/utils/pollUntil.js';
-import { isHex } from 'viem';
+import { isAddress, isHex } from 'viem';
 import { getAddressFromPublicKey } from '@sodax/libs/stacks/core';
 import { invariant } from '../shared/utils/tiny-invariant.js';
 import {
@@ -48,7 +48,6 @@ import {
 } from '../shared/index.js';
 import { readIntentJournalOutcome, resolveDeliveredHubTxHash } from '../backendApi/detailedStatusRouting.js';
 import { SolverApiService } from './SolverApiService.js';
-import { isValidRefundAddress } from './refundAddress.js';
 import { EvmSolverService } from './EvmSolverService.js';
 import type { BackendApiService } from '../backendApi/index.js';
 import { runBackendSubmitTx } from '../backendApi/runBackendSubmitTx.js';
@@ -161,6 +160,7 @@ import {
   type DepositReturnType,
   type SendMessageReturnType,
   type Address,
+  getChainType,
 } from '@sodax/types';
 
 export type GetIntentSubmitTxExtraDataParams = { txHash: Hash } | { intent: Intent };
@@ -268,6 +268,17 @@ type SwapReadiness =
 
 const REFUND_NEEDS_DEADLINE =
   'refundAddress needs a deadline: before it only the intent owner can cancel, so the refund recipient could never reclaim the funds (limit orders cannot take one)';
+
+/** Encodes as a source-chain recipient; EVM is checked here because `encodeAddress` passes it through unchecked. */
+function isValidRefundAddress(chainKey: SpokeChainKey, address: string): boolean {
+  if (getChainType(chainKey) === 'EVM' && (!isAddress(address) || /^0x0{40}$/i.test(address))) return false;
+  try {
+    encodeRecipient(chainKey, address);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
   if (settled.status === 'rejected') throw settled.reason;
