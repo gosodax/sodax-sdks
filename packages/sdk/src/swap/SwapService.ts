@@ -159,7 +159,6 @@ import {
   BITCOIN_DUST_SATS,
   type DepositReturnType,
   type SendMessageReturnType,
-  type Address,
   getChainType,
 } from '@sodax/types';
 
@@ -221,9 +220,8 @@ export type CancelIntentParams<K extends SpokeChainKey> = {
   intent: Intent;
   /**
    * Defaults to `intent.srcAddress` when that address owns the intent, else (non-raw) to the wallet provider's address.
-   * Pass the sender for a raw cancel of an intent with a `refundAddress` (the owner, or anyone past the deadline): the
-   * personal wallet for any raw Bitcoin cancel, the signer public key for a raw Stacks cancel. On every chain a
-   * non-owner may cancel only past the hub deadline, through the hub wallet of its own (Bitcoin: effective) address.
+   * Only the owner can cancel, so pass the owner for a raw cancel of an intent with a `refundAddress`: the personal
+   * wallet for any raw Bitcoin cancel, the signer public key for a raw Stacks cancel.
    */
   srcAddress?: GetAddressType<K>;
   skipSimulation?: boolean;
@@ -1528,14 +1526,6 @@ export class SwapService {
   public async createCancelIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>>> {
-    const sent = await this.sendCancel(_params);
-    return sent.ok ? { ok: true, value: sent.value.tx } : sent;
-  }
-
-  /** The cancel tx plus the relay data it carries, whose hub wallet depends on who sends it. */
-  private async sendCancel<K extends SpokeChainKey, Raw extends boolean>(
-    _params: CancelIntentActionParams<K, Raw>,
-  ): Promise<Result<{ tx: TxReturnType<K, Raw>; relayData: RelayExtraData }>> {
     const { params } = _params;
 
     try {
@@ -1558,12 +1548,11 @@ export class SwapService {
         { srcChainKey: params.srcChainKey, field: 'srcChainKey' },
       );
 
-      const sender = await this.resolveCancelSender(_params);
-      const relayData = this.buildCancelRelayData(params.intent, sender.hubWallet);
+      const relayData = this.buildCancelRelayData(params.intent);
 
       const coreParams = {
         srcChainKey: params.srcChainKey,
-        srcAddress: sender.srcAddress,
+        srcAddress: await this.resolveCancelSrcAddress(_params),
         dstChainKey: HUB_CHAIN_KEY,
         dstAddress: relayData.address,
         payload: relayData.payload,
@@ -1587,7 +1576,7 @@ export class SwapService {
 
       return {
         ok: true,
-        value: { tx: txResult.value satisfies SendMessageReturnType<K, boolean> as TxReturnType<K, Raw>, relayData },
+        value: txResult.value satisfies SendMessageReturnType<K, boolean> as TxReturnType<K, Raw>,
       };
     } catch (error) {
       if (isSwapCreateIntentError(error)) return { ok: false, error };
@@ -1601,10 +1590,10 @@ export class SwapService {
   ): Promise<Result<TxHashPair>> {
     const { params } = _params;
     try {
-      const cancelResult = await this.sendCancel<K, false>(_params);
+      const cancelResult = await this.createCancelIntent<K, false>(_params);
       if (!cancelResult.ok) return cancelResult;
 
-      const { tx: cancelTxHash, relayData } = cancelResult.value;
+      const cancelTxHash = cancelResult.value;
 
       const verifyTxHashResult = await this.spoke.verifyTxHash({
         txHash: cancelTxHash,
@@ -1616,7 +1605,7 @@ export class SwapService {
         return { ok: true, value: { srcChainTxHash: cancelTxHash, dstChainTxHash: cancelTxHash } };
       }
 
-      const relayIdentity = this.buildCancelRelayIdentity(params.srcChainKey, cancelTxHash, relayData);
+      const relayIdentity = this.buildCancelRelayIdentity(params.srcChainKey, cancelTxHash, params.intent);
       const packet = await relayTxAndWaitPacket({
         ...relayIdentity,
         chainKey: params.srcChainKey,
@@ -1639,16 +1628,16 @@ export class SwapService {
   }
 
   /**
-   * Who sends the cancel and which hub wallet runs it. The owner's cancel runs on `intent.creator`; Bitcoin TRADING
-   * intents store the trading address, so the personal wallet signs and re-derives it. Past the hub deadline the
-   * contract lets anyone cancel, so a non-owner (such as the refund recipient) cancels through its own hub wallet.
+   * Who sends the cancel: the intent's owner, whose hub wallet (`intent.creator`) runs it. Bitcoin TRADING intents
+   * store the trading address, so the personal wallet signs and re-derives it. An intent with a `refundAddress` is
+   * owned by its sender, so the cancel comes from `params.srcAddress` or the wallet provider.
    */
-  private async resolveCancelSender<K extends SpokeChainKey, Raw extends boolean>(
+  private async resolveCancelSrcAddress<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
-  ): Promise<{ srcAddress: GetAddressType<K>; hubWallet: Address }> {
+  ): Promise<GetAddressType<K>> {
     const { params } = _params;
 
-    if (params.srcAddress !== undefined) return this.ownerOrPastDeadline(params.srcAddress, _params);
+    if (params.srcAddress !== undefined) return this.requireIntentOwner(params.srcAddress, _params);
 
     if (isBitcoinChainKeyType(params.srcChainKey) && this.spoke.bitcoin.walletMode === 'TRADING') {
       const walletProvider = _params.walletProvider;
@@ -1656,38 +1645,38 @@ export class SwapService {
         walletProvider !== undefined && isBitcoinWalletProviderType(walletProvider),
         'Bitcoin TRADING-mode cancel needs the personal wallet address: pass params.srcAddress for raw: true',
       );
-      return this.ownerOrPastDeadline((await walletProvider.getWalletAddress()) as GetAddressType<K>, _params);
+      return this.requireIntentOwner((await walletProvider.getWalletAddress()) as GetAddressType<K>, _params);
     }
 
     const intentSrcAddress = reverseEncodeAddress(params.srcChainKey, params.intent.srcAddress) as GetAddressType<K>;
-    if (await this.isIntentOwner(intentSrcAddress, params.srcChainKey, params.intent)) {
-      return { srcAddress: intentSrcAddress, hubWallet: params.intent.creator };
-    }
+    if (await this.isIntentOwner(intentSrcAddress, params.srcChainKey, params.intent)) return intentSrcAddress;
 
     swapInvariant(
       _params.walletProvider !== undefined,
-      'This intent refunds to an address that does not own it: pass params.srcAddress (the canceller) for raw: true',
+      'This intent refunds to an address that does not own it: pass the owner as params.srcAddress for raw: true',
       { srcChainKey: params.srcChainKey, field: 'srcAddress' },
     );
     const walletAddress = (await _params.walletProvider.getWalletAddress()) as GetAddressType<K>;
-    return this.ownerOrPastDeadline(walletAddress, _params);
+    return this.requireIntentOwner(walletAddress, _params);
   }
 
-  /** The owner cancels on `intent.creator`; anyone else only past the hub deadline, on its own hub wallet. */
-  private async ownerOrPastDeadline<K extends SpokeChainKey, Raw extends boolean>(
+  /**
+   * The cancel is delivered to `intent.creator`, which runs only its owner's messages. A non-owner's own hub wallet is
+   * often not deployed, and delivery to it runs nothing, so expired intents are left to SODAX's canceller instead.
+   */
+  private async requireIntentOwner<K extends SpokeChainKey, Raw extends boolean>(
     srcAddress: GetAddressType<K>,
     _params: CancelIntentActionParams<K, Raw>,
-  ): Promise<{ srcAddress: GetAddressType<K>; hubWallet: Address }> {
+  ): Promise<GetAddressType<K>> {
     const { params } = _params;
     const identity = await this.cancelHubWalletIdentity(srcAddress, _params);
     const hubWallet = await this.hubProvider.getUserHubWalletAddress(identity, params.srcChainKey);
-    if (hubWallet.toLowerCase() === params.intent.creator.toLowerCase()) return { srcAddress, hubWallet };
     swapInvariant(
-      await this.isPastHubDeadline(params.intent.deadline),
-      'Only the intent owner can cancel before the deadline (or ever, with no deadline); this address does not own the intent',
+      hubWallet.toLowerCase() === params.intent.creator.toLowerCase(),
+      'Only the intent owner can cancel it, and this address does not own the intent. Once an intent with a deadline expires, SODAX cancels it and refunds its refund address',
       { srcChainKey: params.srcChainKey, field: 'srcAddress' },
     );
-    return { srcAddress, hubWallet };
+    return srcAddress;
   }
 
   /**
@@ -1715,44 +1704,36 @@ export class SwapService {
     }
   }
 
-  /** The contract compares against the hub block time, so a local clock running ahead must not decide this. */
-  private async isPastHubDeadline(deadline: bigint): Promise<boolean> {
-    if (deadline <= 0n) return false;
-    const block = await this.hubProvider.publicClient.getBlock({ includeTransactions: false, blockTag: 'latest' });
-    return block.timestamp > deadline;
-  }
-
   private async isIntentOwner(address: string, chainKey: SpokeChainKey, intent: Intent): Promise<boolean> {
     const hubWallet = await this.hubProvider.getUserHubWalletAddress(address, chainKey);
     return hubWallet.toLowerCase() === intent.creator.toLowerCase();
   }
 
   /**
-   * For the owner's self-relayed cancel: Solana commits only the payload hash on-chain, so the relayer needs it. A
-   * non-owner's cancel runs on its own hub wallet instead; `cancelIntent` relays that one itself. Bitcoin cancels are
-   * on-demand instead (`BitcoinSpokeService.getOnDemandRelayIdentity`).
+   * For self-relayed cancels: Solana commits only the payload hash on-chain, so the relayer needs it.
+   * Bitcoin cancels are on-demand instead (`BitcoinSpokeService.getOnDemandRelayIdentity`).
    */
   public getCancelIntentRelayData(intent: Intent): Result<RelayExtraData> {
     try {
       invariant(this.config.isValidIntentRelayChainId(intent.srcChain), `Invalid intent.srcChain: ${intent.srcChain}`);
-      return { ok: true, value: this.buildCancelRelayData(intent, intent.creator) };
+      return { ok: true, value: this.buildCancelRelayData(intent) };
     } catch (error) {
       return { ok: false, error };
     }
   }
 
-  private buildCancelRelayData(intent: Intent, hubWallet: Address): RelayExtraData {
+  private buildCancelRelayData(intent: Intent): RelayExtraData {
     return {
-      address: hubWallet,
+      address: intent.creator,
       payload: encodeContractCalls([EvmSolverService.encodeCancelIntent(intent, this.solver.intentsContract)]),
     };
   }
 
   /** Bitcoin cancels broadcast no spoke tx: relayed under `withdraw` and tracked under a derived `od:<hash>` id. */
-  private buildCancelRelayIdentity(srcChainKey: SpokeChainKey, tx: string, data: RelayExtraData) {
+  private buildCancelRelayIdentity(srcChainKey: SpokeChainKey, tx: string, intent: Intent) {
     return isBitcoinChainKeyType(srcChainKey)
       ? this.spoke.bitcoin.getOnDemandRelayIdentity(tx)
-      : { srcTxHash: tx, data, pollTxHash: undefined };
+      : { srcTxHash: tx, data: this.buildCancelRelayData(intent), pollTxHash: undefined };
   }
 
   /** Relay extra data for Solana/Bitcoin sources, whose deposits commit only a hash of the payload; see {@link reconstructRelayData}. */
