@@ -8,14 +8,18 @@
   },
   "scripts": {
     "dev": "vite --port 3000 --host",
-    "build": "cross-env NODE_OPTIONS=--max-old-space-size=6144 vite build",
+    "build": "cross-env NODE_OPTIONS=--max-old-space-size=6144 vite build && node scripts/dev-wallet/check-leaks.mjs --no-wallet-code dist",
     "preview": "vite preview",
-    "test": "true",
-    "checkTs": "tsc --noEmit",
+    "test": "node --test scripts/dev-wallet/*.test.mjs",
+    "checkTs": "tsc --noEmit && tsc --noEmit -p e2e",
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
     "start:prod": "pnpm run build && serve -s dist",
     "mock-intake": "node scripts/mock-intake.mjs",
+    "dev-wallet": "node --env-file-if-exists=\"${SODAX_DEV_WALLET_ENV_FILE:-$HOME/.config/sodax/dev-wallet.env}\" scripts/dev-wallet/server.mjs",
+    "e2e": "playwright test",
+    "e2e:spend": "SODAX_DEV_WALLET_SPEND=1 playwright test; status=$?; pnpm check:dev-wallet-leaks test-results \"${SODAX_DEV_WALLET_AUDIT_LOG:-$HOME/.config/sodax/dev-wallet-audit.jsonl}\" || exit 1; exit $status",
+    "check:dev-wallet-leaks": "node --env-file-if-exists=\"${SODAX_DEV_WALLET_ENV_FILE:-$HOME/.config/sodax/dev-wallet.env}\" scripts/dev-wallet/check-leaks.mjs",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
   },
   "dependencies": {
@@ -51,6 +55,7 @@
   },
   "devDependencies": {
     "@bangjelkoski/vite-plugin-node-polyfills": "^0.0.2",
+    "@playwright/test": "^1.65.1",
     "@privy-io/react-auth": "3.40.0",
     "@tailwindcss/vite": "^4.1.16",
     "@types/react": "^19.0.8",
