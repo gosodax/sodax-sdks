@@ -1,5 +1,5 @@
 import { logger } from '../logger';
-import { callSigner, createDevWalletProvider } from './provider';
+import { callSigner, createDevWalletProvider, type DevWalletInfo, parseDevWalletInfo } from './provider';
 
 const DEFAULT_SIGNER_URL = 'http://127.0.0.1:9010';
 const ICON =
@@ -11,9 +11,9 @@ const ICON =
  */
 export async function installDevWallet(): Promise<void> {
   const url = import.meta.env.VITE_SODAX_DEV_WALLET_URL || DEFAULT_SIGNER_URL;
-  let info: { address: string; chainIds: number[] };
+  let info: DevWalletInfo;
   try {
-    info = (await callSigner(url, 'dev_wallet_info', [])) as typeof info;
+    info = parseDevWalletInfo(await callSigner(url, 'dev_wallet_info', []));
   } catch (error) {
     logger.warn(`Dev wallet signer not reachable at ${url}; start it with \`pnpm dev-wallet\`.`, error);
     return;

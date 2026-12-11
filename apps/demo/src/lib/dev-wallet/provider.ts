@@ -1,8 +1,4 @@
-/**
- * EIP-1193 provider for the local dev wallet. Account and chain state live here; every signing and
- * read request is forwarded to the signer process, which holds the key. Dev builds only.
- */
-import { EIP1193ProviderRpcError, numberToHex, SwitchChainError } from 'viem';
+import { EIP1193ProviderRpcError, InvalidParamsRpcError, numberToHex, SwitchChainError } from 'viem';
 
 type Listener = (...args: unknown[]) => void;
 
@@ -12,7 +8,30 @@ export type DevWalletProvider = {
   removeListener(event: string, listener: Listener): void;
 };
 
+export type DevWalletInfo = { address: string; chainIds: number[] };
+
 const CONNECTED_KEY = 'sodax-demo:dev-wallet-connected';
+
+/** Checks the signer's `dev_wallet_info` result. */
+export function parseDevWalletInfo(value: unknown): DevWalletInfo {
+  if (typeof value === 'object' && value !== null && 'address' in value && 'chainIds' in value) {
+    const { address, chainIds } = value;
+    if (typeof address === 'string' && Array.isArray(chainIds)) {
+      const numbers = chainIds.filter((id): id is number => typeof id === 'number');
+      if (numbers.length === chainIds.length) return { address, chainIds: numbers };
+    }
+  }
+  throw new Error('Dev wallet: unexpected dev_wallet_info result');
+}
+
+/** Reads the chain id from `wallet_switchEthereumChain` / `wallet_addEthereumChain` params. */
+function requestedChainId(params: unknown): number {
+  const first: unknown = Array.isArray(params) ? params[0] : undefined;
+  if (typeof first === 'object' && first !== null && 'chainId' in first && typeof first.chainId === 'string') {
+    return Number(first.chainId);
+  }
+  throw new EIP1193ProviderRpcError(InvalidParamsRpcError.code, 'Dev wallet: params[0].chainId is missing');
+}
 
 /** Posts one JSON-RPC request to the signer and returns its result, throwing its error. */
 export async function callSigner(url: string, method: string, params: unknown, chainId?: number): Promise<unknown> {
@@ -26,15 +45,15 @@ export async function callSigner(url: string, method: string, params: unknown, c
   return body.result;
 }
 
+/**
+ * EIP-1193 provider for the local dev wallet. Account and chain state live here; every signing and
+ * read request is forwarded to the signer process at `url`, which holds the key. Dev builds only.
+ */
 export function createDevWalletProvider({
   url,
   address,
   chainIds,
-}: {
-  url: string;
-  address: string;
-  chainIds: number[];
-}): DevWalletProvider {
+}: { url: string } & DevWalletInfo): DevWalletProvider {
   const listeners = new Map<string, Set<Listener>>();
   const emit = (event: string, ...args: unknown[]) => {
     for (const listener of listeners.get(event) ?? []) listener(...args);
@@ -49,7 +68,7 @@ export function createDevWalletProvider({
     if (value) emit('connect', { chainId: numberToHex(chainId) });
   };
   const requireAllowed = (params: unknown) => {
-    const requested = Number((params as [{ chainId: string }])[0].chainId);
+    const requested = requestedChainId(params);
     if (!chainIds.includes(requested)) {
       throw new EIP1193ProviderRpcError(SwitchChainError.code, `Dev wallet: chain ${requested} is not allowed`);
     }

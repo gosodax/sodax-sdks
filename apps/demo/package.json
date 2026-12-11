@@ -10,7 +10,7 @@
     "dev": "vite --port 3000 --host",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=6144 vite build && node scripts/dev-wallet/check-leaks.mjs --no-wallet-code dist",
     "preview": "vite preview",
-    "test": "node --test scripts/dev-wallet/*.test.mjs",
+    "test": "node --test scripts/dev-wallet/*.test.mjs src/lib/dev-wallet/*.test.mjs",
     "checkTs": "tsc --noEmit && tsc --noEmit -p e2e",
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",

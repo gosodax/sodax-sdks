@@ -1,10 +1,5 @@
-/**
- * Fails when the dev wallet leaked: its page-side code in a production build (`--no-wallet-code <dir>`)
- * or the private key in SODAX_DEV_WALLET_PRIVATE_KEY anywhere under the given paths.
- *
- *   node scripts/dev-wallet/check-leaks.mjs --no-wallet-code dist
- *   node scripts/dev-wallet/check-leaks.mjs dist test-results ~/.config/sodax/dev-wallet-audit.jsonl
- */
+// Fails on a dev wallet leak: page-side code in a build (`--no-wallet-code <dir>`),
+// or the private key anywhere under the given paths.
 import { findFilesContaining, KEY_ENV, keyNeedle } from './scan.mjs';
 
 // The rdns the page-side wallet announces (src/lib/dev-wallet/index.ts); keep the two in step.

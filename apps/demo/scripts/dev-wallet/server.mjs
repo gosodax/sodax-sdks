@@ -1,13 +1,15 @@
-/**
- * Local dev wallet for the demo: a JSON-RPC server on 127.0.0.1 that holds the dev key and signs for
- * the demo's localhost origin only. The page-side wallet (src/lib/dev-wallet) forwards to it.
- *
- *   pnpm dev-wallet               key from ~/.config/sodax/dev-wallet.env (or SODAX_DEV_WALLET_ENV_FILE)
- *   pnpm dev-wallet --ephemeral   throwaway in-memory key, for runs that move no funds
- */
+// Dev wallet signer: holds the key and serves JSON-RPC on 127.0.0.1 to the demo's origin only.
+// Usage (`pnpm dev-wallet [--ephemeral]`) is in apps/demo/AGENTS.md "Dev wallet".
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { createPublicClient, createWalletClient, http as httpTransport, InternalRpcError, ParseRpcError } from 'viem';
+import {
+  createPublicClient,
+  createWalletClient,
+  http as httpTransport,
+  InternalRpcError,
+  InvalidRequestRpcError,
+  ParseRpcError,
+} from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { createAuditLog } from './audit.mjs';
 import { loadConfig } from './config.mjs';
@@ -36,12 +38,10 @@ function readJson(req) {
 }
 
 /**
- * Serves `handle` on `port`, answering only requests whose Origin is in `origins` and whose Host is
- * this loopback port (so a DNS-rebinding page cannot reach it).
+ * Serves `handle`, answering only requests whose Origin is in `origins` and whose Host is the
+ * loopback address on the port the server listens on (so a DNS-rebinding page cannot reach it).
  */
-export function createDevWalletServer({ handle, origins, port, audit }) {
-  const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
-
+export function createDevWalletServer({ handle, origins, audit }) {
   return http.createServer(async (req, res) => {
     const origin = req.headers.origin;
     const originAllowed = Boolean(origin) && origins.includes(origin);
@@ -58,7 +58,8 @@ export function createDevWalletServer({ handle, origins, port, audit }) {
       res.end(body === undefined ? undefined : JSON.stringify(body));
     };
 
-    if (!allowedHosts.has(req.headers.host ?? ''))
+    const port = req.socket.localPort;
+    if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host ?? ''))
       return send(403, { error: { code: REFUSED, message: 'Host not allowed' } });
     // Readiness probe for tooling; it carries no data and signs nothing, so it is not audited.
     if (req.method === 'GET' && req.url === '/health') return send(200, { ok: true });
@@ -74,6 +75,11 @@ export function createDevWalletServer({ handle, origins, port, audit }) {
       request = await readJson(req);
     } catch {
       return send(400, { error: { code: ParseRpcError.code, message: 'Invalid JSON body' } });
+    }
+    if (typeof request !== 'object' || request === null || Array.isArray(request)) {
+      return send(400, {
+        error: { code: InvalidRequestRpcError.code, message: 'Body must be a JSON-RPC request object' },
+      });
     }
     try {
       const result = await handle({ ...request, origin });
@@ -108,7 +114,7 @@ function main() {
   const account = privateKeyToAccount(config.privateKey);
   const audit = createAuditLog(config.auditLogPath);
   const handle = createDevWalletHandler({ account, chains: createChainClients(account, config.chains), audit });
-  const server = createDevWalletServer({ handle, origins: config.origins, port: config.port, audit });
+  const server = createDevWalletServer({ handle, origins: config.origins, audit });
 
   server.listen(config.port, '127.0.0.1', () => {
     console.log(`SODAX dev wallet ${ephemeral ? '(ephemeral key) ' : ''}listening on http://127.0.0.1:${config.port}`);

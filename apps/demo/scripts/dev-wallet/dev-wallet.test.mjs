@@ -130,13 +130,14 @@ describe('dev wallet handler', () => {
 });
 
 describe('dev wallet server', () => {
-  const port = 19_010;
   let ctx;
   let server;
+  let port;
   before(async () => {
     ctx = setup();
-    server = createDevWalletServer({ handle: ctx.handle, origins: [ORIGIN], port, audit: ctx.audit });
-    await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
+    server = createDevWalletServer({ handle: ctx.handle, origins: [ORIGIN], audit: ctx.audit });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    port = server.address().port;
   });
   after(() => server.close());
 
@@ -168,6 +169,12 @@ describe('dev wallet server', () => {
     assert.equal(res.status, 403);
     assert.equal(res.headers['access-control-allow-origin'], undefined);
     assert.equal(ctx.auditLines().at(-1).reason, 'origin or host not allowed');
+  });
+
+  it('answers a body that is not a request object with 400 and keeps serving', async () => {
+    for (const body of ['null', '[]', '7'])
+      assert.equal((await send({ headers: { origin: ORIGIN }, body })).status, 400);
+    assert.equal((await post({ id: 1, method: 'dev_wallet_info' })).status, 200);
   });
 
   it('refuses a request without an origin', async () => {

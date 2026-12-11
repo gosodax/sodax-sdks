@@ -1,7 +1,4 @@
-/**
- * Dev wallet settings, read from the environment. Only the private key is secret; everything else
- * may be logged. See apps/demo/AGENTS.md "Dev wallet".
- */
+// Dev wallet settings from the environment; only the private key is secret (see apps/demo/AGENTS.md).
 import os from 'node:os';
 import path from 'node:path';
 import { parseEther } from 'viem';

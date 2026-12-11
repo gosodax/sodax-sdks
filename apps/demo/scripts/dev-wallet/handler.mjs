@@ -1,7 +1,4 @@
-/**
- * The dev wallet's JSON-RPC logic: signs on allowed chains under a per-transaction value cap and
- * forwards reads to the chain's RPC. Transport-free, so tests drive it with fake clients.
- */
+// Signs on allowed chains under a per-chain native value cap and forwards reads; transport-free for tests.
 import { SwitchChainError, UnsupportedProviderMethodError, UserRejectedRequestError } from 'viem';
 
 export const REFUSED = UserRejectedRequestError.code;
