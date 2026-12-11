@@ -2726,12 +2726,17 @@ describe('SwapService.cancelIntent — non-hub (relay) path', () => {
     expect(!missing.ok && String((missing.error as { cause?: unknown }).cause ?? missing.error)).toMatch(/srcAddress/);
     expect(sendMessageSpy).not.toHaveBeenCalled();
 
+    // The sender's hub wallet derives from its trading wallet, as the deposit's did.
+    const getTradingWalletSpy = vi
+      .spyOn(sodax.spoke.bitcoin.radfi, 'getTradingWallet')
+      .mockResolvedValue({ tradingAddress: BTC_TRADING } as never);
     sendMessageSpy.mockResolvedValueOnce({ ok: true, value: JSON.stringify({ payload_hex: '00' }) });
     const provided = await sodax.swaps.createCancelIntent({
       params: { srcChainKey: ChainKeys.BITCOIN_MAINNET, intent, srcAddress: BTC_PERSONAL, skipSimulation: true },
       raw: true,
     });
     expectOk(provided);
+    expect(getTradingWalletSpy).toHaveBeenCalledWith(BTC_PERSONAL);
     expect(sendMessageSpy.mock.calls[0]?.[0]).toMatchObject({
       srcAddress: BTC_PERSONAL,
       dstAddress: intent.creator,

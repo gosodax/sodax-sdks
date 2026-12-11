@@ -1,6 +1,7 @@
 import { SOLVED_PAYOUT_HEADROOM_FACTOR } from '../shared/utils/solved-payout.js';
 import { pollUntil } from '../shared/utils/pollUntil.js';
 import { isHex } from 'viem';
+import { getAddressFromPublicKey } from '@sodax/libs/stacks/core';
 import { invariant } from '../shared/utils/tiny-invariant.js';
 import {
   submitTransaction,
@@ -220,8 +221,9 @@ export type CancelIntentParams<K extends SpokeChainKey> = {
   intent: Intent;
   /**
    * Defaults to `intent.srcAddress` when that address owns the intent, else (non-raw) to the wallet provider's address.
-   * Pass the sender for a raw cancel of an intent with a `refundAddress` (the owner, or anyone past the deadline), and
-   * the personal wallet for a raw Bitcoin TRADING-mode cancel.
+   * Pass the sender for a raw cancel of an intent with a `refundAddress` (the owner, or anyone past the deadline): the
+   * personal wallet for any raw Bitcoin cancel, the signer public key for a raw Stacks cancel. On every chain a
+   * non-owner may cancel only past the hub deadline, through the hub wallet of its own (Bitcoin: effective) address.
    */
   srcAddress?: GetAddressType<K>;
   skipSimulation?: boolean;
@@ -1613,14 +1615,8 @@ export class SwapService {
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<{ srcAddress: GetAddressType<K>; hubWallet: Address }> {
     const { params } = _params;
-    const asOwner = (srcAddress: GetAddressType<K>) => ({ srcAddress, hubWallet: params.intent.creator });
 
-    if (params.srcAddress !== undefined) {
-      // Bitcoin re-derives its trading address from this one; a raw Stacks cancel overloads it as the signer public key.
-      const checkable =
-        !isBitcoinChainKeyType(params.srcChainKey) && !(isStacksChainKeyType(params.srcChainKey) && _params.raw);
-      return checkable ? this.ownerOrPastDeadline(params.srcAddress, _params) : asOwner(params.srcAddress);
-    }
+    if (params.srcAddress !== undefined) return this.ownerOrPastDeadline(params.srcAddress, _params);
 
     if (isBitcoinChainKeyType(params.srcChainKey) && this.spoke.bitcoin.walletMode === 'TRADING') {
       const walletProvider = _params.walletProvider;
@@ -1628,11 +1624,13 @@ export class SwapService {
         walletProvider !== undefined && isBitcoinWalletProviderType(walletProvider),
         'Bitcoin TRADING-mode cancel needs the personal wallet address: pass params.srcAddress for raw: true',
       );
-      return asOwner((await walletProvider.getWalletAddress()) as GetAddressType<K>);
+      return this.ownerOrPastDeadline((await walletProvider.getWalletAddress()) as GetAddressType<K>, _params);
     }
 
     const intentSrcAddress = reverseEncodeAddress(params.srcChainKey, params.intent.srcAddress) as GetAddressType<K>;
-    if (await this.isIntentOwner(intentSrcAddress, params.srcChainKey, params.intent)) return asOwner(intentSrcAddress);
+    if (await this.isIntentOwner(intentSrcAddress, params.srcChainKey, params.intent)) {
+      return { srcAddress: intentSrcAddress, hubWallet: params.intent.creator };
+    }
 
     swapInvariant(
       _params.walletProvider !== undefined,
@@ -1646,9 +1644,11 @@ export class SwapService {
   /** The owner cancels on `intent.creator`; anyone else only past the hub deadline, on its own hub wallet. */
   private async ownerOrPastDeadline<K extends SpokeChainKey, Raw extends boolean>(
     srcAddress: GetAddressType<K>,
-    { params }: CancelIntentActionParams<K, Raw>,
+    _params: CancelIntentActionParams<K, Raw>,
   ): Promise<{ srcAddress: GetAddressType<K>; hubWallet: Address }> {
-    const hubWallet = await this.hubProvider.getUserHubWalletAddress(srcAddress, params.srcChainKey);
+    const { params } = _params;
+    const identity = await this.cancelHubWalletIdentity(srcAddress, _params);
+    const hubWallet = await this.hubProvider.getUserHubWalletAddress(identity, params.srcChainKey);
     if (hubWallet.toLowerCase() === params.intent.creator.toLowerCase()) return { srcAddress, hubWallet };
     swapInvariant(
       await this.isPastHubDeadline(params.intent.deadline),
@@ -1656,6 +1656,31 @@ export class SwapService {
       { srcChainKey: params.srcChainKey, field: 'srcAddress' },
     );
     return { srcAddress, hubWallet };
+  }
+
+  /**
+   * The address the sender's hub wallet derives from, as `createIntent` derives the depositor's: Bitcoin's effective
+   * (TRADING-mode) wallet, and for a raw Stacks cancel the mainnet address of the signer public key in `srcAddress`.
+   */
+  private async cancelHubWalletIdentity<K extends SpokeChainKey, Raw extends boolean>(
+    srcAddress: GetAddressType<K>,
+    { params, raw }: CancelIntentActionParams<K, Raw>,
+  ): Promise<string> {
+    if (isBitcoinChainKeyType(params.srcChainKey)) return this.spoke.bitcoin.getEffectiveWalletAddress(srcAddress);
+    if (!isStacksChainKeyType(params.srcChainKey) || !raw) return srcAddress;
+    try {
+      return getAddressFromPublicKey(srcAddress, 'mainnet');
+    } catch (error) {
+      throw new SodaxError(
+        'VALIDATION_FAILED',
+        'A raw Stacks cancel takes the signer public key as params.srcAddress',
+        {
+          feature: 'swap',
+          cause: error,
+          context: { srcChainKey: params.srcChainKey, field: 'srcAddress' },
+        },
+      );
+    }
   }
 
   /** The contract compares against the hub block time, so a local clock running ahead must not decide this. */
