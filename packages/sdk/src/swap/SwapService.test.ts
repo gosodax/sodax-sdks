@@ -2567,6 +2567,41 @@ describe('SwapService.createCancelIntent — intent with a refundAddress', () =>
     expectOk(raw, 'raw');
     expect(sendMessage.mock.calls[0]?.[0].srcAddress).toBe(OWNER);
   });
+
+  // A failed read says nothing about the caller, so it must not read as a refusal or a creation failure.
+  it('reports a failed hub-wallet read in the owner check as LOOKUP_FAILED, through cancelIntent too, before sending', async () => {
+    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
+    const rpcError = new Error('HUB_RPC_DOWN');
+    mocks.getUserHubWalletAddress.mockRejectedValue(rpcError);
+
+    const raw = await sodax.swaps.createCancelIntent({
+      params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent() },
+      raw: true,
+    });
+    const rawError = expectErr(
+      raw,
+      'LOOKUP_FAILED',
+      { phase: 'lookup', method: 'getUserHubWalletAddress', action: 'cancelIntent' },
+      rpcError.message,
+    );
+    expect(rawError.feature).toBe('swap');
+    expect(rawError.cause).toBe(rpcError);
+
+    const withSrcAddress = await sodax.swaps.createCancelIntent({
+      params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent(), srcAddress: OWNER },
+      raw: true,
+    });
+    expectErr(withSrcAddress, 'LOOKUP_FAILED', { method: 'getUserHubWalletAddress' });
+
+    vi.mocked(mockEvmProvider.getWalletAddress).mockResolvedValue(OWNER);
+    const signed = await sodax.swaps.cancelIntent({
+      params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent(FUTURE_DEADLINE) },
+      walletProvider: mockEvmProvider,
+    });
+    expectErr(signed, 'LOOKUP_FAILED', { method: 'getUserHubWalletAddress' });
+
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
 });
 
 describe('SwapService.cancelIntent — non-hub (relay) path', () => {

@@ -287,6 +287,11 @@ const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
 const APPROVAL_VISIBLE_TIMEOUT_MS = 15_000;
 const APPROVAL_VISIBLE_POLL_MS = 500;
 
+/** The owner check's hub read failed: passed through by `createCancelIntent` instead of re-wrapped. */
+function isCancelOwnerLookupError(error: unknown): error is SodaxError<'LOOKUP_FAILED'> {
+  return isSodaxError(error) && error.code === 'LOOKUP_FAILED' && error.context?.method === 'getUserHubWalletAddress';
+}
+
 /** Intent-based swaps: spoke intent relayed to the Sonic hub, filled by the solver on the destination chain. */
 export class SwapService {
   readonly hubProvider: HubProvider;
@@ -1522,7 +1527,10 @@ export class SwapService {
     return this.cancelIntent(params);
   }
 
-  /** Builds/broadcasts the cancel tx only; `cancelIntent` also relays and waits for the hub. */
+  /**
+   * Builds/broadcasts the cancel tx only; `cancelIntent` also relays and waits for the hub. A failed hub read during
+   * the owner check is `LOOKUP_FAILED` (`context.method: 'getUserHubWalletAddress'`), not `INTENT_CREATION_FAILED`.
+   */
   public async createCancelIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>>> {
@@ -1579,7 +1587,7 @@ export class SwapService {
         value: txResult.value satisfies SendMessageReturnType<K, boolean> as TxReturnType<K, Raw>,
       };
     } catch (error) {
-      if (isSwapCreateIntentError(error)) return { ok: false, error };
+      if (isSwapCreateIntentError(error) || isCancelOwnerLookupError(error)) return { ok: false, error };
       return { ok: false, error: intentCreationFailed('swap', error) };
     }
   }
@@ -1670,7 +1678,7 @@ export class SwapService {
   ): Promise<GetAddressType<K>> {
     const { params } = _params;
     const identity = await this.cancelHubWalletIdentity(srcAddress, _params);
-    const hubWallet = await this.hubProvider.getUserHubWalletAddress(identity, params.srcChainKey);
+    const hubWallet = await this.readCancelOwnerHubWallet(identity, params.srcChainKey);
     swapInvariant(
       hubWallet.toLowerCase() === params.intent.creator.toLowerCase(),
       'Only the intent owner can cancel it, and this address does not own the intent. Once an intent with a deadline expires, SODAX cancels it and refunds its refund address',
@@ -1705,8 +1713,17 @@ export class SwapService {
   }
 
   private async isIntentOwner(address: string, chainKey: SpokeChainKey, intent: Intent): Promise<boolean> {
-    const hubWallet = await this.hubProvider.getUserHubWalletAddress(address, chainKey);
+    const hubWallet = await this.readCancelOwnerHubWallet(address, chainKey);
     return hubWallet.toLowerCase() === intent.creator.toLowerCase();
+  }
+
+  /** A failed read says nothing about the caller's input, so it is `LOOKUP_FAILED`, never a refusal. */
+  private async readCancelOwnerHubWallet(address: string, chainKey: SpokeChainKey): Promise<string> {
+    try {
+      return await this.hubProvider.getUserHubWalletAddress(address, chainKey);
+    } catch (error) {
+      throw lookupFailed('swap', 'getUserHubWalletAddress', error, { srcChainKey: chainKey, action: 'cancelIntent' });
+    }
   }
 
   /**
