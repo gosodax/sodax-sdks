@@ -2620,13 +2620,12 @@ describe('SwapService.createCancelIntent — intent with a refundAddress', () =>
 
   it('refuses a wallet address that does not encode as VALIDATION_FAILED, without reading the hub', async () => {
     const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
-    // The intent's own source address is not the owner, so the cancel falls back to the wallet's address.
-    mocks.getUserHubWalletAddress.mockResolvedValueOnce(STRANGER_HUB_WALLET);
+    mocks.getUserHubWalletAddress.mockClear();
 
     const signed = await cancelFrom('0xnot-a-wallet', refundIntent(FUTURE_DEADLINE));
 
     expectErr(signed, 'VALIDATION_FAILED', { field: 'srcAddress', action: 'cancelIntent' }, 'Invalid srcAddress');
-    expect(mocks.getUserHubWalletAddress).toHaveBeenCalledTimes(1); // the intent's source address only
+    expect(mocks.getUserHubWalletAddress).not.toHaveBeenCalled();
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
@@ -2841,7 +2840,9 @@ describe('SwapService.cancelIntent — non-hub (relay) path', () => {
       )
       .mockResolvedValueOnce(json(200, { code: 'wallet.lookup_failed', message: 'Temporarily unavailable' }))
       .mockResolvedValueOnce(json(404, { message: 'Trading wallet not found' }))
-      .mockRejectedValueOnce(networkError);
+      .mockRejectedValueOnce(networkError)
+      .mockResolvedValueOnce(json(200, { data: { userAddress: BTC_PERSONAL } }))
+      .mockResolvedValueOnce(json(200, { data: { userAddress: BTC_PERSONAL, tradingAddress: 'not-a-btc-address' } }));
     vi.stubGlobal('fetch', fetchMock);
     mocks.getUserHubWalletAddress.mockClear();
     const cancel = () =>
@@ -2866,8 +2867,12 @@ describe('SwapService.cancelIntent — non-hub (relay) path', () => {
       });
       expect(offline.cause).toBe(networkError);
       expect(offline.context?.status).toBeUndefined();
+      // A 2xx reply without a usable trading address is a failed read too.
+      for (let i = 0; i < 2; i++) {
+        expectErr(await cancel(), 'LOOKUP_FAILED', { method: 'getTradingWallet', action: 'cancelIntent' });
+      }
 
-      expect(fetchMock).toHaveBeenCalledTimes(5);
+      expect(fetchMock).toHaveBeenCalledTimes(7);
       expect(String(fetchMock.mock.calls[0]?.[0])).toContain(`/wallets/details/${BTC_PERSONAL}`);
       expect(mocks.getUserHubWalletAddress).not.toHaveBeenCalled();
       expect(sendMessageSpy).not.toHaveBeenCalled();
