@@ -37,6 +37,7 @@ The package includes wallet provider implementations for:
 - Stacks ✅
 - Bitcoin ✅
 - Tron ✅
+- XRP Ledger ✅
 - TON ✅
 - Zcash (transparent) ✅
 - Cardano (CIP-30 wallets) ✅
