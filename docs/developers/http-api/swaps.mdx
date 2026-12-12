@@ -141,7 +141,7 @@ Use either:
 - `POST /intents` (HTTP build) and sign/broadcast `tx` yourself, or  
 - `@sodax/sdk` `sodax.swaps.createIntent({ … })` then continue with HTTP submit-tx.
 
-Wait for the **source-chain receipt** before step 3.
+Submit as soon as the source-chain transaction is broadcast; don't wait for its receipt. The backend verifies the transaction itself, and a reverted one ends as `failed` on `/submit-tx/status` ([Migrate to submit-tx](/developers/how-to/migrate_swap_to_submit_tx)).
 
 ### 3. Submit
 
@@ -315,7 +315,7 @@ try {
 
 - [ ] Source balance ≥ `inputAmount` + gas; use a fresh, tip-synced RPC  
 - [ ] Approve once (or large allowance) when possible  
-- [ ] Wait for source-chain receipt before `submit-tx`  
+- [ ] Submit right after broadcast, without waiting for the source-chain receipt  
 - [ ] Respect rate limits; retry submit freely (idempotent)  
 - [ ] Poll until `solved` / `failed`; log failure fields  
 - [ ] Cross-chain destination funds may lag `solved` by minutes — poll destination balance with a generous timeout if the next step depends on arrival  

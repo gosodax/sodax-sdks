@@ -130,7 +130,7 @@ Two hub jobs have no HTTP endpoint, so `/fees` loads `@sodax/sdk` on demand for 
 
 - Put the partner fee in your server proxy, not the client. Strip it on every path that isn't supposed to carry it.
 - Save the `submit-tx` body before you call it. The `relayData` comes from the build step, and if the tab dies you want the exact body back.
-- Wait for the source-chain receipt before `submit-tx`. My signing boundary waits for it wherever the wallet provider offers a way to.
+- (Update: no longer needed; submit right after broadcast, as in the [Swaps API bot flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll).) I waited for the source-chain receipt before `submit-tx`; my signing boundary waits for it wherever the wallet provider offers a way to.
 - Treat `failed` as real and offer the cancel. Transient relay blips stay on intermediate statuses.
 - Read wallet providers at call time. After an EVM network switch the kit rebuilds the provider, so the app reads it through a ref instead of capturing it at the start of the queue.
 - Load the SDK lazily if you only need it for hub actions.
