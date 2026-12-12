@@ -70,6 +70,7 @@ import {
   mockStellarWalletProvider,
 } from '../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
+import { RadfiApiError } from '../shared/entities/btc/RadfiProvider.js';
 import {
   adjustAmountByFee,
   assertProductionSwapRoute,
@@ -2602,6 +2603,20 @@ describe('SwapService.createCancelIntent — intent with a refundAddress', () =>
 
     expect(sendMessage).not.toHaveBeenCalled();
   });
+
+  it('refuses a params.srcAddress that does not encode on the source chain as VALIDATION_FAILED, without reading the hub', async () => {
+    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
+    mocks.getUserHubWalletAddress.mockClear();
+
+    const raw = await sodax.swaps.createCancelIntent({
+      params: { srcChainKey: ChainKeys.BSC_MAINNET, intent: refundIntent(), srcAddress: '0xnot-an-address' },
+      raw: true,
+    });
+
+    expectErr(raw, 'VALIDATION_FAILED', { field: 'srcAddress', action: 'cancelIntent' }, 'Invalid srcAddress');
+    expect(mocks.getUserHubWalletAddress).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
 });
 
 describe('SwapService.cancelIntent — non-hub (relay) path', () => {
@@ -2775,6 +2790,33 @@ describe('SwapService.cancelIntent — non-hub (relay) path', () => {
       dstAddress: intent.creator,
       raw: true,
     });
+  });
+
+  it('on Bitcoin (TRADING), a failed trading-wallet read is LOOKUP_FAILED, and no trading wallet is a refusal', async () => {
+    const intent = bitcoinIntent();
+    const sendMessageSpy = vi.spyOn(sodax.spoke, 'sendMessage');
+    const unavailable = new RadfiApiError(503, { message: 'Service Unavailable' }, 'Trading wallet not found');
+    const network = new Error('fetch failed');
+    const notFound = new RadfiApiError(404, { message: 'Trading wallet not found' }, 'Trading wallet not found');
+    vi.spyOn(sodax.spoke.bitcoin.radfi, 'getTradingWallet')
+      .mockRejectedValueOnce(unavailable)
+      .mockRejectedValueOnce(network)
+      .mockRejectedValueOnce(notFound);
+    const cancel = () =>
+      sodax.swaps.createCancelIntent({
+        params: { srcChainKey: ChainKeys.BITCOIN_MAINNET, intent, srcAddress: BTC_PERSONAL, skipSimulation: true },
+        raw: true,
+      });
+
+    const first = expectErr(await cancel(), 'LOOKUP_FAILED', {
+      method: 'getTradingWallet',
+      action: 'cancelIntent',
+      status: 503,
+    });
+    expect(first.cause).toBe(unavailable);
+    expect(expectErr(await cancel(), 'LOOKUP_FAILED', { method: 'getTradingWallet' }).cause).toBe(network);
+    expectErr(await cancel(), 'VALIDATION_FAILED', { field: 'srcAddress', status: 404 });
+    expect(sendMessageSpy).not.toHaveBeenCalled();
   });
 
   it('returns a verifyTxHash failure, or the relay failure Result, unchanged after a successful spoke cancel', async () => {
