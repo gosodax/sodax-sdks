@@ -302,25 +302,29 @@ function isCancelOwnerLookupError(error: unknown): error is SodaxError<'LOOKUP_F
 }
 
 /**
- * The Bitcoin TRADING-mode owner check reads the sender's trading wallet from Bound Exchange. Bound answering that
- * the sender has none (404, or a 2xx without data) is a refusal; any other failure is `LOOKUP_FAILED`.
+ * The Bitcoin TRADING-mode owner check reads the sender's trading wallet from Bound Exchange. Every failure is
+ * `LOOKUP_FAILED` with Bound's HTTP status where there is one. No Bound reply, a 404 included, is taken as proof
+ * that the sender has no trading wallet.
  */
-function cancelTradingWalletError(error: unknown, srcChainKey: SpokeChainKey): SodaxError {
-  if (error instanceof RadfiApiError && (error.status === 404 || error.status < 300)) {
-    return new SodaxError(
-      'VALIDATION_FAILED',
-      'This address has no Bound Exchange trading wallet, so it does not own the intent',
-      {
-        feature: 'swap',
-        cause: error,
-        context: { srcChainKey, field: 'srcAddress', action: 'cancelIntent', status: error.status },
-      },
-    );
-  }
+function cancelTradingWalletError(error: unknown, srcChainKey: SpokeChainKey): SodaxError<'LOOKUP_FAILED'> {
   return lookupFailed('swap', 'getTradingWallet', error, {
     srcChainKey,
     action: 'cancelIntent',
     ...(error instanceof RadfiApiError && { status: error.status }),
+  });
+}
+
+/** A cancel sender that does not encode on the source chain: the caller's input, refused before any read. */
+function invalidCancelSender(
+  srcChainKey: SpokeChainKey,
+  field: 'srcAddress' | 'intent.srcAddress',
+  address: string,
+  cause: unknown,
+): SodaxError<'VALIDATION_FAILED'> {
+  return new SodaxError('VALIDATION_FAILED', `Invalid ${field} for ${srcChainKey}: ${address}`, {
+    feature: 'swap',
+    cause,
+    context: { srcChainKey, field, action: 'cancelIntent' },
   });
 }
 
@@ -1560,8 +1564,10 @@ export class SwapService {
   }
 
   /**
-   * Builds/broadcasts the cancel tx only; `cancelIntent` also relays and waits for the hub. A failed hub read during
-   * the owner check is `LOOKUP_FAILED` (`context.method: 'getUserHubWalletAddress'`), not `INTENT_CREATION_FAILED`.
+   * Builds/broadcasts the cancel tx only; `cancelIntent` also relays and waits for the hub. A sender address that does
+   * not encode on the source chain is `VALIDATION_FAILED` before any read. A failed read in the owner check is
+   * `LOOKUP_FAILED` (`context.method`: `'getUserHubWalletAddress'`, or `'getTradingWallet'` for Bitcoin TRADING mode),
+   * not `INTENT_CREATION_FAILED`.
    */
   public async createCancelIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
@@ -1688,7 +1694,13 @@ export class SwapService {
       return this.requireIntentOwner((await walletProvider.getWalletAddress()) as GetAddressType<K>, _params);
     }
 
-    const intentSrcAddress = reverseEncodeAddress(params.srcChainKey, params.intent.srcAddress) as GetAddressType<K>;
+    let intentSrcAddress: GetAddressType<K>;
+    try {
+      intentSrcAddress = reverseEncodeAddress(params.srcChainKey, params.intent.srcAddress) as GetAddressType<K>;
+    } catch (error) {
+      throw invalidCancelSender(params.srcChainKey, 'intent.srcAddress', params.intent.srcAddress, error);
+    }
+    this.assertCancelSenderEncodes(params.srcChainKey, intentSrcAddress, 'intent.srcAddress');
     if (await this.isIntentOwner(intentSrcAddress, params.srcChainKey, params.intent)) return intentSrcAddress;
 
     swapInvariant(
@@ -1709,8 +1721,12 @@ export class SwapService {
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<GetAddressType<K>> {
     const { params } = _params;
+    // Before any read, Bound's included. A raw Stacks `srcAddress` is a public key, checked where it is converted.
+    if (!(isStacksChainKeyType(params.srcChainKey) && _params.raw)) {
+      this.assertCancelSenderEncodes(params.srcChainKey, srcAddress, 'srcAddress');
+    }
     const identity = await this.cancelHubWalletIdentity(srcAddress, _params);
-    const hubWallet = await this.readCancelOwnerHubWallet(identity, params.srcChainKey, 'srcAddress');
+    const hubWallet = await this.readCancelOwnerHubWallet(identity, params.srcChainKey);
     swapInvariant(
       hubWallet.toLowerCase() === params.intent.creator.toLowerCase(),
       'Only the intent owner can cancel it, and this address does not own the intent. Once an intent with a deadline expires, SODAX cancels it and refunds its refund address',
@@ -1744,35 +1760,36 @@ export class SwapService {
         {
           feature: 'swap',
           cause: error,
-          context: { srcChainKey: params.srcChainKey, field: 'srcAddress' },
+          context: { srcChainKey: params.srcChainKey, field: 'srcAddress', action: 'cancelIntent' },
         },
       );
     }
   }
 
   private async isIntentOwner(address: string, chainKey: SpokeChainKey, intent: Intent): Promise<boolean> {
-    const hubWallet = await this.readCancelOwnerHubWallet(address, chainKey, 'intent.srcAddress');
+    const hubWallet = await this.readCancelOwnerHubWallet(address, chainKey);
     return hubWallet.toLowerCase() === intent.creator.toLowerCase();
   }
 
-  /**
-   * An address that does not encode on `chainKey` is the caller's input, so it is refused with `VALIDATION_FAILED`
-   * before the read. A failed read says nothing about the caller, so it is `LOOKUP_FAILED`, never a refusal.
-   */
-  private async readCancelOwnerHubWallet(
-    address: string,
+  private assertCancelSenderEncodes(
     chainKey: SpokeChainKey,
+    address: string,
     field: 'srcAddress' | 'intent.srcAddress',
-  ): Promise<string> {
+  ): void {
     try {
       encodeAddress(chainKey, address);
     } catch (error) {
-      throw new SodaxError('VALIDATION_FAILED', `Invalid ${field} for ${chainKey}: ${address}`, {
-        feature: 'swap',
-        cause: error,
-        context: { srcChainKey: chainKey, field, action: 'cancelIntent' },
-      });
+      throw invalidCancelSender(chainKey, field, address, error);
     }
+  }
+
+  /**
+   * Only the read is `LOOKUP_FAILED`: a failed read says nothing about the caller. Every sender was validated before
+   * any read, so the encode here can fail only on an identity derived upstream (a Bound trading address); that stays
+   * outside the lookup and is reported as `INTENT_CREATION_FAILED`, neither retryable nor the caller's fault.
+   */
+  private async readCancelOwnerHubWallet(address: string, chainKey: SpokeChainKey): Promise<string> {
+    encodeAddress(chainKey, address);
     try {
       return await this.hubProvider.getUserHubWalletAddress(address, chainKey);
     } catch (error) {
