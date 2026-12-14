@@ -92,6 +92,8 @@ sodax.api.leverageYield.getSubmitTxStatus(query: SubmitTxStatusQueryV2, config?)
   share token (`lsoda*`) is always 18 decimals. `getEffectiveApr` is the honest headline number — it folds
   the off-chain LSD staking yield into the supply side, where `getApr` reports AAVE only and can be
   negative when the LSD yield is the alpha.
+- **`cancelIntent` takes the same optional `owner`** as the swaps route, defaulting to
+  `intent.srcAddress`. Leverage-yield intents have no refund address, so it is rarely needed.
 - **No token list.** The tradeable set is the solver's, so use the swaps token routes; what this client
   serves instead is the **vault registry** (`getVaults` / `getVault`).
 

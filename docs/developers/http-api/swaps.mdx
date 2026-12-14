@@ -108,6 +108,15 @@ Optional on quote / create-intent / allowance / approve / limit-orders. **Not** 
 
 If both `amount` and `percentage` are present, **`amount` wins**. There is no global default fee.
 
+## Refund address
+
+Optional `refundAddress` on `/quote` (with `includeTxData=true`), `/intents`, `/allowance/check` and `/approve`: the source-chain address that receives the refund of a cancelled or expired intent. It defaults to `srcAddress`.
+
+- The built intent stores it as `intent.srcAddress`, because the contract refunds there. `srcAddress` still deposits and owns the intent.
+- `/allowance/check` also checks that the refund address can receive the refund and reports a problem on `field: "refundAddress"`. `/approve` builds the same approval with or without it.
+- A refund address that differs from `srcAddress` needs a non-zero `deadline`; `deadline: "0"` is rejected. `/quote` sets a deadline itself. `/limit-orders` refuses `refundAddress`.
+- To cancel such an intent, send the depositor as `owner` on `/intents/cancel`. Without it the owner defaults to `intent.srcAddress`, and the request is refused.
+
 The quote deducts the `partnerFee` you send, so send the same object on `/quote` and `/intents` (see the [`@sodax/swaps-api` README](https://github.com/gosodax/sodax-sdks/blob/main/packages/swaps-api/README.md)).
 
 ---

@@ -152,6 +152,14 @@ Optional on the type, but no default: the backend does not fill it in, and
 create-intent. `checkAllowance` / `approve` inherit the field but ignore it.
 The Bridge API is different: omitted `partnerFee` falls back to `bridgePartnerFee`.
 
+## `refundAddress` and cancel `owner`
+
+`refundAddress` (on `createIntent`, `checkAllowance`, `approve`, and `getQuote` with `includeTxData`)
+redirects the refund of a cancelled or expired intent; the backend stores it as `intent.srcAddress`.
+The depositor (`srcAddress`) still owns the intent, so a redirected refund needs a non-zero `deadline`,
+limit orders refuse it, and `cancelIntent` must pass `owner: srcAddress` — without it the backend takes
+`intent.srcAddress` (the refund address) as the owner and refuses.
+
 ## API key
 
 The backend guards `POST /swaps/*` routes with an `x-api-key` header check (keys come from the partner

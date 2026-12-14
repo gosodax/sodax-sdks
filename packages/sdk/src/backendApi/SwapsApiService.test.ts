@@ -233,6 +233,12 @@ describe('SwapsApiService intent body serialization', () => {
       if (name === 'cancelIntent') expect(parsed.srcChainKey).toBe('0x38.bsc');
     }
   });
+
+  it('cancelIntent forwards the owner of a refund-address intent', async () => {
+    mockFetch.mockResolvedValueOnce(okResponse({ tx: { from: '0x1', to: '0x2', value: '0', data: '0x' } }));
+    expectOk(await sodax.api.swaps.cancelIntent({ srcChainKey: '0x38.bsc', intent: intentWithFee, owner: '0xowner' }));
+    expect(JSON.parse(mockFetch.mock.calls[0]?.[1]?.body as string).owner).toBe('0xowner');
+  });
 });
 
 // =========================================================================
