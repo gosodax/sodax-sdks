@@ -719,7 +719,7 @@ Address encoding: `utf8`
 | AssetManager | [0xa17a409164d1676db71b411ab50813ba2c7dd547d2df538c699049566f1ff922::asset_manager::0xcb7346339340b7f8dea40fcafb70721dc2fcfa7e8626a89fd954d46c1f928b61](https://suivision.xyz/package/0xa17a409164d1676db71b411ab50813ba2c7dd547d2df538c699049566f1ff922) |
 | RateLimit | [0x4a25336d949648eddf4b5cf78e46d67bc529efffe4a5cca5169164116a56ea48::rate_limits::0x63f2e2cca8c11993af03c66672a19461ab336f10d5ccbaea15aadb807df774eb](https://suivision.xyz/package/0xf796d36fada0fedbc2c1a3b31980fdc9028faea6f3750ec7819d15e991995a0e?tab=Code) |
 | bnUSD | [0xff4de2b2b57dd7611d2812d231a467d007b702a101fd5c7ad3b278257cddb507::bnusd::BNUSD](https://suivision.xyz/package/0xff4de2b2b57dd7611d2812d231a467d007b702a101fd5c7ad3b278257cddb507?tab=Code) |
-| Soda | [0x0a0393721732617a2a771535e83c0a46f04aeef7d03239bbbb1249bc0981b952::soda::SODA](https://suivision.xyz/package/0x0a0393721732617a2a771535e83c0a46f04aeef7d03239bbbb1249bc0981b952?tab=Code) |
+| Soda | [0x171342f6c764c67f1e6d4cf14defc10a07b8d149a4379827b8abe2c2089090dc::soda::SODA](https://suivision.xyz/package/0x171342f6c764c67f1e6d4cf14defc10a07b8d149a4379827b8abe2c2089090dc?tab=Code) |
 | Intent Filler | [0x024faa722661aa85cfbc88ceb9fca6fe940e0c74ff07bcb0f5663c0ae163d36b::intent_filler::0x8c089426e8d64e8b6989013d3cf4a858c88775aeca7b6214bc62746a28c9b638](https://suivision.xyz/package/0x024faa722661aa85cfbc88ceb9fca6fe940e0c74ff07bcb0f5663c0ae163d36b?tab=Code) |
 
 #### Assets
@@ -727,7 +727,7 @@ Address encoding: `utf8`
 |-------|---------|
 | SUI(9) | [0x4676b2a551b25c04e235553c1c81019337384673](https://sonicscan.org/address/0x4676b2a551b25c04e235553c1c81019337384673)  |
 | bnUSD(9) | [0xDf23097B9AEb917Bf8fb70e99b6c528fffA35364](https://sonicscan.org/address/0xDf23097B9AEb917Bf8fb70e99b6c528fffA35364)  |
-| [Soda(9)](https://suivision.xyz/package/0x0a0393721732617a2a771535e83c0a46f04aeef7d03239bbbb1249bc0981b952?tab=Code) | [0x5db9cec919f40c50809d9490dc3bba4f05b0a1d7](https://sonicscan.org/address/0x5db9cec919f40c50809d9490dc3bba4f05b0a1d7)  |
+| [Soda(9)](https://suivision.xyz/package/0x171342f6c764c67f1e6d4cf14defc10a07b8d149a4379827b8abe2c2089090dc?tab=Code) | [0x5db9cec919f40c50809d9490dc3bba4f05b0a1d7](https://sonicscan.org/address/0x5db9cec919f40c50809d9490dc3bba4f05b0a1d7)  |
 | [USDC(6)](https://suivision.xyz/coin/0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC) | [0x5635369c8a29A081d26C2e9e28012FCa548BA0Cb](https://sonicscan.org/address/0x5635369c8a29A081d26C2e9e28012FCa548BA0Cb)  |
 | [USDT(6)](https://suivision.xyz/coin/0x375f70cf2ae4c00bf37117d0c85a2c71545e6ee05c4a5c7d282cd66a4504b068::usdt::USDT) | [0xad8901fe2c8defe467fa1df7af78d755e53485ab](https://sonicscan.org/address/0xad8901fe2c8defe467fa1df7af78d755e53485ab)  |
 | [afSUI(9)](https://suivision.xyz/coin/0xf325ce1300e8dac124071d3152c5c5ee6174914f8bc2161e88329cf579246efc::afsui::AFSUI) | [0x039666bd0cbc96a66c40e8541af465beaa81aa7e](https://sonicscan.org/address/0x039666bd0cbc96a66c40e8541af465beaa81aa7e)  |
