@@ -113,7 +113,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   const [isSwapping, setIsSwapping] = useState(false);
   const [deliveryHookEnabled, setDeliveryHookEnabled] = useState(false);
   const [refundAddress, setRefundAddress] = useState('');
-  // Demo-only: asks for twice the quote so no solver fills, to exercise expiry and refund.
+  // Demo-only: asks for twice the quote so no solver fills.
   const [forceNoFill, setForceNoFill] = useState(false);
   const [isSourceBitcoinReady, setIsSourceBitcoinReady] = useState(false);
   const [isDestBitcoinReady, setIsDestBitcoinReady] = useState(false);
@@ -319,7 +319,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
     // Deadline anchored to the hub clock, fetched fresh as the intent is built. The client already
     // retries this idempotent call within its own timeout budget, so a failure here is terminal.
-    // A refund test needs time to cancel after a slow relay, so it gets the hour the API's quote route uses.
+    // A refund test gets an hour, so a slow relay still leaves time to cancel.
     const offsetSeconds = refundAddress.trim() || forceNoFill ? 3600 : 300;
     const deadline = await swapsApi
       .getDeadline({ offsetSeconds })

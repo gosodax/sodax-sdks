@@ -78,11 +78,9 @@ One method per Swaps API endpoint, mirroring `ISwapsApiV2`:
 
 `quoteType` is `'exact_input'` — exact-output quoting is not supported.
 
-`refundAddress` on `createIntent`, `checkAllowance`, `approve` and `getQuote` (with
-`includeTxData: true`) sends the refund of a cancelled or expired intent to another
-source-chain address; the built intent stores it as `intent.srcAddress`. The depositor
-still owns the intent, so `cancelIntent` must pass it as `owner`. `approve` builds the same
-approval with or without it.
+`refundAddress` (on `createIntent`, `checkAllowance`, `approve`, and `getQuote` with
+`includeTxData`) redirects the refund of a cancelled or expired intent. The intent stores it as
+`intent.srcAddress`, so `cancelIntent` must pass the depositor as `owner`.
 
 ## API key
 

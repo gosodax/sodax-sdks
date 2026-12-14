@@ -68,18 +68,12 @@ await sodax.api.swaps.createIntent({ ...intentBody, partnerFee });
 `checkAllowance` / `approve` inherit the field but ignore it. See [MONETIZE_SDK.md](MONETIZE_SDK.md)
 for the orchestrator path and fee claiming.
 
-## `refundAddress` and cancelling with `owner`
+## `refundAddress` and cancel `owner`
 
-`refundAddress` on `createIntent`, `checkAllowance`, `approve` and `getQuote` (with `includeTxData: true`)
-sends the refund of a cancelled or expired intent to another source-chain address. The backend stores
-it as `intent.srcAddress`, because that is where the contract refunds. `checkAllowance` also checks that
-the refund address can receive the refund; `approve` builds the same approval with or without it. `srcAddress` still deposits and
-owns the intent, so:
-
-- A `refundAddress` that differs from `srcAddress` needs a non-zero `deadline`; `getQuote` sets one.
-  `createLimitOrderIntent` does not take one.
-- `cancelIntent` defaults the owner to `intent.srcAddress`, which is now the refund address. Pass the
-  depositor as `owner`, or the backend refuses the cancel:
+`refundAddress` (on `createIntent`, `checkAllowance`, `approve`, and `getQuote` with `includeTxData`)
+sends the refund of a cancelled or expired intent to another source-chain address. It needs a non-zero
+`deadline`, and limit orders refuse it. The intent stores it as `intent.srcAddress`, so to cancel, pass
+the depositor as `owner`:
 
 ```typescript
 await sodax.api.swaps.cancelIntent({ srcChainKey, intent, owner: srcAddress });

@@ -155,10 +155,8 @@ The Bridge API is different: omitted `partnerFee` falls back to `bridgePartnerFe
 ## `refundAddress` and cancel `owner`
 
 `refundAddress` (on `createIntent`, `checkAllowance`, `approve`, and `getQuote` with `includeTxData`)
-redirects the refund of a cancelled or expired intent; the backend stores it as `intent.srcAddress`.
-The depositor (`srcAddress`) still owns the intent, so a redirected refund needs a non-zero `deadline`,
-limit orders refuse it, and `cancelIntent` must pass `owner: srcAddress` — without it the backend takes
-`intent.srcAddress` (the refund address) as the owner and refuses.
+redirects the refund of a cancelled or expired intent. It needs a non-zero `deadline`, and limit orders
+refuse it. The intent stores it as `intent.srcAddress`, so `cancelIntent` must pass `owner: srcAddress`.
 
 ## API key
 

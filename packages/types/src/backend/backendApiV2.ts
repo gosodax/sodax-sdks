@@ -143,8 +143,7 @@ export interface QuoteRequestV2 extends SwapExtrasV2 {
   srcAddress?: string;
   /** Required only when `includeTxData=true`. */
   dstAddress?: string;
-  /** Used only when `includeTxData=true`; see {@link CreateIntentParamsV2.refundAddress}. A refund address that differs
-   * from `srcAddress` gives the built intent a deadline, since this route otherwise builds one without. */
+  /** Used only when `includeTxData=true`; see {@link CreateIntentParamsV2.refundAddress}. */
   refundAddress?: string;
 }
 
@@ -187,11 +186,8 @@ export interface CreateIntentParamsV2 extends SwapExtrasV2 {
   allowPartialFill: boolean;
   /** Chain-specific format. */
   srcAddress: string;
-  /**
-   * Source-chain address that receives the refund of a cancelled or expired intent; defaults to `srcAddress`, and one
-   * equal to it is ignored. `srcAddress` still deposits and owns the intent, so a different one needs a non-zero
-   * `deadline`, and a raw cancel must pass the owner as `CancelIntentRequestV2.owner`.
-   */
+  /** Receives the refund of a cancelled or expired intent; defaults to `srcAddress`. A different address needs a
+   * non-zero `deadline`, and cancelling that intent needs {@link CancelIntentRequestV2.owner}. */
   refundAddress?: string;
   /** Chain-specific format. */
   dstAddress: string;
@@ -255,11 +251,8 @@ export interface StatusResponseV2 {
 export interface CancelIntentRequestV2 {
   srcChainKey: string;
   intent: IntentRequestV2;
-  /**
-   * The intent owner, the `srcAddress` it was created with; defaults to `intent.srcAddress`. Required for an intent
-   * created with a `refundAddress`, whose `intent.srcAddress` is the refund address and cannot cancel. The personal
-   * wallet on Bitcoin, the signer public key on Stacks.
-   */
+  /** The depositor; defaults to `intent.srcAddress`, which is the refund address when one was set. The personal
+   * wallet on Bitcoin, the signer public key on Stacks. */
   owner?: string;
 }
 
@@ -326,8 +319,8 @@ export interface IntentStateV2 {
 /** Decoded from the hub's IntentCreated event. */
 export type GetIntentResponseV2 = IntentResponseV2;
 
-/** Create-intent body with optional `deadline` and no `refundAddress` (the API refuses one). The `_AssertJsonSafe`
- * intersection fails compilation if a `bigint` leaks into `SwapExtrasV2`; otherwise it is `unknown` and changes nothing. */
+/** Create-intent body with optional `deadline` and no `refundAddress`. The `_AssertJsonSafe` intersection fails
+ * compilation if a `bigint` leaks into `SwapExtrasV2`; otherwise it is `unknown` and changes nothing. */
 export type CreateLimitOrderParamsV2 = Omit<CreateIntentParamsV2, 'deadline' | 'refundAddress'> & {
   /** Unix seconds; omit (or pass `"0"`) for no expiry. */
   deadline?: string;

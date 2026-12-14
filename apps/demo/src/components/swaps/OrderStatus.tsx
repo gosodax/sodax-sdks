@@ -110,9 +110,9 @@ export type SubmitTxOrder = {
   createdAt?: number;
   summary: OrderSummary;
   final?: FinalStatus;
-  /** Kept so a pending Swaps API swap can be cancelled through the API; JSON-safe as returned. */
+  /** Kept so a pending Swaps API swap can be cancelled through the API. */
   intent?: IntentResponseV2;
-  /** The depositor, sent as the cancel's `owner`: `intent.srcAddress` is the refund address when one was set. */
+  /** The depositor, sent as the cancel's `owner`. */
   owner?: string;
 };
 
@@ -481,7 +481,7 @@ function SubmitTxLiveCard({
   // Derive once (memoized on the React-Query data ref) and reuse in both render and the settle effect.
   const derived = useMemo(() => deriveSubmitTx(statusResponse?.data), [statusResponse]);
   const { label, error, extraRows } = derived;
-  // Before the relay lands the hub has no intent, so a cancel reverts in simulation.
+  // The hub has no intent until the relay lands, so an earlier cancel reverts.
   const submitStatus = statusResponse?.data?.status;
   const isOnHub = !!submitStatus && submitStatus !== 'pending' && submitStatus !== 'relaying';
   useEffect(() => {
@@ -513,10 +513,7 @@ function SubmitTxLiveCard({
   );
 }
 
-/**
- * Cancels a Swaps API swap through `POST /swaps/intents/cancel` with the depositor as `owner`, signs the returned tx
- * from the connected source wallet, then asks the API to relay a spoke-chain cancel to the hub.
- */
+/** Cancels through the API with the depositor as `owner`, then relays a spoke-chain cancel to the hub. */
 function ApiCancelSwapAction({
   srcChainKey,
   intent,
