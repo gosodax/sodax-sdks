@@ -4214,7 +4214,7 @@ export const suiSupportedTokens = {
     symbol: 'SODA',
     name: 'SODAX',
     decimals: 9,
-    address: '0x0a0393721732617a2a771535e83c0a46f04aeef7d03239bbbb1249bc0981b952::soda::SODA',
+    address: '0x171342f6c764c67f1e6d4cf14defc10a07b8d149a4379827b8abe2c2089090dc::soda::SODA',
     chainKey: ChainKeys.SUI_MAINNET,
     hubAsset: '0x5Db9CEc919f40C50809D9490DC3BbA4F05b0a1D7',
     vault: SodaTokens.sodaSODA.address,
