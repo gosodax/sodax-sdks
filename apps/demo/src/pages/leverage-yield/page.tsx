@@ -245,12 +245,11 @@ export default function LeverageYieldPage() {
 
   const minOutputAmount: bigint | undefined = useMemo(() => {
     if (!quote?.quoted_amount) return undefined;
-    return BigInt(
-      new BigNumber(quote.quoted_amount)
-        .multipliedBy(new BigNumber(100).minus(new BigNumber(slippage || '0')))
-        .div(100)
-        .toFixed(0),
-    );
+    const amount = new BigNumber(quote.quoted_amount)
+      .multipliedBy(new BigNumber(100).minus(new BigNumber(slippage || '0')))
+      .div(100);
+    // Mid-edit input ("-") is NaN, and BigInt("NaN") throws during render.
+    return amount.isFinite() && amount.gte(0) ? BigInt(amount.toFixed(0)) : undefined;
   }, [quote, slippage]);
 
   // ─── Intent payload + allowance + swap mutations ─────────────────────────
