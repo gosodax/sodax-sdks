@@ -110,6 +110,10 @@ If both `amount` and `percentage` are present, **`amount` wins**. There is no gl
 
 The quote deducts the `partnerFee` you send, so send the same object on `/quote` and `/intents` (see the [`@sodax/swaps-api` README](https://github.com/gosodax/sodax-sdks/blob/main/packages/swaps-api/README.md)).
 
+## Refund address
+
+Optional `refundAddress` on `/quote` (with `includeTxData=true`), `/intents`, `/allowance/check` and `/approve` sends the refund of a cancelled or expired intent to another source-chain address. It needs a non-zero `deadline` (`/quote` sets one), and `/limit-orders` refuses it. The intent stores it as `intent.srcAddress`, so `/intents/cancel` needs the depositor as `owner`.
+
 ---
 
 ## Bot flow: create, submit-tx, poll

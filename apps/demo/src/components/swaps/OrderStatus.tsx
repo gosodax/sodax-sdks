@@ -6,8 +6,10 @@ import {
   useLeverageYieldDetailedStatus,
   useSodaxContext,
   useSwapsApiSubmitTxStatus,
+  ChainKeys,
   type Intent,
   type IntentRelayChainId,
+  type IntentResponseV2,
   type SpokeChainKey,
   type UseDetailedStatusResult,
   type UseLeverageYieldDetailedStatusResult,
@@ -22,6 +24,9 @@ import { useSolverStatus } from '@/hooks/useSolverStatus';
 import { useAppStore } from '@/zustand/useAppStore';
 import { useEvmSwitchChain, useWalletProvider } from '@sodax/wallet-sdk-react';
 import { Button } from '@/components/ui/button';
+import { toIntentRequest } from '@/components/swaps-api/lib/mappers';
+import { signAndBroadcastSwapsApiTx } from '@/components/swaps-api/lib/signAndBroadcast';
+import { formatSwapsApiError, useSwapsApiClient } from '@/components/swaps-api/lib/swapsApi';
 
 /** One side of a swap, for the "AMOUNT TOKEN (NETWORK)" summary. `chain` is a chain key. */
 export type OrderLeg = { amount: string; symbol: string; chain: string };
@@ -105,6 +110,10 @@ export type SubmitTxOrder = {
   createdAt?: number;
   summary: OrderSummary;
   final?: FinalStatus;
+  /** Kept so a pending Swaps API swap can be cancelled through the API. */
+  intent?: IntentResponseV2;
+  /** The depositor, sent as the cancel's `owner`. */
+  owner?: string;
 };
 
 export type Order = SolverOrder | SubmitTxOrder;
@@ -472,6 +481,9 @@ function SubmitTxLiveCard({
   // Derive once (memoized on the React-Query data ref) and reuse in both render and the settle effect.
   const derived = useMemo(() => deriveSubmitTx(statusResponse?.data), [statusResponse]);
   const { label, error, extraRows } = derived;
+  // The hub has no intent until the relay lands, so an earlier cancel reverts.
+  const submitStatus = statusResponse?.data?.status;
+  const isOnHub = !!submitStatus && submitStatus !== 'pending' && submitStatus !== 'relaying';
   useEffect(() => {
     if (TERMINAL_LABELS.has(derived.label)) {
       onSettle(order.txHash, { label: derived.label, error: derived.error, extraRows: derived.extraRows });
@@ -487,7 +499,88 @@ function SubmitTxLiveCard({
       error={error}
       createdAt={order.createdAt}
       onDismiss={onDismiss}
+      action={
+        order.intent && !TERMINAL_LABELS.has(label) ? (
+          <ApiCancelSwapAction
+            srcChainKey={order.srcChainKey as SpokeChainKey}
+            intent={order.intent}
+            owner={order.owner}
+            isOnHub={isOnHub}
+          />
+        ) : undefined
+      }
     />
+  );
+}
+
+/** Cancels through the API with the depositor as `owner`, then relays a spoke-chain cancel to the hub. */
+function ApiCancelSwapAction({
+  srcChainKey,
+  intent,
+  owner,
+  isOnHub,
+}: {
+  srcChainKey: SpokeChainKey;
+  intent: IntentResponseV2;
+  owner?: string;
+  isOnHub: boolean;
+}) {
+  const swapsApi = useSwapsApiClient();
+  const walletProvider = useWalletProvider({ xChainId: srcChainKey });
+  const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: srcChainKey });
+  const chainName = getChainName(srcChainKey) ?? srcChainKey;
+  const [isPending, setIsPending] = useState(false);
+  const [message, setMessage] = useState<{ text: string; isError: boolean }>();
+
+  const onCancel = async (): Promise<void> => {
+    if (!walletProvider) {
+      setMessage({ text: `Connect a ${chainName} wallet to cancel`, isError: true });
+      return;
+    }
+    setMessage(undefined);
+    setIsPending(true);
+    try {
+      const { tx } = await swapsApi.cancelIntent({
+        srcChainKey,
+        intent: toIntentRequest(intent),
+        ...(owner ? { owner } : {}),
+      });
+      const txHash = await signAndBroadcastSwapsApiTx({ chainKey: srcChainKey, tx, walletProvider });
+      if (srcChainKey !== ChainKeys.SONIC_MAINNET) {
+        await swapsApi.submitIntent({ chainId: intent.srcChain, txHash });
+      }
+      setMessage({ text: `Cancel sent (${txHash}); the refund follows on the hub`, isError: false });
+    } catch (error) {
+      setMessage({ text: formatSwapsApiError(error, 'Cancel failed'), isError: true });
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  return (
+    <div className="space-y-1 border-t border-cherry-grey/10 pt-2">
+      {owner && <div className="wrap-anywhere text-xs text-muted-foreground">owner: {owner}</div>}
+      {!isOnHub && (
+        <div className="text-xs text-amber-600">
+          Still relaying: the hub may not have the intent yet, so a cancel can revert.
+        </div>
+      )}
+      {walletProvider && isWrongChain ? (
+        <Button size="sm" variant="outline" onClick={handleSwitchChain}>
+          Switch to {chainName} to cancel
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" onClick={onCancel} disabled={isPending}>
+          <X className="mr-1 h-4 w-4" />
+          {isPending ? 'Cancelling…' : 'Cancel swap (API)'}
+        </Button>
+      )}
+      {message && (
+        <div className={cn('wrap-anywhere text-xs', message.isError ? 'text-red-500' : 'text-muted-foreground')}>
+          {message.text}
+        </div>
+      )}
+    </div>
   );
 }
 

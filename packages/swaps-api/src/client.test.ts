@@ -281,6 +281,37 @@ describe('SwapsApi request shaping', () => {
     expect(body.hook).toEqual({ kind: HookKind.HYPERCORE_DEPOSIT });
   });
 
+  it.each([
+    ['getQuote', (a: SwapsApi) => a.getQuote({ ...quoteBody, refundAddress: '0xr' }, { includeTxData: true })],
+    ['checkAllowance', (a: SwapsApi) => a.checkAllowance({ ...params, refundAddress: '0xr' })],
+    ['approve', (a: SwapsApi) => a.approve({ ...params, refundAddress: '0xr' })],
+    ['createIntent', (a: SwapsApi) => a.createIntent({ ...params, refundAddress: '0xr' })],
+  ])('sends refundAddress on %s as given', async (_name, run) => {
+    const fetchImpl = vi.fn<typeof globalThis.fetch>(async () => json({}));
+    await run(makeApi(fetchImpl)).catch(() => {});
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body)).refundAddress).toBe('0xr');
+  });
+
+  it('refuses refundAddress on a limit order at the type level', () => {
+    // @ts-expect-error a limit order has no deadline, so the API refuses a refund address
+    const body: Parameters<SwapsApi['createLimitOrderIntent']>[0] = { ...params, refundAddress: '0xr' };
+    expect(body).toBeDefined();
+  });
+
+  it('sends the cancel owner when set, and the same body as before when not', async () => {
+    const withOwner = vi.fn<typeof globalThis.fetch>(async () => json({}));
+    await makeApi(withOwner)
+      .cancelIntent({ srcChainKey: 'sonic', intent, owner: '0xowner' })
+      .catch(() => {});
+    expect(JSON.parse(String(withOwner.mock.calls[0]?.[1]?.body)).owner).toBe('0xowner');
+
+    const withoutOwner = vi.fn<typeof globalThis.fetch>(async () => json({}));
+    await makeApi(withoutOwner)
+      .cancelIntent({ srcChainKey: 'sonic', intent })
+      .catch(() => {});
+    expect(Object.keys(JSON.parse(String(withoutOwner.mock.calls[0]?.[1]?.body)))).toEqual(['srcChainKey', 'intent']);
+  });
+
   it('deep-serializes bigint tx values in estimateGas instead of throwing on them', async () => {
     const fetchImpl = vi.fn<typeof globalThis.fetch>(async () => json({ gas: '21000' }));
     await makeApi(fetchImpl)
