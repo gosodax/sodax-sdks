@@ -76,8 +76,13 @@ sends the refund of a cancelled or expired intent to another source-chain addres
 the depositor as `owner`:
 
 ```typescript
+// On Stacks, pass the signer public key (srcPublicKey), not srcAddress.
 await sodax.api.swaps.cancelIntent({ srcChainKey, intent, owner: srcAddress });
 ```
+
+`owner` is the address on EVM and most chains, the personal wallet on Bitcoin, and the signer
+public key (not the address) on Stacks. A Bitcoin TRADING-mode cancel needs `owner` too, refund
+address or not: its `intent.srcAddress` is the trading wallet.
 
 ## Delivery hooks
 

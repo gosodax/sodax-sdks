@@ -22,7 +22,7 @@ import { getChainIcon, getChainName } from '@/constants';
 import { sodaxScanSearchUrl } from '@/lib/sodaxScan';
 import { useSolverStatus } from '@/hooks/useSolverStatus';
 import { useAppStore } from '@/zustand/useAppStore';
-import { useEvmSwitchChain, useWalletProvider } from '@sodax/wallet-sdk-react';
+import { getXChainType, useEvmSwitchChain, useWalletProvider } from '@sodax/wallet-sdk-react';
 import { Button } from '@/components/ui/button';
 import { toIntentRequest } from '@/components/swaps-api/lib/mappers';
 import { signAndBroadcastSwapsApiTx } from '@/components/swaps-api/lib/signAndBroadcast';
@@ -530,7 +530,10 @@ function ApiCancelSwapAction({
   const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: srcChainKey });
   const chainName = getChainName(srcChainKey) ?? srcChainKey;
   const [isPending, setIsPending] = useState(false);
+  const [sentTxHash, setSentTxHash] = useState<string>();
   const [message, setMessage] = useState<{ text: string; isError: boolean }>();
+  // A Solana cancel relay needs relay data and a Bitcoin cancel its own signing path; this demo builds neither.
+  const isUnsupportedSource = ['SOLANA', 'BITCOIN'].includes(getXChainType(srcChainKey) ?? '');
 
   const onCancel = async (): Promise<void> => {
     if (!walletProvider) {
@@ -549,6 +552,7 @@ function ApiCancelSwapAction({
       if (srcChainKey !== ChainKeys.SONIC_MAINNET) {
         await swapsApi.submitIntent({ chainId: intent.srcChain, txHash });
       }
+      setSentTxHash(txHash);
       setMessage({ text: `Cancel sent (${txHash}); the refund follows on the hub`, isError: false });
     } catch (error) {
       setMessage({ text: formatSwapsApiError(error, 'Cancel failed'), isError: true });
@@ -565,14 +569,18 @@ function ApiCancelSwapAction({
           Still relaying: the hub may not have the intent yet, so a cancel can revert.
         </div>
       )}
-      {walletProvider && isWrongChain ? (
+      {isUnsupportedSource ? (
+        <div className="text-xs text-muted-foreground">
+          Cancel through the API is not wired for {chainName} in this demo.
+        </div>
+      ) : walletProvider && isWrongChain ? (
         <Button size="sm" variant="outline" onClick={handleSwitchChain}>
           Switch to {chainName} to cancel
         </Button>
       ) : (
-        <Button size="sm" variant="outline" onClick={onCancel} disabled={isPending}>
+        <Button size="sm" variant="outline" onClick={onCancel} disabled={isPending || !!sentTxHash}>
           <X className="mr-1 h-4 w-4" />
-          {isPending ? 'Cancelling…' : 'Cancel swap (API)'}
+          {isPending ? 'Cancelling…' : sentTxHash ? 'Cancel sent' : 'Cancel swap (API)'}
         </Button>
       )}
       {message && (

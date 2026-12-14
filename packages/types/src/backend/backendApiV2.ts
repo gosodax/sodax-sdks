@@ -251,8 +251,9 @@ export interface StatusResponseV2 {
 export interface CancelIntentRequestV2 {
   srcChainKey: string;
   intent: IntentRequestV2;
-  /** The depositor; defaults to `intent.srcAddress`, which is the refund address when one was set. The personal
-   * wallet on Bitcoin, the signer public key on Stacks. */
+  /** The depositor; defaults to `intent.srcAddress`. Required when a refund address was set (then `intent.srcAddress`
+   * is the refund address) and on every Bitcoin TRADING-mode intent (then it is the trading wallet). The address on
+   * EVM and most chains, the personal wallet on Bitcoin, the signer public key on Stacks. */
   owner?: string;
 }
 
