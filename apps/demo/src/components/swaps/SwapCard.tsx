@@ -301,9 +301,12 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   }, [quote, sourceAmount, dst.token]);
 
   const minOutputAmount = useMemo(() => {
-    return quote?.quoted_amount
-      ? new BigNumber(quote?.quoted_amount).multipliedBy(new BigNumber(100).minus(new BigNumber(slippage))).div(100)
-      : undefined;
+    if (!quote?.quoted_amount) return undefined;
+    const amount = new BigNumber(quote.quoted_amount)
+      .multipliedBy(new BigNumber(100).minus(new BigNumber(slippage)))
+      .div(100);
+    // Mid-edit input ("", "-") is NaN, and BigInt("NaN") throws during render.
+    return amount.isFinite() && amount.gte(0) ? amount : undefined;
   }, [quote, slippage]);
   // A 0 minimum accepts any fill, and the Stellar trustline check never runs on it.
   const isZeroMinOutput = minOutputAmount?.integerValue().lte(0) ?? false;

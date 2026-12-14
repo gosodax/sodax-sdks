@@ -143,6 +143,8 @@ export interface QuoteRequestV2 extends SwapExtrasV2 {
   srcAddress?: string;
   /** Required only when `includeTxData=true`. */
   dstAddress?: string;
+  /** Used only when `includeTxData=true`; see {@link CreateIntentParamsV2.refundAddress}. */
+  refundAddress?: string;
 }
 
 export interface QuoteQueryV2 {
@@ -184,6 +186,9 @@ export interface CreateIntentParamsV2 extends SwapExtrasV2 {
   allowPartialFill: boolean;
   /** Chain-specific format. */
   srcAddress: string;
+  /** Receives the refund of a cancelled or expired intent; defaults to `srcAddress`. A different address needs a
+   * non-zero `deadline`, and cancelling that intent needs {@link CancelIntentRequestV2.owner}. */
+  refundAddress?: string;
   /** Chain-specific format. */
   dstAddress: string;
   /** EVM hub address; defaults to the zero address ("any solver"). */
@@ -246,6 +251,10 @@ export interface StatusResponseV2 {
 export interface CancelIntentRequestV2 {
   srcChainKey: string;
   intent: IntentRequestV2;
+  /** The depositor; defaults to `intent.srcAddress`. Required when a refund address was set (then `intent.srcAddress`
+   * is the refund address) and on every Bitcoin TRADING-mode intent (then it is the trading wallet). The address on
+   * EVM and most chains, the personal wallet on Bitcoin, the signer public key on Stacks. */
+  owner?: string;
 }
 
 export interface CancelIntentResponseV2 {
@@ -311,9 +320,9 @@ export interface IntentStateV2 {
 /** Decoded from the hub's IntentCreated event. */
 export type GetIntentResponseV2 = IntentResponseV2;
 
-/** Create-intent body with optional `deadline`. The `_AssertJsonSafe` intersection fails compilation if a `bigint`
- * leaks into `SwapExtrasV2`; otherwise it is `unknown` and changes nothing. */
-export type CreateLimitOrderParamsV2 = Omit<CreateIntentParamsV2, 'deadline'> & {
+/** Create-intent body with optional `deadline` and no `refundAddress`. The `_AssertJsonSafe` intersection fails
+ * compilation if a `bigint` leaks into `SwapExtrasV2`; otherwise it is `unknown` and changes nothing. */
+export type CreateLimitOrderParamsV2 = Omit<CreateIntentParamsV2, 'deadline' | 'refundAddress'> & {
   /** Unix seconds; omit (or pass `"0"`) for no expiry. */
   deadline?: string;
 } & _AssertJsonSafe<[_ContainsBigint<SwapExtrasV2>] extends [false] ? true : false>;
