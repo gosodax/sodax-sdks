@@ -317,10 +317,10 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       dstAddress = tradingAddress;
     }
 
-    // Deadline anchored to the hub clock, fetched fresh as the intent is built. The client already
-    // retries this idempotent call within its own timeout budget, so a failure here is terminal.
     // A refund test gets an hour, so a slow relay still leaves time to cancel.
     const offsetSeconds = refundAddress.trim() || forceNoFill ? 3600 : 300;
+    // Deadline anchored to the hub clock, fetched fresh as the intent is built. The client already
+    // retries this idempotent call within its own timeout budget, so a failure here is terminal.
     const deadline = await swapsApi
       .getDeadline({ offsetSeconds })
       .then(response => response.deadline)
@@ -509,7 +509,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           srcChainKey: intentParams.srcChainKey,
           createdAt: Date.now(),
           intent,
-          owner: snapshotAddress,
+          // The API wants the signer public key, not the address, as a Stacks cancel's owner.
+          owner: isStacksChainKey(snapshotChainKey) ? intentParams.srcPublicKey : snapshotAddress,
           summary: buildOrderSummary(
             src,
             dst,
