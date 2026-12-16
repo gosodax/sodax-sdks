@@ -270,11 +270,9 @@ To size a full exit, read the share balance with `getShareBalanceForUser(vault, 
 This is the leverage-yield counterpart of `swaps.useBackendSubmitTx`, and it defaults on the same way.
 Read the effective value on `sodax.config.leverageYieldUseBackendSubmitTx`.
 
-`POST /leverage-yield/submit-tx` declares an API-key scope (`swaps:write`) where the status read declares
-none, and key enforcement is a per-deployment setting. Where it is enforced, a keyless caller spends one
-rejected attempt per vault swap before the fallback completes it. Configure `apiKey`, pass `extras.apiKey`
-per call, or set `useBackendSubmitTx: false` to skip the attempt. `swaps.useBackendSubmitTx` declares the
-same scope, so this is not specific to leverage yield.
+The backend submit needs your API key: configure `apiKey` once, or pass `extras.apiKey` per call. Without
+a key, each vault swap spends one rejected attempt before the client-side fallback completes it; set
+`useBackendSubmitTx: false` to skip that attempt. `swaps.useBackendSubmitTx` works the same way.
 
 `timeout` is a **per-attempt** budget, not an end-to-end one: the backend attempt (the POST plus its
 status poll) gets it, and if that attempt does not complete the client-side relay wait gets a fresh one
