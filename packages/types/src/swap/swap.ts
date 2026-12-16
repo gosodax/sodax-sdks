@@ -92,6 +92,10 @@ export const swapSupportedTokens = {
     SodaTokens.GLD,
     SodaTokens.ANT,
     SodaTokens.sodaADA,
+    SodaTokens.sodaXRP,
+    SodaTokens.sodaRLUSD,
+    SodaTokens.sodaZEC,
+    SodaTokens.sodaTON,
   ] as const satisfies XToken[],
   [ChainKeys.AVALANCHE_MAINNET]: [
     spokeChainConfig[ChainKeys.AVALANCHE_MAINNET].supportedTokens.AVAX,
@@ -656,7 +660,8 @@ export const swapSupportedTokens = {
 // Staging-only tokens, disjoint per chain from swapSupportedTokens; full staging set is `getStagingSolverTokens`.
 // Validation accepts either list, so the caller must pick a token valid for its target environment.
 export const stagingSwapSupportedTokens = {
-  [ChainKeys.SONIC_MAINNET]: [],
+  // Staging-only like native TRX on Tron.
+  [ChainKeys.SONIC_MAINNET]: [SodaTokens.sodaTRX] as const satisfies XToken[],
   [ChainKeys.AVALANCHE_MAINNET]: [],
   [ChainKeys.ARBITRUM_MAINNET]: [],
   [ChainKeys.BASE_MAINNET]: [
