@@ -9,32 +9,31 @@ An API key identifies your organisation on requests to the SODAX API. If you arr
 
 ## Why you need one
 
-Two reasons, one of which matters today and one of which matters soon.
+Two reasons.
 
-**Today: it makes your traffic yours.** Requests carrying your key are attributed to your organisation. That is what lets SODAX see your integration's usage separately from anonymous traffic — the basis for supporting you, for raising your limits, and for the per-organisation usage view in the portal.
+**It is required.** The Swaps, Leveraged Yield and Bridge APIs check the key on every request, reads included. A request with no key, or with a wrong or revoked one, gets a `401`.
 
-**Soon: it will be required.** The write paths of the Swaps and Leveraged Yield APIs are already wired for key checking. It is currently switched off on the public deployments and will be turned on route by route, deployment by deployment. Integrations already sending a valid key when that happens keep working with no change; integrations sending nothing start receiving `401`.
-
-So the useful thing to do now is create a key, deploy it, and forget about it. The switch then costs you nothing.
+**It makes your traffic yours.** Requests carrying your key are attributed to your organisation. That is what lets SODAX see your integration's usage separately from everyone else's — the basis for supporting you, for raising your limits, and for the per-organisation usage view in the portal.
 
 <Note>
-  **The SODAX APIs don't enforce a key yet, so you cannot test that yours works.** Requests with no key, and requests with a wrong or revoked key, are both served normally today. Do not read a `200` as evidence your key is valid — check the prefix against the portal instead.
+  **To check that your key works, call a read route with it.** A `200` means the key is valid; a `401` means it is missing or wrong. A key you just created can take about 15 seconds to start working.
+
+  ```bash
+  curl -i https://api.sodax.com/v1/swaps/tokens \
+    -H "x-api-key: $SODAX_API_KEY"
+  ```
 </Note>
 
 ## What a key does and doesn't cover
 
-Key checking is per route, and only the routes that make the backend *do* something carry it.
-
 | Surface | Is a key checked? |
 | --- | --- |
-| `POST /v1/swaps/*` — 13 routes | **Wired, currently off.** Each declares a scope. Not enforced on public deployments yet. |
-| `POST /v1/leverage-yield/*` | **Wired, currently off.** Same scopes as swaps — the two APIs share one vocabulary. |
-| `GET /v1/swaps/*` and `GET /v1/leverage-yield/*` | **No.** Token lists, deadlines, fee reads, intent lookups and status polls are public reads and carry no scope. |
+| `/v1/swaps/*` | **Yes.** Every route, `GET` and `POST`. |
+| `/v1/leverage-yield/*` | **Yes.** Every route, `GET` and `POST`. Same scopes as swaps — the two APIs share one vocabulary. |
+| `/v1/bridge/*` | **Yes.** Every route, `GET` and `POST`. |
 | `/v1/be/*`, `/v1/a/*`, `/v1/intent/*` | **No, by design.** The data, Sonic and solver APIs are deliberately not wired for key checking. |
 | [SODAX MCP](/sodax-mcp) swap tools | **Yes, by format only.** The MCP server serves them only to a connection whose key looks like a portal key; it doesn't check that the key is live. The key goes in your own MCP client's config ([SODAX MCP](/sodax-mcp#add-it-to-your-agent)). |
-| `/v1/sponsorships/*` — Stellar sponsoring | **Yes, enforced today.** But *not* with a portal key — see [Sponsoring keys are separate](#sponsoring-keys-are-separate). |
-
-Enforcement has three states per deployment — off, monitor, and enforce. Monitor runs the identical check and records the outcome without rejecting anything; a route only moves to enforce after a period of monitoring shows no legitimate traffic arriving without a key. Rollback is a return to monitor.
+| `/v1/sponsorships/*` — Stellar sponsoring | **Yes**, but *not* with a portal key — see [Sponsoring keys are separate](#sponsoring-keys-are-separate). |
 
 ## What an API key is
 
@@ -142,14 +141,18 @@ An explicit `headers['x-api-key']` beats the `apiKey` option in both packages. T
 
 ## Permissions
 
-Every key minted from the portal carries both scopes. Scopes are fixed server-side — the portal offers no picker, and you cannot request a narrower or wider key. A SODAX operator can narrow a specific key afterwards if you ask.
+A key created in the portal carries all four scopes. Scopes are fixed server-side — the portal offers no picker, and you cannot request a narrower or wider key. A SODAX operator can narrow a specific key afterwards if you ask.
 
 | Scope | Portal label | What it permits |
 | --- | --- | --- |
-| `swaps:read` | Read swaps | Quotes, gas estimates, allowance checks, intent status, hash, packet and extra-data lookups, and `approve` — the builders that hand you an unsigned transaction to sign yourself. |
+| `swaps:read` | Read swaps | Token lists, vault reads, fees, deadlines, quotes, gas estimates, allowance checks, intent and `submit-tx` status, hash, packet and extra-data lookups, and `approve` — the builders that hand you an unsigned transaction to sign yourself. |
 | `swaps:write` | Execute swaps | Calls that make the backend act for you: creating, submitting and cancelling intents and limit orders, and `submit-tx`. |
+| `bridge:read` | Read bridges | Token lists, fees, bridgeable amounts and checks, and `submit-tx` status. |
+| `bridge:write` | Execute bridges | Allowance checks, `approve`, creating intents, and `submit-tx`. |
 
-The split follows what a call *causes*, not its HTTP verb. Verb is a poor guide here because many read-only calls are POSTs — a quote request carries a body that will not fit in a query string. Both scopes cover the Leveraged Yield routes too, which reuse the same vocabulary rather than defining their own.
+Older keys may predate the bridge scopes. If yours gets a `403` on a bridge route, [rotate](#two-keys-and-why) to a new key.
+
+The swaps split follows what a call *causes*, not its HTTP verb. Verb is a poor guide here because many read-only calls are POSTs — a quote request carries a body that will not fit in a query string. The swaps scopes cover the Leveraged Yield routes too, which reuse the same vocabulary rather than defining their own.
 
 ## Two keys, and why
 
@@ -161,7 +164,7 @@ Rotating without downtime:
 2. **Deploy** it — update the secret everywhere your code reads it, and confirm the new key is live in every environment and region.
 3. **Revoke** the first key.
 
-Doing it in the other order — revoking first, then creating — leaves a window in which your integration has no working key. Once enforcement is on, that window is an outage.
+Doing it in the other order — revoking first, then creating — leaves a window in which your integration has no working key. That window is an outage: every request that needs a key gets a `401`.
 
 Because the cap is two, avoid holding two keys longer than a rotation needs. At the cap, creating is blocked until you revoke one.
 
@@ -175,12 +178,12 @@ Revocation is not instant. Each API service holds a cached copy of the active ke
 
 ## When something goes wrong
 
-Once enforcement is enabled on a route, a rejected request looks like this:
+A rejected request looks like this:
 
 | Status | Body message | Meaning | What to do |
 | --- | --- | --- | --- |
 | `401` | `Missing x-api-key` | No key on the request. | Check the header name and that your environment variable is actually set in the running process. |
-| `401` | `Invalid API key` | The key isn't one we issued, or it was revoked. | Compare against the prefix shown in the portal. If it was revoked, create and deploy a new one. |
+| `401` | `Invalid API key` | The key isn't one we issued, or it was revoked. | Check that the header holds only the key, with no `Bearer` prefix or quotes. Compare against the prefix shown in the portal. If it was revoked, create and deploy a new one. |
 | `403` | `API key is missing the … scope` | Valid key, but narrowed so it can't make this call. | Contact SODAX to widen it, or use a key that carries the scope. |
 | `403` | `This organisation is suspended` | An operator has suspended the organisation. | Contact SODAX. None of your keys will work until it is lifted. |
 | `503` | `API key verification is temporarily unavailable` | Our side can't check keys right now. Your key is probably fine. | Retry. Don't rotate keys in response to this. |
@@ -208,7 +211,7 @@ The portal blocks the create button until you refresh, for exactly this reason. 
 
 ## Sponsoring keys are separate
 
-The [Stellar Sponsoring API](/developers/how-to/stellar-sponsoring-getting-started) (`/v1/sponsorships/*`) also uses an `x-api-key` header, and it **does** enforce it today — but it runs on its own separate key registry. A key you mint in the partner portal will not work there, and a sponsoring key will not work on the swaps routes.
+The [Stellar Sponsoring API](/developers/how-to/stellar-sponsoring-getting-started) (`/v1/sponsorships/*`) also requires an `x-api-key` header, but it runs on its own separate key registry. A key you mint in the partner portal will not work there, and a sponsoring key will not work on the swaps routes.
 
 Sponsoring keys are not self-serve. Request one from the SODAX team, as described on that page.
 
@@ -220,7 +223,7 @@ Sponsoring keys are not self-serve. Request one from the SODAX team, as describe
 
 <CardGroup cols={2}>
   <Card title="Discord" icon="discord" href="https://www.sodax.com/discord">
-    Integration questions, including anything about keys and enforcement timing.
+    Integration questions, including anything about keys.
   </Card>
   <Card title="Contact the team" icon="envelope" href="/contact">
     Partnerships, org and role changes, and narrowing a key's scopes.
