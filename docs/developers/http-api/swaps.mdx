@@ -26,7 +26,9 @@ Canary: `https://canary-api.sodax.com/v1/swaps`.
 
 OpenAPI: [interactive](https://api.sodax.com/v1/swaps/docs) · [JSON](https://api.sodax.com/v1/swaps/docs-json).
 
-All amounts on the wire are **decimal strings**. Unauthenticated; write endpoints such as `submit-tx` are **rate-limited** — the exact limit is not published, so treat `429` as the signal.
+Every route needs your [API key](/developers/how-to/api-keys) in the `x-api-key` header.
+
+All amounts on the wire are **decimal strings**. Write endpoints such as `submit-tx` are **rate-limited** — the exact limit is not published, so treat `429` as the signal.
 
 ---
 
@@ -250,6 +252,7 @@ Do not mix these up:
 
 ```bash
 curl -s -X POST 'https://api.sodax.com/v1/swaps/quote' \
+  -H "x-api-key: $SODAX_API_KEY" \
   -H 'content-type: application/json' \
   -d '{
     "tokenSrc": "0x…",

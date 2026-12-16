@@ -96,7 +96,8 @@ The swap flow over HTTP uses the same endpoints as any other token. For the full
 `GET /v1/swaps/tokens` returns the swap tokens grouped by chain key. Keep the groups listed in the SDK / HTTP column of [Live tickers and networks](#live-tickers), then the tokens with `isRwa: true`. That filter returns every real-world-asset token on those chains, not only Robinhood stocks; match the result against the [Robinhood Tokenized Equities deployments list](/developers/deployments/mainnet#robinhood-tokenized-equities) to keep just the stocks. A network marked SDK only in [Live tickers and networks](#live-tickers) is not in this response; read its stocks from the SDK. This example names those groups explicitly, so update its list when the table changes:
 
 ```bash
-curl -s 'https://api.sodax.com/v1/swaps/tokens' | jq '
+curl -s 'https://api.sodax.com/v1/swaps/tokens' \
+  -H "x-api-key: $SODAX_API_KEY" | jq '
   [to_entries[]
    | select(.key | IN("robinhood", "hedera", "stellar", "sonic"))
    | .value[] | select(.isRwa == true)

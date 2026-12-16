@@ -126,7 +126,7 @@ const partnerFeeAmount: PartnerFee = {
 
 ### API key
 
-The backend guards its API-keyed routes (starting with the Swaps API, `POST /swaps/*`) with an `x-api-key` header check; keys are minted through the partner portal. There is **one** key for every backend request — set it once at construction and the SDK sends it as `x-api-key` on the data API, the swaps API, the bridge API, the solver API, and the backend submit-tx legs of `sodax.swaps.swap()` / `sodax.bridge.bridge()`:
+Your API key goes in the `x-api-key` header of backend requests; create one in the [partner portal](https://portal.sodax.com). There is **one** key for every backend request — set it once at construction and the SDK sends it as `x-api-key` on the data API, the swaps API, the bridge API, the solver API, and the backend submit-tx legs of `sodax.swaps.swap()` / `sodax.bridge.bridge()`:
 
 ```typescript
 // Server-side only — a key in a browser bundle is public
@@ -276,7 +276,7 @@ const sodax = new Sodax();
 const sodaxClientSide = new Sodax({ leverageYield: { useBackendSubmitTx: false } });
 ```
 
-`POST /leverage-yield/submit-tx` declares an API-key scope (`swaps:write`) where `GET /leverage-yield/submit-tx/status` declares none. Key enforcement is a per-deployment setting, so whether a keyless submit is actually rejected depends on the deployment you point at; where it is enforced, a keyless caller spends one rejected attempt per vault swap before the client-side fallback completes it. Configure `apiKey`, pass `extras.apiKey` per call, or set `useBackendSubmitTx: false` to skip the attempt. `swaps.useBackendSubmitTx` declares the same scope and has defaulted on since it shipped, so this is not specific to leverage yield.
+The backend submit needs your API key: configure `apiKey` once, or pass `extras.apiKey` per call. Without a key, each vault swap spends one rejected attempt before the client-side fallback completes it; set `useBackendSubmitTx: false` to skip that attempt. `swaps.useBackendSubmitTx` works the same way.
 
 On any non-success (submission rejected, a 200 the backend did not accept, terminal `failed`/abandoned, a rejected API key, or poll timeout) `vaultSwap()` falls back to the client-side verify → relay → notify-solver flow so the vault swap still completes — safe because re-relaying / re-posting an already-processed vault swap is idempotent. `timeout` is per-attempt on the [same terms as swaps](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#how-timeout-bounds-each-attempt): the backend attempt gets it and the fallback relay gets a fresh one. A vault swap IS a solver swap, so unlike bridge the terminal status is `'solved'` and the `'posting_execution'` step applies. See [LEVERAGE_YIELD.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LEVERAGE_YIELD.md#completion-paths-and-timeout) for the flow and [LEVERAGE_YIELD_API.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LEVERAGE_YIELD_API.md) for the API client.
 

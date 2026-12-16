@@ -37,7 +37,7 @@ Takes about 15 minutes. Do it before the session if you can, because the install
 </Steps>
 
 <Info>
-  **No API key required.** The starter and the `/v1/leverage-yield/*` API are keyless today. You can still use a [SODAX API key](/developers/how-to/api-keys): it attributes your traffic to your organisation, and it will be required once key enforcement is switched on. This is a browser app, so the key belongs behind your own backend proxy, never in the `SodaxProvider` config. See [API key good practices](/developers/how-to/api-key-good-practices).
+  **No API key needed for the SDK build below.** The `/v1/leverage-yield/*` REST API does need a [SODAX API key](/developers/how-to/api-keys) on every request. If you use it, remember this is a browser app: the key belongs behind your own backend proxy, never in the `SodaxProvider` config. See [API key good practices](/developers/how-to/api-key-good-practices).
 </Info>
 
 ## 2. Build it with AI
@@ -160,7 +160,7 @@ The full table is in the repo's [WORKSHOP.md](https://github.com/gosodax/sodax-l
 - **The vaults:** pooled ERC-4626 vaults on Sonic. Each vault holds a liquid staking token, borrows against it and re-stakes up to a target LTV. That multiplies the staking yield, and the risk.
 - **A deposit:** you sign one intent on your network (plus an approval the first time). SODAX delivers it to Sonic, and a solver fills it by delivering vault shares to your hub wallet.
 - **The risks:** real funds, and leveraged positions (health factor ~1.2). The APR is variable and can go negative, the share price can fall, and the only exit is withdraw.
-- **The API option:** everything the SDK does is also available through the keyless REST API at `https://api.sodax.com/v1/leverage-yield/*`. The `solution` branch has a toggle that shows both.
+- **The API option:** everything the SDK does is also available through the REST API at `https://api.sodax.com/v1/leverage-yield/*`, which needs an [API key](/developers/how-to/api-keys). The `solution` branch has code for both.
 
 ## Go further
 
