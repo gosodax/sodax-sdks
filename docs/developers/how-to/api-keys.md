@@ -9,11 +9,9 @@ An API key identifies your organisation on requests to the SODAX API. If you arr
 
 ## Why you need one
 
-Two reasons.
+Your key tells SODAX which organisation a request comes from. That lets us see your integration's usage separately from everyone else's, support you, raise your limits, and show your organisation's usage in the portal.
 
-**It is required.** The Swaps, Leveraged Yield and Bridge APIs check the key on every request, reads included. A request with no key, or with a wrong or revoked one, gets a `401`.
-
-**It makes your traffic yours.** Requests carrying your key are attributed to your organisation. That is what lets SODAX see your integration's usage separately from everyone else's — the basis for supporting you, for raising your limits, and for the per-organisation usage view in the portal.
+Send it with every request to the Swaps, Leveraged Yield and Bridge APIs, reads included.
 
 <Note>
   **To check that your key works, call a read route with it.** A `200` means the key is valid; a `401` means it is missing or wrong. A key you just created can take about 15 seconds to start working.
@@ -26,14 +24,14 @@ Two reasons.
 
 ## What a key does and doesn't cover
 
-| Surface | Is a key checked? |
+| Surface | Send your portal key? |
 | --- | --- |
-| `/v1/swaps/*` | **Yes.** Every route, `GET` and `POST`. |
-| `/v1/leverage-yield/*` | **Yes.** Every route, `GET` and `POST`. Same scopes as swaps — the two APIs share one vocabulary. |
-| `/v1/bridge/*` | **Yes.** Every route, `GET` and `POST`. |
-| `/v1/be/*`, `/v1/a/*`, `/v1/intent/*` | **No, by design.** The data, Sonic and solver APIs are deliberately not wired for key checking. |
-| [SODAX MCP](/sodax-mcp) swap tools | **Yes, by format only.** The MCP server serves them only to a connection whose key looks like a portal key; it doesn't check that the key is live. The key goes in your own MCP client's config ([SODAX MCP](/sodax-mcp#add-it-to-your-agent)). |
-| `/v1/sponsorships/*` — Stellar sponsoring | **Yes**, but *not* with a portal key — see [Sponsoring keys are separate](#sponsoring-keys-are-separate). |
+| `/v1/swaps/*` | **Yes**, on every route. |
+| `/v1/leverage-yield/*` | **Yes**, on every route. It uses the same scopes as swaps. |
+| `/v1/bridge/*` | **Yes**, on every route. |
+| [SODAX MCP](/sodax-mcp) swap tools | **Yes.** The key goes in your own MCP client's config ([SODAX MCP](/sodax-mcp#add-it-to-your-agent)). |
+| `/v1/be/*`, `/v1/a/*`, `/v1/intent/*` | **Not needed.** These are the data, Sonic and solver APIs. |
+| `/v1/sponsorships/*` — Stellar sponsoring | **No**, it uses a different key — see [Sponsoring keys are separate](#sponsoring-keys-are-separate). |
 
 ## What an API key is
 
@@ -164,7 +162,7 @@ Rotating without downtime:
 2. **Deploy** it — update the secret everywhere your code reads it, and confirm the new key is live in every environment and region.
 3. **Revoke** the first key.
 
-Doing it in the other order — revoking first, then creating — leaves a window in which your integration has no working key. That window is an outage: every request that needs a key gets a `401`.
+Doing it in the other order — revoking first, then creating — leaves a window in which your integration has no working key and its requests fail.
 
 Because the cap is two, avoid holding two keys longer than a rotation needs. At the cap, creating is blocked until you revoke one.
 
