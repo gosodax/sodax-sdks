@@ -311,8 +311,8 @@ export const moneyMarketSupportedTokens = {
 export const moneyMarketReserveAssets = [
   ...moneyMarketHubVaults.map(vault => vault.address),
   hubConfig.bnUSD,
-  // A pool reserve with its own vault rather than a SodaTokens entry.
-  spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.XRP.vault,
+  // A pool reserve that is not in moneyMarketHubVaults, so Sonic does not list it as a money-market token.
+  SodaTokens.sodaXRP.address,
 ] as const satisfies Address[];
 
 export const moneyMarketConfig = {
