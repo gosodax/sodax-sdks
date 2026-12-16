@@ -61,6 +61,7 @@ staging-only list does not mean the token is unavailable in staging.
 
 Swap membership and money-market support are configured independently of the
 canonical hub vault registry. Registering a vault does not enable either feature.
+The `sodaXRP`, `sodaRLUSD`, `sodaZEC` and `sodaTON` vaults are production swap tokens on Sonic; `sodaTRX` is staging-only.
 For tokens without a separate vault, `vault === hubAsset` represents the direct
 hub asset; it does not create a vault.
 

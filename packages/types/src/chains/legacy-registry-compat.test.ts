@@ -408,8 +408,8 @@ const STELLAR_APPENDED = [
 ];
 const HEDERA_APPENDED = ['ANT:0x0000000000000000000000000000000000a747a0'];
 const ROBINHOOD_APPENDED = ['PONS:0x39dBED3a2bd333467115dE45665cC57F813C4571'];
-// Equity vaults listed after the four-chain batch (ANT, Anthropic), which is on every equity spoke.
-const SONIC_APPENDED_VAULTS = ['ANT', 'sodaADA'] as const;
+// Vaults listed on Sonic after the equity batch, in the order they are appended.
+const SONIC_APPENDED_VAULTS = ['ANT', 'sodaADA', 'sodaXRP', 'sodaRLUSD', 'sodaZEC', 'sodaTON'] as const;
 
 const keysOf = (ids: readonly string[]): string[] => ids.map(id => id.slice(0, id.indexOf(':')));
 
