@@ -4,7 +4,7 @@ This guide will walk you through setting up `@sodax/sdk` in a Next.js project, f
 
 ## Prerequisites
 
-- Node.js 18+ installed
+- Node.js 22.12 or newer installed (the `engines` field of every `@sodax` package)
 - npm, yarn, or pnpm package manager
 - Basic knowledge of Next.js and TypeScript
 
