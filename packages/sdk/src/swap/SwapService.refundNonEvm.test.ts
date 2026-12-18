@@ -63,11 +63,6 @@ const CASES: Case[] = [
     refund: 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7',
   },
   {
-    chainKey: ChainKeys.ICON_MAINNET,
-    sender: 'hx742d35cc6634c0532925a3b8d4c9db96c4b4d8b6',
-    refund: 'hx0136a591b8bf330f129fd75686199ee34f09ebbd',
-  },
-  {
     chainKey: ChainKeys.INJECTIVE_MAINNET,
     sender: 'inj1cml96vmptgw99syqrrz8az79xer2pcgp0a885r',
     refund: 'inj1h0mate3su053jkn2rqppy92egyvtj9q4rcrx4k',
@@ -215,7 +210,7 @@ beforeEach(() => {
     personal === caseFor(ChainKeys.BITCOIN_MAINNET).sender ? BTC_TRADING : BTC_STRANGER_TRADING,
   );
   vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
-  deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: { raw: 'tx' } });
+  deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: 'tx' });
   checkRecipient = vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
   sendMessage = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({ ok: true, value: 'tx' });
 });
@@ -297,7 +292,6 @@ describe('createIntent with a refundAddress on non-EVM sources', () => {
         'near <- BITCOIN',
         'near <- CARDANO',
         'near <- EVM',
-        'near <- ICON',
         'near <- INJECTIVE',
         'near <- TON',
         'sui <- EVM',

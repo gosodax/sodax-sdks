@@ -50,7 +50,7 @@ await provider.sendTransaction(tx2, { gas: 5_000_000n });
 ## Steps
 
 1. **Identify the wrapper.** Look for functions that wrap a provider and inject options on every method call.
-2. **Move the injected options into `defaults`.** Pick the right slice — `defaults.sendTransaction` for EVM, `defaults.signAndExecuteTxn` for Sui, flat `defaults` for Bitcoin / Stellar / ICON / Injective / NEAR / Stacks.
+2. **Move the injected options into `defaults`.** Pick the right slice — `defaults.sendTransaction` for EVM, `defaults.signAndExecuteTxn` for Sui, flat `defaults` for Bitcoin / Stellar / Injective / NEAR / Stacks.
 3. **Delete the wrapper.** Replace call sites with direct provider method calls.
 4. **Keep behavior for callers that already pass options.** Per-call options shallow-merge over defaults, so existing call sites that pass `{ gas: 5_000_000n }` still get exactly that gas value.
 
@@ -73,7 +73,7 @@ await provider.sendTransaction(tx2, { gas: 5_000_000n });
 pnpm checkTs
 
 # 2. Search for remaining hand-rolled wrappers (heuristic)
-grep -rnE "function\s+(make|build|with)(Wallet|Evm|Solana|Sui|Bitcoin|Stellar|Icon|Injective|Near|Stacks)Provider" <user-src>
+grep -rnE "function\s+(make|build|with)(Wallet|Evm|Solana|Sui|Bitcoin|Stellar|Injective|Near|Stacks)Provider" <user-src>
 # review each — confirm each is justified per the table above
 ```
 

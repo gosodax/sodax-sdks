@@ -336,7 +336,7 @@ export interface GasEstimateRequestV2 {
 }
 
 export interface GasEstimateResponseV2 {
-  /** EVM/Bitcoin/Near/Solana → decimal string; Sui/Stellar/Stacks/Icon/Injective → structured object. */
+  /** EVM/Bitcoin/Near/Solana → decimal string; Sui/Stellar/Stacks/Injective → structured object. */
   gas: unknown;
 }
 

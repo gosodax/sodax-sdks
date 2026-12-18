@@ -16,7 +16,7 @@ DO / DO NOT / workflow / stop conditions for AI agents porting v1 `@sodax/sdk` c
 3. **Apply changes in order: type-level first, runtime second.** Type-level renames don't affect behavior; runtime patterns (Result branching, error model) require thinking. Doing them in the wrong order means the typecheck stays noisy and you can't see the real problems.
 4. **Re-run `pnpm tsc --noEmit` after every step.** Each step should reduce the error count. If errors grow, you've introduced something — back out and try again.
 
-> **v2 cross-cutting rules apply too.** Everything in [`integration/ai-rules.md`](../../integration/knowledge/ai-rules.md) (Result branching, `isSodaxError`, `TxHashPair`, `BalnSwapService` throws, package-root imports, no `@sodax/types` peer dep, …) holds when writing migrated code. The DO / DO NOT below are **migration-specific** rules on top.
+> **v2 cross-cutting rules apply too.** Everything in [`integration/ai-rules.md`](../../integration/knowledge/ai-rules.md) (Result branching, `isSodaxError`, `TxHashPair`, package-root imports, no `@sodax/types` peer dep, …) holds when writing migrated code. The DO / DO NOT below are **migration-specific** rules on top.
 
 ## DO (migration-specific)
 
@@ -73,4 +73,3 @@ grep -rB1 -A3 'try {' src/ | grep -A2 'await sodax\.'   # eyeball each match
 - [ ] No imports of `MoneyMarketError`, `IntentError`, `StakingError`, etc.
 - [ ] Every `await sodax.<feature>.<method>(...)` call site has `if (!result.ok)` branching.
 - [ ] `instanceof SodaxError` is replaced with `isSodaxError(e)` in cross-bundle code.
-- [ ] `BalnSwapService` lock methods are wrapped in `try/catch` (still-throws carve-out).

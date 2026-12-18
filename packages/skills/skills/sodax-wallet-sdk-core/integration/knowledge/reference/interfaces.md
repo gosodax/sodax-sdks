@@ -79,18 +79,6 @@ Plus public field: `connection: Connection`.
 
 ---
 
-## `IIconWalletProvider`
-
-| Method | Signature (abridged) |
-|---|---|
-| `getWalletAddress` | `() => Promise<IconEoaAddress>` |
-| `sendTransaction` | `(tx: IcxCallTransaction, opts?: IconWalletDefaults) => Promise<Hash>` |
-| `waitForTransactionReceipt` | `(txHash: Hash) => Promise<IconTransactionResult>` |
-
-Plus public field: `iconService: IconService`.
-
----
-
 ## `IInjectiveWalletProvider`
 
 | Method | Signature (abridged) |

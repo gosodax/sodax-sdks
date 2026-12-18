@@ -72,7 +72,7 @@ v1 re-exported every concrete `XService` / `XConnector` subclass from the packag
 | `BitcoinXService`, `UnisatXConnector`, `XverseXConnector`, `OKXXConnector` | `@sodax/wallet-sdk-react` | `@sodax/wallet-sdk-react/xchains/bitcoin` |
 | `StellarXService`, `StellarWalletsKitXConnector` | `@sodax/wallet-sdk-react` | `@sodax/wallet-sdk-react/xchains/stellar` |
 | `InjectiveXService`, `InjectiveXConnector` | `@sodax/wallet-sdk-react` | `@sodax/wallet-sdk-react/xchains/injective` |
-| `IconXService`, `IconHanaXConnector` | `@sodax/wallet-sdk-react` | `@sodax/wallet-sdk-react/xchains/icon` |
+| `IconXService`, `IconHanaXConnector` | `@sodax/wallet-sdk-react` | Removed — ICON is no longer supported; delete the import and the `ICON` config slot |
 | `NearXService`, `NearXConnector` | `@sodax/wallet-sdk-react` | `@sodax/wallet-sdk-react/xchains/near` |
 | `StacksXService`, `StacksXConnector`, `STACKS_PROVIDERS` | `@sodax/wallet-sdk-react` | `@sodax/wallet-sdk-react/xchains/stacks` |
 
@@ -83,12 +83,12 @@ v1 re-exported every concrete `XService` / `XConnector` subclass from the packag
 - import {
 -   EvmXService,
 -   XverseXConnector,
--   IconHanaXConnector,
+-   StellarXService,
 - } from '@sodax/wallet-sdk-react';
 + // v2 ✅ — sub-path per chain
 + import { EvmXService } from '@sodax/wallet-sdk-react/xchains/evm';
 + import { XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin';
-+ import { IconHanaXConnector } from '@sodax/wallet-sdk-react/xchains/icon';
++ import { StellarXService } from '@sodax/wallet-sdk-react/xchains/stellar';
 ```
 
 ### Type imports also use sub-path

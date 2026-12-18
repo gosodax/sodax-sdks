@@ -1,13 +1,7 @@
 // packages/sdk/src/shared/guards.test.ts
 import { describe, expect, it } from 'vitest';
 import { ChainKeys, spokeChainConfig } from '@sodax/types';
-import {
-  isEvmSpokeChainConfig,
-  isJsonRpcPayloadResponse,
-  isPartnerFeeAmount,
-  isPartnerFeePercentage,
-  isRawDestinationParams,
-} from './guards.js';
+import { isEvmSpokeChainConfig, isPartnerFeeAmount, isPartnerFeePercentage, isRawDestinationParams } from './guards.js';
 
 describe('guards', () => {
   describe('isRawDestinationParams', () => {
@@ -36,14 +30,6 @@ describe('guards', () => {
           toAddress: '0x1',
         }),
       ).toBe(false);
-    });
-  });
-
-  describe('isJsonRpcPayloadResponse', () => {
-    it('requires numeric id and string result', () => {
-      expect(isJsonRpcPayloadResponse({ id: 1, result: 'ok' })).toBe(true);
-      expect(isJsonRpcPayloadResponse({ id: '1', result: 'ok' })).toBe(false);
-      expect(isJsonRpcPayloadResponse({ result: 'ok' })).toBe(false);
     });
   });
 

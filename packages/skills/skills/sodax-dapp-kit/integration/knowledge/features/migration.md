@@ -1,6 +1,6 @@
 # Migration — `@sodax/dapp-kit`
 
-Token migration: ICX/wICX → SODA, BALN → SODA, legacy bnUSD ↔ new bnUSD. Six per-action hooks plus shared allowance/approve.
+Token migration: legacy bnUSD (Sui / Stellar) ↔ new bnUSD, in both directions. One migration hook plus shared allowance/approve.
 
 Pair: [`features/migration.md`](../../../migration-v1-to-v2/knowledge/features/migration.md).
 
@@ -8,11 +8,8 @@ Pair: [`features/migration.md`](../../../migration-v1-to-v2/knowledge/features/m
 
 ```ts
 // @ai-snippets-skip — hook-surface listing; `<inner>` is a type placeholder, not real code
-// Mutations (one per action)
-useMigrateIcxToSoda({ mutationOptions });
-useRevertMigrateSodaToIcx({ mutationOptions });
+// Mutation
 useMigratebnUSD({ mutationOptions });               // Bidirectional (auto-detects direction)
-useMigrateBaln({ mutationOptions });
 
 // Allowance + approve (action-discriminated)
 useMigrationApprove({ mutationOptions });
@@ -29,23 +26,6 @@ so. See "Approve hooks can prompt the wallet twice" in [`architecture.md`](../ar
 
 ```ts
 // @ai-snippets-skip
-// useMigrateIcxToSoda — wICX (ICON) → SODA (Sonic)
-type IcxMigrateParams = {
-  srcChainKey: IconChainKey;   // typeof ChainKeys.ICON_MAINNET
-  srcAddress: IconAddress;     // `hx${string}` | `cx${string}`
-  address: IcxTokenType;       // narrow union: wICX address OR native-ICX address
-  amount: bigint;
-  dstAddress: Address;         // `0x${string}` — Sonic recipient
-};
-
-// useRevertMigrateSodaToIcx — SODA (Sonic) → wICX (ICON)
-type IcxCreateRevertMigrationParams = {
-  srcChainKey: SonicChainKey;  // typeof ChainKeys.SONIC_MAINNET
-  srcAddress: Address;         // `0x${string}` — Sonic
-  amount: bigint;
-  dstAddress: IconEoaAddress;  // `hx${string}` — ICON recipient
-};
-
 // useMigratebnUSD — bidirectional, swap srcbnUSD/dstbnUSD + chains for the other direction
 type UnifiedBnUSDMigrateParams<K extends SpokeChainKey> = {
   srcChainKey: K;
@@ -57,29 +37,12 @@ type UnifiedBnUSDMigrateParams<K extends SpokeChainKey> = {
   dstAddress: string;
 };
 
-// useMigrateBaln — BALN (ICON) → SODA with optional lock
-type BalnMigrateParams = {
-  srcChainKey: IconChainKey;
-  srcAddress: IconAddress;
-  amount: bigint;
-  lockupPeriod: LockupPeriod;  // enum (values in SECONDS), see below
-  dstAddress: Address;
-  stake: boolean;              // REQUIRED — auto-stake migrated SODA into xSODA vault
-};
-
-// `LockupPeriod` is an enum with 5 members (values are in seconds, NOT months):
-//   NO_LOCKUP            = 0                       (0.5x reward multiplier)
-//   SIX_MONTHS           = 6  * 30 * 24 * 60 * 60  (0.75x)
-//   TWELVE_MONTHS        = 12 * 30 * 24 * 60 * 60  (1.0x)
-//   EIGHTEEN_MONTHS      = 18 * 30 * 24 * 60 * 60  (1.25x)
-//   TWENTY_FOUR_MONTHS   = 24 * 30 * 24 * 60 * 60  (1.5x)
-
 // All wrapped as TVars: { params: <ParamsType>, walletProvider }
 ```
 
 ## Allowance / approve
 
-The migration approve/allowance hooks are **action-discriminated** — same hook handles all migrations, with `action` disambiguating which token is being approved:
+The migration approve/allowance hooks are **action-discriminated** — with `action: 'migrate' | 'revert'` passed alongside the params:
 
 ```ts
 // @ai-snippets-skip
@@ -94,30 +57,26 @@ await approve({ params: bnUSDParams, walletProvider, action: 'migrate' });
 
 | Migration | Approval needed? | Hook |
 |---|---|---|
-| ICX/wICX (ICON) → SODA | No (ICON has no ERC-20 allowance) | `useMigrateIcxToSoda` |
-| SODA → wICX (revert) | Yes | `useRevertMigrateSodaToIcx` + `useMigrationApprove({ action: 'revert' })` |
-| Legacy bnUSD ↔ new bnUSD (EVM) | Yes | `useMigratebnUSD` + `useMigrationApprove({ action: 'migrate' })` |
-| Legacy bnUSD (Stellar/Sui) ↔ new bnUSD | Maybe (depends on chain) | Same as above |
-| BALN (ICON) → SODA | No | `useMigrateBaln` |
+| bnUSD from an EVM chain | Yes | `useMigratebnUSD` + `useMigrationAllowance` / `useMigrationApprove` |
+| bnUSD from Stellar | Yes (`isAllowanceValid` / `approve` cover Stellar) | Same as above |
+| bnUSD from Sui | No (the allowance check resolves `true`) | `useMigratebnUSD` |
 
 ## Return shapes
 
 | Hook | Returns |
 |---|---|
-| `useMigrateIcxToSoda` / `useRevertMigrateSodaToIcx` / `useMigratebnUSD` / `useMigrateBaln` | `SafeUseMutationResult<TxHashPair, Error, ...>` |
+| `useMigratebnUSD` | `SafeUseMutationResult<TxHashPair, Error, ...>` |
 | `useMigrationApprove` | `SafeUseMutationResult<TxReturnType<K, false>, Error, ...>` — chain-keyed receipt union (EVM/Stellar differ) |
 | `useMigrationAllowance` | `UseQueryResult<boolean, Error>` (already unwrapped) |
 
 ## Gotchas
 
 1. **`useMigratebnUSD` is bidirectional.** v2 detects direction from `(srcbnUSD, dstbnUSD)` token addresses. To go the other direction, swap the params; no separate hook.
-2. **BALN `lockupPeriod` is the `LockupPeriod` enum, NOT a literal number union.** Use `LockupPeriod.NO_LOCKUP`, `LockupPeriod.SIX_MONTHS`, `LockupPeriod.TWELVE_MONTHS`, `LockupPeriod.EIGHTEEN_MONTHS`, or `LockupPeriod.TWENTY_FOUR_MONTHS`. Enum values are in **seconds** (e.g. `TWELVE_MONTHS = 12 * 30 * 24 * 60 * 60`), not months. Reward multiplier ranges 0.5x (no lockup) → 1.5x (24 months). Also note: `BalnMigrateParams` requires `stake: boolean` — set `true` to auto-stake migrated SODA into the xSODA vault.
-3. **ICON-side migrations don't need approval.** ICON has no ERC-20 allowance mechanism.
-4. **`useRevertMigrateSodaToIcx` requires SODA approval on Sonic.** Use `useMigrationAllowance` + `useMigrationApprove` with `action: 'revert'`.
-5. **`useMigratebnUSD` errors include `direction: 'forward' | 'reverse'` on context.** When surfacing errors, distinguish forward vs reverse for clearer messaging.
+2. **Gate EVM and Stellar sources on allowance.** Use `useMigrationAllowance` + `useMigrationApprove` before `useMigratebnUSD`.
+3. **`useMigratebnUSD` errors include `direction: 'forward' | 'reverse'` on context.** When surfacing errors, distinguish forward vs reverse for clearer messaging.
 
 ## Cross-references
 
 - [`../recipes/migration.md`](../recipes/migration.md) — full worked examples.
-- [`features/migration.md`](../../../migration-v1-to-v2/knowledge/features/migration.md) — v1 → v2 porting (the v1 dapp-kit had a single `useMigrate(spokeProvider)`-style hook; v2 split into 6).
+- [`features/migration.md`](../../../migration-v1-to-v2/knowledge/features/migration.md) — v1 → v2 porting (the v1 dapp-kit had a single `useMigrate(spokeProvider)`-style hook; v2 split it into per-action hooks).
 - `sodax-sdk`: `integration/knowledge/features/migration.md` — underlying SDK migration surface.

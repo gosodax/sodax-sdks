@@ -91,7 +91,7 @@ export function buildConnectedChains(
  * // Deterministic display order, required if rendering a list that must
  * // be stable across page reloads (hydrator race otherwise randomizes
  * // insertion order).
- * const { chains } = useConnectedChains({ order: ['EVM', 'ICON', 'SOLANA'] });
+ * const { chains } = useConnectedChains({ order: ['EVM', 'SOLANA', 'SUI'] });
  */
 export function useConnectedChains({ order }: UseConnectedChainsOptions = {}): UseConnectedChainsResult {
   const xConnections = useXConnections();

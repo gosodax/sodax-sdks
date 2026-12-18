@@ -10,7 +10,7 @@ const warnedShortIdentifiers = new Set<string>();
  * `'phantom'`) resolve to connector instances the same way across all three.
  *
  * Intent: identifier is a **wallet brand name** — the same brand often surfaces
- * with different ids per chain (IconHanaXConnector has `id='hana'`; the EVM
+ * with different ids per chain (BitcoinHanaXConnector has `id='hana-bitcoin'`; the EVM
  * Hana EIP-6963 connector comes through as `id='io.hana.wallet'`), and
  * substring matching is what lets `['hana']` cover both without forcing the
  * consumer to enumerate ids. For the same reason there is no `exact` mode —

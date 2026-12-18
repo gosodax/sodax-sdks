@@ -19,8 +19,6 @@
 //   SuiRawSpokeProvider,
 //   MoneyMarketService,
 //   type SpokeProviderType,
-//   ICON_MAINNET_CHAIN_ID,
-//   IconRawSpokeProvider,
 //   LockupPeriod,
 // } from '@sodax/sdk';
 // import { EvmWalletProvider, SolanaWalletProvider, SuiWalletProvider } from '@sodax/wallet-sdk-core';
@@ -29,11 +27,10 @@
 
 // const evmPrivateKey = process.env.EVM_PRIVATE_KEY as Hex;
 // const solanaPrivateKey = process.env.SOLANA_PRIVATE_KEY;
-// const iconPrivateKey = process.env.ICON_PRIVATE_KEY;
 // const stellarPrivateKey = process.env.STELLAR_PRIVATE_KEY;
 // const suiWalletMnemonics = process.env.SUI_MNEMONICS;
 
-// if (!solanaPrivateKey || !evmPrivateKey || !iconPrivateKey || !stellarPrivateKey || !suiWalletMnemonics) {
+// if (!solanaPrivateKey || !evmPrivateKey || !stellarPrivateKey || !suiWalletMnemonics) {
 //   throw new Error('private keys environment variables are required');
 // }
 
@@ -69,13 +66,11 @@
 // arbWalletAddress = '0xAa3Af4C13AfcdD87b5DF2BcaE21d0255b3f717F2';
 // suiWalletAddress = '0x04ca30474c7cef85ee6b665d242a917e044dec046f16101ed58a92533b5907aa';
 // sonicWalletAddress = '0xAa3Af4C13AfcdD87b5DF2BcaE21d0255b3f717F2';
-// const iconWalletAddress = 'hx14877826597bf7d7c69fa97b334002d377e1fa16'; // Icon address placeholder
 // const suiRawSpokeProvider = new SuiRawSpokeProvider(spokeChainConfig[SUI_MAINNET_CHAIN_ID], suiWalletAddress);
 // const arbRawSpokeProvider = new EvmRawSpokeProvider(arbWalletAddress, spokeChainConfig[ARBITRUM_MAINNET_CHAIN_ID]);
 // const baseRawSpokeProvider = new EvmRawSpokeProvider(arbWalletAddress, spokeChainConfig[BASE_MAINNET_CHAIN_ID]);
 
 // const sonicRawSpokeProvider = new SonicRawSpokeProvider(sonicWalletAddress, spokeChainConfig[SONIC_MAINNET_CHAIN_ID]);
-// const iconRawSpokeProvider = new IconRawSpokeProvider(spokeChainConfig[ICON_MAINNET_CHAIN_ID], iconWalletAddress);
 
 // const solanaRawSpokeProvider = new SolanaRawSpokeProvider({
 //   connection: { rpcUrl: spokeChainConfig[SOLANA_MAINNET_CHAIN_ID].rpcUrl },
@@ -299,16 +294,16 @@
 // async function createMigratebnUSDIntent() {
 //   // Test reverse migration: new bnUSD (Base) -> legacy bnUSD (Sui)
 //   const srcbnUSD = spokeChainConfig[BASE_MAINNET_CHAIN_ID].bnUSD; // New bnUSD on Base
-//   const dstbnUSD = spokeChainConfig[ICON_MAINNET_CHAIN_ID].supportedTokens.bnUSD.address;
+//   const dstbnUSD = spokeChainConfig[SUI_MAINNET_CHAIN_ID].supportedTokens.legacybnUSD.address;
 
 //   const result = await sodax.migration.createMigratebnUSDIntent(
 //     {
 //       srcChainId: BASE_MAINNET_CHAIN_ID,
 //       srcbnUSD,
-//       dstChainId: ICON_MAINNET_CHAIN_ID,
+//       dstChainId: SUI_MAINNET_CHAIN_ID,
 //       dstbnUSD,
 //       amount: BigInt(1e13), // 0.00001 bnUSD
-//       to: iconWalletAddress,
+//       to: suiWalletAddress,
 //     },
 //     baseRawSpokeProvider,
 //     false, // unchecked
@@ -322,74 +317,6 @@
 //     console.log('gasEstimate', gasEstimate);
 //   } else {
 //     console.error('Failed to create migrate bnUSD intent', result.error);
-//   }
-// }
-
-// async function createRevertSodaToIcxMigrationIntent() {
-//   // Test revert migration: SODA (Sonic) -> ICX (Icon)
-//   const result = await sodax.migration.createRevertSodaToIcxMigrationIntent(
-//     {
-//       amount: BigInt(1e13), // 0.00001 SODA
-//       to: iconWalletAddress, // Icon address (placeholder)
-//     },
-//     sonicRawSpokeProvider,
-//     true, // raw
-//   );
-
-//   if (result.ok) {
-//     const rawTx = result.value;
-//     console.log('rawTx', rawTx);
-//     const gasEstimate = await SpokeService.estimateGas(rawTx, sonicRawSpokeProvider as SpokeProviderType);
-//     console.log('gasEstimate', gasEstimate);
-//   } else {
-//     console.error('Failed to create revert SODA to ICX migration intent', result.error);
-//   }
-// }
-
-// async function createMigrateIcxToSodaIntent() {
-//   // Test migration: ICX/wICX (Icon) -> SODA (Sonic)
-//   const ICXAddress = spokeChainConfig[ICON_MAINNET_CHAIN_ID].nativeToken;
-
-//   const result = await sodax.migration.createMigrateIcxToSodaIntent(
-//     {
-//       address: ICXAddress, // ICX token address
-//       amount: BigInt(1e13), // 0.00001 wICX
-//       to: sonicWalletAddress, // Recipient address on Sonic chain
-//     },
-//     iconRawSpokeProvider,
-//     true, // raw
-//   );
-
-//   if (result.ok) {
-//     const rawTx = result.value;
-//     console.log('rawTx', rawTx);
-//     const gasEstimate = await SpokeService.estimateGas(rawTx, iconRawSpokeProvider as SpokeProviderType);
-//     console.log('gasEstimate', gasEstimate);
-//   } else {
-//     console.error('Failed to create migrate ICX to SODA intent', result.error);
-//   }
-// }
-
-// async function createMigrateBalnIntent() {
-//   // Test migration: BALN (Icon) -> SODA (Sonic)
-//   const result = await sodax.migration.createMigrateBalnIntent(
-//     {
-//       amount: BigInt(1e13), // 0.00001 BALN
-//       lockupPeriod: LockupPeriod.SIX_MONTHS, // Lockup period
-//       to: sonicWalletAddress, // Recipient address on Sonic chain
-//       stake: false, // Whether to stake SODA tokens
-//     },
-//     iconRawSpokeProvider,
-//     true, // raw
-//   );
-
-//   if (result.ok) {
-//     const rawTx = result.value;
-//     console.log('rawTx', rawTx);
-//     const gasEstimate = await SpokeService.estimateGas(rawTx, iconRawSpokeProvider as SpokeProviderType);
-//     console.log('gasEstimate', gasEstimate);
-//   } else {
-//     console.error('Failed to create migrate BALN intent', result.error);
 //   }
 // }
 
@@ -407,9 +334,6 @@
 //   await createBridgeIntent();
 //   console.log('\n--- Migration Tests ---\n');
 //   await createMigratebnUSDIntent();
-//   await createMigrateIcxToSodaIntent();
-//   await createRevertSodaToIcxMigrationIntent();
-//   await createMigrateBalnIntent();
 // }
 
 // main();

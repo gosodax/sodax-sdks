@@ -67,7 +67,6 @@ SpokeService
  ├── SolanaSpokeService
  ├── SuiSpokeService
  ├── StellarSpokeService
- ├── IconSpokeService
  ├── InjectiveSpokeService
  ├── StacksSpokeService
  ├── BitcoinSpokeService
@@ -135,7 +134,7 @@ Sodax
  ├── bridge          — BridgeService          (cross-chain token transfers)
  ├── staking         — StakingService         (SODA/xSoda staking)
  ├── dex             — DexService             (concentrated liquidity, AMM)
- ├── migration       — MigrationService       (ICX/bnUSD/BALN migration)
+ ├── migration       — MigrationService       (legacy ↔ new bnUSD migration)
  ├── partners        — PartnerService         (partner fee claiming)
  ├── recovery        — RecoveryService        (withdraw stuck hub-wallet assets)
  ├── backendApi      — BackendApiService      (intent lookup, orderbook, money-market reads, config fetching)
@@ -228,7 +227,6 @@ import { ChainKeys, type ChainKey, type SpokeChainKey } from '@sodax/sdk';
 ChainKeys.SONIC_MAINNET            // 'sonic'
 ChainKeys.ETHEREUM_MAINNET         // 'ethereum'
 ChainKeys.ARBITRUM_MAINNET         // '0xa4b1.arbitrum'
-ChainKeys.ICON_MAINNET             // '0x1.icon'
 ChainKeys.BITCOIN_MAINNET          // 'bitcoin'
 // …
 ```
@@ -420,7 +418,7 @@ The `error.context` field carries per-error metadata. Reserved keys:
 
 | Key | Type | Used by |
 |---|---|---|
-| `action` | string | Discriminates user-facing operation (e.g. `'supply'`, `'stake'`, `'migrateBaln'`). |
+| `action` | string | Discriminates user-facing operation (e.g. `'supply'`, `'stake'`, `'migratebnUSD'`). |
 | `phase` | `SodaxPhase` | Orchestration phase (`'validate'`, `'intentCreation'`, `'verify'`, `'submit'`, `'relay'`, `'destinationExecution'`, `'execution'`, `'postExecution'`, `'approve'`, `'allowanceCheck'`, `'gasEstimation'`, `'lookup'`). |
 | `srcChainKey`, `dstChainKey` | `ChainKey` strings | Chain-related errors. |
 | `relayCode` | `'SUBMIT_TX_FAILED' \| 'RELAY_TIMEOUT' \| 'RELAY_POLLING_FAILED' \| 'UNKNOWN'` | Relay-layer errors (mirror of the lower-level relay code). |

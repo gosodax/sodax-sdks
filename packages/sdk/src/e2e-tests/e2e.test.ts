@@ -47,7 +47,6 @@ describe('e2e', () => {
 
   // Listed in moneyMarketSupportedTokens but use migration / inactive vaults, not live pool reserves.
   const mmTokenSyncExcludedStaleInTypes = new Set<string>([
-    `${ChainKeys.ICON_MAINNET}|cx88fd7df7ddff82f7cc735c871dc519838cb235bb`, // bnUSD (legacy)
     `${ChainKeys.SONIC_MAINNET}|0x9d4b663eb075d2a1c7b8eaefb9eccc0510388b51`, // IbnUSD
     `${ChainKeys.SONIC_MAINNET}|0x4b207114f9118deac56436e1ae3c45648783c7ac`, // sodaRBNT
     `${ChainKeys.NEAR_MAINNET}|bnusd.sodax.near`, // bnUSD (IbnUSD migration vault)
@@ -215,10 +214,6 @@ describe('e2e', () => {
       '0x57fC2aC5701e463ae261AdBd6C99FBeB48Ce5293', // ETHB
       '0xD8A24c71FEa5bB81c66C01e532dE7d9B11e13905', // BTCB
       '0x9D58508AD10d34048a11640735Ca5075bbA07b35', // USDC
-    ],
-    [ChainKeys.ICON_MAINNET]: [
-      '0xb66cB7D841272AF6BaA8b8119007EdEE35d2C24F', // wICX
-      '0x654dddf32a9a2ac53f5fb54bf1e93f66791f8047', // bnUSD
     ],
     [ChainKeys.INJECTIVE_MAINNET]: [
       '0xd375590b4955f6ea5623f799153f9b787a3bd319', // INJ

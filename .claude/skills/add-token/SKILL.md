@@ -42,7 +42,7 @@ Complete feature map (verified — re-check in source, it can change):
 | **Partner fee** | nothing — auto | iterates **every** `supportedTokens` entry |
 | **Recovery** | nothing — auto | iterates **every** `supportedTokens` entry |
 | **Staking** | nothing — out of scope | SODA-specific (`supportedTokens['SODA']`); staking a different token is a separate feature change, not add-token |
-| **DEX / Migration** | nothing | pools / fixed legacy set (`['ICX','bnUSD','BALN']`) |
+| **DEX / Migration** | nothing | pools / fixed legacy set (`['bnUSD']`) |
 
 **The only explicit edits are the curated lists — swap and money market — plus `SodaTokens` when the
 token needs a new Sonic hub vault (which by itself grants neither swap nor money-market support).** Defining the token in
@@ -136,8 +136,8 @@ the production solver oracle (`https://api.sodax.com/v1/intent/oracle`) — the 
 lists from it by hand; the SDK does not fetch it at runtime. You **may** use it as a *signal*, never the sole decider:
 - **EVM tokens** — addresses are the same lowercase hex in oracle and SDK, so a case-insensitive match is a
   reliable membership signal → use it to *suggest* production vs staging.
-- **Non-EVM (Sui / Bitcoin / Stacks / ICON)** — address formats diverge (Sui zero-padding, Bitcoin hex,
-  Stacks `::token` suffix; ICON often absent entirely), so a string match is **inconclusive in both directions**.
+- **Non-EVM (Sui / Bitcoin / Stacks)** — address formats diverge (Sui zero-padding, Bitcoin hex,
+  Stacks `::token` suffix), so a string match is **inconclusive in both directions**.
   Do **not** decide the tier from the oracle for these — confirm with the solver team.
 - The oracle can also list a **stale** deployment (an older address for a token whose SDK address is correct),
   so "present in the oracle" ≠ "this exact token is production-ready". The SDK address is authoritative.

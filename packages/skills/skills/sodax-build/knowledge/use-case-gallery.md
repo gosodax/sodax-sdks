@@ -12,7 +12,7 @@ Worked product ideas → the SODAX features and chain shape they use. Use these 
 | 6 | Liquidity-provider console | DEX | — | Web app + wallet |
 | 7 | Telegram trading bot | Swap | Partner fee | Backend / bot |
 | 8 | Treasury rebalancing script (server-side) | Swap + Bridge | — | Backend / script |
-| 9 | ICON-ecosystem migration helper (ICX/BALN/bnUSD) | Token migration | — | Web app + wallet |
+| 9 | Legacy bnUSD migration helper | Token migration | — | Web app + wallet |
 | 10 | Multi-chain "earn" aggregator front-end | Money market + Swap | Partner fee | Web app + wallet |
 | 11 | Merchant checkout ("accept crypto, settle one chain") | Swap or Bridge | Partner fee | Web app or backend |
 | 12 | Portfolio tool that also lets you act (swap/bridge in place) | Swap + Bridge | Partner fee | Web app + wallet |
@@ -27,6 +27,6 @@ Worked product ideas → the SODAX features and chain shape they use. Use these 
 
 ## Anti-patterns (honesty-gate these)
 
-- "Launch my own token / ICO" → SODAX does not mint new tokens; only ICX/BALN/bnUSD **migration** exists.
+- "Launch my own token / ICO" → SODAX does not mint new tokens; only legacy bnUSD **migration** exists.
 - "Guaranteed X% yield" → never promise returns; yields are market-driven.
 - "Use <chain SODAX does not support>" → honesty-gate against [`chains-and-assets.md`](./chains-and-assets.md).

@@ -49,7 +49,7 @@ import { useChainGroups } from '@sodax/wallet-sdk-react';
 import type { ChainType } from '@sodax/types';
 
 export function ChainPicker({ onPick }: { onPick: (c: ChainType) => void }) {
-  const groups = useChainGroups({ order: ['EVM', 'SOLANA', 'BITCOIN', 'ICON'] });
+  const groups = useChainGroups({ order: ['EVM', 'SOLANA', 'BITCOIN'] });
 
   return (
     <ul>
@@ -190,8 +190,8 @@ Both `useChainGroups` and `useConnectedChains` accept an `order?: readonly Chain
    - `useConnectedChains` follows `ChainTypeArr` from `@sodax/types` — stable across reloads.
 
 ```typescript
-const groups = useChainGroups({ order: ['EVM', 'ICON'] });
-// EVM → ICON → the other enabled chains, alphabetically
+const groups = useChainGroups({ order: ['EVM', 'SOLANA'] });
+// EVM → SOLANA → the other enabled chains, alphabetically
 ```
 
 For UIs that must not reflow on reload (header chain list, navigation), always pass `order`.

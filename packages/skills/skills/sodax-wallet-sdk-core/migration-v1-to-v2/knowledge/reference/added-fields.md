@@ -17,7 +17,6 @@ Additive changes that older code does not use. All optional — no migration req
 | `SuiGetCoinsPolicy` | Sui | Per-call options for `getCoins` |
 | `BitcoinWalletDefaults` | Bitcoin | `defaults` slice shape |
 | `StellarWalletDefaults` | Stellar | `defaults` slice shape |
-| `IconWalletDefaults` | ICON | `defaults` slice shape |
 | `InjectiveWalletDefaults` | Injective | `defaults` slice shape |
 | `NearWalletDefaults` | NEAR | `defaults` slice shape |
 | `NearTxExecutionStatus` | NEAR | Status union for `waitUntil` default |
@@ -40,8 +39,6 @@ Additive changes that older code does not use. All optional — no migration req
 | `BrowserExtensionBitcoinWalletConfig` | `defaults?: BitcoinWalletDefaults` | `{}` |
 | `PrivateKeyStellarWalletConfig` | `defaults?: StellarWalletDefaults` | `{}` |
 | `BrowserExtensionStellarWalletConfig` | `defaults?: StellarWalletDefaults` | `{}` |
-| `PrivateKeyIconWalletConfig` | `defaults?: IconWalletDefaults` | `{}` |
-| `BrowserExtensionIconWalletConfig` | `defaults?: IconWalletDefaults` | `{}` |
 | `SecretInjectiveWalletConfig` | `defaults?: InjectiveWalletDefaults` | `{}` |
 | `BrowserExtensionInjectiveWalletConfig` | `defaults?: InjectiveWalletDefaults` | `{}` |
 | `PrivateKeyNearWalletConfig` | `defaults?: NearWalletDefaults` | `{}` |

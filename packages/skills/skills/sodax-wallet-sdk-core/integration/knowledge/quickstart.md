@@ -155,28 +155,6 @@ See [`features/stellar.md`](./features/stellar.md).
 
 ---
 
-## ICON
-
-```ts
-import { IconWalletProvider } from '@sodax/wallet-sdk-core';
-
-// Private-key (Node / scripts / CI)
-const iconPk = new IconWalletProvider({
-  privateKey: '0x…',
-  rpcUrl: 'https://ctz.solidwallet.io/api/v3',
-});
-
-// Browser-extension — Hana wallet
-const iconBrowser = new IconWalletProvider({
-  walletAddress: 'hx…',                            // optional; resolved at first signing call if omitted
-  rpcUrl: 'https://ctz.solidwallet.io/api/v3',
-});
-```
-
-See [`features/icon.md`](./features/icon.md).
-
----
-
 ## Injective
 
 ```ts

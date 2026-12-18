@@ -26,7 +26,7 @@ For glossing terms during the interview. Apply **by tier** (see [`interview-guid
 | **Embedded wallet / email login** | "A wallet created for you when you log in with your email — no app to install." | Privy-held; EVM only. See [`feature-catalog.md`](./feature-catalog.md#email-login--users-without-a-crypto-wallet). |
 | **Partner fee** | "The cut the app you built takes on each transaction." | See [`monetization.md`](./monetization.md). |
 | **Gas** | "The small network fee paid to process a transaction." | Paid in the chain's native coin; not a SODAX fee. |
-| **Token migration** | "Move an older ICON-era coin (ICX/BALN/bnUSD) into the new system." | Specific tokens only. |
+| **Token migration** | "Swap the older version of the bnUSD dollar coin for the new one." | Legacy bnUSD only. |
 | **Recovery** | "Getting back coins that got stuck." | Withdraw stuck hub-wallet assets to a spoke. |
 | **Cross-chain** | "Doing something that spans two different blockchains at once — SODAX's specialty." | The hub routes the action between spokes; this is SODAX's main advantage. |
 | **Stablecoin** | "A coin designed to hold a steady value, often about 1 US dollar (e.g. USDC)." | Peg stability is the issuer's promise, not SODAX's — never guarantee a peg. |

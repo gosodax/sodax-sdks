@@ -1,64 +1,36 @@
 # Token migration — `MigrationService`
 
-Migration of legacy ICON ecosystem tokens to the SODAX hub. Three sub-services:
+Migration between legacy bnUSD (on Sui and Stellar) and the new bnUSD on the SODAX hub, in both directions. The hub-side calldata is built by the **`BnUSDMigrationService`** sub-service, which routes legacy ↔ new bnUSD through the shared bnUSD vault.
 
-- **`IcxMigrationService`** — ICX/wICX → SODA (forward) and SODA → ICX (revert).
-- **`BnUSDMigrationService`** — legacy bnUSD (ICON / Sui / Stellar) ↔ new bnUSD (EVM chains) via vault transformations.
-- **`BalnSwapService`** — BALN → SODA with lockup periods (0–24 months) that multiply rewards (0.5x–1.5x).
-
-Access: `sodax.migration`. Service class: `MigrationService` (with sub-services `sodax.migration.icxMigration`, `sodax.migration.bnUSDMigrationService`, `sodax.migration.balnSwapService`). Feature tag for errors: `'migration'`.
+Access: `sodax.migration`. Service class: `MigrationService` (sub-service `sodax.migration.bnUSDMigrationService`). Feature tag for errors: `'migration'`.
 
 > Don't confuse this feature (the `MigrationService` SDK module) with the v1 → v2 SDK port itself. They share the word "migration" but are independent concerns. The v1 → v2 port playbook lives at [`features/migration.md`](../../../migration-v1-to-v2/knowledge/features/migration.md).
 
 ## How it works
 
-All three sub-services follow the same pattern: deposit on a spoke chain → relay to hub → execute hub-side migration contract → deliver new token.
+Deposit bnUSD on the source spoke chain → relay to hub → execute the hub-side vault transformation → deliver the other bnUSD on the destination chain. When neither endpoint is Sonic, the SDK also waits for the hub → destination-spoke intent to execute.
 
-The `MigrationService` facade exposes 10 async public methods:
+The `MigrationService` facade exposes 4 async public methods:
 
-- 4 orchestrators (full execution): `migratebnUSD`, `migrateIcxToSoda`, `revertMigrateSodaToIcx`, `migrateBaln`.
-- 4 intent creators (raw or signed spoke tx, no full lifecycle): `createMigratebnUSDIntent`, `createMigrateIcxToSodaIntent`, `createRevertSodaToIcxMigrationIntent`, `createMigrateBalnIntent`.
+- `migratebnUSD` — orchestrator (full execution).
+- `createMigratebnUSDIntent` — intent creator (raw or signed spoke tx, no full lifecycle).
 - `approve`, `isAllowanceValid` (action-discriminated like staking and money market).
-
-One more read-only method, `getAvailableAmount`, lives on the `icxMigration` sub-service (not the facade). It reads the migration contract's **total available SODA liquidity** on the hub chain and takes **no arguments** — it is not a per-user "claimable from a partial migration" amount.
-
-`BalnSwapService` has additional lock-management methods that **still throw** (do not return `Result<T>`): `claim`, `claimUnstaked`, `stake`, `unstake`, `cancelUnstake`, `getDetailedUserLocks`. This is deliberate tech debt; future cleanup. Wrap them in `try/catch` until then.
 
 ## Public methods
 
 ```ts
 sodax.migration.migratebnUSD<K>(action): Promise<Result<TxHashPair, SodaxError>>;
-sodax.migration.migrateIcxToSoda<K>(action): Promise<Result<TxHashPair, SodaxError>>;
-sodax.migration.revertMigrateSodaToIcx<K>(action): Promise<Result<TxHashPair, SodaxError>>;
-sodax.migration.migrateBaln<K>(action): Promise<Result<TxHashPair, SodaxError>>;
-
-sodax.migration.createMigratebnUSDIntent<K, Raw>(...): Promise<Result<...>>;
-// + 3 other createXxxIntent methods
+sodax.migration.createMigratebnUSDIntent<K, Raw>(action): Promise<Result<IntentTxResult<K, Raw>, SodaxError>>;
 
 sodax.migration.approve<K, Raw>(actionParams, action): Promise<Result<TxReturnType<K, Raw>, SodaxError>>;
 sodax.migration.isAllowanceValid<K>(params, action): Promise<Result<boolean, SodaxError>>;
-
-sodax.migration.icxMigration.getAvailableAmount(): Promise<Result<bigint, SodaxError>>;
-
-// BalnSwapService — STILL THROW (tech debt; not Result-wrapped):
-sodax.migration.balnSwapService.claim(...): Promise<TxReturnType<K, false>>;
-sodax.migration.balnSwapService.claimUnstaked(...): Promise<TxReturnType<K, false>>;
-sodax.migration.balnSwapService.stake(...): Promise<TxReturnType<K, false>>;
-sodax.migration.balnSwapService.unstake(...): Promise<TxReturnType<K, false>>;
-sodax.migration.balnSwapService.cancelUnstake(...): Promise<TxReturnType<K, false>>;
-sodax.migration.balnSwapService.getDetailedUserLocks(...): Promise<DetailedUserLocks>;
 ```
 
 ## Action params shape
 
-`MigrationParams<K>` is **not** a shared base record — it is a union of the three concrete param types:
+`MigrationParams<K>` (and `MigrationRevertParams<K>`) are aliases of `UnifiedBnUSDMigrateParams<K>`:
 
 ```ts
-type MigrationParams<K extends SpokeChainKey> =
-  | IcxMigrateParams
-  | UnifiedBnUSDMigrateParams<K>
-  | BalnMigrateParams;
-
 type UnifiedBnUSDMigrateParams<K extends SpokeChainKey> = {
   srcChainKey: K;
   srcAddress: string;
@@ -68,105 +40,32 @@ type UnifiedBnUSDMigrateParams<K extends SpokeChainKey> = {
   amount: bigint;
   dstAddress: string;
 };
-
-// ICX and BALN param types are NOT generic over <K>.
-type IcxMigrateParams = {
-  srcChainKey: IconChainKey;
-  srcAddress: IconAddress;
-  address: IcxTokenType;         // the ICX or wICX token to migrate (required)
-  amount: bigint;
-  dstAddress: Address;
-};
-
-type IcxCreateRevertMigrationParams = {
-  srcChainKey: SonicChainKey;
-  srcAddress: Address;
-  amount: bigint;
-  dstAddress: IconEoaAddress;    // ICON EOA that receives the reverted ICX (required)
-};
-
-type BalnMigrateParams = {
-  srcChainKey: IconChainKey;
-  srcAddress: IconAddress;
-  amount: bigint;
-  lockupPeriod: LockupPeriod;    // enum in SECONDS: NO_LOCKUP | SIX_MONTHS | TWELVE_MONTHS | EIGHTEEN_MONTHS | TWENTY_FOUR_MONTHS (→ 0/6/12/18/24 months)
-  dstAddress: Address;
-  stake: boolean;                // required
-};
 ```
 
 ## Common call shapes
 
-### bnUSD migrate (forward — legacy → new, e.g. ICON → BASE)
+### bnUSD migrate (forward — legacy → new, e.g. Stellar → BASE)
 
 ```ts
 const result = await sodax.migration.migratebnUSD({
   params: {
-    srcChainKey: ChainKeys.ICON_MAINNET,
-    srcAddress: 'hx…',
-    srcbnUSD: '0x…',                    // legacy bnUSD on ICON
+    srcChainKey: ChainKeys.STELLAR_MAINNET,
+    srcAddress: 'G…',
+    srcbnUSD: 'C…',                     // legacy bnUSD on Stellar
     dstChainKey: ChainKeys.BASE_MAINNET, // required
     dstbnUSD: '0x…',                    // new bnUSD on BASE
     amount: parseUnits('100', 18),
     dstAddress: '0x…',
   },
   raw: false,
-  walletProvider: iconWp,
+  walletProvider: stellarWp,
 });
 
 if (!result.ok) return;
 const { srcChainTxHash, dstChainTxHash } = result.value;
 ```
 
-The SDK auto-detects direction from `(srcbnUSD, dstbnUSD)` addresses; the `direction` field surfaces on `error.context` if it fails (`'forward' | 'reverse'`).
-
-### ICX → SODA
-
-```ts
-await sodax.migration.migrateIcxToSoda({
-  params: {
-    srcChainKey: ChainKeys.ICON_MAINNET,
-    srcAddress: 'hx…',
-    address: icxTokenType, // IcxTokenType — the ICX or wICX token to migrate (required)
-    amount,
-    dstAddress: '0x…',     // required
-  },
-  raw: false,
-  walletProvider: iconWp,
-});
-```
-
-### Revert SODA → ICX
-
-```ts
-await sodax.migration.revertMigrateSodaToIcx({
-  params: {
-    srcChainKey: ChainKeys.SONIC_MAINNET,
-    srcAddress: '0x…',
-    amount,
-    dstAddress: 'hx…',     // ICON EOA that receives the reverted ICX (required)
-  },
-  raw: false,
-  walletProvider: sonicWp,
-});
-```
-
-### BALN → SODA with lockup
-
-```ts
-await sodax.migration.migrateBaln({
-  params: {
-    srcChainKey: ChainKeys.ICON_MAINNET,
-    srcAddress: 'hx…',
-    amount: parseUnits('1000', 18),
-    lockupPeriod: LockupPeriod.TWELVE_MONTHS, // 1.0x base; TWENTY_FOUR_MONTHS is 1.5x; NO_LOCKUP is 0.5x
-    dstAddress: '0x…',                        // required
-    stake: false,                             // required
-  },
-  raw: false,
-  walletProvider: iconWp,
-});
-```
+The SDK auto-detects direction from `(srcbnUSD, dstbnUSD)` addresses; the `direction` field surfaces on `error.context` if it fails (`'forward' | 'reverse'`). For the reverse direction (new → legacy), swap the two sides: new bnUSD as `srcbnUSD`, legacy bnUSD on Sui or Stellar as `dstbnUSD`.
 
 ### Approve / allowance — action-discriminated
 
@@ -184,26 +83,14 @@ await sodax.migration.approve(
 const allowed = await sodax.migration.isAllowanceValid(bnUSDParams, 'migrate');
 ```
 
-### BALN lock management (carve-out — still throws)
-
-```ts
-try {
-  const tx = await sodax.migration.balnSwapService.stake({ /* … */ });
-} catch (e) {
-  // Handle as v1-style throw. Result wrapping for these methods is on the roadmap.
-}
-```
-
 ## Return shapes
 
 | Method | Success type |
 |---|---|
-| 4 orchestrators (`migratebnUSD`, `migrateIcxToSoda`, `revertMigrateSodaToIcx`, `migrateBaln`) | `TxHashPair` |
-| 4 intent creators | `IntentTxResult<K, Raw>` (`{ tx, relayData }`) |
+| `migratebnUSD` | `TxHashPair` |
+| `createMigratebnUSDIntent` | `IntentTxResult<K, Raw>` (`{ tx, relayData }`) |
 | `approve` | `TxReturnType<K, Raw>` |
 | `isAllowanceValid` | `boolean` |
-| `getAvailableAmount` | `bigint` |
-| `BalnSwapService.claim` etc. | `TxReturnType<K, false>` (raw, not `Result`-wrapped) |
 
 `approve` can send **two** transactions on a token that rejects a non-zero to non-zero allowance
 change (Ethereum USDT is the only listed one today): `approve(0)` is mined first, then the real
@@ -218,13 +105,9 @@ approval can take two transactions" in [`architecture.md`](../architecture.md).
 | Method | Codes | `error.context.action` | Notes |
 |---|---|---|---|
 | `migratebnUSD` | full exec set incl. `TX_VERIFICATION_FAILED` | `'migratebnUSD'` | `error.context.direction: 'forward' \| 'reverse'`. Has secondary `phase: 'destinationExecution'` for the bnUSD `waitUntilIntentExecuted` watcher. |
-| `migrateIcxToSoda` | full exec set | `'migrateIcxToSoda'` | |
-| `revertMigrateSodaToIcx` | full exec set | `'revertMigrateSodaToIcx'` | |
-| `migrateBaln` | full exec set | `'migrateBaln'` | |
-| `create*Intent` | `VALIDATION_FAILED`, `INTENT_CREATION_FAILED`, `UNKNOWN` | matches | |
+| `createMigratebnUSDIntent` | `VALIDATION_FAILED`, `INTENT_CREATION_FAILED`, `UNKNOWN` | matches | |
 | `approve` | `VALIDATION_FAILED`, `APPROVE_FAILED`, `UNKNOWN` | matches | |
 | `isAllowanceValid` | `VALIDATION_FAILED`, `ALLOWANCE_CHECK_FAILED`, `UNKNOWN` | n/a | |
-| `getAvailableAmount` | `VALIDATION_FAILED`, `LOOKUP_FAILED`, `UNKNOWN` | n/a | `method: 'getAvailableAmount'` |
 
 ## Cross-references
 

@@ -9,7 +9,7 @@ One file per feature, paired with the v2 design counterpart in [`features/`](../
 | Staking | [`staking.md`](staking.md) |
 | Bridge | [`bridge.md`](bridge.md) |
 | DEX | [`dex.md`](dex.md) |
-| ICX/bnUSD/BALN | [`migration.md`](migration.md) |
+| Legacy bnUSD | [`migration.md`](migration.md) |
 | Partner | [`partner.md`](partner.md) — standard pattern; 5 v1 typed errors collapse into `SodaxError<C>` with `feature: 'partner'`. |
 | Recovery | [`recovery.md`](recovery.md) — new in v2; no v1 equivalent. |
 | Backend API | [`backend-api.md`](backend-api.md) — load-bearing change: every method now returns `Promise<Result<T>>`. |

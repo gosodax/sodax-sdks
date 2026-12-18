@@ -6,7 +6,7 @@ generatedFrom: packages/sdk/docs/MIGRATION.md
 
 > **Error handling conventions:** This module returns `Result<T, SodaxError<NarrowCode>>` from every async public method. Discriminate on `error.code` (a closed reason-only union) and `error.feature === 'migration'`. See [Error Handling](#error-handling) below.
 
-Migration part of the SDK provides abstractions to assist you with migrating tokens between ICON and the hub chain (Sonic). The service supports multiple migration types including ICX/wICX → SODA, bnUSD legacy → new bnUSD, BALN → SODA, and their reverse operations.
+Migration part of the SDK provides abstractions to assist you with migrating bnUSD between the legacy bnUSD tokens (on Sui and Stellar) and the new bnUSD, in both directions, through the hub chain (Sonic).
 
 ## Using SDK Config and Constants
 
@@ -21,10 +21,10 @@ import {
 
 // Supported migration chains
 const hubChainKey: HubChainKey = ChainKeys.SONIC_MAINNET;
-const iconChainKey: SpokeChainKey = ChainKeys.ICON_MAINNET;
+const suiChainKey: SpokeChainKey = ChainKeys.SUI_MAINNET;
 
 // Migration tokens
-const migrationTokens = ['ICX', 'bnUSD', 'BALN'] as const;
+const migrationTokens = ['bnUSD'] as const;
 ```
 
 Please refer to [SDK ChainKeys](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chain-keys.ts) for more. For a direct mapping from old `*_CHAIN_ID` constants to `ChainKeys.*` see `packages/sdk/CHAIN_ID_MIGRATION.md`.
@@ -34,23 +34,20 @@ Please refer to [SDK ChainKeys](https://github.com/gosodax/sodax-sdks/blob/main/
 All execution methods accept a `walletProvider` inside the action params object — no spoke provider classes need to be constructed by callers. The wallet provider type is chain-narrowed from the `srcChainKey` in the params.
 
 ```typescript
-import { EvmWalletProvider, IconWalletProvider } from '@sodax/wallet-sdk-core';
+import { EvmWalletProvider, SuiWalletProvider } from '@sodax/wallet-sdk-core';
 
-// ICON wallet provider (for ICX / BALN / legacy bnUSD migrations originating on ICON)
-const iconWalletProvider = new IconWalletProvider({ privateKey: '...', rpcUrl: '...' });
+// Sui wallet provider (for legacy bnUSD migrations originating on Sui)
+const suiWalletProvider = new SuiWalletProvider({ grpcUrl: '...', mnemonics: '...' });
 
-// Sonic wallet provider (for reverse ICX migration originating on Sonic)
-const sonicWalletProvider = new EvmWalletProvider({ privateKey: '...', rpcUrl: '...' });
+// Sonic wallet provider (for reverse bnUSD migrations originating on Sonic)
+const sonicWalletProvider = new EvmWalletProvider({ privateKey: '...', chainId: ChainKeys.SONIC_MAINNET });
 ```
 
 ## Migration Types
 
-The MigrationService supports multiple types of migrations:
+The MigrationService supports one type of migration:
 
-1. **ICX/wICX → SODA**: Migrate ICX or wICX tokens from ICON to SODA tokens on the hub chain
-2. **SODA → wICX**: Revert SODA tokens from the hub chain back to wICX tokens on ICON
-3. **bnUSD Legacy ↔ New bnUSD**: Unified migration between legacy and new bnUSD tokens across supported chains
-4. **BALN → SODA**: Migrate BALN tokens to SODA tokens on the hub chain
+1. **bnUSD Legacy ↔ New bnUSD**: Unified migration between legacy bnUSD (Sui, Stellar) and new bnUSD tokens across supported chains
 
 ## Calling Convention
 
@@ -58,16 +55,16 @@ All exec methods on `MigrationService` follow the `SpokeExecActionParams` wrappe
 
 ```typescript
 // Signed execution (raw: false, walletProvider required)
-const result = await sodax.migration.migrateIcxToSoda({
-  params: { srcChainKey: ChainKeys.ICON_MAINNET, /* ... */ },
-  walletProvider: iconWalletProvider,
+const result = await sodax.migration.migratebnUSD({
+  params: { srcChainKey: ChainKeys.SUI_MAINNET, /* ... */ },
+  walletProvider: suiWalletProvider,
   timeout: 30000,       // optional, ms; default 120000
   skipSimulation: false, // optional
 });
 
 // Raw transaction (raw: true, walletProvider forbidden)
-const rawResult = await sodax.migration.createMigrateIcxToSodaIntent({
-  params: { srcChainKey: ChainKeys.ICON_MAINNET, /* ... */ },
+const rawResult = await sodax.migration.createMigratebnUSDIntent({
+  params: { srcChainKey: ChainKeys.SUI_MAINNET, /* ... */ },
   raw: true,
 });
 ```
@@ -78,7 +75,7 @@ TypeScript enforces the pairing: `walletProvider` when `raw: true` is a compile 
 
 ### Check Allowance
 
-Before creating migration intents, you should check if the allowance is valid. For forward migrations (ICX/wICX, bnUSD from ICON, BALN), no allowance is required as these tokens do not require approval.
+Before creating migration intents, you should check if the allowance is valid. An allowance is only checked when the source chain is an EVM chain (including Sonic); for a Sui source `isAllowanceValid` returns `true` immediately.
 
 **Note**: For Stellar-based operations, the allowance system works differently:
 - **Source Chain (Stellar)**: The standard `isAllowanceValid` method works as expected for EVM chains, but for Stellar as the source chain, this method checks and establishes trustlines instead.
@@ -87,29 +84,15 @@ Before creating migration intents, you should check if the allowance is valid. F
 ```typescript
 const sodax = new Sodax();
 
-// For forward ICX/BALN migration (no allowance required — returns true immediately for ICON source)
-const migrationParams: IcxMigrateParams = {
-  srcChainKey: ChainKeys.ICON_MAINNET,
-  srcAddress: 'hx...',
-  address: 'cx88fd7df7ddff82f7cc735c871dc519838cb235bb', // wICX address
-  amount: BigInt(1000000000000000000), // 1 ICX (18 decimals)
-  dstAddress: '0x1234567890123456789012345678901234567890', // Recipient address on hub chain
-};
-
-const isAllowed = await sodax.migration.isAllowanceValid(migrationParams, 'migrate');
-
-if (!isAllowed.ok) {
-  console.error('Failed to check allowance:', isAllowed.error);
-} else {
-  console.log('Allowance is valid:', isAllowed.value);
-}
-
-// For reverse ICX migration (SODA tokens require allowance check — source chain is Sonic)
-const revertParams: IcxCreateRevertMigrationParams = {
+// Reverse bnUSD migration (new bnUSD on Sonic → legacy bnUSD on Sui) — source chain is Sonic, so an allowance is checked
+const revertParams: UnifiedBnUSDMigrateParams<typeof ChainKeys.SONIC_MAINNET> = {
   srcChainKey: ChainKeys.SONIC_MAINNET,
   srcAddress: '0xabc...', // Sonic address
-  amount: BigInt(1000000000000000000), // 1 SODA token (18 decimals)
-  dstAddress: 'hx1234567890123456789012345678901234567890', // ICON address to receive wICX
+  dstChainKey: ChainKeys.SUI_MAINNET,
+  srcbnUSD: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131', // New bnUSD address on Sonic
+  dstbnUSD: '0x03917a812fe4a6d6bc779c5ab53f8a80ba741f8af04121193fc44e0f662e2ceb::balanced_dollar::BALANCED_DOLLAR', // Legacy bnUSD on Sui
+  amount: BigInt(1000000000000000000), // 1 new bnUSD (18 decimals)
+  dstAddress: '0x...', // Sui address to receive legacy bnUSD
 };
 
 const isAllowedRevert = await sodax.migration.isAllowanceValid(revertParams, 'revert');
@@ -117,7 +100,7 @@ const isAllowedRevert = await sodax.migration.isAllowanceValid(revertParams, 're
 if (!isAllowedRevert.ok) {
   console.error('Failed to check allowance:', isAllowedRevert.error);
 } else if (!isAllowedRevert.value) {
-  console.log('Approval needed for SODA tokens');
+  console.log('Approval needed for bnUSD');
 } else {
   console.log('Allowance is valid');
 }
@@ -141,14 +124,7 @@ the same way.
 ```typescript
 const sodax = new Sodax();
 
-const revertParams: IcxCreateRevertMigrationParams = {
-  srcChainKey: ChainKeys.SONIC_MAINNET,
-  srcAddress: '0xabc...',
-  amount: BigInt(1000000000000000000),
-  dstAddress: 'hx1234567890123456789012345678901234567890',
-};
-
-// Approve SODA tokens for reverse migration
+// Approve new bnUSD for reverse migration (revertParams from the allowance example above)
 const approveResult = await sodax.migration.approve(
   {
     params: revertParams,
@@ -170,73 +146,6 @@ if (approveResult.ok) {
 ### Stellar Trustline Requirements
 
 For Stellar-based migration operations, you need to handle trustlines differently depending on whether Stellar is the source or destination chain. See [Stellar Trustline Requirements](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/STELLAR_TRUSTLINE.md#migration) for detailed information and code examples.
-
-## ICX Migration (ICX/wICX → SODA)
-
-### Migrate ICX to SODA
-
-Migrate ICX or wICX tokens to SODA tokens on the hub chain.
-
-```typescript
-const sodax = new Sodax();
-
-const migrationParams: IcxMigrateParams = {
-  srcChainKey: ChainKeys.ICON_MAINNET,
-  srcAddress: 'hx...', // ICON wallet address
-  address: 'cx88fd7df7ddff82f7cc735c871dc519838cb235bb', // wICX address
-  amount: BigInt(1000000000000000000), // 1 ICX (18 decimals)
-  dstAddress: '0x1234567890123456789012345678901234567890', // Recipient address on hub chain
-};
-
-// Migrate ICX to SODA
-const result = await sodax.migration.migrateIcxToSoda({
-  params: migrationParams,
-  walletProvider: iconWalletProvider,
-  timeout: 30000, // Optional timeout in milliseconds (default: 120000)
-});
-
-if (result.ok) {
-  const { srcChainTxHash, dstChainTxHash } = result.value;
-  console.log('ICX migration successful!');
-  console.log('Spoke transaction hash:', srcChainTxHash);
-  console.log('Hub transaction hash:', dstChainTxHash);
-} else {
-  console.error('ICX migration failed:', result.error);
-}
-```
-
-## Reverse ICX Migration (SODA → wICX)
-
-### Revert SODA to ICX
-
-Revert SODA tokens back to wICX tokens on ICON. A SODA approval from the caller to their hub wallet must be set before calling this method (use `isAllowanceValid` to check and `approve` to set it).
-
-```typescript
-const sodax = new Sodax();
-
-const revertParams: IcxCreateRevertMigrationParams = {
-  srcChainKey: ChainKeys.SONIC_MAINNET,
-  srcAddress: '0xabc...', // Sonic wallet address
-  amount: BigInt(1000000000000000000), // 1 SODA token (18 decimals)
-  dstAddress: 'hx1234567890123456789012345678901234567890', // ICON address to receive wICX
-};
-
-// Revert SODA to ICX
-const result = await sodax.migration.revertMigrateSodaToIcx({
-  params: revertParams,
-  walletProvider: sonicWalletProvider,
-  timeout: 30000, // Optional timeout in milliseconds (default: 120000)
-});
-
-if (result.ok) {
-  const { srcChainTxHash, dstChainTxHash } = result.value;
-  console.log('SODA to ICX revert successful!');
-  console.log('Sonic transaction hash:', srcChainTxHash);
-  console.log('Hub packet receipt:', dstChainTxHash);
-} else {
-  console.error('SODA to ICX revert failed:', result.error);
-}
-```
 
 ## bnUSD Migration (Legacy ↔ New bnUSD)
 
@@ -260,44 +169,44 @@ import {
 
 // Get all chains that support legacy bnUSD
 console.log('Legacy bnUSD chains:', bnUSDLegacySpokeChainIds);
-// Output: ['0x1.icon', 'sui', 'stellar']
+// Output: ['sui', 'stellar']
 
 // Get all chains that support new bnUSD
 console.log('New bnUSD chains:', newbnUSDSpokeChainIds);
-// Output: ['sonic', 'arbitrum', 'base', 'polygon', ...] (all chains except Icon)
+// Output: ['sonic', 'arbitrum', 'base', 'polygon', ...] (all spoke chain keys)
 
 // Check if a chain supports legacy bnUSD
-const isLegacyChain = isLegacybnUSDChainId(ChainKeys.ICON_MAINNET); // true
+const isLegacyChain = isLegacybnUSDChainId(ChainKeys.SUI_MAINNET); // true
 const isNewChain = isNewbnUSDChainId(ChainKeys.SONIC_MAINNET); // true
 
 // Check if a token address is legacy bnUSD
-const isLegacyToken = isLegacybnUSDToken('cx88fd7df7ddff82f7cc735c871dc519838cb235bb'); // true
+const isLegacyToken = isLegacybnUSDToken('0x03917a812fe4a6d6bc779c5ab53f8a80ba741f8af04121193fc44e0f662e2ceb::balanced_dollar::BALANCED_DOLLAR'); // true
 const isNewToken = isNewbnUSDToken('0xE801CA34E19aBCbFeA12025378D19c4FBE250131'); // true
 ```
 
 ### Migrate Legacy bnUSD to New bnUSD
 
-Migrate legacy bnUSD tokens to new bnUSD tokens on any spoke chain (besides Icon — which has only legacy bnUSD).
+Migrate legacy bnUSD tokens to new bnUSD tokens on any spoke chain.
 
 **Note**: When migrating to Stellar as the destination chain, ensure you have established the necessary trustlines using `StellarSpokeService.hasSufficientTrustline` and `StellarSpokeService.requestTrustline` before executing the migration.
 
 ```typescript
 const sodax = new Sodax();
 
-const migrationParams: UnifiedBnUSDMigrateParams<typeof ChainKeys.ICON_MAINNET> = {
-  srcChainKey: ChainKeys.ICON_MAINNET,
-  srcAddress: 'hx...', // ICON wallet address
+const migrationParams: UnifiedBnUSDMigrateParams<typeof ChainKeys.SUI_MAINNET> = {
+  srcChainKey: ChainKeys.SUI_MAINNET,
+  srcAddress: '0x...', // Sui wallet address
   dstChainKey: ChainKeys.SONIC_MAINNET,
-  srcbnUSD: 'cx88fd7df7ddff82f7cc735c871dc519838cb235bb', // Legacy bnUSD address on ICON
+  srcbnUSD: '0x03917a812fe4a6d6bc779c5ab53f8a80ba741f8af04121193fc44e0f662e2ceb::balanced_dollar::BALANCED_DOLLAR', // Legacy bnUSD on Sui
   dstbnUSD: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131', // New bnUSD address on Sonic
-  amount: BigInt(1000000000000000000), // 1 bnUSD (18 decimals)
+  amount: BigInt(1000000000), // 1 legacy bnUSD (9 decimals on Sui)
   dstAddress: '0x1234567890123456789012345678901234567890', // Recipient address on Sonic
 };
 
 // Migrate legacy bnUSD to new bnUSD
 const result = await sodax.migration.migratebnUSD({
   params: migrationParams,
-  walletProvider: iconWalletProvider,
+  walletProvider: suiWalletProvider,
   timeout: 30000, // Optional timeout in milliseconds (default: 120000)
 });
 
@@ -313,7 +222,7 @@ if (result.ok) {
 
 ### Reverse Migrate New bnUSD to Legacy bnUSD
 
-Revert new bnUSD tokens back to legacy bnUSD tokens. Legacy bnUSD exists on Icon, Sui or Stellar chains.
+Revert new bnUSD tokens back to legacy bnUSD tokens. Legacy bnUSD exists on Sui or Stellar chains.
 
 **Note**: When migrating to Stellar as the destination chain, ensure you have established the necessary trustlines using `StellarSpokeService.hasSufficientTrustline` and `StellarSpokeService.requestTrustline` before executing the migration.
 
@@ -323,11 +232,11 @@ const sodax = new Sodax();
 const revertParams: UnifiedBnUSDMigrateParams<typeof ChainKeys.SONIC_MAINNET> = {
   srcChainKey: ChainKeys.SONIC_MAINNET,
   srcAddress: '0xabc...', // Sonic wallet address
-  dstChainKey: ChainKeys.ICON_MAINNET,
+  dstChainKey: ChainKeys.SUI_MAINNET,
   srcbnUSD: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131', // New bnUSD address on Sonic
-  dstbnUSD: 'cx88fd7df7ddff82f7cc735c871dc519838cb235bb', // Legacy bnUSD address on ICON
+  dstbnUSD: '0x03917a812fe4a6d6bc779c5ab53f8a80ba741f8af04121193fc44e0f662e2ceb::balanced_dollar::BALANCED_DOLLAR', // Legacy bnUSD on Sui
   amount: BigInt(1000000000000000000), // 1 new bnUSD (18 decimals)
-  dstAddress: 'hx1234567890123456789012345678901234567890', // Recipient address on ICON
+  dstAddress: '0x...', // Recipient address on Sui
 };
 
 // Check allowance for reverse migration
@@ -372,193 +281,17 @@ if (result.ok) {
 }
 ```
 
-## BALN Migration (BALN → SODA)
-
-### Migrate BALN to SODA
-
-Migrate BALN tokens to SODA tokens on the hub chain. Use `LockupPeriod` enum values for the `lockupPeriod` field — longer lock-ups yield higher SODA multipliers (0.5×–1.5×).
-
-```typescript
-import { LockupPeriod } from '@sodax/sdk';
-
-const sodax = new Sodax();
-
-const migrationParams: BalnMigrateParams = {
-  srcChainKey: ChainKeys.ICON_MAINNET,
-  srcAddress: 'hx...', // ICON wallet address
-  amount: BigInt(1000000000000000000), // 1 BALN (18 decimals)
-  lockupPeriod: LockupPeriod.SIX_MONTHS, // 0.75x multiplier; use LockupPeriod enum
-  dstAddress: '0x1234567890123456789012345678901234567890', // Recipient address on hub chain
-  stake: true, // Whether to immediately stake the received SODA tokens
-};
-
-// Migrate BALN to SODA
-const result = await sodax.migration.migrateBaln({
-  params: migrationParams,
-  walletProvider: iconWalletProvider,
-  timeout: 30000, // Optional timeout in milliseconds (default: 120000)
-});
-
-if (result.ok) {
-  const { srcChainTxHash, dstChainTxHash } = result.value;
-  console.log('BALN migration successful!');
-  console.log('Spoke transaction hash:', srcChainTxHash);
-  console.log('Hub transaction hash:', dstChainTxHash);
-} else {
-  console.error('BALN migration failed:', result.error);
-}
-```
-
-### BALN Lock Periods and Multipliers
-
-| Lock Period | Enum Value | Multiplier |
-|---|---|---|
-| No lock | `LockupPeriod.NO_LOCKUP` | 0.5× |
-| 6 months | `LockupPeriod.SIX_MONTHS` | 0.75× |
-| 12 months | `LockupPeriod.TWELVE_MONTHS` | 1.0× |
-| 18 months | `LockupPeriod.EIGHTEEN_MONTHS` | 1.25× |
-| 24 months | `LockupPeriod.TWENTY_FOUR_MONTHS` | 1.5× |
-
-### BALN Lock Management
-
-After migrating BALN, the resulting SODA (or xSoda) is held in locks managed by `sodax.migration.balnSwapService`. These methods act directly on the hub chain:
-
-```typescript
-const { balnSwapService } = sodax.migration;
-
-const lockId = 1n;
-
-// Claim unlocked SODA tokens from a completed lock
-await balnSwapService.claim(userAddress, { lockId }, { walletProvider: sonicWalletProvider });
-
-// Initiate unstaking of xSoda tokens from a lock
-await balnSwapService.unstake(userAddress, { lockId }, { walletProvider: sonicWalletProvider });
-
-// Claim tokens after the unstaking waiting period expires
-await balnSwapService.claimUnstaked(userAddress, { lockId }, { walletProvider: sonicWalletProvider });
-
-// Cancel a pending unstake request
-await balnSwapService.cancelUnstake(userAddress, { lockId }, { walletProvider: sonicWalletProvider });
-
-// Stake SODA tokens held in a lock into the xSoda vault
-await balnSwapService.stake(userAddress, { lockId }, { walletProvider: sonicWalletProvider });
-
-// Read all locks for a user
-const locks = await balnSwapService.getDetailedUserLocks(publicClient, userAddress);
-```
-
 ## Complete Examples
-
-### ICX Migration Example
-
-```typescript
-import { Sodax, ChainKeys, type IcxMigrateParams } from '@sodax/sdk';
-import { IconWalletProvider } from '@sodax/wallet-sdk-core';
-import type { Address } from 'viem';
-
-const sodax = new Sodax();
-const iconWalletProvider = new IconWalletProvider({ privateKey: '...', rpcUrl: '...' });
-
-async function migrateIcx(amount: bigint, recipient: Address): Promise<void> {
-  const params: IcxMigrateParams = {
-    srcChainKey: ChainKeys.ICON_MAINNET,
-    srcAddress: await iconWalletProvider.getWalletAddress(),
-    address: '0x0000000000000000000000000000000000000000', // wICX or native ICX token address
-    amount,
-    dstAddress: recipient,
-  };
-
-  const result = await sodax.migration.migrateIcxToSoda({
-    params,
-    walletProvider: iconWalletProvider,
-  });
-
-  if (result.ok) {
-    const { srcChainTxHash, dstChainTxHash } = result.value;
-    console.log('[migrateIcx] Migration successful!');
-    console.log('[migrateIcx] Spoke transaction hash:', srcChainTxHash);
-    console.log('[migrateIcx] Hub transaction hash:', dstChainTxHash);
-  } else {
-    console.error('[migrateIcx] Migration failed:', result.error);
-  }
-}
-
-// Usage
-await migrateIcx(BigInt(1000000000000000000), '0x1234567890123456789012345678901234567890');
-```
-
-### Reverse ICX Migration Example
-
-```typescript
-import { Sodax, ChainKeys, type IcxCreateRevertMigrationParams } from '@sodax/sdk';
-import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
-import type { IconEoaAddress } from '@sodax/sdk';
-
-const sodax = new Sodax();
-const sonicWalletProvider = new EvmWalletProvider({ privateKey: '...', rpcUrl: '...' });
-
-async function reverseMigrateIcx(amount: bigint, to: IconEoaAddress): Promise<void> {
-  const srcAddress = await sonicWalletProvider.getWalletAddress();
-
-  const params: IcxCreateRevertMigrationParams = {
-    srcChainKey: ChainKeys.SONIC_MAINNET,
-    srcAddress,
-    amount,
-    dstAddress: to,
-  };
-
-  // Check allowance
-  const isAllowed = await sodax.migration.isAllowanceValid(params, 'revert');
-
-  if (!isAllowed.ok) {
-    console.error('[reverseMigrateIcx] Allowance check failed:', isAllowed.error);
-    return;
-  }
-
-  if (!isAllowed.value) {
-    // Approve if needed
-    const approveResult = await sodax.migration.approve(
-      { params, walletProvider: sonicWalletProvider },
-      'revert',
-    );
-    if (approveResult.ok) {
-      console.log('[reverseMigrateIcx] Approval hash:', approveResult.value);
-      await sonicWalletProvider.waitForTransactionReceipt(approveResult.value);
-    } else {
-      console.error('[reverseMigrateIcx] Approval failed:', approveResult.error);
-      return;
-    }
-  }
-
-  // Create and submit revert migration intent
-  const result = await sodax.migration.revertMigrateSodaToIcx({
-    params,
-    walletProvider: sonicWalletProvider,
-  });
-
-  if (result.ok) {
-    const { srcChainTxHash, dstChainTxHash } = result.value;
-    console.log('[reverseMigrateIcx] Revert migration successful!');
-    console.log('[reverseMigrateIcx] Sonic transaction hash:', srcChainTxHash);
-    console.log('[reverseMigrateIcx] Hub packet receipt:', dstChainTxHash);
-  } else {
-    console.error('[reverseMigrateIcx] Revert migration failed:', result.error);
-  }
-}
-
-// Usage
-await reverseMigrateIcx(BigInt(1000000000000000000), 'hx1234567890123456789012345678901234567890');
-```
 
 ### bnUSD Migration Example
 
 ```typescript
 import { Sodax, ChainKeys, type UnifiedBnUSDMigrateParams, type SpokeChainKey } from '@sodax/sdk';
-import { IconWalletProvider } from '@sodax/wallet-sdk-core';
+import { SuiWalletProvider } from '@sodax/wallet-sdk-core';
 import type { Address } from 'viem';
 
 const sodax = new Sodax();
-const iconWalletProvider = new IconWalletProvider({ privateKey: '...', rpcUrl: '...' });
+const suiWalletProvider = new SuiWalletProvider({ grpcUrl: '...', mnemonics: '...' });
 
 async function migrateBnUSD(
   amount: bigint,
@@ -567,9 +300,9 @@ async function migrateBnUSD(
   newbnUSD: string,
   dstChainKey: SpokeChainKey,
 ): Promise<void> {
-  const params: UnifiedBnUSDMigrateParams<typeof ChainKeys.ICON_MAINNET> = {
-    srcChainKey: ChainKeys.ICON_MAINNET,
-    srcAddress: await iconWalletProvider.getWalletAddress(),
+  const params: UnifiedBnUSDMigrateParams<typeof ChainKeys.SUI_MAINNET> = {
+    srcChainKey: ChainKeys.SUI_MAINNET,
+    srcAddress: await suiWalletProvider.getWalletAddress(),
     dstChainKey,
     srcbnUSD: legacybnUSD,
     dstbnUSD: newbnUSD,
@@ -579,7 +312,7 @@ async function migrateBnUSD(
 
   const result = await sodax.migration.migratebnUSD({
     params,
-    walletProvider: iconWalletProvider,
+    walletProvider: suiWalletProvider,
   });
 
   if (result.ok) {
@@ -594,71 +327,32 @@ async function migrateBnUSD(
 
 // Usage — forward migration (legacy to new)
 await migrateBnUSD(
-  BigInt(1000000000000000000),
+  BigInt(1000000000), // 1 legacy bnUSD (9 decimals on Sui)
   '0x1234567890123456789012345678901234567890',
-  'cx88fd7df7ddff82f7cc735c871dc519838cb235bb', // Legacy bnUSD on ICON
+  '0x03917a812fe4a6d6bc779c5ab53f8a80ba741f8af04121193fc44e0f662e2ceb::balanced_dollar::BALANCED_DOLLAR', // Legacy bnUSD on Sui
   '0xE801CA34E19aBCbFeA12025378D19c4FBE250131', // New bnUSD on Sonic
   ChainKeys.SONIC_MAINNET,
 );
 ```
 
-### BALN Migration Example
-
-```typescript
-import { Sodax, ChainKeys, LockupPeriod, type BalnMigrateParams } from '@sodax/sdk';
-import { IconWalletProvider } from '@sodax/wallet-sdk-core';
-import type { Address } from 'viem';
-
-const sodax = new Sodax();
-const iconWalletProvider = new IconWalletProvider({ privateKey: '...', rpcUrl: '...' });
-
-async function migrateBaln(amount: bigint, recipient: Address): Promise<void> {
-  const params: BalnMigrateParams = {
-    srcChainKey: ChainKeys.ICON_MAINNET,
-    srcAddress: await iconWalletProvider.getWalletAddress(),
-    amount,
-    lockupPeriod: LockupPeriod.SIX_MONTHS, // 0.75x multiplier
-    dstAddress: recipient,
-    stake: true,
-  };
-
-  const result = await sodax.migration.migrateBaln({
-    params,
-    walletProvider: iconWalletProvider,
-  });
-
-  if (result.ok) {
-    const { srcChainTxHash, dstChainTxHash } = result.value;
-    console.log('[migrateBaln] Migration successful!');
-    console.log('[migrateBaln] Spoke transaction hash:', srcChainTxHash);
-    console.log('[migrateBaln] Hub transaction hash:', dstChainTxHash);
-  } else {
-    console.error('[migrateBaln] Migration failed:', result.error);
-  }
-}
-
-// Usage
-await migrateBaln(BigInt(1000000000000000000), '0x1234567890123456789012345678901234567890');
-```
-
 ## Error Handling
 
-All async public methods on `MigrationService` (and `IcxMigrationService.getAvailableAmount`) return `Promise<Result<T, SodaxError<NarrowCode>>>` where `NarrowCode` is a narrow per-method union of `MigrationErrorCode`. Discriminate on `error.code`, never on `error.message`. The original lower-level failure (a viem revert, a fetch error, a relay timeout) is preserved on `error.cause`; structured metadata (chain, action, direction, phase, relayCode) is on `error.context`.
+All async public methods on `MigrationService` return `Promise<Result<T, SodaxError<NarrowCode>>>` where `NarrowCode` is a narrow per-method union of `MigrationErrorCode`. Discriminate on `error.code`, never on `error.message`. The original lower-level failure (a viem revert, a fetch error, a relay timeout) is preserved on `error.cause`; structured metadata (chain, action, direction, phase, relayCode) is on `error.context`.
 
 ```typescript
 import { isMigrateOrchestrationError, type MigrateOrchestrationError } from '@sodax/sdk';
 
-const result = await sodax.migration.migrateIcxToSoda({ /* params */ });
+const result = await sodax.migration.migratebnUSD({ /* params */ });
 if (!result.ok) {
   // result.error is typed as `MigrateOrchestrationError = SodaxError<MigrateOrchestrationErrorCode>`
   switch (result.error.code) {
     case 'VALIDATION_FAILED':       // precondition tripped (see context.field)
     case 'INTENT_CREATION_FAILED':  // spoke-side intent creation failed
-    case 'TX_VERIFICATION_FAILED':           // spoke tx not verifiable on-chain (only migratebnUSD calls verifyTxHash)
+    case 'TX_VERIFICATION_FAILED':           // spoke tx not verifiable on-chain
     case 'TX_SUBMIT_FAILED':        // relay submit failed
     case 'RELAY_TIMEOUT':           // relay packet did not arrive within timeout
     case 'RELAY_FAILED':            // relay polling failure / unknown relay error
-    case 'EXECUTION_FAILED':                  // generic forward-orchestrator catch-all (see error.cause)
+    case 'EXECUTION_FAILED':                  // generic orchestrator catch-all (see error.cause)
     case 'UNKNOWN':
       handleMigrationError(result.error);
       break;
@@ -670,15 +364,10 @@ if (!result.ok) {
 
 | Method | Codes |
 |---|---|
-| `migratebnUSD` / `migrateIcxToSoda` / `migrateBaln` (forward orchestrators) | `USER_REJECTED`, `VALIDATION_FAILED`, `INTENT_CREATION_FAILED`, `TX_VERIFICATION_FAILED`, `TX_SUBMIT_FAILED`, `RELAY_TIMEOUT`, `RELAY_FAILED`, `EXECUTION_FAILED`, `UNKNOWN` |
-| `revertMigrateSodaToIcx` (reverse orchestrator) | `USER_REJECTED`, `VALIDATION_FAILED`, `INTENT_CREATION_FAILED`, `TX_SUBMIT_FAILED`, `RELAY_TIMEOUT`, `RELAY_FAILED`, `EXECUTION_FAILED`, `UNKNOWN` |
-| `createMigratebnUSDIntent` / `createMigrateIcxToSodaIntent` / `createMigrateBalnIntent` (forward intent creators) | `USER_REJECTED`, `VALIDATION_FAILED`, `INTENT_CREATION_FAILED`, `UNKNOWN` |
-| `createRevertSodaToIcxMigrationIntent` (reverse intent creator) | `USER_REJECTED`, `VALIDATION_FAILED`, `INTENT_CREATION_FAILED`, `UNKNOWN` |
+| `migratebnUSD` (orchestrator, both directions) | `USER_REJECTED`, `VALIDATION_FAILED`, `INTENT_CREATION_FAILED`, `TX_VERIFICATION_FAILED`, `TX_SUBMIT_FAILED`, `RELAY_TIMEOUT`, `RELAY_FAILED`, `EXECUTION_FAILED`, `UNKNOWN` |
+| `createMigratebnUSDIntent` (intent creator) | `USER_REJECTED`, `VALIDATION_FAILED`, `INTENT_CREATION_FAILED`, `UNKNOWN` |
 | `approve` | `USER_REJECTED`, `VALIDATION_FAILED`, `APPROVE_FAILED`, `UNKNOWN` |
 | `isAllowanceValid` | `VALIDATION_FAILED`, `ALLOWANCE_CHECK_FAILED`, `UNKNOWN` |
-| `IcxMigrationService.getAvailableAmount` | `VALIDATION_FAILED`, `LOOKUP_FAILED`, `UNKNOWN` |
-
-Note: `TX_VERIFICATION_FAILED` only appears in the forward-orchestrator union because `migratebnUSD` is the only orchestrator that calls `spoke.verifyTxHash`. The other forward orchestrators technically can't produce it, but the shared narrow union keeps callers working symmetrically across the three "migrate" methods.
 
 ### Structured `context`
 
@@ -687,10 +376,10 @@ Every migration error carries an `error.context` payload. Fields vary by code:
 | Field | Set on | Notes |
 |---|---|---|
 | `srcChainKey` | all orchestrator + intent + approve + allowance codes | low-cardinality — suitable as a logger / Sentry tag |
-| `dstChainKey` | `migratebnUSD` orchestrator + intent codes | bnUSD-only (the other orchestrators have a fixed destination) |
-| `action` | all orchestrator + intent codes | one of `'migratebnUSD' \| 'migrateIcxToSoda' \| 'revertMigrateSodaToIcx' \| 'migrateBaln'` |
+| `dstChainKey` | `migratebnUSD` orchestrator + intent codes | |
+| `action` | all orchestrator + intent codes | `'migratebnUSD'` |
 | `direction` | only on `migratebnUSD` errors | `'forward'` (legacy → new) or `'reverse'` (new → legacy). The error code stays `EXECUTION_FAILED` regardless — this is purely a forensics hint |
-| `phase` | most codes | `'validate' \| 'intentCreation' \| 'verify' \| 'submit' \| 'relay' \| 'destinationExecution' \| 'approve' \| 'allowanceCheck' \| 'lookup'`. `'destinationExecution'` is set on `RELAY_TIMEOUT / RELAY_FAILED / TX_SUBMIT_FAILED` errors that originate from `migratebnUSD`'s secondary `waitUntilIntentExecuted` watcher (vs. `'relay'` for the primary `relayTxAndWaitPacket` call) |
+| `phase` | most codes | `'validate' \| 'intentCreation' \| 'verify' \| 'submit' \| 'relay' \| 'destinationExecution' \| 'approve' \| 'allowanceCheck'`. `'destinationExecution'` is set on `RELAY_TIMEOUT / RELAY_FAILED / TX_SUBMIT_FAILED` errors that originate from `migratebnUSD`'s secondary `waitUntilIntentExecuted` watcher (vs. `'relay'` for the primary `relayTxAndWaitPacket` call) |
 | `relayCode` | `RELAY_TIMEOUT` / `TX_SUBMIT_FAILED` / `RELAY_FAILED` | mirrors the relay-layer `RELAY_ERROR_CODES` contract; carries `'RELAY_POLLING_FAILED'` so polling outage is distinguishable from generic failure |
 | `field` / `reason` | `VALIDATION_FAILED` | which precondition tripped |
 
@@ -710,7 +399,7 @@ try {
 }
 ```
 
-Available guards: `isMigrationError` (broad — any migration error), `isMigrateOrchestrationError` (forward `migrateIcxToSoda` / `migratebnUSD` / `migrateBaln`), `isRevertMigrationOrchestrationError` (`revertMigrateSodaToIcx`), `isMigrationCreateIntentError` (shared by all 4 `create*Intent` methods), `isMigrationApproveError`, `isMigrationAllowanceCheckError`, `isMigrationLookupError`. Per-operation discrimination across the orchestrators is via `error.context.action` (one of `'migrateIcxToSoda' | 'migratebnUSD' | 'migrateBaln' | 'revertMigrateSodaToIcx'`).
+Available guards: `isMigrationError` (broad — any migration error), `isMigrateOrchestrationError` (`migratebnUSD`), `isMigrationCreateIntentError` (`createMigratebnUSDIntent`), `isMigrationApproveError`, `isMigrationAllowanceCheckError`. `error.context.direction` tells a forward (legacy → new) failure from a reverse one.
 
 ### Validation invariant
 
@@ -724,18 +413,18 @@ migrationInvariant(amount > 0n, 'Amount must be greater than 0', { field: 'amoun
 
 ### Migration from the pre-v2 taxonomy
 
-The published v1 4-code shape (`EXECUTION_FAILED`, `CREATE_MIGRATION_INTENT_FAILED`, `REVERT_MIGRATION_FAILED`, `CREATE_REVERT_MIGRATION_INTENT_FAILED`) is restored here with module-prefixed names and cause-preservation. Sub-modules (ICX, bnUSD, BALN) remain undifferentiated at the code level — fine-grained partitioning is delegated to `context.action`, faithful to v1 which also did not distinguish them.
+The published v1 4-code shape (`EXECUTION_FAILED`, `CREATE_MIGRATION_INTENT_FAILED`, `REVERT_MIGRATION_FAILED`, `CREATE_REVERT_MIGRATION_INTENT_FAILED`) is restored here with module-prefixed names and cause-preservation. Forward and reverse bnUSD migration share one code set — `context.direction` tells them apart.
 
 | v1 code | v2 code | Notes |
 |---|---|---|
-| `EXECUTION_FAILED` | `EXECUTION_FAILED` | Forward-orchestrator catch-all (`migratebnUSD`/`migrateIcxToSoda`/`migrateBaln`). Use `context.action` to discriminate. |
+| `EXECUTION_FAILED` | `EXECUTION_FAILED` | Orchestrator catch-all (`migratebnUSD`). |
 | `CREATE_MIGRATION_INTENT_FAILED` | `INTENT_CREATION_FAILED` | Forward intent-creation phase. |
-| `REVERT_MIGRATION_FAILED` | `EXECUTION_FAILED` | Reverse-orchestrator catch-all (`revertMigrateSodaToIcx`). |
+| `REVERT_MIGRATION_FAILED` | `EXECUTION_FAILED` | Orchestrator catch-all (`migratebnUSD` with `context.direction: 'reverse'`). |
 | `CREATE_REVERT_MIGRATION_INTENT_FAILED` | `INTENT_CREATION_FAILED` | Reverse intent-creation phase. |
 | (none) | `VALIDATION_FAILED` | New: typed precondition failures (replaces prose `Error` throws from `invariant`). |
-| (none) | `TX_VERIFICATION_FAILED` | New: spoke tx verification phase tag (only set by `migratebnUSD`, the only orchestrator that calls `verifyTxHash`). |
+| (none) | `TX_VERIFICATION_FAILED` | New: spoke tx verification phase tag. |
 | (none) | `TX_SUBMIT_FAILED` / `RELAY_TIMEOUT` / `RELAY_FAILED` | New: typed relay-phase codes mapped from the shared `RELAY_ERROR_CODES` contract. |
-| (none) | `APPROVE_FAILED` / `ALLOWANCE_CHECK_FAILED` / `LOOKUP_FAILED` | New: typed phase codes for `approve` / `isAllowanceValid` / `IcxMigrationService.getAvailableAmount`. |
+| (none) | `APPROVE_FAILED` / `ALLOWANCE_CHECK_FAILED` | New: typed phase codes for `approve` / `isAllowanceValid`. |
 | (none) | `UNKNOWN` | Reserved fallback for never-classified errors. |
 
 ## Configuration

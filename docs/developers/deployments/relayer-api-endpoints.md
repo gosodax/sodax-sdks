@@ -64,7 +64,6 @@ Full mapping (`RelayChainIdMap` in `@sodax/sdk`):
 | `SOLANA_MAINNET` | `1n` |
 | `SUI_MAINNET` | `21n` |
 | `STELLAR_MAINNET` | `27n` |
-| `ICON_MAINNET` | `1768124270n` |
 | `HYPEREVM_MAINNET` | `26745n` |
 | `LIGHTLINK_MAINNET` | `27756n` |
 | `NEAR_MAINNET` | `15n` |

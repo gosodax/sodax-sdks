@@ -38,7 +38,7 @@ Each archetype opens 1–3 disambiguating questions phrased about **product beha
 | "borrow against what they hold" | Use collateral? | **Money market** (borrow) |
 | "provide liquidity / market-make" | Run an LP position? | **DEX** (concentrated liquidity) |
 | "leveraged / amplified yield" (advanced — Tier B/C only) | Understands leverage risk? | **Leverage yield** (see [`feature-catalog.md`](./feature-catalog.md); never offer Tier A as "savings") |
-| "move a legacy ICON-era token over" | Which token — ICX / BALN / bnUSD? | **Token migration** (else honesty-gate) |
+| "move legacy bnUSD over" | Which chain holds it — Sui or Stellar? | **Token migration** (else honesty-gate) |
 | "launch a brand-new token" | — | **Honesty-gate**: SODAX does not mint new tokens |
 | "get back funds stuck on the hub" | — | **Recovery** (usually secondary) |
 

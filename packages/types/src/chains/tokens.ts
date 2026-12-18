@@ -4304,56 +4304,6 @@ export const suiSupportedTokens = {
   },
 } as const satisfies Record<string, XToken>;
 
-export const iconSupportedTokens = {
-  ICX: {
-    symbol: 'ICX',
-    name: 'ICON',
-    decimals: 18,
-    address: 'cx0000000000000000000000000000000000000000',
-    chainKey: ChainKeys.ICON_MAINNET,
-    hubAsset: '0xb66cB7D841272AF6BaA8b8119007EdEE35d2C24F',
-    vault: '0x',
-  },
-  wICX: {
-    symbol: 'wICX',
-    name: 'Wrapped ICX',
-    decimals: 18,
-    address: 'cx3975b43d260fb8ec802cef6e60c2f4d07486f11d',
-    chainKey: ChainKeys.ICON_MAINNET,
-    hubAsset: '0xb66cB7D841272AF6BaA8b8119007EdEE35d2C24F',
-    vault: '0x',
-  },
-  bnUSD: {
-    // same as legacy
-    symbol: 'bnUSD (legacy)',
-    name: 'bnUSD',
-    decimals: 18,
-    address: 'cx88fd7df7ddff82f7cc735c871dc519838cb235bb',
-    chainKey: ChainKeys.ICON_MAINNET,
-    hubAsset: '0x654dddf32a9a2ac53f5fb54bf1e93f66791f8047',
-    vault: SodaTokens.IbnUSD.address,
-  },
-  legacybnUSD: {
-    // duplicate of bnUSD, for consistency with the other legacy chains (sui, stellar)
-    symbol: 'bnUSD (legacy)',
-    name: 'bnUSD',
-    decimals: 18,
-    address: 'cx88fd7df7ddff82f7cc735c871dc519838cb235bb',
-    chainKey: ChainKeys.ICON_MAINNET,
-    hubAsset: '0x654dddf32a9a2ac53f5fb54bf1e93f66791f8047',
-    vault: SodaTokens.IbnUSD.address,
-  },
-  BALN: {
-    symbol: 'BALN',
-    name: 'BALN',
-    decimals: 18,
-    address: 'cxf61cd5a45dc9f91c15aa65831a30a90d59a09619',
-    chainKey: ChainKeys.ICON_MAINNET,
-    hubAsset: '0xde8e19a099fedf9d617599f62c5f7f020d92b572',
-    vault: '0x',
-  },
-} as const satisfies Record<string, XToken>;
-
 export const nearSupportedTokens = {
   NEAR: {
     symbol: 'NEAR',
@@ -6089,7 +6039,6 @@ export const supportedTokensByChain = {
   [ChainKeys.BITCOIN_MAINNET]: bitcoinSupportedTokens,
   [ChainKeys.STELLAR_MAINNET]: stellarSupportedTokens,
   [ChainKeys.SUI_MAINNET]: suiSupportedTokens,
-  [ChainKeys.ICON_MAINNET]: iconSupportedTokens,
   [ChainKeys.NEAR_MAINNET]: nearSupportedTokens,
   [ChainKeys.ETHEREUM_MAINNET]: ethereumSupportedTokens,
   [ChainKeys.KAIA_MAINNET]: kaiaSupportedTokens,

@@ -42,7 +42,7 @@ export const STACKS_PROVIDERS: StacksProviderConfig[] = [
   },
   {
     // getProviderFromId walks 'hanaWallet.stacks' → window.hanaWallet.stacks,
-    // matching the namespace Hana's Bitcoin/Icon connectors already use.
+    // matching the namespace Hana's Bitcoin connector already use.
     id: 'hanaWallet.stacks',
     name: 'Hana Wallet',
     icon: WALLET_METADATA.hana.icon,

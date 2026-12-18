@@ -8,7 +8,7 @@ Package name: `sodax-commonjs-test`. `tsconfig.json` is explicitly `"module": "C
 
 Regression coverage for CJS consumers: when `@sodax/sdk` is consumed from CommonJS, transitive ESM-only dependencies must not surface `ERR_PACKAGE_PATH_NOT_EXPORTED` to users.
 
-The single `src/index.ts` script loads `Sodax`, imports `IconWalletProvider`, and reads `spokeChainConfig`. If any of those break under CJS, this app fails to build or run.
+The single `src/index.ts` script loads `Sodax`, imports `EvmWalletProvider`, and reads `spokeChainConfig`. If any of those break under CJS, this app fails to build or run.
 
 Keep it. Do not delete unless the underlying CJS-interop story changes.
 
@@ -22,7 +22,7 @@ pnpm build
 pnpm start
 ```
 
-Expected output: three `loaded` lines (SDK type, wallet provider type, ICON chain name) and the two `*_MAINNET` key values. Any throw is a regression.
+Expected output: three `loaded` lines (SDK type, wallet provider type, Arbitrum chain name) and the two `*_MAINNET` key values. Any throw is a regression.
 
 ## Structure
 
@@ -44,4 +44,4 @@ pnpm lint / pretty
 
 - **Don't migrate to ESM.** The CommonJS module setting is load-bearing — the whole purpose is to verify CJS consumers work.
 - **Don't expand scope.** This is a minimal regression repro, not a demo. Keep `src/index.ts` small; if you need to test new CJS-specific behavior, add another require/import to the same file rather than building out subdirectories.
-- **Mock keys only.** The ICON private key in `index.ts` is a hardcoded mock. Do not replace it with a real one — this script doesn't broadcast.
+- **Mock keys only.** The EVM private key in `index.ts` is a hardcoded mock. Do not replace it with a real one — this script doesn't broadcast.

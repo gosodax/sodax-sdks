@@ -280,12 +280,6 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.xBTC,
     spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.ZEC,
   ] as const satisfies XToken[],
-  [ChainKeys.ICON_MAINNET]: [
-    spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.ICX,
-    spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.wICX,
-    spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.bnUSD,
-    // BALN, OMM: not implemented.
-  ] as const satisfies XToken[],
   [ChainKeys.STELLAR_MAINNET]: [
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.XLM,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.bnUSD, // NOTE: Not Implemented
@@ -684,7 +678,6 @@ export const stagingSwapSupportedTokens = {
     // No correct production price feed.
     spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.PRIME,
   ] as const satisfies XToken[],
-  [ChainKeys.ICON_MAINNET]: [],
   [ChainKeys.STELLAR_MAINNET]: [],
   [ChainKeys.SUI_MAINNET]: [spokeChainConfig[ChainKeys.SUI_MAINNET].supportedTokens.USDT] as const satisfies XToken[],
   [ChainKeys.INJECTIVE_MAINNET]: [] as const satisfies XToken[],

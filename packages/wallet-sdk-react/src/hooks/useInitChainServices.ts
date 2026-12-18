@@ -3,7 +3,6 @@ import type { ChainType } from '@sodax/types';
 import type { SodaxWalletConfig } from '@/types/config.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 import { chainRegistry } from '@/chainRegistry.js';
-import { reconnectIcon } from '@/xchains/icon/actions.js';
 import { reconnectInjective } from '@/xchains/injective/actions.js';
 import { reconnectStellar } from '@/xchains/stellar/actions.js';
 import { whenPersistReady } from './usePersistHydrated.js';
@@ -31,9 +30,6 @@ export function useInitChainServices(walletConfig: SodaxWalletConfig) {
         if (conn) store.setXConnection(chainType, conn);
       }
 
-      if (walletConfig.ICON) {
-        reconnectIcon().catch(error => console.warn('[wallet-sdk-react] ICON reconnect failed:', error));
-      }
       if (walletConfig.INJECTIVE) {
         reconnectInjective().catch(error => console.warn('[wallet-sdk-react] Injective reconnect failed:', error));
       }

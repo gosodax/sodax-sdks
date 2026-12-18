@@ -2629,14 +2629,14 @@ describe('SwapService.createCancelIntent — intent with a refundAddress', () =>
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  it('refuses an intent source address that does not decode on the source chain (ICON) as VALIDATION_FAILED, without reading the hub', async () => {
+  it('refuses an intent source address that does not decode on the source chain (Stellar) as VALIDATION_FAILED, without reading the hub', async () => {
     const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
     mocks.getUserHubWalletAddress.mockClear();
-    // `makeIntent` carries a 20-byte srcAddress; an ICON address is 21 bytes, so it does not decode.
-    const iconIntent = makeIntent(ChainKeys.ICON_MAINNET);
+    // `makeIntent` carries a 20-byte srcAddress, which is not a Stellar address ScVal, so it does not decode.
+    const stellarIntent = makeIntent(ChainKeys.STELLAR_MAINNET);
 
     const raw = await sodax.swaps.createCancelIntent({
-      params: { srcChainKey: ChainKeys.ICON_MAINNET, intent: iconIntent },
+      params: { srcChainKey: ChainKeys.STELLAR_MAINNET, intent: stellarIntent },
       raw: true,
     });
 

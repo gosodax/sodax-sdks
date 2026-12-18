@@ -26,7 +26,7 @@ The chain key on the action params is what routes to the right per-chain spoke s
 |---|---|
 | v1 path | A single `useMigrate(spokeProvider)` hook (often commented out by the time consumers tried to use it) |
 | v2 status | **DELETED** |
-| v2 alternative | Six per-action hooks: `useMigrateIcxToSoda`, `useRevertMigrateSodaToIcx`, `useMigratebnUSD`, `useMigrateBaln`, `useMigrationApprove`, `useMigrationAllowance`. |
+| v2 alternative | Per-action hooks: `useMigratebnUSD`, `useMigrationApprove`, `useMigrationAllowance`. |
 
 See [`../features/migration.md`](../features/migration.md) for the full split.
 

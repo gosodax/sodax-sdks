@@ -10,21 +10,21 @@ describe('sanitizePersistedXWalletState', () => {
   it('keeps well-formed connections + userDisconnected for known chains, as fresh objects', () => {
     const input = {
       xConnections: {
-        ICON: conn('ICON'),
+        BITCOIN: conn('BITCOIN'),
         EVM: { xAccount: { address: undefined, xChainType: 'EVM' }, xConnectorId: 'connector-1' },
       },
-      userDisconnected: { ICON: true },
+      userDisconnected: { BITCOIN: true },
     };
     const out = sanitizePersistedXWalletState(input);
-    expect(out.xConnections.ICON).toEqual({
-      xAccount: { address: 'addr1', xChainType: 'ICON' },
+    expect(out.xConnections.BITCOIN).toEqual({
+      xAccount: { address: 'addr1', xChainType: 'BITCOIN' },
       xConnectorId: 'connector-1',
     });
     expect(out.xConnections.EVM?.xAccount.address).toBeUndefined();
     expect(out.xConnections.EVM?.xAccount.xChainType).toBe('EVM');
-    expect(out.userDisconnected.ICON).toBe(true);
-    expect(out.xConnections.ICON).not.toBe(input.xConnections.ICON);
-    expect(out.xConnections.ICON?.xAccount).not.toBe(input.xConnections.ICON.xAccount);
+    expect(out.userDisconnected.BITCOIN).toBe(true);
+    expect(out.xConnections.BITCOIN).not.toBe(input.xConnections.BITCOIN);
+    expect(out.xConnections.BITCOIN?.xAccount).not.toBe(input.xConnections.BITCOIN.xAccount);
   });
 
   it('returns empty for non-object input or non-object sections', () => {
@@ -45,12 +45,12 @@ describe('sanitizePersistedXWalletState', () => {
   it('drops malformed connections and userDisconnected flags that are not strictly true', () => {
     const out = sanitizePersistedXWalletState({
       xConnections: {
-        ICON: { xAccount: { address: 'a', xChainType: 'ICON' } }, // missing xConnectorId
+        BITCOIN: { xAccount: { address: 'a', xChainType: 'BITCOIN' } }, // missing xConnectorId
         EVM: { xAccount: { address: 'a', xChainType: 'EVM' }, xConnectorId: '' }, // empty connectorId
         SUI: { xAccount: { address: 123, xChainType: 'SUI' }, xConnectorId: 'c' }, // non-string address
         INJECTIVE: { xAccount: { address: 'a', xChainType: 'EVM' }, xConnectorId: 'c' }, // xChainType != key
       },
-      userDisconnected: { ICON: false, EVM: 'true', SUI: 1 },
+      userDisconnected: { BITCOIN: false, EVM: 'true', SUI: 1 },
     });
     expect(out).toEqual({ xConnections: {}, userDisconnected: {} });
   });

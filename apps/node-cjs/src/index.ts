@@ -10,7 +10,7 @@
  * IMPORTANT: Do not remove it unless you have a good reason to do so.
  */
 import assert from 'node:assert/strict';
-import { IconWalletProvider } from '@sodax/wallet-sdk-core';
+import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys, Sodax, encodeAddress, serializeAddressData, spokeChainConfig } from '@sodax/sdk';
 
 console.log('Attempting to load @sodax/sdk in CommonJS...');
@@ -18,17 +18,17 @@ console.log('Attempting to load @sodax/sdk in CommonJS...');
 const sdk = new Sodax();
 console.log('SDK loaded:', typeof sdk);
 console.log('NEAR_MAINNET key:', ChainKeys.NEAR_MAINNET);
-console.log('ICON_MAINNET key:', ChainKeys.ICON_MAINNET);
+console.log('ARBITRUM_MAINNET key:', ChainKeys.ARBITRUM_MAINNET);
 
-const iconWalletProvider = new IconWalletProvider({
-  // Mock private key for ICON blockchain (testing only, do not use in production)
+const evmWalletProvider = new EvmWalletProvider({
+  // Mock private key (testing only, do not use in production)
   privateKey: '0x11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff',
-  rpcUrl: 'https://ctz.solidwallet.io/api/v3',
+  chainId: ChainKeys.ARBITRUM_MAINNET,
 });
-const iconChainConfig = spokeChainConfig[ChainKeys.ICON_MAINNET];
+const arbitrumChainConfig = spokeChainConfig[ChainKeys.ARBITRUM_MAINNET];
 
-console.log('iconWalletProvider loaded:', typeof iconWalletProvider);
-console.log('iconChainConfig loaded:', iconChainConfig.chain.name);
+console.log('evmWalletProvider loaded:', typeof evmWalletProvider);
+console.log('arbitrumChainConfig loaded:', arbitrumChainConfig.chain.name);
 
 // The Sui transport constructs a SuiGrpcClient in the Sodax ctor above, so reaching this line
 // at all proves `require('@mysten/sui/grpc')` resolved — the package is ESM-only.

@@ -90,7 +90,7 @@ Per-chain aliases follow two naming patterns — one alias per chain family:
 - `<Chain>TypeConfig` — per-slot config (e.g. `EvmTypeConfig`, `SolanaTypeConfig`)
 - `<Chain>ChainEntry` — per-chain-key entry (e.g. `EvmChainEntry`, `BitcoinChainEntry`)
 
-Replace `<Chain>` with `Evm | Solana | Sui | Bitcoin | Stellar | Injective | Icon | Near | Stacks | Tron`. Most consumers can derive these from `ChainTypeConfig<T>` / `ChainEntry<K>` instead of importing the per-chain alias directly.
+Replace `<Chain>` with `Evm | Solana | Sui | Bitcoin | Stellar | Injective | Near | Stacks | Tron`. Most consumers can derive these from `ChainTypeConfig<T>` / `ChainEntry<K>` instead of importing the per-chain alias directly.
 
 Adapter-field types (only chains with React adapters):
 
@@ -113,12 +113,11 @@ Concrete chain classes live behind sub-paths. Default to barrel imports; opt int
 
 ### Default pattern (most chains)
 
-`/xchains/{bitcoin, evm, icon, injective, near, solana, stacks, stellar, sui, tron}` re-export the chain's `XService` + `XConnector` classes — `EvmXService`/`EvmXConnector`, `SolanaXService`/`SolanaXConnector`, `BitcoinXService`/`BitcoinXConnector`, `StacksXService`/`StacksXConnector`, `StellarXService`/`StellarWalletsKitXConnector`, etc. Icon also exports `IconHanaXConnector` (the connector for the Hana wallet).
+`/xchains/{bitcoin, evm, injective, near, solana, stacks, stellar, sui, tron}` re-export the chain's `XService` + `XConnector` classes — `EvmXService`/`EvmXConnector`, `SolanaXService`/`SolanaXConnector`, `BitcoinXService`/`BitcoinXConnector`, `StacksXService`/`StacksXConnector`, `StellarXService`/`StellarWalletsKitXConnector`, etc.
 
 ```ts
 // @ai-snippets-skip
 import { EvmXService, EvmXConnector } from '@sodax/wallet-sdk-react/xchains/evm';
-import { IconHanaXConnector } from '@sodax/wallet-sdk-react/xchains/icon';
 ```
 
 ### Chains with extra exports
@@ -127,7 +126,6 @@ import { IconHanaXConnector } from '@sodax/wallet-sdk-react/xchains/icon';
 |---|---|
 | `/xchains/bitcoin` | `XverseXConnector`, `UnisatXConnector`, `OKXXConnector`, `BitcoinHanaXConnector` (4 wallet connectors), hook `useBitcoinXConnectors`, type `BtcWalletAddressType` |
 | `/xchains/evm` | `createWagmiConfig` (function — also exported as alias `createWagmi`); `tryCookieToInitialState` (wraps wagmi's `cookieToInitialState` so a malformed SSR cookie yields `undefined` instead of throwing) |
-| `/xchains/icon` | `CHAIN_INFO` (value), `SupportedChainId` (enum) |
 | `/xchains/stacks` | `STACKS_PROVIDERS` (value), hook `useStacksXConnectors`, type `StacksProviderConfig` |
 
 ### Special case

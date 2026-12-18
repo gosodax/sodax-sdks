@@ -5,7 +5,6 @@ import type {
   ChainKey,
   ChainType,
   EvmChainKey,
-  IconChainKey,
   InjectiveChainKey,
   InjectiveRpcConfig,
   NearChainKey,
@@ -25,7 +24,6 @@ import type {
 import type {
   BitcoinWalletDefaults,
   EvmWalletDefaults,
-  IconWalletDefaults,
   InjectiveWalletDefaults,
   NearWalletDefaults,
   SolanaWalletDefaults,
@@ -65,7 +63,6 @@ export type SuiChainEntry = { defaults?: SuiWalletDefaults } & (
   /** @deprecated Renamed to `grpcUrl`. */
   | { grpcUrl?: never; rpcUrl?: string }
 );
-export type IconChainEntry = SimpleChainEntry<IconWalletDefaults>;
 export type NearChainEntry = SimpleChainEntry<NearWalletDefaults>;
 export type TronChainEntry = SimpleChainEntry<TronWalletDefaults>;
 export type XrpChainEntry = SimpleChainEntry<XrpWalletDefaults>;
@@ -157,7 +154,6 @@ export type ChainMeta = {
     adapter: SolanaAdapterFields;
   };
   SUI: { keys: SuiChainKey; entry: SuiChainEntry; defaults: SuiWalletDefaults; adapter: SuiAdapterFields };
-  ICON: { keys: IconChainKey; entry: IconChainEntry; defaults: IconWalletDefaults; adapter: {} };
   NEAR: { keys: NearChainKey; entry: NearChainEntry; defaults: NearWalletDefaults; adapter: {} };
   STELLAR: { keys: StellarChainKey; entry: StellarChainEntry; defaults: StellarWalletDefaults; adapter: {} };
   BITCOIN: { keys: BitcoinChainKey; entry: BitcoinChainEntry; defaults: BitcoinWalletDefaults; adapter: {} };
@@ -207,7 +203,6 @@ export type SuiTypeConfig = ChainTypeConfig<'SUI'>;
 export type BitcoinTypeConfig = ChainTypeConfig<'BITCOIN'>;
 export type StellarTypeConfig = ChainTypeConfig<'STELLAR'>;
 export type InjectiveTypeConfig = ChainTypeConfig<'INJECTIVE'>;
-export type IconTypeConfig = ChainTypeConfig<'ICON'>;
 export type NearTypeConfig = ChainTypeConfig<'NEAR'>;
 export type StacksTypeConfig = ChainTypeConfig<'STACKS'>;
 export type TronTypeConfig = ChainTypeConfig<'TRON'>;

@@ -22,7 +22,7 @@ node --version
 cat <user>/package.json | grep '"@sodax/wallet-sdk-react'
 
 # Are upstream chain SDKs already direct deps? (may indicate they don't yet know about library-exports)
-cat <user>/package.json | grep -E '"viem"|"@solana/web3.js"|"@mysten/sui"|"@stellar/stellar-sdk"|"@stacks/transactions"|"@injectivelabs"|"near-api-js"|"bitcoinjs-lib"|"icon-sdk-js"'
+cat <user>/package.json | grep -E '"viem"|"@solana/web3.js"|"@mysten/sui"|"@stellar/stellar-sdk"|"@stacks/transactions"|"@injectivelabs"|"near-api-js"|"bitcoinjs-lib"'
 ```
 
 **If Node < 20.12**, stop and tell the user — this package requires Node ≥ 20.12.

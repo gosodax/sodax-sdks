@@ -1,13 +1,7 @@
 import { isAddress } from 'viem';
 import type {
-  JsonRpcPayloadResponse,
-  ResponseAddressType,
-  ResponseSigningType,
-} from './entities/icon/icon-wallet-types.js';
-import type {
   BitcoinChainKey,
   EvmChainKey,
-  IconChainKey,
   InjectiveChainKey,
   NearChainKey,
   SolanaChainKey,
@@ -36,14 +30,12 @@ import type {
 import {
   type EvmSpokeChainConfig,
   type SpokeChainConfig,
-  type IconAddress,
   isSonicChainKey,
   isBitcoinChainKey,
   isSolanaChainKey,
   isNearChainKey,
   isStellarChainKey,
   isInjectiveChainKey,
-  isIconChainKey,
   isSuiChainKey,
   isStacksChainKey,
   isTronChainKey,
@@ -78,10 +70,6 @@ export function isEvmSpokeChainConfig(value: SpokeChainConfig): value is EvmSpok
     // An MPC-relay EVM chain (Monad) has no spoke asset manager, so it is not an EVM spoke config.
     !isMpcRelayChainKey(value.chain.key)
   );
-}
-
-export function isIconAddress(value: unknown): value is IconAddress {
-  return typeof value === 'string' && /^hx[a-f0-9]{40}$|^cx[a-f0-9]{40}$/.test(value);
 }
 
 // NEAR account-id grammar (nomicon): 2-64 chars of lowercase alnum segments joined by -_.
@@ -119,34 +107,6 @@ function bech32ChecksumVerifies(hrp: string, dataChars: string): boolean {
 
 export function isValidInjectiveAddress(address: string): boolean {
   return INJECTIVE_ADDRESS_REGEX.test(address) && bech32ChecksumVerifies('inj', address.slice(4));
-}
-
-export function isResponseAddressType(value: unknown): value is ResponseAddressType {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'type' in value &&
-    'payload' in value &&
-    value.type === 'RESPONSE_ADDRESS' &&
-    isIconAddress(value.payload)
-  );
-}
-
-export function isResponseSigningType(value: unknown): value is ResponseSigningType {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'type' in value &&
-    'payload' in value &&
-    value.type === 'RESPONSE_SIGNING' &&
-    typeof value.payload === 'string'
-  );
-}
-
-export function isJsonRpcPayloadResponse(value: unknown): value is JsonRpcPayloadResponse {
-  if (typeof value !== 'object' || value === null) return false;
-  const obj = value as Record<string, unknown>;
-  return 'id' in obj && typeof obj.id === 'number' && 'result' in obj && typeof obj.result === 'string';
 }
 
 export function isPartnerFeeAmount(value: unknown): value is PartnerFeeAmount {
@@ -209,10 +169,6 @@ export function isBitcoinChainKeyType(value: SpokeChainKey): value is BitcoinCha
 
 export function isInjectiveChainKeyType(value: SpokeChainKey): value is InjectiveChainKey {
   return isInjectiveChainKey(value);
-}
-
-export function isIconChainKeyType(value: SpokeChainKey): value is IconChainKey {
-  return isIconChainKey(value);
 }
 
 export function isSuiChainKeyType(value: SpokeChainKey): value is SuiChainKey {

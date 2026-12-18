@@ -45,7 +45,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 export default function LimitOrderCard() {
   const { sodax } = useSodaxContext();
-  const [sourceChain, setSourceChain] = useState<SpokeChainKey>(ChainKeys.ICON_MAINNET);
+  const [sourceChain, setSourceChain] = useState<SpokeChainKey>(ChainKeys.STELLAR_MAINNET);
   const sourceAccount = useXAccount({ xChainId: sourceChain });
   const sourceWalletProvider = useWalletProvider({ xChainId: sourceChain });
   const [destChain, setDestChain] = useState<SpokeChainKey>(ChainKeys.POLYGON_MAINNET);
@@ -54,7 +54,7 @@ export default function LimitOrderCard() {
   const { openWalletModal } = useAppStore();
   const { mutateAsync: createLimitOrder } = useCreateLimitOrder();
   const [sourceToken, setSourceToken] = useState<XToken | undefined>(
-    getSupportedSolverTokens(ChainKeys.ICON_MAINNET)[0],
+    getSupportedSolverTokens(ChainKeys.STELLAR_MAINNET)[0],
   );
   const [destToken, setDestToken] = useState<XToken | undefined>(
     getSupportedSolverTokens(ChainKeys.POLYGON_MAINNET)[0],

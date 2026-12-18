@@ -10,7 +10,7 @@ type Ctx = Partial<SodaxErrorContext>;
 
 /**
  * Wallet-rejection text patterns for wallets without a stable code (Solana, Sui, Stellar, Stacks, Bitcoin, NEAR,
- * Injective). The Hana `cancel_*` patterns overlap its `code` checks to catch errors whose `code` was dropped.
+ * Injective).
  */
 const REJECTION_TEXT_PATTERNS: readonly RegExp[] = [
   /user rejected/i,
@@ -26,8 +26,6 @@ const REJECTION_TEXT_PATTERNS: readonly RegExp[] = [
   /transaction was rejected/i,
   /signature rejected/i,
   /request rejected/i,
-  /cancel_signing/i,
-  /cancel_json-rpc/i,
   /popup ?closed/i,
 ];
 
@@ -64,9 +62,6 @@ function isWalletRejection(error: unknown): boolean {
   if (o.code === 4001) return true;
   if (o.code === 5750) return true;
   if (o.code === 'ACTION_REJECTED') return true;
-  if (o.code === 'CANCEL_SIGNING') return true;
-  if (o.code === 'CANCEL_JSON-RPC') return true;
-  if (o.code === -31002) return true;
 
   if (matchRejectionText(o.shortMessage)) return true;
   if (matchRejectionText(o.details)) return true;

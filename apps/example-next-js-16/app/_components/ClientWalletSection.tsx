@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useXConnectors, useXConnect, useXAccount, useXDisconnect } from '@sodax/wallet-sdk-react';
 import type { ChainType } from '@sodax/types';
 
-const CHAINS: ChainType[] = ['EVM', 'STACKS', 'SOLANA', 'SUI', 'STELLAR', 'NEAR', 'INJECTIVE', 'ICON', 'BITCOIN'];
+const CHAINS: ChainType[] = ['EVM', 'STACKS', 'SOLANA', 'SUI', 'STELLAR', 'NEAR', 'INJECTIVE', 'BITCOIN'];
 
 function ChainSection({ chain }: { chain: ChainType }) {
   const connectors = useXConnectors({ xChainType: chain });
@@ -20,20 +20,31 @@ function ChainSection({ chain }: { chain: ChainType }) {
           <p data-testid={`${chain}-address`} style={{ fontSize: 12, wordBreak: 'break-all' }}>
             {account.address}
           </p>
-          <button type="button" onClick={() => disconnect({ xChainType: chain })} style={{ padding: '4px 12px', cursor: 'pointer' }}>
+          <button
+            type="button"
+            onClick={() => disconnect({ xChainType: chain })}
+            style={{ padding: '4px 12px', cursor: 'pointer' }}
+          >
             Disconnect
           </button>
         </div>
       ) : (
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {connectors.length === 0 && <span style={{ color: '#999', fontSize: 12 }}>No wallets detected</span>}
-          {connectors.map((c) => (
+          {connectors.map(c => (
             <button
               type="button"
               key={c.id}
               disabled={isPending}
               onClick={() => connect(c)}
-              style={{ padding: '4px 8px', cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}
+              style={{
+                padding: '4px 8px',
+                cursor: 'pointer',
+                fontSize: 12,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
             >
               {c.icon && <img src={c.icon} alt="" width={16} height={16} />}
               {c.name}
@@ -56,7 +67,7 @@ export default function ClientWalletSection() {
       <h2>Wallet Connect — All Networks</h2>
       <button
         type="button"
-        onClick={() => setWalletModalOpen((v) => !v)}
+        onClick={() => setWalletModalOpen(v => !v)}
         style={{ padding: '8px 16px', cursor: 'pointer' }}
       >
         {walletModalOpen ? 'Close wallets' : 'Open wallets'}
@@ -71,7 +82,7 @@ export default function ClientWalletSection() {
             marginTop: 16,
           }}
         >
-          {CHAINS.map((chain) => (
+          {CHAINS.map(chain => (
             <ChainSection key={chain} chain={chain} />
           ))}
         </div>

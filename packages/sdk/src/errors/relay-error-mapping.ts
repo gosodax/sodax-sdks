@@ -7,7 +7,7 @@ export type RelayWrappedErrorCode = Extract<SodaxErrorCode, 'RELAY_TIMEOUT' | 'T
 
 export type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | 'hubTxHash'> & {
   feature: SodaxFeature;
-  /** The feature-level operation in flight (e.g. `'supply'`, `'stake'`, `'migrateBaln'`). */
+  /** The feature-level operation in flight (e.g. `'supply'`, `'stake'`, `'migratebnUSD'`). */
   action?: string;
   srcChainKey?: string;
   dstChainKey?: string;

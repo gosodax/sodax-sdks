@@ -79,9 +79,9 @@ EVM's `chainIds` lists every configured EVM `ChainKey`, but the group itself is 
 import { useChainGroups } from '@sodax/wallet-sdk-react';
 import type { ChainType } from '@sodax/types';
 
-const ORDER: readonly ChainType[] = ['EVM', 'ICON', 'SOLANA', 'SUI'];
+const ORDER: readonly ChainType[] = ['EVM', 'SOLANA', 'SUI'];
 const groups = useChainGroups({ order: ORDER });
-// EVM first, then ICON, then SOLANA, then SUI; chains not in ORDER fall to the bottom alphabetically.
+// EVM first, then SOLANA, then SUI; chains not in ORDER fall to the bottom alphabetically.
 ```
 
 Without `order`, groups follow the `enabledChains` array. `createChainServices` builds that array by walking the canonical `ChainTypeArr` from `@sodax/types` and keeping the chain types whose slot is present in config, so the default order is identical across reloads and does not depend on your config object's key order. Pass `order` when you want a different display order (e.g. hub-first).
@@ -197,8 +197,8 @@ Both `useChainGroups` and `useConnectedChains` accept an `order?: readonly Chain
 The compare function lives in [`utils/chainOrder.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/utils/chainOrder.ts).
 
 ```typescript
-const groups = useChainGroups({ order: ['EVM', 'ICON'] });
-// EVM → ICON → the other enabled chains, alphabetically
+const groups = useChainGroups({ order: ['EVM', 'SOLANA'] });
+// EVM → SOLANA → the other enabled chains, alphabetically
 ```
 
 Pass `order` when you need an order other than the canonical `ChainTypeArr` order — for example a header chain list that renders hub-first.

@@ -15,7 +15,6 @@ Each chain family is a top-level slot on `SodaxWalletConfig`:
 | `SUI` | Sui mainnet/testnet | `@mysten/dapp-kit-react` |
 | `BITCOIN` | Bitcoin mainnet | (none — direct extension probes) |
 | `STELLAR` | Stellar mainnet | (none) |
-| `ICON` | ICON mainnet | (none) |
 | `INJECTIVE` | Injective mainnet | (none) |
 | `NEAR` | NEAR mainnet | (none) |
 | `STACKS` | Stacks mainnet | (none) |
@@ -38,7 +37,6 @@ Tron's `isInstalled` reads the wallet found by the TIP-6963 discovery that runs 
 | `BITCOIN` | extends `BitcoinRpcConfig` + `{ defaults?, connectors? }` | Pass `{}` for SDK defaults |
 | `STELLAR` | extends `StellarRpcConfig` + `{ defaults?, connectors? }` | Pass `{}` for SDK defaults |
 | `INJECTIVE` | extends `InjectiveRpcConfig` + `{ defaults?, connectors? }` | Pass `{}` for SDK defaults |
-| `ICON` | `connectors?, chains` | `chains` keyed by `ChainKey` → `{ rpcUrl?, defaults? }` |
 | `NEAR` | `connectors?, chains` | `chains` keyed by `ChainKey` → `{ rpcUrl?, defaults? }` |
 | `STACKS` | preset name (string) **or** `StacksNetworkLike & { defaults?, connectors? }` | `'mainnet'` / `'testnet'` preset accepted |
 | `TRON` | `connectors?, chains?` | `chains` keyed by `ChainKey` → `{ rpcUrl?, defaults? }` |

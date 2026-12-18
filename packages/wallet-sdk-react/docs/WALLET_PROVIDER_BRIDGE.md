@@ -158,7 +158,7 @@ wagmi connection observed  →  EvmHydrator constructs EvmWalletProvider({ walle
 
 ### Non-provider chains
 
-The provider is created as a side-effect of `setXConnection()` inside the store. When `useXConnect` resolves a successful connection, the store's setter constructs the chain-specific provider (`BitcoinWalletProvider`, `IconWalletProvider`, …) and writes it to `walletProviders`.
+The provider is created as a side-effect of `setXConnection()` inside the store. When `useXConnect` resolves a successful connection, the store's setter constructs the chain-specific provider (`BitcoinWalletProvider`, `InjectiveWalletProvider`, …) and writes it to `walletProviders`.
 
 In both cases, the bridge layer owns the construction — consumers never call `new EvmWalletProvider(...)` themselves in dApp code.
 

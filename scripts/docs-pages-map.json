@@ -10,7 +10,8 @@
     "packages/sdk/docs/LEVERAGE_YIELD_API.md",
     "packages/sdk/docs/ORACLE.md",
     "packages/sdk/docs/ARCHITECTURE_REFACTOR_SUMMARY.md",
-    "packages/sdk/docs/RECOVERY.md"
+    "packages/sdk/docs/RECOVERY.md",
+    "packages/sdk/docs/MIGRATION_V2_TO_V3.md"
   ],
   "mirrored": [
     {

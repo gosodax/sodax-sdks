@@ -485,7 +485,7 @@ After construction, the `Sodax` instance exposes the following read-only service
 | `sodax.staking` | `StakingService` | SODA token staking operations |
 | `sodax.dex` | `DexService` | Concentrated liquidity / AMM |
 | `sodax.leverageYield` | `LeverageYieldService` | Leveraged-yield ERC-4626 vault deposits / withdrawals on the Sonic hub |
-| `sodax.migration` | `MigrationService` | ICX / bnUSD / BALN token migration |
+| `sodax.migration` | `MigrationService` | legacy bnUSD ↔ new bnUSD migration |
 | `sodax.partners` | `PartnerService` | Partner fee claiming and operations |
 | `sodax.recovery` | `RecoveryService` | Withdraw stuck hub-wallet assets to a spoke chain |
 | `sodax.backendApi` | `BackendApiService` | Raw backend API access |

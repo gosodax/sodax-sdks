@@ -41,7 +41,6 @@ const createWalletConfig = (privy: PrivySource | undefined): SodaxWalletConfig =
       },
     },
   },
-  ICON: {},
   INJECTIVE: {},
   NEAR: {},
   STACKS: { chains: { [ChainKeys.STACKS_MAINNET]: 'mainnet' } },

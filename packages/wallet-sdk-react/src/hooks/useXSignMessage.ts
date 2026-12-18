@@ -22,7 +22,7 @@ export type XSignMessageVariables = {
  * `RadfiProvider.authenticateWithWallet`.
  *
  * **Returns `undefined`** when the chain doesn't implement `signMessage` — currently
- * ICON (Hana wallet exposes no signing API), NEAR and Stacks. A `console.warn`
+ * NEAR and Stacks. A `console.warn`
  * accompanies each such call; there is no dedupe.
  *
  * @see {@link https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/SIGN_MESSAGE.md | Sign Message}

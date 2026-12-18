@@ -25,7 +25,7 @@ This is the core logic layer that powers the entire ecosystem. It provides the r
   * `Leverage Yield`: Leveraged yield vaults on the Sonic hub.
   * `Bridge`: Core bridging primitives for asset transfer.
   * `Staking`: Management of SODA staking and governance positions.
-  * `Migration`: Utilities for migrating ICX to SODA tokens.
+  * `Migration`: Utilities for migrating legacy bnUSD to the new bnUSD.
 * **Tooling Modules:**
   * `Backend API`: Provides useful data points for each feature
   * `Intent Relay API`: Direct access to the intent propagation network.

@@ -10,7 +10,7 @@ The identifiers are **open**: any string works. The table below lists every bran
 
 | Identifier | Chains it matches | Underlying connector id / name |
 |---|---|---|
-| `'hana'` | EVM, ICON, Sui, Stellar, Bitcoin | EVM via EIP-6963 RDNS (e.g. `io.havah.hana`); ICON id `hana`; Bitcoin id `hana-bitcoin`; Sui/Stellar — connector names containing "Hana" |
+| `'hana'` | EVM, Sui, Stellar, Bitcoin | EVM via EIP-6963 RDNS (e.g. `io.havah.hana`); Bitcoin id `hana-bitcoin`; Sui/Stellar — connector names containing "Hana" |
 | `'phantom'` | EVM, Solana | EVM RDNS `app.phantom`; Solana adapter name `Phantom` |
 | `'metamask'` | EVM, Injective | EVM RDNS `io.metamask`; Injective `Wallet.Metamask` strategy |
 | `'xverse'` | Bitcoin, Stacks | Bitcoin id `xverse`; Stacks id `XverseProviders.BitcoinProvider` |
@@ -101,7 +101,7 @@ useEffect(() => {
 
 Reach for `useXConnectors({ xChainType }).find(c => c.id === '…')` + `useXConnect` directly when:
 
-- **The brand list and chain list don't align.** e.g. "Connect Hana on EVM only, even though Hana also covers ICON" — the brand identifier API targets the wallet, not a chain/wallet pair.
+- **The brand list and chain list don't align.** e.g. "Connect Hana on EVM only, even though Hana also covers Bitcoin" — the brand identifier API targets the wallet, not a chain/wallet pair.
 - **You need to disambiguate two wallets with overlapping names.** `'wallet'` would match every wallet-named connector.
 - **You're building a chain picker UI**, not a one-shot batch. Per-chain selection naturally uses `useXConnectors` per chain anyway.
 

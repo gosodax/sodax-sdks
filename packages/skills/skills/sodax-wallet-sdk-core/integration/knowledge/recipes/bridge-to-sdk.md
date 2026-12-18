@@ -17,7 +17,6 @@ import type {
   ISuiWalletProvider,
   IBitcoinWalletProvider,
   IStellarWalletProvider,
-  IIconWalletProvider,
   IInjectiveWalletProvider,
   INearWalletProvider,
   IStacksWalletProvider,

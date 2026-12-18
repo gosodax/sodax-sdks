@@ -16,14 +16,6 @@ export function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === 'object' && value !== null;
 }
 
-/** True if the object has a boolean property at `key`. */
-export function hasBooleanProperty<Key extends string>(
-  value: unknown,
-  key: Key,
-): value is UnknownRecord & Record<Key, boolean> {
-  return isRecord(value) && typeof value[key] === 'boolean';
-}
-
 /** True if the object has a function property at `key`. */
 export function hasFunctionProperty<Key extends string>(
   value: unknown,

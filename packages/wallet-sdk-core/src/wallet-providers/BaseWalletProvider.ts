@@ -23,7 +23,7 @@ export abstract class BaseWalletProvider<TDefaults extends object> {
 
   /**
    * Return the connected wallet address as a string. Subclasses may narrow the
-   * return type to a chain-specific brand (e.g. `Address`, `IconEoaAddress`).
+   * return type to a chain-specific brand (e.g. `Address`).
    */
   abstract getWalletAddress(): Promise<string>;
 

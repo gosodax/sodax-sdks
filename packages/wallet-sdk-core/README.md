@@ -31,7 +31,6 @@ The package includes wallet provider implementations for:
 - Solana ✅
 - Sui ✅
 - Stellar ✅
-- ICON ✅
 - Injective ✅
 - Near ✅
 - Stacks ✅
@@ -54,7 +53,7 @@ Internal utilities (e.g. `shallowMerge` in `src/utils/merge.ts`) are **not** exp
 
 All providers support two modes, but **the union discriminant depends on the provider**:
 
-- **Field presence (no `type` field in config)**: EVM, Solana, Sui, Near, Stacks, Icon, Injective, Tron, TON, Zcash
+- **Field presence (no `type` field in config)**: EVM, Solana, Sui, Near, Stacks, Injective, Tron, TON, Zcash
 - **Single mode**: Cardano (`wallet` only; there is no private-key mode)
 - **Explicit uppercase `type` field**: Bitcoin, Stellar (`'PRIVATE_KEY' | 'BROWSER_EXTENSION'`)
 
@@ -209,26 +208,6 @@ const stacksBrowser = new StacksWalletProvider({
   address: 'SP...',
   endpoint: 'https://...',
   provider: myStacksProvider,
-});
-```
-
-### ICON
-
-ICON discriminates by field presence. The browser-extension config uses an optional `walletAddress` field (not a client object); `rpcUrl` is required in both modes.
-
-```ts
-import { IconWalletProvider } from '@sodax/wallet-sdk-core';
-
-// Private key (Node/scripts/CI)
-const iconPk = new IconWalletProvider({
-  privateKey: '0x...',
-  rpcUrl: 'https://...',
-});
-
-// Browser/extension (Hana wallet)
-const iconBrowser = new IconWalletProvider({
-  walletAddress: 'hx...',
-  rpcUrl: 'https://...',
 });
 ```
 

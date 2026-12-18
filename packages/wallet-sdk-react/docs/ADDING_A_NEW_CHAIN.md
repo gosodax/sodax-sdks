@@ -32,7 +32,7 @@ Set `providerManaged: false` if:
 
 - You can probe `window.<wallet>` synchronously per-call.
 - Connection lifecycle is short-lived (call `connect()`, get an account back, no React context needed).
-- The native SDK is plain TS classes/functions with no React glue (e.g. `sats-connect`, `icon-sdk-js`).
+- The native SDK is plain TS classes/functions with no React glue (e.g. `sats-connect`).
 
 **Mixing** — you can have a non-provider chain whose `discoverConnectors` is async (Stellar). That's still `providerManaged: false` because the connectors are static after discovery; the React adapter pattern isn't used.
 

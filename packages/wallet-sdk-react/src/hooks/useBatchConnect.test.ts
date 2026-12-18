@@ -24,13 +24,13 @@ const account = (address: string, chainType: ChainType): XAccount => ({ address,
 describe('resolveBatchTargets', () => {
   it('returns one target per chain whose connector matches an identifier', () => {
     const evmHana = makeConnector('EVM', 'io.hana.wallet', 'Hana');
-    const iconHana = makeConnector('ICON', 'hana', 'Hana');
+    const btcHana = makeConnector('BITCOIN', 'hana', 'Hana');
 
-    const targets = resolveBatchTargets(['hana'], { EVM: [evmHana], ICON: [iconHana] });
+    const targets = resolveBatchTargets(['hana'], { EVM: [evmHana], BITCOIN: [btcHana] });
 
     expect(targets).toEqual([
-      { chainType: 'ICON', connector: iconHana },
       { chainType: 'EVM', connector: evmHana },
+      { chainType: 'BITCOIN', connector: btcHana },
     ]);
   });
 
@@ -48,7 +48,7 @@ describe('resolveBatchTargets', () => {
 
   it('returns no target for chains with no connectors or no matching identifier', () => {
     const phantom = makeConnector('SOLANA', 'phantom', 'Phantom');
-    expect(resolveBatchTargets(['hana'], { ICON: [], SOLANA: [phantom] })).toEqual([]);
+    expect(resolveBatchTargets(['hana'], { BITCOIN: [], SOLANA: [phantom] })).toEqual([]);
     expect(resolveBatchTargets([], { SOLANA: [phantom] })).toEqual([]);
   });
 });
@@ -57,20 +57,20 @@ describe('resolveBatchTargets', () => {
 
 describe('runBatchConnect', () => {
   const evmHana = makeConnector('EVM', 'hana', 'Hana');
-  const iconHana = makeConnector('ICON', 'hana', 'Hana');
+  const btcHana = makeConnector('BITCOIN', 'hana', 'Hana');
 
   it('connects every target sequentially, in target order', async () => {
     const connect = vi.fn(async (c: IXConnector) => account(`addr-${c.xChainType}`, c.xChainType));
     const result = await runBatchConnect(
       [
-        { chainType: 'ICON', connector: iconHana },
+        { chainType: 'BITCOIN', connector: btcHana },
         { chainType: 'EVM', connector: evmHana },
       ],
       { connect, isConnected: () => false, skipConnected: false },
     );
 
-    expect(result).toEqual({ successful: ['ICON', 'EVM'], failed: [], skipped: [] });
-    expect(connect.mock.calls).toEqual([[iconHana], [evmHana]]);
+    expect(result).toEqual({ successful: ['BITCOIN', 'EVM'], failed: [], skipped: [] });
+    expect(connect.mock.calls).toEqual([[btcHana], [evmHana]]);
   });
 
   it('collects failures without throwing and reports each outcome through onProgress', async () => {
@@ -78,21 +78,21 @@ describe('runBatchConnect', () => {
     const evmError = new Error('user rejected');
     const connect = vi.fn(async (c: IXConnector) => {
       if (c.xChainType === 'EVM') throw evmError;
-      return account('addr-icon', 'ICON');
+      return account('addr-btc', 'BITCOIN');
     });
 
     const result = await runBatchConnect(
       [
         { chainType: 'EVM', connector: evmHana },
-        { chainType: 'ICON', connector: iconHana },
+        { chainType: 'BITCOIN', connector: btcHana },
       ],
       { connect, isConnected: () => false, skipConnected: false, onProgress: e => events.push(e) },
     );
 
-    expect(result).toEqual({ successful: ['ICON'], failed: [{ chainType: 'EVM', error: evmError }], skipped: [] });
+    expect(result).toEqual({ successful: ['BITCOIN'], failed: [{ chainType: 'EVM', error: evmError }], skipped: [] });
     expect(events).toEqual([
       { chainType: 'EVM', outcome: 'failure', error: evmError },
-      { chainType: 'ICON', outcome: 'success' },
+      { chainType: 'BITCOIN', outcome: 'success' },
     ]);
   });
 
@@ -142,17 +142,17 @@ describe('runBatchConnect', () => {
       [
         { chainType: 'EVM', connector: evmHanaConnector },
         { chainType: 'EVM', connector: evmPhantomConnector },
-        { chainType: 'ICON', connector: iconHana },
+        { chainType: 'BITCOIN', connector: btcHana },
       ],
       { connect, isConnected, skipConnected: true, onProgress: e => events.push(e) },
     );
 
-    expect(result).toEqual({ successful: ['ICON'], failed: [], skipped: ['EVM'] });
+    expect(result).toEqual({ successful: ['BITCOIN'], failed: [], skipped: ['EVM'] });
     expect(connect).toHaveBeenCalledTimes(1);
-    expect(connect).toHaveBeenCalledWith(iconHana);
+    expect(connect).toHaveBeenCalledWith(btcHana);
     expect(events).toEqual([
       { chainType: 'EVM', outcome: 'skipped' },
-      { chainType: 'ICON', outcome: 'success' },
+      { chainType: 'BITCOIN', outcome: 'success' },
     ]);
   });
 

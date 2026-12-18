@@ -35,10 +35,6 @@ export const xChainTypes: WalletItemProps[] = [
     xChainType: 'STELLAR',
   },
   {
-    name: 'ICON',
-    xChainType: 'ICON',
-  },
-  {
     name: 'Bitcoin',
     xChainType: 'BITCOIN',
   },

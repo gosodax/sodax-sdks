@@ -36,7 +36,7 @@ If you're on `moduleResolution: 'node'` (legacy), upgrade to `'bundler'` or `'no
 
 ## 3. The wallet-provider contract
 
-Methods that sign and broadcast take a `walletProvider` parameter typed as the chain-specific `I*WalletProvider` interface (`IEvmWalletProvider`, `ISolanaWalletProvider`, `ISuiWalletProvider`, `IStellarWalletProvider`, `IIconWalletProvider`, `IInjectiveWalletProvider`, `IStacksWalletProvider`, `INearWalletProvider`, `IBitcoinWalletProvider`, `ITronWalletProvider`). All of them are exported from `@sodax/sdk`.
+Methods that sign and broadcast take a `walletProvider` parameter typed as the chain-specific `I*WalletProvider` interface (`IEvmWalletProvider`, `ISolanaWalletProvider`, `ISuiWalletProvider`, `IStellarWalletProvider`, `IInjectiveWalletProvider`, `IStacksWalletProvider`, `INearWalletProvider`, `IBitcoinWalletProvider`, `ITronWalletProvider`). All of them are exported from `@sodax/sdk`.
 
 `@sodax/sdk` does **not** ship implementations of these interfaces. Read methods (`sodax.config.*`, `sodax.bridge.getBridgeableAmount`, `sodax.staking.getStakingConfig`, etc.) and `raw: true` flows do not require a `walletProvider`.
 
@@ -125,10 +125,10 @@ Contract worth internalising:
   empty wallet. The direction is deliberately conservative — under-reporting blocks a spend, it
   never permits one. Wire a `logger` into `new Sodax({ logger })` to surface those failures.
 - The `Result` fails when the whole batch is unusable — an unknown chain key, a single shared
-  round-trip every token depends on (ICON's `tryAggregate`, Injective's portfolio fetch), or a batch
+  round-trip every token depends on (Injective's portfolio fetch), or a batch
   in which NO token could be read, which would otherwise render as "this wallet is empty on every
   asset".
-- Batching is per chain: EVM/Sonic use multicall3, ICON one `tryAggregate`, Injective one portfolio
+- Batching is per chain: EVM/Sonic use multicall3, Injective one portfolio
   fetch, Stellar one shared network + account fetch; the rest fan out per token.
 - **Chain-specific values.** Stellar XLM reports the *spendable* amount (total minus the minimum
   reserve and selling liabilities). Bitcoin reads native BTC from its UTXO set and returns `0n` for

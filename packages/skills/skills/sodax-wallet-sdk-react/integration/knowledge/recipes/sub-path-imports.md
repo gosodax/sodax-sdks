@@ -8,7 +8,7 @@ When and how to use deep imports from `@sodax/wallet-sdk-react/xchains/<chain>`.
 
 ## When you need it
 
-The package barrel exports hooks, types, abstractions, and `SodaxWalletProvider`. Concrete chain-specific classes (`XverseXConnector`, `EvmXService`, `IconHanaXConnector`, …) live behind sub-paths to keep the barrel small. Reach for a sub-path import in three cases:
+The package barrel exports hooks, types, abstractions, and `SodaxWalletProvider`. Concrete chain-specific classes (`XverseXConnector`, `EvmXService`, `BitcoinHanaXConnector`, …) live behind sub-paths to keep the barrel small. Reach for a sub-path import in three cases:
 
 | Use case | Example |
 |---|---|

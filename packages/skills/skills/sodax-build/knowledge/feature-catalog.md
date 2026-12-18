@@ -30,9 +30,9 @@ The user stakes the **SODA** token and receives a vault share (xSoda). Unstaking
 
 Concentrated-liquidity AMM (similar to Uniswap V3) on the hub. The end-user provides liquidity to a pool and manages a position. Use it for "provide liquidity / be a market maker / run an LP position". This is on-chain pool liquidity — distinct from the solver-based swap.
 
-## Token migration — bring legacy ICON-ecosystem tokens over
+## Token migration — move legacy bnUSD to the new bnUSD
 
-Migrates **specific legacy ICON-ecosystem tokens** (e.g. ICX, BALN, bnUSD) into the SODAX ecosystem, with some reverse paths. It only handles a fixed, named set — confirm the current set from live source rather than assuming. **Honesty-gate:** SODAX does not mint or launch brand-new tokens; "I want to create a token" is out of scope.
+Migrates **legacy bnUSD** (on Sui and Stellar) to the new bnUSD, and back. It only handles that token — confirm the current set from live source rather than assuming. **Honesty-gate:** SODAX does not mint or launch brand-new tokens; "I want to create a token" is out of scope.
 
 ## Partner fee — how an integrator earns
 

@@ -25,7 +25,6 @@ The `ChainKey` type is the union of every `ChainKeys.*` value — the table belo
 | `SOLANA_MAINNET` | `'solana'` | SOLANA | spoke | base58 PublicKey string |
 | `SUI_MAINNET` | `'sui'` | SUI | spoke | `0x${string}` (32-byte) |
 | `STELLAR_MAINNET` | `'stellar'` | STELLAR | spoke | `G…` |
-| `ICON_MAINNET` | `'0x1.icon'` | ICON | spoke | `hx…` / `cx…` |
 | `INJECTIVE_MAINNET` | `'injective-1'` | INJECTIVE | spoke | `inj1…` |
 | `NEAR_MAINNET` | `'near'` | NEAR | spoke | `<account>.near` / `<hex>` |
 | `STACKS_MAINNET` | `'stacks'` | STACKS | spoke | `SP…` / `ST…` |
@@ -35,7 +34,6 @@ The `ChainKey` type is the union of every `ChainKeys.*` value — the table belo
 
 ### Notes
 
-- `ChainKeys.ICON_MAINNET` is the **string** `'0x1.icon'`, not the legacy numeric chain id. `Number(chainKey)` returns `NaN` for ICON.
 - `SONIC_MAINNET` is special-cased — it's `'sonic'` (a simple string) and is the hub chain. `getChainType(ChainKeys.SONIC_MAINNET)` returns `'EVM'` (since Sonic is EVM-compatible) and `'SONIC'` is also a valid family in some contexts.
 - Relay chain IDs (used internally for cross-chain coordination) are different from `ChainKey` strings. Convert via `sodax.config.getSpokeChainKeyFromIntentRelayChainId(BigInt(relayId))`.
 
@@ -57,7 +55,6 @@ import {
   isSolanaChainKeyType,
   isStellarChainKeyType,
   isSuiChainKeyType,
-  isIconChainKeyType,
   isInjectiveChainKeyType,
   isStacksChainKeyType,
   isNearChainKeyType,

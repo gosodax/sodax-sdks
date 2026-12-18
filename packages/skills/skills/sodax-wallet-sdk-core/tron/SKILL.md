@@ -46,7 +46,7 @@ Nothing to port: v1 has no Tron provider. A v1 project that adds Tron writes it 
 
 ## Related skills (same family)
 
-Sibling chain skills follow the same shape — evm, solana, sui, bitcoin, stellar, icon, injective, near, stacks. For multi-chain or undecided work, load the broad [`sodax-wallet-sdk-core` skill](../SKILL.md).
+Sibling chain skills follow the same shape — evm, solana, sui, bitcoin, stellar, injective, near, stacks. For multi-chain or undecided work, load the broad [`sodax-wallet-sdk-core` skill](../SKILL.md).
 
 ## Passing the provider into the SDK (different package family)
 

@@ -11,7 +11,7 @@ import type { BatchOperationStatus } from '@/types/batchStatus.js';
 
 /**
  * Per-target event emitted by `onProgress` as the batch advances. Lets consumers
- * render a live "EVM: connecting… done; ICON: skipped; SUI: connecting…" log
+ * render a live "EVM: connecting… done; BITCOIN: skipped; SUI: connecting…" log
  * instead of waiting for the final `run()` promise.
  */
 export type BatchConnectProgressEvent =
@@ -194,7 +194,7 @@ export async function runBatchConnect(
  * and the hook discovers all compatible chains from the registry.
  *
  * @example
- * // Connect Hana on every chain it supports (EVM, ICON, Solana, Sui, Stellar...)
+ * // Connect Hana on every chain it supports (EVM, Solana, Sui, Stellar, Bitcoin...)
  * const { run, status, result } = useBatchConnect({ connectors: ['hana'] });
  * await run();
  *

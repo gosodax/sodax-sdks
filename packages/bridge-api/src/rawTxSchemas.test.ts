@@ -123,9 +123,7 @@ describe('rawTxSchemaForChainKey', () => {
     expect(noGas.params.deposit).toBeUndefined();
   });
 
-  it('selects the Icon (loose dict) and Stacks (payload) variants with no bigint transform', () => {
-    const iconTx = { to: 'cxcontract', method: 'transfer', params: { _to: 'hxrecipient', _value: '0x10' } };
-    expect(v.parse(rawTxSchemaForChainKey('0x1.icon'), iconTx)).toEqual(iconTx);
+  it('selects the Stacks (payload) variant with no bigint transform', () => {
     expect(v.parse(rawTxSchemaForChainKey('stacks'), { payload: '0xfeed', estimatedLength: 180 })).toEqual({
       payload: '0xfeed',
       estimatedLength: 180,
@@ -134,8 +132,8 @@ describe('rawTxSchemaForChainKey', () => {
   });
 
   it('disambiguates by chain key: a NEAR body is rejected under an EVM key but accepted under a NEAR key', () => {
-    // The selector's reason to exist: EVM/Solana/Sui/Stellar are wire-identical and Icon's loose dict
-    // structurally matches everything, so a blind union could not tell a NEAR body from an EVM one.
+    // The selector's reason to exist: EVM/Solana/Sui/Stellar are wire-identical, so a blind union
+    // could not tell a NEAR body from an EVM one.
     const nearBody = { signerId: 'a.near', params: { contractId: 'c', method: 'm', args: {} } };
     expect(v.safeParse(rawTxSchemaForChainKey('0xa4b1.arbitrum'), nearBody).success).toBe(false);
     expect(v.safeParse(rawTxSchemaForChainKey('near'), nearBody).success).toBe(true);

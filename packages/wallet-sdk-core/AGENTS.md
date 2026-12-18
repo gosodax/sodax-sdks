@@ -25,7 +25,6 @@ src/
     │   └── index.ts
     ├── solana/                       # Solana (@solana/web3.js)
     ├── sui/                          # Sui (@mysten/sui)
-    ├── icon/                         # ICON (icon-sdk-js)
     ├── injective/                    # Injective (@injectivelabs/sdk-ts)
     ├── stellar/                      # Stellar (@stellar/stellar-sdk)
     ├── stacks/                       # Stacks (@stacks/transactions)

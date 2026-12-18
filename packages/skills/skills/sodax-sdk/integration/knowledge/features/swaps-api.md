@@ -255,7 +255,6 @@ it. Sign and broadcast it with that chain's wallet provider, dispatching on the 
 | EVM | `sendTransaction(tx, { expectedChainId: getEvmViemChain(srcChainKey).id })` | binds the send to the source network |
 | Solana, Stellar, Stacks, Injective | `signAndSendTransaction(tx)` | optional on these interfaces: check it exists first |
 | Sui | `signAndExecuteTxn({ toJSON: async () => tx.data })` | `tx.data` is the base64 transaction |
-| ICON | `sendTransaction(tx as unknown as IcxCallTransaction)` | the runtime value is an `IcxCallTransaction`, but `RawTxReturnType`'s ICON variant is typed differently |
 | NEAR | `signAndSubmitTxn(tx)` | |
 | Bitcoin | `sodax.spoke.getSpokeService(ChainKeys.BITCOIN_MAINNET).signAndSubmitRawTransaction({ rawTx: tx, walletProvider, relayData, accessToken })` | needs a Bound Exchange session; put its token in the request body's `bound.accessToken` too. `relayData` fields are typed `Hex` here, plain strings on the API response |
 

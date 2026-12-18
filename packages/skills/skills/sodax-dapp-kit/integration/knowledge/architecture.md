@@ -325,8 +325,7 @@ hooks/
 ├── backend/    # Intent tracking, swap submission, orderbook, money market position queries
 ├── partner/    # Partner fee claim, auto-swap preferences, token approval
 ├── recovery/   # useHubAssetBalances, useWithdrawHubAsset
-└── migrate/    # useMigrateIcxToSoda, useRevertMigrateSodaToIcx, useMigratebnUSD,
-                # useMigrateBaln, useMigrationApprove, useMigrationAllowance
+└── migrate/    # useMigratebnUSD, useMigrationApprove, useMigrationAllowance
 ```
 
 Every mutation hook returns `SafeUseMutationResult` and is registered in `_mutationContract.test.ts`'s manifest. Adding a non-conformant hook is a CI failure.

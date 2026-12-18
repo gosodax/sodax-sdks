@@ -38,7 +38,7 @@ DO / DO NOT / workflow / stop conditions for AI agents porting v1 dapp-kit code 
 - **DO NOT** keep the legacy `useFooApprove(spokeProvider)` call shape. v2's approve hooks return `SafeUseMutationResult` — call as `useFooApprove()` (no args), then `mutateAsync({ params, walletProvider })`.
 - **DO NOT** preserve `useSpokeProvider` "for compat." It's deleted; there's no shim. Pass `walletProvider` from `useWalletProvider({ xChainId: chainKey })` directly into `mutate(vars)`.
 - **DO NOT** blanket-replace `srcChain` → `srcChainKey`. The `Intent` *read shape* keeps `srcChain` / `dstChain` (those are `IntentRelayChainId`s). Only the *request-side* params (e.g. `MoneyMarketSupplyParams`) renamed to `srcChainKey` / `dstChainKey`.
-- **DO NOT** treat the v1 `useMigrate(spokeProvider)` API as still working. v2 split it into 6 per-action hooks (`useMigrateIcxToSoda`, etc.).
+- **DO NOT** treat the v1 `useMigrate(spokeProvider)` API as still working. v2 replaced it with per-action hooks (`useMigratebnUSD`, `useMigrationApprove`, `useMigrationAllowance`).
 - **DO NOT** add `@sodax/types` as an explicit dep during migration. It's transitively re-exported.
 
 ## Stop conditions (defer to user)

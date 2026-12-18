@@ -97,7 +97,7 @@ function verifyMessage(
 
 ***
 
-### Example DApp: Using ICON GMP for Cross-Chain Messaging
+### Example DApp: Using SODAX GMP for Cross-Chain Messaging
 
 #### Sending Messages
 

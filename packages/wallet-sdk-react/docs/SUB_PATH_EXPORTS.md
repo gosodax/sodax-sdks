@@ -77,7 +77,6 @@ import {
 } from '@sodax/wallet-sdk-react/xchains/bitcoin';
 import { StellarXService, StellarWalletsKitXConnector } from '@sodax/wallet-sdk-react/xchains/stellar';
 import { InjectiveXConnector, InjectiveXService } from '@sodax/wallet-sdk-react/xchains/injective';
-import { IconXService, IconHanaXConnector, CHAIN_INFO, SupportedChainId } from '@sodax/wallet-sdk-react/xchains/icon';
 import { NearXConnector, NearXService } from '@sodax/wallet-sdk-react/xchains/near';
 import {
   StacksXService,

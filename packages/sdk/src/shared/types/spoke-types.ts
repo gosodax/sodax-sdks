@@ -11,7 +11,6 @@ import type {
   EvmRawTransactionReceipt,
   SolanaRawTransactionReceipt,
   StellarSorobanTransactionReceipt,
-  IconTransactionResult,
   SuiRawTransactionReceipt,
   InjectiveRawTransactionReceipt,
   NearRawTransactionReceipt,
@@ -121,29 +120,27 @@ export type GetTxReceiptType<C extends SpokeChainKey | ChainType> =
       ? SolanaRawTransactionReceipt
       : GetChainType<C> extends 'STELLAR'
         ? StellarSorobanTransactionReceipt
-        : GetChainType<C> extends 'ICON'
-          ? IconTransactionResult
-          : GetChainType<C> extends 'SUI'
-            ? SuiRawTransactionReceipt
-            : GetChainType<C> extends 'INJECTIVE'
-              ? InjectiveRawTransactionReceipt
-              : GetChainType<C> extends 'NEAR'
-                ? NearRawTransactionReceipt
-                : GetChainType<C> extends 'STACKS'
-                  ? StacksRawTransactionReceipt
-                  : GetChainType<C> extends 'BITCOIN'
-                    ? BitcoinRawTransactionReceipt
-                    : GetChainType<C> extends 'TRON'
-                      ? TronRawTransactionReceipt
-                      : GetChainType<C> extends 'XRP'
-                        ? XrpRawTransactionReceipt
-                        : GetChainType<C> extends 'TON'
-                          ? TonRawTransactionReceipt
-                          : GetChainType<C> extends 'CARDANO'
-                            ? CardanoRawTransactionReceipt
-                            : GetChainType<C> extends 'ZCASH'
-                              ? ZcashRawTransactionReceipt
-                              : unknown;
+        : GetChainType<C> extends 'SUI'
+          ? SuiRawTransactionReceipt
+          : GetChainType<C> extends 'INJECTIVE'
+            ? InjectiveRawTransactionReceipt
+            : GetChainType<C> extends 'NEAR'
+              ? NearRawTransactionReceipt
+              : GetChainType<C> extends 'STACKS'
+                ? StacksRawTransactionReceipt
+                : GetChainType<C> extends 'BITCOIN'
+                  ? BitcoinRawTransactionReceipt
+                  : GetChainType<C> extends 'TRON'
+                    ? TronRawTransactionReceipt
+                    : GetChainType<C> extends 'XRP'
+                      ? XrpRawTransactionReceipt
+                      : GetChainType<C> extends 'TON'
+                        ? TonRawTransactionReceipt
+                        : GetChainType<C> extends 'CARDANO'
+                          ? CardanoRawTransactionReceipt
+                          : GetChainType<C> extends 'ZCASH'
+                            ? ZcashRawTransactionReceipt
+                            : unknown;
 
 export type TxStatus = 'success' | 'failure' | 'timeout';
 export type WaitForTxReceiptParams<C extends SpokeChainKey> = {

@@ -17,7 +17,6 @@ src/
     ├── EvmWalletProvider.test.ts
     ├── BTCWalletProvider.ts
     ├── SuiWalletProvider.ts
-    ├── IconWalletProvider.ts
     ├── InjectiveWalletProvider.ts
     ├── SolanaWalletProvider.ts
     ├── StellarWalletProvider.ts
@@ -50,7 +49,6 @@ src/
     │   ├── BTCWalletProvider.test.ts
     │   └── types.ts
     ├── sui/        { …same shape… }
-    ├── icon/       { …same shape… }
     ├── injective/  { …same shape… }
     ├── solana/     { …same shape… }
     ├── stellar/    { …same shape… }
@@ -73,7 +71,7 @@ import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 Three reasons to fold each chain into a folder:
 
 1. **Co-located types.** Each chain's `*WalletConfig`, `*WalletDefaults`, `*WalletsKit` types now sit next to the provider that consumes them, in a `types.ts` file — easier to navigate.
-2. **Internal helpers per chain.** Some chains have non-trivial helper functions (ICON's Hana wallet bridge, EVM's chain-key → viem chain map, Bitcoin's PSBT helpers). Folder layout lets those live without polluting a single shared file.
+2. **Internal helpers per chain.** Some chains have non-trivial helper functions (EVM's chain-key → viem chain map, Bitcoin's PSBT helpers). Folder layout lets those live without polluting a single shared file.
 3. **Future expansion.** Adding a new chain now means dropping a single `src/wallet-providers/<chain>/` folder; the package barrel does not need a corresponding restructure.
 
 ## Consumer impact

@@ -25,7 +25,7 @@ Every other connected network is a **spoke**. A spoke does not run the money mar
 
 You can see these per network on the [mainnet deployments page](/developers/deployments/mainnet). Avalanche, for example, lists an `AssetManager` and a `RateLimit` contract, and no lending contracts.
 
-The [Asset Manager specification](/developers/technical-overview/asset-manager) spells out what a spoke has to do. It must receive and verify messages from the hub, lock and release native assets, send properly formatted messages to the hub, and enforce rate limits on withdrawals. The implementation language is free. That is why spokes can exist on EVM networks, Solana, Sui, Stellar, NEAR, Injective, ICON and others, each written natively for its own environment.
+The [Asset Manager specification](/developers/technical-overview/asset-manager) spells out what a spoke has to do. It must receive and verify messages from the hub, lock and release native assets, send properly formatted messages to the hub, and enforce rate limits on withdrawals. The implementation language is free. That is why spokes can exist on EVM networks, Solana, Sui, Stellar, NEAR, Injective and others, each written natively for its own environment.
 
 ## The relay: how spokes talk to the hub
 

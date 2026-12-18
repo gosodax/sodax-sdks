@@ -17,7 +17,6 @@ Each chain has its own discriminated union. See [`../features/<chain>.md`](../fe
 | Sui       | `mnemonics: '…'`                          | BIP-39 phrase (no raw key option) |
 | Bitcoin   | `type: 'PRIVATE_KEY'`, `privateKey: '0x…'`| hex string + uppercase `type` |
 | Stellar   | `type: 'PRIVATE_KEY'`, `privateKey: '0x…'`| hex string + uppercase `type` |
-| ICON      | `privateKey: '0x…'`                       | hex string |
 | Injective | `secret: { privateKey } \| { mnemonics }` | nested credential object |
 | NEAR      | `privateKey: 'ed25519:…'`, `accountId`    | algorithm-prefixed string + accountId |
 | Stacks    | `privateKey: '…'`                         | string |

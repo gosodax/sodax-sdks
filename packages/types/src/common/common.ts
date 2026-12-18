@@ -1,10 +1,9 @@
 import type { Address, Hex, HttpUrl } from '../shared/shared.js';
 import type { ChainKey, ChainKeys, ChainType } from '../chains/chain-keys.js';
-import type { GetChainType, SpokeChainConfig, spokeChainConfig, SpokeChainKey, IconAddress } from '../chains/chains.js';
+import type { GetChainType, SpokeChainConfig, spokeChainConfig, SpokeChainKey } from '../chains/chains.js';
 import type { XToken } from '../chains/tokens.js';
 import type { EvmRawTransaction, EvmReturnType } from '../evm/evm.js';
 import type { BitcoinRawTransaction, BitcoinReturnType } from '../bitcoin/bitcoin.js';
-import type { IconRawTransaction, IconReturnType } from '../icon/icon.js';
 import type { InjectiveRawTransaction, InjectiveReturnType } from '../injective/injective.js';
 import type { NearRawTransaction, NearReturnType } from '../near/near.js';
 import type { SolanaBase58PublicKey, SolanaRawTransaction, SolanaReturnType } from '../solana/solana.js';
@@ -79,8 +78,6 @@ export type FeeAmount = {
 
 export type OptionalFee = { fee?: PartnerFee };
 
-export type IconContractAddress = `cx${string}`;
-
 export type Result<T, E = Error | unknown> = { ok: true; value: T } | { ok: false; error: E };
 
 export type GetTokenAddressType<C extends SpokeChainKey | ChainType> = GetChainType<C> extends 'EVM' ? Address : string;
@@ -92,17 +89,15 @@ export type GetAddressType<C extends SpokeChainKey | ChainType> =
       ? string
       : GetChainType<C> extends 'STELLAR'
         ? Hex
-        : GetChainType<C> extends 'ICON'
-          ? IconAddress
-          : GetChainType<C> extends 'SUI'
-            ? Hex
-            : GetChainType<C> extends 'SOLANA'
-              ? SolanaBase58PublicKey
-              : GetChainType<C> extends 'STACKS'
-                ? string
-                : GetChainType<C> extends 'NEAR'
-                  ? Address
-                  : string;
+        : GetChainType<C> extends 'SUI'
+          ? Hex
+          : GetChainType<C> extends 'SOLANA'
+            ? SolanaBase58PublicKey
+            : GetChainType<C> extends 'STACKS'
+              ? string
+              : GetChainType<C> extends 'NEAR'
+                ? Address
+                : string;
 
 export type QuoteType = 'exact_input';
 
@@ -180,7 +175,6 @@ export enum SolverIntentErrorCode {
 export type HashTxReturnType =
   | EvmReturnType<false>
   | SolanaReturnType<false>
-  | IconReturnType<false>
   | SuiReturnType<false>
   | InjectiveReturnType<false>
   | StellarReturnType<false>
@@ -194,7 +188,6 @@ export type RawTxReturnType =
   | EvmRawTransaction
   | SolanaRawTransaction
   | InjectiveRawTransaction
-  | IconRawTransaction
   | SuiRawTransaction
   | StellarRawTransaction
   | StacksRawTransaction
@@ -217,29 +210,27 @@ export type TxReturnType<C extends SpokeChainKey | ChainType, Raw extends boolea
       ? SolanaReturnType<Raw>
       : GetChainType<C> extends 'STELLAR'
         ? StellarReturnType<Raw>
-        : GetChainType<C> extends 'ICON'
-          ? IconReturnType<Raw>
-          : GetChainType<C> extends 'SUI'
-            ? SuiReturnType<Raw>
-            : GetChainType<C> extends 'INJECTIVE'
-              ? InjectiveReturnType<Raw>
-              : GetChainType<C> extends 'STACKS'
-                ? StacksReturnType<Raw>
-                : GetChainType<C> extends 'NEAR'
-                  ? NearReturnType<Raw>
-                  : GetChainType<C> extends 'BITCOIN'
-                    ? BitcoinReturnType<Raw>
-                    : GetChainType<C> extends 'TRON'
-                      ? TronReturnType<Raw>
-                      : GetChainType<C> extends 'XRP'
-                        ? XrpReturnType<Raw>
-                        : GetChainType<C> extends 'TON'
-                          ? TonReturnType<Raw>
-                          : GetChainType<C> extends 'ZCASH'
-                            ? ZcashReturnType<Raw>
-                            : GetChainType<C> extends 'CARDANO'
-                              ? CardanoReturnType<Raw>
-                              : GetDefaultTxReturnType<Raw>;
+        : GetChainType<C> extends 'SUI'
+          ? SuiReturnType<Raw>
+          : GetChainType<C> extends 'INJECTIVE'
+            ? InjectiveReturnType<Raw>
+            : GetChainType<C> extends 'STACKS'
+              ? StacksReturnType<Raw>
+              : GetChainType<C> extends 'NEAR'
+                ? NearReturnType<Raw>
+                : GetChainType<C> extends 'BITCOIN'
+                  ? BitcoinReturnType<Raw>
+                  : GetChainType<C> extends 'TRON'
+                    ? TronReturnType<Raw>
+                    : GetChainType<C> extends 'XRP'
+                      ? XrpReturnType<Raw>
+                      : GetChainType<C> extends 'TON'
+                        ? TonReturnType<Raw>
+                        : GetChainType<C> extends 'ZCASH'
+                          ? ZcashReturnType<Raw>
+                          : GetChainType<C> extends 'CARDANO'
+                            ? CardanoReturnType<Raw>
+                            : GetDefaultTxReturnType<Raw>;
 
 /** What a deposit returns on `C`: {@link TxReturnType}, except that an MPC-relay deposit is only ever a transfer. */
 export type DepositReturnType<C extends SpokeChainKey | ChainType, Raw extends boolean> =
@@ -272,7 +263,6 @@ export type HubTxHash = string;
 export type SolanaGasEstimate = number | undefined;
 export type EvmGasEstimate = bigint;
 export type StellarGasEstimate = bigint;
-export type IconGasEstimate = bigint;
 
 export type SuiGasEstimate = {
   computationCost: string;
@@ -319,7 +309,6 @@ export type GasEstimateType =
   | EvmGasEstimate
   | SolanaGasEstimate
   | StellarGasEstimate
-  | IconGasEstimate
   | SuiGasEstimate
   | InjectiveGasEstimate
   | TronGasEstimate
@@ -335,29 +324,27 @@ export type GetEstimateGasReturnTypeForSpokeChainId<C extends SpokeChainKey | Ch
       ? SolanaGasEstimate
       : GetChainType<C> extends 'STELLAR'
         ? StellarGasEstimate
-        : GetChainType<C> extends 'ICON'
-          ? IconGasEstimate
-          : GetChainType<C> extends 'SUI'
-            ? SuiGasEstimate
-            : GetChainType<C> extends 'INJECTIVE'
-              ? InjectiveGasEstimate
-              : GetChainType<C> extends 'NEAR'
-                ? NearGasEstimate
-                : GetChainType<C> extends 'BITCOIN'
-                  ? BitcoinGasEstimate
-                  : GetChainType<C> extends 'STACKS'
-                    ? FeeEstimateTransaction
-                    : GetChainType<C> extends 'TRON'
-                      ? TronGasEstimate
-                      : GetChainType<C> extends 'XRP'
-                        ? XrpGasEstimate
-                        : GetChainType<C> extends 'TON'
-                          ? TonGasEstimate
-                          : GetChainType<C> extends 'ZCASH'
-                            ? ZcashGasEstimate
-                            : GetChainType<C> extends 'CARDANO'
-                              ? CardanoGasEstimate
-                              : GasEstimateType;
+        : GetChainType<C> extends 'SUI'
+          ? SuiGasEstimate
+          : GetChainType<C> extends 'INJECTIVE'
+            ? InjectiveGasEstimate
+            : GetChainType<C> extends 'NEAR'
+              ? NearGasEstimate
+              : GetChainType<C> extends 'BITCOIN'
+                ? BitcoinGasEstimate
+                : GetChainType<C> extends 'STACKS'
+                  ? FeeEstimateTransaction
+                  : GetChainType<C> extends 'TRON'
+                    ? TronGasEstimate
+                    : GetChainType<C> extends 'XRP'
+                      ? XrpGasEstimate
+                      : GetChainType<C> extends 'TON'
+                        ? TonGasEstimate
+                        : GetChainType<C> extends 'ZCASH'
+                          ? ZcashGasEstimate
+                          : GetChainType<C> extends 'CARDANO'
+                            ? CardanoGasEstimate
+                            : GasEstimateType;
 
 export type GetEstimateGasReturnTypeForChainType<C extends ChainType> = C extends 'EVM'
   ? EvmGasEstimate
@@ -365,29 +352,27 @@ export type GetEstimateGasReturnTypeForChainType<C extends ChainType> = C extend
     ? SolanaGasEstimate
     : C extends 'STELLAR'
       ? StellarGasEstimate
-      : C extends 'ICON'
-        ? IconGasEstimate
-        : C extends 'SUI'
-          ? SuiGasEstimate
-          : C extends 'INJECTIVE'
-            ? InjectiveGasEstimate
-            : C extends 'BITCOIN'
-              ? BitcoinGasEstimate
-              : C extends 'STACKS'
-                ? FeeEstimateTransaction
-                : C extends 'NEAR'
-                  ? NearGasEstimate
-                  : C extends 'TRON'
-                    ? TronGasEstimate
-                    : C extends 'XRP'
-                      ? XrpGasEstimate
-                      : C extends 'TON'
-                        ? TonGasEstimate
-                        : C extends 'ZCASH'
-                          ? ZcashGasEstimate
-                          : C extends 'CARDANO'
-                            ? CardanoGasEstimate
-                            : GasEstimateType;
+      : C extends 'SUI'
+        ? SuiGasEstimate
+        : C extends 'INJECTIVE'
+          ? InjectiveGasEstimate
+          : C extends 'BITCOIN'
+            ? BitcoinGasEstimate
+            : C extends 'STACKS'
+              ? FeeEstimateTransaction
+              : C extends 'NEAR'
+                ? NearGasEstimate
+                : C extends 'TRON'
+                  ? TronGasEstimate
+                  : C extends 'XRP'
+                    ? XrpGasEstimate
+                    : C extends 'TON'
+                      ? TonGasEstimate
+                      : C extends 'ZCASH'
+                        ? ZcashGasEstimate
+                        : C extends 'CARDANO'
+                          ? CardanoGasEstimate
+                          : GasEstimateType;
 
 export type GetEstimateGasReturnType<C extends SpokeChainKey | ChainType> = C extends SpokeChainKey
   ? GetEstimateGasReturnTypeForSpokeChainId<C>

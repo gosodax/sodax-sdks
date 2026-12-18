@@ -95,7 +95,7 @@ mutationKey: ['staking', 'stake']
 mutationKey: ['staking', 'approve', 'stake']                         // useStakeApprove (action discriminator inside the key)
 mutationKey: ['bridge']                                              // useBridge — single segment (no 'execute' suffix)
 mutationKey: ['bridge', 'bridgeWithApproval']                        // useBridgeWithApproval
-mutationKey: ['migrate', 'icxToSoda']
+mutationKey: ['migrate', 'bnUSD']
 mutationKey: ['dex', 'supplyLiquidity']
 mutationKey: ['shared', 'registerNearStorage']                       // useRegisterNearStorage
 ```

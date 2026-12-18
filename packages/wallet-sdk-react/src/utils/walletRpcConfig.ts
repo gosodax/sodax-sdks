@@ -17,7 +17,7 @@ export function getEntryDefaults<K extends ChainKey>(
 
 /**
  * Extract `rpcUrl` from a chain entry. Use for chains whose underlying factory
- * expects a bare URL string (EVM/Solana/Sui/Icon/Near). Returns undefined for
+ * expects a bare URL string (EVM/Solana/Sui/Near). Returns undefined for
  * missing entries and for non-rpcUrl forms (Stacks preset name, object entries
  * lacking the field) — downstream falls back to a public default.
  */
