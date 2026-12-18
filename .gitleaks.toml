@@ -16,6 +16,8 @@ paths = [
   '''(^|/)dist/''',
   '''(^|/)\.git/''',
   '''pnpm-lock\.yaml$''',
+  # Signed-transaction bytes captured from upstream Injective for parity tests (strict pass still scans it).
+  '''^packages/injective-sdk/test/fixtures/''',
   # Vendored third-party skill docs carry example keys/curl headers.
   '''(^|/)\.claude/''',
   '''(^|/)\.agents/''',

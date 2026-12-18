@@ -1,7 +1,7 @@
 import { useXWalletStore } from '@/useXWalletStore.js';
 import { InjectiveXService } from './InjectiveXService.js';
-import { isEvmBrowserWallet, Wallet } from '@injectivelabs/wallet-base';
-import { getInjectiveAddress } from '@injectivelabs/sdk-ts';
+import { isEvmBrowserWallet, Wallet } from '@sodax/injective-sdk/wallet';
+import { getInjectiveAddress } from '@sodax/injective-sdk';
 
 function isWallet(value: string): value is Wallet {
   return Object.values(Wallet).some(v => v === value);

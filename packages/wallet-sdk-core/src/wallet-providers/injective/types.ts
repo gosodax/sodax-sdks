@@ -1,7 +1,12 @@
-import type { Network } from '@injectivelabs/networks';
-import type { MsgBroadcasterWithPk } from '@injectivelabs/sdk-ts';
-import type { ChainId, EvmChainId } from '@injectivelabs/ts-types';
-import type { MsgBroadcaster } from '@injectivelabs/wallet-core';
+import type {
+  ChainId,
+  EvmChainId,
+  MsgBroadcasterWithPk,
+  MsgExecuteContractCompat,
+  Network,
+  NetworkEndpoints,
+  TxResponse,
+} from '@sodax/injective-sdk';
 import type { InjectiveCoin } from '@sodax/types';
 
 /**
@@ -19,6 +24,23 @@ export type InjectiveWalletDefaults = {
   /** Account number override for `createTransaction`. Default 0. */
   accountNumber?: number;
 };
+
+/**
+ * The parts of an Injective browser-wallet `MsgBroadcaster` the provider calls. Structural, so a broadcaster
+ * built by `@sodax/wallet-sdk-react` (or by Injective's own `@injectivelabs/wallet-core`) is accepted.
+ */
+export interface MsgBroadcaster {
+  endpoints: NetworkEndpoints;
+  walletStrategy: {
+    getAddresses: () => Promise<string[]>;
+    getPubKey: () => Promise<string | undefined>;
+  };
+  broadcastWithFeeDelegation: (tx: {
+    msgs: MsgExecuteContractCompat | MsgExecuteContractCompat[];
+    injectiveAddress: string;
+    memo?: string;
+  }) => Promise<TxResponse>;
+}
 
 export type BrowserExtensionInjectiveWalletConfig = {
   msgBroadcaster: MsgBroadcaster;
@@ -41,7 +63,7 @@ export type BrowserExtensionInjectiveWalletConfig = {
  * ```
  *
  * This mirrors the `PrivateKey.fromPrivateKey` / `PrivateKey.fromMnemonic` split
- * in `@injectivelabs/sdk-ts` and avoids a union at the config root.
+ * in the Injective SDK and avoids a union at the config root.
  */
 export type SecretInjectiveWalletConfig = {
   secret: { privateKey: string } | { mnemonics: string };

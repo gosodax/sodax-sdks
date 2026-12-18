@@ -77,3 +77,21 @@ Hana stays supported on the other chains it covers, such as EVM, Bitcoin (`Bitco
 | `useMigrateBaln`, `UseMigrateBalnVars` | None |
 
 `useMigrationApprove` and `useMigrationAllowance` now take bnUSD migration params only (`UnifiedBnUSDMigrateAction` / `UnifiedBnUSDMigrateParams`). `useMigratebnUSD` is unchanged.
+
+## Injective dependencies replaced
+
+v3 no longer installs any `@injectivelabs/*` package or `cosmjs-types`. The Injective code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. Injective flows work as before; the changes below only affect code that touched Injective types directly.
+
+### `@sodax/types`
+
+- `InjectiveTxLog.msg_index` is now `msgIndex`, the field name the receipt actually carries at runtime.
+
+### `@sodax/wallet-sdk-core`
+
+- `Network` (re-exported as a type) now covers `'mainnet'`, `'mainnetSentry'`, `'testnet'` and `'testnetSentry'` only. `ChainId` and `EvmChainId` are literal union types, so pass a value such as `'mainnet'` or `'injective-1'`. Code that uses a runtime value such as `Network.Mainnet` keeps working only if it imports it from `@injectivelabs/*` itself.
+- `MsgBroadcaster` is now a structural interface: any broadcaster with `endpoints`, `walletStrategy.getAddresses()`, `walletStrategy.getPubKey()` and `broadcastWithFeeDelegation()` is accepted, including Injective's own `@injectivelabs/wallet-core` `MsgBroadcaster`.
+
+### `@sodax/wallet-sdk-react`
+
+- `InjectiveXService.walletStrategy`, `msgBroadcaster`, `chainGrpcWasmApi` and `indexerGrpcAccountPortfolioApi` are now SODAX's trimmed copies. The wallet strategy supports MetaMask, Keplr and Leap, the three wallets the Injective connectors offer; hardware, WalletConnect and other Injective wallets are gone.
+- The optional `libsodium-wrappers-sumo` peer dependency is no longer needed.

@@ -11,7 +11,7 @@ import { mainnet } from 'viem/chains';
 // EIP1193Provider is the standard interface for injected ethereum providers (MetaMask, etc).
 // It types .request() for JSON-RPC calls and .on()/.removeListener() for events.
 import type { EIP1193Provider } from 'viem';
-import { Wallet } from '@injectivelabs/wallet-base';
+import { Wallet } from '@sodax/injective-sdk/wallet';
 import { assert, hasFunctionProperty, isRecord } from '@/shared/guards.js';
 
 export type UseEvmSwitchChainOptions = {

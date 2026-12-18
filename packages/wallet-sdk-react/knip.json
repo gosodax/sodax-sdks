@@ -9,7 +9,19 @@
   "project": ["src/**/*.{ts,tsx}"],
   "ignore": ["ai-exported/**", "docs/**", "skills/**", "src/providers/**", "src/constants.ts"],
   "ignoreBinaries": ["biome"],
-  "ignoreDependencies": ["@sodax/types", "@sodax/wallet-sdk-core", "@sodax/libs"],
+  "ignoreDependencies": [
+    "@sodax/types",
+    "@sodax/wallet-sdk-core",
+    "@sodax/libs",
+    "@sodax/injective-sdk",
+    "@noble/curves",
+    "@noble/hashes",
+    "@protobuf-ts/grpcweb-transport",
+    "@protobuf-ts/runtime",
+    "@protobuf-ts/runtime-rpc",
+    "@scure/base",
+    "eventemitter3"
+  ],
   "ignoreExportsUsedInFile": true,
   "rules": {
     "enumMembers": "off"

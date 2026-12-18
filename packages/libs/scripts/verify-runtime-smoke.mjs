@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Runtime smoke test for the three @sodax/libs subpaths. Runs after tsup
+ * Runtime smoke test for the @sodax/libs subpaths. Runs after tsup
  * and the dist-self-contained check; confirms each subpath actually loads
  * cleanly under Node ESM and exposes the expected runtime surface.
  *
@@ -61,7 +61,6 @@ const EXPECTED_EXPORTS = {
     'networkFrom',
   ],
   'stacks/connect': ['request', 'disconnect'],
-  'injective/wallet-strategy': ['WalletStrategy'],
 };
 
 function assertExportsPresent(subpath, mod) {
@@ -88,28 +87,7 @@ if (typeof connect.request === 'function' && typeof connect.disconnect === 'func
   fail(`shape: request=${typeof connect.request} disconnect=${typeof connect.disconnect}`);
 }
 
-// 3. injective/wallet-strategy — bundled + 5 hardware-wallet stubs ────
-console.log('\n=== injective/wallet-strategy (ESM) ===');
-const inj = await importDist('injective/wallet-strategy/index.mjs');
-assertExportsPresent('injective/wallet-strategy', inj);
-if (typeof inj.WalletStrategy === 'function') ok('WalletStrategy is a class');
-else fail(`WalletStrategy=${typeof inj.WalletStrategy}`);
-
-try {
-  // Hardware-wallet loaders are lazy so the 5 stubbed packages aren't reached
-  // at construction. If any stub broke the top-level surface, this would throw.
-  const ws = new inj.WalletStrategy({
-    chainId: 'injective-1',
-    strategies: {},
-    evmOptions: { evmChainId: 1, rpcUrl: 'https://ethereum-rpc.publicnode.com' },
-  });
-  if (ws) ok('WalletStrategy constructor runs (hardware-wallet stubs harmless at ctor)');
-  else fail('WalletStrategy ctor returned falsy');
-} catch (e) {
-  fail(`WalletStrategy ctor threw: ${e.message}`);
-}
-
-// 4. CJS dist parity ──────────────────────────────────────────────────
+// 3. CJS dist parity ──────────────────────────────────────────────────
 // `splitting: true` only applies to ESM; CJS keeps a flat per-entry layout.
 // Verify each subpath's .cjs exists, is non-trivial in size, and loads
 // cleanly via `require`. Catches regressions where ESM works but CJS
@@ -133,21 +111,6 @@ for (const subpath of Object.keys(EXPECTED_EXPORTS)) {
   } catch (e) {
     fail(`${subpath}/index.cjs require failed: ${e.message}`);
   }
-}
-
-// Construct WalletStrategy via CJS too — confirms the bundled hardware-wallet
-// stubs survive in the CJS output and the ctor runs identically to ESM.
-try {
-  const injCjs = require(`${distRoot}/injective/wallet-strategy/index.cjs`);
-  const ws = new injCjs.WalletStrategy({
-    chainId: 'injective-1',
-    strategies: {},
-    evmOptions: { evmChainId: 1, rpcUrl: 'https://ethereum-rpc.publicnode.com' },
-  });
-  if (ws) ok('WalletStrategy ctor runs via CJS (parity with ESM)');
-  else fail('WalletStrategy CJS ctor returned falsy');
-} catch (e) {
-  fail(`WalletStrategy CJS ctor threw: ${e.message}`);
 }
 
 if (failed) {

@@ -189,7 +189,7 @@ All config types include an optional `defaults` field for per-method behavioral 
 | EVM | `EvmWalletProvider` | viem | `'EVM'` |
 | Solana | `SolanaWalletProvider` | @solana/web3.js | `'SOLANA'` |
 | Sui | `SuiWalletProvider` | @mysten/sui | `'SUI'` |
-| Injective | `InjectiveWalletProvider` | @injectivelabs/sdk-ts | `'INJECTIVE'` |
+| Injective | `InjectiveWalletProvider` | Injective TS SDK code (bundled) | `'INJECTIVE'` |
 | Stellar | `StellarWalletProvider` | @stellar/stellar-sdk | `'STELLAR'` |
 | Stacks | `StacksWalletProvider` | @stacks/transactions | `'STACKS'` |
 | Bitcoin | `BitcoinWalletProvider` | bitcoinjs-lib (PSBT) | `'BITCOIN'` |
@@ -287,14 +287,14 @@ signing with whichever account happens to be connected.
 // Private-key / mnemonic mode (credentials nested under `secret`)
 new InjectiveWalletProvider({
   secret: { privateKey: '0x…' },   // OR { mnemonics: 'word1 word2 …' }
-  chainId: ChainId.Mainnet,
-  network: Network.Mainnet,
+  chainId: 'injective-1',          // ChainId type
+  network: 'mainnet',              // Network type
   defaults?: InjectiveWalletDefaults,
 });
 
 // Browser-extension mode
 new InjectiveWalletProvider({
-  msgBroadcaster: msgBroadcaster,   // MsgBroadcaster from @injectivelabs/wallet-core
+  msgBroadcaster: msgBroadcaster,   // structural MsgBroadcaster (wallet-sdk-react or @injectivelabs/wallet-core)
   defaults?: InjectiveWalletDefaults,
 });
 ```

@@ -1,0 +1,23 @@
+@sodax/injective-sdk
+Copyright © 2021 - 2022 Injective Labs Inc. (https://injectivelabs.org/)
+
+This package contains code derived from injective-ts
+(https://github.com/InjectiveLabs/injective-ts), version 1.21.7
+(commit 2d5a94e69e6281bb965a98dcf3abc7d9ef5a0444), and from the generated
+protobuf types in @injectivelabs/core-proto-ts-v2 1.21.0 and
+@injectivelabs/indexer-proto-ts-v2 1.21.4. Originally released by
+Injective Labs Inc. under the Apache License, Version 2.0 (see LICENSE).
+
+Modifications by SODAX:
+- Kept only the code that @sodax/sdk, @sodax/wallet-sdk-core and
+  @sodax/wallet-sdk-react use, merged from the sdk-ts, networks, ts-types,
+  exceptions, utils, wallet-base, wallet-core, wallet-evm, wallet-cosmos and
+  wallet-strategy packages into one source tree.
+- Regenerated the protobuf types as reflection-based protobuf-ts messages,
+  limited to the messages and fields these packages read or write
+  (scripts/generate-protos.mjs).
+- Replaced ethers-based key handling with @noble/curves, @noble/hashes and
+  @scure/bip32/bip39, and the REST client with fetch.
+- Narrowed Network to the mainnet and testnet sentry networks, the wallet
+  strategy to MetaMask, Keplr and Leap, and the exceptions to the classes
+  used, without per-module error-message maps.

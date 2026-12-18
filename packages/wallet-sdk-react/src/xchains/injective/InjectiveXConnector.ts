@@ -1,8 +1,12 @@
 import type { XAccount } from '@/types/index.js';
 import { XConnector } from '@/core/index.js';
-import { getInjectiveAddress } from '@injectivelabs/sdk-ts';
-import { type Wallet, isEvmBrowserWallet, isCosmosBrowserWallet } from '@injectivelabs/wallet-base';
-import { isCosmosWalletInstalled } from '@injectivelabs/wallet-cosmos';
+import { getInjectiveAddress } from '@sodax/injective-sdk';
+import {
+  type Wallet,
+  isEvmBrowserWallet,
+  isCosmosBrowserWallet,
+  isCosmosWalletInstalled,
+} from '@sodax/injective-sdk/wallet';
 import { InjectiveXService } from './InjectiveXService.js';
 
 const WALLET_ICONS: Partial<Record<Wallet, string>> = {

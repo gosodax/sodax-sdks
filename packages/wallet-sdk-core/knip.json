@@ -4,6 +4,16 @@
   "project": ["src/**/*.ts"],
   "ignore": ["ai-exported/**"],
   "ignoreBinaries": ["biome"],
-  "ignoreDependencies": ["@sodax/types", "@sodax/libs"],
+  "ignoreDependencies": [
+    "@sodax/types",
+    "@sodax/libs",
+    "@sodax/injective-sdk",
+    "@noble/curves",
+    "@protobuf-ts/grpcweb-transport",
+    "@protobuf-ts/runtime",
+    "@protobuf-ts/runtime-rpc",
+    "@scure/bip32",
+    "@scure/bip39"
+  ],
   "ignoreExportsUsedInFile": true
 }

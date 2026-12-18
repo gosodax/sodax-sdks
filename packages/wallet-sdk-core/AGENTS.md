@@ -25,7 +25,7 @@ src/
     │   └── index.ts
     ├── solana/                       # Solana (@solana/web3.js)
     ├── sui/                          # Sui (@mysten/sui)
-    ├── injective/                    # Injective (@injectivelabs/sdk-ts)
+    ├── injective/                    # Injective (bundled @sodax/injective-sdk)
     ├── stellar/                      # Stellar (@stellar/stellar-sdk)
     ├── stacks/                       # Stacks (@stacks/transactions)
     ├── bitcoin/                      # Bitcoin (bitcoinjs-lib, PSBT signing)

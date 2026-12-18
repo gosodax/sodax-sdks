@@ -1,13 +1,13 @@
 # Injective — `InjectiveWalletProvider`
 
-Backed by `@injectivelabs/sdk-ts` (signing / msg construction) and `@injectivelabs/wallet-core` (`MsgBroadcaster` for browser flows).
+Backed by Injective's TypeScript SDK code (signing, msg construction, `MsgBroadcasterWithPk`), bundled inside `@sodax/wallet-sdk-core` — no extra install. Browser flows pass a `MsgBroadcaster`, a structural interface that a broadcaster from `@sodax/wallet-sdk-react` or from Injective's own `@injectivelabs/wallet-core` both satisfy.
 
 | | |
 |---|---|
 | Class | `InjectiveWalletProvider` |
 | Interface | `IInjectiveWalletProvider` (from `@sodax/types`) |
 | Discriminant style | **Field presence** — but PK variant uses a nested `secret` wrapper |
-| Underlying SDK | `@injectivelabs/sdk-ts`, `@injectivelabs/wallet-core`, `@injectivelabs/networks`, `@injectivelabs/ts-types` |
+| Underlying SDK | Injective TypeScript SDK code, bundled into `@sodax/wallet-sdk-core` (not a consumer dependency) |
 
 ---
 
@@ -23,8 +23,8 @@ type BrowserExtensionInjectiveWalletConfig = {
 
 type SecretInjectiveWalletConfig = {
   secret: { privateKey: string } | { mnemonics: string };
-  chainId: ChainId;                          // from @injectivelabs/ts-types
-  network: Network;                          // from @injectivelabs/networks
+  chainId: ChainId;                          // type from @sodax/wallet-sdk-core
+  network: Network;                          // 'mainnet' | 'mainnetSentry' | 'testnet' | 'testnetSentry'
   evmOptions?: { evmChainId: EvmChainId; rpcUrl: `http${string}` };  // reserved — currently unused
   defaults?: InjectiveWalletDefaults;
 };
@@ -35,7 +35,7 @@ type SecretInjectiveWalletConfig = {
 | Browser-extension | `'msgBroadcaster' in config` |
 | Secret (private-key OR mnemonics) | `'secret' in config` |
 
-> Note the naming: the second variant is `SecretInjectiveWalletConfig` (not `PrivateKey…`) because it accepts **either** a private key **or** a BIP-39 mnemonic at the `secret` slot. The dual credential shape mirrors `PrivateKey.fromPrivateKey` / `PrivateKey.fromMnemonic` in `@injectivelabs/sdk-ts`.
+> Note the naming: the second variant is `SecretInjectiveWalletConfig` (not `PrivateKey…`) because it accepts **either** a private key **or** a BIP-39 mnemonic at the `secret` slot. The dual credential shape mirrors `PrivateKey.fromPrivateKey` / `PrivateKey.fromMnemonic` in Injective's TypeScript SDK.
 
 ---
 

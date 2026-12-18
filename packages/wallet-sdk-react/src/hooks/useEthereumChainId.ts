@@ -1,5 +1,5 @@
 import { InjectiveXService } from '@/xchains/injective/index.js';
-import { Wallet } from '@injectivelabs/wallet-base';
+import { Wallet } from '@sodax/injective-sdk/wallet';
 import { useEffect, useState } from 'react';
 import { useXService } from './useXService.js';
 import { assert, hasFunctionProperty, isRecord } from '@/shared/guards.js';

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { Network } from '@injectivelabs/networks';
-import type { ChainId } from '@injectivelabs/ts-types';
+import type { ChainId, Network } from '@sodax/injective-sdk';
 
 const msgExecuteContractFromJSON = vi.fn().mockReturnValue({ kind: 'MsgExecuteContract' });
 const msgExecuteContractCompatFromJSON = vi.fn().mockReturnValue({ kind: 'MsgExecuteContractCompat' });
@@ -10,12 +9,12 @@ const createTransaction = vi
 const broadcastWithPk = vi.fn().mockResolvedValue({ txHash: 'pk-tx-hash', height: '100' });
 const pkSign = vi.fn().mockReturnValue(new Uint8Array([7, 7]));
 const grpcBroadcast = vi.fn().mockResolvedValue({ txHash: 'grpc-tx-hash', code: 0, rawLog: '' });
-const txRawEncodeFinish = vi.fn().mockReturnValue(new Uint8Array([9, 9]));
+const txRawToBinary = vi.fn().mockReturnValue(new Uint8Array([9, 9]));
 const broadcastWithFeeDelegation = vi.fn().mockResolvedValue({ txHash: 'fee-deleg-tx-hash', height: '200' });
-const txBodyDecode = vi.fn();
-const cosmwasmMsgDecode = vi.fn();
+const txBodyFromBinary = vi.fn();
+const cosmwasmMsgFromBinary = vi.fn();
 
-vi.mock('@injectivelabs/sdk-ts', () => {
+vi.mock('@sodax/injective-sdk', () => {
   class MsgBroadcasterWithPk {
     public readonly broadcast = broadcastWithPk;
     public privateKey: unknown;
@@ -42,35 +41,22 @@ vi.mock('@injectivelabs/sdk-ts', () => {
     getInjectiveSignerAddress: (s: string) => s,
     MsgBroadcasterWithPk,
     TxGrpcApi,
-    fromBase64: (_s: string) => new Uint8Array([0xab]),
+    Network: { Mainnet: 'mainnet' },
+    getNetworkEndpoints: () => ({ grpc: 'https://grpc.mock' }),
+    TxRaw: {
+      create: (x: Record<string, unknown>) => ({ __txRaw: true, ...x }),
+      toBinary: txRawToBinary,
+      fromBinary: (bytes: Uint8Array) => ({ __decodedTxRaw: true, bytes }),
+    },
+    SignDoc: {
+      create: (x: Record<string, unknown>) => ({ __signDoc: true, ...x }),
+      toBinary: () => new Uint8Array([1, 2, 3]),
+    },
+    TxBody: { fromBinary: txBodyFromBinary },
+    // Decoder for the execute message embedded in the raw tx body (browser re-sign path).
+    MsgExecuteContractPb: { fromBinary: cosmwasmMsgFromBinary },
   };
 });
-
-// TxRaw/SignDoc/TxBody are imported directly from cosmjs-types now (not the @injectivelabs namespace re-export).
-vi.mock('cosmjs-types/cosmos/tx/v1beta1/tx.js', () => ({
-  TxRaw: {
-    fromPartial: (x: Record<string, unknown>) => ({ __txRaw: true, ...x }),
-    encode: () => ({ finish: txRawEncodeFinish }),
-    decode: (bytes: Uint8Array) => ({ __decodedTxRaw: true, bytes }),
-  },
-  SignDoc: {
-    fromPartial: (x: Record<string, unknown>) => ({ __signDoc: true, ...x }),
-    encode: () => ({ finish: () => new Uint8Array([1, 2, 3]) }),
-  },
-  TxBody: { decode: txBodyDecode },
-}));
-
-// Decoder for the execute message embedded in the raw tx body (browser re-sign path).
-vi.mock('cosmjs-types/cosmwasm/wasm/v1/tx.js', () => ({
-  MsgExecuteContract: { decode: cosmwasmMsgDecode },
-}));
-
-vi.mock('@injectivelabs/networks', () => ({
-  Network: { Mainnet: 'mainnet' },
-  getNetworkEndpoints: () => ({ grpc: 'https://grpc.mock' }),
-}));
-vi.mock('@injectivelabs/wallet-core', () => ({}));
-vi.mock('@injectivelabs/ts-types', () => ({}));
 
 const { InjectiveWalletProvider } = await import('./InjectiveWalletProvider.js');
 
@@ -228,10 +214,10 @@ describe('InjectiveWalletProvider', () => {
       broadcastWithFeeDelegation.mockClear();
       broadcastWithFeeDelegation.mockResolvedValue({ txHash: 'fee-deleg-tx-hash', height: '200' });
       // Default: bodyBytes decodes to a single cosmwasm execute message (token transfer to asset manager).
-      txBodyDecode.mockReturnValue({
+      txBodyFromBinary.mockReturnValue({
         messages: [{ typeUrl: '/cosmwasm.wasm.v1.MsgExecuteContract', value: new Uint8Array([5]) }],
       });
-      cosmwasmMsgDecode.mockReturnValue({
+      cosmwasmMsgFromBinary.mockReturnValue({
         sender: 'inj1abc',
         contract: 'inj1contract',
         msg: new TextEncoder().encode(JSON.stringify(MSG)),
@@ -268,7 +254,7 @@ describe('InjectiveWalletProvider', () => {
     });
 
     it('throws when the raw tx carries a message type other than MsgExecuteContract', async () => {
-      txBodyDecode.mockReturnValue({
+      txBodyFromBinary.mockReturnValue({
         messages: [{ typeUrl: '/cosmos.bank.v1beta1.MsgSend', value: new Uint8Array([5]) }],
       });
       const provider = makeBrowserProvider();

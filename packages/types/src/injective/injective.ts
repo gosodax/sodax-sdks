@@ -77,12 +77,12 @@ export type InjectiveStringEvent = {
 };
 
 export type InjectiveTxLog = {
-  msg_index: number;
+  msgIndex: number;
   log: string;
   events: InjectiveStringEvent[];
 };
 
-/** Mirrors `TxResponse` from `@injectivelabs/sdk-ts` (Cosmos SDK). */
+/** A Cosmos SDK `TxResponse`, as Injective's gRPC API returns it. */
 export type InjectiveRawTransactionReceipt = {
   txHash: string;
   height: number;
