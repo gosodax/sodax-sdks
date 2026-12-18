@@ -372,6 +372,28 @@ describe('MigrationService.approve — revert', () => {
     expect(approveSpy.mock.calls[1]?.[0]).not.toHaveProperty('walletProvider');
   });
 
+  it('approves bnUSD revert on hub (Sonic) with the user router as spender, raw and non-raw', async () => {
+    const params = bnUSDNewToLegacyParams();
+    const approveSpy = vi
+      .spyOn(sodax.spoke, 'approve')
+      .mockResolvedValueOnce({ ok: true, value: '0xrevert-hub' })
+      .mockResolvedValueOnce({ ok: true, value: rawApproveTx });
+
+    const result = await sodax.migration.approve({ params, raw: false, walletProvider: mockEvmProvider }, 'revert');
+    const rawResult = await sodax.migration.approve({ params, raw: true }, 'revert');
+
+    expect(result).toEqual({ ok: true, value: '0xrevert-hub' });
+    expect(getUserRouter).toHaveBeenCalledWith(params.srcAddress);
+    expect(approveSpy.mock.calls[0]?.[0]).toMatchObject({
+      srcChainKey: ChainKeys.SONIC_MAINNET,
+      token: sonicBnUSDAddress,
+      spender: userRouterAddress,
+    });
+    expectOk(rawResult);
+    expect(approveSpy.mock.calls[1]?.[0]?.raw).toBe(true);
+    expect(approveSpy.mock.calls[1]?.[0]).not.toHaveProperty('walletProvider');
+  });
+
   it('approves bnUSD revert on Stellar without a spender, walletProvider only when raw=false', async () => {
     const params = bnUSDStellarParams();
     const approveSpy = vi
@@ -437,17 +459,6 @@ describe('MigrationService.approve — invalid input and errors', () => {
             'migrate',
           ),
         message: /Amount must be greater than 0/,
-      },
-      {
-        // The bnUSD branch uses `isEvmSpokeOnlyChainKeyType`, which excludes Sonic, so a Sonic→Stellar bnUSD
-        // revert falls through like Solana does. The hub-side ternary inside that branch is unreachable.
-        label: 'revert, bnUSD on Sonic (hub)',
-        run: () =>
-          sodax.migration.approve(
-            { params: bnUSDNewToLegacyParams(), raw: false, walletProvider: mockEvmProvider },
-            'revert',
-          ),
-        message: /Invalid params or chain type for revert action/,
       },
       {
         label: 'revert, bnUSD on Solana',

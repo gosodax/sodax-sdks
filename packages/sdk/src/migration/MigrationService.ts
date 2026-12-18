@@ -57,6 +57,7 @@ import {
   type GetWalletProviderType,
   type StellarChainKey,
   type EvmSpokeOnlyChainKey,
+  type HubChainKey,
   type DepositReturnType,
 } from '@sodax/types';
 import { isAddress } from 'viem';
@@ -317,6 +318,45 @@ export class MigrationService {
         return {
           ok: true,
           value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, boolean> as TxReturnType<K, Raw>,
+        };
+      }
+
+      if (isUnifiedBnUSDMigrateParams(params) && isHubChainKeyType(params.srcChainKey)) {
+        migrationInvariant(
+          isOptionalEvmWalletProviderType(_params.walletProvider),
+          'Invalid wallet provider. Expected Evm wallet provider.',
+          { ...baseCtx, field: 'walletProvider' },
+        );
+
+        const { srcAddress, srcbnUSD } = params;
+        migrationInvariant(isAddress(srcAddress) && isAddress(srcbnUSD), 'Invalid hub address', {
+          ...baseCtx,
+          field: 'srcAddress',
+        });
+
+        const coreParams = {
+          srcChainKey: params.srcChainKey,
+          token: srcbnUSD,
+          amount: params.amount,
+          owner: srcAddress,
+          spender: await this.hubProvider.getUserRouter(srcAddress),
+        } as const;
+
+        const approveParams = _params.raw
+          ? ({ ...coreParams, raw: true } satisfies SpokeApproveParams<HubChainKey, true>)
+          : ({
+              ...coreParams,
+              raw: false,
+              walletProvider: _params.walletProvider,
+            } satisfies SpokeApproveParams<HubChainKey, false>);
+
+        const result = await this.spoke.approve<HubChainKey, boolean>(approveParams);
+
+        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
+
+        return {
+          ok: true,
+          value: result.value satisfies TxReturnType<HubChainKey, boolean> as TxReturnType<K, Raw>,
         };
       }
 
