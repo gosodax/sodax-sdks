@@ -28,11 +28,10 @@
 
 // const evmPrivateKey = process.env.EVM_PRIVATE_KEY as Hex;
 // const solanaPrivateKey = process.env.SOLANA_PRIVATE_KEY;
-// const iconPrivateKey = process.env.ICON_PRIVATE_KEY;
 // const stellarPrivateKey = process.env.STELLAR_PRIVATE_KEY;
 // const suiWalletMnemonics = process.env.SUI_MNEMONICS;
 
-// if (!solanaPrivateKey || !evmPrivateKey || !iconPrivateKey || !stellarPrivateKey || !suiWalletMnemonics) {
+// if (!solanaPrivateKey || !evmPrivateKey || !stellarPrivateKey || !suiWalletMnemonics) {
 //   throw new Error('private keys environment variables are required');
 // }
 

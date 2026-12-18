@@ -47,7 +47,6 @@ export function SupplyAssetsList(): ReactElement {
   } | null>(null);
 
   const tokens = sodax.moneyMarket.getSupportedTokensByChainId(selectedChainId);
-  const isIcon = selectedChainId === ChainKeys.ICON_MAINNET;
 
   // On Bitcoin the suppliable funds live in the Bound Exchange trading wallet, not the personal wallet.
   const { isBitcoin, tradingBalanceSats } = useBtcTradingBalance({ chainId: selectedChainId });
@@ -147,204 +146,195 @@ export function SupplyAssetsList(): ReactElement {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {isIcon ? (
-            <div className="text-center text-cherry-dark p-8">
-              <p className="font-medium">
-                Money Market is not available on ICON. ICON is supported for swap and migration only.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-hidden">
-              <div className="sm:max-h-[500px] overflow-y-auto">
-                <Table unstyled className="w-full min-w-[56rem]">
-                  <TableHeader className="sticky top-0 bg-cream backdrop-blur-sm z-20 border-b border-cherry-grey/20">
-                    <TableRow>
-                      {TABLE_HEADERS.map((header, index) => {
-                        if (header === 'LT %') {
-                          return (
-                            <TableHead
-                              key={`${header}-${index}`}
-                              className="text-xs font-medium text-clay uppercase tracking-wide px-6 py-4"
-                            >
-                              <div className="flex items-center gap-1.5">
-                                {header}
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <button
-                                      type="button"
-                                      aria-label="Liquidation Threshold info"
-                                      className="inline-flex items-center -m-1 p-1 text-clay hover:text-cherry-dark"
-                                    >
-                                      <Info className="w-3.5 h-3.5" />
-                                    </button>
-                                  </TooltipTrigger>
-                                  <TooltipContent variant="soft" side="top" align="center" sideOffset={6}>
-                                    <strong>Liquidation Threshold</strong> is the percentage of supplied value that
-                                    counts toward liquidation calculations.
-                                  </TooltipContent>
-                                </Tooltip>
-                              </div>
-                            </TableHead>
-                          );
-                        }
-
-                        if (header === 'Total Supply') {
-                          return (
-                            <TableHead
-                              key={`${header}-${index}`}
-                              className="text-xs font-medium text-clay uppercase tracking-wide px-6 py-4"
-                            >
-                              <div className="flex items-center gap-1">
-                                {header}
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <button
-                                      type="button"
-                                      aria-label="Total Supply info"
-                                      className="inline-flex items-center -m-1 p-1 text-clay hover:text-cherry-dark"
-                                    >
-                                      <Info className="w-3.5 h-3.5" />
-                                    </button>
-                                  </TooltipTrigger>
-                                  <TooltipContent variant="soft" side="top" align="center" sideOffset={6}>
-                                    It's the total amount of tokens supplied to the money market pool by all users. It
-                                    equals the sum of available liquidity (unborrowed tokens) and total debt (borrowed
-                                    tokens).
-                                  </TooltipContent>
-                                </Tooltip>
-                              </div>
-                            </TableHead>
-                          );
-                        }
-
-                        if (header === 'Supply APY') {
-                          return (
-                            <TableHead
-                              key={`${header}-${index}`}
-                              className="text-xs font-medium text-clay uppercase tracking-wide px-6 py-4"
-                            >
-                              <div className="flex items-center gap-1.5">
-                                {header}
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <button
-                                      type="button"
-                                      aria-label="Supply APY info"
-                                      className="inline-flex items-center -m-1 p-1 text-clay hover:text-cherry-dark"
-                                    >
-                                      <Info className="w-3.5 h-3.5" />
-                                    </button>
-                                  </TooltipTrigger>
-                                  <TooltipContent variant="soft" side="top" align="center" sideOffset={6}>
-                                    Annual Percentage Yield is the effective annual return you earn for supplying
-                                    assets, accounting for compound interest. This is the actual yield you'll receive
-                                    over a year.
-                                  </TooltipContent>
-                                </Tooltip>
-                              </div>
-                            </TableHead>
-                          );
-                        }
-
-                        if (header === 'Supply APR') {
-                          return (
-                            <TableHead
-                              key={`${header}-${index}`}
-                              className="text-xs font-medium text-clay uppercase tracking-wide px-6 py-4"
-                            >
-                              <div className="flex items-center gap-1.5">
-                                {header}
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <button
-                                      type="button"
-                                      aria-label="Supply APR info"
-                                      className="inline-flex items-center -m-1 p-1 text-clay hover:text-cherry-dark"
-                                    >
-                                      <Info className="w-3.5 h-3.5" />
-                                    </button>
-                                  </TooltipTrigger>
-                                  <TooltipContent variant="soft" side="top" align="center" sideOffset={6}>
-                                    Annual Percentage Rate is the simple annual interest rate you earn for supplying
-                                    assets, without compounding. APY accounts for compounding and is typically higher
-                                    than APR.
-                                  </TooltipContent>
-                                </Tooltip>
-                              </div>
-                            </TableHead>
-                          );
-                        }
-
+          <div className="overflow-hidden">
+            <div className="sm:max-h-[500px] overflow-y-auto">
+              <Table unstyled className="w-full min-w-[56rem]">
+                <TableHeader className="sticky top-0 bg-cream backdrop-blur-sm z-20 border-b border-cherry-grey/20">
+                  <TableRow>
+                    {TABLE_HEADERS.map((header, index) => {
+                      if (header === 'LT %') {
                         return (
                           <TableHead
                             key={`${header}-${index}`}
-                            className={`text-xs font-medium text-clay uppercase tracking-wide px-6 py-4 ${
-                              header === 'Actions' ? 'text-center' : ''
-                            }`}
+                            className="text-xs font-medium text-clay uppercase tracking-wide px-6 py-4"
                           >
-                            {header}
+                            <div className="flex items-center gap-1.5">
+                              {header}
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <button
+                                    type="button"
+                                    aria-label="Liquidation Threshold info"
+                                    className="inline-flex items-center -m-1 p-1 text-clay hover:text-cherry-dark"
+                                  >
+                                    <Info className="w-3.5 h-3.5" />
+                                  </button>
+                                </TooltipTrigger>
+                                <TooltipContent variant="soft" side="top" align="center" sideOffset={6}>
+                                  <strong>Liquidation Threshold</strong> is the percentage of supplied value that counts
+                                  toward liquidation calculations.
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
                           </TableHead>
                         );
-                      })}
+                      }
+
+                      if (header === 'Total Supply') {
+                        return (
+                          <TableHead
+                            key={`${header}-${index}`}
+                            className="text-xs font-medium text-clay uppercase tracking-wide px-6 py-4"
+                          >
+                            <div className="flex items-center gap-1">
+                              {header}
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <button
+                                    type="button"
+                                    aria-label="Total Supply info"
+                                    className="inline-flex items-center -m-1 p-1 text-clay hover:text-cherry-dark"
+                                  >
+                                    <Info className="w-3.5 h-3.5" />
+                                  </button>
+                                </TooltipTrigger>
+                                <TooltipContent variant="soft" side="top" align="center" sideOffset={6}>
+                                  It's the total amount of tokens supplied to the money market pool by all users. It
+                                  equals the sum of available liquidity (unborrowed tokens) and total debt (borrowed
+                                  tokens).
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                          </TableHead>
+                        );
+                      }
+
+                      if (header === 'Supply APY') {
+                        return (
+                          <TableHead
+                            key={`${header}-${index}`}
+                            className="text-xs font-medium text-clay uppercase tracking-wide px-6 py-4"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              {header}
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <button
+                                    type="button"
+                                    aria-label="Supply APY info"
+                                    className="inline-flex items-center -m-1 p-1 text-clay hover:text-cherry-dark"
+                                  >
+                                    <Info className="w-3.5 h-3.5" />
+                                  </button>
+                                </TooltipTrigger>
+                                <TooltipContent variant="soft" side="top" align="center" sideOffset={6}>
+                                  Annual Percentage Yield is the effective annual return you earn for supplying assets,
+                                  accounting for compound interest. This is the actual yield you'll receive over a year.
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                          </TableHead>
+                        );
+                      }
+
+                      if (header === 'Supply APR') {
+                        return (
+                          <TableHead
+                            key={`${header}-${index}`}
+                            className="text-xs font-medium text-clay uppercase tracking-wide px-6 py-4"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              {header}
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <button
+                                    type="button"
+                                    aria-label="Supply APR info"
+                                    className="inline-flex items-center -m-1 p-1 text-clay hover:text-cherry-dark"
+                                  >
+                                    <Info className="w-3.5 h-3.5" />
+                                  </button>
+                                </TooltipTrigger>
+                                <TooltipContent variant="soft" side="top" align="center" sideOffset={6}>
+                                  Annual Percentage Rate is the simple annual interest rate you earn for supplying
+                                  assets, without compounding. APY accounts for compounding and is typically higher than
+                                  APR.
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                          </TableHead>
+                        );
+                      }
+
+                      return (
+                        <TableHead
+                          key={`${header}-${index}`}
+                          className={`text-xs font-medium text-clay uppercase tracking-wide px-6 py-4 ${
+                            header === 'Actions' ? 'text-center' : ''
+                          }`}
+                        >
+                          {header}
+                        </TableHead>
+                      );
+                    })}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isUserReservesLoading ||
+                  isFormattedReservesLoading ||
+                  isATokensLoading ||
+                  !userReserves ||
+                  !formattedReserves ? (
+                    <TableRow>
+                      <TableCell colSpan={16} className="text-center py-12 text-clay">
+                        Loading...
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {isUserReservesLoading ||
-                    isFormattedReservesLoading ||
-                    isATokensLoading ||
-                    !userReserves ||
-                    !formattedReserves ? (
-                      <TableRow>
-                        <TableCell colSpan={16} className="text-center py-12 text-clay">
-                          Loading...
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      userReserves &&
-                      tokens.map(token => (
-                        <SupplyAssetsListItem
-                          key={`${token.address}-${token.symbol}`}
-                          token={token}
-                          walletBalance={
-                            isBitcoin
-                              ? // BTC funds live in the trading wallet (8-decimal sats), not the personal wallet
-                                formatTokenAmount(tradingBalanceSats, 8, 4)
-                              : // Show "0.0000" when loading (better UX than "...") or when balance is 0
-                                // Only show "-" if balances object is null (error/unavailable state)
-                                balances != null
-                                ? formatTokenAmount(balances[token.address] ?? 0n, token.decimals, 4)
-                                : isBalancesLoading
-                                  ? '0.0000'
-                                  : '-'
-                          }
-                          formattedReserves={formattedReserves}
-                          userReserves={userReserves}
-                          aTokenBalancesMap={aTokenBalancesMap}
-                          mmPortfolio={
-                            userSummary
-                              ? {
-                                  healthFactor: userSummary.healthFactor,
-                                  totalBorrowsUSD: userSummary.totalBorrowsUSD,
-                                  totalCollateralUSD: userSummary.totalCollateralUSD,
-                                  currentLiquidationThreshold: userSummary.currentLiquidationThreshold,
-                                }
-                              : undefined
-                          }
-                          onRefreshReserves={handleRefresh}
-                          onWithdrawClick={(token, maxWithdraw, isHfLimited) => {
-                            setWithdrawData({ token, maxWithdraw, isHfLimited });
-                          }}
-                          onSupplyClick={token => {
-                            setSupplyData({ token });
-                          }}
-                        />
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+                  ) : (
+                    userReserves &&
+                    tokens.map(token => (
+                      <SupplyAssetsListItem
+                        key={`${token.address}-${token.symbol}`}
+                        token={token}
+                        walletBalance={
+                          isBitcoin
+                            ? // BTC funds live in the trading wallet (8-decimal sats), not the personal wallet
+                              formatTokenAmount(tradingBalanceSats, 8, 4)
+                            : // Show "0.0000" when loading (better UX than "...") or when balance is 0
+                              // Only show "-" if balances object is null (error/unavailable state)
+                              balances != null
+                              ? formatTokenAmount(balances[token.address] ?? 0n, token.decimals, 4)
+                              : isBalancesLoading
+                                ? '0.0000'
+                                : '-'
+                        }
+                        formattedReserves={formattedReserves}
+                        userReserves={userReserves}
+                        aTokenBalancesMap={aTokenBalancesMap}
+                        mmPortfolio={
+                          userSummary
+                            ? {
+                                healthFactor: userSummary.healthFactor,
+                                totalBorrowsUSD: userSummary.totalBorrowsUSD,
+                                totalCollateralUSD: userSummary.totalCollateralUSD,
+                                currentLiquidationThreshold: userSummary.currentLiquidationThreshold,
+                              }
+                            : undefined
+                        }
+                        onRefreshReserves={handleRefresh}
+                        onWithdrawClick={(token, maxWithdraw, isHfLimited) => {
+                          setWithdrawData({ token, maxWithdraw, isHfLimited });
+                        }}
+                        onSupplyClick={token => {
+                          setSupplyData({ token });
+                        }}
+                      />
+                    ))
+                  )}
+                </TableBody>
+              </Table>
             </div>
-          )}
+          </div>
         </CardContent>
       </Card>
       {supplyData && (

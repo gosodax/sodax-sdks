@@ -33,7 +33,7 @@ The SODAX SDK provides a comprehensive interface for interacting with the SODAX 
     Stake and unstake SODA, claim rewards, and read staking data.
   </Card>
   <Card title="Migration" icon="truck" href="/developers/packages/foundation/sdk/functional-modules/migration" horizontal arrow>
-    Migrate ICX/wICX, legacy bnUSD, and BALN, and their reverse operations.
+    Migrate legacy bnUSD to the new bnUSD, and back.
   </Card>
 </CardGroup>
 

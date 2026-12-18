@@ -9,7 +9,6 @@
  * Coverage matrix:
  * - viem:    UserRejectedRequestError (name), EIP-1193 code 4001, ethers ACTION_REJECTED,
  *            EIP-5792 declined account upgrade (AtomicReadyWalletRejectedUpgradeError, 5750)
- * - ICON:    CANCEL_SIGNING / CANCEL_JSON-RPC string codes, numeric -31002
  * - generic: text patterns ('user rejected', 'user denied', 'transaction rejected', 'user abort',
  *            'popup closed', 'rejected by user', 'request rejected', case-insensitive)
  * - misses:  non-rejection errors (network, validation) must NOT classify as USER_REJECTED
@@ -46,7 +45,7 @@ describe('intentCreationFailed (wallet rejection classification)', () => {
     expect(err.cause).toBe(noisyCause);
   });
 
-  it('classifies every recognised EVM, EIP-5792, ICON and text rejection shape as USER_REJECTED', () => {
+  it('classifies every recognised EVM, EIP-5792 and text rejection shape as USER_REJECTED', () => {
     const rejections: Array<[label: string, feature: SodaxFeature, cause: unknown]> = [
       ['viem error name', 'swap', { name: 'UserRejectedRequestError', message: 'anything' }],
       ['EIP-1193 4001', 'moneyMarket', { code: 4001, message: 'reject' }],
@@ -61,9 +60,6 @@ describe('intentCreationFailed (wallet rejection classification)', () => {
           account: null,
         }),
       ],
-      ['ICON Hana CANCEL_SIGNING', 'migration', { code: 'CANCEL_SIGNING' }],
-      ['ICON Hana CANCEL_JSON-RPC', 'migration', { code: 'CANCEL_JSON-RPC' }],
-      ['ICON -31002', 'migration', { code: -31002 }],
       // Solana WalletSignTransactionError, Phantom, mobile wallets, Stacks Connect, then viem layouts.
       ['named wallet error', 'swap', { name: 'WalletSignTransactionError', message: 'User rejected the request' }],
       ['rejected by the user', 'swap', new Error('Transaction was rejected by the user.')],

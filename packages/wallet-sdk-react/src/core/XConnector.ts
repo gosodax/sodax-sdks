@@ -57,7 +57,7 @@ export abstract class XConnector implements IXConnector {
    * True when the wallet extension backing this connector is installed.
    * Default: true (for provider-managed chains where connector presence already
    * implies install — EVM via EIP-6963, Solana/Sui via adapter discovery).
-   * Subclasses backed by extension injection (Bitcoin, ICON, Stacks) override
+   * Subclasses backed by extension injection (Bitcoin, Stacks) override
    * this with a window probe.
    */
   public get isInstalled(): boolean {

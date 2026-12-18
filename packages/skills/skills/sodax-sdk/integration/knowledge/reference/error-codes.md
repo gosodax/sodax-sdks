@@ -4,7 +4,7 @@ All 14 codes the SDK can emit. Each error is `SodaxError<C>` where `C` is one of
 
 | Code | Meaning | Common `error.context` fields | Retry advice |
 |---|---|---|---|
-| `USER_REJECTED` | User cancelled the wallet prompt (signing / approval / connection). Classified at the source by `intentCreationFailed` / `approveFailed` wrappers via a built-in detector that recognises viem `4001` / `UserRejectedRequestError`, ICON Hana `CANCEL_SIGNING` / `-31002`, and name + message patterns from Solana / Sui / Stellar / Stacks / NEAR / Injective wallets. `intentCreationFailed` skips that detector for an `IndeterminateOutcomeError`. | `phase` (set to whichever phase the wrapper was wrapping: `'intentCreation'` or `'approve'`), `action` | No — user-initiated. Render a "Cancelled" UI, not a failure. |
+| `USER_REJECTED` | User cancelled the wallet prompt (signing / approval / connection). Classified at the source by `intentCreationFailed` / `approveFailed` wrappers via a built-in detector that recognises viem `4001` / `UserRejectedRequestError`, and name + message patterns from Solana / Sui / Stellar / Stacks / NEAR / Injective wallets. `intentCreationFailed` skips that detector for an `IndeterminateOutcomeError`. | `phase` (set to whichever phase the wrapper was wrapping: `'intentCreation'` or `'approve'`), `action` | No — user-initiated. Render a "Cancelled" UI, not a failure. |
 | `VALIDATION_FAILED` | Pre-flight invariant tripped (input shape, unsupported chain, etc.). | `field`, `reason`, `phase: 'validate'` | No — fix the input. |
 | `INTENT_CREATION_FAILED` | Building the intent or submitting it did not complete. | `phase: 'intentCreation'`, `action`. An `IndeterminateOutcomeError` cause also contributes `srcTxHash`, `trackingId` and `recovery` when available. | If the outcome is indeterminate, resume the original operation using that hash, ID or recovery handle. Do not repeat the feature call. |
 | `EXECUTION_FAILED` | Orchestrator-level catch-all (multi-step op didn't complete). | `action`, `phase: 'execution'` or `'postExecution'` | Sometimes — inspect cause. |
@@ -173,12 +173,9 @@ whose capabilities cannot be read resolves to `'sequential'`.
 | Method | Narrow code union |
 |---|---|
 | `migratebnUSD` | All exec codes; `direction: 'forward' \| 'reverse'` on context. |
-| `migrateIcxToSoda`, `revertMigrateSodaToIcx`, `migrateBaln` | All exec codes. |
-| `createXxxIntent` (4 of these) | `CreateIntentErrorCode` |
+| `createMigratebnUSDIntent` | `CreateIntentErrorCode` |
 | `approve` | `ApproveErrorCode` |
 | `isAllowanceValid` | `AllowanceCheckErrorCode` |
-
-> `getAvailableAmount` is **not** a public `MigrationService` method — it's an internal `icxMigration` sub-service helper, so it carries no public narrow code union.
 
 ### Partner (`feature: 'partner'`) and Recovery (`feature: 'recovery'`)
 

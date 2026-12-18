@@ -74,7 +74,7 @@ Run these checks after every code change and at the end of the migration. Each i
   ```bash
   # The hook itself is identical in v1/v2; the BREAKING change is on the returned callback.
   # Look for callbacks invoked with a bare string instead of an options object.
-  grep -rnE "disconnect\((['\"](EVM|SOLANA|SUI|BITCOIN|STELLAR|ICON|INJECTIVE|NEAR|STACKS)['\"])\)" <user-src>
+  grep -rnE "disconnect\((['\"](EVM|SOLANA|SUI|BITCOIN|STELLAR|INJECTIVE|NEAR|STACKS)['\"])\)" <user-src>
   # expect empty — replace with `disconnect({ xChainType: 'EVM' })`
   ```
 
@@ -92,7 +92,7 @@ Run these checks after every code change and at the end of the migration. Each i
 
 - [ ] No concrete chain classes are imported from the package barrel.
   ```bash
-  grep -rnE "from '@sodax/wallet-sdk-react'" <user-src> | grep -E "EvmXService|SolanaXService|SuiXService|BitcoinXService|StellarXService|InjectiveXService|IconXService|NearXService|StacksXService|EvmXConnector|SolanaXConnector|SuiXConnector|UnisatXConnector|XverseXConnector|OKXXConnector|StellarWalletsKitXConnector|InjectiveXConnector|IconHanaXConnector|NearXConnector|StacksXConnector"
+  grep -rnE "from '@sodax/wallet-sdk-react'" <user-src> | grep -E "EvmXService|SolanaXService|SuiXService|BitcoinXService|StellarXService|InjectiveXService|NearXService|StacksXService|EvmXConnector|SolanaXConnector|SuiXConnector|UnisatXConnector|XverseXConnector|OKXXConnector|StellarWalletsKitXConnector|InjectiveXConnector|NearXConnector|StacksXConnector"
   # expect empty (or only `import type` lines, which are still allowed for some types)
   ```
 

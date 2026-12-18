@@ -44,9 +44,6 @@ const walletConfig: SodaxWalletConfig = {
       [ChainKeys.BSC_MAINNET]: { rpcUrl: 'https://bsc-dataseed.binance.org' },
     },
   },
-  ICON: {
-    chains: { [ChainKeys.ICON_MAINNET]: { rpcUrl: 'https://ctz.solidwallet.io/api/v3' } },
-  },
   // BITCOIN: {},  // mount with SDK defaults
   // SOLANA: { chains: { [ChainKeys.SOLANA_MAINNET]: { rpcUrl: '...' } } },
 };
@@ -82,7 +79,7 @@ For wagmi cookie hydration in App Router, also see [`recipes/ssr-setup.md`](../.
 | `EVM` | ✅ wagmi | One connection across every configured EVM chain. WalletConnect opt-in via `EVM.walletConnect.projectId`. |
 | `SOLANA` | ✅ `@solana/wallet-adapter-react` | `autoConnect` defaults to `true`. |
 | `SUI` | ✅ `@mysten/dapp-kit-react` | `network` defaults to `'mainnet'`. |
-| `BITCOIN` / `STELLAR` / `ICON` / `INJECTIVE` / `NEAR` / `STACKS` / `TRON` | ❌ no React adapter | Service auto-registered at mount. Connector list shipped per chain. |
+| `BITCOIN` / `STELLAR` / `INJECTIVE` / `NEAR` / `STACKS` / `TRON` | ❌ no React adapter | Service auto-registered at mount. Connector list shipped per chain. |
 
 For chain key constants and per-chain entry shapes, see [`../reference/chain-support.md`](../reference/chain-support.md).
 

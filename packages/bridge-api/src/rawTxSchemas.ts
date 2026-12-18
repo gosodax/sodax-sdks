@@ -108,12 +108,6 @@ const NearRawTxSchema = v.object({
   }),
 });
 
-/** `IconRawTransaction` — loose hex-field call-tx dictionary; no bigint, survives JSON unchanged. */
-const IconRawTxSchema = v.record(
-  v.string(),
-  v.union([v.string(), v.custom<object>(input => typeof input === 'object' && input !== null)]),
-);
-
 /** `StacksRawTransaction` — hex-serialized payload; no bigint. */
 const StacksRawTxSchema = v.object({
   payload: v.string(),
@@ -166,8 +160,6 @@ export function rawTxSchemaForChainKey(chainKey: string): v.GenericSchema<unknow
       return StellarRawTxSchema;
     case 'INJECTIVE':
       return InjectiveRawTxSchema;
-    case 'ICON':
-      return IconRawTxSchema;
     case 'STACKS':
       return StacksRawTxSchema;
     case 'NEAR':

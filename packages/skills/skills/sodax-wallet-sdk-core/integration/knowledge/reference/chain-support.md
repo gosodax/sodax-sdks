@@ -36,7 +36,6 @@ Chain families and spoke chain keys this package can sign for. Keys live in `@so
 | Sui       | `SuiWalletProvider`       | `ChainKeys.SUI_MAINNET` |
 | Bitcoin   | `BitcoinWalletProvider`   | `ChainKeys.BITCOIN_MAINNET` |
 | Stellar   | `StellarWalletProvider`   | `ChainKeys.STELLAR_MAINNET` |
-| ICON      | `IconWalletProvider`      | `ChainKeys.ICON_MAINNET` |
 | Injective | `InjectiveWalletProvider` | `ChainKeys.INJECTIVE_MAINNET` |
 | NEAR      | `NearWalletProvider`      | `ChainKeys.NEAR_MAINNET` |
 | Stacks    | `StacksWalletProvider`    | `ChainKeys.STACKS_MAINNET` |
@@ -56,7 +55,6 @@ Run-time deps each provider pulls in. See [`../recipes/library-exports.md`](../r
 | `SuiWalletProvider`       | `@mysten/sui` |
 | `BitcoinWalletProvider`   | `bitcoinjs-lib`, `ecpair`, `secp256k1`, `@bitcoinerlab/secp256k1`, `bip322-js` |
 | `StellarWalletProvider`   | `@stellar/stellar-sdk` |
-| `IconWalletProvider`      | `icon-sdk-js` |
 | `InjectiveWalletProvider` | `@injectivelabs/sdk-ts`, `@injectivelabs/wallet-core`, `@injectivelabs/networks`, `@injectivelabs/ts-types` |
 | `NearWalletProvider`      | `near-api-js`, `@hot-labs/near-connect` |
 | `StacksWalletProvider`    | `@stacks/transactions`, `@stacks/connect`, `@stacks/network` |

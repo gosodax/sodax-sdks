@@ -20,7 +20,7 @@
 | **Code (`SodaxErrorCode`)** | One of 14 reason-only error codes. See § 3. |
 | **Feature (`SodaxFeature`)** | One of 9 domain features (`'swap'`, `'moneyMarket'`, …, `'leverageYield'`) plus `'backend'` for the HTTP-client layer (`BackendApiService` / `sodax.api.swaps`). |
 | **Phase (`SodaxPhase`)** | The orchestration step at which an error occurred. See § 3. |
-| **Action (`error.context.action`)** | The user-facing operation that triggered the error (`'supply'`, `'stake'`, `'migrateBaln'`, …). |
+| **Action (`error.context.action`)** | The user-facing operation that triggered the error (`'supply'`, `'stake'`, `'migratebnUSD'`, …). |
 | **`raw: true / false`** | The discriminator on `WalletProviderSlot<K, Raw>`. `true` = build unsigned tx; `false` = sign and broadcast. |
 
 ---

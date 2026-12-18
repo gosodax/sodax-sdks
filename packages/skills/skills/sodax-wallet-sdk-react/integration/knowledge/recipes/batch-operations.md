@@ -14,7 +14,7 @@ Both batch hooks (and `useIsWalletInstalled`) take a `connectors: readonly strin
 
 | Identifier | Matches connectors |
 |------------|--------------------|
-| `'hana'` | Hana on EVM (`io.havah.hana`), Hana on ICON (`hana`), Hana on Sui, Hana on Stellar… |
+| `'hana'` | Hana on EVM (`io.havah.hana`), Hana on Bitcoin (`hana-bitcoin`), Hana on Sui, Hana on Stellar… |
 | `'phantom'` | Phantom on Solana (`phantom`), Phantom on EVM (`app.phantom`) |
 | `'metamask'` | MetaMask on EVM (`io.metamask`), Injective MetaMask connector |
 | `'xverse'` | Xverse on Bitcoin (`xverse`), Xverse on Stacks (`XverseProviders.BitcoinProvider`) |

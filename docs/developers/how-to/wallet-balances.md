@@ -39,7 +39,7 @@ The balance is a `bigint` in the token's smallest unit. Divide by `10 ** token.d
 
 ## Many tokens on one network
 
-`sodax.spoke.getWalletBalances` reads a list of tokens in one call. The SDK batches the reads where the chain allows it (EVM multicall3, ICON aggregated calls, the Injective portfolio), so a full token list costs one or two round trips, not one per token.
+`sodax.spoke.getWalletBalances` reads a list of tokens in one call. The SDK batches the reads where the chain allows it (EVM multicall3, the Injective portfolio), so a full token list costs one or two round trips, not one per token.
 
 {/* example: wallet-balances/many-tokens.ts#many-tokens */}
 ```typescript

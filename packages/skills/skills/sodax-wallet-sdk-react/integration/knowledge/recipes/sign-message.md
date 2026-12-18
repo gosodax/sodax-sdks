@@ -44,7 +44,6 @@ Return type is the discriminated union `` `0x${string}` | Uint8Array | string | 
 | Tron | `trx.signMessageV2` on the connected TronLink TronWeb (TIP-191 prefix); refuses once the wallet is on another account than the connected one | `` `0x${string}` `` |
 | **NEAR** | **Not supported** — registers no `signMessage` action | `undefined` |
 | **Stacks** | **Not supported** — registers no `signMessage` action | `undefined` |
-| **ICON** | **Not supported** — Hana wallet does not expose a signing API | `undefined` |
 
 ---
 
@@ -62,18 +61,6 @@ Bitcoin's signing flow inspects the connected address and picks the right method
 The methods live on the connector's `IBitcoinWalletProvider`, not on the connector: `chainRegistry` resolves the provider via `getWalletProvider()` (falling back to `recreateWalletProvider(xAccount)` after a page reload) and dispatches on it. A custom connector must return a provider implementing both methods; if it implements only one, calling `signMessage` from a wrongly-typed address surfaces the error inline.
 
 The same logic mirrors the SDK's `RadfiProvider.authenticateWithWallet` — the React layer doesn't reinvent the dispatch.
-
----
-
-## ICON not supported
-
-Hana wallet on ICON exposes account / transaction APIs but no general-purpose `signMessage` endpoint. `sign.mutateAsync({ xChainType: 'ICON' })` returns `undefined` and logs:
-
-```
-[useXSignMessage] signMessage not supported for chain "ICON"
-```
-
-If you need a signature on ICON for SIWE-style auth, fall back to a transaction-based proof or skip ICON in your auth flow.
 
 ---
 
@@ -95,7 +82,7 @@ export function SignButton() {
         message: 'Sign in',
       });
       if (!signature) {
-        // ICON or other unsupported chain
+        // unsupported chain (NEAR, Stacks)
         return;
       }
       submitSignature(signature);

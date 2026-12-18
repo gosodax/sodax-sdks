@@ -3,7 +3,6 @@ import { ChainKeys, type IBitcoinWalletProvider } from '@sodax/types';
 import { XConnector } from './core/index.js';
 import type { SodaxWalletConfig } from './types/config.js';
 import { BitcoinXConnector, BitcoinXService } from './xchains/bitcoin/index.js';
-import { IconXService } from './xchains/icon/index.js';
 import { InjectiveXService } from './xchains/injective/index.js';
 import { NearXService } from './xchains/near/NearXService.js';
 import { StacksXService } from './xchains/stacks/index.js';
@@ -19,7 +18,6 @@ type CtorOpts = { defaults?: unknown };
 // Mock wallet-sdk-core provider constructors so tests verify defaults forwarding
 // without actually constructing the providers (avoids real SDK init side-effects).
 const ctorSpies = {
-  Icon: vi.fn(),
   Injective: vi.fn(),
   Stellar: vi.fn(),
   Near: vi.fn(),
@@ -44,7 +42,6 @@ vi.mock('@sodax/wallet-sdk-core', async importOriginal => {
     );
   return {
     ...actual,
-    IconWalletProvider: ctorMock(opts => ctorSpies.Icon(opts)),
     InjectiveWalletProvider: ctorMock(opts => ctorSpies.Injective(opts)),
     StellarWalletProvider: ctorMock(opts => ctorSpies.Stellar(opts)),
     NearWalletProvider: ctorMock(opts => ctorSpies.Near(opts)),
@@ -82,11 +79,7 @@ const getWalletProviderFactory = (key: string) => {
 const defaultsOf = (value: unknown): unknown =>
   typeof value === 'object' && value !== null && 'defaults' in value ? value.defaults : undefined;
 
-const storeWithConnection = (
-  chainType: 'ICON' | 'STACKS',
-  address: string,
-  walletConfig: SodaxWalletConfig,
-): StoreAccessor =>
+const storeWithConnection = (chainType: 'STACKS', address: string, walletConfig: SodaxWalletConfig): StoreAccessor =>
   vi.fn(() => ({
     xConnections: { [chainType]: { xAccount: { address, xChainType: chainType }, xConnectorId: 'unused' } },
     xConnectorsByChain: {},
@@ -152,18 +145,17 @@ describe('createChainServices', () => {
   });
 
   it('only initializes chains listed in config', () => {
-    const result = createChainServices({ EVM: {}, BITCOIN: {}, ICON: {} }, makeStore());
+    const result = createChainServices({ EVM: {}, BITCOIN: {} }, makeStore());
 
-    expect(result.enabledChains).toEqual(['ICON', 'EVM', 'BITCOIN']);
+    expect(result.enabledChains).toEqual(['EVM', 'BITCOIN']);
     expect(result.xServices.BITCOIN).toBeInstanceOf(BitcoinXService);
-    expect(result.xServices.ICON).toBeInstanceOf(IconXService);
     expect(result.xServices.SOLANA).toBeUndefined();
     expect(result.xServices.SUI).toBeUndefined();
   });
 
   it('gives non-provider chains default connectors and chainActions, provider-managed chains neither', () => {
     // EVM/SOLANA/SUI register connectors via Hydrators and ChainActions via Action components.
-    const result = createChainServices({ EVM: {}, SOLANA: {}, SUI: {}, BITCOIN: {}, ICON: {} }, makeStore());
+    const result = createChainServices({ EVM: {}, SOLANA: {}, SUI: {}, BITCOIN: {} }, makeStore());
 
     for (const chainType of ['EVM', 'SOLANA', 'SUI'] as const) {
       expect(result.xConnectorsByChain[chainType]).toBeUndefined();
@@ -171,7 +163,7 @@ describe('createChainServices', () => {
     }
     // BITCOIN defaults: Unisat, Xverse, OKX, Hana
     expect(result.xConnectorsByChain.BITCOIN).toHaveLength(4);
-    const actions = result.chainActions.ICON;
+    const actions = result.chainActions.BITCOIN;
     expect(typeof actions?.connect).toBe('function');
     expect(typeof actions?.disconnect).toBe('function');
     expect(typeof actions?.getConnectors).toBe('function');
@@ -212,13 +204,13 @@ describe('createChainServices', () => {
     warnSpy.mockRestore();
   });
 
-  it('exposes signMessage for BITCOIN, INJECTIVE and STELLAR but not ICON (Hana wallet limitation)', () => {
-    const { chainActions } = createChainServices({ BITCOIN: {}, INJECTIVE: {}, STELLAR: {}, ICON: {} }, makeStore());
+  it('exposes signMessage for BITCOIN, INJECTIVE and STELLAR but not STACKS', () => {
+    const { chainActions } = createChainServices({ BITCOIN: {}, INJECTIVE: {}, STELLAR: {}, STACKS: {} }, makeStore());
 
     expect(chainActions.BITCOIN?.signMessage).toBeDefined();
     expect(chainActions.INJECTIVE?.signMessage).toBeDefined();
     expect(chainActions.STELLAR?.signMessage).toBeDefined();
-    expect(chainActions.ICON?.signMessage).toBeUndefined();
+    expect(chainActions.STACKS?.signMessage).toBeUndefined();
   });
 
   it('returns empty result for empty config', () => {
@@ -293,22 +285,6 @@ describe('chainRegistry — defaults forwarding to provider constructors', () =>
     expect(defaultsOf(near)).toEqual({ throwOnFailure: false, gasDefault: 100_000n });
   });
 
-  it('ICON forwards `defaults` to IconWalletProvider only when an ICON connection exists', () => {
-    const walletConfig: SodaxWalletConfig = {
-      ICON: {
-        chains: {
-          [ChainKeys.ICON_MAINNET]: { rpcUrl: 'https://ctz.solidwallet.io/api/v3', defaults: { stepLimit: 4_000_000 } },
-        },
-      },
-    };
-    const createWalletProvider = getWalletProviderFactory('ICON');
-
-    expect(createWalletProvider({} as never, makeStore(walletConfig))).toBeUndefined();
-    expect(defaultsOf(createWalletProvider({} as never, storeWithConnection('ICON', 'hxabc', walletConfig)))).toEqual({
-      stepLimit: 4_000_000,
-    });
-  });
-
   it('STACKS forwards `defaults` from the object form and none for the preset string form', () => {
     const objectForm: SodaxWalletConfig = {
       STACKS: {
@@ -347,22 +323,18 @@ describe('chainRegistry — defaults forwarding to provider constructors', () =>
 describe('chainRegistry — rpcUrl/network forwarding to XService.getInstance', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('BITCOIN, ICON and NEAR pass the mainnet rpcUrl string', () => {
+  it('BITCOIN and NEAR pass the mainnet rpcUrl string', () => {
     const bitcoin = vi.spyOn(BitcoinXService, 'getInstance').mockReturnValue({} as never);
-    const icon = vi.spyOn(IconXService, 'getInstance').mockReturnValue({} as never);
     const near = vi.spyOn(NearXService, 'getInstance').mockReturnValue({} as never);
     const walletConfig: SodaxWalletConfig = {
       BITCOIN: { chains: { [ChainKeys.BITCOIN_MAINNET]: { rpcUrl: 'https://mempool.example/api' } } },
-      ICON: { chains: { [ChainKeys.ICON_MAINNET]: { rpcUrl: 'https://icon.example/api/v3' } } },
       NEAR: { chains: { [ChainKeys.NEAR_MAINNET]: { rpcUrl: 'https://near.example' } } },
     };
 
     getChainEntry('BITCOIN').createService(walletConfig);
-    getChainEntry('ICON').createService(walletConfig);
     getChainEntry('NEAR').createService(walletConfig);
 
     expect(bitcoin).toHaveBeenCalledWith('https://mempool.example/api');
-    expect(icon).toHaveBeenCalledWith('https://icon.example/api/v3');
     expect(near).toHaveBeenCalledWith('https://near.example');
   });
 

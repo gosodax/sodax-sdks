@@ -12,8 +12,7 @@ Read after [`type-system.md`](type-system.md) and [`architecture.md`](architectu
 2. [`SodaxError<C>` — the canonical error class](#2-sodaxerrorc--the-canonical-error-class)
 3. [The 13-code vocabulary](#3-the-13-code-vocabulary)
 4. [Reference tables — moved](#4-reference-tables--moved) (v1 ↔ v2 code crosswalk and per-method return-shape diffs)
-5. [Carve-out: `BalnSwapService` still throws](#5-carve-out-balnswapservice-still-throws)
-6. [Migration patterns](#6-migration-patterns)
+5. [Migration patterns](#5-migration-patterns)
 
 ---
 
@@ -38,8 +37,8 @@ The **complete list** of services whose public methods return `Result<T>`:
 - `SwapService` (every async method)
 - `MoneyMarketService` (every async method)
 - `BridgeService` (every async method)
-- `StakingService` (every async method except `StakingLogic.*` static helpers — see § 5)
-- `MigrationService` (every async method except `BalnSwapService` lock-management methods — see § 5)
+- `StakingService` (every async method except `StakingLogic.*` static helpers)
+- `MigrationService` (every async method)
 - `DexService` / `ClService` / `AssetService` (every async method)
 - `PartnerService`
 - `RecoveryService`
@@ -156,7 +155,7 @@ A free-form metadata bag with reserved fields:
 
 ```ts
 type SodaxErrorContext = {
-  action?: string;            // feature operation (e.g. 'supply', 'stake', 'migrateBaln')
+  action?: string;            // feature operation (e.g. 'supply', 'stake', 'migratebnUSD')
   phase?: SodaxPhase;         // 'validate' | 'intentCreation' | 'verify' | 'submit' | 'relay' | 'destinationExecution' | 'execution' | 'postExecution' | 'approve' | 'allowanceCheck' | 'gasEstimation' | 'lookup'
   srcChainKey?: string;
   dstChainKey?: string;
@@ -259,22 +258,7 @@ The two reference-grade tables that used to live in this file (the **v1 ↔ v2 c
 
 The prose on shape semantics stays here; the lookup tables live in `../reference/`.
 
-## 5. Carve-out: `BalnSwapService` still throws
-
-The lock-management methods on `BalnSwapService` (a sub-service of `MigrationService`) **do not** return `Result<T>` in v2. They keep the v1 throw-on-error contract:
-
-- `BalnSwapService.claim()`
-- `BalnSwapService.claimUnstaked()`
-- `BalnSwapService.stake()`
-- `BalnSwapService.unstake()`
-- `BalnSwapService.cancelUnstake()`
-- `BalnSwapService.getDetailedUserLocks()`
-
-This is **technical debt**, marked for cleanup in a future release. Until then, your code must `try/catch` these specific calls. Every other public async method on every other service in v2 returns `Result<T>`.
-
----
-
-## 6. Migration patterns
+## 5. Migration patterns
 
 ### Convert one call site (the typical pattern)
 

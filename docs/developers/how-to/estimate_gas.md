@@ -51,7 +51,6 @@ The return type is conditional on the source chain's chain family. The concrete 
 | Monad | `bigint` (`EvmGasEstimate`) | Gas units for the deposit transfer — a plain native send or ERC-20 `transfer` to the relay's deposit address, since Monad has no spoke contracts |
 | Solana | `number \| undefined` (`SolanaGasEstimate`) | Compute units; `undefined` if simulation unavailable |
 | Stellar | `bigint` (`StellarGasEstimate`) | Fee in stroops |
-| ICON | `bigint` (`IconGasEstimate`) | Step count |
 | Sui | `SuiGasEstimate` | Object with `computationCost`, `storageCost`, `storageRebate`, `nonRefundableStorageFee` (all `string`) |
 | Injective | `InjectiveGasEstimate` | Object with `gasWanted: number` and `gasUsed: number` |
 | Bitcoin | `bigint` (`BitcoinGasEstimate`) | Fee in satoshis |

@@ -7,7 +7,7 @@ import {
   getSupportedSolverTokens,
 } from '@sodax/dapp-kit';
 import { describe, expect, it } from 'vitest';
-import { EXCLUDED_CHAINS, pickChain, pickToken, readSwapAssets, tokensOn } from './assets';
+import { pickChain, pickToken, readSwapAssets, tokensOn } from './assets';
 
 function apiToken(symbol: string, address: string, decimals = 18): SwapTokenV2 {
   return {
@@ -36,20 +36,14 @@ describe('readSwapAssets', () => {
     expect(readSwapAssets(undefined)).toEqual({ chains: [], choices: [], assetCount: 0 });
   });
 
-  // The API still lists Icon; the widget must not offer it, quote it, or resolve a link to it.
-  it('drops an excluded chain the API still lists', () => {
+  // The API may keep listing a retired chain (ICON); the widget must not offer or quote it.
+  it('drops a chain the SDK no longer knows', () => {
     const assets = readSwapAssets({
       ...RESPONSE,
-      [ChainKeys.ICON_MAINNET]: [apiToken('ICX', 'cx0000000000000000000000000000000000000000')],
+      '0x1.icon': [apiToken('ICX', 'cx0000000000000000000000000000000000000000')],
     });
-    expect(assets.chains).not.toContain(ChainKeys.ICON_MAINNET);
+    expect(assets.chains).not.toContain('0x1.icon');
     expect(assets.choices.some(({ token }) => token.symbol === 'ICX')).toBe(false);
-    expect(tokensOn(assets, ChainKeys.ICON_MAINNET)).toEqual([]);
-    expect(pickChain(assets, ChainKeys.ICON_MAINNET, 0)).not.toBe(ChainKeys.ICON_MAINNET);
-  });
-
-  it('excludes Icon', () => {
-    expect(EXCLUDED_CHAINS.has(ChainKeys.ICON_MAINNET)).toBe(true);
   });
 
   it('reaches non-EVM chains, which is the whole reason the list comes from the API', () => {

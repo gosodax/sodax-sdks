@@ -8,7 +8,6 @@ Every chain family has an `I*WalletProvider` interface. Each declares a `readonl
 | Solana | `ISolanaWalletProvider` | `'SOLANA'` | `SolanaWalletProvider` |
 | Sui | `ISuiWalletProvider` | `'SUI'` | `SuiWalletProvider` |
 | Stellar | `IStellarWalletProvider` | `'STELLAR'` | `StellarWalletProvider` |
-| ICON | `IIconWalletProvider` | `'ICON'` | `IconWalletProvider` (uses Hana-extension helper functions for browser; see `../chain-specifics.md` § 4) |
 | Injective | `IInjectiveWalletProvider` | `'INJECTIVE'` | `InjectiveWalletProvider` |
 | Stacks | `IStacksWalletProvider` | `'STACKS'` | `StacksWalletProvider` |
 | NEAR | `INearWalletProvider` | `'NEAR'` | `NearWalletProvider` |

@@ -19,15 +19,7 @@
  * two arms is otherwise invisible.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  ChainKeys,
-  spokeChainConfig,
-  type Address,
-  type Hex,
-  type IconAddress,
-  type SpokeChainKey,
-  type XToken,
-} from '@sodax/types';
+import { ChainKeys, spokeChainConfig, type Address, type Hex, type SpokeChainKey, type XToken } from '@sodax/types';
 import { Sodax } from '../../entities/Sodax.js';
 import { Erc20Service } from '../erc-20/Erc20Service.js';
 import type { WalletBalanceMap } from './balance-utils.js';
@@ -241,7 +233,6 @@ const spyEveryService = () => ({
   evm: stub(spoke.evm),
   sonic: stub(spoke.sonic),
   injective: stub(spoke.injective),
-  icon: stub(spoke.icon),
   sui: stub(spoke.sui),
   solana: stub(spoke.solana),
   stellar: stub(spoke.stellar),
@@ -325,21 +316,6 @@ const ROUTES: readonly {
         srcChainKey: ChainKeys.SUI_MAINNET,
         srcAddress: SRC as Hex,
         tokens: [firstToken(ChainKeys.SUI_MAINNET)],
-      }),
-  },
-  {
-    service: 'icon',
-    callOne: () =>
-      spoke.getWalletBalance({
-        srcChainKey: ChainKeys.ICON_MAINNET,
-        srcAddress: 'hx0000000000000000000000000000000000000001' as IconAddress,
-        token: firstToken(ChainKeys.ICON_MAINNET),
-      }),
-    callMany: () =>
-      spoke.getWalletBalances({
-        srcChainKey: ChainKeys.ICON_MAINNET,
-        srcAddress: 'hx0000000000000000000000000000000000000001' as IconAddress,
-        tokens: [firstToken(ChainKeys.ICON_MAINNET)],
       }),
   },
   {

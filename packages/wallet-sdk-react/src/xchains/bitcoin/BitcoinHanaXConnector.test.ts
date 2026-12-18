@@ -39,7 +39,7 @@ afterEach(() => {
 const TAPROOT_ACCOUNT = { address: 'bc1ptaproot', publicKey: '02deadbeef', purpose: 'ordinals', addressType: 'p2tr' };
 
 describe('BitcoinHanaXConnector — constructor + getters', () => {
-  it('exposes a Bitcoin-suffixed id distinct from the ICON Hana connector, defaulting to Taproot', () => {
+  it('exposes a Bitcoin-suffixed id, defaulting to Taproot', () => {
     const c = new BitcoinHanaXConnector();
     expect(c.id).toBe('hana-bitcoin');
     expect(c.name).toBe('Hana Wallet');

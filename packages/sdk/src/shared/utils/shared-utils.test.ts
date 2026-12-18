@@ -1,47 +1,7 @@
-/**
- * ICON address validation in `encodeAddress` (SWAP-M-1).
- *
- * The ICON branch previously hex-decoded without validating type or length: `Buffer.from(str, 'hex')`
- * silently truncates at the first non-hex char, and the old unanchored `.replace()` rewrote any
- * `hx`/`cx` occurring inside the body, so a malformed destination could slip into an intent. These
- * tests lock in that valid `hx`/`cx` addresses round-trip through `encodeAddress`/`reverseEncodeAddress`
- * and that malformed inputs are rejected before encoding.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChainKeys, type SpokeChainKey } from '@sodax/types';
 import { toHex } from 'viem';
-import {
-  encodeAddress,
-  encodeTokenIdentifier,
-  getRandomBytes,
-  randomUint256,
-  reverseEncodeAddress,
-} from './shared-utils.js';
-
-const ICON_MAINNET = ChainKeys.ICON_MAINNET;
-
-const HX = 'hx0000000000000000000000000000000000000001';
-const CX = 'cx1111111111111111111111111111111111111111';
-
-describe('encodeAddress (ICON)', () => {
-  it('encodes hx with the 00 and cx with the 01 version byte, and both round-trip', () => {
-    const hx = encodeAddress(ICON_MAINNET, HX);
-    expect(hx).toBe(`0x00${HX.slice(2)}`);
-    expect(reverseEncodeAddress(ICON_MAINNET, hx)).toBe(HX);
-    const cx = encodeAddress(ICON_MAINNET, CX);
-    expect(cx).toBe(`0x01${CX.slice(2)}`);
-    expect(reverseEncodeAddress(ICON_MAINNET, cx)).toBe(CX);
-  });
-
-  it('rejects a malformed ICON address: a non-hex or over-length body', () => {
-    for (const address of [
-      'hxZZZ0000000000000000000000000000000000000',
-      'hx00000000000000000000000000000000000000011',
-    ]) {
-      expect(() => encodeAddress(ICON_MAINNET, address), address).toThrow(/Invalid ICON address/);
-    }
-  });
-});
+import { encodeAddress, encodeTokenIdentifier, getRandomBytes, randomUint256 } from './shared-utils.js';
 
 /**
  * Destination validation in `encodeAddress` (BRIDGE-M-2). EVM previously passed any string

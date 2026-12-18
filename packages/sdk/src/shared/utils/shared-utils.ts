@@ -1,7 +1,6 @@
 import { invariant } from './tiny-invariant.js';
 import {
   isBitcoinChainKeyType,
-  isIconAddress,
   isPartnerFeeAmount,
   isPartnerFeePercentage,
   isValidInjectiveAddress,
@@ -305,13 +304,6 @@ export function encodeAddress(spokeChainId: SpokeChainKey, address: string): Hex
       // reverts with no refund path. Lowercase passes.
       invariant(isAddress(address), `Invalid EVM address: ${address}`);
       return address as Hex;
-    case 'ICON': {
-      // `Buffer.from(str, 'hex')` silently stops at the first non-hex char, so validate first; then map
-      // the anchored prefix to the version byte (`hx` -> 00, `cx` -> 01).
-      invariant(isIconAddress(address), `Invalid ICON address: ${address}`);
-      const version = address.slice(0, 2) === 'cx' ? '01' : '00';
-      return toHex(Buffer.from(`${version}${address.slice(2)}`, 'hex'));
-    }
     case 'SUI':
       return toHex(bcs.Address.serialize(address).toBytes());
     case 'SOLANA':
@@ -369,23 +361,6 @@ export function reverseEncodeAddress(spokeChainId: SpokeChainKey, encoded: Hex):
   switch (chainType) {
     case 'EVM':
       return encoded;
-    case 'ICON': {
-      const raw = encoded.startsWith('0x') ? encoded.slice(2) : encoded;
-      if (raw.length !== 42) {
-        throw new Error(
-          `Invalid ICON encoded address length: expected 21 bytes (42 hex chars), got ${raw.length / 2} bytes`,
-        );
-      }
-      const version = raw.slice(0, 2);
-      const body = raw.slice(2);
-      if (version === '00') {
-        return `hx${body}`;
-      }
-      if (version === '01') {
-        return `cx${body}`;
-      }
-      throw new Error(`Invalid ICON address version byte: 0x${version}`);
-    }
     case 'SUI':
       return bcs.Address.parse(hexToBytes(encoded));
     case 'SOLANA':

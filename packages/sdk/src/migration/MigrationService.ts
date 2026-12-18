@@ -1,4 +1,3 @@
-import { SodaxError } from '../errors/SodaxError.js';
 import { mapRelayFailure } from '../errors/relay-error-mapping.js';
 import {
   verifyFailed,
@@ -12,46 +11,28 @@ import {
   type MigrationAllowanceCheckError,
   type MigrationApproveError,
   type MigrationCreateIntentError,
-  type RevertMigrationOrchestrationError,
   isMigrateOrchestrationError,
   isMigrationAllowanceCheckError,
   isMigrationApproveError,
   isMigrationCreateIntentError,
-  isRevertMigrationOrchestrationError,
   migrationInvariant,
 } from './errors.js';
-import {
-  IcxMigrationService,
-  type IcxMigrateParams,
-  type IcxCreateRevertMigrationParams,
-  type IcxMigrateAction,
-  type IcxRevertMigrationAction,
-} from './IcxMigrationService.js';
 import {
   BnUSDMigrationService,
   type UnifiedBnUSDMigrateParams,
   type UnifiedBnUSDMigrateAction,
 } from './BnUSDMigrationService.js';
-import { BalnSwapService, type BalnMigrateParams, type BalnMigrateAction } from './BalnSwapService.js';
-import {
-  isIcxMigrateParams,
-  isBalnMigrateParams,
-  isUnifiedBnUSDMigrateParams,
-  isIcxCreateRevertMigrationParams,
-} from './migration-guards.js';
+import { isUnifiedBnUSDMigrateParams } from './migration-guards.js';
 import {
   type SpokeService,
   relayTxAndWaitPacket,
   encodeAddress,
-  isIconAddress,
   waitUntilIntentExecuted,
   type HubProvider,
-  isIconChainKeyType,
   isHubChainKeyType,
   isStellarChainKeyType,
   type SpokeIsAllowanceValidParamsStellar,
   type SpokeIsAllowanceValidParams,
-  type SpokeIsAllowanceValidParamsHub,
   type SpokeApproveParams,
   isEvmSpokeOnlyChainKeyType,
   isOptionalEvmWalletProviderType,
@@ -63,11 +44,8 @@ import {
   getIntentRelayChainId,
   type Hex,
   type HttpUrl,
-  type IconAddress,
   type Result,
   type TxReturnType,
-  type IconChainKey,
-  type SonicChainKey,
   isLegacybnUSDToken,
   isLegacybnUSDChainId,
   isNewbnUSDChainId,
@@ -78,9 +56,7 @@ import {
   type EvmChainKey,
   type GetWalletProviderType,
   type StellarChainKey,
-  type HubChainKey,
   type EvmSpokeOnlyChainKey,
-  type IconContractAddress,
   type DepositReturnType,
 } from '@sodax/types';
 import { isAddress } from 'viem';
@@ -89,15 +65,10 @@ import type { IntentTxResult, TxHashPair } from '../shared/types/types.js';
 
 export type MigrationAction = 'migrate' | 'revert';
 
-export type MigrationParams<K extends SpokeChainKey> =
-  | IcxMigrateParams
-  | UnifiedBnUSDMigrateParams<K>
-  | BalnMigrateParams;
-export type MigrationRevertParams<K extends SpokeChainKey> =
-  | IcxCreateRevertMigrationParams
-  | UnifiedBnUSDMigrateParams<K>;
+export type MigrationParams<K extends SpokeChainKey> = UnifiedBnUSDMigrateParams<K>;
+export type MigrationRevertParams<K extends SpokeChainKey> = UnifiedBnUSDMigrateParams<K>;
 
-export const SupportedMigrationTokens = ['ICX', 'bnUSD', 'BALN'] as const;
+export const SupportedMigrationTokens = ['bnUSD'] as const;
 export type MigrationTokens = (typeof SupportedMigrationTokens)[number];
 
 export type MigrationServiceConstructorParams = {
@@ -107,14 +78,12 @@ export type MigrationServiceConstructorParams = {
 };
 
 /**
- * Facade over ICX/wICX ↔ SODA, legacy ↔ new bnUSD and BALN → SODA migrations.
+ * Facade over legacy ↔ new bnUSD migrations.
  * `migrate*` methods relay to the hub and wait; `createMigrate*Intent` only submit the spoke deposit.
  * @namespace SodaxFeatures
  */
 export class MigrationService {
-  readonly icxMigration: IcxMigrationService;
   readonly bnUSDMigrationService: BnUSDMigrationService;
-  readonly balnSwapService: BalnSwapService;
   readonly hubProvider: HubProvider;
   readonly relayerApiEndpoint: HttpUrl;
   readonly config: ConfigService;
@@ -122,15 +91,12 @@ export class MigrationService {
 
   constructor({ hubProvider, config, spoke }: MigrationServiceConstructorParams) {
     this.hubProvider = hubProvider;
-    this.icxMigration = new IcxMigrationService({ hubProvider, config });
     this.bnUSDMigrationService = new BnUSDMigrationService({ hubProvider, config });
-    this.balnSwapService = new BalnSwapService({ hubProvider });
     this.relayerApiEndpoint = config.relay.relayerApiEndpoint;
     this.config = config;
     this.spoke = spoke;
   }
 
-  /** ICX and BALN migrations from ICON need no approval and always resolve `true`. */
   public async isAllowanceValid<K extends SpokeChainKey>(
     params: MigrationParams<K> | MigrationRevertParams<K>,
     action: MigrationAction,
@@ -146,19 +112,8 @@ export class MigrationService {
       let inner: Result<boolean> = { ok: true, value: true };
 
       if (action === 'migrate') {
-        migrationInvariant(isAddress(params.dstAddress) || isIconAddress(params.dstAddress), 'To address is required', {
-          ...baseCtx,
-          field: 'dstAddress',
-        });
-        migrationInvariant(
-          isIcxMigrateParams(params) || isBalnMigrateParams(params) || isUnifiedBnUSDMigrateParams(params),
-          'Invalid params',
-          { ...baseCtx, field: 'params' },
-        );
-
-        if (isIconChainKeyType(params.srcChainKey) && (isIcxMigrateParams(params) || isBalnMigrateParams(params))) {
-          return { ok: true, value: true };
-        }
+        migrationInvariant(params.dstAddress.length > 0, 'To address is required', { ...baseCtx, field: 'dstAddress' });
+        migrationInvariant(isUnifiedBnUSDMigrateParams(params), 'Invalid params', { ...baseCtx, field: 'params' });
 
         if (
           isUnifiedBnUSDMigrateParams(params) &&
@@ -193,11 +148,7 @@ export class MigrationService {
         }
       } else {
         migrationInvariant(params.dstAddress.length > 0, 'To address is required', { ...baseCtx, field: 'dstAddress' });
-        migrationInvariant(
-          isIcxCreateRevertMigrationParams(params) || isUnifiedBnUSDMigrateParams(params),
-          'Invalid params',
-          { ...baseCtx, field: 'params' },
-        );
+        migrationInvariant(isUnifiedBnUSDMigrateParams(params), 'Invalid params', { ...baseCtx, field: 'params' });
 
         if (
           isUnifiedBnUSDMigrateParams(params) &&
@@ -221,15 +172,6 @@ export class MigrationService {
             amount: params.amount,
             owner: params.srcAddress,
           } satisfies SpokeIsAllowanceValidParamsStellar);
-        } else if (isHubChainKeyType(params.srcChainKey) && isIcxCreateRevertMigrationParams(params)) {
-          const userRouter = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey);
-          inner = await this.spoke.isAllowanceValid({
-            srcChainKey: params.srcChainKey,
-            token: this.hubProvider.chainConfig.addresses.sodaToken,
-            amount: params.amount,
-            owner: params.srcAddress,
-            spender: userRouter,
-          } satisfies SpokeIsAllowanceValidParamsHub);
         }
       }
 
@@ -247,9 +189,8 @@ export class MigrationService {
     }
   }
 
-  /** ICX/BALN migrations from ICON need no approval; reverts and bnUSD migrations do. */
   public async approve<K extends SpokeChainKey, Raw extends boolean>(
-    _params: IcxRevertMigrationAction<Raw> | UnifiedBnUSDMigrateAction<K, Raw>,
+    _params: UnifiedBnUSDMigrateAction<K, Raw>,
     action: MigrationAction,
   ): Promise<Result<TxReturnType<K, Raw>, MigrationApproveError>> {
     const { params } = _params;
@@ -336,11 +277,7 @@ export class MigrationService {
         migrationInvariant(false, 'Invalid params for migrate action', { ...baseCtx, field: 'srcChainKey' });
       }
 
-      migrationInvariant(
-        isIcxCreateRevertMigrationParams(params) || isUnifiedBnUSDMigrateParams(params),
-        'Invalid params',
-        { ...baseCtx, field: 'params' },
-      );
+      migrationInvariant(isUnifiedBnUSDMigrateParams(params), 'Invalid params', { ...baseCtx, field: 'params' });
 
       if (isUnifiedBnUSDMigrateParams(params) && isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
         migrationInvariant(
@@ -408,43 +345,6 @@ export class MigrationService {
         return {
           ok: true,
           value: result.value satisfies TxReturnType<StellarChainKey, boolean> as TxReturnType<K, Raw>,
-        };
-      }
-
-      if (isHubChainKeyType(params.srcChainKey) && isIcxCreateRevertMigrationParams(params)) {
-        migrationInvariant(
-          isOptionalEvmWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Evm wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
-        );
-        const userRouter = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey);
-
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: this.hubProvider.chainConfig.addresses.sodaToken,
-          amount: params.amount,
-          owner: params.srcAddress,
-          spender: userRouter,
-        } as const;
-
-        const approveParams = _params.raw
-          ? ({
-              ...coreParams,
-              raw: true,
-            } satisfies SpokeApproveParams<HubChainKey, true>)
-          : ({
-              ...coreParams,
-              raw: false,
-              walletProvider: _params.walletProvider,
-            } satisfies SpokeApproveParams<HubChainKey, false>);
-
-        const result = await this.spoke.approve<HubChainKey, boolean>(approveParams);
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, boolean> as TxReturnType<K, Raw>,
         };
       }
 
@@ -560,247 +460,6 @@ export class MigrationService {
     );
   }
 
-  /** Fails before submitting when the migration contract lacks enough SODA liquidity. */
-  async migrateIcxToSoda(_params: IcxMigrateAction<false>): Promise<Result<TxHashPair, MigrateOrchestrationError>> {
-    return this.config.analytics.trackResult(
-      'migration',
-      'migrateIcxToSoda',
-      async () => {
-        const { timeout } = _params;
-        const baseCtx = { srcChainKey: _params.params.srcChainKey, action: 'migrateIcxToSoda' as const };
-        try {
-          const txResult = await this.createMigrateIcxToSodaIntent(_params);
-          if (!txResult.ok) return { ok: false, error: txResult.error };
-
-          const { tx, relayData } = txResult.value;
-
-          const packetResult = await relayTxAndWaitPacket({
-            srcTxHash: tx,
-            data: relayData,
-            chainKey: _params.params.srcChainKey,
-            relayerApiEndpoint: this.relayerApiEndpoint,
-            timeout: timeout,
-          });
-
-          if (!packetResult.ok) {
-            return {
-              ok: false,
-              error: mapRelayFailure(packetResult.error, {
-                feature: 'migration',
-                action: baseCtx.action,
-                srcChainKey: baseCtx.srcChainKey,
-              }),
-            };
-          }
-
-          return { ok: true, value: { srcChainTxHash: tx, dstChainTxHash: packetResult.value.dst_tx_hash } };
-        } catch (error) {
-          if (isMigrateOrchestrationError(error)) return { ok: false, error };
-          return {
-            ok: false,
-            error: executionFailed('migration', error, baseCtx),
-          };
-        }
-      },
-      {
-        start: () => ({
-          srcChainKey: _params.params.srcChainKey,
-          srcAddress: _params.params.srcAddress,
-          dstAddress: _params.params.dstAddress,
-          address: _params.params.address,
-          amount: _params.params.amount,
-        }),
-        success: value => ({
-          srcChainTxHash: value.srcChainTxHash,
-          dstChainTxHash: value.dstChainTxHash,
-        }),
-        failure: error => ({ code: error.code }),
-      },
-    );
-  }
-
-  /** Deposits SODA from Sonic, reverse-swaps it to wICX on the hub and bridges it to the ICON EOA. */
-  async revertMigrateSodaToIcx(
-    _params: IcxRevertMigrationAction<false>,
-  ): Promise<Result<TxHashPair, RevertMigrationOrchestrationError>> {
-    return this.config.analytics.trackResult(
-      'migration',
-      'revertMigrateSodaToIcx',
-      async () => {
-        const { timeout } = _params;
-        const baseCtx = { srcChainKey: ChainKeys.SONIC_MAINNET, action: 'revertMigrateSodaToIcx' as const };
-        try {
-          const txResult = await this.createRevertSodaToIcxMigrationIntent(_params);
-          if (!txResult.ok) return { ok: false, error: txResult.error };
-
-          const { tx, relayData } = txResult.value;
-
-          const packetResult = await relayTxAndWaitPacket({
-            srcTxHash: tx,
-            data: relayData,
-            chainKey: ChainKeys.SONIC_MAINNET,
-            relayerApiEndpoint: this.relayerApiEndpoint,
-            timeout: timeout,
-          });
-
-          if (!packetResult.ok) {
-            return {
-              ok: false,
-              error: mapRelayFailure(packetResult.error, {
-                feature: 'migration',
-                action: baseCtx.action,
-                srcChainKey: baseCtx.srcChainKey,
-              }),
-            };
-          }
-
-          return { ok: true, value: { srcChainTxHash: tx, dstChainTxHash: packetResult.value.dst_tx_hash } };
-        } catch (error) {
-          if (isRevertMigrationOrchestrationError(error)) return { ok: false, error };
-          return {
-            ok: false,
-            error: executionFailed('migration', error, baseCtx),
-          };
-        }
-      },
-      {
-        start: () => ({
-          srcChainKey: _params.params.srcChainKey,
-          srcAddress: _params.params.srcAddress,
-          dstAddress: _params.params.dstAddress,
-          amount: _params.params.amount,
-        }),
-        success: value => ({
-          srcChainTxHash: value.srcChainTxHash,
-          dstChainTxHash: value.dstChainTxHash,
-        }),
-        failure: error => ({ code: error.code }),
-      },
-    );
-  }
-
-  /** BALN → SODA at a rate set by `lockupPeriod` (0–24 months, 0.5×–1.5× multiplier). */
-  async migrateBaln(_params: BalnMigrateAction<false>): Promise<Result<TxHashPair, MigrateOrchestrationError>> {
-    return this.config.analytics.trackResult(
-      'migration',
-      'migrateBaln',
-      async () => {
-        const { timeout } = _params;
-        const baseCtx = { srcChainKey: ChainKeys.ICON_MAINNET, action: 'migrateBaln' as const };
-        try {
-          const txResult = await this.createMigrateBalnIntent(_params);
-          if (!txResult.ok) return { ok: false, error: txResult.error };
-
-          const { tx, relayData } = txResult.value;
-
-          const packetResult = await relayTxAndWaitPacket({
-            srcTxHash: tx,
-            data: relayData,
-            chainKey: ChainKeys.ICON_MAINNET,
-            relayerApiEndpoint: this.relayerApiEndpoint,
-            timeout: timeout,
-          });
-
-          if (!packetResult.ok) {
-            return {
-              ok: false,
-              error: mapRelayFailure(packetResult.error, {
-                feature: 'migration',
-                action: baseCtx.action,
-                srcChainKey: baseCtx.srcChainKey,
-              }),
-            };
-          }
-
-          return { ok: true, value: { srcChainTxHash: tx, dstChainTxHash: packetResult.value.dst_tx_hash } };
-        } catch (error) {
-          if (isMigrateOrchestrationError(error)) return { ok: false, error };
-          return {
-            ok: false,
-            error: executionFailed('migration', error, baseCtx),
-          };
-        }
-      },
-      {
-        start: () => ({
-          srcChainKey: _params.params.srcChainKey,
-          srcAddress: _params.params.srcAddress,
-          dstAddress: _params.params.dstAddress,
-          amount: _params.params.amount,
-          lockupPeriod: _params.params.lockupPeriod,
-          stake: _params.params.stake,
-        }),
-        success: value => ({
-          srcChainTxHash: value.srcChainTxHash,
-          dstChainTxHash: value.dstChainTxHash,
-        }),
-        failure: error => ({ code: error.code }),
-      },
-    );
-  }
-
-  async createMigrateBalnIntent<Raw extends boolean>(
-    _params: BalnMigrateAction<Raw>,
-  ): Promise<Result<IntentTxResult<IconChainKey, Raw>, MigrationCreateIntentError>> {
-    const { params, skipSimulation } = _params;
-    const baseCtx = { srcChainKey: params.srcChainKey, action: 'migrateBaln' as const };
-
-    try {
-      const balnXToken = this.config.getChainConfig(params.srcChainKey).supportedTokens['BALN'];
-      migrationInvariant(balnXToken, 'BALN token not found', { ...baseCtx, field: 'balnXToken' });
-      const balnToken = balnXToken.address as IconContractAddress;
-
-      const migrationData = this.balnSwapService.swapData(balnToken, params, this.config);
-
-      const hubWalletAddress = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey);
-
-      const coreParams = {
-        srcChainKey: params.srcChainKey,
-        srcAddress: params.srcAddress,
-        to: hubWalletAddress,
-        token: balnToken,
-        amount: params.amount,
-        data: migrationData,
-        skipSimulation,
-      } as const;
-
-      const txResult = await this.spoke.deposit(
-        _params.raw
-          ? {
-              ...coreParams,
-              raw: true,
-            }
-          : {
-              ...coreParams,
-              raw: false,
-              walletProvider: _params.walletProvider,
-            },
-      );
-
-      if (!txResult.ok) {
-        if (isMigrationCreateIntentError(txResult.error)) return { ok: false, error: txResult.error };
-        return {
-          ok: false,
-          error: intentCreationFailed('migration', txResult.error, baseCtx),
-        };
-      }
-
-      return {
-        ok: true,
-        value: {
-          tx: txResult.value satisfies TxReturnType<IconChainKey, boolean> as TxReturnType<IconChainKey, Raw>,
-          relayData: { address: hubWalletAddress, payload: migrationData },
-        },
-      };
-    } catch (error) {
-      if (isMigrationCreateIntentError(error)) return { ok: false, error };
-      return {
-        ok: false,
-        error: intentCreationFailed('migration', error, baseCtx),
-      };
-    }
-  }
-
   async createMigratebnUSDIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: UnifiedBnUSDMigrateAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>, MigrationCreateIntentError>> {
@@ -851,12 +510,12 @@ export class MigrationService {
         if (!unchecked) {
           migrationInvariant(
             isLegacybnUSDChainId(params.srcChainKey),
-            'srcChainKey must be a legacy bnUSD chain (icon, sui, stellar) if srcbnUSD is a legacy bnUSD token',
+            'srcChainKey must be a legacy bnUSD chain (sui, stellar) if srcbnUSD is a legacy bnUSD token',
             { ...baseCtx, direction, field: 'srcChainKey' },
           );
           migrationInvariant(
             isNewbnUSDChainId(params.dstChainKey),
-            'dstChainKey must be a new bnUSD chain (all spoke chains besides Icon) if dstbnUSD is a legacy bnUSD token',
+            'dstChainKey must be a new bnUSD chain if srcbnUSD is a legacy bnUSD token',
             { ...baseCtx, direction, field: 'dstChainKey' },
           );
         }
@@ -874,7 +533,7 @@ export class MigrationService {
         if (!unchecked) {
           migrationInvariant(
             isLegacybnUSDChainId(params.dstChainKey),
-            'dstChainKey must be a legacy bnUSD chain (sui, stellar, icon) if dstbnUSD is a legacy bnUSD token',
+            'dstChainKey must be a legacy bnUSD chain (sui, stellar) if dstbnUSD is a legacy bnUSD token',
             { ...baseCtx, direction, field: 'dstChainKey' },
           );
           migrationInvariant(
@@ -884,7 +543,7 @@ export class MigrationService {
           );
           migrationInvariant(
             isNewbnUSDChainId(params.srcChainKey),
-            'srcChainKey must be a new bnUSD chain (all spoke chains besides Icon) if srcbnUSD is a new bnUSD token',
+            'srcChainKey must be a new bnUSD chain if srcbnUSD is a new bnUSD token',
             { ...baseCtx, direction, field: 'srcChainKey' },
           );
         }
@@ -942,165 +601,6 @@ export class MigrationService {
         value: {
           tx: txResult.value satisfies DepositReturnType<K, Raw> as DepositReturnType<K, Raw>,
           relayData: { address: hubWalletAddress, payload: migrationData },
-        },
-      };
-    } catch (error) {
-      if (isMigrationCreateIntentError(error)) return { ok: false, error };
-      return {
-        ok: false,
-        error: intentCreationFailed('migration', error, baseCtx),
-      };
-    }
-  }
-
-  async createMigrateIcxToSodaIntent<Raw extends boolean>(
-    _params: IcxMigrateAction<Raw>,
-  ): Promise<Result<IntentTxResult<IconChainKey, Raw>, MigrationCreateIntentError>> {
-    const { params, skipSimulation } = _params;
-    const baseCtx = { srcChainKey: params.srcChainKey, action: 'migrateIcxToSoda' as const };
-    try {
-      migrationInvariant(params.amount > 0, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
-      migrationInvariant(isAddress(params.dstAddress), 'Recipient address is required', {
-        ...baseCtx,
-        field: 'dstAddress',
-      });
-      migrationInvariant(
-        params.address.toLowerCase() ===
-          this.config.sodaxConfig.chains[ChainKeys.ICON_MAINNET].addresses.wICX.toLowerCase() ||
-          params.address.toLowerCase() ===
-            this.config.sodaxConfig.chains[ChainKeys.ICON_MAINNET].nativeToken.toLowerCase(),
-        'Token must be wICX or native ICX token',
-        { ...baseCtx, field: 'address' },
-      );
-      migrationInvariant(isIconChainKeyType(params.srcChainKey), 'Source chain key must be an Icon chain', {
-        ...baseCtx,
-        field: 'srcChainKey',
-      });
-
-      const availableAmount = await this.icxMigration.getAvailableAmount();
-      if (!availableAmount.ok) {
-        // Lookup ⊄ Create, so wrap as INTENT_CREATION_FAILED with the lookup error as `cause`.
-        return {
-          ok: false,
-          error: new SodaxError('INTENT_CREATION_FAILED', 'Failed to read ICX migration liquidity', {
-            feature: 'migration',
-            cause: availableAmount.error,
-            context: { ...baseCtx, phase: 'intentCreation' },
-          }),
-        };
-      }
-
-      migrationInvariant(
-        availableAmount.value >= params.amount,
-        `Insufficient liquidity. Available: ${availableAmount.value.toString()}, Requested: ${params.amount.toString()}`,
-        { ...baseCtx, field: 'amount', reason: 'insufficient liquidity' },
-      );
-
-      const hubWalletAddress = await this.hubProvider.getUserHubWalletAddress(
-        params.srcAddress,
-        ChainKeys.ICON_MAINNET,
-      );
-
-      const coreParams = {
-        srcChainKey: ChainKeys.ICON_MAINNET,
-        srcAddress: params.srcAddress,
-        to: hubWalletAddress,
-        token: params.address,
-        amount: params.amount,
-        data: this.icxMigration.migrateData(params),
-        skipSimulation,
-      } as const;
-
-      const txResult = await this.spoke.deposit(
-        _params.raw
-          ? {
-              ...coreParams,
-              raw: true,
-            }
-          : {
-              ...coreParams,
-              raw: false,
-              walletProvider: _params.walletProvider,
-            },
-      );
-
-      if (!txResult.ok) {
-        if (isMigrationCreateIntentError(txResult.error)) return { ok: false, error: txResult.error };
-        return {
-          ok: false,
-          error: intentCreationFailed('migration', txResult.error, baseCtx),
-        };
-      }
-
-      return {
-        ok: true,
-        value: {
-          tx: txResult.value satisfies TxReturnType<IconChainKey, boolean> as TxReturnType<IconChainKey, Raw>,
-          relayData: { address: hubWalletAddress, payload: coreParams.data },
-        },
-      };
-    } catch (error) {
-      if (isMigrationCreateIntentError(error)) return { ok: false, error };
-      return {
-        ok: false,
-        error: intentCreationFailed('migration', error, baseCtx),
-      };
-    }
-  }
-
-  /** Requires a prior SODA approval from the caller to their hub wallet (see `isAllowanceValid` / `approve`). */
-  async createRevertSodaToIcxMigrationIntent<Raw extends boolean>(
-    _params: IcxRevertMigrationAction<Raw>,
-  ): Promise<Result<IntentTxResult<SonicChainKey, Raw>, MigrationCreateIntentError>> {
-    const { params, skipSimulation } = _params;
-    const baseCtx = { srcChainKey: ChainKeys.SONIC_MAINNET, action: 'revertMigrateSodaToIcx' as const };
-    try {
-      const userRouter = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, ChainKeys.SONIC_MAINNET);
-      const wICX = this.config.sodaxConfig.chains[ChainKeys.ICON_MAINNET].addresses.wICX;
-      migrationInvariant(wICX, 'wICX token not found', { ...baseCtx, field: 'wICX' });
-      const data = this.icxMigration.revertMigration({
-        wICX: wICX as IconAddress,
-        amount: params.amount,
-        dstAddress: encodeAddress(ChainKeys.ICON_MAINNET, params.dstAddress),
-        userWallet: userRouter,
-      });
-
-      const coreParams = {
-        srcChainKey: ChainKeys.SONIC_MAINNET,
-        srcAddress: params.srcAddress,
-        to: userRouter,
-        token: this.hubProvider.chainConfig.addresses.sodaToken,
-        amount: params.amount,
-        data,
-        skipSimulation,
-      } as const;
-
-      const txResult = await this.spoke.deposit(
-        _params.raw
-          ? {
-              ...coreParams,
-              raw: true,
-            }
-          : {
-              ...coreParams,
-              raw: false,
-              walletProvider: _params.walletProvider,
-            },
-      );
-
-      if (!txResult.ok) {
-        if (isMigrationCreateIntentError(txResult.error)) return { ok: false, error: txResult.error };
-        return {
-          ok: false,
-          error: intentCreationFailed('migration', txResult.error, baseCtx),
-        };
-      }
-
-      return {
-        ok: true,
-        value: {
-          tx: txResult.value satisfies TxReturnType<SonicChainKey, boolean> as TxReturnType<SonicChainKey, Raw>,
-          relayData: { address: userRouter, payload: data },
         },
       };
     } catch (error) {

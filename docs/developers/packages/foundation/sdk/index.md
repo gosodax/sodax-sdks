@@ -78,7 +78,6 @@ How to setup local development
 * EVM (Sonic, Ethereum, Arbitrum, Avalanche, Base, BSC, Optimism, Polygon, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood) ✅
 * Sui ✅
 * Stellar ✅
-* ICON ✅
 * Solana ✅
 * Injective ✅
 * NEAR ✅
@@ -90,7 +89,6 @@ How to setup local development
 * EVM (Sonic, Ethereum, Arbitrum, Avalanche, Base, BSC, Optimism, Polygon, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood) ✅
 * Sui ✅
 * Stellar ✅
-* ICON ✅ (bnUSD only)
 * Solana ✅
 * Injective ✅
 * NEAR ✅
@@ -103,7 +101,6 @@ How to setup local development
 * EVM (Sonic, Ethereum, Arbitrum, Avalanche, Base, BSC, Optimism, Polygon, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood) ✅
 * Sui ✅
 * Stellar ✅
-* ICON ✅
 * Solana ✅
 * Injective ✅
 * NEAR ✅
@@ -111,11 +108,9 @@ How to setup local development
 * Bitcoin ✅
 * Tron ✅
 
-<a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/migration" class="button secondary" data-icon="truck">Migration</a>- Token migration (ICX, bnUSD, BALN)
+<a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/migration" class="button secondary" data-icon="truck">Migration</a>- Token migration (legacy bnUSD)
 
-* ICX / wICX → SODA: source chain ICON only
-* BALN → SODA: source chain ICON only
-* bnUSD: between legacy chains (ICON, Sui, Stellar) and the new bnUSD on any other supported chain
+* bnUSD: between legacy chains (Sui, Stellar) and the new bnUSD on any other supported chain
 
 <a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/leverage_yield" class="button secondary" data-icon="chart-line">Leverage Yield</a>- Leveraged-yield vaults on the Sonic hub
 

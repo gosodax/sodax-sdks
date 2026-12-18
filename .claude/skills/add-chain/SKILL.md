@@ -1,6 +1,6 @@
 ---
 name: add-chain
-description: 'Use when integrating a NEW spoke chain into the SODAX SDK. The footprint branches HARD by chain family: an EVM chain is smaller (reuses the shared EvmSpokeService) but still must update hardcoded viem/wagmi maps across sdk + wallet-sdk-core + wallet-sdk-react; a new non-EVM family (Solana / Sui / Stacks / Near / Stellar / Icon / Injective-like) is a full cross-package integration with its own SpokeService; an MPC-relay chain (Tron-like) is that plus settlement through the MPC relay instead of the intent relay; Bitcoin is a special trading-wallet model. Triggers on "add a chain", "integrate <chain>", "support <chain> spoke", "new spoke service", "wallet connect for a new chain". The chain token list is handled by the add-token skill.'
+description: 'Use when integrating a NEW spoke chain into the SODAX SDK. The footprint branches HARD by chain family: an EVM chain is smaller (reuses the shared EvmSpokeService) but still must update hardcoded viem/wagmi maps across sdk + wallet-sdk-core + wallet-sdk-react; a new non-EVM family (Solana / Sui / Stacks / Near / Stellar / Injective-like) is a full cross-package integration with its own SpokeService; an MPC-relay chain (Tron-like) is that plus settlement through the MPC relay instead of the intent relay; Bitcoin is a special trading-wallet model. Triggers on "add a chain", "integrate <chain>", "support <chain> spoke", "new spoke service", "wallet connect for a new chain". The chain token list is handled by the add-token skill.'
 ---
 
 # Adding a Chain to the SODAX SDK
@@ -27,7 +27,7 @@ Each ✓ feature then drives its own touch points (e.g. money-market token wirin
 | Family | Spoke service | Footprint |
 | --- | --- | --- |
 | **EVM** | reuses the single shared **`EvmSpokeService`** (`EvmChainKey = ChainKeysByType<'EVM'>`) | **small but NOT config-only** — no new spoke service, yet still the hardcoded viem/wagmi maps across sdk + both wallet packages (see the EVM example) |
-| **New non-EVM** (Solana/Sui/Stacks/Near/Stellar/Icon/Injective-like) | a **new `<Chain>SpokeService`** | **large** — full cross-package integration |
+| **New non-EVM** (Solana/Sui/Stacks/Near/Stellar/Injective-like) | a **new `<Chain>SpokeService`** | **large** — full cross-package integration |
 | **Bitcoin-like** | `BitcoinSpokeService` + `entities/btc/` trading-wallet (RadFi/Bound) model | **special** — different shape, do not generalize |
 | **MPC-relay** (Tron-like: no intent-relay lane) | a **new `<Chain>SpokeService`** that also implements `MpcRelaySettlement` | **large** — all of §2, plus §2b |
 
@@ -48,7 +48,7 @@ A new non-EVM chain follows §2; it is **not** a copy of an existing one. Ask wh
 | **Native SDK breaks the bundler** | → a `@sodax/libs/<chain>/…` subpath and/or force-bundle in wallet-core `tsup` | Stacks (`stacks/core`+`connect`), Injective (`wallet-strategy`), Near (`near-api-js` bundled) |
 | **Special on-chain gate before deposit/MM** | → a dedicated dapp-kit hook | Near (storage: `useRegisterNearStorage`/`useNearStorageCheck`), Stellar (trustline: `useStellarTrustlineCheck`/`useEstablishTrustline`) |
 | **Native wallet SDK needs React context** | → `providerManaged: true` + a `providers/<chain>/` Provider/Hydrator/Actions trio | Solana, Sui (and EVM) |
-| **Needs a chain-specific helper** | → an `entities/<chain>/` helper | Stellar (`CustomSorobanServer`), Icon, Injective, Solana |
+| **Needs a chain-specific helper** | → an `entities/<chain>/` helper | Stellar (`CustomSorobanServer`), Injective, Solana |
 
 ## 1. EVM chain (smaller — but NOT zero-code)
 Reuses the shared `EvmSpokeService` (no new spoke service), but you MUST also update the **hardcoded viem-chain maps** — miss them and the chain compiles yet has no runtime route / wallet:
@@ -91,7 +91,7 @@ Bitcoin doesn't follow the non-EVM pattern: it uses a **custodial trading-wallet
 ## Wallet integration (two layers — usually the hardest part)
 1. **Signer — `@sodax/wallet-sdk-core`:** a `<Chain>WalletProvider` extending `BaseWalletProvider`, implementing `I<Chain>WalletProvider` (sign / broadcast). EVM reuses the shared `EvmWalletProvider`. On an MPC-relay chain, `signMessage` must sign the digest as the chain's `withdrawScheme` expects (Tron: `ITronWalletProvider.signMessage` in `types/src/tron/tron.ts`, `TronWalletProvider.signMessage`).
 2. **Connect layer — `@sodax/wallet-sdk-react`:**
-   - `xchains/<chain>/`: a `<Chain>XService` + the wallet connector(s). Pick the **connector registration shape** by the new chain's wallet model — per-wallet class (Bitcoin/Icon), one parameterized class (Injective/Stacks), or runtime discovery via an aggregator (Stellar/Near); see the `add-wallet-provider` skill's pattern table.
+   - `xchains/<chain>/`: a `<Chain>XService` + the wallet connector(s). Pick the **connector registration shape** by the new chain's wallet model — per-wallet class (Bitcoin), one parameterized class (Injective/Stacks), or runtime discovery via an aggregator (Stellar/Near); see the `add-wallet-provider` skill's pattern table.
    - a `chainRegistry.ts` entry exposing `defaultConnectors`, `providerManaged`, `createWalletProvider` (builds the wallet-sdk-core provider from the connected service), and optional `createActions` / `discoverConnectors`; **plus a `<Chain>ChainEntry` in `types/config.ts`** (the wallet config typing — easy to miss).
    - **`providerManaged` branch — decides the shape:** if the chain's native wallet SDK needs React context (e.g. wagmi=EVM, wallet-adapter=Solana, dapp-kit=Sui) → set `providerManaged: true` AND add a `providers/<chain>/` Provider/Hydrator/Actions trio mounted conditionally in `SodaxWalletProvider.tsx`. Otherwise just the registry entry — no trio (confirm the chain's mode in `chainRegistry.ts`).
 3. **Output:** consumers read the typed provider via `useWalletProvider({ xChainId })` and pass it into SDK / dapp-kit calls; the spoke service uses it to sign.

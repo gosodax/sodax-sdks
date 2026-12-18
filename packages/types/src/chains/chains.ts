@@ -17,7 +17,6 @@ import {
   bitcoinSupportedTokens,
   stellarSupportedTokens,
   suiSupportedTokens,
-  iconSupportedTokens,
   nearSupportedTokens,
   ethereumSupportedTokens,
   kaiaSupportedTokens,
@@ -49,7 +48,6 @@ export const RelayChainIdMap = {
   [ChainKeys.SOLANA_MAINNET]: 1n,
   [ChainKeys.SUI_MAINNET]: 21n,
   [ChainKeys.STELLAR_MAINNET]: 27n,
-  [ChainKeys.ICON_MAINNET]: 1768124270n,
   [ChainKeys.HYPEREVM_MAINNET]: 26745n,
   [ChainKeys.LIGHTLINK_MAINNET]: 27756n,
   [ChainKeys.NEAR_MAINNET]: 15n,
@@ -347,20 +345,6 @@ export const baseChainInfo = {
       contractUrl: 'https://suivision.xyz/package/',
     },
   },
-  [ChainKeys.ICON_MAINNET]: {
-    name: 'ICON',
-    key: ChainKeys.ICON_MAINNET,
-    type: 'ICON',
-    chainId: '0x1.icon',
-    mainnet: true,
-    logo: chainLogo(ChainKeys.ICON_MAINNET),
-    explorer: {
-      baseUrl: 'https://tracker.icon.community/',
-      txUrl: 'https://tracker.icon.community/transaction/',
-      addressUrl: 'https://tracker.icon.community/address/',
-      contractUrl: 'https://tracker.icon.community/contract/',
-    },
-  },
   [ChainKeys.NEAR_MAINNET]: {
     name: 'Near',
     key: ChainKeys.NEAR_MAINNET,
@@ -575,7 +559,6 @@ export type SonicChainKey = typeof ChainKeys.SONIC_MAINNET; // Sonic is EVM — 
 export type SolanaChainKey = ChainKeysByType<'SOLANA'>;
 export type StellarChainKey = ChainKeysByType<'STELLAR'>;
 export type InjectiveChainKey = ChainKeysByType<'INJECTIVE'>;
-export type IconChainKey = ChainKeysByType<'ICON'>;
 export type SuiChainKey = ChainKeysByType<'SUI'>;
 export type StacksChainKey = ChainKeysByType<'STACKS'>;
 export type NearChainKey = ChainKeysByType<'NEAR'> & keyof typeof spokeChainConfig;
@@ -606,8 +589,6 @@ export const STELLAR_CHAIN_KEYS = filterChainKeysByType('STELLAR');
 export const STELLAR_CHAIN_KEYS_SET = new Set(STELLAR_CHAIN_KEYS);
 export const INJECTIVE_CHAIN_KEYS = filterChainKeysByType('INJECTIVE');
 export const INJECTIVE_CHAIN_KEYS_SET = new Set(INJECTIVE_CHAIN_KEYS);
-export const ICON_CHAIN_KEYS = filterChainKeysByType('ICON');
-export const ICON_CHAIN_KEYS_SET = new Set(ICON_CHAIN_KEYS);
 export const SUI_CHAIN_KEYS = filterChainKeysByType('SUI');
 export const SUI_CHAIN_KEYS_SET = new Set(SUI_CHAIN_KEYS);
 export const STACKS_CHAIN_KEYS = filterChainKeysByType('STACKS');
@@ -662,8 +643,6 @@ export type HubConfig = {
     assetManager: Address;
     hubWallet: Address;
     xTokenManager: Address;
-    icxMigration: Address;
-    balnSwap: Address;
     sodaToken: Address;
     sodaVault: Address;
     stakedSoda: Address;
@@ -867,7 +846,6 @@ export type SpokeChainConfig =
   | EvmSpokeChainConfig
   | SonicSpokeChainConfig
   | InjectiveSpokeChainConfig
-  | IconSpokeChainConfig
   | SuiSpokeChainConfig
   | StellarSpokeChainConfig
   | BitcoinSpokeChainConfig
@@ -888,42 +866,27 @@ export type GetSpokeChainConfigType<T extends SpokeChainKey> = T extends SonicCh
           ? SolanaChainConfig
           : GetChainType<T> extends 'STELLAR'
             ? StellarSpokeChainConfig
-            : GetChainType<T> extends 'ICON'
-              ? IconSpokeChainConfig
-              : GetChainType<T> extends 'SUI'
-                ? SuiSpokeChainConfig
-                : GetChainType<T> extends 'INJECTIVE'
-                  ? InjectiveSpokeChainConfig
-                  : GetChainType<T> extends 'NEAR'
-                    ? NearSpokeChainConfig
-                    : GetChainType<T> extends 'STACKS'
-                      ? StacksSpokeChainConfig
-                      : GetChainType<T> extends 'BITCOIN'
-                        ? BitcoinSpokeChainConfig
-                        : GetChainType<T> extends 'TRON'
-                          ? TronSpokeChainConfig
-                          : GetChainType<T> extends 'XRP'
-                            ? XrpSpokeChainConfig
-                            : GetChainType<T> extends 'TON'
-                              ? TonSpokeChainConfig
-                              : GetChainType<T> extends 'ZCASH'
-                                ? ZcashSpokeChainConfig
-                                : GetChainType<T> extends 'CARDANO'
-                                  ? CardanoSpokeChainConfig
-                                  : SpokeChainConfig;
-
-export type IconAddress = `hx${string}` | `cx${string}`;
-export type IconSpokeChainConfig = BaseSpokeChainConfig<'ICON'> & {
-  rpcUrl: string;
-  debugRpcUrl: string;
-  addresses: {
-    assetManager: IconAddress;
-    connection: IconAddress;
-    rateLimit: IconAddress;
-    wICX: `cx${string}`;
-  };
-  nid: Hex;
-};
+            : GetChainType<T> extends 'SUI'
+              ? SuiSpokeChainConfig
+              : GetChainType<T> extends 'INJECTIVE'
+                ? InjectiveSpokeChainConfig
+                : GetChainType<T> extends 'NEAR'
+                  ? NearSpokeChainConfig
+                  : GetChainType<T> extends 'STACKS'
+                    ? StacksSpokeChainConfig
+                    : GetChainType<T> extends 'BITCOIN'
+                      ? BitcoinSpokeChainConfig
+                      : GetChainType<T> extends 'TRON'
+                        ? TronSpokeChainConfig
+                        : GetChainType<T> extends 'XRP'
+                          ? XrpSpokeChainConfig
+                          : GetChainType<T> extends 'TON'
+                            ? TonSpokeChainConfig
+                            : GetChainType<T> extends 'ZCASH'
+                              ? ZcashSpokeChainConfig
+                              : GetChainType<T> extends 'CARDANO'
+                                ? CardanoSpokeChainConfig
+                                : SpokeChainConfig;
 
 export type StacksSpokeChainConfig = BaseSpokeChainConfig<'STACKS'> & {
   addresses: {
@@ -1528,25 +1491,6 @@ export const spokeChainConfig = {
       maxTimeoutMs: 15_000,
     },
   } as const satisfies SuiSpokeChainConfig,
-  [ChainKeys.ICON_MAINNET]: {
-    rpcUrl: 'https://ctz.solidwallet.io/api/v3',
-    debugRpcUrl: 'https://ctz.solidwallet.io/api/v3d',
-    addresses: {
-      assetManager: 'cx1be33c283c7dc7617181d1b21a6a2309e71b1ee7',
-      connection: 'cxe5cdf3b0f26967b0efc72d470d57bbf534268f94',
-      rateLimit: 'cxbbdcea9e6757023a046067ba8daa3c4c50304358',
-      wICX: 'cx3975b43d260fb8ec802cef6e60c2f4d07486f11d',
-    },
-    chain: baseChainInfo[ChainKeys.ICON_MAINNET] satisfies BaseChainInfo<'ICON'>,
-    supportedTokens: iconSupportedTokens,
-    nativeToken: 'cx0000000000000000000000000000000000000000' as const,
-    bnUSD: 'cx88fd7df7ddff82f7cc735c871dc519838cb235bb',
-    nid: '0x1',
-    pollingConfig: {
-      pollingIntervalMs: 2000,
-      maxTimeoutMs: 90_000,
-    },
-  } as const satisfies IconSpokeChainConfig,
   [ChainKeys.NEAR_MAINNET]: {
     rpcUrl: 'https://free.rpc.fastnear.com',
     chain: baseChainInfo[ChainKeys.NEAR_MAINNET] as BaseChainInfo<'NEAR'>,
@@ -1758,16 +1702,11 @@ export type GetChainType<C extends SpokeChainKey | ChainType | undefined> = C ex
       ? (typeof spokeChainConfig)[C]['chain']['type']
       : ChainType;
 
-export const bnUSDLegacySpokeChainIds = [
-  ChainKeys.ICON_MAINNET,
-  ChainKeys.SUI_MAINNET,
-  ChainKeys.STELLAR_MAINNET,
-] as const;
-export const newbnUSDSpokeChainIds = CHAIN_KEYS.filter(chainId => chainId !== ChainKeys.ICON_MAINNET);
+export const bnUSDLegacySpokeChainIds = [ChainKeys.SUI_MAINNET, ChainKeys.STELLAR_MAINNET] as const;
+export const newbnUSDSpokeChainIds = CHAIN_KEYS;
 export type LegacybnUSDChainId = (typeof bnUSDLegacySpokeChainIds)[number];
 
 export const bnUSDLegacyTokens = [
-  spokeChainConfig[ChainKeys.ICON_MAINNET].supportedTokens.bnUSD,
   spokeChainConfig[ChainKeys.SUI_MAINNET].supportedTokens.legacybnUSD,
   spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.legacybnUSD,
 ] as const;
@@ -1782,8 +1721,6 @@ export const hubConfig = {
     assetManager: '0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0',
     hubWallet: '0xA0ed3047D358648F2C0583B415CffCA571FDB544',
     xTokenManager: '0x5bD2843de9D6b0e6A05d0FB742072274EA3C6CA3',
-    icxMigration: '0x8294DE9fc60F5ABCc19245E5857071d7C42B9875',
-    balnSwap: '0x610a90B61b89a98b954d5750E94834Aa45d08d10',
     sodaToken: '0x7c7d53eecda37a87ce0d5bf8e0b24512a48dc963',
     sodaVault: '0x21685E341DE7844135329914Be6Bd8D16982d834',
     stakedSoda: '0x4333B324102d00392038ca92537DfbB8CB0DAc68',

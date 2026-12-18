@@ -37,8 +37,8 @@ type FormattedBnUSDMigrateParams = {
 
 export type BnUSDRevertMigrationParams = {
   srcChainKey: SpokeChainKey; // The source chain key where the new bnUSD token exists
-  legacybnUSD: string; // The ICON address of the legacy bnUSD token to receive
-  newbnUSD: string; // The ICON address of the new bnUSD token to migrate from
+  legacybnUSD: string; // The spoke address of the legacy bnUSD token to receive
+  newbnUSD: string; // The spoke address of the new bnUSD token to migrate from
   amount: bigint; // The amount of new bnUSD tokens to migrate back
   dstAddress: Hex; // The spoke chain address that will receive the migrated legacy bnUSD tokens
   dstChainKey: SpokeChainKey; // The destination chain key for the migration
@@ -49,7 +49,7 @@ export type BnUSDMigrationServiceConstructorParams = {
   config: ConfigService;
 };
 
-/** Hub calldata for legacy (ICON/Sui/Stellar) ↔ new bnUSD, routed through the shared `bnUSDVault`. */
+/** Hub calldata for legacy (Sui/Stellar) ↔ new bnUSD, routed through the shared `bnUSDVault`. */
 export class BnUSDMigrationService {
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;

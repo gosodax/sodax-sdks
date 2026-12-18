@@ -17,7 +17,6 @@ Each chain has its own browser-extension variant. See [`../features/<chain>.md`]
 | Sui       | `grpcUrl` + `address` + `signTransaction` (returns `{ bytes, signature }`) |
 | Bitcoin   | `type: 'BROWSER_EXTENSION'`, `walletsKit` (consumer-supplied adapter), `network` |
 | Stellar   | `type: 'BROWSER_EXTENSION'`, `walletsKit`, `network` |
-| ICON      | `walletAddress` (optional `hx…`) + `rpcUrl` |
 | Injective | `msgBroadcaster` |
 | NEAR      | `wallet` (`NearConnector` from `@hot-labs/near-connect`) |
 | Stacks    | `address` + optional `provider` (StacksProvider) |

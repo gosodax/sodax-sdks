@@ -23,7 +23,7 @@ export class Sodax {
 
   public readonly swaps: SwapService; // Solver service enabling intent based swaps
   public readonly moneyMarket: MoneyMarketService; // Money Market service enabling cross-chain lending and borrowing
-  public readonly migration: MigrationService; // ICX migration service enabling ICX migration to SODA
+  public readonly migration: MigrationService; // legacy ↔ new bnUSD migration
   public readonly backendApi: BackendApiService; // backend API service enabling backend API endpoints
   public readonly api: BackendApiService; // syntactic sugar for backend API service
   public readonly bridge: BridgeService; // Bridge service enabling cross-chain transfers

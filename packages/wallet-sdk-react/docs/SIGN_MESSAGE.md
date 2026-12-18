@@ -9,7 +9,7 @@ The hook source is [`useXSignMessage.ts`](https://github.com/gosodax/sodax-sdks/
 1. [Hook API](#hook-api)
 2. [Per-chain support matrix](#per-chain-support-matrix)
 3. [Bitcoin — BIP-322 vs ECDSA auto-detect](#bitcoin--bip-322-vs-ecdsa-auto-detect)
-4. [ICON / NEAR / Stacks not supported](#icon--near--stacks-not-supported)
+4. [NEAR / Stacks not supported](#near--stacks-not-supported)
 5. [Provider-managed chains (EVM / Solana / Sui)](#provider-managed-chains-evm--solana--sui)
 6. [Stellar / Injective](#stellar--injective)
 7. [Error handling](#error-handling)
@@ -39,7 +39,7 @@ Variables:
 
 Return type is the declared union `` `0x${string}` | Uint8Array | string | undefined `` because each chain returns its native signature shape (hex for EVM and Tron, base64 for Stellar and Solana, etc.). `ChainActions.signMessage` is typed `(message: string) => Promise<string>`, so every chain resolves to a string — the `Uint8Array` arm of the union is never produced at runtime. Cast or branch on `xChainType` when consuming.
 
-`undefined` is returned (not thrown) when the chain doesn't implement `signMessage` — currently ICON, NEAR, and Stacks. A `console.warn` accompanies each such call; there is no per-chain dedupe, so repeated attempts repeat the log.
+`undefined` is returned (not thrown) when the chain doesn't implement `signMessage` — currently NEAR and Stacks. A `console.warn` accompanies each such call; there is no per-chain dedupe, so repeated attempts repeat the log.
 
 ---
 
@@ -54,7 +54,6 @@ Return type is the declared union `` `0x${string}` | Uint8Array | string | undef
 | Stellar | `walletsKit.signMessage` from `@creit.tech/stellar-wallets-kit` | `string` (base64) |
 | Injective | `walletStrategy.signArbitrary` from `@injectivelabs/wallet-base` | `string` |
 | Tron | `trx.signMessageV2` on the connected TronLink TronWeb (TIP-191 prefix); refuses once the wallet is on another account than the connected one | `` `0x${string}` `` |
-| **ICON** | **Not supported** — Hana wallet does not expose a signing API | `undefined` |
 | **NEAR** | **Not supported** — no `signMessage` registered in `chainRegistry` | `undefined` |
 | **Stacks** | **Not supported** — no `signMessage` registered in `chainRegistry` | `undefined` |
 
@@ -97,19 +96,19 @@ The same logic mirrors the SDK's `RadfiProvider.authenticateWithWallet` — the 
 
 ---
 
-## ICON / NEAR / Stacks not supported
+## NEAR / Stacks not supported
 
-These three chains register no `signMessage`: ICON and Stacks use `createDefaultActions` unchanged, and NEAR's `createActions` overrides only `disconnect`. On ICON the underlying reason is that Hana wallet exposes account / transaction APIs but no general-purpose `signMessage` endpoint.
+These two chains register no `signMessage`: Stacks uses `createDefaultActions` unchanged, and NEAR's `createActions` overrides only `disconnect`.
 
-`sign.mutateAsync({ xChainType: 'ICON', message })` resolves to `undefined` — it does not throw — and logs:
+`sign.mutateAsync({ xChainType: 'NEAR', message })` resolves to `undefined` — it does not throw — and logs:
 
 ```
-[useXSignMessage] signMessage not supported for chain "ICON"
+[useXSignMessage] signMessage not supported for chain "NEAR"
 ```
 
-NEAR and Stacks behave the same, with their own chain name in the warning.
+Stacks behaves the same, with its own chain name in the warning.
 
-If you need a signature on one of these chains for SIWE-style auth, fall back to a transaction-based proof or skip the chain in your auth flow. The chainRegistry comment documents the ICON case: `// ICON: signMessage not implemented — Hana wallet does not expose a signing API.`
+If you need a signature on one of these chains for SIWE-style auth, fall back to a transaction-based proof or skip the chain in your auth flow.
 
 ---
 
@@ -176,7 +175,7 @@ function SignButton() {
         message: 'Sign in',
       });
       if (!signature) {
-        // ICON, NEAR or Stacks — signMessage not supported
+        // NEAR or Stacks — signMessage not supported
         return;
       }
       submitSignature(signature);

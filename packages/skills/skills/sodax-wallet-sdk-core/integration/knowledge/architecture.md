@@ -53,7 +53,6 @@ src/
     ├── sui/      { …same shape… }
     ├── bitcoin/  { …same shape… }
     ├── stellar/  { …same shape… }
-    ├── icon/     { …same shape… }
     ├── injective/{ …same shape… }
     ├── near/     { …same shape… }
     ├── stacks/   { …same shape… }
@@ -106,7 +105,7 @@ Every chain supports two construction modes — but the discriminant **looks dif
 
 | Discriminant style | Chains | Example |
 |---|---|---|
-| **Field presence** (no `type` field) | EVM, Solana, Sui, ICON, Injective, NEAR, Stacks, Tron | EVM: `privateKey + chainId` → private-key. `walletClient + publicClient` → browser-extension. |
+| **Field presence** (no `type` field) | EVM, Solana, Sui, Injective, NEAR, Stacks, Tron | EVM: `privateKey + chainId` → private-key. `walletClient + publicClient` → browser-extension. |
 | **Explicit uppercase `type`** | Bitcoin, Stellar | `{ type: 'PRIVATE_KEY', … }` vs `{ type: 'BROWSER_EXTENSION', … }` |
 
 Why the inconsistency: the field-presence form is shorter for the common case but only works when the two variants share **zero** required-field overlap. Bitcoin and Stellar have shared required fields (`network`, `walletsKit` shapes that overlap with PK fields) that would make field presence ambiguous, so they use explicit `type`.

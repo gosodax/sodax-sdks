@@ -71,7 +71,7 @@ export abstract class XConnector implements IXConnector {
 
 The `isInstalled = true` default is correct for **provider-managed chains** (EVM via EIP-6963, Solana via wallet-adapter discovery, Sui via dapp-kit) — if the connector exists in the store, the underlying extension was found by the native SDK.
 
-Browser-extension chains (Bitcoin, ICON, Stacks, Tron) override `isInstalled` with a `window.unisat` / `window.hanaWallet` / `window.LeatherProvider` / `window.tron` probe, plus an `installUrl` to point users to the wallet's install page. Tron also counts a wallet found by the TIP-6963 discovery that runs once per page, and `connect()` runs discovery again before falling back to the same globals.
+Browser-extension chains (Bitcoin, Stacks, Tron) override `isInstalled` with a `window.unisat` / `window.LeatherProvider` / `window.tron` probe, plus an `installUrl` to point users to the wallet's install page. Tron also counts a wallet found by the TIP-6963 discovery that runs once per page, and `connect()` runs discovery again before falling back to the same globals.
 
 ---
 
@@ -105,7 +105,6 @@ The `package.json` `exports` field maps `./xchains/*` to `./dist/xchains/*/index
 | `@sodax/wallet-sdk-react/xchains/bitcoin` | `BitcoinXService`, `BitcoinXConnector`, `UnisatXConnector`, `XverseXConnector`, `OKXXConnector`, `BitcoinHanaXConnector`, `useBitcoinXConnectors`, type `BtcWalletAddressType` |
 | `@sodax/wallet-sdk-react/xchains/stellar` | `StellarXService`, `StellarWalletsKitXConnector` |
 | `@sodax/wallet-sdk-react/xchains/injective` | `InjectiveXService`, `InjectiveXConnector` |
-| `@sodax/wallet-sdk-react/xchains/icon` | `IconXService`, `IconHanaXConnector`, `CHAIN_INFO`, `SupportedChainId` |
 | `@sodax/wallet-sdk-react/xchains/near` | `NearXService`, `NearXConnector` |
 | `@sodax/wallet-sdk-react/xchains/stacks` | `StacksXService`, `StacksXConnector`, `STACKS_PROVIDERS`, `useStacksXConnectors`, type `StacksProviderConfig` |
 | `@sodax/wallet-sdk-react/xchains/tron` | `TronXService`, `TronXConnector` |
@@ -123,7 +122,6 @@ None of these are re-exported from the barrel, not even as types — `import typ
 | Sui | `SuiXConnector` | `@mysten/dapp-kit-react` | `@mysten/sui` |
 | Stellar | `StellarWalletsKitXConnector` | async — `walletsKit.getSupportedWallets()` | `@creit.tech/stellar-wallets-kit` |
 | Injective | `InjectiveXConnector` × 3 (MetaMask, Keplr, Leap) | wallet-base wallet types | `@injectivelabs/sdk-ts` |
-| ICON | `IconHanaXConnector` | `window.hanaWallet` probe | `icon-sdk-js` |
 | Bitcoin | `UnisatXConnector`, `XverseXConnector`, `OKXXConnector`, `BitcoinHanaXConnector` | `window.unisat`, `window.BitcoinProvider`, `window.okxwallet.bitcoin`, `window.hanaWallet.bitcoin` | `sats-connect` (Xverse, Hana), connector-specific (Unisat, OKX) |
 | NEAR | `NearXConnector` | `@hot-labs/near-connect` | `near-api-js` |
 | Stacks | `StacksXConnector` × N (one per registered provider) | provider list + `window.LeatherProvider` probe | `@stacks/connect` |
@@ -181,9 +179,9 @@ A connector passed to the SDK must extend the abstract `XConnector` class. `chai
 import { XConnector } from '@sodax/wallet-sdk-react'; // base class is exported from barrel
 import type { XAccount } from '@sodax/wallet-sdk-react';
 
-class MyIconConnector extends XConnector {
+class MyInjectiveConnector extends XConnector {
   constructor() {
-    super('ICON', 'My Wallet', 'com.mycompany.wallet');
+    super('INJECTIVE', 'My Wallet', 'com.mycompany.wallet');
   }
 
   override get isInstalled(): boolean {
@@ -196,7 +194,7 @@ class MyIconConnector extends XConnector {
 
   async connect(): Promise<XAccount | undefined> {
     const address = await window.mywallet.requestAddress();
-    return address ? { address, xChainType: 'ICON' } : undefined;
+    return address ? { address, xChainType: 'INJECTIVE' } : undefined;
   }
 
   async disconnect(): Promise<void> {
@@ -209,8 +207,8 @@ Pass it via `SodaxWalletConfig.<CHAIN>.connectors`:
 
 ```typescript
 const config: SodaxWalletConfig = {
-  ICON: {
-    connectors: [new MyIconConnector(), /* …or omit and the registry's defaults run instead */],
+  INJECTIVE: {
+    connectors: [new MyInjectiveConnector(), /* …or omit and the registry's defaults run instead */],
   },
 };
 ```

@@ -43,7 +43,7 @@ Same word, different concept across versions. Skim before reading the breaking-c
 | **`xChainId` / `srcChainId` / `dstChainId`** | Field names on tokens, intents, bridge params. (SDK-leakage.) | Renamed: `XToken.chainKey`, request-side `srcChainKey` / `dstChainKey`. **`Intent.srcChain` / `Intent.dstChain` (read shape) kept** — distinct from request-side. |
 | **`*_MAINNET_CHAIN_ID` constants** | Individual exports (`BSC_MAINNET_CHAIN_ID`, etc.). | Gone. Use `ChainKeys.X_MAINNET` namespace access. |
 | **`SodaxProvider`'s config** | Flat `rpcConfig: { sonic: '...', ... }`. | Nested under `chains`: `config.chains[ChainKeys.X]: { rpcUrl: '...' }`. |
-| **`useMigrate(spokeProvider)`** | Single hook (commented out in v1). | Six per-action hooks: `useMigrateIcxToSoda`, `useRevertMigrateSodaToIcx`, `useMigratebnUSD`, `useMigrateBaln`, `useMigrationApprove`, `useMigrationAllowance`. |
+| **`useMigrate(spokeProvider)`** | Single hook (commented out in v1). | Per-action hooks: `useMigratebnUSD`, `useMigrationApprove`, `useMigrationAllowance`. |
 | **error class** | Per-feature classes (`MoneyMarketError<Code>`, `IntentError<Code>`, etc.). (SDK-leakage.) | One canonical `SodaxError<C>` with `feature` + closed 13-code reason vocabulary. |
 
 ## Cross-references to integration

@@ -14,7 +14,7 @@ Non-EVM:
 1. [Stellar trustline](#1-stellar-trustline) — `STELLAR_MAINNET`. Required before receiving any non-XLM asset.
 2. [Bitcoin PSBT and Bound Exchange](#2-bitcoin-psbt-and-radfi) — `BITCOIN_MAINNET`. PSBT signing; trading wallet; Bound Exchange auth/session.
 3. [Solana PDA derivation](#3-solana-pda-derivation) — `SOLANA_MAINNET`. Deterministic addresses; one-time setup utilities.
-4. [ICON Hana wallet](#4-icon-hana-wallet) — `ICON_MAINNET`. Low-level Hana-extension helpers; chain key string vs numeric ID.
+4. [Injective wallet extensions](#4-injective-wallet-extensions) — `INJECTIVE_MAINNET`. Cosmos-ecosystem wallet extensions.
 5. [NEAR connector discovery](#5-near-connector-discovery) — `NEAR_MAINNET`. Account-id semantics; multiple wallet variants.
 6. [Tron (MPC relay)](#6-tron-mpc-relay) — `TRON_MAINNET`. Settles through the MPC relay, as a source and as a destination.
 
@@ -183,41 +183,9 @@ Solana addresses are base58 PublicKey strings, not `0x…` hex. `GetAddressType<
 
 ---
 
-## 4. ICON Hana wallet
+## 4. Injective wallet extensions
 
-ICON uses the Hana browser-extension wallet for dApp signing. The SDK ships low-level helper functions (file: `HanaWalletConnector.ts`) that wrap the Hana extension's JSON-RPC interface; consumers compose them into an `IIconWalletProvider` implementation.
-
-```ts
-import { requestAddress, requestSigning, requestJsonRpc } from '@sodax/sdk';
-
-const result = await requestAddress();   // returns Result<IconAddress>
-if (result.ok) {
-  const address = result.value;          // 'hx…'
-}
-```
-
-ICON spoke calls require an `IIconWalletProvider`. Implementations either compose the helper functions above into a class your app owns, or use the reference implementation that ships in `@sodax/wallet-sdk-core` (separate package, install separately).
-
-### `ChainKeys.ICON_MAINNET` is a string `'0x1.icon'`
-
-The ICON chain key is the **string** `'0x1.icon'`, not the legacy numeric chain id `0x1`. This trips up code that did `Number(chainId)` to coerce — that returns `NaN` for `'0x1.icon'`.
-
-```ts
-ChainKeys.ICON_MAINNET === '0x1.icon';            // true
-Number(ChainKeys.ICON_MAINNET);                   // NaN
-chainKey === ChainKeys.ICON_MAINNET;              // works
-```
-
-### Address types
-
-- `hx…` — externally-owned account (user wallet).
-- `cx…` — contract account.
-
-`GetAddressType<typeof ChainKeys.ICON_MAINNET>` accepts both via a string brand.
-
-### Injective (similar pattern)
-
-Injective is a separate chain family but uses a similar wallet-extension model. Wallet helper: `Injective20Token` (in `@sodax/sdk`'s injective utilities). `IInjectiveWalletProvider` implementations can use Keplr, Leap, or other Cosmos-ecosystem wallets.
+Injective uses a wallet-extension model. Wallet helper: `Injective20Token` (in `@sodax/sdk`'s injective utilities). `IInjectiveWalletProvider` implementations can use Keplr, Leap, or other Cosmos-ecosystem wallets.
 
 ---
 

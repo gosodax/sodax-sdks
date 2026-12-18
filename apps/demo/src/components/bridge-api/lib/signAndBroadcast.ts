@@ -14,7 +14,6 @@
 import type {
   EvmRawTransaction,
   IEvmWalletProvider,
-  IIconWalletProvider,
   IInjectiveWalletProvider,
   INearWalletProvider,
   ISolanaWalletProvider,
@@ -22,7 +21,6 @@ import type {
   IStellarWalletProvider,
   ISuiWalletProvider,
   IWalletProvider,
-  IcxCallTransaction,
   InjectiveRawTransaction,
   NearRawTransaction,
   RawTxReturnType,
@@ -75,9 +73,6 @@ export async function signAndBroadcastBridgeApiTx(args: {
       const { data } = tx as SuiRawTransaction;
       return await (walletProvider as ISuiWalletProvider).signAndExecuteTxn({ toJSON: async () => data });
     }
-    case 'ICON':
-      // The ICON raw tx is a hex-string-field call transaction; it survives JSON unchanged.
-      return await (walletProvider as IIconWalletProvider).sendTransaction(tx as unknown as IcxCallTransaction);
     case 'NEAR':
       return await (walletProvider as INearWalletProvider).signAndSubmitTxn(tx as NearRawTransaction);
     case 'SOLANA': {
@@ -149,7 +144,6 @@ export function isSignableBridgeApiChain(chainKey: SpokeChainKey): boolean {
   return (
     chainType === 'EVM' ||
     chainType === 'SUI' ||
-    chainType === 'ICON' ||
     chainType === 'NEAR' ||
     chainType === 'SOLANA' ||
     chainType === 'STELLAR' ||

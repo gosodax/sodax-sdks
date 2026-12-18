@@ -32,7 +32,7 @@ SODAX is a modular execution system. Start with the [HTTP API](/developers/http-
 
 Every figure below refreshes from the public backend config API (`api.sodax.com/v2/be/config/all`):
 
-* **Networks:** <span data-sodax-config="count" data-metric="networks">22</span> spanning EVM and non-EVM — <span data-sodax-config="chain-names">Sonic, Arbitrum, Avalanche, Base, Bitcoin, BNB Chain, Ethereum, Hedera, Hyper, ICON, Injective, Kaia, LightLink, Near, Optimism, Polygon, Redbelly, Robinhood Chain, Solana, Stacks, Stellar, SUI</span>.
+* **Networks:** <span data-sodax-config="count" data-metric="networks">22</span> spanning EVM and non-EVM — <span data-sodax-config="chain-names">Sonic, Arbitrum, Avalanche, Base, Bitcoin, BNB Chain, Ethereum, Hedera, Hyper, Injective, Kaia, LightLink, Near, Optimism, Polygon, Redbelly, Robinhood Chain, Solana, Stacks, Stellar, SUI</span>.
 * **Money market:** <span data-sodax-config="count" data-metric="reserve-assets">40</span> reserve assets available for lending and borrowing across networks.
 * **Swap tokens:** <span data-sodax-config="count" data-metric="swap-tokens">226</span> distinct symbols supported for intent swaps.
 * **Audits:** 8 published reports — see [Audit reports](/developers/audits).

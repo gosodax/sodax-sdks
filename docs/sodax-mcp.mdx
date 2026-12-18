@@ -133,7 +133,7 @@ An all-zero address, or an EVM recipient of `0x…dEaD`, is refused as an invali
   </Step>
 </Steps>
 
-- **Chains:** a swap can start on Sonic, another EVM chain, Solana, Sui, Stellar, NEAR or Injective, and end on any SODAX swap chain. Bitcoin, Stacks and ICON can't start one; a price from them names the chains that can.
+- **Chains:** a swap can start on Sonic, another EVM chain, Solana, Sui, Stellar, NEAR or Injective, and end on any SODAX swap chain. Bitcoin and Stacks can't start one; a price from them names the chains that can.
 - **Tokens:** when the price or prepare tool can't match a token, `sodax_resolve_token` looks it up and returns the match, or the candidates for the user to pick. The agent never guesses a token or an address.
 - **Balances:** neither tool checks them, so `sodax_get_balance` reads a wallet's balance when the user isn't sure they hold enough.
 - **Cancel:** `sodax_swap_cancel` cancels a swap that hasn't been filled, once it's submitted (from Sonic, as soon as its transaction is mined). The first call returns the cancel transaction for the user's wallet; a second call with its hash relays it, or, from Sonic, confirms it on the hub.

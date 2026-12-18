@@ -21,14 +21,13 @@ These v1 classes and their union are **deleted**:
 - `SonicSpokeProvider`
 - `SolanaSpokeProvider`
 - `SuiSpokeProvider`
-- `IconSpokeProvider`
 - `InjectiveSpokeProvider`
 - `StellarSpokeProvider`
 - `StacksSpokeProvider`
 - `BitcoinSpokeProvider`
 - `NearSpokeProvider`
 - The union type `SpokeProvider`
-- The instance-test functions: `isEvmSpokeProvider`, `isSolanaSpokeProvider`, `isBitcoinSpokeProvider`, `isStellarSpokeProvider`, `isIconSpokeProvider`, `isSuiSpokeProvider`, `isInjectiveSpokeProvider`, `isStacksSpokeProvider`, `isNearSpokeProvider`, `isSonicSpokeProvider`.
+- The instance-test functions: `isEvmSpokeProvider`, `isSolanaSpokeProvider`, `isBitcoinSpokeProvider`, `isStellarSpokeProvider`, `isSuiSpokeProvider`, `isInjectiveSpokeProvider`, `isStacksSpokeProvider`, `isNearSpokeProvider`, `isSonicSpokeProvider`.
 
 ### What replaces them
 

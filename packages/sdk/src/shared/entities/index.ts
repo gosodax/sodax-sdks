@@ -1,4 +1,3 @@
-export * from './icon/index.js';
 export * from './injective/index.js';
 export * from './solana/index.js';
 export * from './stellar/index.js';

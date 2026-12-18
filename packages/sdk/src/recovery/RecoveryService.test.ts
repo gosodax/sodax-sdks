@@ -1,6 +1,6 @@
 // packages/sdk/src/recovery/RecoveryService.test.ts
 import { decodeAbiParameters, decodeFunctionData, parseAbiParameters, type Address, type Hex } from 'viem';
-import { ChainKeys, type AnalyticsEvent, type IconEoaAddress, tronSupportedTokens } from '@sodax/types';
+import { ChainKeys, type AnalyticsEvent, tronSupportedTokens } from '@sodax/types';
 import { describe, expect, it, vi } from 'vitest';
 import type { ConfigService } from '../shared/config/ConfigService.js';
 import type { HubProvider } from '../shared/types/types.js';
@@ -20,7 +20,7 @@ describe('RecoveryService.withdrawHubAsset', () => {
     const hubAsset = '0x0000000000000000000000000000000000002000' as Address;
     const assetManager = '0x0000000000000000000000000000000000003000' as Address;
     const hubWallet = '0x0000000000000000000000000000000000004000' as Address;
-    const srcAddress = 'hx742d35cc6634c0532925a3b8d4c9db96c4b4d8b6' satisfies IconEoaAddress;
+    const srcAddress = 'inj1cml96vmptgw99syqrrz8az79xer2pcgp0a885r';
     const amount = 123n;
 
     const config = {
@@ -44,7 +44,7 @@ describe('RecoveryService.withdrawHubAsset', () => {
     const result = await recovery.withdrawHubAsset({
       raw: true,
       params: {
-        srcChainKey: ChainKeys.ICON_MAINNET,
+        srcChainKey: ChainKeys.INJECTIVE_MAINNET,
         srcAddress,
         token: originalSpokeToken,
         amount,
@@ -66,7 +66,7 @@ describe('RecoveryService.withdrawHubAsset', () => {
 
     expect(decodedTransfer.functionName).toBe('transfer');
     expect(decodedTransfer.args[0]).toBe(hubAsset);
-    expect(decodedTransfer.args[1]).toBe(encodeAddress(ChainKeys.ICON_MAINNET, srcAddress));
+    expect(decodedTransfer.args[1]).toBe(encodeAddress(ChainKeys.INJECTIVE_MAINNET, srcAddress));
     expect(decodedTransfer.args[1]).not.toBe(srcAddress);
     expect(decodedTransfer.args[2]).toBe(amount);
   });
@@ -143,7 +143,7 @@ describe('RecoveryService.withdrawHubAsset — payout to an MPC-relay chain', ()
 });
 
 describe('RecoveryService.withdrawHubAsset — analytics', () => {
-  const withdraw = async (srcChainKey: typeof ChainKeys.TRON_MAINNET | typeof ChainKeys.ICON_MAINNET) => {
+  const withdraw = async (srcChainKey: typeof ChainKeys.TRON_MAINNET | typeof ChainKeys.INJECTIVE_MAINNET) => {
     const events: AnalyticsEvent[] = [];
     const token =
       srcChainKey === ChainKeys.TRON_MAINNET
@@ -173,7 +173,7 @@ describe('RecoveryService.withdrawHubAsset — analytics', () => {
     } as unknown as SpokeService; // stubbed send and recipient check
     const recovery = new RecoveryService({ config, hubProvider, spoke });
     const srcAddress =
-      srcChainKey === ChainKeys.TRON_MAINNET ? TRON_TEST_ADDRESS : 'hx742d35cc6634c0532925a3b8d4c9db96c4b4d8b6';
+      srcChainKey === ChainKeys.TRON_MAINNET ? TRON_TEST_ADDRESS : 'inj1cml96vmptgw99syqrrz8az79xer2pcgp0a885r';
 
     await recovery.withdrawHubAsset({
       raw: false,
@@ -185,6 +185,6 @@ describe('RecoveryService.withdrawHubAsset — analytics', () => {
 
   it('reports a Tron withdraw by its relay trackingId, never as a tx hash, and every other chain by tx hash', async () => {
     expect(await withdraw(ChainKeys.TRON_MAINNET)).toEqual({ trackingId: 'returned-id' });
-    expect(await withdraw(ChainKeys.ICON_MAINNET)).toEqual({ txHash: 'returned-id' });
+    expect(await withdraw(ChainKeys.INJECTIVE_MAINNET)).toEqual({ txHash: 'returned-id' });
   });
 });

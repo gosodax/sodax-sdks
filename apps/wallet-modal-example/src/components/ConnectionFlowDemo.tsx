@@ -2,19 +2,19 @@ import { useConnectionFlow, useXConnectors } from '@sodax/wallet-sdk-react';
 
 /**
  * Standalone connect button — proves `useConnectionFlow` is usable WITHOUT
- * `useWalletModal`. Picks the first ICON connector and exposes raw status,
+ * `useWalletModal`. Picks the first Bitcoin connector and exposes raw status,
  * error, retry. Useful pattern for inline "reconnect" CTAs in settings pages.
  */
 export function ConnectionFlowDemo() {
   const flow = useConnectionFlow();
-  const iconConnectors = useXConnectors({ xChainType: 'ICON' });
-  const target = iconConnectors[0];
+  const bitcoinConnectors = useXConnectors({ xChainType: 'BITCOIN' });
+  const target = bitcoinConnectors[0];
 
   return (
     <div className="space-y-2">
       <div className="text-sm font-medium">useConnectionFlow (standalone, inline)</div>
       <p className="text-xs text-gray-600">
-        Connect ICON without going through the modal. Demonstrates direct status / error / retry.
+        Connect Bitcoin without going through the modal. Demonstrates direct status / error / retry.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -24,7 +24,7 @@ export function ConnectionFlowDemo() {
           onClick={() => target && flow.connect(target)}
           className="rounded bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
         >
-          {flow.status === 'connecting' ? 'Connecting…' : `Connect ${target ? target.name : 'ICON (no connector)'}`}
+          {flow.status === 'connecting' ? 'Connecting…' : `Connect ${target ? target.name : 'Bitcoin (no connector)'}`}
         </button>
 
         {flow.status === 'error' && (

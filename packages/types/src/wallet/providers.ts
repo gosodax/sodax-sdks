@@ -1,7 +1,6 @@
 import type { SpokeChainKey, ChainType, GetChainType } from '../chains/chains.js';
 import type { IBitcoinWalletProvider } from '../bitcoin/bitcoin.js';
 import type { IEvmWalletProvider } from '../evm/evm.js';
-import type { IIconWalletProvider } from '../icon/icon.js';
 import type { IInjectiveWalletProvider } from '../injective/injective.js';
 import type { INearWalletProvider } from '../near/near.js';
 import type { ISolanaWalletProvider } from '../solana/solana.js';
@@ -20,7 +19,6 @@ export type IWalletProvider =
   | IInjectiveWalletProvider
   | IStellarWalletProvider
   | ISuiWalletProvider
-  | IIconWalletProvider
   | IBitcoinWalletProvider
   | ISolanaWalletProvider
   | IStacksWalletProvider
@@ -39,26 +37,24 @@ export type GetWalletProviderType<C extends SpokeChainKey | ChainType> =
       ? ISolanaWalletProvider
       : GetChainType<C> extends 'STELLAR'
         ? IStellarWalletProvider
-        : GetChainType<C> extends 'ICON'
-          ? IIconWalletProvider
-          : GetChainType<C> extends 'SUI'
-            ? ISuiWalletProvider
-            : GetChainType<C> extends 'INJECTIVE'
-              ? IInjectiveWalletProvider
-              : GetChainType<C> extends 'STACKS'
-                ? IStacksWalletProvider
-                : GetChainType<C> extends 'NEAR'
-                  ? INearWalletProvider
-                  : GetChainType<C> extends 'BITCOIN'
-                    ? IBitcoinWalletProvider
-                    : GetChainType<C> extends 'TRON'
-                      ? ITronWalletProvider
-                      : GetChainType<C> extends 'XRP'
-                        ? IXrpWalletProvider
-                        : GetChainType<C> extends 'TON'
-                          ? ITonWalletProvider
-                          : GetChainType<C> extends 'ZCASH'
-                            ? IZcashWalletProvider
-                            : GetChainType<C> extends 'CARDANO'
-                              ? ICardanoWalletProvider
-                              : IWalletProvider;
+        : GetChainType<C> extends 'SUI'
+          ? ISuiWalletProvider
+          : GetChainType<C> extends 'INJECTIVE'
+            ? IInjectiveWalletProvider
+            : GetChainType<C> extends 'STACKS'
+              ? IStacksWalletProvider
+              : GetChainType<C> extends 'NEAR'
+                ? INearWalletProvider
+                : GetChainType<C> extends 'BITCOIN'
+                  ? IBitcoinWalletProvider
+                  : GetChainType<C> extends 'TRON'
+                    ? ITronWalletProvider
+                    : GetChainType<C> extends 'XRP'
+                      ? IXrpWalletProvider
+                      : GetChainType<C> extends 'TON'
+                        ? ITonWalletProvider
+                        : GetChainType<C> extends 'ZCASH'
+                          ? IZcashWalletProvider
+                          : GetChainType<C> extends 'CARDANO'
+                            ? ICardanoWalletProvider
+                            : IWalletProvider;

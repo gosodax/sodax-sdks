@@ -32,29 +32,29 @@ describe('resolveDisconnectTargets', () => {
   it('returns every chain with an active address when connectors filter is undefined', () => {
     const connections = {
       EVM: connection('EVM', '0xabc', 'io.hana.wallet'),
-      ICON: connection('ICON', 'hx123', 'hana'),
+      BITCOIN: connection('BITCOIN', 'bc1qxyz', 'hana'),
       SUI: { xAccount: { address: undefined, xChainType: 'SUI' as const }, xConnectorId: 'hana' },
     };
-    expect(resolveDisconnectTargets(undefined, connections, {})).toEqual(['ICON', 'EVM']);
+    expect(resolveDisconnectTargets(undefined, connections, {})).toEqual(['EVM', 'BITCOIN']);
   });
 
   it('keeps only chains whose active connector matches any identifier', () => {
     const connections = {
       EVM: connection('EVM', '0xabc', 'io.hana.wallet'),
-      ICON: connection('ICON', 'hx123', 'hana'),
+      BITCOIN: connection('BITCOIN', 'bc1qxyz', 'hana'),
       SOLANA: connection('SOLANA', 'sol-addr', 'phantom'),
     };
     const connectorsByChain = {
       EVM: [makeConnector('EVM', 'io.hana.wallet', 'Hana')],
-      ICON: [makeConnector('ICON', 'hana', 'Hana')],
+      BITCOIN: [makeConnector('BITCOIN', 'hana', 'Hana')],
       SOLANA: [makeConnector('SOLANA', 'phantom', 'Phantom')],
     };
 
-    expect(resolveDisconnectTargets(['hana'], connections, connectorsByChain)).toEqual(['ICON', 'EVM']);
+    expect(resolveDisconnectTargets(['hana'], connections, connectorsByChain)).toEqual(['EVM', 'BITCOIN']);
     expect(resolveDisconnectTargets(['hana', 'phantom'], connections, connectorsByChain)).toEqual([
-      'ICON',
       'EVM',
       'SOLANA',
+      'BITCOIN',
     ]);
   });
 
@@ -71,11 +71,11 @@ describe('resolveDisconnectTargets', () => {
 describe('runBatchDisconnect', () => {
   it('disconnects every chain sequentially, in input order', async () => {
     const disconnect = vi.fn(async () => undefined);
-    const result = await runBatchDisconnect(['ICON', 'SOLANA', 'EVM'], disconnect);
+    const result = await runBatchDisconnect(['BITCOIN', 'SOLANA', 'EVM'], disconnect);
 
-    expect(result).toEqual({ successful: ['ICON', 'SOLANA', 'EVM'], failed: [] });
+    expect(result).toEqual({ successful: ['BITCOIN', 'SOLANA', 'EVM'], failed: [] });
     expect(disconnect.mock.calls).toEqual([
-      [{ xChainType: 'ICON' }],
+      [{ xChainType: 'BITCOIN' }],
       [{ xChainType: 'SOLANA' }],
       [{ xChainType: 'EVM' }],
     ]);
@@ -88,12 +88,12 @@ describe('runBatchDisconnect', () => {
       if (xChainType === 'EVM') throw evmError;
     });
 
-    const result = await runBatchDisconnect(['EVM', 'ICON'], disconnect, e => events.push(e));
+    const result = await runBatchDisconnect(['EVM', 'BITCOIN'], disconnect, e => events.push(e));
 
-    expect(result).toEqual({ successful: ['ICON'], failed: [{ chainType: 'EVM', error: evmError }] });
+    expect(result).toEqual({ successful: ['BITCOIN'], failed: [{ chainType: 'EVM', error: evmError }] });
     expect(events).toEqual([
       { chainType: 'EVM', outcome: 'failure', error: evmError },
-      { chainType: 'ICON', outcome: 'success' },
+      { chainType: 'BITCOIN', outcome: 'success' },
     ]);
   });
 

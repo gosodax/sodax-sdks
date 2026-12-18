@@ -9,7 +9,6 @@ One row per chain. Use this when you know the chain and need to look up everythi
 | Sui       | `SuiWalletProvider`       | `SuiWalletConfig`       | `ISuiWalletProvider`       | `mergePolicy` (per-method)   | Field presence — uses `mnemonics` |
 | Bitcoin   | `BitcoinWalletProvider`   | `BitcoinWalletConfig`   | `IBitcoinWalletProvider`   | `mergeDefaults` (flat)       | **`type` field** (`'PRIVATE_KEY' \| 'BROWSER_EXTENSION'`) |
 | Stellar   | `StellarWalletProvider`   | `StellarWalletConfig`   | `IStellarWalletProvider`   | `mergeDefaults` (flat)       | **`type` field** |
-| ICON      | `IconWalletProvider`      | `IconWalletConfig`      | `IIconWalletProvider`      | `mergeDefaults` (flat)       | Field presence (no `type`) |
 | Injective | `InjectiveWalletProvider` | `InjectiveWalletConfig` | `IInjectiveWalletProvider` | `mergeDefaults` (flat)       | Field presence — PK variant uses `secret` wrapper |
 | NEAR      | `NearWalletProvider`      | `NearWalletConfig`      | `INearWalletProvider`      | `mergeDefaults` (flat)       | Field presence (no `type`) |
 | Stacks    | `StacksWalletProvider`    | `StacksWalletConfig`    | `IStacksWalletProvider`    | `mergeDefaults` (flat)       | Field presence (no `type`) |
@@ -28,7 +27,6 @@ One row per chain. Use this when you know the chain and need to look up everythi
 | `SuiWalletProvider` | `'SUI'` |
 | `BitcoinWalletProvider` | `'BITCOIN'` |
 | `StellarWalletProvider` | `'STELLAR'` |
-| `IconWalletProvider` | `'ICON'` |
 | `InjectiveWalletProvider` | `'INJECTIVE'` |
 | `NearWalletProvider` | `'NEAR'` |
 | `StacksWalletProvider` | `'STACKS'` |
@@ -47,7 +45,6 @@ BaseWalletProvider<TDefaults>           ← abstract base from this package
 ├── SuiWalletProvider       implements ISuiWalletProvider
 ├── BitcoinWalletProvider   implements IBitcoinWalletProvider
 ├── StellarWalletProvider   implements IStellarWalletProvider
-├── IconWalletProvider      implements IIconWalletProvider
 ├── InjectiveWalletProvider implements IInjectiveWalletProvider
 ├── NearWalletProvider      implements INearWalletProvider
 ├── StacksWalletProvider    implements IStacksWalletProvider

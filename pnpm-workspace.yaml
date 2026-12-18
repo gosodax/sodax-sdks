@@ -39,7 +39,6 @@ catalog:
   wagmi: "2.16.9"
   react: "19.1.1"
   react-dom: "19.1.1"
-  "icon-sdk-js": "1.5.3"
   "@vitest/coverage-v8": "4.1.11"
   "tsup": "8.5.0"
   "@arethetypeswrong/cli": "0.17.4"

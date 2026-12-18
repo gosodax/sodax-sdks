@@ -96,7 +96,7 @@ import { useChainGroups } from '@sodax/wallet-sdk-react';
 import type { ChainType } from '@sodax/types';
 
 function ChainPicker({ onPick, onClose }: { onPick: (c: ChainType) => void; onClose: () => void }) {
-  const groups = useChainGroups({ order: ['EVM', 'SOLANA', 'BITCOIN', 'ICON'] });
+  const groups = useChainGroups({ order: ['EVM', 'SOLANA', 'BITCOIN'] });
 
   return (
     <Dialog onClose={onClose}>

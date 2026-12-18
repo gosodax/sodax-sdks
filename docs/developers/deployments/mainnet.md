@@ -30,8 +30,6 @@ Intent Canceller: [0x7Ec046CEB0C01A2Ef16C77d2e6bB56E3AF3464cf](https://sonicscan
 | Solver Router | [0xA6F5733DB72975c0e9AF1eE4B95904F7ca16A7c0](https://sonicscan.org/address/0xA6F5733DB72975c0e9AF1eE4B95904F7ca16A7c0) |
 | Sonic Router | [0xC67C3e55c665E78b25dc9829B3Aa5af47d914733](https://sonicscan.org/address/0xC67C3e55c665E78b25dc9829B3Aa5af47d914733) |
 | Hub Manager | [0x84173cB4dc74686fD15054eDC7AdE9BD3b66cB77](https://sonicscan.org/address/0x84173cB4dc74686fD15054eDC7AdE9BD3b66cB77) |
-| ICX Migration | [0x8294DE9fc60F5ABCc19245E5857071d7C42B9875](https://sonicscan.org/address/0x8294DE9fc60F5ABCc19245E5857071d7C42B9875) |
-| Baln Migration | [0x610a90B61b89a98b954d5750E94834Aa45d08d10](https://sonicscan.org/address/0x610a90B61b89a98b954d5750E94834Aa45d08d10) |
 | sodaVault  | [0x21685E341DE7844135329914Be6Bd8D16982d834](https://sonicscan.org/address/0x21685E341DE7844135329914Be6Bd8D16982d834) |
 | stSoda  | [0x4333B324102d00392038ca92537DfbB8CB0DAc68](https://sonicscan.org/address/0x4333B324102d00392038ca92537DfbB8CB0DAc68) |
 | xSoda  | [0xADC6561Cc8FC31767B4917CCc97F510D411378d9](https://sonicscan.org/address/0xADC6561Cc8FC31767B4917CCc97F510D411378d9) |
@@ -64,7 +62,7 @@ The `Symbol` column is the vault contract's on-chain `symbol()`, which is also `
 | bnUSD | [0xE801CA34E19aBCbFeA12025378D19c4FBE250131](https://sonicscan.org/address/0xE801CA34E19aBCbFeA12025378D19c4FBE250131) | bnUSD, USDC, USDT |
 | sodaUSDC | [0xAbbb91c0617090F0028BDC27597Cd0D038F3A833](https://sonicscan.org/address/0xAbbb91c0617090F0028BDC27597Cd0D038F3A833) | USDC |
 | sodaUSDT | [0xbDf1F453FCB61424011BBDDCB96cFDB30f3Fe876](https://sonicscan.org/address/0xbDf1F453FCB61424011BBDDCB96cFDB30f3Fe876) | USDT |
-| IbnUSD | [0x9D4b663Eb075d2a1C7B8eaEFB9eCCC0510388B51](https://sonicscan.org/address/0x9D4b663Eb075d2a1C7B8eaEFB9eCCC0510388B51) | ICON bnUSD (Migration) |
+| IbnUSD | [0x9D4b663Eb075d2a1C7B8eaEFB9eCCC0510388B51](https://sonicscan.org/address/0x9D4b663Eb075d2a1C7B8eaEFB9eCCC0510388B51) | Legacy bnUSD (Migration) |
 | sodaS | [0x62ecc3Eeb80a162c57624B3fF80313FE69f5203e](https://sonicscan.org/address/0x62ecc3Eeb80a162c57624B3fF80313FE69f5203e) | Wrapped Sonic |
 | POL | [0x208ED38f4783328aA9eBFeC360D32e7520A9B779](https://sonicscan.org/address/0x208ED38f4783328aA9eBFeC360D32e7520A9B779) | POL |
 | HYPE | [0x6E81124fC5d2Bf666B16a0A5d90066eBf35c7411](https://sonicscan.org/address/0x6E81124fC5d2Bf666B16a0A5d90066eBf35c7411) | HYPE |
@@ -566,20 +564,6 @@ Tokenized equity assets on Robinhood Chain (18 dp) are listed under [Robinhood T
 | [rPOL(18)](https://redbelly.routescan.io/address/0x390ceed555905ec225Da330A188EA04e85570f00) | [0x3afeb3584649342a967629bb39a135dce2db8ebf](https://sonicscan.org/address/0x3afeb3584649342a967629bb39a135dce2db8ebf) |
 
 
-### ICON
-| Contract | Address |
-|----------|---------|
-| AssetManager | [cx1be33c283c7dc7617181d1b21a6a2309e71b1ee7](https://tracker.icon.community/contract/cx1be33c283c7dc7617181d1b21a6a2309e71b1ee7) |
-| RateLimit | [cxef8e45df75dfd744589f0605ae882c85bb058696](https://tracker.icon.community/contract/cxef8e45df75dfd744589f0605ae882c85bb058696) |
-
-#### Assets
-| Token | Address |
-|-------|---------|
-| wICX(18) | [0xb66cB7D841272AF6BaA8b8119007EdEE35d2C24F](https://sonicscan.org/address/0xb66cB7D841272AF6BaA8b8119007EdEE35d2C24F)  |
-| bnUSD(18)| [0x654dddf32a9a2ac53f5fb54bf1e93f66791f8047](https://sonicscan.org/address/0x654dddf32a9a2ac53f5fb54bf1e93f66791f8047)  |
-| [BALN(18)](https://tracker.icon.community/contract/cxf61cd5a45dc9f91c15aa65831a30a90d59a09619)| [0xde8e19a099fedf9d617599f62c5f7f020d92b572](https://sonicscan.org/address/0xde8e19a099fedf9d617599f62c5f7f020d92b572)  |
-| [OMM(18)](https://tracker.icon.community/contract/cx1a29259a59f463a67bb2ef84398b30ca56b5830a)| [0x730a6899f0153ea13c6910417a9f07f7d0f39a18](https://sonicscan.org/address/0x730a6899f0153ea13c6910417a9f07f7d0f39a18)  |
-
 ### Injective
 
 Address encoding: `utf8`
@@ -917,7 +901,6 @@ USD Feed: [0x79fa150c700adeaf618475E8CB17933e7A9c3214](https://sonicscan.org/add
 | POL/USD | 0xffd11c5a1cfd42f80afb2df4d9f264c15f956d68153335374ec10722edd70472 | [0xb43801461573d08d33db6255c195edf6d87b779d](https://sonicscan.org/address/0xb43801461573d08d33db6255c195edf6d87b779d) |
 | S/USD | 0xf490b178d0c85683b7a0f2388b40af2e6f7c90cbe0f96b31f315f08d0e5a2d6d | [0xb5e27a0b12bda48b4437b5cb0e3990ffc3816b16](https://sonicscan.org/address/0xb5e27a0b12bda48b4437b5cb0e3990ffc3816b16) |
 | HYPE/USD | 0x4279e31cc369bbcc2faf022b382b080e32a8e689ff20fbc530d2a603eb6cd98b | [0x56A99B2C140CC4B46796B5895FAC925F3567EDec](https://sonicscan.org/address/0x56A99B2C140CC4B46796B5895FAC925F3567EDec) |
-| ICX/USD | 0x843bb7ab4846e3f233f34082ef188a94f79517f66c224bd85b2b5cb34d10d745 | [0xfbc6abb0b9dd3848d6b3716e895409dacffe3549](https://sonicscan.org/address/0xfbc6abb0b9dd3848d6b3716e895409dacffe3549) |
 |xSODA/USD | Redemption |  [0xe31d37a976c488bcdacf93bc7bfe5e5bd4e2e9dc](https://sonicscan.org/address/0xe31d37a976c488bcdacf93bc7bfe5e5bd4e2e9dc) |
 |WEETH/ETH | 0x343558e79f587e098c321218ecb34d031ba709ab3e84133126f3c98511b91f64 | [0x6fa5fc7f9b7af222ec2348135b7de53c142c2f1f](https://sonicscan.org/address/0x6fa5fc7f9b7af222ec2348135b7de53c142c2f1f) | 
 |WSTETH/ETH | 0xf59ead01ed0faba85332a1e2feae8ddb14a1c94ebac259f1c982c92fc7ce333e | [0x73267f316b8625916c895c235c44579472a992f0](https://sonicscan.org/address/0x73267f316b8625916c895c235c44579472a992f0) | 

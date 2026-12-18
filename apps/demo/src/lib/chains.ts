@@ -39,7 +39,6 @@ export const availableChains: ChainUI[] = [
   { id: ChainKeys.AVALANCHE_MAINNET, name: 'Avalanche', icon: '/chain/0xa86a.avax.png' },
   { id: ChainKeys.OPTIMISM_MAINNET, name: 'Optimism', icon: '/chain/0xa.optimism.png' },
   { id: ChainKeys.STELLAR_MAINNET, name: 'Stellar', icon: '/chain/stellar.png' },
-  { id: ChainKeys.ICON_MAINNET, name: 'ICON', icon: '/chain/0x1.icon.png' },
   { id: ChainKeys.LIGHTLINK_MAINNET, name: 'LightLink', icon: '/chain/lightlink.png' },
   { id: ChainKeys.HYPEREVM_MAINNET, name: 'Hyper', icon: '/chain/hyper.png' },
   { id: ChainKeys.KAIA_MAINNET, name: 'Kaia', icon: '/chain/0x2019.kaia.png' },

@@ -21,8 +21,6 @@ import {
   type NEAR_CHAIN_KEYS,
   STELLAR_CHAIN_KEYS_SET,
   type STELLAR_CHAIN_KEYS,
-  ICON_CHAIN_KEYS_SET,
-  type ICON_CHAIN_KEYS,
   SUI_CHAIN_KEYS_SET,
   type SUI_CHAIN_KEYS,
   INJECTIVE_CHAIN_KEYS_SET,
@@ -93,10 +91,6 @@ export function isNearChainKey(chainId: SpokeChainKey): boolean {
 
 export function isStellarChainKey(chainId: SpokeChainKey): boolean {
   return STELLAR_CHAIN_KEYS_SET.has(chainId as (typeof STELLAR_CHAIN_KEYS)[number]);
-}
-
-export function isIconChainKey(chainId: SpokeChainKey): boolean {
-  return ICON_CHAIN_KEYS_SET.has(chainId as (typeof ICON_CHAIN_KEYS)[number]);
 }
 
 export function isSuiChainKey(chainId: SpokeChainKey): boolean {

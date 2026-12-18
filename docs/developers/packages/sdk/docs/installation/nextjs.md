@@ -146,8 +146,8 @@ const payload = {
   quote_type: "exact_input",
   token_dst: "0x0000000000000000000000000000000000000000",
   token_dst_blockchain_id: "0x89.polygon",
-  token_src: "cx0000000000000000000000000000000000000000",
-  token_src_blockchain_id: "0x1.icon",
+  token_src: "0x0000000000000000000000000000000000000000",
+  token_src_blockchain_id: "0xa4b1.arbitrum",
 } satisfies SolverIntentQuoteRequest
 
 export default function Page() {

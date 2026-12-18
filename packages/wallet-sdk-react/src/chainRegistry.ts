@@ -6,7 +6,6 @@ import {
   usesBip322MessageSigning,
 } from '@sodax/types';
 import {
-  IconWalletProvider,
   InjectiveWalletProvider,
   StellarWalletProvider,
   NearWalletProvider,
@@ -32,8 +31,6 @@ import { SolanaXService } from './xchains/solana/SolanaXService.js';
 import { SuiXService } from './xchains/sui/index.js';
 import { StellarXService, StellarWalletsKitXConnector } from './xchains/stellar/index.js';
 import type { StellarWalletType } from './xchains/stellar/StellarWalletsKitXConnector.js';
-import { IconXService, CHAIN_INFO, SupportedChainId } from './xchains/icon/index.js';
-import { IconHanaXConnector } from './xchains/icon/IconHanaXConnector.js';
 import { InjectiveXConnector, InjectiveXService } from './xchains/injective/index.js';
 import { BitcoinXService } from './xchains/bitcoin/index.js';
 import { UnisatXConnector } from './xchains/bitcoin/UnisatXConnector.js';
@@ -331,30 +328,6 @@ export const chainRegistry: Record<string, ChainServiceFactory> = {
         type: 'BROWSER_EXTENSION',
         walletsKit: service.walletsKit,
         network: 'PUBLIC',
-        defaults,
-      });
-    },
-  }),
-  // ICON: signMessage not implemented — Hana wallet does not expose a signing API.
-  // connect/disconnect use createDefaultActions (no createActions override needed).
-  ICON: defineChain({
-    createService: walletConfig =>
-      IconXService.getInstance(getRpcUrl(walletConfig?.ICON?.chains?.[ChainKeys.ICON_MAINNET])),
-    displayName: 'ICON',
-    defaultConnectors: () => [new IconHanaXConnector()],
-    providerManaged: false,
-    createWalletProvider: (_service, getStore) => {
-      const store = getStore();
-      const address = store.xConnections.ICON?.xAccount.address;
-      if (!address) return undefined;
-      const chainInfo = CHAIN_INFO[SupportedChainId.MAINNET];
-      if (!chainInfo) throw new Error('ICON mainnet chain info not found');
-      const defaults = getEntryDefaults<typeof ChainKeys.ICON_MAINNET>(
-        store.walletConfig?.ICON?.chains?.[ChainKeys.ICON_MAINNET],
-      );
-      return new IconWalletProvider({
-        walletAddress: address as `hx${string}`,
-        rpcUrl: chainInfo.APIEndpoint as `http${string}`,
         defaults,
       });
     },

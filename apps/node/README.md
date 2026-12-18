@@ -47,7 +47,7 @@ These also run without a key, but do read from mainnet:
 | `pnpm bitcoin-raw-intent` | Encodes the `createIntent` calldata offline from a source address |
 | `pnpm bitcoin-raw-intent-check` `pnpm stacks-raw-intent` `pnpm injective-raw-intent` `pnpm sui-raw-intent` `pnpm bridge-raw` | Build the **unsigned** source tx via `raw: true` — never signed, never broadcast |
 
-The six regression scripts under `src/tests/` are commented out in full, so they are inert too (see
+The five regression scripts under `src/tests/` are commented out in full, so they are inert too (see
 [below](#regression-scripts--currently-inert)).
 
 Every other command needs a real key.
@@ -61,7 +61,6 @@ everything — each script reads the variables for the chain it drives:
 | --- | --- |
 | `EVM_PRIVATE_KEY` | `swap`, `moneyMarket`, `moneymarket-ops`, `staking`, `evm`, `flint-deposit` |
 | `PRIVATE_KEY` | `sonic`, `btc`, `stacks`, `injective`, `leverage-yield`, `evm` |
-| `ICON_PRIVATE_KEY` | `icon` |
 | `SOLANA_PRIVATE_KEY` | `solana` |
 | `STELLAR_PRIVATE_KEY` | `stellar` |
 | `SUI_MNEMONICS` | `sui` |
@@ -134,8 +133,7 @@ Files under
 `*.test.ts` but are **not** Vitest — they are standalone scripts meant to run against live chains,
 which is why `pnpm test` in this app is a no-op.
 
-All six are **commented out in full** at the moment, so `pnpm estimate-gas-test`,
-`pnpm bnusd-migration-test`, `pnpm backend-api-test`, `pnpm bridge-limits-test`,
+All five are **commented out in full** at the moment, so `pnpm bnusd-migration-test`, `pnpm backend-api-test`, `pnpm bridge-limits-test`,
 `pnpm mm-cross-chain-test` and `pnpm raw-spoke-provider-test` build and exit without doing
 anything. Read them as a record of the flow they used to exercise, not as runnable examples, and
 uncomment the one you need before relying on it.

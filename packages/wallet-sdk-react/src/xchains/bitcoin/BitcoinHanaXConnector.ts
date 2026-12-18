@@ -197,9 +197,8 @@ export class BitcoinHanaXConnector extends BitcoinXConnector {
   public addressPurpose: AddressPurpose;
 
   constructor(defaults?: BitcoinWalletDefaults) {
-    // id is chain-suffixed (cf. OKX `okx-bitcoin`) so it stays distinct from the
-    // ICON Hana connector (`id='hana'`); brand matching still resolves via the
-    // shared `hana` substring on id/name.
+    // id is chain-suffixed (cf. OKX `okx-bitcoin`); brand matching still resolves
+    // via the shared `hana` substring on id/name.
     super('Hana Wallet', 'hana-bitcoin', defaults);
     // Restore saved preference, default to Taproot
     const saved = typeof window !== 'undefined' ? localStorage.getItem(HANA_ADDRESS_TYPE_KEY) : null;

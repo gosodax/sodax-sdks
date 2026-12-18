@@ -98,7 +98,7 @@ const walletConfig: SodaxWalletConfig = {
 
 | Slot | Per-chain entry |
 |---|---|
-| `EVM`, `SOLANA`, `ICON`, `NEAR`, `TRON` | `{ rpcUrl?, defaults? }` |
+| `EVM`, `SOLANA`, `NEAR`, `TRON` | `{ rpcUrl?, defaults? }` |
 | `SUI` | `{ grpcUrl?, defaults? }` — `rpcUrl` is a deprecated alias; pass one or the other, never both |
 | `BITCOIN`, `STELLAR`, `INJECTIVE` | extends their `*RpcConfig` type with `{ defaults? }` |
 | `STACKS` | preset name (string) **or** `StacksNetworkLike & { defaults? }` |
@@ -320,13 +320,6 @@ const walletConfig: SodaxWalletConfig = {
 
   // SUI — network preset
   SUI: { network: 'mainnet' },
-
-  // ICON — chain entry
-  ICON: {
-    chains: {
-      [ChainKeys.ICON_MAINNET]: { rpcUrl: 'https://ctz.solidwallet.io/api/v3' },
-    },
-  },
 
   // BITCOIN, STELLAR, INJECTIVE, NEAR, STACKS — pass {} to mount with SDK defaults
   BITCOIN: {},

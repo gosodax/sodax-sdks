@@ -92,7 +92,7 @@ function MyFeature() {
 }
 ```
 
-`useWalletProvider` returns a chain-specific wallet provider object that satisfies `IEvmWalletProvider` (or `IIconWalletProvider`, `ISolanaWalletProvider`, etc., depending on the chain).
+`useWalletProvider` returns a chain-specific wallet provider object that satisfies `IEvmWalletProvider` (or `ISolanaWalletProvider`, `ISuiWalletProvider`, etc., depending on the chain).
 
 ## 5. Run a mutation
 

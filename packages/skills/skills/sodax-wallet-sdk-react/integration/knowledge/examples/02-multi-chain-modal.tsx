@@ -32,9 +32,6 @@ const walletConfig: SodaxWalletConfig = {
   },
   SUI: { network: 'mainnet' },
   BITCOIN: {},
-  ICON: {
-    chains: { [ChainKeys.ICON_MAINNET]: { rpcUrl: 'https://ctz.solidwallet.io/api/v3' } },
-  },
 };
 
 export function App() {
@@ -116,7 +113,7 @@ function WalletModalRoot() {
 }
 
 function ChainPicker({ onPick, onClose }: { onPick: (c: ChainType) => void; onClose: () => void }) {
-  const groups = useChainGroups({ order: ['EVM', 'SOLANA', 'SUI', 'BITCOIN', 'ICON'] });
+  const groups = useChainGroups({ order: ['EVM', 'SOLANA', 'SUI', 'BITCOIN'] });
   return (
     <Dialog onClose={onClose}>
       <h2>Select a chain</h2>

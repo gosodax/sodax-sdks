@@ -18,8 +18,6 @@ import {
   type MoneyMarketBorrowParams,
   type MoneyMarketWithdrawParams,
   type MoneyMarketRepayParams,
-  type IconEoaAddress,
-  type IcxCreateRevertMigrationParams,
   BridgeService,
   type BridgeParams,
   type PartnerFee,
@@ -382,46 +380,6 @@ async function repayHighLevel(token: Address, amount: bigint) {
   }
 }
 
-async function reverseMigrateSodaToIcx(amount: bigint, to: IconEoaAddress) {
-  const params = {
-    amount,
-    to,
-  } satisfies IcxCreateRevertMigrationParams;
-
-  const isAllowed = await sodax.migration.isAllowanceValid(params, 'revert', spokeProvider);
-
-  if (!isAllowed.ok) {
-    console.error('[reverseMigrate] isAllowed error:', isAllowed.error);
-    return;
-  }
-
-  if (isAllowed.value) {
-    console.log('[reverseMigrate] isAllowed', isAllowed.value);
-  } else {
-    const approveResult = await sodax.migration.approve(params, 'revert', spokeProvider);
-
-    if (approveResult.ok) {
-      console.log('[reverseMigrate] approveHash', approveResult.value);
-      const approveTxResult = await spokeProvider.walletProvider.waitForTransactionReceipt(approveResult.value);
-      console.log('[reverseMigrate] approveTxResult', approveTxResult);
-    } else {
-      console.error('[reverseMigrate] approve error:', approveResult.error);
-      return;
-    }
-  }
-
-  const result = await sodax.migration.revertMigrateSodaToIcx(params, spokeProvider);
-
-  if (result.ok) {
-    console.log('[reverseMigrate] txHash', result.value);
-    const [hubTxHash, spokeTxHash] = result.value;
-    console.log('[reverseMigrate] hubTxHash', hubTxHash);
-    console.log('[reverseMigrate] spokeTxHash', spokeTxHash);
-  } else {
-    console.error('[reverseMigrate] error', result.error);
-  }
-}
-
 /**
  * Migrates new bnUSD tokens back to legacy bnUSD tokens.
  * This function handles the migration of new bnUSD tokens to legacy bnUSD tokens.
@@ -605,10 +563,6 @@ async function main() {
     const token = process.argv[3] as Address;
     const amount = BigInt(process.argv[4]);
     await repayHighLevel(token, amount);
-  } else if (functionName === 'reverseMigrate') {
-    const amount = BigInt(process.argv[3]);
-    const to = process.argv[4] as IconEoaAddress;
-    await reverseMigrateSodaToIcx(amount, to);
   } else if (functionName === 'reverseMigrateBnUSD') {
     const dstChainID = process.argv[3] as SpokeChainId;
     const amount = BigInt(process.argv[4]);

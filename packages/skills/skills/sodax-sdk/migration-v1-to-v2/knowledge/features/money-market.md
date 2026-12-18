@@ -196,7 +196,7 @@ Cross-cutting traps (Result destructuring, error-model migration, srcChain/dstCh
 4. **`hubAssets` is gone.** Anything that walked it for vault lookup must use `token.vault` directly.
 5. **`baseChainInfo[chain].id` is gone — entries have `.key`.** Common in `ChainSelector`-style components.
 6. **`spokeProvider.chainConfig.chain.type === 'EVM'`** is gone. Use `getChainType(chainKey) === 'EVM'` from `@sodax/sdk`.
-7. **`Number(chainKey)` returns `NaN` for non-numeric keys.** `ChainKeys.ICON_MAINNET` is `'0x1.icon'`; numeric coercions break.
+7. **`Number(chainKey)` returns `NaN` for non-numeric keys.** `ChainKeys.ARBITRUM_MAINNET` is `'0xa4b1.arbitrum'`; numeric coercions break.
 
 ## Verification
 

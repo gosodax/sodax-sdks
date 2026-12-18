@@ -16,7 +16,6 @@ import type {
   HubChainKey,
   IEvmWalletProvider,
   IBitcoinWalletProvider,
-  IIconWalletProvider,
   IInjectiveWalletProvider,
   INearWalletProvider,
   ISolanaWalletProvider,
@@ -38,10 +37,7 @@ import type {
   InstantUnstakeParams,
   ClaimParams,
   CancelUnstakeParams,
-  IcxMigrateParams,
-  IcxCreateRevertMigrationParams,
   UnifiedBnUSDMigrateParams,
-  BalnMigrateParams,
   XToken,
   PoolKey,
   PoolData,
@@ -116,7 +112,6 @@ declare global {
   const instantUnstakeParams: InstantUnstakeParams<SpokeChainKey>;
   const claimParams: ClaimParams<SpokeChainKey>;
   const cancelUnstakeParams: CancelUnstakeParams<SpokeChainKey>;
-  const revertParams: IcxCreateRevertMigrationParams;
   const bnUSDParams: UnifiedBnUSDMigrateParams<SpokeChainKey>;
   const supplyLiquidityParams: unknown; // dex param-builder output; varies
 

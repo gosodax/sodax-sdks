@@ -10,6 +10,7 @@ import {
   type EvmRawTransaction,
   type IEvmWalletProvider,
   type ISuiWalletProvider,
+  type NearRawTransaction,
 } from '@sodax/dapp-kit';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -319,7 +320,10 @@ describe('swap execution', () => {
   // NEAR carries its sender as `signerId`, so the account check reads that rather than `from`.
   it('submits a NEAR call and refuses one built for another account', async () => {
     const sign = vi.fn(async () => 'near-hash');
-    const nearTx = { signerId: 'alice.near', params: { contractId: 'vault.near', method: 'ft_transfer', args: {} } };
+    const nearTx: NearRawTransaction = {
+      signerId: 'alice.near',
+      params: { contractId: 'vault.near', method: 'storage_deposit', args: { account_id: 'alice.near' } },
+    };
     const provider = (address: string) => ({
       chainType: 'NEAR' as const,
       getWalletAddress: async () => address,

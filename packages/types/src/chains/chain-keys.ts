@@ -1,6 +1,5 @@
 /** Chain key constants only — no imports from tokens/chains, to avoid ESM circular init. */
 export const ChainTypeArr = [
-  'ICON',
   'EVM',
   'INJECTIVE',
   'SUI',
@@ -23,7 +22,6 @@ export const ChainKeys = {
   BSC_MAINNET: '0x38.bsc',
   INJECTIVE_MAINNET: 'injective-1',
   SONIC_MAINNET: 'sonic',
-  ICON_MAINNET: '0x1.icon',
   SUI_MAINNET: 'sui',
   OPTIMISM_MAINNET: '0xa.optimism',
   POLYGON_MAINNET: '0x89.polygon',

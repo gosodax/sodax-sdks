@@ -104,22 +104,6 @@ const receipt = await provider.waitForTransactionReceipt(submittedHash);
 
 ---
 
-## ICON
-
-```ts
-import type { IcxCallTransaction } from '@sodax/types';
-
-const tx: IcxCallTransaction = /* build with icon-sdk-js IcxTransactionBuilder */;
-
-const hash = await provider.sendTransaction(tx);
-// Override step limit / version per call: { stepLimit: 5_000_000 }
-
-const result = await provider.waitForTransactionReceipt(hash);
-console.log(result.status);
-```
-
----
-
 ## Injective
 
 ```ts

@@ -138,7 +138,6 @@ export const chainRegistry: Record<string, ChainServiceFactory> = {
   SOLANA:  { ..., providerManaged: true },
   SUI:     { ..., providerManaged: true },
   BITCOIN: { ..., providerManaged: false, createActions, createWalletProvider, ... },
-  ICON:    { ..., providerManaged: false, ... },
   INJECTIVE: { ..., providerManaged: false, createActions, createWalletProvider, ... },
   STELLAR: { ..., providerManaged: false, discoverConnectors, ... },
   NEAR:    { ..., providerManaged: false, discoverConnectors, ... },
@@ -157,9 +156,9 @@ See [`ADDING_A_NEW_CHAIN.md`](https://github.com/gosodax/sodax-sdks/blob/main/pa
 
 ## Provider-managed vs non-provider chains
 
-| Property | Provider-managed (EVM/Solana/Sui) | Non-provider (Bitcoin/ICON/Injective/Stellar/NEAR/Stacks/Tron) |
+| Property | Provider-managed (EVM/Solana/Sui) | Non-provider (Bitcoin/Injective/Stellar/NEAR/Stacks/Tron) |
 |----------|-----------------------------------|-----------------------------------------------------------------|
-| Native SDK | wagmi / @solana/wallet-adapter / @mysten/dapp-kit-react | sats-connect / icon-sdk-js / @injectivelabs/wallet-* / etc. |
+| Native SDK | wagmi / @solana/wallet-adapter / @mysten/dapp-kit-react | sats-connect / @injectivelabs/wallet-* / etc. |
 | React provider needed | Yes | No |
 | Connection-state writer | `<Hydrator>` component | Store side-effect inside `setXConnection()` |
 | `ChainActions.connect/disconnect` | Triggers native SDK; only EVM writes state directly (clears the connection + sets the `userDisconnected` flag on disconnect) | `createDefaultActions` reads store, calls connector, writes state |
@@ -243,7 +242,6 @@ register .onFinishHydration(afterHydration)  ← wait for persist
 afterHydration runs:
   ├─ cleanupDisabledConnections()  ← remove xConnections for chains not in enabledChains
   ├─ re-fire setXConnection() per chain with createWalletProvider  ← rebuild walletProviders
-  ├─ reconnectIcon()  if config.ICON     ← reconnect Hana wallet
   ├─ reconnectInjective()  if config.INJECTIVE
   └─ reconnectStellar()  if config.STELLAR
 ```
@@ -266,7 +264,7 @@ EVM is different. `reconnectOnMount` defaults to `false` (`EVM_DEFAULT_RECONNECT
 
 We still don't *reimplement* reconnect for provider-managed chains — the Hydrator delegates to wagmi's `reconnect()`; it only decides when to trigger it.
 
-Non-provider chains (ICON, Injective, Stellar) have no auto-reconnect — `reconnectXxx()` helpers in `useInitChainServices` re-call `connect()` on the previously persisted connector after hydration.
+Non-provider chains (Injective, Stellar) have no auto-reconnect — `reconnectXxx()` helpers in `useInitChainServices` re-call `connect()` on the previously persisted connector after hydration.
 
 **Bitcoin, NEAR, Stacks, and Tron** have **no reconnect helper at all** — they don't need one. The post-hydration restore loop re-fires `setXConnection` for every chain whose registry entry defines `createWalletProvider`, which rebuilds the non-persisted `walletProvider` from the persisted `XConnection`: Bitcoin via `BitcoinXConnector.recreateWalletProvider(xAccount)`, Stacks via `StacksXConnector.getProvider()` (a plain `window` lookup) plus the persisted address, Tron from the persisted address, resolving the wallet through `TronXConnector.getProvider()` when it signs, and NEAR from `NearXService.walletSelector`. None of them opens a popup or needs user action, and the persisted `xConnections` entry keeps `useXAccount` reporting connected across reloads. NEAR signing goes through the selector's connected wallet, so its session restore ultimately depends on `@hot-labs/near-connect`'s own `autoConnect: true` persistence rather than on anything this package stores.
 

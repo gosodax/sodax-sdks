@@ -76,7 +76,6 @@ export const availableChains: ChainUI[] = [
   ChainKeys.AVALANCHE_MAINNET,
   ChainKeys.OPTIMISM_MAINNET,
   ChainKeys.STELLAR_MAINNET,
-  ChainKeys.ICON_MAINNET,
   ChainKeys.LIGHTLINK_MAINNET,
   ChainKeys.HYPEREVM_MAINNET,
   ChainKeys.KAIA_MAINNET,

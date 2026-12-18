@@ -114,7 +114,7 @@ v1 re-exported every concrete `XService` and `XConnector` class from the package
 
 ```diff
 - // v1 — barrel exports concrete classes
-- import { EvmXService, XverseXConnector, IconHanaXConnector } from '@sodax/wallet-sdk-react';
+- import { EvmXService, XverseXConnector, StellarXService } from '@sodax/wallet-sdk-react';
 ```
 
 v2's barrel exports only **types, hooks, abstractions, and `SodaxWalletProvider`**. Concrete chain classes live behind sub-paths:

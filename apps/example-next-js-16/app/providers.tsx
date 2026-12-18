@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SodaxWalletProvider, type SodaxWalletConfig } from '@sodax/wallet-sdk-react';
 import { SodaxProvider } from '@sodax/dapp-kit';
-import { ChainKeys, SodaxOptions} from '@sodax/sdk';
+import { ChainKeys, SodaxOptions } from '@sodax/sdk';
 import type { State as WagmiState } from 'wagmi';
 
 const queryClient = new QueryClient();
@@ -20,20 +20,13 @@ const sodaxConfig: SodaxOptions = {
   },
 };
 
-export default function Providers({
-  children,
-  initialState,
-}: {
-  children: ReactNode;
-  initialState?: WagmiState;
-}) {
+export default function Providers({ children, initialState }: { children: ReactNode; initialState?: WagmiState }) {
   const walletConfig: SodaxWalletConfig = {
     EVM: {
       ssr: true,
       reconnectOnMount: true,
       initialState,
     },
-    ICON: {},
     SOLANA: {},
     SUI: {},
     BITCOIN: {},

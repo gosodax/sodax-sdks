@@ -59,7 +59,7 @@ The package currently exposes only the root export (`@sodax/types`) and the DEX 
 | Common types and constants | `Result`, `PartnerFee`, `TxReturnType`, `apiConfig`, `solverConfig`, retry and timeout constants |
 | Chains and tokens | `ChainKeys`, `SpokeChainKey`, `ChainType`, `baseChainInfo`, `spokeChainConfig` [^cfg], `supportedTokensByChain` |
 | Wallet providers | `WalletAddressProvider`, `ICoreWallet`, `IWalletProvider`, `GetWalletProviderType` |
-| Chain transaction types | `EvmRawTransaction`, `BitcoinRawTransaction`, `SolanaRawTransaction`, `StellarRawTransaction`, `SuiRawTransaction`, `IconRawTransaction`, `InjectiveRawTransaction`, `NearRawTransaction`, `StacksRawTransaction`, `TronRawTransaction` |
+| Chain transaction types | `EvmRawTransaction`, `BitcoinRawTransaction`, `SolanaRawTransaction`, `StellarRawTransaction`, `SuiRawTransaction`, `InjectiveRawTransaction`, `NearRawTransaction`, `StacksRawTransaction`, `TronRawTransaction` |
 | Backend API contracts | `IConfigApiV1`, `IConfigApiV2`, `GetAllConfigApiResponse`, `SubmitTxRequestV2`, `SubmitTxResponseV2`, `SubmitTxStatusResponseV2`, `SubmitIntentRequestV2`, `SubmitIntentResponseV2`, `CreateIntentParamsV2` [^refund], `CancelIntentRequestV2` [^refund] |
 | Product configuration | `sodaxConfig` [^cfg], `bridgeConfig`, `swapsConfig`, `moneyMarketConfig`, `dexConfig`, `concentratedLiquidityConfig` |
 | Leverage yield | leverage-yield param and response types (`leverageYield`) |
@@ -90,7 +90,6 @@ interface WalletAddressProvider {
 | Solana | `ISolanaWalletProvider` |
 | Stellar | `IStellarWalletProvider` |
 | Sui | `ISuiWalletProvider` |
-| ICON | `IIconWalletProvider` |
 | Injective | `IInjectiveWalletProvider` |
 | NEAR | `INearWalletProvider` |
 | Stacks | `IStacksWalletProvider` |
@@ -115,7 +114,6 @@ function isEvmProvider(provider: IWalletProvider): provider is IEvmWalletProvide
 | Chain family | Declared type | Encoding to pass |
 | --- | --- | --- |
 | EVM | `Address` | `0x…` |
-| ICON | `IconAddress` | `hx…` (or `cx…` for a contract) |
 | Solana | `SolanaBase58PublicKey` | base58 public key |
 | Sui | `Hex` | `0x…` (32-byte) |
 | Stellar | `Hex` [^addr] | `G…` ed25519 strkey |
@@ -125,7 +123,7 @@ function isEvmProvider(provider: IWalletProvider): provider is IEvmWalletProvide
 
 [^addr]: Stellar and NEAR declare a hex type their chain does not use. The Stellar spoke service passes the address to `Address.fromString` and `loadAccount`, which need a `G…` strkey; the NEAR spoke service passes it as a NEAR account id (`signerId`, `accountId`). Pass the chain's own encoding — the declared type is wrong here, not the chain.
 
-`Address`, `Hex` and `IconAddress` are template-literal types, so the compiler does check the prefix. `SolanaBase58PublicKey` and the `string` entries are plain aliases with no branding — nothing there catches a wrong-encoding address until the chain's own SDK rejects it at runtime.
+`Address` and `Hex` are template-literal types, so the compiler does check the prefix. `SolanaBase58PublicKey` and the `string` entries are plain aliases with no branding — nothing there catches a wrong-encoding address until the chain's own SDK rejects it at runtime.
 
 ```typescript
 import type { GetAddressType, SpokeChainKey } from '@sodax/types';

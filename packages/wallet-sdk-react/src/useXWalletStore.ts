@@ -66,7 +66,7 @@ export const useXWalletStore = create<XWalletStore>()(
           set(state => {
             state.xConnections[xChainType] = xConnection;
           });
-          // Side-effect: recreate wallet provider for non-provider chains (Bitcoin, ICON, etc.)
+          // Side-effect: recreate wallet provider for non-provider chains (Bitcoin, Stellar, etc.)
           const factory = chainRegistry[xChainType]?.createWalletProvider;
           if (factory) {
             const service = get().xServices[xChainType];

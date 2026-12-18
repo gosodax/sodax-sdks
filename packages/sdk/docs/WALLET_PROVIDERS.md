@@ -29,7 +29,6 @@ Every chain family has a named interface that `@sodax/sdk` exports:
 | `IEvmWalletProvider` | `'EVM'` | Sonic (hub), Ethereum, Arbitrum, Base, BSC, Optimism, Polygon, Avalanche, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood |
 | `ISolanaWalletProvider` | `'SOLANA'` | Solana |
 | `ISuiWalletProvider` | `'SUI'` | Sui |
-| `IIconWalletProvider` | `'ICON'` | ICON |
 | `IInjectiveWalletProvider` | `'INJECTIVE'` | Injective |
 | `IStellarWalletProvider` | `'STELLAR'` | Stellar |
 | `IStacksWalletProvider` | `'STACKS'` | Stacks |
@@ -113,7 +112,6 @@ wallet-providers/
 ├── evm/                       # EvmWalletProvider + types
 ├── solana/                    # SolanaWalletProvider + types
 ├── sui/                       # SuiWalletProvider + types
-├── icon/                      # IconWalletProvider + types
 ├── injective/                 # InjectiveWalletProvider + types
 ├── stellar/                   # StellarWalletProvider + types
 ├── stacks/                    # StacksWalletProvider + types
@@ -135,7 +133,7 @@ abstract class BaseWalletProvider<TDefaults extends object> {
   // Merge per-call options over defaults[key] (used for per-method defaults groups, e.g. EVM)
   protected mergePolicy<K extends keyof TDefaults>(key: K, options?: …): …
 
-  // Merge per-call options over the entire defaults object (used for flat defaults, e.g. ICON)
+  // Merge per-call options over the entire defaults object (used for flat defaults, e.g. Stellar)
   protected mergeDefaults(options?: Partial<TDefaults>): TDefaults
 }
 ```
@@ -158,7 +156,7 @@ if (walletProvider.chainType === 'SOLANA') {
 }
 ```
 
-Valid `chainType` values: `'EVM'`, `'BITCOIN'`, `'SOLANA'`, `'STELLAR'`, `'SUI'`, `'ICON'`,
+Valid `chainType` values: `'EVM'`, `'BITCOIN'`, `'SOLANA'`, `'STELLAR'`, `'SUI'`,
 `'INJECTIVE'`, `'STACKS'`, `'NEAR'`, `'TRON'`.
 
 `packages/sdk/src/shared/guards.ts` also exposes named guards for the most common cases:
@@ -177,7 +175,7 @@ mechanism varies by chain:
 
 | Mechanism | Chains |
 |---|---|
-| **Field presence** — `privateKey` field present vs. absent | EVM, ICON, Solana, Sui (uses `mnemonics`), NEAR, Tron |
+| **Field presence** — `privateKey` field present vs. absent | EVM, Solana, Sui (uses `mnemonics`), NEAR, Tron |
 | **Explicit `type` field** (`'PRIVATE_KEY'` / `'BROWSER_EXTENSION'`) | Bitcoin, Stellar |
 | **`secret` nested object** (`{ privateKey }` or `{ mnemonics }`) vs. `msgBroadcaster` | Injective |
 | **Field presence** — `privateKey` present vs. absent | Stacks |
@@ -191,7 +189,6 @@ All config types include an optional `defaults` field for per-method behavioral 
 | EVM | `EvmWalletProvider` | viem | `'EVM'` |
 | Solana | `SolanaWalletProvider` | @solana/web3.js | `'SOLANA'` |
 | Sui | `SuiWalletProvider` | @mysten/sui | `'SUI'` |
-| ICON | `IconWalletProvider` | icon-sdk-js | `'ICON'` |
 | Injective | `InjectiveWalletProvider` | @injectivelabs/sdk-ts | `'INJECTIVE'` |
 | Stellar | `StellarWalletProvider` | @stellar/stellar-sdk | `'STELLAR'` |
 | Stacks | `StacksWalletProvider` | @stacks/transactions | `'STACKS'` |
@@ -282,27 +279,7 @@ signing with whichever account happens to be connected.
 
 `SuiWalletDefaults` accepts: `signAndExecuteTxn` (dry-run toggle), `getCoins` (pagination limit).
 
-### ICON (`IconWalletProvider`)
-
-```ts
-// Private-key mode
-new IconWalletProvider({
-  privateKey: '0x…',
-  rpcUrl: 'https://…',
-  defaults?: IconWalletDefaults,
-});
-
-// Browser-extension mode (Hana Wallet)
-new IconWalletProvider({
-  walletAddress?: '0xhx…',   // optional pre-known address
-  rpcUrl: 'https://…',
-  defaults?: IconWalletDefaults,
-});
-```
-
-`IconWalletDefaults` accepts: `stepLimit`, `version`, `timestampProvider`, `jsonRpcId`.
-
-> **Note:** `rpcUrl` is typed as `` `http${string}` `` (template literal), not a bare `string`. EVM and Injective `rpcUrl` fields have the same constraint. If you pass a `string` from an environment variable, either narrow it explicitly (e.g. `process.env.RPC_URL as \`http${string}\``) or validate at the boundary.
+> **Note:** EVM and Injective `rpcUrl` fields are typed as `` `http${string}` `` (template literal), not a bare `string`. If you pass a `string` from an environment variable, either narrow it explicitly (e.g. `process.env.RPC_URL as \`http${string}\``) or validate at the boundary.
 
 ### Injective (`InjectiveWalletProvider`)
 
@@ -486,7 +463,7 @@ Wallet providers are populated into the store by:
 
 - **Provider-managed chains (EVM, Solana, Sui)** — Hydrator components (`EvmHydrator`,
   `SolanaHydrator`, `SuiHydrator`) sync the native SDK state into the store as the sole writers.
-- **Non-provider chains (Bitcoin, ICON, Injective, Stellar, NEAR, Stacks, Tron, Cardano)** — providers are
+- **Non-provider chains (Bitcoin, Injective, Stellar, NEAR, Stacks, Tron, Cardano)** — providers are
   created as a side-effect of `setXConnection()` in the store, triggered when a user connects a
   wallet through `ChainActions`.
 

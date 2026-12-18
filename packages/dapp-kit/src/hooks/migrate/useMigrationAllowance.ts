@@ -1,23 +1,11 @@
-import type {
-  BalnMigrateParams,
-  IcxCreateRevertMigrationParams,
-  IcxMigrateParams,
-  MigrationAction,
-  SpokeChainKey,
-  UnifiedBnUSDMigrateParams,
-} from '@sodax/sdk';
+import type { MigrationAction, SpokeChainKey, UnifiedBnUSDMigrateParams } from '@sodax/sdk';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useSodaxContext } from '../shared/useSodaxContext.js';
 import type { ReadHookParams } from '../shared/types.js';
 
-/** `params` excludes `walletProvider`/`raw`; ICX forward and BALN always resolve `true` (Icon has no allowance). */
+/** `params` excludes `walletProvider`/`raw`; chains without allowances (e.g. Sui) resolve `true`. */
 export type UseMigrationAllowanceInputs<K extends SpokeChainKey = SpokeChainKey> = {
-  params:
-    | IcxMigrateParams
-    | IcxCreateRevertMigrationParams
-    | UnifiedBnUSDMigrateParams<K>
-    | BalnMigrateParams
-    | undefined;
+  params: UnifiedBnUSDMigrateParams<K> | undefined;
   action: MigrationAction | undefined;
 };
 
@@ -45,7 +33,7 @@ export function useMigrationAllowance<K extends SpokeChainKey = SpokeChainKey>({
       action,
       migrationParams?.srcChainKey,
       migrationParams?.srcAddress,
-      migrationParams && 'srcbnUSD' in migrationParams ? migrationParams.srcbnUSD : undefined,
+      migrationParams?.srcbnUSD,
       migrationParams?.amount?.toString(),
     ],
     queryFn: async () => {

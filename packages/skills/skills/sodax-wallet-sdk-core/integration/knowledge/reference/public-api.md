@@ -18,7 +18,6 @@ import { /* … */ } from '@sodax/wallet-sdk-core';
 | `SuiWalletProvider` | Sui | `wallet-providers/sui/SuiWalletProvider.ts` |
 | `BitcoinWalletProvider` | Bitcoin | `wallet-providers/bitcoin/BTCWalletProvider.ts` |
 | `StellarWalletProvider` | Stellar | `wallet-providers/stellar/StellarWalletProvider.ts` |
-| `IconWalletProvider` | ICON | `wallet-providers/icon/IconWalletProvider.ts` |
 | `InjectiveWalletProvider` | Injective | `wallet-providers/injective/InjectiveWalletProvider.ts` |
 | `NearWalletProvider` | NEAR | `wallet-providers/near/NearWalletProvider.ts` |
 | `StacksWalletProvider` | Stacks | `wallet-providers/stacks/StacksWalletProvider.ts` |
@@ -52,7 +51,6 @@ Full list:
 | Sui       | `SuiWalletConfig`       | `PrivateKeySuiWalletConfig`         | `BrowserExtensionSuiWalletConfig`       | `SuiWalletDefaults` |
 | Bitcoin   | `BitcoinWalletConfig`   | `PrivateKeyBitcoinWalletConfig`     | `BrowserExtensionBitcoinWalletConfig`   | `BitcoinWalletDefaults` |
 | Stellar   | `StellarWalletConfig`   | `PrivateKeyStellarWalletConfig`     | `BrowserExtensionStellarWalletConfig`   | `StellarWalletDefaults` |
-| ICON      | `IconWalletConfig`      | `PrivateKeyIconWalletConfig`        | `BrowserExtensionIconWalletConfig`      | `IconWalletDefaults` |
 | Injective | `InjectiveWalletConfig` | `SecretInjectiveWalletConfig` ⚠     | `BrowserExtensionInjectiveWalletConfig` | `InjectiveWalletDefaults` |
 | NEAR      | `NearWalletConfig`      | `PrivateKeyNearWalletConfig`        | `BrowserExtensionNearWalletConfig`      | `NearWalletDefaults` |
 | Stacks    | `StacksWalletConfig`    | `PrivateKeyStacksWalletConfig`      | `BrowserExtensionStacksWalletConfig`    | `StacksWalletDefaults` |
@@ -82,10 +80,6 @@ Full list:
 | `StellarAddress` | Stellar | `string` brand. |
 | `StellarWalletsKit` (interface) | Stellar | Adapter contract for browser-extension mode. |
 | `StellarPkWallet` / `StellarBrowserExtensionWallet` / `StellarWallet` | Stellar | Internal runtime-wallet union (exported for tests). |
-| `IconJsonRpcVersion` / `Hex` / `Hash` / `IconAddress` / `IconEoaAddress` | ICON | Address & hex brands. |
-| `IconPkWallet` / `IconBrowserExtensionWallet` / `IconWallet` | ICON | Internal runtime-wallet union. |
-| `HanaWalletRequestEvent` / `HanaWalletResponseEvent` | ICON | Event names for the Hana wallet `postMessage` bridge. |
-| `ResponseAddressType` / `ResponseSigningType` / `RelayRequestDetail` / `RelayRequestSigning` / `JsonRpcPayloadResponse` | ICON | Hana wallet message shapes. |
 | `InjectiveWallet` | Injective | Internal runtime-wallet shape. |
 | `NearTxExecutionStatus` | NEAR | `'NONE' \| 'INCLUDED' \| 'EXECUTED_OPTIMISTIC' \| 'INCLUDED_FINAL' \| 'EXECUTED' \| 'FINAL'` |
 | `StacksPkWallet` / `StacksBrowserExtensionWallet` / `StacksWallet` | Stacks | Internal runtime-wallet union. |

@@ -17,7 +17,6 @@ import {
   type Hex,
   type BitcoinChainKey,
   type HubChainKey,
-  type IconChainKey,
   type InjectiveChainKey,
   type NearChainKey,
   type SolanaChainKey,
@@ -61,7 +60,6 @@ import { SonicSpokeService } from './SonicSpokeService.js';
 import { SuiSpokeService } from './SuiSpokeService.js';
 import { StellarSpokeService } from './StellarSpokeService.js';
 import { SolanaSpokeService } from './SolanaSpokeService.js';
-import { IconSpokeService } from './IconSpokeService.js';
 import { EvmSpokeService } from './EvmSpokeService.js';
 import { InjectiveSpokeService } from './InjectiveSpokeService.js';
 import { TronSpokeService } from './TronSpokeService.js';
@@ -135,7 +133,6 @@ export type SpokeServiceType =
   | SonicSpokeService
   | SolanaSpokeService
   | StellarSpokeService
-  | IconSpokeService
   | SuiSpokeService
   | InjectiveSpokeService
   | StacksSpokeService
@@ -156,31 +153,29 @@ export type GetSpokeServiceType<C extends SpokeChainKey> = C extends EvmSpokeOnl
       ? SolanaSpokeService
       : C extends StellarChainKey
         ? StellarSpokeService
-        : C extends IconChainKey
-          ? IconSpokeService
-          : C extends SuiChainKey
-            ? SuiSpokeService
-            : C extends InjectiveChainKey
-              ? InjectiveSpokeService
-              : C extends StacksChainKey
-                ? StacksSpokeService
-                : C extends NearChainKey
-                  ? NearSpokeService
-                  : C extends BitcoinChainKey
-                    ? BitcoinSpokeService
-                    : C extends TronChainKey
-                      ? TronSpokeService
-                      : C extends XrpChainKey
-                        ? XrpSpokeService
-                        : C extends MonadChainKey
-                          ? MonadSpokeService
-                          : C extends TonChainKey
-                            ? TonSpokeService
-                            : C extends ZcashChainKey
-                              ? ZcashSpokeService
-                              : C extends CardanoChainKey
-                                ? CardanoSpokeService
-                                : SpokeServiceType;
+        : C extends SuiChainKey
+          ? SuiSpokeService
+          : C extends InjectiveChainKey
+            ? InjectiveSpokeService
+            : C extends StacksChainKey
+              ? StacksSpokeService
+              : C extends NearChainKey
+                ? NearSpokeService
+                : C extends BitcoinChainKey
+                  ? BitcoinSpokeService
+                  : C extends TronChainKey
+                    ? TronSpokeService
+                    : C extends XrpChainKey
+                      ? XrpSpokeService
+                      : C extends MonadChainKey
+                        ? MonadSpokeService
+                        : C extends TonChainKey
+                          ? TonSpokeService
+                          : C extends ZcashChainKey
+                            ? ZcashSpokeService
+                            : C extends CardanoChainKey
+                              ? CardanoSpokeService
+                              : SpokeServiceType;
 
 export type SpokeServiceConstructorParams = {
   config: ConfigService;
@@ -314,7 +309,6 @@ export class SpokeService {
   public readonly evm: EvmSpokeService; // EVM spoke chains only — use `sonic` for the hub
   public readonly sonic: SonicSpokeService;
   public readonly injective: InjectiveSpokeService;
-  public readonly icon: IconSpokeService;
   public readonly sui: SuiSpokeService;
   public readonly solana: SolanaSpokeService;
   public readonly stellar: StellarSpokeService;
@@ -336,7 +330,6 @@ export class SpokeService {
     this.evm = new EvmSpokeService(this.config);
     this.sonic = new SonicSpokeService(this.config);
     this.injective = new InjectiveSpokeService(this.config);
-    this.icon = new IconSpokeService(this.config);
     this.sui = new SuiSpokeService(this.config);
     this.solana = new SolanaSpokeService(this.config);
     this.stellar = new StellarSpokeService(this.config);
@@ -369,9 +362,6 @@ export class SpokeService {
       }
       case 'INJECTIVE': {
         return this.injective satisfies GetSpokeServiceType<InjectiveChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'ICON': {
-        return this.icon satisfies GetSpokeServiceType<IconChainKey> as GetSpokeServiceType<C>;
       }
       case 'SUI': {
         return this.sui satisfies GetSpokeServiceType<SuiChainKey> as GetSpokeServiceType<C>;
@@ -698,12 +688,6 @@ export class SpokeService {
           )) satisfies GetEstimateGasReturnType<InjectiveChainKey> as GetEstimateGasReturnType<C>;
           return { ok: true, value };
         }
-        case 'ICON': {
-          const value = (await this.icon.estimateGas(
-            params as EstimateGasParams<IconChainKey>,
-          )) satisfies GetEstimateGasReturnType<IconChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
         case 'SUI': {
           const value = (await this.sui.estimateGas(
             params as EstimateGasParams<SuiChainKey>,
@@ -833,8 +817,6 @@ export class SpokeService {
   ): { encodedToken: Hex; encodedSrcAddress: Hex } {
     const assetManager = this.config.getChainConfig(srcChainKey).addresses.assetManager;
     switch (getChainType(srcChainKey)) {
-      case 'ICON':
-        return this.icon.encodeSimulationParams(token, assetManager);
       case 'SUI':
         return this.sui.encodeSimulationParams(token, assetManager);
       default:
@@ -937,15 +919,6 @@ export class SpokeService {
           if (!verify.ok) return verify;
           const value = (await this.sui.deposit(params as DepositParams<SuiChainKey, R>)) satisfies TxReturnType<
             SuiChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'ICON': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.icon.deposit(params as DepositParams<IconChainKey, R>)) satisfies TxReturnType<
-            IconChainKey,
             R
           > as DepositReturnType<K, R>;
           return { ok: true, value };
@@ -1086,10 +1059,6 @@ export class SpokeService {
           const value = await this.sui.getDeposit(params as GetDepositParams<SuiChainKey>);
           return { ok: true, value };
         }
-        case 'ICON': {
-          const value = await this.icon.getDeposit(params as GetDepositParams<IconChainKey>);
-          return { ok: true, value };
-        }
         case 'SOLANA': {
           const value = await this.solana.getDeposit(params as GetDepositParams<SolanaChainKey>);
           return { ok: true, value };
@@ -1168,10 +1137,6 @@ export class SpokeService {
         }
         case 'SUI': {
           const value = await this.sui.getWalletBalance(params as GetBalanceParams<SuiChainKey>);
-          return { ok: true, value };
-        }
-        case 'ICON': {
-          const value = await this.icon.getWalletBalance(params as GetBalanceParams<IconChainKey>);
           return { ok: true, value };
         }
         case 'SOLANA': {
@@ -1257,10 +1222,6 @@ export class SpokeService {
         }
         case 'SUI': {
           const value = await this.sui.getWalletBalances(params as GetBalancesParams<SuiChainKey>);
-          return { ok: true, value };
-        }
-        case 'ICON': {
-          const value = await this.icon.getWalletBalances(params as GetBalancesParams<IconChainKey>);
           return { ok: true, value };
         }
         case 'SOLANA': {
@@ -1365,15 +1326,6 @@ export class SpokeService {
           const value = (await this.injective.sendMessage(
             params as SendMessageParams<InjectiveChainKey, Raw>,
           )) as TxReturnType<InjectiveChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'ICON': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.icon.sendMessage(params as SendMessageParams<IconChainKey, Raw>)) as TxReturnType<
-            IconChainKey,
-            Raw
-          > as SendMessageReturnType<K, Raw>;
           return { ok: true, value };
         }
         case 'SUI': {
@@ -2044,11 +1996,6 @@ export class SpokeService {
           return (await this.injective.waitForTransactionReceipt(
             effectiveParams as WaitForTxReceiptParams<InjectiveChainKey>,
           )) satisfies Result<WaitForTxReceiptReturnType<InjectiveChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'ICON': {
-          return (await this.icon.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<IconChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<IconChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
         }
         case 'SUI': {
           return (await this.sui.waitForTransactionReceipt(

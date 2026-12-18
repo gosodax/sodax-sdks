@@ -23,7 +23,6 @@ It is intentionally framework-agnostic — Node ≥ 20.12, browser, edge runtime
 | Sui                    | `SuiWalletProvider`       | `@mysten/sui` |
 | Bitcoin                | `BitcoinWalletProvider`   | `bitcoinjs-lib` (+ `ecpair`, `secp256k1`) |
 | Stellar                | `StellarWalletProvider`   | `@stellar/stellar-sdk` |
-| ICON                   | `IconWalletProvider`      | `icon-sdk-js` |
 | Injective              | `InjectiveWalletProvider` | `@injectivelabs/sdk-ts` + `@injectivelabs/wallet-core` |
 | NEAR                   | `NearWalletProvider`      | `near-api-js` + `@hot-labs/near-connect` |
 | Stacks                 | `StacksWalletProvider`    | `@stacks/transactions` + `@stacks/connect` |

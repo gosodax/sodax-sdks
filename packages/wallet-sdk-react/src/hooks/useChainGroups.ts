@@ -80,7 +80,7 @@ export function buildChainGroups(
  * @example
  * // Deterministic display order — useful when the chain picker must render
  * // hub-first regardless of enabledChains insertion order.
- * const groups = useChainGroups({ order: ['EVM', 'ICON', 'SOLANA'] });
+ * const groups = useChainGroups({ order: ['EVM', 'SOLANA', 'SUI'] });
  */
 export function useChainGroups({ order }: UseChainGroupsOptions = {}): ChainGroup[] {
   const enabledChains = useEnabledChains();

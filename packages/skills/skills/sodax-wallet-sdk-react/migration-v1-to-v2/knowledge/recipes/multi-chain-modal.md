@@ -30,7 +30,7 @@ v2 ships these primitives so the consumer focuses only on UI rendering.
 -   type ChainType,
 - } from '@sodax/wallet-sdk-react';
 -
-- const SUPPORTED_CHAINS: ChainType[] = ['EVM', 'SUI', 'SOLANA', 'ICON'];
+- const SUPPORTED_CHAINS: ChainType[] = ['EVM', 'SUI', 'SOLANA', 'STELLAR'];
 -
 - export function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) {
 -   const [pickedChain, setPickedChain] = useState<ChainType | null>(null);
@@ -40,7 +40,7 @@ v2 ships these primitives so the consumer focuses only on UI rendering.
 -   const evmConnectors = useXConnectors('EVM');
 -   const suiConnectors = useXConnectors('SUI');
 -   const solanaConnectors = useXConnectors('SOLANA');
--   const iconConnectors = useXConnectors('ICON');
+-   const stellarConnectors = useXConnectors('STELLAR');
 -
 -   const { mutateAsync: connect } = useXConnect();
 -   const disconnect = useXDisconnect();
@@ -49,7 +49,7 @@ v2 ships these primitives so the consumer focuses only on UI rendering.
 -     EVM: evmConnectors,
 -     SUI: suiConnectors,
 -     SOLANA: solanaConnectors,
--     ICON: iconConnectors,
+-     STELLAR: stellarConnectors,
 -   };
 -
 -   if (!open) return null;

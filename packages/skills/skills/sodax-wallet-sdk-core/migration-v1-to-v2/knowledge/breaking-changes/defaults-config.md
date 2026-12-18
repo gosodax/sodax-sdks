@@ -36,7 +36,7 @@ Three reasons:
 | Style | When used | Behavior |
 |---|---|---|
 | `mergePolicy('key', options)` | Defaults grouped per method (EVM, Solana, Sui) | `shallowMerge(defaults.key, options)` |
-| `mergeDefaults(options)` | Defaults are a flat object (Bitcoin, Stellar, ICON, Injective, NEAR, Stacks) | `shallowMerge(defaults, options)` |
+| `mergeDefaults(options)` | Defaults are a flat object (Bitcoin, Stellar, Injective, NEAR, Stacks) | `shallowMerge(defaults, options)` |
 
 Shallow only. Nested objects are **replaced wholesale**, not deep-merged. See [`recipes/defaults-and-overrides.md`](../../../integration/knowledge/recipes/defaults-and-overrides.md).
 

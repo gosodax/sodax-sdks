@@ -59,13 +59,13 @@ The SDK does not require callers to construct per-chain `*SpokeProvider` objects
 
 At runtime, the SDK routes actions by chain key using `getChainType(chainKey)` (from `@sodax/types`) and dispatches into the correct per-chain spoke service via `SpokeService`.
 
-`SpokeService` owns one per-chain-family service instance (EVM, Sonic/hub, ICON, Sui, Solana, Stellar, Injective, Near, Stacks, Bitcoin) and provides a typed `getSpokeService(chainKey)` router.
+`SpokeService` owns one per-chain-family service instance (EVM, Sonic/hub, Sui, Solana, Stellar, Injective, Near, Stacks, Bitcoin) and provides a typed `getSpokeService(chainKey)` router.
 
 ### How chain keys narrow types
 
 When a caller supplies a literal chain key (e.g. `ChainKeys.ETHEREUM_MAINNET`), TypeScript preserves it as a specific value type. From that one value the type system derives:
 
-- the chain family via `GetChainType<K>` (EVM, ICON, SOLANA, …)
+- the chain family via `GetChainType<K>` (EVM, SOLANA, …)
 - the correct wallet provider interface via `GetWalletProviderType<K>`
 - the correct raw transaction return shape via `TxReturnType<K, true>`
 
@@ -86,7 +86,7 @@ Sodax
  ├── bridge: BridgeService       (cross-chain token transfers)
  ├── staking: StakingService     (SODA token staking)
  ├── dex: DexService             (concentrated liquidity, AMM)
- ├── migration: MigrationService (ICX/bnUSD/BALN migration)
+ ├── migration: MigrationService (legacy bnUSD migration)
  ├── partners: PartnerService    (partner fee claiming)
  ├── recovery: RecoveryService   (withdraw stuck hub-wallet assets to a spoke chain)
  ├── backendApi: BackendApiService
@@ -281,7 +281,6 @@ wallet-providers/
 │   └── index.ts
 ├── solana/ …
 ├── sui/ …
-├── icon/ …
 ├── injective/ …
 ├── stellar/ …
 ├── stacks/ …
@@ -291,7 +290,7 @@ wallet-providers/
 
 ### `BaseWalletProvider<TDefaults>`
 
-Abstract generic base class shared by all nine providers:
+Abstract generic base class shared by all providers:
 
 ```ts
 abstract class BaseWalletProvider<TDefaults extends object> {
@@ -302,7 +301,7 @@ abstract class BaseWalletProvider<TDefaults extends object> {
   // Merge per-call options over defaults[key] (for per-method defaults objects, e.g. EVM)
   protected mergePolicy<K extends keyof TDefaults>(key: K, options?: …): TDefaults[K]
 
-  // Merge per-call options over the entire defaults object (for flat defaults, e.g. ICON)
+  // Merge per-call options over the entire defaults object (for flat defaults, e.g. Stellar)
   protected mergeDefaults(options?: Partial<TDefaults>): TDefaults
 }
 ```
@@ -311,7 +310,7 @@ Subclasses call `super(config.defaults)` in their constructor and use `mergePoli
 
 ### Dual config variants
 
-Every provider supports two runtime modes, discriminated by field presence (EVM, ICON, Solana, Sui, Stellar, Stacks, Injective, NEAR) or by an explicit `type` field (Bitcoin):
+Every provider supports two runtime modes, discriminated by field presence (EVM, Solana, Sui, Stellar, Stacks, Injective, NEAR) or by an explicit `type` field (Bitcoin):
 
 | Mode | When to use | Key fields |
 |------|-------------|------------|
@@ -328,7 +327,7 @@ if (walletProvider.chainType === 'EVM') { … }
 if (walletProvider.chainType === 'SOLANA') { … }
 ```
 
-Supported values: `'EVM'`, `'BITCOIN'`, `'SOLANA'`, `'STELLAR'`, `'SUI'`, `'ICON'`, `'INJECTIVE'`, `'STACKS'`, `'NEAR'`.
+Supported values: `'EVM'`, `'BITCOIN'`, `'SOLANA'`, `'STELLAR'`, `'SUI'`, `'INJECTIVE'`, `'STACKS'`, `'NEAR'`.
 
 ### Supported chains
 
@@ -337,7 +336,6 @@ Supported values: `'EVM'`, `'BITCOIN'`, `'SOLANA'`, `'STELLAR'`, `'SUI'`, `'ICON
 | EVM | `EvmWalletProvider` | viem |
 | Solana | `SolanaWalletProvider` | @solana/web3.js |
 | Sui | `SuiWalletProvider` | @mysten/sui |
-| ICON | `IconWalletProvider` | icon-sdk-js |
 | Injective | `InjectiveWalletProvider` | @injectivelabs/sdk-ts |
 | Stellar | `StellarWalletProvider` | @stellar/stellar-sdk |
 | Stacks | `StacksWalletProvider` | @stacks/transactions |
@@ -382,7 +380,7 @@ type ChainServiceFactory = {
 - **Hydrator** — syncs native SDK state → Zustand store. Only this component writes connection state (single-writer rule).
 - **Actions** — registers `ChainActions` without writing state directly.
 
-**Non-provider (Bitcoin, ICON, Injective, Stellar, NEAR, Stacks)** — use direct browser extension APIs. No React context required; `ChainActions` are registered directly by the chain registry.
+**Non-provider (Bitcoin, Injective, Stellar, NEAR, Stacks)** — use direct browser extension APIs. No React context required; `ChainActions` are registered directly by the chain registry.
 
 ### Zustand store
 

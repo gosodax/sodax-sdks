@@ -44,7 +44,6 @@ export default function Providers({ children }: { children: ReactNode }) {
           },
         },
       },
-      ICON: {},
       INJECTIVE: {},
       NEAR: { chains: { [ChainKeys.NEAR_MAINNET]: { rpcUrl: 'https://free.rpc.fastnear.com' } } },
       STACKS: { chains: { [ChainKeys.STACKS_MAINNET]: 'mainnet' } },

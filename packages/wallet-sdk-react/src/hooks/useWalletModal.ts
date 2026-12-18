@@ -78,7 +78,7 @@ export type UseWalletModalOptions = {
    * connector the user picked. Defaults to 5000ms. Raise this for slow
    * networks / wallets that take a long time to surface the account after
    * the user approves the popup. Ignored for non-provider chains (Bitcoin,
-   * ICON, Stellar, NEAR, Stacks, Injective, Tron) — those return the account
+   * Stellar, NEAR, Stacks, Injective, Tron) — those return the account
    * directly from `connect()`.
    */
   hydrationTimeoutMs?: number;
@@ -189,7 +189,7 @@ export function useWalletModal({ onConnected, hydrationTimeoutMs }: UseWalletMod
         return inFlightRef.current.promise;
       }
 
-      // Pre-check installation. Some legacy connectors (e.g. IconHanaXConnector)
+      // Pre-check installation. Some connectors may
       // imperatively `window.open(installUrl)` from inside `connect()` when
       // the extension isn't injected — that hides the error and leaves the
       // state machine stuck in `connecting` until the timeout. Surface it
@@ -214,7 +214,7 @@ export function useWalletModal({ onConnected, hydrationTimeoutMs }: UseWalletMod
       const promise = (async (): Promise<XAccount | undefined> => {
         setConnecting(connector.xChainType, connector);
         try {
-          // Non-provider-managed chains (Bitcoin, ICON, Stellar, NEAR, Stacks,
+          // Non-provider-managed chains (Bitcoin, Stellar, NEAR, Stacks,
           // Injective, Tron) return the account directly. Provider-managed chains
           // (EVM, Solana, Sui) resolve with `undefined` and populate
           // xConnections via their Hydrator — wait for that, scoped to this

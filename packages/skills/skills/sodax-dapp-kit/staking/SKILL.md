@@ -50,7 +50,6 @@ Granular skill for the staking hooks of `@sodax/dapp-kit` v2. queryKey/mutationK
 
 ## Related granular skills (same family)
 
-- [`../migration/SKILL.md`](../migration/SKILL.md) — BALN → SODA migration can auto-stake (`stake: true`); use it for BALN lock flows.
 - [`../auxiliary-services/SKILL.md`](../auxiliary-services/SKILL.md) — `useXBalances` / gas-estimation utilities used alongside staking UI.
 
 For multi-feature tasks, load the broad [`sodax-dapp-kit` skill](../SKILL.md).

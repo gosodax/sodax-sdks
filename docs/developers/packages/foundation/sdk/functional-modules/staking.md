@@ -997,7 +997,7 @@ identical. Example chains:
 
 - EVM spoke chains: `ChainKeys.BASE_MAINNET`, `ChainKeys.ETHEREUM_MAINNET`, `ChainKeys.ARBITRUM_MAINNET`, etc.
 - Hub chain: `ChainKeys.SONIC_MAINNET`
-- Non-EVM chains: `ChainKeys.ICON_MAINNET`, `ChainKeys.SUI_MAINNET`, `ChainKeys.STELLAR_MAINNET`, etc.
+- Non-EVM chains: `ChainKeys.SUI_MAINNET`, `ChainKeys.STELLAR_MAINNET`, etc.
 
 Approval support: EVM spoke chains, hub chain, and Stellar only. All other non-EVM chains do not require
 on-chain approval.

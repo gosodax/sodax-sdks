@@ -128,10 +128,7 @@ No hook lists the vaults: read the registry with `useSodaxContext().sodax.levera
 
 | Hook | Type | Purpose |
 |---|---|---|
-| `useMigrateIcxToSoda` | Mutation | ICX/wICX (ICON) → SODA (Sonic) |
-| `useRevertMigrateSodaToIcx` | Mutation | SODA (Sonic) → wICX (ICON) |
 | `useMigratebnUSD` | Mutation | Legacy bnUSD ↔ new bnUSD (bidirectional) |
-| `useMigrateBaln` | Mutation | BALN (ICON) → SODA with optional lock period |
 | `useMigrationApprove` | Mutation | Approve before migration (action-discriminated) |
 | `useMigrationAllowance` | Query | Approval check (action-discriminated) |
 

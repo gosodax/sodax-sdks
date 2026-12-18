@@ -119,7 +119,6 @@ export default function Providers({ children, privy }: { children: ReactNode; pr
           [ChainKeys.STELLAR_MAINNET]: rpcConfig[ChainKeys.STELLAR_MAINNET],
         },
       },
-      ICON: {},
       INJECTIVE: {},
       NEAR: {
         chains: {

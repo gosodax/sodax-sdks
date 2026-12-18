@@ -45,7 +45,7 @@ Functional modules:
 * **Leverage Yield** — leveraged yield vaults on the Sonic hub.
 * **Bridge** — low-level primitives for asset transfer.
 * **Staking** — manage SODA staking and governance positions.
-* **Migration** — utilities for migrating ICX to SODA.
+* **Migration** — utilities for migrating legacy bnUSD to the new bnUSD.
 
 Tooling modules:
 

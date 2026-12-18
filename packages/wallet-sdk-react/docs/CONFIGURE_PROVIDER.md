@@ -66,7 +66,6 @@ Top-level keys are `ChainType` strings — one slot per chain family. **Every sl
 | `EVM` | wagmi (13 EVM chains) | `ssr`, `reconnectOnMount`, `initialState`, `persistKey`, `walletConnect`, `privy` | `{ rpcUrl?, defaults? }` per `EvmChainKey` |
 | `SOLANA` | `@solana/wallet-adapter-react` | `autoConnect` | `{ rpcUrl?, defaults? }` per `SolanaChainKey` |
 | `SUI` | `@mysten/dapp-kit-react` | `autoConnect`, `network` | `{ grpcUrl?, defaults? }` per `SuiChainKey` (`rpcUrl` is a deprecated alias) |
-| `ICON` | (no React adapter) | — | `{ rpcUrl?, defaults? }` per `IconChainKey` |
 | `NEAR` | (no React adapter) | — | `{ rpcUrl?, defaults? }` per `NearChainKey` |
 | `STELLAR` | (no React adapter) | — | `StellarRpcConfig & { defaults? }` per `StellarChainKey` |
 | `BITCOIN` | (no React adapter) | — | `BitcoinRpcConfig & { defaults? }` per `BitcoinChainKey` |
@@ -114,7 +113,7 @@ Each slot's `chains` field is keyed by `ChainKey` constants. The entry shape var
 
 ### Simple chains — `{ rpcUrl?, defaults? }`
 
-EVM, Solana, Sui, ICON, NEAR and Bitcoin share the simple shape — single RPC URL plus optional wallet provider defaults.
+EVM, Solana, Sui, NEAR and Bitcoin share the simple shape — single RPC URL plus optional wallet provider defaults.
 
 ```typescript
 import { ChainKeys } from '@sodax/types';
@@ -128,9 +127,6 @@ const walletConfig: SodaxWalletConfig = {
       },
       [ChainKeys.BASE_MAINNET]: { rpcUrl: 'https://base.drpc.org' },
     },
-  },
-  ICON: {
-    chains: { [ChainKeys.ICON_MAINNET]: { rpcUrl: 'https://ctz.solidwallet.io/api/v3' } },
   },
   BITCOIN: {
     chains: {
@@ -205,7 +201,6 @@ The `defaults` field on each chain entry forwards directly to `wallet-sdk-core`'
 | `EVM` | `EvmWalletDefaults` — `sendTransaction`, `waitForTransactionReceipt`, `publicClient`, `walletClient`, `transport` |
 | `SOLANA` | `SolanaWalletDefaults` — `connectionCommitment`, `connectionConfig`, `sendOptions`, `confirmCommitment` |
 | `SUI` | `SuiWalletDefaults` — `signAndExecuteTxn`, `getCoins` |
-| `ICON` | `IconWalletDefaults` — `stepLimit`, `version`, `timestampProvider`, `jsonRpcId` |
 | `INJECTIVE` | `InjectiveWalletDefaults` — `defaultFunds`, `defaultMemo`, `sequence`, `accountNumber` |
 | `STELLAR` | `StellarWalletDefaults` — `pollInterval`, `pollTimeout`, `networkPassphrase` |
 | `STACKS` | `StacksWalletDefaults` — `network`, `postConditionMode` |
