@@ -21,7 +21,7 @@ The identifiers are **open**: any string works. The table below lists every bran
 | `'fordefi'` | Stacks | id `FordefiProviders.UtxoProvider` |
 | `'tronlink'` | Tron | id `TronLink`, even when another TIP-6963 wallet answers |
 | `'solflare'`, `'backpack'`, `'coinbase'`, `'trust'`, `'ledger'`, … | Solana | Adapter names from `@solana/wallet-adapter-wallets` |
-| `'freighter'`, `'albedo'`, `'lobstr'`, `'xbull'`, … | Stellar | Names from `@creit.tech/stellar-wallets-kit` |
+| `'freighter'`, `'albedo'`, `'lobstr'`, `'xbull'`, … | Stellar | Wallet ids from the bundled Stellar wallets kit (`@sodax/stellar-sdk/wallet`, a slice of `@creit.tech/stellar-wallets-kit` 2.8); Freighter keeps id `'freighter'` but shows as "Varial" |
 
 EVM (via EIP-6963), Solana, Sui, Stellar, and Injective surface connectors **dynamically** — the actual ids depend on what's installed in the user's browser. The table reflects names the upstream libraries ship by default.
 

@@ -1,7 +1,7 @@
 import { XService } from '@/core/XService.js';
 import type { XToken } from '@sodax/types';
 import type { TonConnectUI } from '@tonconnect/ui';
-import { Address, beginCell, Cell } from '@ton/core';
+import { Address, beginCell, Cell } from '@sodax/ton-sdk';
 
 const DEFAULT_RPC = 'https://toncenter.com/api/v2/jsonRPC';
 const NATIVE_TON = '0x0000000000000000000000000000000000000000';

@@ -40,6 +40,8 @@ Run through every item before declaring the migration done. Each item is machine
   grep -rn "from '@stacks/network'" <user-src> | grep "StacksNetwork"
   grep -rn "from '@stacks/connect'" <user-src> | grep "StacksProvider"
   # if any matches, decide whether to re-import via @sodax/wallet-sdk-core
+  # Injective: these are types only; code using a runtime value such as Network.Mainnet
+  # passes the string literal ('mainnet') or keeps its own @injectivelabs/* dep
   ```
 
 - [ ] **Direct upstream-SDK deps removed from `package.json`** (only if 100% replaced by library-exports)

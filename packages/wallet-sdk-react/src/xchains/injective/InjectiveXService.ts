@@ -1,11 +1,14 @@
 import { XService } from '@/core/XService.js';
-import { Network, getNetworkEndpoints } from '@injectivelabs/networks';
-import { ChainGrpcWasmApi, IndexerGrpcAccountPortfolioApi } from '@injectivelabs/sdk-ts';
-import { ChainId as InjectiveChainId } from '@injectivelabs/ts-types';
-import { MsgBroadcaster } from '@injectivelabs/wallet-core';
+import {
+  ChainGrpcWasmApi,
+  ChainId as InjectiveChainId,
+  IndexerGrpcAccountPortfolioApi,
+  Network,
+  getNetworkEndpoints,
+} from '@sodax/injective-sdk';
+import { MsgBroadcaster, WalletStrategy } from '@sodax/injective-sdk/wallet';
 import type { InjectiveRpcConfig, XToken } from '@sodax/types';
 import { mainnet } from 'wagmi/chains';
-import { WalletStrategy } from '@sodax/libs/injective/wallet-strategy';
 
 export class InjectiveXService extends XService {
   private static instance: InjectiveXService;
@@ -20,7 +23,7 @@ export class InjectiveXService extends XService {
 
     const defaults = getNetworkEndpoints(Network.Mainnet);
     // Only `indexer` + `grpc` are overridable — the rest of the endpoints object
-    // (rest, rpc, explorer, …) keeps the @injectivelabs/networks mainnet defaults.
+    // (rest, rpc, explorer, …) keeps the mainnet defaults.
     // Extend `InjectiveRpcConfig` if more endpoints need to be consumer-configurable.
     const endpoints = {
       ...defaults,

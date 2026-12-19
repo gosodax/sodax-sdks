@@ -51,8 +51,8 @@ Return type is the declared union `` `0x${string}` | Uint8Array | string | undef
 | Solana | `signMessage` from `@solana/wallet-adapter` | `string` (base64 — the adapter's raw bytes are re-encoded) |
 | Sui | `signPersonalMessage` from `@mysten/dapp-kit-react` | `string` (base64 signature only — the result's `bytes` field is discarded) |
 | Bitcoin | Auto-detect: BIP-322 (P2WPKH/P2TR) or ECDSA (P2SH/P2PKH) | `string` |
-| Stellar | `walletsKit.signMessage` from `@creit.tech/stellar-wallets-kit` | `string` (base64) |
-| Injective | `walletStrategy.signArbitrary` from `@injectivelabs/wallet-base` | `string` |
+| Stellar | `walletsKit.signMessage` from the bundled `@sodax/stellar-sdk/wallet` kit | `string` (base64) |
+| Injective | `walletStrategy.signArbitrary` on the bundled Injective `WalletStrategy` | `string` |
 | Tron | `trx.signMessageV2` on the connected TronLink TronWeb (TIP-191 prefix); refuses once the wallet is on another account than the connected one | `` `0x${string}` `` |
 | **NEAR** | **Not supported** — no `signMessage` registered in `chainRegistry` | `undefined` |
 | **Stacks** | **Not supported** — no `signMessage` registered in `chainRegistry` | `undefined` |
@@ -201,7 +201,7 @@ Common error messages by chain:
 | Solana | `WalletSignMessageError: User rejected the request` |
 | Sui | `User rejected the signature request` |
 | Bitcoin | `<connector.id> does not support BIP-322 signing` (mismatch with address type), `User canceled the request` |
-| Stellar | Raw `@creit.tech/stellar-wallets-kit` errors (user rejection, no wallet selected) — the registry action adds none of its own |
+| Stellar | Raw Stellar wallets kit errors (user rejection, no wallet selected) — the registry action adds none of its own |
 | Injective | `Injective signature not found`, `Injective address not found` |
 | Tron | `Tron wallet is on <account>, not the connected <address>. Reconnect and retry.` (account switched in the wallet), `Tron wallet is locked or not connected. Unlock it, or reconnect it, and retry.` (no account on its TronWeb), `Tron wallet not connected` |
 

@@ -2,6 +2,16 @@
 
 v3 keeps the v2 API except for the breaking changes listed here. Each section says what was removed or changed and what to do instead.
 
+## TON dependencies replaced
+
+v3 no longer installs `@ton/core`, `@ton/crypto`, `@ton/ton` or `@tonconnect/sdk`. The TON code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. TON flows work as before, and `@sodax/wallet-sdk-react` still loads `@tonconnect/ui` for the wallet modal. The changes below only affect code that passed `@ton/core` values to SODAX helpers.
+
+### `@sodax/sdk`
+
+- `tonWalletAddress` returns SODAX's bundled `Address`, and `buildTonCommentBody` and `buildJettonDepositBody` return its bundled `Cell`. They keep the methods SODAX uses (`Address.toString()`, `toRawString()`, `equals()`, `hash`, `workChain`; `Cell.toBoc()`, `hash()`, `beginParse()`), but they are not `@ton/core` classes. To hand one to `@ton/core`, go through its string or BoC: `Address.parse(addr.toString())`, `Cell.fromBoc(cell.toBoc())`.
+- `tonAddressHash`, `parseTonComment` and `parseJettonNotificationMemo` take the bundled types. Pass `tonAddressHash` the address string instead of a `@ton/core` `Address`; the two parse helpers only take cells from SODAX's own helpers.
+- A TonConnect wallet refusal is still rethrown as is from `TonSpokeService.deposit`. It is now recognised by the error's TonConnect `info` text instead of `instanceof` `@tonconnect/sdk`'s `UserRejectsError`.
+
 ## ICON support removed
 
 The ICON blockchain has been retired, so v3 drops it from every package.
@@ -77,6 +87,51 @@ Hana stays supported on the other chains it covers, such as EVM, Bitcoin (`Bitco
 | `useMigrateBaln`, `UseMigrateBalnVars` | None |
 
 `useMigrationApprove` and `useMigrationAllowance` now take bnUSD migration params only (`UnifiedBnUSDMigrateAction` / `UnifiedBnUSDMigrateParams`). `useMigratebnUSD` is unchanged.
+
+## Injective dependencies replaced
+
+v3 no longer installs any `@injectivelabs/*` package or `cosmjs-types`. The Injective code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. Injective flows work as before; the changes below only affect code that touched Injective types directly.
+
+### `@sodax/types`
+
+- `InjectiveTxLog.msg_index` is now `msgIndex`, the field name the receipt actually carries at runtime.
+
+### `@sodax/wallet-sdk-core`
+
+- `Network` (re-exported as a type) now covers `'mainnet'`, `'mainnetSentry'`, `'testnet'` and `'testnetSentry'` only. `ChainId` and `EvmChainId` are literal union types, so pass a value such as `'mainnet'` or `'injective-1'`. Code that uses a runtime value such as `Network.Mainnet` keeps working only if it imports it from `@injectivelabs/*` itself.
+- `MsgBroadcaster` is now a structural interface: any broadcaster with `endpoints`, `walletStrategy.getAddresses()`, `walletStrategy.getPubKey()` and `broadcastWithFeeDelegation()` is accepted, such as `InjectiveXService.getInstance().msgBroadcaster` from `@sodax/wallet-sdk-react/xchains/injective`. Injective's own `@injectivelabs/wallet-core` `MsgBroadcaster` no longer type-checks: its `broadcastWithFeeDelegation()` expects upstream message classes.
+
+### `@sodax/wallet-sdk-react`
+
+- `InjectiveXService.walletStrategy`, `msgBroadcaster`, `chainGrpcWasmApi` and `indexerGrpcAccountPortfolioApi` are now SODAX's trimmed copies. The wallet strategy supports MetaMask, Keplr and Leap, the three wallets the Injective connectors offer; hardware, WalletConnect and other Injective wallets are gone.
+- The optional `libsodium-wrappers-sumo` peer dependency is no longer needed.
+
+### `@sodax/libs`
+
+- The `@sodax/libs/injective/wallet-strategy` subpath is removed. Use the wallet strategy from `InjectiveXService.getInstance().walletStrategy` (`@sodax/wallet-sdk-react/xchains/injective`), or install `@injectivelabs/wallet-strategy` yourself if you need its full wallet list.
+- The optional `libsodium-wrappers-sumo` peer dependency is dropped.
+
+## Stellar dependencies replaced
+
+`@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react` no longer depend on `@stellar/stellar-sdk` or `@creit.tech/stellar-wallets-kit`. Each one bundles only the parts of Stellar SDK 17.5 and Stellar Wallets Kit 2.8 that it uses, so they stop arriving in your `node_modules` through SODAX. Transactions SODAX builds encode byte for byte as before.
+
+| Changed | What to do |
+| --- | --- |
+| Your code imported `@stellar/stellar-sdk` or `@creit.tech/stellar-wallets-kit` without listing it in your own `package.json` | Add it to your own dependencies, or import `Networks` from `@sodax/wallet-sdk-core` |
+| The Freighter wallet is listed with the name "Varial", the extension's new name | Nothing: its connector id stays `freighter`, so saved connections still reconnect |
+
+### Type-level breaks
+
+Stellar types in SODAX declarations are now the bundled copies, not `@stellar/stellar-sdk` 15 types. Values from your own `@stellar/stellar-sdk`, version 17 included, do not type-check against them: pass values SODAX returned, or cross the boundary as XDR strings.
+
+| v2 | v3 |
+| --- | --- |
+| `StellarSpokeService.buildDepositCall` and `buildSendMessageCall` return `xdr.Operation<Operation.InvokeHostFunction>` | They return `xdr.Operation`; pass it to `buildPriorityStellarTransaction` unchanged |
+| `StellarSpokeService.buildPriorityStellarTransaction(…, operation: xdr.Operation<Operation.InvokeHostFunction>)` | Takes `xdr.Operation`, the value the two build methods return |
+| `CustomSorobanServer.simulateTransaction(tx: Transaction<Memo<MemoType>, Operation[]>)`; `StellarSpokeService.signAndSendTransaction` and `submitOrRestoreAndRetry` take `@stellar/stellar-sdk` transactions | They take the bundled `Transaction` (and `FeeBumpTransaction`), as SODAX builds them |
+| XDR values expose fields as methods: `op.body().invokeHostFunctionOp().hostFunction()`, `signature.signature()` | Fields are properties: check `op.body.type === 'invokeHostFunction'`, then read `op.body.invokeHostFunctionOp.hostFunction`; `signature.signature` is a `Signature` whose bytes are `signature.signature.value` |
+| XDR serialization: `op.toXDR('base64')` | `op.toXdr('base64')` |
+| `Keypair.sign`, `Keypair.rawPublicKey` and `Transaction.hash()` return `Buffer` | They return `Uint8Array`; wrap with `Buffer.from(x)` where you need `Buffer` methods such as `.toString('hex')` |
 
 ## PancakeSwap dependencies replaced
 

@@ -26,6 +26,7 @@ Root causes (all upstream Turbopack scope-hoisting bugs):
    same cycle in the client bundle.
 3. **`@injectivelabs/wallet-ledger`** — bundles CryptoJS UMD with dead
    AMD `define(["./core"])` branches that Turbopack parses as real imports.
+   SODAX no longer depends on `@injectivelabs/*` (see below).
 
 ### Fix (this PR)
 
@@ -46,12 +47,10 @@ across the entire chain.
   so WalletConnect / UI picker code is never reached.
   A build-time script (`verify-stacks-connect-ui-stub.mjs`) catches
   drift in `@stacks/connect-ui` named imports.
-- **`@injectivelabs/wallet-strategy`** — bundled into
-  `@sodax/libs/injective/wallet-strategy`. Hardware wallet packages
-  (`wallet-ledger`, `wallet-trezor`, `wallet-magic`, `wallet-turnkey`,
-  `wallet-wallet-connect`) — dynamically imported by `wallet-strategy`
-  and statically analyzed by Turbopack — are stubbed to empty modules
-  (SODAX only uses browser wallets).
+- **Injective** — SODAX no longer installs `@injectivelabs/*`. The subset
+  it uses lives in the private `packages/injective-sdk` workspace package,
+  which `sdk`, `wallet-sdk-core` and `wallet-sdk-react` bundle into their
+  dist. It has no hardware-wallet loaders, so there is nothing to stub.
 
 The dist no longer contains any top-level import that triggers a
 Turbopack cycle, so the build succeeds.

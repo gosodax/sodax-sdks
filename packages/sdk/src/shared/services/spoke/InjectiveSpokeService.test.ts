@@ -14,11 +14,11 @@
  * Mocking strategy:
  *   - `sleep` (shared-utils.js) is module-mocked at its source via `vi.mock` + `vi.hoisted`
  *     (with `vi.importActual` for the rest) so polling-loop tests don't actually wait. This file
- *     must stay module-mocked anyway: `createTransaction` is an `@injectivelabs/sdk-ts` export,
+ *     must stay module-mocked anyway: `createTransaction` is an `@sodax/injective-sdk` export,
  *     whose namespace cannot be spied.
  *   - The deposit/sendMessage tests spy on the spoke service's own `getRawTransaction` per-test to
  *     avoid network I/O; the dedicated `getRawTransaction` block instead mocks `ChainRestAuthApi`,
- *     `BaseAccount`, and `createTransaction` from `@injectivelabs/sdk-ts` to assert its
+ *     `BaseAccount`, and `createTransaction` from `@sodax/injective-sdk` to assert its
  *     account-fetch / fee / funds / accountNumber wiring directly.
  *   - `chainGrpcWasmApi.fetchSmartContractState` and `txClient.simulate`/`.fetchTx` are spied on
  *     the live instances.
@@ -33,15 +33,13 @@ import {
   type IInjectiveWalletProvider,
   type InjectiveRawTransaction,
 } from '@sodax/types';
-import { toBase64 } from '@injectivelabs/sdk-ts';
+import { toBase64 } from '@sodax/injective-sdk';
 
 // --- hoisted mocks --------------------------------------------------------
 
 const mocks = vi.hoisted(() => ({
   sleep: vi.fn(),
-  // `TxRaw` is imported directly from cosmjs-types because the @injectivelabs namespace export
-  // does not expose the codec-style `fromPartial` helper in this runtime.
-  txRawFromPartial: vi.fn(),
+  txRawCreate: vi.fn(),
   // Stub the account fetch + (pure) tx builder + msg constructor so `getRawTransaction` can be
   // exercised directly (without spying on it) and its fee/funds/accountNumber wiring asserted.
   fetchCosmosAccount: vi.fn(),
@@ -56,8 +54,8 @@ vi.mock('../../utils/shared-utils.js', async () => {
   return { ...actual, sleep: mocks.sleep };
 });
 
-vi.mock('@injectivelabs/sdk-ts', async () => {
-  const actual = await vi.importActual<Record<string, unknown>>('@injectivelabs/sdk-ts');
+vi.mock('@sodax/injective-sdk', async () => {
+  const actual = await vi.importActual<Record<string, unknown>>('@sodax/injective-sdk');
   return {
     ...actual,
     createTransaction: mocks.createTx,
@@ -72,12 +70,9 @@ vi.mock('@injectivelabs/sdk-ts', async () => {
       ...(actual.MsgExecuteContract as Record<string, unknown>),
       fromJSON: mocks.msgExecFromJSON,
     },
+    TxRaw: { create: mocks.txRawCreate },
   };
 });
-
-vi.mock('cosmjs-types/cosmos/tx/v1beta1/tx.js', () => ({
-  TxRaw: { fromPartial: mocks.txRawFromPartial },
-}));
 
 import { BackendApiService } from '../../../backendApi/BackendApiService.js';
 import { ConfigService } from '../../config/ConfigService.js';
@@ -129,7 +124,7 @@ const makeRawTx = (to: string): InjectiveRawTransaction =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.sleep.mockResolvedValue(undefined);
-  mocks.txRawFromPartial.mockReturnValue({ __fakeTxRaw: true });
+  mocks.txRawCreate.mockReturnValue({ __fakeTxRaw: true });
   mocks.msgExecFromJSON.mockImplementation((args: unknown) => ({ __msg: args }));
   mocks.chainRestAuthApiEndpoints.length = 0;
   mocks.fetchCosmosAccount.mockResolvedValue({ account: 'raw' });
@@ -161,9 +156,9 @@ describe('InjectiveSpokeService.estimateGas', () => {
     const result = await injSpoke.estimateGas({ chainKey: INJ, tx: rawTx });
 
     expect(result).toEqual({ gasWanted: 200_000, gasUsed: 150_000 });
-    // TxRaw.fromPartial receives the signedDoc bytes; we can assert against the mock because
+    // TxRaw.create receives the signedDoc bytes; we can assert against the mock because
     // the SUT funnels both bodyBytes and authInfoBytes through it.
-    expect(mocks.txRawFromPartial).toHaveBeenCalledWith({
+    expect(mocks.txRawCreate).toHaveBeenCalledWith({
       bodyBytes: rawTx.signedDoc.bodyBytes,
       authInfoBytes: rawTx.signedDoc.authInfoBytes,
       signatures: [],

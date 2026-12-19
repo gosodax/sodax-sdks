@@ -17,10 +17,8 @@ import {
 import { type Address, type Hash, type Hex, toHex } from 'viem';
 import { SONIC_MAINNET_CHAIN_ID, type SpokeChainId, INJECTIVE_MAINNET_CHAIN_ID } from '@sodax/types';
 import dotenv from 'dotenv';
-import { InjectiveWalletProvider } from '@sodax/wallet-sdk-core';
+import { type ChainId, InjectiveWalletProvider, type Network } from '@sodax/wallet-sdk-core';
 import { solverConfig } from './config.js';
-import { Network } from '@injectivelabs/networks';
-import type { ChainId } from '@injectivelabs/ts-types';
 dotenv.config();
 
 // load PK from .env
@@ -50,7 +48,7 @@ const walletProvider = new InjectiveWalletProvider({
   secret: {
     mnemonics: mnemonics,
   },
-  network: network === 'TestNet' ? Network.Testnet : Network.Mainnet,
+  network: (network === 'TestNet' ? 'testnet' : 'mainnet') satisfies Network,
   chainId: config.chain.id as ChainId,
 });
 

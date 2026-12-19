@@ -1,6 +1,13 @@
-import { Address, Cell, SendMode, internal } from '@ton/core';
-import { keyPairFromSeed, sign, type KeyPair } from '@ton/crypto';
-import { TonClient, WalletContractV4 } from '@ton/ton';
+import { Address, Cell } from '@sodax/ton-sdk';
+import {
+  internal,
+  type KeyPair,
+  keyPairFromSeed,
+  SendMode,
+  sign,
+  TonClient,
+  WalletContractV4,
+} from '@sodax/ton-sdk/wallet';
 import { sha256 } from 'viem';
 import type { ITonWalletProvider, TonSignedMessage, TonUnsignedTransaction } from '@sodax/types';
 import { BaseWalletProvider } from '../BaseWalletProvider.js';
@@ -134,9 +141,9 @@ export class TonWalletProvider extends BaseWalletProvider<TonWalletDefaults> imp
     }
     if (!this.keyPair || !this.client) throw new Error('[TonWalletProvider] no private key configured');
     if (tx.validUntil <= Math.floor(Date.now() / 1000)) throw new Error('[TonWalletProvider] transaction expired');
-    const contract = this.client.open(this.wallet());
-    const seqno = await contract.getSeqno();
-    await contract.sendTransfer({
+    const wallet = this.wallet();
+    const seqno = await wallet.getSeqno(this.client);
+    await wallet.sendTransfer(this.client, {
       seqno,
       timeout: tx.validUntil,
       secretKey: this.keyPair.secretKey,

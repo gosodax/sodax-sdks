@@ -1,6 +1,6 @@
 import { blake2b } from '@noble/hashes/blake2b';
 import { ChainKeys, IndeterminateOutcomeError } from '@sodax/types';
-import { Keypair } from '@stellar/stellar-sdk';
+import { Keypair } from '@sodax/stellar-sdk';
 import { bytesToHex, concat, hexToBytes, keccak256, toHex, type Hex } from 'viem';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sodax } from '../../entities/Sodax.js';
@@ -67,7 +67,7 @@ function stubKoios(): void {
 }
 
 const ownerWitness = (hash: string) =>
-  `825820${depositSigner.rawPublicKey().toString('hex')}5840${depositSigner.sign(Buffer.from(hash, 'hex')).toString('hex')}`;
+  `825820${Buffer.from(depositSigner.rawPublicKey()).toString('hex')}5840${Buffer.from(depositSigner.sign(Buffer.from(hash, 'hex'))).toString('hex')}`;
 const oneWitness = (hash: string) => `a100d9010281${ownerWitness(hash)}`;
 const otherWitness = `825820${'33'.repeat(32)}5840${'44'.repeat(64)}`;
 const twoWitnesses = (hash: string) => `a10082${ownerWitness(hash)}${otherWitness}`;

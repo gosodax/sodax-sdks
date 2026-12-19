@@ -1,4 +1,4 @@
-import { NotFoundError } from '@stellar/stellar-sdk';
+import { NotFoundError } from '@sodax/stellar-sdk';
 
 /** 404 vs transport failure; the structural fallback covers duplicate SDK copies where `instanceof` fails. */
 export function isHorizonNotFound(error: unknown): boolean {

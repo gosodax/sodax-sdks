@@ -8,8 +8,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Address, beginCell, Cell } from '@ton/core';
-import { UserRejectsError } from '@tonconnect/sdk';
+import { Address, beginCell, Cell } from '@sodax/ton-sdk';
 import { isIndeterminateOutcomeError, tonSupportedTokens, type Hex } from '@sodax/types';
 import { Sodax } from '../../entities/Sodax.js';
 import * as MpcRelayApiService from '../mpcRelay/MpcRelayApiService.js';
@@ -18,6 +17,13 @@ import { computePayloadHash } from '../mpcRelay/MpcRelayApiService.js';
 import { abortingFetch } from '../../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 import { buildTonCommentBody, tonWalletAddress } from './ton-utils.js';
+
+/** Shaped like `@tonconnect/sdk`'s `UserRejectsError`, whose class name a bundler may mangle. */
+class TonConnectUserRejectsError extends Error {
+  get info(): string {
+    return 'User rejects the action in the wallet.';
+  }
+}
 
 let sodax = new Sodax();
 let ton = sodax.spoke.ton;
@@ -198,7 +204,7 @@ describe('TonSpokeService.deposit', () => {
 
   it('does not treat an explicit wallet refusal as an indeterminate send', async () => {
     stubToncenter();
-    const refusal = new UserRejectsError('rejected');
+    const refusal = new TonConnectUserRejectsError('rejected');
     sendTransaction.mockRejectedValueOnce(refusal);
     await expect(ton.deposit(depositParams(NATIVE_TON))).rejects.toBe(refusal);
     expect(MpcRelayApiService.notify).not.toHaveBeenCalled();

@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { Address, beginCell, Cell } from '@ton/core';
+import { Address, beginCell, Cell } from '@sodax/ton-sdk';
 import { sha256 } from 'viem';
 import { ChainKeys } from '@sodax/types';
 import { encodeAddress, encodeRecipient, reverseEncodeAddress } from '../../utils/shared-utils.js';
@@ -88,7 +88,7 @@ describe('deposit bodies', () => {
       .endCell();
     expect(parseJettonNotificationMemo(notification)).toBe(MEMO);
 
-    const text = beginCell().storeUint(0, 32).storeStringTail('hello').endCell();
+    const text = beginCell().storeUint(0, 32).storeBuffer(Buffer.from('hello')).endCell();
     expect(parseTonComment(text)).toBeNull();
     expect(parseJettonNotificationMemo(Cell.EMPTY)).toBeNull();
   });

@@ -9,7 +9,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { concat, keccak256, toHex, type Hex } from 'viem';
 import { ChainKeys, isIndeterminateOutcomeError, type Result, type ZcashUnsignedTransaction } from '@sodax/types';
-import { UserRejectsError } from '@tonconnect/sdk';
 import { mapRelayFailure } from '../../../errors/relay-error-mapping.js';
 import { intentCreationFailed } from '../../../errors/wrappers.js';
 import { Sodax } from '../../entities/Sodax.js';
@@ -147,7 +146,7 @@ describe('ZcashSpokeService.deposit', () => {
   });
 
   it('preserves a wallet refusal without broadcasting or notifying the relay', async () => {
-    const refusal = new UserRejectsError('rejected');
+    const refusal = Object.assign(new Error('User rejected the request'), { code: 4001 });
     walletProvider.signTransaction.mockRejectedValueOnce(refusal);
 
     await expect(zcash.deposit(depositParams())).rejects.toBe(refusal);

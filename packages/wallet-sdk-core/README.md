@@ -273,6 +273,9 @@ wallet-v4R2 address through toncenter), or `tonConnect` (a `TonConnectUI` instan
 TON balances, since a TonConnect wallet need not be wallet-v4R2. In private-key mode, `sendTransaction` rejects a
 transaction whose `validUntil` has passed and passes `validUntil` on as the transfer's expiry.
 
+The ed25519 signing, wallet-v4R2 transfer and toncenter code ships inside this package, so you do not install
+`@ton/core`, `@ton/crypto` or `@ton/ton`. The TonConnect instance is the only TON object you bring.
+
 ```ts
 const tonPk = new TonWalletProvider({ privateKey: process.env.TON_PRIVATE_KEY!, apiKey: process.env.TONCENTER_KEY });
 const tonBrowser = new TonWalletProvider({ tonConnect: tonConnectUI });

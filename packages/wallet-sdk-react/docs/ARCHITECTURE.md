@@ -158,7 +158,7 @@ See [`ADDING_A_NEW_CHAIN.md`](https://github.com/gosodax/sodax-sdks/blob/main/pa
 
 | Property | Provider-managed (EVM/Solana/Sui) | Non-provider (Bitcoin/Injective/Stellar/NEAR/Stacks/Tron) |
 |----------|-----------------------------------|-----------------------------------------------------------------|
-| Native SDK | wagmi / @solana/wallet-adapter / @mysten/dapp-kit-react | sats-connect / @injectivelabs/wallet-* / etc. |
+| Native SDK | wagmi / @solana/wallet-adapter / @mysten/dapp-kit-react | sats-connect / bundled Injective wallet strategy / etc. |
 | React provider needed | Yes | No |
 | Connection-state writer | `<Hydrator>` component | Store side-effect inside `setXConnection()` |
 | `ChainActions.connect/disconnect` | Triggers native SDK; only EVM writes state directly (clears the connection + sets the `userDisconnected` flag on disconnect) | `createDefaultActions` reads store, calls connector, writes state |

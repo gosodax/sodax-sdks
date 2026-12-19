@@ -1,19 +1,19 @@
 import {
   MsgExecuteContract,
   MsgExecuteContractCompat,
+  MsgExecuteContractPb,
+  MsgBroadcasterWithPk,
   createTransaction,
   PrivateKey,
   getInjectiveSignerAddress,
+  getNetworkEndpoints,
+  SignDoc,
+  TxBody,
   TxGrpcApi,
+  TxRaw,
+  type NetworkEndpoints,
   type TxResponse,
-} from '@injectivelabs/sdk-ts';
-// Import the Cosmos tx proto codecs directly from cosmjs-types because @injectivelabs/sdk-ts's
-// `CosmosTxV1Beta1TxPb` namespace export does not expose codec helpers like `fromPartial`.
-import { TxRaw, SignDoc, TxBody } from 'cosmjs-types/cosmos/tx/v1beta1/tx.js';
-// Decoder for the execute messages embedded in `bodyBytes` — used to re-sign a raw tx with a browser
-// wallet (a DIRECT SignDoc can't be re-signed by an EVM wallet; we rebuild from the messages instead).
-import { MsgExecuteContract as CosmwasmMsgExecuteContract } from 'cosmjs-types/cosmwasm/wasm/v1/tx.js';
-import { getNetworkEndpoints, type NetworkEndpoints } from '@injectivelabs/networks';
+} from '@sodax/injective-sdk';
 import type {
   Hex,
   JsonObject,
@@ -23,7 +23,6 @@ import type {
   InjectiveExecuteResponse,
   InjectiveRawTransaction,
 } from '@sodax/types';
-import { MsgBroadcasterWithPk } from '@injectivelabs/sdk-ts';
 import { BaseWalletProvider } from '../BaseWalletProvider.js';
 import type {
   BrowserExtensionInjectiveWalletConfig,
@@ -67,12 +66,12 @@ const COSMWASM_MSG_EXECUTE_CONTRACT_TYPE_URL = '/cosmwasm.wasm.v1.MsgExecuteCont
  * produce the right sign payload. The on-chain effect is identical (same contract/msg/funds).
  */
 function decodeInjectiveExecuteMsgs(bodyBytes: Uint8Array): MsgExecuteContractCompat[] {
-  const { messages } = TxBody.decode(bodyBytes);
+  const { messages } = TxBody.fromBinary(bodyBytes);
   return messages.map(message => {
     if (message.typeUrl !== COSMWASM_MSG_EXECUTE_CONTRACT_TYPE_URL) {
       throw new Error(`Injective: cannot rebuild message type ${message.typeUrl} for browser signing.`);
     }
-    const { sender, contract, msg, funds } = CosmwasmMsgExecuteContract.decode(message.value);
+    const { sender, contract, msg, funds } = MsgExecuteContractPb.fromBinary(message.value);
     return MsgExecuteContractCompat.fromJSON({
       contractAddress: contract,
       sender,
@@ -234,12 +233,12 @@ export class InjectiveWalletProvider
 
   /**
    * Broadcasts an already-signed, proto-encoded Cosmos `TxRaw` via the configured gRPC endpoint.
-   * @param signedTxRaw - The signed transaction, encoded with `TxRaw.encode(...).finish()`.
+   * @param signedTxRaw - The signed transaction, encoded with `TxRaw.toBinary(...)`.
    * @returns The transaction hash.
    * @throws {Error} if the node rejects the transaction (non-zero result code).
    */
   async sendTransaction(signedTxRaw: Uint8Array): Promise<string> {
-    const txRaw = TxRaw.decode(signedTxRaw);
+    const txRaw = TxRaw.fromBinary(signedTxRaw);
     const res = await new TxGrpcApi(this.endpoints.grpc).broadcast(txRaw);
     if (res.code !== 0) {
       throw new Error(`Injective broadcast failed (code ${res.code}): ${res.rawLog}`);
@@ -268,11 +267,10 @@ export class InjectiveWalletProvider
     }
 
     if (this.wallet.msgBroadcaster instanceof MsgBroadcasterWithPk) {
-      const signDoc = SignDoc.fromPartial({ bodyBytes, authInfoBytes, chainId, accountNumber });
-      const signBytes = SignDoc.encode(signDoc).finish();
-      const signature = this.wallet.msgBroadcaster.privateKey.sign(Buffer.from(signBytes));
-      const signedTxRaw = TxRaw.fromPartial({ bodyBytes, authInfoBytes, signatures: [signature] });
-      return this.sendTransaction(TxRaw.encode(signedTxRaw).finish());
+      const signBytes = SignDoc.toBinary(SignDoc.create({ bodyBytes, authInfoBytes, chainId, accountNumber }));
+      const signature = this.wallet.msgBroadcaster.privateKey.sign(signBytes);
+      const signedTxRaw = TxRaw.create({ bodyBytes, authInfoBytes, signatures: [signature] });
+      return this.sendTransaction(TxRaw.toBinary(signedTxRaw));
     }
 
     const msgs = decodeInjectiveExecuteMsgs(bodyBytes);

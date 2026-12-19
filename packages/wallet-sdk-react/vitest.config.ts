@@ -13,7 +13,7 @@ export default defineConfig({
     server: {
       deps: {
         // Inline CJS dependencies that don't play well with Vite ESM resolution.
-        inline: [/@stellar\/.*/, /@creit\.tech\/.*/, /@injectivelabs\/.*/],
+        inline: [/@stellar\/.*/, /@creit\.tech\/.*/],
       },
     },
   },

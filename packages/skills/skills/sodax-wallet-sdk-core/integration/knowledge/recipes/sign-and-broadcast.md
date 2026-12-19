@@ -111,8 +111,8 @@ const receipt = await provider.waitForTransactionReceipt(submittedHash);
 const address = await provider.getWalletAddress();
 const pubKey  = await provider.getWalletPubKey();
 
-// Build + execute via the upstream MsgBroadcaster.  See @injectivelabs/sdk-ts
-// docs for the canonical message builders (MsgSend, MsgExecuteContract, …).
+// Build + execute via the configured MsgBroadcaster (bundled Injective SDK code;
+// no @injectivelabs/* install needed).
 const txResp = await provider.execute(/* params per @sodax/types */);
 ```
 

@@ -6,14 +6,31 @@ export default defineConfig(options => ({
   outDir: 'dist',
   splitting: false, // Flat output, easier for consumers
   sourcemap: !process.env.CI, // On for local debug builds, off in CI (publish + ci.yml set CI=true)
-  // @sodax/pancakeswap-sdk is private: map it to its source so its declarations are inlined, not imported.
-  dts: { compilerOptions: { rootDir: '..', paths: { '@sodax/pancakeswap-sdk': ['../pancakeswap-sdk/src/index.ts'] } } },
+  // The private @sodax/* slim packages: injective, pancakeswap and ton map to source, stellar resolves from its build.
+  dts: {
+    resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//],
+    compilerOptions: {
+      rootDir: '..',
+      paths: {
+        '@sodax/injective-sdk': ['../injective-sdk/src/index.ts'],
+        '@sodax/pancakeswap-sdk': ['../pancakeswap-sdk/src/index.ts'],
+        '@sodax/ton-sdk': ['../ton-sdk/src/index.ts'],
+      },
+    },
+  },
   clean: true,
   target: 'es2023',
   treeshake: true,
   external: [], // tsup still externalizes all dependencies by default; this is additive, not a replacement
-  // near-api-js is ESM-only (CJS compat); @sodax/pancakeswap-sdk is private, so it must ship inside the bundle.
-  noExternal: ['near-api-js', '@sodax/types', '@sodax/pancakeswap-sdk'],
+  // near-api-js is ESM-only (CJS compat); the private @sodax/* slim packages must ship inside the bundle.
+  noExternal: [
+    'near-api-js',
+    '@sodax/types',
+    '@sodax/injective-sdk',
+    '@sodax/pancakeswap-sdk',
+    '@sodax/stellar-sdk',
+    '@sodax/ton-sdk',
+  ],
   esbuildOptions(options) {
     options.platform = 'neutral'; // Don't assume node/browser — supports both
     options.mainFields = ['module', 'main'];
