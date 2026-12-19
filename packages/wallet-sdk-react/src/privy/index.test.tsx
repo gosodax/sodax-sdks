@@ -1,10 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { ChainKeys } from '@sodax/types';
+import { ChainKeys, type EvmChainKey, getEvmChainKeyByChainId } from '@sodax/types';
 import { setupPrivySource } from '@/providers/evm/privySource.js';
-import { resolveEvmRpcUrls } from '@/xchains/evm/EvmXService.js';
-import { privy, type PrivyOptions } from './index.js';
+import { resolveEvmRpcUrls, SODAX_EVM_CHAINS } from '@/xchains/evm/EvmXService.js';
+import { PRIVY_SPONSORABLE_CHAIN_KEYS } from './constants.js';
+import { PrivySponsoredTransactionError as ErrorsClass } from './errors.js';
+import {
+  PRIVY_SPONSORABLE_CHAIN_KEYS as EXPORTED_CHAIN_KEYS,
+  PrivySponsoredTransactionError,
+  privy,
+  type PrivyOptions,
+} from './index.js';
+import { createPrivySetup } from './setup.js';
 
 const privyModule = vi.hoisted(() => ({ version: '3.40.0', appIds: [] as string[] }));
 
@@ -19,8 +27,15 @@ vi.mock('@privy-io/react-auth', () => ({
   usePrivy: () => ({ ready: false, authenticated: false, user: null, error: null, logout: vi.fn() }),
   useWallets: () => ({ wallets: [], ready: false }),
   useCreateWallet: () => ({ createWallet: vi.fn() }),
+  useSendTransaction: () => ({ sendTransaction: vi.fn() }),
   useLogin: () => ({ login: vi.fn() }),
 }));
+
+// The real setup, observed: the sponsorGas cases read the chain ids privy() hands it.
+vi.mock('./setup.js', async importOriginal => {
+  const actual = await importOriginal<typeof import('./setup.js')>();
+  return { ...actual, createPrivySetup: vi.fn(actual.createPrivySetup) };
+});
 
 const ctx = { rpcUrls: resolveEvmRpcUrls(undefined), getState: vi.fn() };
 
@@ -87,6 +102,58 @@ describe('privy()', () => {
 
       expect(setupPrivySource(privy({ appId: 'app' }), ctx)).toBeUndefined();
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('3.39.2'));
+    });
+  });
+
+  describe('sponsorGas', () => {
+    /** The sponsored chain ids `privy()` hands the setup once EvmProvider sets the source up. */
+    function sponsoredChainIds(options: PrivyOptions): ReadonlySet<number> | undefined {
+      vi.mocked(createPrivySetup).mockClear();
+      expect(setupPrivySource(privy(options), ctx)).toBeDefined();
+      return vi.mocked(createPrivySetup).mock.lastCall?.[3];
+    }
+
+    it('warns about a key that is not sponsorable and still returns the Privy source', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      const ids = sponsoredChainIds({ appId: 'app', sponsorGas: ['nope' as EvmChainKey] });
+
+      expect(warn.mock.calls).toEqual([
+        ["[wallet-sdk-react/privy] privy(): sponsorGas 'nope' is not a sponsorable chain and is ignored."],
+      ]);
+      expect(ids).toEqual(new Set());
+    });
+
+    it('with true, sponsors every sponsorable chain', () => {
+      const expected = new Set(
+        SODAX_EVM_CHAINS.filter(chain => {
+          const key = getEvmChainKeyByChainId(chain.id);
+          return key !== undefined && PRIVY_SPONSORABLE_CHAIN_KEYS.includes(key);
+        }).map(chain => chain.id),
+      );
+      expect(expected.size).toBeGreaterThan(0);
+
+      expect(sponsoredChainIds({ appId: 'app', sponsorGas: true })).toEqual(expected);
+    });
+
+    it('without the option, sponsors nothing', () => {
+      expect(sponsoredChainIds({ appId: 'app' })).toEqual(new Set());
+    });
+
+    it('drops a chain that is not in the sponsorable list, with one warning', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      expect(sponsoredChainIds({ appId: 'app', sponsorGas: [ChainKeys.SONIC_MAINNET] })).toEqual(new Set());
+      expect(warn).toHaveBeenCalledOnce();
+    });
+
+    it('exports PrivySponsoredTransactionError from errors.ts', () => {
+      expect(PrivySponsoredTransactionError).toBe(ErrorsClass);
+    });
+
+    it('exports the frozen sponsorable chain list from constants.ts', () => {
+      expect(EXPORTED_CHAIN_KEYS).toBe(PRIVY_SPONSORABLE_CHAIN_KEYS);
+      expect(Object.isFrozen(EXPORTED_CHAIN_KEYS)).toBe(true);
     });
   });
 });

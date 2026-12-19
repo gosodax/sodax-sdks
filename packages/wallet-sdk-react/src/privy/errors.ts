@@ -1,4 +1,4 @@
-import { UserRejectedRequestError } from 'viem';
+import { type Hash, UserRejectedRequestError } from 'viem';
 import { withDeadline } from '@/shared/withDeadline.js';
 
 export class PrivyTimeoutError extends Error {
@@ -20,6 +20,15 @@ export class PrivyUnavailableError extends Error {
   override name = 'PrivyUnavailableError';
   constructor() {
     super('[wallet-sdk-react/privy] The Privy provider is not mounted.');
+  }
+}
+
+export class PrivySponsoredTransactionError extends Error {
+  override name = 'PrivySponsoredTransactionError';
+  readonly txHash: Hash | undefined;
+  constructor(message: string, txHash?: Hash, cause?: unknown) {
+    super(`[wallet-sdk-react/privy] ${message}`, { cause });
+    this.txHash = txHash;
   }
 }
 

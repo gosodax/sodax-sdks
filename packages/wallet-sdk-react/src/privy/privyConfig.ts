@@ -2,6 +2,7 @@ import type { PrivyClientConfig } from '@privy-io/react-auth';
 import type { EvmChainKey } from '@sodax/types';
 import type { PrivySourceContext } from '@/providers/evm/privySource.js';
 import { SODAX_EVM_CHAINS } from '@/xchains/evm/EvmXService.js';
+import type { SponsorGas } from './sponsorGas.js';
 
 export type PrivyOptions = {
   /** Your Privy app id (dashboard.privy.io). Users and their wallets belong to this app. */
@@ -22,6 +23,13 @@ export type PrivyOptions = {
   appearance?: Omit<NonNullable<PrivyClientConfig['appearance']>, 'walletList'>;
   /** Terms and privacy links shown in Privy's login modal. */
   legal?: PrivyClientConfig['legal'];
+  /**
+   * Chains where the app pays gas for the Privy wallet. Every transaction the wallet sends on a listed chain is
+   * sponsored, including the app's own. `true` covers every chain in `PRIVY_SPONSORABLE_CHAIN_KEYS`; undefined or
+   * an empty array means no sponsorship. Enable each chain in the Privy dashboard too: sends on a chain that is not
+   * enabled end as an unknown outcome (`IndeterminateOutcomeError`).
+   */
+  sponsorGas?: SponsorGas;
 };
 
 /**

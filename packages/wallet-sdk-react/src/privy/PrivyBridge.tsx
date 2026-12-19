@@ -5,8 +5,10 @@ import {
   useCreateWallet,
   useLogin,
   usePrivy,
+  useSendTransaction,
   useWallets,
 } from '@privy-io/react-auth';
+import { PrivySponsoredTransactionError } from './errors.js';
 import type { EmbeddedWallet, PrivyRuntime } from './runtime.js';
 
 /** The only place Privy hooks run: mirrors Privy state into the runtime the connector reads. */
@@ -15,6 +17,7 @@ export function PrivyBridge({ runtime }: { runtime: PrivyRuntime }) {
   // Not `useWallets().ready`: it also waits on external-wallet connectors, which this config turns off.
   const { wallets } = useWallets();
   const { createWallet } = useCreateWallet();
+  const { sendTransaction } = useSendTransaction();
   // Stable callbacks: Privy re-registers them when the object identity changes.
   const callbacks = useMemo(
     () => ({
@@ -26,9 +29,9 @@ export function PrivyBridge({ runtime }: { runtime: PrivyRuntime }) {
   const { login } = useLogin(callbacks);
 
   // Privy's hook handles are not stable; the runtime gets one ops object that reads the latest.
-  const latest = useRef({ login, logout, createWallet });
+  const latest = useRef({ login, logout, createWallet, sendTransaction, user });
   useEffect(() => {
-    latest.current = { login, logout, createWallet };
+    latest.current = { login, logout, createWallet, sendTransaction, user };
   });
 
   useEffect(() => {
@@ -36,6 +39,27 @@ export function PrivyBridge({ runtime }: { runtime: PrivyRuntime }) {
       login: () => latest.current.login(),
       logout: () => latest.current.logout(),
       createWallet: () => latest.current.createWallet(),
+      sendSponsoredTransaction: async tx => {
+        const { user, sendTransaction } = latest.current;
+        const account = user?.linkedAccounts
+          .filter(isEmbeddedEthereumAccount)
+          .find(a => a.address.toLowerCase() === tx.from.toLowerCase());
+        if (!account) {
+          throw new PrivySponsoredTransactionError(
+            'The Privy wallet for this transaction is not available (logged out or switched); nothing was sent.',
+          );
+        }
+        if (!isTeeAccount(account)) {
+          throw new PrivySponsoredTransactionError(
+            'Gas sponsorship needs a TEE wallet; nothing was sent. Turn on TEE execution in the Privy dashboard.',
+          );
+        }
+        const result = await sendTransaction(
+          { from: tx.from, to: tx.to, data: tx.data, value: tx.value, chainId: tx.chainId },
+          { sponsor: true, address: tx.from },
+        );
+        return result.hash;
+      },
     });
     return () => runtime.unmount();
   }, [runtime]);
@@ -66,6 +90,14 @@ function toEmbeddedWallet(wallet: ConnectedWallet): EmbeddedWallet {
   };
 }
 
-function isEmbeddedEthereumAccount(account: LinkedAccountWithMetadata): boolean {
+type EmbeddedWalletAccount = Extract<LinkedAccountWithMetadata, { type: 'wallet' }>;
+
+function isEmbeddedEthereumAccount(account: LinkedAccountWithMetadata): account is EmbeddedWalletAccount {
   return account.type === 'wallet' && account.walletClientType === 'privy' && account.chainType === 'ethereum';
+}
+
+// Privy only sponsors TEE wallets (recoveryMethod 'privy-v2' with an id), so a non-TEE wallet is refused
+// before anything reaches Privy.
+function isTeeAccount(account: EmbeddedWalletAccount): boolean {
+  return Boolean(account.id) && account.recoveryMethod === 'privy-v2';
 }

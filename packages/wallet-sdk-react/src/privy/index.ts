@@ -6,8 +6,11 @@ import { SODAX_EVM_CHAINS } from '@/xchains/evm/EvmXService.js';
 import { MIN_PRIVY_VERSION } from './constants.js';
 import type { PrivyOptions } from './privyConfig.js';
 import { createPrivySetup } from './setup.js';
+import { resolveSponsoredChainIds } from './sponsorGas.js';
 
 export { PRIVY_CONNECTOR_ID } from './constants.js';
+export { PRIVY_SPONSORABLE_CHAIN_KEYS } from './constants.js';
+export { PrivySponsoredTransactionError } from './errors.js';
 export type { PrivyOptions } from './privyConfig.js';
 
 /**
@@ -35,7 +38,10 @@ export function privy(options: PrivyOptions): PrivySource {
     return createPrivySource(() => undefined);
   }
   const resolved: PrivyOptions = { ...options, appId };
-  return createPrivySource(ctx => createPrivySetup(resolved, defaultChain.id, ctx));
+  const sponsoredChainIds = resolveSponsoredChainIds(options.sponsorGas, message =>
+    console.warn(`[wallet-sdk-react/privy] ${message}`),
+  );
+  return createPrivySource(ctx => createPrivySetup(resolved, defaultChain.id, ctx, sponsoredChainIds));
 }
 
 function isAtLeast(version: unknown, minimum: string): boolean {

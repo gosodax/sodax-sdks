@@ -1,3 +1,5 @@
+import { ChainKeys, type EvmChainKey } from '@sodax/types';
+
 /** wagmi connector id of the Privy email wallet — also its `xConnectorId`. */
 export const PRIVY_CONNECTOR_ID = 'privy';
 export const PRIVY_CONNECTOR_NAME = 'Email (Privy)';
@@ -16,3 +18,20 @@ export const LOGIN_OPEN_MS = 5_000;
 export const WALLET_MS = 30_000;
 /** Each connector-internal call into Privy (provider, chain id, chain switch, logout). */
 export const INTERNAL_CALL_MS = 10_000;
+/** The chain head read before a sponsored send; nothing is sent when it fails or times out. */
+export const SPONSORED_HEAD_READ_MS = 10_000;
+
+/**
+ * The chains where `privy({ sponsorGas })` can pay gas for the Privy wallet: Privy's "App pays" chains that
+ * SODAX settles through the intent relay, as of 2026-12-18. `sponsorGas: true` covers exactly these chains.
+ * Enable each one you sponsor in the Privy dashboard.
+ */
+export const PRIVY_SPONSORABLE_CHAIN_KEYS: readonly EvmChainKey[] = Object.freeze([
+  ChainKeys.ARBITRUM_MAINNET,
+  ChainKeys.BASE_MAINNET,
+  ChainKeys.OPTIMISM_MAINNET,
+  ChainKeys.BSC_MAINNET,
+  ChainKeys.POLYGON_MAINNET,
+  ChainKeys.ETHEREUM_MAINNET,
+  ChainKeys.ROBINHOOD_MAINNET,
+]);
