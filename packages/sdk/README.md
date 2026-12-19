@@ -15,6 +15,8 @@ yarn add @sodax/sdk
 pnpm add @sodax/sdk
 ```
 
+In the browser, SODAX code reads no Node-only globals: it imports `Buffer` from the [`buffer`](https://www.npmjs.com/package/buffer) package. Some dependencies (for example `bitcoinjs-lib`) still expect a global `Buffer` when they load, so keep a Node polyfill in your bundler, such as `vite-plugin-node-polyfills` for Vite.
+
 ### Example: accept deposits from any chain
 
 Your app takes one asset on one network; your users pay with what they already hold on another. One intent swaps and delivers it: here USDT on Arbitrum in, USDC on Base out, to the address your app credits. The pair is two chain keys and two token symbols, so any other EVM source chain works the same way. A non-EVM source needs that chain's wallet provider and may need extra steps first, such as a Stellar trustline.
