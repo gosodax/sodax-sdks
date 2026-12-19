@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { Buffer } from 'buffer';
 import { ed25519 } from '@noble/curves/ed25519.js';
 
 /** An ed25519 key pair in TweetNaCl layout: `secretKey` is the 32-byte seed followed by the public key. */

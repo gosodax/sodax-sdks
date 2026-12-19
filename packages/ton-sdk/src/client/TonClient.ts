@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { Buffer } from 'buffer';
 import type { Address } from '../address/Address.js';
 
 type ContractStatus = 'active' | 'uninitialized' | 'frozen';

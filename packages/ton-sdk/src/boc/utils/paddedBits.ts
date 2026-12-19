@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { Buffer } from 'buffer';
 import { BitBuilder } from '../BitBuilder.js';
 import type { BitString } from '../BitString.js';
 

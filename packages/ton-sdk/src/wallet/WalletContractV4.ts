@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { Buffer } from 'buffer';
 import type { Address } from '../address/Address.js';
 import { contractAddress } from '../address/contractAddress.js';
 import { beginCell } from '../boc/Builder.js';

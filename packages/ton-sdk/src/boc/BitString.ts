@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { Buffer } from 'buffer';
+
 /** An immutable, big-endian view of `length` bits of a buffer starting at bit `offset`. */
 export class BitString {
   static readonly EMPTY = new BitString(Buffer.alloc(0), 0, 0);

@@ -35,3 +35,5 @@ Modifications:
   integer, and sendBoc. It uses fetch instead of axios, has no cache, does not
   send the X-Ton-Client-Version header, and checks only the fields it reads.
 - An unknown friendly-address tag throws an Error instead of a string.
+- Buffer is imported from the `buffer` package instead of read from the global,
+  so the code loads in browsers without a Buffer polyfill.
