@@ -108,7 +108,8 @@ const keys = cases.keys.map(({ seed, messages }) => {
   const wallet = ton.WalletContractV4.create({ workchain: 0, publicKey: kp.publicKey });
   return {
     publicKey: kp.publicKey.toString('hex'),
-    secretKey: kp.secretKey.toString('hex'),
+    // Records the secret key's layout, not the key: fixtures store seeds only.
+    secretKeyIsSeedAndPublicKey: kp.secretKey.toString('hex') === seed + kp.publicKey.toString('hex'),
     signatures: messages.map(m => crypto.sign(Buffer.from(m, 'hex'), kp.secretKey).toString('hex')),
     wallet: {
       address: wallet.address.toRawString(),

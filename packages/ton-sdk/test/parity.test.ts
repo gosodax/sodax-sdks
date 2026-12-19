@@ -147,7 +147,7 @@ describe('parity with @ton/core, @ton/crypto and @ton/ton', () => {
     const wallet = WalletContractV4.create({ workchain: 0, publicKey: kp.publicKey });
     expect({
       publicKey: kp.publicKey.toString('hex'),
-      secretKey: kp.secretKey.toString('hex'),
+      secretKeyIsSeedAndPublicKey: kp.secretKey.toString('hex') === seed + kp.publicKey.toString('hex'),
       signatures: cases.keys[i]?.messages.map(m => sign(Buffer.from(m, 'hex'), kp.secretKey).toString('hex')),
       wallet: {
         address: wallet.address.toRawString(),

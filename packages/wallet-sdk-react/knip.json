@@ -6,26 +6,10 @@
     "src/xchains/*/*/index.{ts,tsx}",
     "src/tests/e2e/**/*.test.ts"
   ],
-  "project": [
-    "src/**/*.{ts,tsx}"
-  ],
-  "ignore": [
-    "ai-exported/**",
-    "docs/**",
-    "skills/**",
-    "src/providers/**",
-    "src/constants.ts"
-  ],
-  "ignoreBinaries": [
-    "biome"
-  ],
-  "ignoreDependencies": [
-    "@sodax/types",
-    "@sodax/wallet-sdk-core",
-    "@sodax/libs",
-    "@sodax/ton-sdk",
-    "@noble/hashes"
-  ],
+  "project": ["src/**/*.{ts,tsx}"],
+  "ignore": ["ai-exported/**", "docs/**", "skills/**", "src/providers/**", "src/constants.ts"],
+  "ignoreBinaries": ["biome"],
+  "ignoreDependencies": ["@sodax/types", "@sodax/wallet-sdk-core", "@sodax/libs", "@sodax/ton-sdk", "@noble/hashes"],
   "ignoreExportsUsedInFile": true,
   "rules": {
     "enumMembers": "off"

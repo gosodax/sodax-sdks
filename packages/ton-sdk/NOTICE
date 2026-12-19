@@ -6,6 +6,12 @@ This package contains code modified from:
 - @ton/crypto 4.0.2 (https://github.com/ton-org/ton-crypto, commit de383c0)
 All three are MIT licensed; see LICENSE.
 
+Copyright notices:
+- @ton/core: Copyright (c) 2022-2023 Whales Corp. (all contributions until 2023-04-27)
+             Copyright (c) 2023+ The TON Authors (all contributions from 2023-04-27)
+- @ton/ton: Copyright (c) 2021-2023 Whales Corp.
+- @ton/crypto: Copyright (c) 2021-2023 Whales Corp.
+
 Modifications:
 - Kept only what SODAX uses: Address, BitString/BitBuilder/BitReader, Builder,
   Slice, Cell with BoC parse and serialize, contractAddress, StateInit,

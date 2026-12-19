@@ -7,7 +7,12 @@ export default defineConfig(options => ({
   splitting: false, // Flat output, easier for consumers
   sourcemap: !process.env.CI, // On for local debug builds, off in CI (publish + ci.yml set CI=true)
   // @sodax/ton-sdk is private: map it to its source so its declarations are inlined, not imported.
-  dts: { compilerOptions: { rootDir: '..', paths: { '@sodax/ton-sdk': ['../ton-sdk/src/index.ts'], '@sodax/ton-sdk/wallet': ['../ton-sdk/src/wallet.ts'] } } },
+  dts: {
+    compilerOptions: {
+      rootDir: '..',
+      paths: { '@sodax/ton-sdk': ['../ton-sdk/src/index.ts'], '@sodax/ton-sdk/wallet': ['../ton-sdk/src/wallet.ts'] },
+    },
+  },
   clean: true,
   target: 'es2023',
   treeshake: true,
