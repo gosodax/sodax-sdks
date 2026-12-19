@@ -8,7 +8,7 @@ export function parseError(e: any): IKitError {
   };
 }
 
-/** Replaces `@std/encoding`'s `encodeBase64`, the only helper the modules took from it. */
+// SODAX: btoa-based `encodeBase64` replaces the `@std/encoding` dependency.
 export function encodeBase64(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);

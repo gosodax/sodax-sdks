@@ -4,6 +4,7 @@ import { parseError } from "../utils.js";
 
 export const XBULL_ID: string = "xbull";
 
+// SODAX: removed `signAuthEntry` and `getNetwork`, which SODAX never calls.
 export class xBullModule implements ModuleInterface {
   moduleType: ModuleType = ModuleType.HOT_WALLET;
 

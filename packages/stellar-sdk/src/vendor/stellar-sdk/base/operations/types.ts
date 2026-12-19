@@ -355,6 +355,7 @@ export interface PathPaymentStrictReceiveOpts {
 }
 
 
+// SODAX: removed unused option unions (`OperationOptions`, `SignerKeyOptions`); `OperationType` moved here.
 export type OperationType =
   | OperationType.AccountMerge
   | OperationType.AllowTrust

@@ -55,6 +55,7 @@ import type {
   Signer,
 } from "./operations/types.js";
 import { fromXdrAmount, fromXdrPrice } from "./util/operations.js";
+// SODAX: removed the unused account-flag constants (`AuthRequiredFlag` and siblings).
 
 
 

@@ -91,6 +91,7 @@ export function encodeMuxedAccount(address: string, id: string): MuxedAccount {
 }
 
 
+// SODAX: removed the unused `encodeMuxedContractAddress`.
 /**
  * Extracts the base address from a muxed address: G... from M..., or C...
  * from W.... A G... or C... address is returned unchanged.

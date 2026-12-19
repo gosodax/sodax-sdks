@@ -6,6 +6,7 @@ export const HOTWALLET_ID: string = "hot-wallet";
 /**
  * **IMPORTANT**: This module requires that you have a "global" and a "Buffer" polyfill in your app, if not provided then this module will break your app.
  */
+// SODAX: removed `signAuthEntry` and `getNetwork`, which SODAX never calls.
 export class HotWalletModule implements ModuleInterface {
   moduleType: ModuleType = ModuleType.HOT_WALLET;
   productId: string = HOTWALLET_ID;

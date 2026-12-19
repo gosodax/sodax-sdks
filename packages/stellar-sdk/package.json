@@ -3,17 +3,17 @@
   "private": true,
   "version": "0.0.0",
   "description": "The Stellar SDK and Stellar Wallets Kit code SODAX packages use, vendored and trimmed. Bundled into @sodax/* packages, never published.",
-  "license": "Apache-2.0",
+  "license": "Apache-2.0 AND MIT",
   "upstream": {
     "@stellar/stellar-sdk": {
       "version": "17.5.0",
       "repository": "https://github.com/stellar/js-stellar-sdk",
-      "commit": "c5707a8"
+      "commit": "c5707a80284619de8553501dd5f9b4407fecbb8b"
     },
     "@creit.tech/stellar-wallets-kit": {
       "version": "2.8.0",
       "repository": "https://github.com/Creit-Tech/stellar-wallets-kit",
-      "commit": "9db6b36"
+      "commit": "9db6b363f678eb7ba95b6349d4a32a60d5b1253b"
     }
   },
   "type": "module",
@@ -40,7 +40,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch",
     "test": "vitest run",
-    "checkTs": "tsc --noEmit",
+    "checkTs": "tsc --noEmit && tsc -p tsconfig.check.json",
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
     "check:knip": "knip",

@@ -148,6 +148,7 @@ function makeBigIntShim(signed: boolean, bits: 64) {
   });
 }
 
+// SODAX: re-exports only the util SODAX uses; the kitchen-sink barrel of generated classes is gone.
 export { isUnionVariant } from "./util.js";
 
 function makeIntShim(signed: boolean, bits: 32) {

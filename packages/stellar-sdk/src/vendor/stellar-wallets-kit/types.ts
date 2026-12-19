@@ -1,3 +1,4 @@
+// SODAX: the module, wallet and network types the slimmed kit uses, merged from upstream types/*.ts.
 export enum Networks {
   PUBLIC = "Public Global Stellar Network ; September 2015",
   TESTNET = "Test SDF Network ; September 2015",

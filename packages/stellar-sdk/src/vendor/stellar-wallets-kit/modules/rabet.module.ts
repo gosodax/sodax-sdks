@@ -10,6 +10,7 @@ declare const window: {
 
 export const RABET_ID: string = "rabet";
 
+// SODAX: removed `signAuthEntry` and `getNetwork`, which SODAX never calls.
 export class RabetModule implements ModuleInterface {
   moduleType: ModuleType = ModuleType.HOT_WALLET;
 

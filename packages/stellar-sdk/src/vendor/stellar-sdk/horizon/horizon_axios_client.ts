@@ -1,7 +1,8 @@
+// SODAX: imports the fetch client directly; upstream picks axios or fetch through http-client/index.
 import { create } from "../http-client/fetch-client.js";
 import { type HttpClient, type HttpResponseHeaders } from "../http-client/types.js";
 
-/** Upstream release this copy was taken from; sent as the client version header. */
+// SODAX: a fixed version string replaces the `__PACKAGE_VERSION__` build constant.
 export const version = "17.5.0";
 
 export interface ServerTime {
@@ -32,6 +33,7 @@ function toSeconds(ms: number): number {
   return Math.floor(ms / 1000);
 }
 
+// SODAX: removed the unused `getCurrentServerTime` after this function.
 export function createHttpClient(headers?: Record<string, string>): HttpClient {
   const httpClient = create({
     headers: {

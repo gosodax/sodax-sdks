@@ -6,6 +6,7 @@ import { parseError } from "../utils.js";
 
 export const ALBEDO_ID = "albedo";
 
+// SODAX: removed `signAuthEntry` and `getNetwork`, which SODAX never calls.
 export class AlbedoModule implements ModuleInterface {
   moduleType: ModuleType = ModuleType.HOT_WALLET;
 

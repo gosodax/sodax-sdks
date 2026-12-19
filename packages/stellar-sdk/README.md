@@ -1,0 +1,16 @@
+# @sodax/stellar-sdk
+
+Private workspace package, never published and never installed directly. It holds the slice of
+[`@stellar/stellar-sdk`](https://github.com/stellar/js-stellar-sdk) and
+[`@creit.tech/stellar-wallets-kit`](https://github.com/Creit-Tech/Stellar-Wallets-Kit) that SODAX uses.
+`@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react` bundle it at build time, so
+applications get it through those packages.
+
+- What was copied and changed: [`NOTICE`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/NOTICE)
+- Upstream versions and commits: the `upstream` field of [`package.json`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/package.json)
+- Working on it: [`AGENTS.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/AGENTS.md)
+- Upgrading from v2: [Stellar dependencies replaced](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATION_V2_TO_V3.md#stellar-dependencies-replaced)
+
+Licensed under Apache-2.0 (Stellar SDK code) and MIT (Stellar Wallets Kit code); see
+[`LICENSE`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/LICENSE) and
+[`src/vendor/stellar-wallets-kit/LICENSE`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/src/vendor/stellar-wallets-kit/LICENSE).

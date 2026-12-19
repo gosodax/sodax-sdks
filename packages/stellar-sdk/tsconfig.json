@@ -18,6 +18,6 @@
     "noUnusedLocals": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "vitest.config.ts"],
+  "include": ["src"],
   "exclude": ["dist", "node_modules"]
 }

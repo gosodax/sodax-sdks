@@ -79,6 +79,7 @@ export type SleepStrategy = (iter: number) => number;
 
 
 
+// SODAX: kept only the methods SODAX calls; the other RPC methods are removed.
 /**
  * Handles the network connection to a Soroban RPC instance, exposing an
  * interface for requests to that instance.

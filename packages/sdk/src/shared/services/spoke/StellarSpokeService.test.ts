@@ -297,12 +297,7 @@ describe('CustomStellarAccount', () => {
 // =========================================================================
 
 describe('StellarSpokeService.getBalance / getDeposit', () => {
-  const stubAccount = () =>
-    ({
-      accountId: () => SRC_ADDR,
-      sequenceNumber: () => '100',
-      incrementSequenceNumber: () => undefined,
-    }) as never;
+  const stubAccount = () => new Account(SRC_ADDR, '100');
   const params = { srcChainKey: STELLAR, srcAddress: SRC_ADDR, token: STELLAR_BNUSD };
 
   it('decodes the simulated retval as a Number, which getDeposit coerces to bigint', async () => {

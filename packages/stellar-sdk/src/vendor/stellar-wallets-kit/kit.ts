@@ -1,3 +1,4 @@
+// SODAX: rewritten; a small class replaces upstream's global-state kit, modal and events.
 /**
  * The slice of `StellarWalletsKit` SODAX uses: list the wallets, pick one, read its address, sign.
  * Upstream's modal UI, state store, events and hardware/WalletConnect modules are not part of this copy.

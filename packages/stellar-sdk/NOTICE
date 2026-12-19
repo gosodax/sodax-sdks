@@ -21,6 +21,10 @@ This package contains modified copies of the following third-party software.
      STRICT mode.
    - Rewrote import-equals aliases in horizon/server_api.ts as qualified
      names so declaration bundlers can inline them.
+   - The XDR classes in xdr/generated/ were copied from upstream's committed
+     generator output (tools/xdrgen) and pruned, not regenerated: unreachable
+     files were deleted and unused `*Wire` type aliases removed.
+   - Edits inside a vendored file are marked with a `// SODAX:` comment.
 
 2. Stellar Wallets Kit (@creit.tech/stellar-wallets-kit) 2.8.0, commit 9db6b36
    https://github.com/Creit-Tech/Stellar-Wallets-Kit
@@ -37,3 +41,4 @@ This package contains modified copies of the following third-party software.
    - Kept the Freighter module id "freighter" after the upstream rename to
      "varial", so stored connections still reconnect.
    - Replaced @std/encoding with a btoa-based base64 encoder.
+   - Edits inside a vendored file are marked with a `// SODAX:` comment.

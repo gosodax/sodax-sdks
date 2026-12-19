@@ -69,6 +69,15 @@ function build(source: Account, fee: string, ops: xdr.Operation[]): Transaction 
   return builder.build();
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+function toTxFixture(value: unknown): TxFixture {
+  if (isRecord(value) && typeof value.envelopeXdr === 'string' && typeof value.hash === 'string') {
+    return { envelopeXdr: value.envelopeXdr, hash: value.hash };
+  }
+  throw new Error(`not a transaction fixture: ${JSON.stringify(value)}`);
+}
+
 function expectTx(tx: Transaction | FeeBumpTransaction, expected: TxFixture) {
   expect(tx.toXDR()).toBe(expected.envelopeXdr);
   expect(hex(tx.hash())).toBe(expected.hash);
@@ -170,8 +179,8 @@ describe('classic transactions', () => {
 
   it('round-trips every fixture envelope through fromXDR', () => {
     const envelopes: TxFixture[] = [
-      ...Object.values(fixtures.transactions as Record<string, TxFixture>),
-      ...Object.values(fixtures.invokes as Record<string, { assembledSigned: TxFixture }>).map(c => c.assembledSigned),
+      ...Object.values(fixtures.transactions).map(toTxFixture),
+      ...Object.values(fixtures.invokes).map(c => toTxFixture(isRecord(c) ? c.assembledSigned : c)),
     ];
     for (const f of envelopes) {
       const tx = TransactionBuilder.fromXDR(f.envelopeXdr, PUBLIC);

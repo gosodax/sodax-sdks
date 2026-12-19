@@ -4,6 +4,7 @@ import { parseError } from "../utils.js";
 
 export const LOBSTR_ID: string = "lobstr";
 
+// SODAX: removed `signAuthEntry` and `getNetwork`, which SODAX never calls.
 export class LobstrModule implements ModuleInterface {
   moduleType: ModuleType = ModuleType.HOT_WALLET;
 

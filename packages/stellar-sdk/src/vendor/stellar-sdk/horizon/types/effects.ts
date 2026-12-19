@@ -278,6 +278,7 @@ export type SignerSponsorshipRemoved = Omit<
 > & { type_i: EffectType.signer_sponsorship_removed };
 
 
+// SODAX: removed the unused `ClaimableBalanceClawedBack` interface.
 export interface LiquidityPoolEffectRecord extends HorizonApi.BaseResponse {
   id: string;
   fee_bp: number;

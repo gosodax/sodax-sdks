@@ -4,6 +4,7 @@ export type Id = string | number;
 
 
 
+// SODAX: removed the unused `Request` and `Notification` types.
 export type Response<T, E = any> = {
   jsonrpc: "2.0";
   id: Id;

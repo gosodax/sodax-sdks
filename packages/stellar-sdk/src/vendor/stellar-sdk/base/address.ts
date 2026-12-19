@@ -30,6 +30,7 @@ export type AddressType =
   | "muxedAccount"
   | "muxedContract";
 
+// SODAX: removed the unused `assertNotMuxed` helper that followed this class.
 export class Address {
   private _type: AddressType;
   private _key: Uint8Array;

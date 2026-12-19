@@ -36,6 +36,7 @@ declare const window: {
 
 export const HANA_ID: string = "hana";
 
+// SODAX: removed `signAuthEntry` and `getNetwork`, which SODAX never calls.
 export class HanaModule implements ModuleInterface {
   moduleType: ModuleType = ModuleType.HOT_WALLET;
 

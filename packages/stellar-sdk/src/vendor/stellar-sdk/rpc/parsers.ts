@@ -15,6 +15,7 @@ import { TransactionMetaV3 } from "../xdr/generated/transaction-meta-v3.js";
 import { TransactionMetaV4 } from "../xdr/generated/transaction-meta-v4.js";
 import { TransactionResult } from "../xdr/generated/transaction-result.js";
 
+// SODAX: kept only the parsers the trimmed RpcServer uses.
 /**
  * Parse the response from invoking the `submitTransaction` method of a RPC server.
  * @hidden

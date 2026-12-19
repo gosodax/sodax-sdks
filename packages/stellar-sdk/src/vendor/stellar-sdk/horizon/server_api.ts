@@ -168,6 +168,7 @@ export namespace ServerApi {
   }
 
 
+// SODAX: qualified `HorizonApi.*` names replace import-equals aliases so declaration bundlers can inline them.
   export interface BaseOperationRecord<
     T extends HorizonApi.OperationResponseType = HorizonApi.OperationResponseType,
     TI extends HorizonApi.OperationResponseTypeI = HorizonApi.OperationResponseTypeI,

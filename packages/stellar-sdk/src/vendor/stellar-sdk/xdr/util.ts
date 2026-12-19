@@ -5,6 +5,7 @@
  * @param type - the expected type discriminant
  * @returns `true` if `value.type === type`, and narrows the type of `value` to that variant; otherwise `false`
  */
+// SODAX: removed the unused `expectUnionVariant`.
 export function isUnionVariant<
   U extends { readonly type: string },
   K extends U["type"],

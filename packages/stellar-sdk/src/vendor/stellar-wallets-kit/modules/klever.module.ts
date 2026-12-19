@@ -9,6 +9,7 @@ declare const window: Window & {
 
 export const KLEVER_ID = "klever";
 
+// SODAX: removed `signAuthEntry` and `getNetwork`, which SODAX never calls.
 export class KleverModule implements ModuleInterface {
   moduleType: ModuleType = ModuleType.HOT_WALLET;
 

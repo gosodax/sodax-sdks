@@ -14,6 +14,7 @@ import {
 } from "./types.js";
 
 
+// SODAX: removed the axios-typed `HttpResponse` and the eager `fetchClient` instance.
 export interface FetchClientConfig<T = any> extends AxiosRequestConfig {
   adapter?: (config: HttpClientRequestConfig) => Promise<HttpClientResponse<T>>;
   // You can add any additional configuration options here

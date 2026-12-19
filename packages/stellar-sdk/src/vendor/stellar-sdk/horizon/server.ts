@@ -17,6 +17,7 @@ import type { HttpClient } from "../http-client/types.js";
 
 
 
+// SODAX: kept only the methods SODAX calls; streaming, federation and the other endpoints are removed.
 /**
  * Server handles the network connection to a [Horizon](https://developers.stellar.org/docs/data/horizon)
  * instance and exposes an interface for requests to that instance.

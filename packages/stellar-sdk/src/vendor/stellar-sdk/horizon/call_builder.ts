@@ -23,6 +23,7 @@ const SKIPPED_LINK_KEYS = new Set([
 ]);
 
 
+// SODAX: kept only the builder methods SODAX calls; streaming and the other call methods are removed.
 /**
  * Creates a new {@link CallBuilder} pointed to server defined by serverUrl.
  *

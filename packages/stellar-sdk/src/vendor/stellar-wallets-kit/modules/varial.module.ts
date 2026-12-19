@@ -5,6 +5,7 @@ import {
   signMessage,
   signTransaction,
 } from "@stellar/freighter-api";
+// SODAX: `encodeBase64` comes from ../utils.js instead of `@std/encoding`.
 import { encodeBase64, parseError } from "../utils.js";
 import { type ModuleInterface, ModuleType } from "../types.js";
 
@@ -22,6 +23,7 @@ declare const window:
 // SODAX: keeps the pre-rename Freighter id so connections stored before the rename still reconnect.
 export const VARIAL_ID: string = "freighter";
 
+// SODAX: removed `signAuthEntry` and `getNetwork`, which SODAX never calls.
 export class VarialModule implements ModuleInterface {
   moduleType: ModuleType = ModuleType.HOT_WALLET;
 
