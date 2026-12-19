@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { Buffer } from 'buffer';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { BitReader } from './BitReader.js';
 import { BitString } from './BitString.js';

@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { Buffer } from 'buffer';
 import { bitsForUint } from '../../utils/bitsForNumber.js';
 import { crc32c } from '../../utils/crc32c.js';
 import { BitBuilder } from '../BitBuilder.js';

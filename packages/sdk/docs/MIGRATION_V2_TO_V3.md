@@ -4,7 +4,7 @@ v3 keeps the v2 API except for the breaking changes listed here. Each section sa
 
 ## TON dependencies replaced
 
-v3 no longer installs `@ton/core`, `@ton/crypto`, `@ton/ton` or `@tonconnect/sdk`. The TON code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. TON flows work as before, and `@sodax/wallet-sdk-react` still loads `@tonconnect/ui` for the wallet modal. The changes below only affect code that passed `@ton/core` values to SODAX helpers.
+v3 no longer installs `@ton/core`, `@ton/crypto`, `@ton/ton` or `@tonconnect/sdk`. The TON code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. TON flows work as before, and `@sodax/wallet-sdk-react` still loads `@tonconnect/ui` for the wallet modal. Loading the bundled TON code no longer reads a global `Buffer`, but TON flows still use one at call time, as in v2, so keep your `Buffer` polyfill. The changes below only affect code that passed `@ton/core` values to SODAX helpers.
 
 ### `@sodax/sdk`
 

@@ -90,6 +90,7 @@
     "bignumber.js": "catalog:",
     "bip322-js": "^3.0.0",
     "bitcoinjs-lib": "^6.1.5",
+    "buffer": "^6.0.3",
     "ecpair": "^2.0.1",
     "feaxios": "^0.0.23",
     "near-api-js": "catalog:",

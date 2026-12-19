@@ -101,6 +101,7 @@
     "@stellar/js-xdr": "^5.0.0",
     "@tonconnect/ui": "^2.4.4",
     "bignumber.js": "catalog:",
+    "buffer": "^6.0.3",
     "eventemitter3": "catalog:",
     "feaxios": "^0.0.23",
     "immer": "10.1.1",

@@ -21,7 +21,8 @@
     "feaxios",
     "uint8array-extras",
     "bignumber.js",
-    "@sodax/ton-sdk"
+    "@sodax/ton-sdk",
+    "buffer"
   ],
   "ignoreExportsUsedInFile": true
 }

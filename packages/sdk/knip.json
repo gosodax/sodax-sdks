@@ -20,7 +20,8 @@
     "feaxios",
     "uint8array-extras",
     "@sodax/ton-sdk",
-    "@sodax/pancakeswap-sdk"
+    "@sodax/pancakeswap-sdk",
+    "buffer"
   ],
   "ignoreMembers": ["HOOK"],
   "ignoreExportsUsedInFile": true
