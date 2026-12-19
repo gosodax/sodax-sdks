@@ -1,6 +1,6 @@
 // Byte layouts here must match the relay (verifier, NEAR contract) exactly: a wrong comment cell is silently skipped,
 // a wrong jetton body bounces, and a wrong address misdirects a release.
-import { Address, beginCell, Cell, contractAddress } from '@ton/core';
+import { Address, beginCell, Cell, contractAddress } from '@sodax/ton-sdk';
 import type { Hex } from 'viem';
 
 export const JETTON_TRANSFER_OP = 0x0f8a7ea5;

@@ -2,6 +2,16 @@
 
 v3 keeps the v2 API except for the breaking changes listed here. Each section says what was removed or changed and what to do instead.
 
+## TON dependencies replaced
+
+v3 no longer installs `@ton/core`, `@ton/crypto`, `@ton/ton` or `@tonconnect/sdk`. The TON code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. TON flows work as before, and `@sodax/wallet-sdk-react` still loads `@tonconnect/ui` for the wallet modal. The changes below only affect code that passed `@ton/core` values to SODAX helpers.
+
+### `@sodax/sdk`
+
+- `tonWalletAddress` returns SODAX's bundled `Address`, and `buildTonCommentBody` and `buildJettonDepositBody` return its bundled `Cell`. They keep the methods SODAX uses (`Address.toString()`, `toRawString()`, `equals()`, `hash`, `workChain`; `Cell.toBoc()`, `hash()`, `beginParse()`), but they are not `@ton/core` classes. To hand one to `@ton/core`, go through its string or BoC: `Address.parse(addr.toString())`, `Cell.fromBoc(cell.toBoc())`.
+- `tonAddressHash`, `parseTonComment` and `parseJettonNotificationMemo` take the bundled types. Pass `tonAddressHash` the address string instead of a `@ton/core` `Address`; the two parse helpers only take cells from SODAX's own helpers.
+- A TonConnect wallet refusal is still rethrown as is from `TonSpokeService.deposit`. It is now recognised by the error's TonConnect `info` text instead of `instanceof` `@tonconnect/sdk`'s `UserRejectsError`.
+
 ## ICON support removed
 
 The ICON blockchain has been retired, so v3 drops it from every package.

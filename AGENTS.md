@@ -27,6 +27,7 @@ Do not hardcode supported chain counts or chain lists in agent guidance. When ex
 | `packages/wallet-sdk-react` | React wallet state layer, connectors, providers, wallet modal primitives | [`packages/wallet-sdk-react/AGENTS.md`](packages/wallet-sdk-react/AGENTS.md) |
 | `packages/dapp-kit` | React hooks combining SDK services, wallet providers, and React Query | [`packages/dapp-kit/AGENTS.md`](packages/dapp-kit/AGENTS.md) |
 | `packages/skills` | Consumer-facing AI skills and knowledge for `@sodax/*` SDK users, plus the cross-cutting `sodax-build` front-door ideation skill | [`packages/skills/AGENTS.md`](packages/skills/AGENTS.md) |
+| `packages/ton-sdk` | Private, unpublished subset of ton-org's `@ton/core`, `@ton/crypto` and `@ton/ton`, bundled into sdk, wallet-sdk-core and wallet-sdk-react | [`packages/ton-sdk/AGENTS.md`](packages/ton-sdk/AGENTS.md) |
 | `packages/assets` | Static brand assets (chain logos) served by URL, never bundled into runtime packages | [`packages/assets/AGENTS.md`](packages/assets/AGENTS.md) |
 
 ### Apps
@@ -64,7 +65,6 @@ Do not hardcode supported chain counts or chain lists in agent guidance. When ex
 Respect these boundaries when adding imports. If a change seems to need a reverse dependency, stop and find the package-level pattern first.
 
 ## Common Commands
-
 Use the package manager declared in `package.json`.
 
 ```bash

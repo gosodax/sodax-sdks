@@ -1,0 +1,31 @@
+@sodax/ton-sdk
+
+This package contains code modified from:
+- @ton/core 0.63.1 (https://github.com/ton-org/ton-core, commit 7ba413e)
+- @ton/ton 16.3.0 (https://github.com/ton-org/ton, commit af9a10c)
+- @ton/crypto 4.0.2 (https://github.com/ton-org/ton-crypto, commit de383c0)
+All three are MIT licensed; see LICENSE.
+
+Modifications:
+- Kept only what SODAX uses: Address, BitString/BitBuilder/BitReader, Builder,
+  Slice, Cell with BoC parse and serialize, contractAddress, StateInit,
+  internal/external messages, SendMode, wallet-v4R2 transfers and the toncenter
+  v2 calls a transfer makes. Dictionaries, tuples, other wallets and contracts,
+  the HTTP v4 client and mnemonic tooling are removed, as are unused methods of
+  the kept classes.
+- Cells are ordinary only. Parsing a BoC that holds an exotic cell throws; the
+  level-mask and higher-hash logic for exotic cells is removed.
+- Builder/Slice/messages store and read only standard internal addresses
+  (addr_std), and messages carry no extra currencies, split depth, special
+  flags or libraries. The bytes written for these absent fields are the same
+  as upstream's.
+- ed25519 uses @noble/curves and sha256 uses @noble/hashes instead of
+  tweetnacl and jssha. ed25519 is deterministic, so keys and signatures are
+  byte-identical.
+- WalletContractV4 drops plugin actions, external signers and signature
+  domains. Instead of TonClient.open(), it takes the client in getSeqno() and
+  sendTransfer(), and exposes externalTransferBoc() for the message it sends.
+- TonClient keeps getAddressInformation, a no-argument runGetMethod read as an
+  integer, and sendBoc. It uses fetch instead of axios, has no cache, does not
+  send the X-Ton-Client-Version header, and checks only the fields it reads.
+- An unknown friendly-address tag throws an Error instead of a string.

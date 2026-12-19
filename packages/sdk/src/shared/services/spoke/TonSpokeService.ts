@@ -1,5 +1,4 @@
-import { Address, beginCell, Cell } from '@ton/core';
-import { UserRejectsError } from '@tonconnect/sdk';
+import { Address, beginCell, Cell } from '@sodax/ton-sdk';
 import type { Hex } from 'viem';
 import {
   ChainKeys,
@@ -57,6 +56,14 @@ import {
   tonIdentityBytes,
   tonWalletAddress,
 } from './ton-utils.js';
+
+/** The `info` of TonConnect's `UserRejectsError`, the one part of it that survives bundling (class names are mangled). */
+const TONCONNECT_USER_REJECTS_INFO = 'User rejects the action in the wallet.';
+
+/** A TonConnect wallet refused the request: `@tonconnect/sdk`'s `UserRejectsError`, matched by shape. */
+function isTonConnectUserRejection(cause: unknown): boolean {
+  return cause instanceof Error && 'info' in cause && cause.info === TONCONNECT_USER_REJECTS_INFO;
+}
 
 const TON_RPC_TIMEOUT_MS = 15_000;
 
@@ -457,7 +464,7 @@ export class TonSpokeService implements MpcRelaySettlement {
         });
       } catch (cause) {
         if (
-          cause instanceof UserRejectsError ||
+          isTonConnectUserRejection(cause) ||
           (cause instanceof Error &&
             (cause.name === 'UserRejectsError' ||
               ('code' in cause && (cause.code === 4001 || cause.code === 'ACTION_REJECTED'))))
