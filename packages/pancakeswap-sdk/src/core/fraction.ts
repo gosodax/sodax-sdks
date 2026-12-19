@@ -43,6 +43,7 @@ function divideToSignificant(
   significantDigits: number,
   rounding: Rounding,
 ): string {
+  invariant(denominator !== 0n, 'Division by zero');
   const negative = numerator < 0n !== denominator < 0n;
   const num = numerator < 0n ? -numerator : numerator;
   const den = denominator < 0n ? -denominator : denominator;
@@ -62,6 +63,7 @@ function divideToSignificant(
 
 /** Rounds `numerator / denominator` to `decimalPlaces` in one step, like big.js `div` with `Big.DP`/`Big.RM`. */
 function divideToFixed(numerator: bigint, denominator: bigint, decimalPlaces: number, rounding: Rounding): string {
+  invariant(denominator !== 0n, 'Division by zero');
   const negative = numerator < 0n !== denominator < 0n;
   const num = numerator < 0n ? -numerator : numerator;
   const den = denominator < 0n ? -denominator : denominator;

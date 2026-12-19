@@ -183,3 +183,11 @@ describe(`parity with ${Object.entries(fixtures.upstream)
     expect(poolKey.hooks).toBeUndefined();
   });
 });
+
+describe('division by zero', () => {
+  it('throws instead of hanging when the denominator is zero', () => {
+    const fraction = new Fraction(5n, 0n);
+    expect(() => fraction.toSignificant(6)).toThrow('Division by zero');
+    expect(() => fraction.toFixed(4)).toThrow('Division by zero');
+  });
+});
