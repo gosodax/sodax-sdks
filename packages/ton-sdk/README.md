@@ -1,0 +1,8 @@
+# @sodax/ton-sdk
+
+Private workspace package, never published. It holds the parts of ton-org's `@ton/core`, `@ton/crypto` and `@ton/ton` that SODAX uses, and `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react` bundle it. If you use those packages you never install or import it.
+
+- `@sodax/ton-sdk`: `Address`, `Cell`, `beginCell`, BoC parse and serialize, `contractAddress`.
+- `@sodax/ton-sdk/wallet`: ed25519 keys and signing, internal messages and `SendMode`, wallet-v4R2 transfers, and a toncenter v2 client.
+
+Upstream versions and commits are in `package.json` under `upstream`; what changed from upstream is in [NOTICE](https://github.com/gosodax/sodax-sdks/blob/main/packages/ton-sdk/NOTICE). Parity tests compare its output byte for byte with fixtures captured from the upstream packages. Contributor notes are in [AGENTS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/ton-sdk/AGENTS.md).

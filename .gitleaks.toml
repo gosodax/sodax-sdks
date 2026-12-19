@@ -16,6 +16,8 @@ paths = [
   '''(^|/)dist/''',
   '''(^|/)\.git/''',
   '''pnpm-lock\.yaml$''',
+  # Keys and signed transfers captured from upstream @ton/* for parity tests (strict pass still scans it).
+  '''^packages/ton-sdk/test/fixtures/''',
   # Vendored third-party skill docs carry example keys/curl headers.
   '''(^|/)\.claude/''',
   '''(^|/)\.agents/''',
