@@ -12,17 +12,15 @@ import {
   zeroAddress,
 } from 'viem';
 import { invariant } from '../core/invariant.js';
-import { HOOKS_REGISTRATION_OFFSET } from './constants.js';
+import { HOOKS_REGISTRATION_KEYS } from './constants.js';
 import type { BinPoolParameter, CLPoolParameter, EncodedPoolKey, HooksRegistration, PoolKey } from './types.js';
-
-const hooksRegistrationKeys = Object.keys(HOOKS_REGISTRATION_OFFSET) as (keyof HooksRegistration)[];
 
 const encodeHooksRegistration = (hooksRegistration?: HooksRegistration): Hex => {
   let registration = 0;
   if (hooksRegistration) {
-    for (const key of hooksRegistrationKeys) {
+    for (const [offset, key] of HOOKS_REGISTRATION_KEYS.entries()) {
       if (hooksRegistration[key]) {
-        registration |= 1 << HOOKS_REGISTRATION_OFFSET[key];
+        registration |= 1 << offset;
       }
     }
   }
@@ -33,8 +31,8 @@ const decodeHooksRegistration = (encoded: Hex): HooksRegistration => {
   const registration = Number.parseInt(encoded, 16);
   invariant(registration >= 0 && registration <= 16383, 'Invalid hooks registration');
   const hooksRegistration: HooksRegistration = {};
-  for (const key of hooksRegistrationKeys) {
-    if (registration & (1 << HOOKS_REGISTRATION_OFFSET[key])) {
+  for (const [offset, key] of HOOKS_REGISTRATION_KEYS.entries()) {
+    if (registration & (1 << offset)) {
       hooksRegistration[key] = true;
     }
   }

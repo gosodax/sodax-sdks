@@ -1,18 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": [
-    "src/index.ts",
-    "src/e2e-tests/**/*.test.ts"
-  ],
-  "project": [
-    "src/**/*.ts"
-  ],
-  "ignore": [
-    "ai-exported/**"
-  ],
-  "ignoreBinaries": [
-    "biome"
-  ],
+  "entry": ["src/index.ts", "src/e2e-tests/**/*.test.ts"],
+  "project": ["src/**/*.ts"],
+  "ignore": ["ai-exported/**"],
+  "ignoreBinaries": ["biome"],
   "ignoreDependencies": [
     "@sodax/types",
     "@sodax/libs",
@@ -20,8 +11,6 @@
     "@sodax/bridge-api",
     "@sodax/pancakeswap-sdk"
   ],
-  "ignoreMembers": [
-    "HOOK"
-  ],
+  "ignoreMembers": ["HOOK"],
   "ignoreExportsUsedInFile": true
 }

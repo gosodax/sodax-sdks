@@ -5,11 +5,20 @@
   "description": "Private SODAX workspace package: the concentrated-liquidity helpers SODAX uses from the PancakeSwap SDKs. Bundled into @sodax/sdk; never published.",
   "upstream": {
     "repository": "https://github.com/pancakeswap/pancake-frontend",
-    "source": "npm release tarballs",
+    "source": "npm release tarballs (no source commit published)",
     "packages": {
-      "@pancakeswap/swap-sdk-core": "1.6.1",
-      "@pancakeswap/v3-sdk": "3.10.4",
-      "@pancakeswap/infinity-sdk": "2.0.0"
+      "@pancakeswap/swap-sdk-core": {
+        "version": "1.6.1",
+        "commit": null
+      },
+      "@pancakeswap/v3-sdk": {
+        "version": "3.10.4",
+        "commit": null
+      },
+      "@pancakeswap/infinity-sdk": {
+        "version": "2.0.0",
+        "commit": null
+      }
     }
   },
   "type": "module",

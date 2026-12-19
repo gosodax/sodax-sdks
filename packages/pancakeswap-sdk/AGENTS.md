@@ -1,6 +1,6 @@
 # packages/pancakeswap-sdk
 
-Private workspace package (`"private": true`, never published): the concentrated-liquidity helpers `@sodax/sdk` uses from the PancakeSwap SDKs (`@pancakeswap/swap-sdk-core`, `@pancakeswap/v3-sdk`, `@pancakeswap/infinity-sdk`). The upstream versions it was taken from are in `package.json` under `upstream`.
+Private workspace package (`"private": true`, never published): the concentrated-liquidity helpers `@sodax/sdk` uses from the PancakeSwap SDKs (`@pancakeswap/swap-sdk-core`, `@pancakeswap/v3-sdk`, `@pancakeswap/infinity-sdk`). The upstream versions it was taken from are in `package.json` under `upstream`; their npm releases publish no source commit, so `commit` is `null` and the port is pinned to the npm tarball versions.
 
 ## How it ships
 

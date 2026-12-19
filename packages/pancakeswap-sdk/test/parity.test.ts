@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Address, Hex } from 'viem';
+import { type Address, type Hex, isAddress, isHex } from 'viem';
 import { Fraction } from '../src/core/fraction.js';
 import type { NumberFormat } from '../src/core/format.js';
 import { Token } from '../src/core/token.js';
@@ -18,7 +18,7 @@ import {
   TickMath,
   tickToPrice,
 } from '../src/index.js';
-import type { EncodedPoolKey, PoolKey } from '../src/infinity/types.js';
+import type { BinPoolParameter, CLPoolParameter, EncodedPoolKey, PoolKey } from '../src/infinity/types.js';
 import fixtures from './fixtures/upstream.json' with { type: 'json' };
 
 // Must match `formats` in scripts/capture-fixtures.mjs.
@@ -28,9 +28,67 @@ const formats: (NumberFormat | undefined)[] = [
   { groupSeparator: ' ', groupSize: 3, secondaryGroupSize: 2, fractionGroupSeparator: ' ', fractionGroupSize: 2 },
 ];
 
+const address = (value: string): Address => {
+  if (!isAddress(value, { strict: false })) throw new Error(`fixture value is not an address: ${value}`);
+  return value;
+};
+
+const hex = (value: string): Hex => {
+  if (!isHex(value)) throw new Error(`fixture value is not hex: ${value}`);
+  return value;
+};
+
+const num = (value: unknown): number => {
+  if (typeof value !== 'number') throw new Error(`fixture value is not a number: ${String(value)}`);
+  return value;
+};
+
+const str = (value: unknown): string => {
+  if (typeof value !== 'string') throw new Error(`fixture value is not a string: ${String(value)}`);
+  return value;
+};
+
+const at = <T>(items: readonly T[], index: number): T => {
+  const item = items[index];
+  if (item === undefined) throw new Error(`fixture index out of range: ${index}`);
+  return item;
+};
+
+type PoolKeyFixture = {
+  currency0: string;
+  currency1: string;
+  hooks?: string;
+  poolManager: string;
+  fee: number;
+};
+
+const poolKeyBase = (raw: PoolKeyFixture) => ({
+  currency0: address(raw.currency0),
+  currency1: address(raw.currency1),
+  ...(raw.hooks === undefined ? {} : { hooks: address(raw.hooks) }),
+  poolManager: address(raw.poolManager),
+  fee: raw.fee,
+});
+
+const clPoolKey = (raw: PoolKeyFixture & { parameters: CLPoolParameter }): PoolKey<'CL'> => ({
+  ...poolKeyBase(raw),
+  parameters: raw.parameters,
+});
+
+const binPoolKey = (raw: PoolKeyFixture & { parameters: BinPoolParameter }): PoolKey<'Bin'> => ({
+  ...poolKeyBase(raw),
+  parameters: raw.parameters,
+});
+
+const encodedPoolKey = (raw: PoolKeyFixture & { hooks: string; parameters: string }): EncodedPoolKey => ({
+  ...poolKeyBase(raw),
+  hooks: address(raw.hooks),
+  parameters: hex(raw.parameters),
+});
+
 const tokens = fixtures.tokens.map(
-  ([address, decimals, symbol, name]) =>
-    new Token(146, address as Address, decimals as number, symbol as string, (name ?? undefined) as string | undefined),
+  ([tokenAddress, decimals, symbol, name]) =>
+    new Token(146, address(str(tokenAddress)), num(decimals), str(symbol), name == null ? undefined : str(name)),
 );
 
 const priceOut = (p: Price<Token, Token>) => ({
@@ -52,7 +110,7 @@ const args = (raw: ArgsFixture) => ({
   amount0Max: BigInt(raw.amount0Max),
   amount1Max: BigInt(raw.amount1Max),
   deadline: BigInt(raw.deadline),
-  hookData: raw.hookData as Hex,
+  hookData: hex(raw.hookData),
   decreaseLiquidity: BigInt(raw.decreaseLiquidity),
 });
 
@@ -63,12 +121,10 @@ describe(`parity with ${Object.entries(fixtures.upstream)
     for (const { numerator, denominator, significant, fixed } of fixtures.fractions) {
       const fraction = new Fraction(numerator, denominator);
       for (const [digits, rounding, formatIndex, expected] of significant) {
-        expect(fraction.toSignificant(digits as number, formats[formatIndex as number], rounding as number)).toBe(
-          expected,
-        );
+        expect(fraction.toSignificant(num(digits), formats[num(formatIndex)], num(rounding))).toBe(expected);
       }
       for (const [places, rounding, formatIndex, expected] of fixed) {
-        expect(fraction.toFixed(places as number, formats[formatIndex as number], rounding as number)).toBe(expected);
+        expect(fraction.toFixed(num(places), formats[num(formatIndex)], num(rounding))).toBe(expected);
       }
     }
   });
@@ -84,11 +140,9 @@ describe(`parity with ${Object.entries(fixtures.upstream)
 
   it('computes the same liquidity', () => {
     for (const f of fixtures.liquidity) {
-      const [a, b, current] = [f.sqrtRatioAX96, f.sqrtRatioBX96, f.sqrtRatioCurrentX96].map(BigInt) as [
-        bigint,
-        bigint,
-        bigint,
-      ];
+      const a = BigInt(f.sqrtRatioAX96);
+      const b = BigInt(f.sqrtRatioBX96);
+      const current = BigInt(f.sqrtRatioCurrentX96);
       expect(maxLiquidityForAmount0Precise(a, b, f.amount0).toString()).toBe(f.amount0Precise);
       expect(maxLiquidityForAmount1(a, b, f.amount1).toString()).toBe(f.amount1Only);
       expect(maxLiquidityForAmounts(current, a, b, f.amount0, f.amount1, true).toString()).toBe(f.precise);
@@ -111,8 +165,8 @@ describe(`parity with ${Object.entries(fixtures.upstream)
 
   it('builds the same prices', () => {
     for (const f of fixtures.prices) {
-      const base = tokens[f.base] as Token;
-      const quote = tokens[f.quote] as Token;
+      const base = at(tokens, f.base);
+      const quote = at(tokens, f.quote);
       expect(priceOut(tickToPrice(base, quote, f.tick))).toEqual(f.tickToPrice);
       expect(priceOut(sqrtRatioX96ToPrice(BigInt(f.sqrtRatioX96), base, quote))).toEqual(f.sqrtRatioX96ToPrice);
     }
@@ -120,16 +174,16 @@ describe(`parity with ${Object.entries(fixtures.upstream)
 
   it('derives the same pool ids and decodes the same pool keys', () => {
     for (const pool of fixtures.pools) {
-      expect(getPoolId(pool.poolKey as PoolKey)).toBe(pool.poolId);
-      expect(decodePoolKey(pool.encodedPoolKey as EncodedPoolKey)).toEqual(pool.decoded);
+      expect(getPoolId(clPoolKey(pool.poolKey))).toBe(pool.poolId);
+      expect(decodePoolKey(encodedPoolKey(pool.encodedPoolKey))).toEqual(pool.decoded);
     }
-    expect(getPoolId(fixtures.binPool.poolKey as PoolKey)).toBe(fixtures.binPool.poolId);
+    expect(getPoolId(binPoolKey(fixtures.binPool.poolKey))).toBe(fixtures.binPool.poolId);
   });
 
   it('encodes the same position-manager calldata', () => {
-    const recipient = fixtures.recipient as Address;
+    const recipient = address(fixtures.recipient);
     for (const pool of fixtures.pools) {
-      const poolKey = pool.poolKey as PoolKey<'CL'>;
+      const poolKey = clPoolKey(pool.poolKey);
       const a = args(pool.args);
       const positionConfig = { poolKey, tickLower: a.tickLower, tickUpper: a.tickUpper };
       expect(
@@ -171,11 +225,12 @@ describe(`parity with ${Object.entries(fixtures.upstream)
 
   it('does not mutate the caller pool key when minting', () => {
     const pool = fixtures.pools.find(p => !('hooks' in p.poolKey));
-    const poolKey = structuredClone(pool?.poolKey) as PoolKey<'CL'>;
+    if (!pool) throw new Error('fixtures have no pool without hooks');
+    const poolKey = clPoolKey(pool.poolKey);
     encodeCLPositionManagerMintCalldata(
       { poolKey, tickLower: -60, tickUpper: 60 },
       1n,
-      fixtures.recipient as Address,
+      address(fixtures.recipient),
       1n,
       1n,
       1n,

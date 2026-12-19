@@ -3,8 +3,11 @@
 This package contains code derived from the PancakeSwap SDKs
 (https://github.com/pancakeswap/pancake-frontend), taken from the npm releases
 @pancakeswap/swap-sdk-core 1.6.1, @pancakeswap/v3-sdk 3.10.4 and
-@pancakeswap/infinity-sdk 2.0.0. All three declare "license": "MIT" in their
-package.json, and that is the license this package carries (see LICENSE).
+@pancakeswap/infinity-sdk 2.0.0. These npm releases publish no source commit
+(no gitHead in their registry metadata), so the port is pinned to those npm
+tarball versions rather than to a pancake-frontend commit. All three declare
+"license": "MIT" in their package.json, and that is the license this package
+carries (see LICENSE).
 swap-sdk-core ships an MIT LICENSE file (Copyright (c) 2020 Noah Zinsmeister).
 v3-sdk and infinity-sdk ship a GNU GPL-3.0 LICENSE file that contradicts their
 declared MIT license; SODAX relies on the declared MIT license.

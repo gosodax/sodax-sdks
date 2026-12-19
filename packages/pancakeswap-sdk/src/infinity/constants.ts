@@ -9,19 +9,20 @@ export enum ACTIONS {
   SWEEP = 0x14,
 }
 
-export const HOOKS_REGISTRATION_OFFSET: Record<keyof HooksRegistration, number> = {
-  beforeInitialize: 0,
-  afterInitialize: 1,
-  beforeAddLiquidity: 2,
-  afterAddLiquidity: 3,
-  beforeRemoveLiquidity: 4,
-  afterRemoveLiquidity: 5,
-  beforeSwap: 6,
-  afterSwap: 7,
-  beforeDonate: 8,
-  afterDonate: 9,
-  beforeSwapReturnsDelta: 10,
-  afterSwapReturnsDelta: 11,
-  afterMintReturnsDelta: 12,
-  afterBurnReturnsDelta: 13,
-};
+/** Hook flags in bit order: a key's index is its offset in the encoded hooks registration. */
+export const HOOKS_REGISTRATION_KEYS = [
+  'beforeInitialize',
+  'afterInitialize',
+  'beforeAddLiquidity',
+  'afterAddLiquidity',
+  'beforeRemoveLiquidity',
+  'afterRemoveLiquidity',
+  'beforeSwap',
+  'afterSwap',
+  'beforeDonate',
+  'afterDonate',
+  'beforeSwapReturnsDelta',
+  'afterSwapReturnsDelta',
+  'afterMintReturnsDelta',
+  'afterBurnReturnsDelta',
+] as const satisfies readonly (keyof HooksRegistration)[];
