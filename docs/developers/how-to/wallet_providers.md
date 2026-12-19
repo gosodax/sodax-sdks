@@ -40,6 +40,7 @@ Every chain family has a named interface that `@sodax/sdk` exports:
 | `INearWalletProvider` | `'NEAR'` | NEAR |
 | `ITronWalletProvider` | `'TRON'` | Tron |
 | `ICardanoWalletProvider` | `'CARDANO'` | Cardano |
+| `ITonWalletProvider` | `'TON'` | TON |
 
 All interfaces extend `WalletAddressProvider` (from `@sodax/sdk`), which requires:
 
@@ -183,6 +184,7 @@ mechanism varies by chain:
 | **Explicit `type` field** (`'PRIVATE_KEY'` / `'BROWSER_EXTENSION'`) | Bitcoin, Stellar |
 | **`secret` nested object** (`{ privateKey }` or `{ mnemonics }`) vs. `msgBroadcaster` | Injective |
 | **Field presence** — `privateKey` present vs. absent | Stacks |
+| **Field presence** — `privateKey` vs. `tonConnect` | TON |
 
 All config types include an optional `defaults` field for per-method behavioral overrides.
 
@@ -200,6 +202,7 @@ All config types include an optional `defaults` field for per-method behavioral 
 | NEAR | `NearWalletProvider` | near-api-js | `'NEAR'` |
 | Tron | `TronWalletProvider` | none (TronWeb typed structurally) | `'TRON'` |
 | Cardano | `CardanoWalletProvider` | none (a CIP-30 wallet typed structurally) | `'CARDANO'` |
+| TON | `TonWalletProvider` | none installed: the `@ton/*` code it uses is bundled (TonConnect typed structurally) | `'TON'` |
 
 ---
 
