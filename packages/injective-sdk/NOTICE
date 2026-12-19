@@ -21,3 +21,5 @@ Modifications by SODAX:
 - Narrowed Network to the mainnet and testnet sentry networks, the wallet
   strategy to MetaMask, Keplr and Leap, and the exceptions to the classes
   used, without per-module error-message maps.
+- Made WalletStrategy.loadStrategy synchronous: strategies are imported
+  statically and created on demand, without lazy dynamic-import loading.

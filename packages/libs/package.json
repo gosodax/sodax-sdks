@@ -6,7 +6,7 @@
   },
   "version": "2.0.0-rc.17",
   "license": "MIT",
-  "description": "Internal package \u2014 do not depend on directly. Consumed transitively by @sodax/sdk, @sodax/wallet-sdk-core, @sodax/wallet-sdk-react.",
+  "description": "Internal package — do not depend on directly. Consumed transitively by @sodax/sdk, @sodax/wallet-sdk-core, @sodax/wallet-sdk-react.",
   "keywords": [
     "sodax",
     "libs",

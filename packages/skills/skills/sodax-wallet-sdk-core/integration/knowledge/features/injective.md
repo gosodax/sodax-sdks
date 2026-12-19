@@ -1,6 +1,6 @@
 # Injective — `InjectiveWalletProvider`
 
-Backed by Injective's TypeScript SDK code (signing, msg construction, `MsgBroadcasterWithPk`), bundled inside `@sodax/wallet-sdk-core` — no extra install. Browser flows pass a `MsgBroadcaster`, a structural interface that a broadcaster from `@sodax/wallet-sdk-react` or from Injective's own `@injectivelabs/wallet-core` both satisfy.
+Backed by Injective's TypeScript SDK code (signing, msg construction, `MsgBroadcasterWithPk`), bundled inside `@sodax/wallet-sdk-core` — no extra install. Browser flows pass a `MsgBroadcaster`, a structural interface that the broadcaster from `@sodax/wallet-sdk-react` satisfies. Injective's own `@injectivelabs/wallet-core` broadcaster does not type-check against it.
 
 | | |
 |---|---|

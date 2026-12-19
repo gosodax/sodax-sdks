@@ -18,7 +18,7 @@ Source file: `src/types/library-exports.ts`. The export name is the same as upst
 | `@mysten/sui/transactions` | `Transaction`, `TransactionArgument` |
 | `@solana/web3.js` | `Commitment`, `ConnectionConfig`, `SendOptions` |
 | Injective TS SDK (bundled) | `Network` (`'mainnet' \| 'mainnetSentry' \| 'testnet' \| 'testnetSentry'`), `ChainId`, `EvmChainId` (literal unions — pass e.g. `'mainnet'`, not `Network.Mainnet`) |
-| `@sodax/wallet-sdk-core` (structural) | `MsgBroadcaster` — also satisfied by Injective's own `@injectivelabs/wallet-core` broadcaster |
+| `@sodax/wallet-sdk-core` (structural) | `MsgBroadcaster` — satisfied by the `@sodax/wallet-sdk-react` broadcaster |
 | `@stacks/transactions` | `ClarityValue`, `PostConditionModeName` |
 | `@stacks/network` | `StacksNetwork` |
 | `@stacks/connect` | `StacksProvider` |

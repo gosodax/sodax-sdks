@@ -1,8 +1,21 @@
-// Captures signing fixtures from the upstream @injectivelabs packages that SODAX used before vendoring.
-// Not a workspace script: run it from a throwaway directory where the upstream packages are installed, e.g.
-//   npm i @injectivelabs/sdk-ts@1.18.14 @injectivelabs/utils@1.18.14 && node capture-fixtures.mjs out.json
-import { writeFileSync } from 'node:fs';
-import {
+// Captures parity fixtures from upstream @injectivelabs packages installed in a directory outside the repo:
+//   cd /tmp/up && npm i @injectivelabs/sdk-ts@<v> @injectivelabs/utils@<v> && node capture-fixtures.mjs /tmp/up
+// Inputs come from test/fixtures/cases.json; output defaults to test/fixtures/upstream-<sdk-ts version>.json.
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const upstreamDir = process.argv[2];
+if (!upstreamDir) throw new Error('usage: node capture-fixtures.mjs <dir with upstream packages> [out.json]');
+const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), '../test/fixtures');
+const cases = JSON.parse(readFileSync(join(fixturesDir, 'cases.json'), 'utf8'));
+
+const upstreamRequire = createRequire(join(resolve(upstreamDir), 'package.json'));
+const versionOf = name =>
+  JSON.parse(readFileSync(join(resolve(upstreamDir), 'node_modules', name, 'package.json'), 'utf8')).version;
+const {
   MsgExecuteContract,
   MsgExecuteContractCompat,
   PrivateKey,
@@ -14,75 +27,18 @@ import {
   getEthereumSignerAddress,
   toBase64,
   fromBase64,
-} from '@injectivelabs/sdk-ts';
-import { getStdFee } from '@injectivelabs/utils';
+} = upstreamRequire('@injectivelabs/sdk-ts');
+const { getStdFee } = upstreamRequire('@injectivelabs/utils');
 
 const hex = bytes => Buffer.from(bytes).toString('hex');
+const keyFromSeed = ({ seed, prefix }) =>
+  PrivateKey.fromPrivateKey(prefix + createHash('sha256').update(seed).digest('hex'));
 
-// Well-known public development keys (Hardhat defaults); they hold nothing.
-const PRIVATE_KEYS = [
-  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
-  '59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d',
-];
-const MNEMONIC = 'test test test test test test test test test test test junk';
-
-const SENDER_KEY = PrivateKey.fromPrivateKey(PRIVATE_KEYS[0]);
-const SENDER = SENDER_KEY.toBech32();
-const CONTRACT = 'inj1xs53lc8kfm5mjqmcl7jqlwrvl2wjmqp0t36pwx';
-
-const MESSAGE_SETS = {
-  transferWithFunds: [
-    {
-      contractAddress: CONTRACT,
-      sender: SENDER,
-      msg: { transfer: { token: 'inj', to: [1, 2, 3], amount: '1000000000000000000', data: [] } },
-      funds: [{ denom: 'inj', amount: '1000000000000000000' }],
-    },
-  ],
-  sendMessageNoFunds: [
-    {
-      contractAddress: CONTRACT,
-      sender: SENDER,
-      msg: { send_message: { dst_chain_id: 146, dst_address: [9, 8, 7], payload: [0, 255, 16] } },
-    },
-  ],
-  multiMessage: [
-    {
-      contractAddress: CONTRACT,
-      sender: SENDER,
-      msg: { a: { nested: { list: [1, 'two', true, null] } } },
-      funds: [
-        { denom: 'peggy0xdAC17F958D2ee523a2206206994597C13D831ec7', amount: '5' },
-        { denom: 'inj', amount: '7' },
-      ],
-    },
-    { contractAddress: CONTRACT, sender: SENDER, msg: { unicode: 'héllo ✓' } },
-  ],
-};
-
-const TX_CASES = [
-  { name: 'defaultFee', set: 'transferWithFunds', sequence: 0, accountNumber: 0, memo: '' },
-  {
-    name: 'customFeeMemo',
-    set: 'sendMessageNoFunds',
-    sequence: 17,
-    accountNumber: 123456,
-    memo: 'sodax',
-    fee: { amount: [{ denom: 'inj', amount: '320000000000000' }], gas: '200000' },
-  },
-  {
-    name: 'multiTimeout',
-    set: 'multiMessage',
-    sequence: 4294967296,
-    accountNumber: 99,
-    memo: 'm',
-    timeoutHeight: 123456789,
-  },
-];
-
-function buildMsgs(set, Cls) {
-  return MESSAGE_SETS[set].map(params => Cls.fromJSON(params));
-}
+const privateKeys = cases.keys.map(keyFromSeed);
+const sender = privateKeys[0].toBech32();
+const KINDS = { MsgExecuteContract, MsgExecuteContractCompat };
+const params = set => cases.messageSets[set].map(p => ({ ...p, contractAddress: cases.contract, sender }));
+const buildMsgs = (set, kind) => params(set).map(p => KINDS[kind].fromJSON(p));
 
 function txOutput(result) {
   return {
@@ -95,94 +51,84 @@ function txOutput(result) {
   };
 }
 
-const keys = PRIVATE_KEYS.map(key => {
-  const pk = PrivateKey.fromPrivateKey(key);
-  return {
-    publicKey: pk.toPublicKey().toBase64(),
-    bech32: pk.toBech32(),
-    address: pk.toAddress().toBech32(),
-    hex: pk.toAddress().toHex(),
-    signatures: ['', '00', 'deadbeef', hex(Buffer.from('sodax'))].map(m => ({
-      message: m,
-      signature: hex(pk.sign(Buffer.from(m, 'hex'))),
-    })),
-  };
-});
+const keys = privateKeys.map(pk => ({
+  publicKey: pk.toPublicKey().toBase64(),
+  bech32: pk.toBech32(),
+  address: pk.toAddress().toBech32(),
+  hex: pk.toAddress().toHex(),
+  signatures: cases.signMessages.map(m => ({ message: m, signature: hex(pk.sign(Buffer.from(m, 'hex'))) })),
+}));
 
-const mnemonic = PrivateKey.fromMnemonic(MNEMONIC);
+const mnemonic = PrivateKey.fromMnemonic(cases.mnemonic);
 
 const txs = [];
-for (const c of TX_CASES) {
-  for (const [kind, Cls] of [
-    ['MsgExecuteContract', MsgExecuteContract],
-    ['MsgExecuteContractCompat', MsgExecuteContractCompat],
-  ]) {
-    const message = buildMsgs(c.set, Cls);
-    const base = {
-      message,
+for (const c of cases.txCases) {
+  for (const kind of Object.keys(KINDS)) {
+    const result = createTransaction({
+      message: buildMsgs(c.set, kind),
       memo: c.memo,
       pubKey: keys[0].publicKey,
       sequence: c.sequence,
       accountNumber: c.accountNumber,
-      chainId: 'injective-1',
+      chainId: cases.chainId,
       ...(c.fee && { fee: c.fee }),
       ...(c.timeoutHeight && { timeoutHeight: c.timeoutHeight }),
-    };
-    txs.push({ name: `${c.name}/${kind}`, case: c.name, kind, output: txOutput(createTransaction(base)) });
+    });
+    txs.push({ name: `${c.name}/${kind}`, case: c.name, kind, output: txOutput(result) });
   }
 }
 
-const feePayerKey = PrivateKey.fromPrivateKey(PRIVATE_KEYS[1]);
+const ws = cases.withSigners;
 const withSigners = createTransactionWithSigners({
-  chainId: 'injective-1',
-  memo: 'fee delegation',
-  message: buildMsgs('transferWithFunds', MsgExecuteContractCompat),
-  timeoutHeight: 98765,
-  signers: [
-    { pubKey: keys[0].publicKey, accountNumber: 11, sequence: 3 },
-    { pubKey: feePayerKey.toPublicKey().toBase64(), accountNumber: 22, sequence: 9 },
-  ],
-  fee: getStdFee({ gas: 400000, payer: feePayerKey.toBech32() }),
+  chainId: cases.chainId,
+  memo: ws.memo,
+  message: buildMsgs(ws.set, 'MsgExecuteContractCompat'),
+  timeoutHeight: ws.timeoutHeight,
+  signers: ws.signers.map(s => ({
+    pubKey: keys[s.key].publicKey,
+    accountNumber: s.accountNumber,
+    sequence: s.sequence,
+  })),
+  fee: getStdFee({ gas: ws.gas, payer: keys[ws.feePayerKey].bech32 }),
 });
 
 const messages = Object.fromEntries(
-  Object.keys(MESSAGE_SETS).map(set => [
+  Object.keys(cases.messageSets).map(set => [
     set,
-    buildMsgs(set, MsgExecuteContractCompat).map(m => ({
+    buildMsgs(set, 'MsgExecuteContractCompat').map(m => ({
       toWeb3: m.toWeb3(),
       toWeb3Gw: m.toWeb3Gw(),
       toAmino: m.toAmino(),
       toEip712: m.toEip712(),
       toEip712V2: m.toEip712V2(),
       toBinary: hex(m.toBinary()),
-      plainBinary: hex(MsgExecuteContract.fromJSON(MESSAGE_SETS[set][0]).toBinary()),
+      plainBinary: hex(MsgExecuteContract.fromJSON(params(set)[0]).toBinary()),
     })),
   ]),
 );
 
-const addresses = ['0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266', '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'].map(
-  eth => {
-    const inj = getInjectiveAddress(eth);
-    return {
-      eth,
-      inj,
-      back: getEthereumAddress(inj),
-      signerFromEth: getInjectiveSignerAddress(eth),
-      signerFromInj: getInjectiveSignerAddress(inj),
-      ethSignerFromInj: getEthereumSignerAddress(inj),
-    };
-  },
-);
+const addresses = cases.ethAddresses.map(eth => {
+  const inj = getInjectiveAddress(eth);
+  return {
+    eth,
+    inj,
+    back: getEthereumAddress(inj),
+    signerFromEth: getInjectiveSignerAddress(eth),
+    signerFromInj: getInjectiveSignerAddress(inj),
+    ethSignerFromInj: getEthereumSignerAddress(inj),
+  };
+});
 
-const base64 = [{ get_balance: { denom: 'inj' } }, { get_state: {} }, { a: [1, 'x', null] }].map(obj => {
+const base64 = cases.base64.map(obj => {
   const encoded = toBase64(obj);
   return { input: obj, encoded, decoded: fromBase64(encoded) };
 });
 
+const version = versionOf('@injectivelabs/sdk-ts');
 const out = {
-  source: '@injectivelabs/sdk-ts@1.18.14',
+  source: { '@injectivelabs/sdk-ts': version, '@injectivelabs/utils': versionOf('@injectivelabs/utils') },
   keys,
-  mnemonic: { phrase: MNEMONIC, bech32: mnemonic.toBech32(), publicKey: mnemonic.toPublicKey().toBase64() },
+  mnemonic: { bech32: mnemonic.toBech32(), publicKey: mnemonic.toPublicKey().toBase64() },
   txs,
   withSigners: txOutput(withSigners),
   messages,
@@ -190,4 +136,4 @@ const out = {
   base64,
 };
 
-writeFileSync(process.argv[2] ?? 'injective-fixtures.json', `${JSON.stringify(out, null, 2)}\n`);
+writeFileSync(process.argv[3] ?? join(fixturesDir, `upstream-${version}.json`), `${JSON.stringify(out, null, 2)}\n`);

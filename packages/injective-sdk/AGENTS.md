@@ -1,6 +1,6 @@
 # packages/injective-sdk
 
-Private workspace package (`"private": true`, never published): the subset of Injective's [injective-ts](https://github.com/InjectiveLabs/injective-ts) that SODAX packages use. The upstream version and commit it was taken from are in `package.json` under `injectiveTs`.
+Private workspace package (`"private": true`, never published): the subset of Injective's [injective-ts](https://github.com/InjectiveLabs/injective-ts) that SODAX packages use. The upstream version and commit it was taken from are in `package.json` under `upstream`.
 
 ## How it ships
 
@@ -12,7 +12,7 @@ Private workspace package (`"private": true`, never published): the subset of In
 
 - Add code only when a SODAX package needs it. Copy it from the upstream version in `package.json`, keep upstream behaviour, and record any intentional difference in `NOTICE`.
 - `src/proto/` is generated: change `scripts/generate-protos.mjs` and rerun it (`node scripts/generate-protos.mjs <dir containing the @injectivelabs proto packages>`, then `pnpm pretty`). Never hand-edit the output.
-- `test/parity.test.ts` compares keys, signatures and transaction bytes with fixtures captured from upstream (`scripts/capture-fixtures.mjs`). A parity failure is a bug here, not a fixture to update.
+- `test/parity.test.ts` replays `test/fixtures/cases.json` against each `test/fixtures/upstream-<version>.json`, captured by `node scripts/capture-fixtures.mjs <dir>` from upstream packages installed outside the repo. A parity failure is a bug here, not a fixture to update.
 
 ## Commands
 

@@ -3,13 +3,21 @@
   "private": true,
   "version": "0.0.0",
   "description": "Private SODAX workspace package: the subset of Injective's TypeScript SDK that SODAX packages use. Bundled into @sodax/sdk, @sodax/wallet-sdk-core and @sodax/wallet-sdk-react; never published.",
-  "injectiveTs": {
-    "repository": "https://github.com/InjectiveLabs/injective-ts",
-    "version": "1.21.7",
-    "commit": "2d5a94e69e6281bb965a98dcf3abc7d9ef5a0444",
-    "protos": {
-      "@injectivelabs/core-proto-ts-v2": "1.21.0",
-      "@injectivelabs/indexer-proto-ts-v2": "1.21.4"
+  "upstream": {
+    "injective-ts": {
+      "repository": "https://github.com/InjectiveLabs/injective-ts",
+      "version": "1.21.7",
+      "commit": "2d5a94e69e6281bb965a98dcf3abc7d9ef5a0444"
+    },
+    "@injectivelabs/core-proto-ts-v2": {
+      "repository": "https://github.com/InjectiveLabs/injective-ts",
+      "version": "1.21.0",
+      "commit": "15a915b12bd857420c569776cf0be79ee2c23e23"
+    },
+    "@injectivelabs/indexer-proto-ts-v2": {
+      "repository": "https://github.com/InjectiveLabs/injective-ts",
+      "version": "1.21.4",
+      "commit": "2459090146ac17496ccd43da2478ea9507b5d6ae"
     }
   },
   "type": "module",

@@ -26,8 +26,8 @@ export type InjectiveWalletDefaults = {
 };
 
 /**
- * The parts of an Injective browser-wallet `MsgBroadcaster` the provider calls. Structural, so a broadcaster
- * built by `@sodax/wallet-sdk-react` (or by Injective's own `@injectivelabs/wallet-core`) is accepted.
+ * The parts of an Injective browser-wallet `MsgBroadcaster` the provider calls. Structural, so any broadcaster
+ * with these members is accepted, such as the one `@sodax/wallet-sdk-react` builds.
  */
 export interface MsgBroadcaster {
   endpoints: NetworkEndpoints;

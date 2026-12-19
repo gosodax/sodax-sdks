@@ -298,7 +298,7 @@ new InjectiveWalletProvider({
 
 // Browser-extension mode
 new InjectiveWalletProvider({
-  msgBroadcaster: msgBroadcaster,   // structural MsgBroadcaster (wallet-sdk-react or @injectivelabs/wallet-core)
+  msgBroadcaster: msgBroadcaster,   // structural MsgBroadcaster, e.g. from wallet-sdk-react
   defaults?: InjectiveWalletDefaults,
 });
 ```
