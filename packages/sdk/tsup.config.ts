@@ -6,12 +6,14 @@ export default defineConfig(options => ({
   outDir: 'dist',
   splitting: false, // Flat output, easier for consumers
   sourcemap: !process.env.CI, // On for local debug builds, off in CI (publish + ci.yml set CI=true)
-  dts: true, // Type declarations
+  // @sodax/pancakeswap-sdk is private: map it to its source so its declarations are inlined, not imported.
+  dts: { compilerOptions: { rootDir: '..', paths: { '@sodax/pancakeswap-sdk': ['../pancakeswap-sdk/src/index.ts'] } } },
   clean: true,
   target: 'es2023',
   treeshake: true,
   external: [], // tsup still externalizes all dependencies by default; this is additive, not a replacement
-  noExternal: ['near-api-js', '@sodax/types'], // Force-bundle ESM-only packages for CJS compatibility
+  // near-api-js is ESM-only (CJS compat); @sodax/pancakeswap-sdk is private, so it must ship inside the bundle.
+  noExternal: ['near-api-js', '@sodax/types', '@sodax/pancakeswap-sdk'],
   esbuildOptions(options) {
     options.platform = 'neutral'; // Don't assume node/browser — supports both
     options.mainFields = ['module', 'main'];

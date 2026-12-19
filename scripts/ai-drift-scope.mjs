@@ -27,7 +27,7 @@ export const SKILL_BY_PACKAGE = {
 
 // Packages with source but deliberately no skill: their guidance is their own AGENTS.md. Listed
 // explicitly so that adding a package forces a routing decision instead of silently getting none.
-export const NO_SKILL_PACKAGES = new Set(['packages/libs']);
+export const NO_SKILL_PACKAGES = new Set(['packages/libs', 'packages/pancakeswap-sdk']);
 
 // Source directory whose children name a feature the knowledge tree documents one file per.
 // wallet-sdk-react is deliberately absent: its knowledge splits by connectivity concern

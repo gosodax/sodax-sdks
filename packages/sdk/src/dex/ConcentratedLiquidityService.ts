@@ -33,26 +33,24 @@ import type {
 import { isMpcRelayChainKey } from '@sodax/types';
 import type { IntentTxResult, TxHashPair } from '../shared/types/types.js';
 import { erc20Abi, maxUint160, maxUint48, parseEventLogs } from 'viem';
-import { Price, Token } from '@pancakeswap/swap-sdk-core';
-
 import {
   CLPoolManagerAbi,
   CLPositionManagerAbi,
   decodePoolKey,
-  getPoolId,
-  encodeCLPositionManagerMintCalldata,
-  encodeCLPositionManagerIncreaseLiquidityCalldata,
   encodeCLPositionManagerDecreaseLiquidityCalldata,
-} from '@pancakeswap/infinity-sdk';
-import {
+  encodeCLPositionManagerIncreaseLiquidityCalldata,
+  encodeCLPositionManagerMintCalldata,
+  getPoolId,
   maxLiquidityForAmount0Precise,
   maxLiquidityForAmount1,
   maxLiquidityForAmounts,
   PositionMath,
+  Price,
   sqrtRatioX96ToPrice,
   TickMath,
+  Token,
   tickToPrice,
-} from '@pancakeswap/v3-sdk';
+} from '@sodax/pancakeswap-sdk';
 import { invariant } from '../shared/utils/tiny-invariant.js';
 
 /** CL calls pay the hub wallet, and the SDK confirms an MPC-relay message only by a release to its source chain. */
@@ -536,7 +534,6 @@ export class ClService {
         liquidity: params.liquidity,
         amount0Min: params.amount0Min,
         amount1Min: params.amount1Min,
-        recipient: hubWallet,
         hookData: '0x',
         deadline: BigInt(2) ** BigInt(256) - BigInt(1),
       });
@@ -864,7 +861,6 @@ export class ClService {
         liquidity: 0n,
         amount0Min: 0n,
         amount1Min: 0n,
-        recipient: hubWallet,
         hookData: '0x',
         deadline: BigInt(2) ** BigInt(256) - BigInt(1),
       });
@@ -1213,7 +1209,7 @@ export class ClService {
         feeGrowthInside1LastX128,
         subscriber,
       ] = positionData;
-      const poolKey = decodePoolKey(encodedPoolKey, 'CL') as PoolKey<'CL'>;
+      const poolKey = decodePoolKey(encodedPoolKey);
 
       const poolDataResult = await this.getPoolData(poolKey, publicClient);
       if (!poolDataResult.ok) return poolDataResult;

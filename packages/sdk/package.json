@@ -86,9 +86,6 @@
     "@injectivelabs/sdk-ts": "catalog:",
     "@mysten/sui": "catalog:",
     "@noble/hashes": "^1.8.0",
-    "@pancakeswap/infinity-sdk": "catalog:",
-    "@pancakeswap/swap-sdk-core": "catalog:",
-    "@pancakeswap/v3-sdk": "catalog:",
     "@scure/base": "^1.2.6",
     "@sodax/bridge-api": "workspace:*",
     "@sodax/libs": "workspace:*",
@@ -110,6 +107,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
+    "@sodax/pancakeswap-sdk": "workspace:*",
     "@stryker-mutator/core": "9.6.1",
     "@stryker-mutator/vitest-runner": "9.6.1",
     "@types/bn.js": "^5.1.6",

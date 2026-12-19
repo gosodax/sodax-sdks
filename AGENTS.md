@@ -55,7 +55,7 @@ Do not hardcode supported chain counts or chain lists in agent guidance. When ex
 
 - `@sodax/types` has no package dependencies.
 - `@sodax/swaps-api` and `@sodax/bridge-api` each depend on `@sodax/types` (and `valibot`) — standalone wire clients with no dependency on `@sodax/sdk`.
-- `@sodax/sdk` depends on `@sodax/types`, `@sodax/swaps-api`, and `@sodax/bridge-api` (its `SwapsApiService` / `BridgeApiService` wrap the two wire clients) and re-exports public shared types.
+- `@sodax/sdk` depends on `@sodax/types`, `@sodax/swaps-api`, and `@sodax/bridge-api` (its `SwapsApiService` / `BridgeApiService` wrap the two wire clients) and re-exports public shared types. It bundles the private [`@sodax/pancakeswap-sdk`](packages/pancakeswap-sdk/AGENTS.md) (a devDependency), so its dist never imports it.
 - `@sodax/wallet-sdk-core` depends on `@sodax/types`.
 - `@sodax/wallet-sdk-react` depends on `@sodax/types` and `@sodax/wallet-sdk-core`.
 - `@sodax/dapp-kit` depends on `@sodax/sdk` and imports wallet-provider contracts through SDK/type exports.

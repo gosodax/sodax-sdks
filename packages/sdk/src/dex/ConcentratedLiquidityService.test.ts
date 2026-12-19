@@ -6,8 +6,7 @@
  * cannot be spied. Static helpers are covered with pure-math assertions — no mocks needed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PositionMath, TickMath } from '@pancakeswap/v3-sdk';
-import { Token } from '@pancakeswap/swap-sdk-core';
+import { PositionMath, TickMath, Token } from '@sodax/pancakeswap-sdk';
 import { ChainKeys, type Address, type PoolKey, type SpokeChainKey } from '@sodax/types';
 import type { PublicClient, TransactionReceipt } from 'viem';
 import { Sodax } from '../shared/entities/Sodax.js';
@@ -46,8 +45,8 @@ vi.mock('../shared/services/intentRelay/IntentRelayApiService.js', async () => {
   return { ...actual, relayTxAndWaitPacket: mocks.relayTxAndWaitPacket };
 });
 
-vi.mock('@pancakeswap/infinity-sdk', async () => {
-  const actual = await vi.importActual<object>('@pancakeswap/infinity-sdk');
+vi.mock('@sodax/pancakeswap-sdk', async () => {
+  const actual = await vi.importActual<object>('@sodax/pancakeswap-sdk');
   return {
     ...actual,
     encodeCLPositionManagerMintCalldata: mocks.encodeMintCalldata,
