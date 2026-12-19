@@ -1,0 +1,29 @@
+@sodax/pancakeswap-sdk
+
+This package contains code derived from the PancakeSwap SDKs
+(https://github.com/pancakeswap/pancake-frontend), taken from the npm releases
+@pancakeswap/swap-sdk-core 1.6.1, @pancakeswap/v3-sdk 3.10.4 and
+@pancakeswap/infinity-sdk 2.0.0. These npm releases publish no source commit
+(no gitHead in their registry metadata), so the port is pinned to those npm
+tarball versions rather than to a pancake-frontend commit. All three declare
+"license": "MIT" in their package.json, and that is the license this package
+carries (see LICENSE).
+swap-sdk-core ships an MIT LICENSE file (Copyright (c) 2020 Noah Zinsmeister).
+v3-sdk and infinity-sdk ship a GNU GPL-3.0 LICENSE file that contradicts their
+declared MIT license; SODAX relies on the declared MIT license.
+
+Modifications by SODAX:
+- Kept only the code @sodax/sdk uses: Token, Price and Fraction; tick, liquidity
+  and position math; pool ids and CL pool-key decoding; the CL position-manager
+  mint, increase-liquidity and decrease-liquidity calldata; and the
+  CLPoolManager / CLPositionManager ABI entries the SDK reads.
+- Token no longer extends BaseCurrency (only ERC20 tokens are handled), and
+  Price drops quote, fromDecimal and the currency-amount constructor.
+- Fraction.toSignificant and toFixed compute in bigint instead of with
+  decimal.js-light, big.js and toformat. The output is the same, including
+  decimal.js-light's truncating division and toformat's format options.
+- Invariant errors always carry their message (no NODE_ENV switch).
+- encodeCLPositionManagerMintCalldata no longer writes a default hooks address
+  into the caller's pool key.
+- decodePoolKey handles CL pools only, and the decrease-liquidity encoder drops
+  the unused native-wrap path.

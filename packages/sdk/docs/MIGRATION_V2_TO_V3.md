@@ -132,3 +132,13 @@ Stellar types in SODAX declarations are now the bundled copies, not `@stellar/st
 | XDR values expose fields as methods: `op.body().invokeHostFunctionOp().hostFunction()`, `signature.signature()` | Fields are properties: check `op.body.type === 'invokeHostFunction'`, then read `op.body.invokeHostFunctionOp.hostFunction`; `signature.signature` is a `Signature` whose bytes are `signature.signature.value` |
 | XDR serialization: `op.toXDR('base64')` | `op.toXdr('base64')` |
 | `Keypair.sign`, `Keypair.rawPublicKey` and `Transaction.hash()` return `Buffer` | They return `Uint8Array`; wrap with `Buffer.from(x)` where you need `Buffer` methods such as `.toString('hex')` |
+
+## PancakeSwap dependencies replaced
+
+v3 no longer installs `@pancakeswap/infinity-sdk`, `@pancakeswap/v3-sdk` or `@pancakeswap/swap-sdk-core`. The concentrated-liquidity helpers SODAX uses now ship inside `@sodax/sdk`. Pool and position reads, liquidity math and the supply, increase, decrease and claim calldata are unchanged; the changes below only affect code that touched the PancakeSwap classes directly.
+
+### `@sodax/sdk`
+
+- `PoolData.price`, `PoolData.token0` / `token1` (and the underlying tokens), `ClPositionInfo.tickLowerPrice` / `tickUpperPrice` and `EnrichedToken.token` are now SODAX's own `Price` and `Token` classes. `toSignificant`, `toFixed`, `invert`, `multiply`, `numerator`, `denominator`, `baseCurrency`, `quoteCurrency`, `scalar`, and the token fields, `equals`, `sortsBefore` and `serialize` behave as before, with the same output.
+- `Price.quote`, `Price.fromDecimal`, the `Price({ baseAmount, quoteAmount })` constructor and `Token`'s `BaseCurrency` base class are gone. Read prices from the values `ClService` returns, or convert with `ClService.priceToTick` and the other `ClService` helpers.
+- These classes are not assignable to the `@pancakeswap/swap-sdk-core` types. Code that annotated SDK values with them should use the SDK's own types instead, for example `PoolData['price']` or `PoolData['token0']`.

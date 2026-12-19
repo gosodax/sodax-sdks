@@ -86,9 +86,6 @@
     "@mysten/sui": "catalog:",
     "@noble/ed25519": "^3.1.0",
     "@noble/hashes": "^1.8.0",
-    "@pancakeswap/infinity-sdk": "catalog:",
-    "@pancakeswap/swap-sdk-core": "catalog:",
-    "@pancakeswap/v3-sdk": "catalog:",
     "@protobuf-ts/grpcweb-transport": "catalog:",
     "@protobuf-ts/runtime": "catalog:",
     "@protobuf-ts/runtime-rpc": "catalog:",
@@ -113,6 +110,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@sodax/injective-sdk": "workspace:*",
+    "@sodax/pancakeswap-sdk": "workspace:*",
     "@sodax/stellar-sdk": "workspace:*",
     "@sodax/ton-sdk": "workspace:*",
     "@stryker-mutator/core": "9.6.1",

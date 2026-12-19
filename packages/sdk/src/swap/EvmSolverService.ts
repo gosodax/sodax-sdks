@@ -43,7 +43,7 @@ import {
   FEE_PERCENTAGE_SCALE,
 } from '@sodax/types';
 import type { ConfigService } from '../shared/config/ConfigService.js';
-import { CLPositionManagerAbi } from '@pancakeswap/infinity-sdk';
+import { CLPositionManagerAbi } from '@sodax/pancakeswap-sdk';
 export const IntentCreatedEventAbi = getAbiItem({ abi: IntentsAbi, name: 'IntentCreated' });
 export type IntentCreatedEventLog = GetLogsReturnType<typeof IntentCreatedEventAbi>[number];
 export const IntentFilledEventAbi = getAbiItem({ abi: IntentsAbi, name: 'IntentFilled' });

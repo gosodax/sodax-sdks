@@ -19,7 +19,8 @@
     "@stellar/js-xdr",
     "feaxios",
     "uint8array-extras",
-    "@sodax/ton-sdk"
+    "@sodax/ton-sdk",
+    "@sodax/pancakeswap-sdk"
   ],
   "ignoreMembers": ["HOOK"],
   "ignoreExportsUsedInFile": true

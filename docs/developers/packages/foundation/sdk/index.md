@@ -187,6 +187,7 @@ pnpm lint
 ## License
 
 * [MIT](https://github.com/gosodax/sodax-sdks/blob/main/LICENSE)
+* The concentrated-liquidity helpers are derived from the PancakeSwap SDKs (`@pancakeswap/swap-sdk-core`, `v3-sdk` and `infinity-sdk`, MIT) and ship inside `@sodax/sdk`; see the [NOTICE](https://github.com/gosodax/sodax-sdks/blob/main/packages/pancakeswap-sdk/NOTICE).
 
 ***
 
