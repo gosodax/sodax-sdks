@@ -37,4 +37,6 @@ regexes = [
   '''Ed25519SecretKey''',
   '''ERC20\.approve''',
   '''0x(?:11223344556677889900aabbccddeeff){2}''',
+  # Stellar XDR field name and type in the vendored stellar-sdk (generic-api-key match on `preAuthTx: Uint256BytesWire`).
+  '''^Uint256BytesWire$''',
 ]

@@ -1,6 +1,6 @@
 import { XService } from '@/core/XService.js';
-import { StellarWalletsKit, WalletNetwork, allowAllModules } from '@creit.tech/stellar-wallets-kit';
-import * as StellarSdk from '@stellar/stellar-sdk';
+import { StellarWalletsKit, WalletNetwork, allowAllModules } from '@sodax/stellar-sdk/wallet';
+import * as StellarSdk from '@sodax/stellar-sdk';
 import CustomSorobanServer from './CustomSorobanServer.js';
 import { getTokenBalance, getTrustlineBalances, parseStellarAmount } from './utils.js';
 import { ChainKeys, spokeChainConfig, type XToken } from '@sodax/types';

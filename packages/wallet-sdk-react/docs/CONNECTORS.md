@@ -120,7 +120,7 @@ None of these are re-exported from the barrel, not even as types — `import typ
 | EVM | `EvmXConnector` | EIP-6963 + wagmi connectors | `wagmi` + `viem` |
 | Solana | `SolanaXConnector` | `@solana/wallet-adapter-react` | `@solana/web3.js` |
 | Sui | `SuiXConnector` | `@mysten/dapp-kit-react` | `@mysten/sui` |
-| Stellar | `StellarWalletsKitXConnector` | async — `walletsKit.getSupportedWallets()` | `@creit.tech/stellar-wallets-kit` |
+| Stellar | `StellarWalletsKitXConnector` | async — `walletsKit.getSupportedWallets()` | `@sodax/stellar-sdk/wallet` (bundled slice of `@creit.tech/stellar-wallets-kit`) |
 | Injective | `InjectiveXConnector` × 3 (MetaMask, Keplr, Leap) | wallet-base wallet types | `@injectivelabs/sdk-ts` |
 | Bitcoin | `UnisatXConnector`, `XverseXConnector`, `OKXXConnector`, `BitcoinHanaXConnector` | `window.unisat`, `window.BitcoinProvider`, `window.okxwallet.bitcoin`, `window.hanaWallet.bitcoin` | `sats-connect` (Xverse, Hana), connector-specific (Unisat, OKX) |
 | NEAR | `NearXConnector` | `@hot-labs/near-connect` | `near-api-js` |

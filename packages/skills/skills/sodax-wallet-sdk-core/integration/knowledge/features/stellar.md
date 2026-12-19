@@ -1,13 +1,13 @@
 # Stellar — `StellarWalletProvider`
 
-Backed by `@stellar/stellar-sdk` (`Horizon.Server` only — classic `Transaction` signing + Horizon polling; no Soroban surface).
+Backed by the bundled `@sodax/stellar-sdk`, a vendored slice of `@stellar/stellar-sdk` 17 (`Horizon.Server` only — classic `Transaction` signing + Horizon polling; no Soroban surface).
 
 | | |
 |---|---|
 | Class | `StellarWalletProvider` |
 | Interface | `IStellarWalletProvider` (from `@sodax/types`) |
 | Discriminant style | **Explicit uppercase `type`** (`'PRIVATE_KEY' \| 'BROWSER_EXTENSION'`) |
-| Underlying SDK | `@stellar/stellar-sdk` |
+| Underlying SDK | bundled `@sodax/stellar-sdk` (vendored slice of `@stellar/stellar-sdk` 17) |
 
 ---
 

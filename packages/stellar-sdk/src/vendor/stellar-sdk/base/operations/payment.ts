@@ -1,0 +1,54 @@
+import { MuxedAccount } from "../../xdr/generated/muxed-account.js";
+import { Operation } from "../../xdr/generated/operation.js";
+import { OperationBody } from "../../xdr/generated/operation-body.js";
+import { PaymentOp } from "../../xdr/generated/payment-op.js";
+import { decodeAddressToMuxedAccount } from "../util/decode_encode_muxed_account.js";
+import { OperationAttributes, PaymentOpts } from "./types.js";
+import {
+  constructAmountRequirementsError,
+  isValidAmount,
+  setSourceAccount,
+  toXdrAmount,
+} from "../util/operations.js";
+
+/**
+ * Create a payment operation.
+ *
+ * @see https://developers.stellar.org/docs/start/list-of-operations/#payment
+ *
+ * @param opts - options object
+ *   - `destination`: destination account ID
+ *   - `asset`: asset to send
+ *   - `amount`: amount to send
+ *   - `source`: The source account for the payment.
+ *     Defaults to the transaction's source account.
+ */
+export function payment(opts: PaymentOpts): Operation {
+  if (!opts.asset) {
+    throw new Error("Must provide an asset for a payment operation");
+  }
+  if (!isValidAmount(opts.amount)) {
+    throw new TypeError(constructAmountRequirementsError("amount"));
+  }
+
+  let destination: MuxedAccount;
+  try {
+    destination = decodeAddressToMuxedAccount(opts.destination);
+  } catch {
+    throw new Error("destination is invalid");
+  }
+
+  const paymentOp = new PaymentOp({
+    destination,
+    asset: opts.asset.toXdrObject(),
+    amount: toXdrAmount(opts.amount),
+  });
+
+  const opAttributes: OperationAttributes = {
+    sourceAccount: null,
+    body: OperationBody.payment(paymentOp),
+  };
+  setSourceAccount(opAttributes, opts);
+
+  return new Operation(opAttributes);
+}

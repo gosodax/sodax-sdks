@@ -142,7 +142,7 @@ export type { ChainId, EvmChainId } from '@injectivelabs/ts-types';
 export type { MsgBroadcaster } from '@injectivelabs/wallet-core';
 
 // Stellar (also re-exports the `Networks` runtime value)
-export { Networks } from '@stellar/stellar-sdk';
+export { Networks } from '@sodax/stellar-sdk'; // bundled, same values as @stellar/stellar-sdk
 
 // Stacks (also re-exports the `PostConditionMode` enum)
 export { PostConditionMode } from '@sodax/libs/stacks/core';

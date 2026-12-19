@@ -35,8 +35,8 @@ export type { Network } from '@injectivelabs/networks';
 export type { ChainId, EvmChainId } from '@injectivelabs/ts-types';
 export type { MsgBroadcaster } from '@injectivelabs/wallet-core';
 
-// ─── Stellar (@stellar/stellar-sdk) ────────────────────────────────────────
-export { Networks } from '@stellar/stellar-sdk';
+// ─── Stellar (bundled @sodax/stellar-sdk) ──────────────────────────────────
+export { Networks } from '@sodax/stellar-sdk';
 
 // ─── Stacks ────────────────────────────────────────────────────────────────
 export { PostConditionMode } from '@sodax/libs/stacks/core';

@@ -77,3 +77,13 @@ Hana stays supported on the other chains it covers, such as EVM, Bitcoin (`Bitco
 | `useMigrateBaln`, `UseMigrateBalnVars` | None |
 
 `useMigrationApprove` and `useMigrationAllowance` now take bnUSD migration params only (`UnifiedBnUSDMigrateAction` / `UnifiedBnUSDMigrateParams`). `useMigratebnUSD` is unchanged.
+
+## Stellar libraries bundled
+
+`@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react` no longer depend on `@stellar/stellar-sdk` or `@creit.tech/stellar-wallets-kit`. Each one bundles only the parts of Stellar SDK 17.5 and Stellar Wallets Kit 2.8 that it uses, so they stop arriving in your `node_modules` through SODAX.
+
+| Changed | What to do |
+| --- | --- |
+| Your code imported `@stellar/stellar-sdk` or `@creit.tech/stellar-wallets-kit` without listing it in your own `package.json` | Add it to your own dependencies, or import `Networks` from `@sodax/wallet-sdk-core` |
+| Stellar types in SODAX declarations, such as `Keypair` and `rpc.Api` responses, follow Stellar SDK 17 | Build Stellar values with SODAX APIs, or with your own `@stellar/stellar-sdk` 17 when you pass them to SODAX |
+| The Freighter wallet is listed with the name "Varial", the extension's new name | Nothing: its connector id stays `freighter`, so saved connections still reconnect |

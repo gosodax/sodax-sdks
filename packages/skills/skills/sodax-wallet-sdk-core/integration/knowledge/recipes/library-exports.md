@@ -33,7 +33,7 @@ Tron has no upstream SDK to re-export from: its browser-extension config types T
 
 | Source | Value | Why include the runtime |
 |---|---|---|
-| `@stellar/stellar-sdk` | `Networks` (object) | Consumers commonly read `Networks.PUBLIC` / `Networks.TESTNET` |
+| `@stellar/stellar-sdk` (bundled as `@sodax/stellar-sdk`) | `Networks` (object) | Consumers commonly read `Networks.PUBLIC` / `Networks.TESTNET` |
 | `@stacks/transactions` | `PostConditionMode` (enum) | Used as a value when building Stacks tx params |
 
 Note the file name: `library-exports` (not `library-types`). It exists precisely because the file mixes type and runtime re-exports.

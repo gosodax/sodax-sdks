@@ -1,7 +1,7 @@
 // Cardano memo-deposit codec, pinned to the relay's contract vectors (`cardano-test-vectors.ts`). Body is a map with
 // keys ascending; outputs use the legacy [address, lovelace] array (pure ADA: no native token ever moves).
 import { blake2b } from '@noble/hashes/blake2b';
-import { verify } from '@stellar/stellar-sdk';
+import { verify } from '@sodax/stellar-sdk';
 import { bytesToHex, hexToBytes } from 'viem';
 import { decodeCbor } from './cardano-cbor.js';
 

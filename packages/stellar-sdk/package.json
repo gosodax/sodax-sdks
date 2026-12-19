@@ -1,0 +1,69 @@
+{
+  "name": "@sodax/stellar-sdk",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The Stellar SDK and Stellar Wallets Kit code SODAX packages use, vendored and trimmed. Bundled into @sodax/* packages, never published.",
+  "license": "Apache-2.0",
+  "upstream": {
+    "@stellar/stellar-sdk": {
+      "version": "17.5.0",
+      "repository": "https://github.com/stellar/js-stellar-sdk",
+      "commit": "c5707a8"
+    },
+    "@creit.tech/stellar-wallets-kit": {
+      "version": "2.8.0",
+      "repository": "https://github.com/Creit-Tech/stellar-wallets-kit",
+      "commit": "9db6b36"
+    }
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./wallet": {
+      "types": "./dist/wallet.d.ts",
+      "import": "./dist/wallet.js",
+      "default": "./dist/wallet.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "test": "vitest run",
+    "checkTs": "tsc --noEmit",
+    "pretty": "biome format . --write",
+    "lint": "biome lint . --write",
+    "check:knip": "knip",
+    "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
+  },
+  "dependencies": {
+    "@albedo-link/intent": "0.12.0",
+    "@creit.tech/xbull-wallet-connect": "0.4.0",
+    "@exodus/bytes": "^1.15.1",
+    "@hot-wallet/sdk": "1.0.11",
+    "@lobstrco/signer-extension-api": "2.0.0",
+    "@noble/ed25519": "^3.1.0",
+    "@noble/hashes": "^1.8.0",
+    "@stellar/freighter-api": "6.0.0",
+    "@stellar/js-xdr": "^5.0.0",
+    "bignumber.js": "catalog:",
+    "feaxios": "^0.0.23",
+    "uint8array-extras": "^1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "knip": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

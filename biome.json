@@ -8,7 +8,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!**/*.md"]
+    "includes": ["**", "!**/*.md", "!packages/stellar-sdk/src/vendor"]
   },
   "formatter": {
     "enabled": true,

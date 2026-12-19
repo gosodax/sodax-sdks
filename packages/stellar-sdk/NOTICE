@@ -1,0 +1,39 @@
+@sodax/stellar-sdk
+Copyright SODAX contributors.
+
+This package contains modified copies of the following third-party software.
+
+1. js-stellar-sdk (@stellar/stellar-sdk) 17.5.0, commit c5707a8
+   https://github.com/stellar/js-stellar-sdk
+   Copyright Stellar Development Foundation and contributors.
+   Licensed under the Apache License, Version 2.0 (see LICENSE).
+   Location: src/vendor/stellar-sdk/
+
+   Modifications by SODAX:
+   - Kept only the base, xdr, rpc, horizon, http-client and errors modules
+     reachable from src/index.ts, and deleted every other file.
+   - Replaced barrel imports with per-file imports and deleted the barrels.
+   - Removed RpcServer, HorizonServer and CallBuilder methods SODAX does not
+     call (including Horizon streaming and federation) and unused exports.
+   - Replaced the axios-style RPC client and the __PACKAGE_VERSION__ build
+     constant with the fetch client and a fixed "17.5.0" version string.
+   - Configured bignumber.js 9 with DEBUG = true in place of bignumber.js 11
+     STRICT mode.
+   - Rewrote import-equals aliases in horizon/server_api.ts as qualified
+     names so declaration bundlers can inline them.
+
+2. Stellar Wallets Kit (@creit.tech/stellar-wallets-kit) 2.8.0, commit 9db6b36
+   https://github.com/Creit-Tech/Stellar-Wallets-Kit
+   Copyright Creit Technologies LLP.
+   Licensed under the MIT License (see src/vendor/stellar-wallets-kit/LICENSE).
+   Location: src/vendor/stellar-wallets-kit/
+
+   Modifications by SODAX:
+   - Kept only the Albedo, Freighter (Varial), Rabet, xBull, LOBSTR, Hana,
+     HOT and Klever modules, without the UI, signAuthEntry and getNetwork.
+   - Replaced the kit's global state with a small StellarWalletsKit class
+     exposing getSupportedWallets, setWallet, getAddress, signTransaction
+     and signMessage.
+   - Kept the Freighter module id "freighter" after the upstream rename to
+     "varial", so stored connections still reconnect.
+   - Replaced @std/encoding with a btoa-based base64 encoder.

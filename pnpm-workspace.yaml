@@ -50,7 +50,6 @@ catalog:
   "@mysten/sui": "2.23.2"
   "@mysten/wallet-standard": "0.21.13"
   "@mysten/dapp-kit-react": "2.1.15"
-  "@stellar/stellar-sdk": "15.1.0"
   "@injectivelabs/sdk-ts": "1.18.14"
   "@ton/core": "0.63.1"
   "@injectivelabs/networks": "1.18.14"
@@ -118,9 +117,8 @@ overrides:
   "ip-address": "^10.3.1"
   # Clears socket.io-parser GHSA-2m8v-j782-fhvr; via @metamask/sdk -> socket.io-client (~4.2.4).
   "socket.io-parser": "^4.2.7"
-  # Clears CVE-2026-63376 (__proto__ path desync) in toml <4.1.2. Reached via
-  # @stellar/stellar-sdk's stellartoml, which parses a TOML file fetched from a
-  # remote domain. Held on 4.x: 5.0.0 throws on integers outside the safe range.
+  # Clears CVE-2026-63376 (__proto__ path desync) in toml <4.1.2; via @coral-xyz/anchor.
+  # Held on 4.x: 5.0.0 throws on integers outside the safe range.
   toml: "^4.1.2"
   # Clears shell-quote GHSA-pqg4-j6r4-53mv (quote() command injection); via react-native > react-devtools-core (^1.6.1).
   shell-quote: "^1.11.0"

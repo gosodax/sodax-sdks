@@ -9,7 +9,24 @@
   "project": ["src/**/*.{ts,tsx}"],
   "ignore": ["ai-exported/**", "docs/**", "skills/**", "src/providers/**", "src/constants.ts"],
   "ignoreBinaries": ["biome"],
-  "ignoreDependencies": ["@sodax/types", "@sodax/wallet-sdk-core", "@sodax/libs"],
+  "ignoreDependencies": [
+    "@sodax/types",
+    "@sodax/wallet-sdk-core",
+    "@sodax/libs",
+    "@sodax/stellar-sdk",
+    "@exodus/bytes",
+    "@noble/ed25519",
+    "@stellar/js-xdr",
+    "feaxios",
+    "uint8array-extras",
+    "bignumber.js",
+    "@noble/hashes",
+    "@albedo-link/intent",
+    "@creit.tech/xbull-wallet-connect",
+    "@hot-wallet/sdk",
+    "@lobstrco/signer-extension-api",
+    "@stellar/freighter-api"
+  ],
   "ignoreExportsUsedInFile": true,
   "rules": {
     "enumMembers": "off"

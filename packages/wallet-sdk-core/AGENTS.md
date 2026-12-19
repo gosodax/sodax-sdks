@@ -26,7 +26,7 @@ src/
     ├── solana/                       # Solana (@solana/web3.js)
     ├── sui/                          # Sui (@mysten/sui)
     ├── injective/                    # Injective (@injectivelabs/sdk-ts)
-    ├── stellar/                      # Stellar (@stellar/stellar-sdk)
+    ├── stellar/                      # Stellar (bundled @sodax/stellar-sdk)
     ├── stacks/                       # Stacks (@stacks/transactions)
     ├── bitcoin/                      # Bitcoin (bitcoinjs-lib, PSBT signing)
     ├── near/                         # NEAR (near-api-js)

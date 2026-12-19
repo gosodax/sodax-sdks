@@ -24,11 +24,13 @@ export default defineConfig({
   clean: true,
   // Skip slow .d.ts generation during watch. `./privy` declarations come from tsup.privy-dts.config.ts:
   // emitted together with these, the declaration worker outgrows 8 GB build machines.
-  dts: isWatchMode ? false : { entry: mainEntries },
+  // @sodax/stellar-sdk is private (never published), so it is bundled and its types inlined.
+  dts: isWatchMode ? false : { entry: mainEntries, resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//] },
   sourcemap: !process.env.CI, // On for local debug builds, off in CI (publish + ci.yml set CI=true)
   target: 'es2023',
   treeshake: true,
   external: ['react', 'react-dom', '@tanstack/react-query'],
+  noExternal: [/^@sodax\/stellar-sdk(\/|$)/],
   esbuildOptions(options) {
     options.platform = 'neutral';
     options.mainFields = ['module', 'main'];

@@ -1,0 +1,86 @@
+import { Asset } from "../../xdr/generated/asset.js";
+import { Int64 } from "../../xdr/index.js";
+import { MuxedAccount } from "../../xdr/generated/muxed-account.js";
+import { Operation } from "../../xdr/generated/operation.js";
+import { OperationBody } from "../../xdr/generated/operation-body.js";
+import { PathPaymentStrictSendOp } from "../../xdr/generated/path-payment-strict-send-op.js";
+import { decodeAddressToMuxedAccount } from "../util/decode_encode_muxed_account.js";
+import { PathPaymentStrictSendOpts, OperationAttributes } from "./types.js";
+import {
+  isValidAmount,
+  constructAmountRequirementsError,
+  toXdrAmount,
+  setSourceAccount,
+} from "../util/operations.js";
+
+/**
+ * Creates a PathPaymentStrictSend operation.
+ *
+ * A `PathPaymentStrictSend` operation sends the specified amount to the
+ * destination account crediting at least `destMin` of `destAsset`, optionally
+ * through a path. XLM payments create the destination account if it does not
+ * exist.
+ *
+ * @see https://developers.stellar.org/docs/start/list-of-operations/#path-payment-strict-send
+ *
+ * @param opts - Options object
+ *   - `sendAsset`: asset to pay with
+ *   - `sendAmount`: amount of sendAsset to send (excluding fees)
+ *   - `destination`: destination account to send to
+ *   - `destAsset`: asset the destination will receive
+ *   - `destMin`: minimum amount of destAsset to be received
+ *   - `path`: array of Asset objects to use as the path
+ *   - `source`: The source account for the payment. Defaults to the transaction's source account.
+ */
+export function pathPaymentStrictSend(
+  opts: PathPaymentStrictSendOpts,
+): Operation {
+  if (!opts.sendAsset) {
+    throw new Error("Must specify a send asset");
+  }
+
+  if (!isValidAmount(opts.sendAmount)) {
+    throw new TypeError(constructAmountRequirementsError("sendAmount"));
+  }
+
+  if (!opts.destAsset) {
+    throw new Error("Must provide a destAsset for a payment operation");
+  }
+
+  if (!isValidAmount(opts.destMin)) {
+    throw new TypeError(constructAmountRequirementsError("destMin"));
+  }
+
+  const sendAsset: Asset = opts.sendAsset.toXdrObject();
+  const sendAmount: Int64 = toXdrAmount(opts.sendAmount);
+
+  let destination: MuxedAccount;
+
+  try {
+    destination = decodeAddressToMuxedAccount(opts.destination);
+  } catch {
+    throw new Error("destination is invalid");
+  }
+
+  const destAsset: Asset = opts.destAsset.toXdrObject();
+  const destMin: Int64 = toXdrAmount(opts.destMin);
+  const path = (opts.path ?? []).map((x) => x.toXdrObject());
+
+  const payment = new PathPaymentStrictSendOp({
+    sendAsset,
+    sendAmount,
+    destination,
+    destAsset,
+    destMin,
+    path,
+  });
+
+  const opAttributes: OperationAttributes = {
+    sourceAccount: null,
+    body: OperationBody.pathPaymentStrictSend(payment),
+  };
+
+  setSourceAccount(opAttributes, opts);
+
+  return new Operation(opAttributes);
+}

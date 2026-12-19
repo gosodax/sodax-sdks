@@ -337,7 +337,7 @@ Supported values: `'EVM'`, `'BITCOIN'`, `'SOLANA'`, `'STELLAR'`, `'SUI'`, `'INJE
 | Solana | `SolanaWalletProvider` | @solana/web3.js |
 | Sui | `SuiWalletProvider` | @mysten/sui |
 | Injective | `InjectiveWalletProvider` | @injectivelabs/sdk-ts |
-| Stellar | `StellarWalletProvider` | @stellar/stellar-sdk |
+| Stellar | `StellarWalletProvider` | @sodax/stellar-sdk (bundled) |
 | Stacks | `StacksWalletProvider` | @stacks/transactions |
 | Bitcoin | `BitcoinWalletProvider` | bitcoinjs-lib (PSBT) |
 | NEAR | `NearWalletProvider` | near-api-js |
