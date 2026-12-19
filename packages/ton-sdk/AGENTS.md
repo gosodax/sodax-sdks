@@ -13,7 +13,8 @@ Private workspace package (`"private": true`, never published): the subset of to
 - Add code only when a SODAX package needs it. Copy it from the upstream version in `package.json`, keep upstream behaviour, and record any intentional difference in `NOTICE`.
 - `test/parity.test.ts` replays `test/fixtures/cases.json` and compares addresses, cell hashes, BoCs, keys, signatures and signed transfers with `test/fixtures/upstream.json`, captured from upstream by `scripts/capture-fixtures.mjs`. A parity failure is a bug here, not a fixture to update. To add a case, add it to `cases.json` and recapture (`node scripts/capture-fixtures.mjs <dir with the upstream packages installed>`).
 
-- Import `Buffer` from `'buffer'`; never use the global. Bundled code runs at import time in browsers that have no `Buffer` polyfill, and Biome's `noRestrictedGlobals` enforces this.
+- Import `Buffer` from `'buffer'`; never use the global. Bundled code runs at import time in browsers that have no `Buffer` polyfill; Biome's `noRestrictedGlobals` and `"types": []` in `tsconfig.json` enforce this.
+- The `buffer` package declares `subarray` as returning `Uint8Array`; use `subBuffer` (`src/utils/subBuffer.ts`) where a `Buffer` is needed.
 
 ## Commands
 

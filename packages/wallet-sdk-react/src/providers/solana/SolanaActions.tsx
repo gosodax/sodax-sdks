@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { useEffect, useRef } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useXWalletStore } from '@/useXWalletStore.js';

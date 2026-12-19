@@ -82,5 +82,37 @@
     "parser": {
       "tailwindDirectives": true
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/**",
+        "packages/*/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/test-utils/**",
+        "!**/e2e-tests/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Buffer": "Import Buffer from 'buffer': browser apps load @sodax packages without a global Buffer.",
+                  "process": "Node-only global: browser apps load @sodax packages without it. Import what you need instead.",
+                  "global": "Node-only global: browser apps load @sodax packages without it. Import what you need instead.",
+                  "setImmediate": "Node-only global: browser apps load @sodax packages without it. Import what you need instead.",
+                  "__dirname": "Node-only global: browser apps load @sodax packages without it. Import what you need instead.",
+                  "__filename": "Node-only global: browser apps load @sodax packages without it. Import what you need instead.",
+                  "require": "Node-only global: browser apps load @sodax packages without it. Import what you need instead."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

@@ -16,6 +16,7 @@ import { Cell } from '../Cell.js';
 import { bitsToPaddedBuffer } from '../utils/paddedBits.js';
 import { getBitsDescriptor, getRefsDescriptor } from './descriptor.js';
 import { topologicalSort } from './topologicalSort.js';
+import { subBuffer } from '../../utils/subBuffer.js';
 
 function getHashesCount(levelMask: number): number {
   let mask = levelMask & 7;
@@ -87,7 +88,7 @@ function parseBoc(src: Buffer): ParsedBoc {
     const cellData = reader.loadBuffer(totalCellSize);
     if (magic === 0xacc3a728) {
       const crc32 = reader.loadBuffer(4);
-      if (!crc32c(src.subarray(0, src.length - 4)).equals(crc32)) {
+      if (!crc32c(subBuffer(src, 0, src.length - 4)).equals(crc32)) {
         throw Error('Invalid CRC32C');
       }
     }
@@ -114,7 +115,7 @@ function parseBoc(src: Buffer): ParsedBoc {
     const cellData = reader.loadBuffer(totalCellSize);
     if (hasCrc32c) {
       const crc32 = reader.loadBuffer(4);
-      if (!crc32c(src.subarray(0, src.length - 4)).equals(crc32)) {
+      if (!crc32c(subBuffer(src, 0, src.length - 4)).equals(crc32)) {
         throw Error('Invalid CRC32C');
       }
     }

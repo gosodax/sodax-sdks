@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { deriveKeypair, generateSeed, sign } from 'ripple-keypairs';
 import { Wallet } from 'xrpl';
 import {

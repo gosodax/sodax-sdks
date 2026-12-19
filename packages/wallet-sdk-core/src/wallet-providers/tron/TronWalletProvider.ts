@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { concat, keccak256, sha256, stringToBytes, toBytes, type Hex } from 'viem';
 import { privateKeyToAccount, sign } from 'viem/accounts';
 import type {

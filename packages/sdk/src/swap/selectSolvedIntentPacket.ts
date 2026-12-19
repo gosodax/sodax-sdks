@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import * as rlp from 'rlp';
 import type { Address } from 'viem';
 import type { PacketData } from '../shared/types/relay-types.js';

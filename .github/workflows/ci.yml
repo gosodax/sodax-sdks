@@ -243,6 +243,11 @@ jobs:
         # has everything it needs to serve the production build.
         run: pnpm --filter example-next-js-16 verify-only
 
+      - name: Demo boot in a browser
+        # The Vite dev server serves workspace packages unbundled and unpolyfilled; any uncaught error on load fails.
+        timeout-minutes: 5
+        run: pnpm --filter ./apps/demo e2e:boot
+
       - name: Run Tests
         run: pnpm test
 

@@ -36,4 +36,5 @@ Modifications:
   send the X-Ton-Client-Version header, and checks only the fields it reads.
 - An unknown friendly-address tag throws an Error instead of a string.
 - Buffer is imported from the `buffer` package instead of read from the global,
-  so the code loads in browsers without a Buffer polyfill.
+  so the code loads in browsers without a Buffer polyfill. subarray() calls that
+  must return a Buffer go through subBuffer(), which returns the same view.

@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { getAssociatedTokenAddress } from '@solana/spl-token';
 import {
   type Commitment,

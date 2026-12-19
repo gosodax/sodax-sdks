@@ -38,7 +38,7 @@
     "directory": "packages/dapp-kit"
   },
   "scripts": {
-    "build": "tsup && node ../../scripts/verify-dist-exports.mjs",
+    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-node-globals.mjs",
     "dev": "tsup --watch ./src",
     "test": "vitest run",
     "prepublishOnly": "pnpm run build",

@@ -65,6 +65,7 @@ pnpm pretty       # biome format --write
 pnpm test         # node:test unit tests for the dev wallet signer (no network)
 pnpm dev-wallet   # local dev wallet signer on 127.0.0.1:9010 (see "Dev wallet")
 pnpm e2e          # Playwright: connect the dev wallet and quote; sends no transaction
+pnpm e2e:boot     # Playwright: load the swap page and fail on any uncaught error (a CI gate)
 pnpm e2e:spend    # Playwright: a real swap from the funded dev wallet, then a key-leak scan
 ```
 

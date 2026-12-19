@@ -1,5 +1,6 @@
 // Byte layouts here must match the relay (verifier, NEAR contract) exactly: a wrong comment cell is silently skipped,
 // a wrong jetton body bounces, and a wrong address misdirects a release.
+import { Buffer } from 'buffer';
 import { Address, beginCell, Cell, contractAddress } from '@sodax/ton-sdk';
 import type { Hex } from 'viem';
 

@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { initEccLib, networks, Transaction, Psbt, payments, opcodes, script } from 'bitcoinjs-lib';
 import type {
   BitcoinChainKey,

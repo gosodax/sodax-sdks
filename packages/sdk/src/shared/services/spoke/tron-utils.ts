@@ -1,5 +1,6 @@
 // Byte-identical to the NEAR contract / ingest encoders: any divergence breaks withdrawal signature recovery or
 // deposit memo matching.
+import { Buffer } from 'buffer';
 import { numberToHex, sha256, type Hex } from 'viem';
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
