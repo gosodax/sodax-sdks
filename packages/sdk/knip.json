@@ -18,7 +18,8 @@
     "@noble/ed25519",
     "@stellar/js-xdr",
     "feaxios",
-    "uint8array-extras"
+    "uint8array-extras",
+    "@sodax/ton-sdk"
   ],
   "ignoreMembers": ["HOOK"],
   "ignoreExportsUsedInFile": true

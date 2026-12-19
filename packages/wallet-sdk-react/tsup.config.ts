@@ -13,13 +13,14 @@ const mainEntries = [
   ),
 ];
 
-// @sodax/injective-sdk is private: map it to its source so its declarations are inlined, not imported.
+// @sodax/injective-sdk and @sodax/ton-sdk are private: map them to source so their declarations are inlined.
 // @sodax/stellar-sdk declarations are inlined from its build through `dts.resolve` below.
 // `paths` replaces tsconfig's, so the `@/*` alias is repeated here.
 const dtsPaths = {
   '@/*': ['./src/*'],
   '@sodax/injective-sdk': ['../injective-sdk/src/index.ts'],
   '@sodax/injective-sdk/wallet': ['../injective-sdk/src/wallet.ts'],
+  '@sodax/ton-sdk': ['../ton-sdk/src/index.ts'],
 };
 
 export default defineConfig({
@@ -45,7 +46,7 @@ export default defineConfig({
   treeshake: true,
   external: ['react', 'react-dom', '@tanstack/react-query'],
   // The private @sodax/* slim packages must ship inside the bundle.
-  noExternal: [/^@sodax\/injective-sdk(\/|$)/, /^@sodax\/stellar-sdk(\/|$)/],
+  noExternal: [/^@sodax\/injective-sdk(\/|$)/, /^@sodax\/stellar-sdk(\/|$)/, /^@sodax\/ton-sdk(\/|$)/],
   esbuildOptions(options) {
     options.platform = 'neutral';
     options.mainFields = ['module', 'main'];

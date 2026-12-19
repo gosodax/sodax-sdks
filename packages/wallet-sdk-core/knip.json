@@ -20,7 +20,8 @@
     "@stellar/js-xdr",
     "feaxios",
     "uint8array-extras",
-    "bignumber.js"
+    "bignumber.js",
+    "@sodax/ton-sdk"
   ],
   "ignoreExportsUsedInFile": true
 }

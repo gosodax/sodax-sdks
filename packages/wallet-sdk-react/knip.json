@@ -32,7 +32,8 @@
     "@creit.tech/xbull-wallet-connect",
     "@hot-wallet/sdk",
     "@lobstrco/signer-extension-api",
-    "@stellar/freighter-api"
+    "@stellar/freighter-api",
+    "@sodax/ton-sdk"
   ],
   "ignoreExportsUsedInFile": true,
   "rules": {

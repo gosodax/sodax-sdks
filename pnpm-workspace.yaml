@@ -61,7 +61,6 @@ catalog:
   "@scure/bip32": "^1.6.2"
   "@scure/bip39": "^1.5.4"
   "eventemitter3": "^5.0.1"
-  "@ton/core": "0.63.1"
   "@solana/spl-token": "0.4.9"
   "@solana/wallet-adapter-base": "0.9.26"
   "@solana/web3.js": "1.98.0"

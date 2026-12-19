@@ -1,0 +1,55 @@
+{
+  "name": "@sodax/ton-sdk",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Private SODAX workspace package: the subset of ton-org's @ton/core, @ton/crypto and @ton/ton that SODAX packages use. Bundled into @sodax/sdk, @sodax/wallet-sdk-core and @sodax/wallet-sdk-react; never published.",
+  "upstream": {
+    "@ton/core": {
+      "repository": "https://github.com/ton-org/ton-core",
+      "version": "0.63.1",
+      "commit": "7ba413e172c792eb6264b0f3646eb99dc4fc3d0e"
+    },
+    "@ton/crypto": {
+      "repository": "https://github.com/ton-org/ton-crypto",
+      "version": "4.0.2",
+      "commit": "de383c05f825f71f4df3bf7f476c0297cfbddb2c"
+    },
+    "@ton/ton": {
+      "repository": "https://github.com/ton-org/ton",
+      "version": "16.3.0",
+      "commit": "af9a10ceef90cc6c76d62a332fbf072509468aed"
+    }
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./wallet": {
+      "types": "./dist/wallet.d.ts",
+      "default": "./dist/wallet.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "checkTs": "tsc --noEmit && tsc -p tsconfig.check.json",
+    "test": "vitest run",
+    "pretty": "biome format . --write",
+    "lint": "biome lint . --write",
+    "check:knip": "knip",
+    "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
+  },
+  "dependencies": {
+    "@noble/curves": "^1.9.0",
+    "@noble/hashes": "^1.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "knip": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "license": "MIT"
+}
