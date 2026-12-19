@@ -171,6 +171,7 @@ See [Connectors](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet
 - Node.js >= 22.12.0
 - React >= 19
 - TypeScript
+- In the browser, a Node polyfill in your bundler (for example `vite-plugin-node-polyfills`): SODAX code imports `Buffer` from the `buffer` package, but some dependencies such as `bitcoinjs-lib` still expect a global `Buffer` when they load.
 
 ## Development
 

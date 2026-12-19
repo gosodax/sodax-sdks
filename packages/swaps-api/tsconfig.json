@@ -4,6 +4,7 @@
     "skipLibCheck": true,
     "target": "es2023",
     "lib": ["es2023", "dom"],
+    "types": [],
     "allowJs": true,
     "resolveJsonModule": true,
     "moduleDetection": "force",

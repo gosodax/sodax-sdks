@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import type { BtcAddressType } from '@sodax/types';
 import { address as bitcoinjsAddress } from 'bitcoinjs-lib';
 

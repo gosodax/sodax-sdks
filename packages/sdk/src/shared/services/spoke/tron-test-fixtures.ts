@@ -1,4 +1,5 @@
 // Test-only Tron fixtures: `raw_data_hex` builders shaped like TronGrid's `createtransaction` / `triggersmartcontract`.
+import { Buffer } from 'buffer';
 import { encodeTrc20TransferParams, tronBase58ToHex } from './tron-utils.js';
 
 /** A Tron test account, and the 32-byte word a hub release pays it through: 12 zero bytes, then its hash. */

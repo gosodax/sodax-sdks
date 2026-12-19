@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import type { XAccount } from '@/types/index.js';
 import { detectBitcoinAddressType, type IBitcoinWalletProvider, type BtcAddressType } from '@sodax/types';
 import type { BitcoinWalletDefaults } from '@sodax/wallet-sdk-core';

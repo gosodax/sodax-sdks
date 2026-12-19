@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { XService } from '@/core/XService.js';
 import type { XToken } from '@sodax/types';
 import type { TonConnectUI } from '@tonconnect/ui';

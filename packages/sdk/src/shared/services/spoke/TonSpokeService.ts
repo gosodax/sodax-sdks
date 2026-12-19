@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { Address, beginCell, Cell } from '@sodax/ton-sdk';
 import type { Hex } from 'viem';
 import {

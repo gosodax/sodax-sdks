@@ -1,5 +1,6 @@
 // Byte-identical to the NEAR contract's decoders. The withdraw `sender` (AccountID = ripemd160(sha256(0xED-prefixed
 // ed25519 key))) and the submitted `publicKey` differ; the contract derives the former from the latter.
+import { Buffer } from 'buffer';
 import { sha256, type Hex } from 'viem';
 
 /** XRPL's base58 alphabet — deliberately NOT the Bitcoin/Tron ordering. */

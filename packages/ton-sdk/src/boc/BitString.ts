@@ -7,6 +7,7 @@
  */
 
 import { Buffer } from 'buffer';
+import { subBuffer } from '../utils/subBuffer.js';
 
 /** An immutable, big-endian view of `length` bits of a buffer starting at bit `offset`. */
 export class BitString {
@@ -77,6 +78,6 @@ export class BitString {
     }
     const start = (this._offset + offset) >> 3;
     const end = start + (length >> 3);
-    return this._data.subarray(start, end);
+    return subBuffer(this._data, start, end);
   }
 }

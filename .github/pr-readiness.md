@@ -16,7 +16,7 @@ Before opening the pull request, review the whole branch diff against its base a
 Run what CI runs, not only what the change seems to touch, and record the outcome of each command in the PR's Validation section. The blocking jobs in `.github/workflows/ci.yml` (`No private hosts`, `Docs site`, `Build and Test`), `security.yml` and `docs-drift.yml` are the source of truth: walk their `run:` steps in order and run each one locally; when this list and the workflows differ, the workflows win:
 
 - **No private hosts:** the `git grep` in the `private-hosts` job.
-- **Build and Test:** `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm check:circular-deps`, `pnpm check:knip`, `pnpm build:packages`, `pnpm check-exports`, `pnpm --filter @sodax/sdk size:check` (with the job's baseline env), `pnpm checkTs`, `pnpm check:ai`, the filtered app build, `pnpm --filter node test-libs`, `pnpm --filter example-next-js-16 verify-only`, `pnpm test`.
+- **Build and Test:** `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm check:circular-deps`, `pnpm check:knip`, `pnpm build:packages`, `pnpm check-exports`, `pnpm --filter @sodax/sdk size:check` (with the job's baseline env), `pnpm checkTs`, `pnpm check:ai`, the filtered app build, `pnpm --filter node test-libs`, `pnpm --filter example-next-js-16 verify-only`, `pnpm --filter ./apps/demo e2e:boot`, `pnpm test`.
 - **Docs site:** `pnpm check:doc-links`, `pnpm check:docs-nav`, `pnpm check:docs-pages`, `pnpm check:docs-examples`, `pnpm check:ai-dev-files`, and `pnpm docs:validate` (CI runs it on every pull request).
 - **Docs Drift:** `.github/scripts/check-docs-drift.sh` against the base branch.
 - **Secret scan:** gitleaks at the version `security.yml` pins, with both configs and the same flags: `gitleaks dir . --config .gitleaks.toml --redact --no-banner`, then the same with `.gitleaks-strict.toml`. `dir` mode also scans git-ignored files such as `.env`, so run it on a clean checkout, and never paste a finding into a pull request: report pass, or fix and re-run. Run Semgrep with the `security.yml` rule set when the change adds source code, and OSV-Scanner on `pnpm-lock.yaml` (head against base) when the lockfile changes.
@@ -34,6 +34,10 @@ When several pull requests are in flight against the same base and touch shared 
 - Stack them (each pull request based on the previous branch), or rebase each one onto the base after the previous one merges, and re-run the gates.
 - In each PR body, name the pull requests it conflicts with and the order they should merge in.
 
-## 5. Say what was not verified live
+## 5. Load it in a browser
+
+Node-based gates cannot see what a browser app sees when it imports a package. When a change touches code that browser apps load (any published package's runtime source, a private package bundled into one, a dependency of either, or a build config), run the no-spend demo e2e, `pnpm --filter ./apps/demo e2e` (a throwaway key, no transaction), and record the result. It is not a live check and is never deferred to a batched end-to-end run. CI runs only its boot step.
+
+## 6. Say what was not verified live
 
 Sandboxes often cannot reach mainnet RPCs, relays or browser wallets. When a change needs a live check that was not run, list it under "Not verified here" in the PR body with the exact command or demo flow that verifies it (for example an `apps/node` smoke script or an `apps/demo` wallet flow). A maintainer can batch these into one end-to-end run after a series of related pull requests lands; the PR body says when that is the plan. Live runs that need a funded wallet are run by the maintainer with their own key; never ask for a seed or key in chat, an issue or a pull request.

@@ -7,5 +7,11 @@
   },
   "linter": {
     "includes": ["**"]
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**"],
+      "linter": { "rules": { "style": { "noRestrictedGlobals": "off" } } }
+    }
+  ]
 }

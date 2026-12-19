@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { fromHex, toHex, type Hex } from 'viem';
 import type {
   EstimateGasParams,

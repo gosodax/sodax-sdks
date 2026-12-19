@@ -8,6 +8,7 @@
 
 import { Buffer } from 'buffer';
 import { crc16 } from '../utils/crc16.js';
+import { subBuffer } from '../utils/subBuffer.js';
 
 const bounceable_tag = 0x11;
 const non_bounceable_tag = 0x51;
@@ -27,8 +28,8 @@ function parseFriendlyAddress(src: string): {
   }
 
   // Prepare data
-  const addr = data.subarray(0, 34);
-  const crc = data.subarray(34, 36);
+  const addr = subBuffer(data, 0, 34);
+  const crc = subBuffer(data, 34, 36);
   const calcedCrc = crc16(addr);
   if (!(calcedCrc[0] === crc[0] && calcedCrc[1] === crc[1])) {
     throw new Error(`Invalid checksum: ${src}`);
@@ -49,7 +50,7 @@ function parseFriendlyAddress(src: string): {
   // Upstream reads 0xff as -1 and any other byte as an unsigned workchain
   const workchain = addr[1] === 0xff ? -1 : (addr[1] ?? 0);
 
-  return { isTestOnly, isBounceable, workchain, hashPart: addr.subarray(2, 34) };
+  return { isTestOnly, isBounceable, workchain, hashPart: subBuffer(addr, 2, 34) };
 }
 
 /** A standard (`addr_std`) TON address: a workchain and a 32-byte account id. */

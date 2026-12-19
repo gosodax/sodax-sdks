@@ -45,7 +45,7 @@
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc && node ../../scripts/verify-dist-exports.mjs",
+    "build": "rm -rf dist && tsc && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-node-globals.mjs",
     "dev": "tsc --watch",
     "ci": "pnpm run pretty && pnpm run build && pnpm run test",
     "checkTs": "tsc && tsc -p tsconfig.check.json && node ../../scripts/check-tests-typechecked.mjs --project tsconfig.check.json",

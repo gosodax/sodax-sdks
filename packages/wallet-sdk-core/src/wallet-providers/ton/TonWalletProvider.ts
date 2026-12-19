@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { Address, Cell } from '@sodax/ton-sdk';
 import {
   internal,

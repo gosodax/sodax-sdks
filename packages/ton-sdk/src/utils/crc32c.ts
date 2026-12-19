@@ -22,6 +22,6 @@ export function crc32c(source: Buffer): Buffer {
 
   // Convert endianness
   const res = Buffer.alloc(4);
-  res.writeInt32LE(crc);
+  res.writeInt32LE(crc, 0);
   return res;
 }

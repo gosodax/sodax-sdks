@@ -10,6 +10,7 @@ import { Buffer } from 'buffer';
 import { Address } from '../address/Address.js';
 import type { Maybe } from '../utils/maybe.js';
 import { BitString } from './BitString.js';
+import { subBuffer } from '../utils/subBuffer.js';
 
 export class BitBuilder {
   private _buffer: Buffer;
@@ -178,7 +179,7 @@ export class BitBuilder {
     if (this._length % 8 !== 0) {
       throw new Error('BitBuilder buffer is not byte aligned');
     }
-    return this._buffer.subarray(0, this._length / 8);
+    return subBuffer(this._buffer, 0, this._length / 8);
   }
 
   private orByte(index: number, bits: number): void {

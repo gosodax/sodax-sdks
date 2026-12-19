@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { fromHex } from 'viem';
 
 import type {

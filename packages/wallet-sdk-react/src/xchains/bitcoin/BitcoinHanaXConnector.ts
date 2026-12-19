@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import type { XAccount } from '@/types/index.js';
 import {
   detectBitcoinAddressType,

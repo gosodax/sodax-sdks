@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import * as rlp from 'rlp';
 import {
   decodeAbiParameters,

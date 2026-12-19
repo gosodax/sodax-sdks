@@ -65,7 +65,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "node scripts/verify-stacks-connect-ui-stub.mjs && tsup && node scripts/verify-dist-self-contained.mjs && node scripts/verify-runtime-smoke.mjs && node ../../scripts/verify-dist-exports.mjs",
+    "build": "node scripts/verify-stacks-connect-ui-stub.mjs && tsup && node scripts/verify-dist-self-contained.mjs && node scripts/verify-runtime-smoke.mjs && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-node-globals.mjs",
     "dev": "tsup --watch",
     "checkTs": "tsc --noEmit",
     "pretty": "biome format . --write",

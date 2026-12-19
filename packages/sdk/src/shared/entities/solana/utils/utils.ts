@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer';
 import { PublicKey, type TransactionInstruction, Connection } from '@solana/web3.js';
 import type { Hex } from 'viem';
 import { ChainKeys, spokeChainConfig, type SolanaRawTransactionInstruction } from '@sodax/types';
