@@ -33,7 +33,8 @@
     "@hot-wallet/sdk",
     "@lobstrco/signer-extension-api",
     "@stellar/freighter-api",
-    "@sodax/ton-sdk"
+    "@sodax/ton-sdk",
+    "buffer"
   ],
   "ignoreExportsUsedInFile": true,
   "rules": {
