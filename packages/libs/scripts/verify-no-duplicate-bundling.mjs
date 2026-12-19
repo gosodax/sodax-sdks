@@ -4,8 +4,8 @@
  * consumer dists (#1070).
  *
  * After the libs refactor, only @sodax/libs/dist/** should contain the bundled
- * source of @stacks/transactions, @stacks/network, @stacks/connect, and
- * @injectivelabs/wallet-strategy. Downstream packages (sdk, wallet-sdk-core,
+ * source of @stacks/transactions, @stacks/network and @stacks/connect.
+ * Downstream packages (sdk, wallet-sdk-core,
  * wallet-sdk-react) must consume them via ES import statements from
  * @sodax/libs/<subpath> — never re-bundle them inline.
  *
@@ -43,11 +43,6 @@ const FORBIDDEN_INLINE_MARKERS = {
     '"blockstack-session"',
     '"authenticationRequest"',
     '"connect-modal"',
-  ],
-  '@injectivelabs/wallet-strategy': [
-    // Class declaration only present when the source is bundled.
-    'class BaseWalletStrategy',
-    'cachedTurnkeyStrategy',
   ],
 };
 

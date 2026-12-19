@@ -390,7 +390,7 @@ export type BitcoinRpcConfig = {
   rpcUrl?: string;
 };
 
-// Unset fields fall back to mainnet defaults from @injectivelabs/networks.
+// Unset fields fall back to Injective's mainnet endpoints.
 export type InjectiveRpcConfig = {
   indexer?: string;
   grpc?: string;

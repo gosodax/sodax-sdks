@@ -3,7 +3,6 @@
   "entry": [
     "src/stacks/core/index.ts",
     "src/stacks/connect/index.ts",
-    "src/injective/wallet-strategy/index.ts",
     "tsup.config.ts",
     "scripts/verify-stacks-connect-ui-stub.mjs",
     "scripts/verify-no-duplicate-bundling.mjs"

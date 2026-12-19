@@ -137,9 +137,8 @@ export type { Transaction, TransactionArgument } from '@mysten/sui/transactions'
 export type { Commitment, ConnectionConfig, SendOptions } from '@solana/web3.js';
 
 // Injective types
-export type { Network } from '@injectivelabs/networks';
-export type { ChainId, EvmChainId } from '@injectivelabs/ts-types';
-export type { MsgBroadcaster } from '@injectivelabs/wallet-core';
+export type { Network, ChainId, EvmChainId } from '@sodax/injective-sdk'; // private package, bundled + type-inlined
+export type { MsgBroadcaster } from '../wallet-providers/injective/types.js'; // structural interface
 
 // Stellar (also re-exports the `Networks` runtime value)
 export { Networks } from '@stellar/stellar-sdk';

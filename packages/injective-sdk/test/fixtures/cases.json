@@ -1,0 +1,60 @@
+{
+  "keys": [
+    { "seed": "sodax-injective-parity-key-0", "prefix": "0x" },
+    { "seed": "sodax-injective-parity-key-1", "prefix": "" }
+  ],
+  "signMessages": ["", "00", "deadbeef", "736f646178"],
+  "mnemonic": "test test test test test test test test test test test junk",
+  "chainId": "injective-1",
+  "contract": "inj1xs53lc8kfm5mjqmcl7jqlwrvl2wjmqp0t36pwx",
+  "messageSets": {
+    "transferWithFunds": [
+      {
+        "msg": { "transfer": { "token": "inj", "to": [1, 2, 3], "amount": "1000000000000000000", "data": [] } },
+        "funds": [{ "denom": "inj", "amount": "1000000000000000000" }]
+      }
+    ],
+    "sendMessageNoFunds": [
+      { "msg": { "send_message": { "dst_chain_id": 146, "dst_address": [9, 8, 7], "payload": [0, 255, 16] } } }
+    ],
+    "multiMessage": [
+      {
+        "msg": { "a": { "nested": { "list": [1, "two", true, null] } } },
+        "funds": [
+          { "denom": "peggy0xdAC17F958D2ee523a2206206994597C13D831ec7", "amount": "5" },
+          { "denom": "inj", "amount": "7" }
+        ]
+      },
+      { "msg": { "unicode": "héllo ✓" } }
+    ]
+  },
+  "txCases": [
+    { "name": "defaultFee", "set": "transferWithFunds", "sequence": 0, "accountNumber": 0, "memo": "" },
+    {
+      "name": "customFeeMemo",
+      "set": "sendMessageNoFunds",
+      "sequence": 17,
+      "accountNumber": 123456,
+      "memo": "sodax",
+      "fee": { "amount": [{ "denom": "inj", "amount": "320000000000000" }], "gas": "200000" }
+    },
+    {
+      "name": "multiTimeout",
+      "set": "multiMessage",
+      "sequence": 4294967296,
+      "accountNumber": 99,
+      "memo": "m",
+      "timeoutHeight": 123456789
+    }
+  ],
+  "withSigners": {
+    "set": "transferWithFunds",
+    "memo": "fee delegation",
+    "timeoutHeight": 98765,
+    "gas": 400000,
+    "signers": [{ "key": 0, "accountNumber": 11, "sequence": 3 }, { "key": 1, "accountNumber": 22, "sequence": 9 }],
+    "feePayerKey": 1
+  },
+  "ethAddresses": ["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266", "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"],
+  "base64": [{ "get_balance": { "denom": "inj" } }, { "get_state": {} }, { "a": [1, "x", null] }]
+}

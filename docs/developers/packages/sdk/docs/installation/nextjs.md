@@ -213,10 +213,9 @@ Error: Module XXXXXX was instantiated because it was required from module YYYYYY
 but the module factory is not available.
 ```
 
-The cause was upstream Turbopack scope-hoisting bugs in three transitive dependencies —
+The cause was upstream Turbopack scope-hoisting bugs in transitive dependencies such as
 `@stacks/transactions` (reproducible with a bare `import { Cl } from '@stacks/transactions'` in a
-fresh Next 16 app, no SODAX code involved), `@stacks/connect`, and
-`@injectivelabs/wallet-ledger`.
+fresh Next 16 app, no SODAX code involved) and `@stacks/connect`.
 
 No workaround is needed on the consumer side. Those dependencies are isolated inside
 [`@sodax/libs`](https://github.com/gosodax/sodax-sdks/blob/main/packages/libs/README.md), which
@@ -227,10 +226,6 @@ so the published `dist` contains no top-level import that triggers the cycle.
 If you hit this error, upgrade the `@sodax/*` packages first. A runnable regression app for the
 fix — server component, client component and an automated build check — lives at
 [`apps/example-next-js-16`](https://github.com/gosodax/sodax-sdks/tree/main/apps/example-next-js-16).
-
-One consumer-side requirement remains: the Injective wallet path declares
-`libsodium-wrappers-sumo` as an **optional peer dependency**, so install it in your app if you enable
-Injective wallet support.
 
 ### Getting Help
 

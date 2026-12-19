@@ -4,7 +4,16 @@
   "project": ["src/**/*.ts"],
   "ignore": ["ai-exported/**"],
   "ignoreBinaries": ["biome"],
-  "ignoreDependencies": ["@sodax/types", "@sodax/libs", "@sodax/swaps-api", "@sodax/bridge-api"],
+  "ignoreDependencies": [
+    "@sodax/types",
+    "@sodax/libs",
+    "@sodax/swaps-api",
+    "@sodax/bridge-api",
+    "@sodax/injective-sdk",
+    "@protobuf-ts/grpcweb-transport",
+    "@protobuf-ts/runtime",
+    "@protobuf-ts/runtime-rpc"
+  ],
   "ignoreMembers": ["HOOK"],
   "ignoreExportsUsedInFile": true
 }

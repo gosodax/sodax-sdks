@@ -16,12 +16,6 @@ type EsbuildPlugin = NonNullable<Options['esbuildPlugins']>[number];
  *
  *    Drift in @stacks/connect-ui named imports is caught at build time by
  *    scripts/verify-stacks-connect-ui-stub.mjs before tsup runs.
- *
- * 2. @injectivelabs hardware wallets — @injectivelabs/wallet-strategy has
- *    `await import('@injectivelabs/wallet-ledger')` and siblings. Turbopack
- *    statically analyzes these and chokes on wallet-ledger's CryptoJS UMD
- *    (dead AMD `define(["./core"])` branches parsed as real imports).
- *    SODAX only uses browser wallets so these are never called at runtime.
  */
 const stubUnusedPackages: EsbuildPlugin = {
   name: 'stub-unused-packages',
@@ -32,12 +26,6 @@ const stubUnusedPackages: EsbuildPlugin = {
       '@reown/appkit-universal-connector',
       '@stacks/connect-ui',
       'cross-fetch',
-      // @injectivelabs hardware wallets (dynamic imports statically analyzed by Turbopack)
-      '@injectivelabs/wallet-ledger',
-      '@injectivelabs/wallet-trezor',
-      '@injectivelabs/wallet-magic',
-      '@injectivelabs/wallet-turnkey',
-      '@injectivelabs/wallet-wallet-connect',
     ];
     for (const pkg of stubbed) {
       // Anchor the tail so `wallet-ledger` doesn't also catch a future `wallet-ledger-legacy`.
@@ -78,7 +66,6 @@ export default defineConfig(options => ({
   entry: {
     'stacks/core/index': 'src/stacks/core/index.ts',
     'stacks/connect/index': 'src/stacks/connect/index.ts',
-    'injective/wallet-strategy/index': 'src/injective/wallet-strategy/index.ts',
   },
   format: ['esm', 'cjs'],
   outDir: 'dist',
@@ -100,21 +87,17 @@ export default defineConfig(options => ({
   external: [
     // Node builtins — `platform: 'browser'` doesn't auto-externalize these when
     // source code imports them. Reached transitively (e.g. @stacks/connect →
-    // node-fetch → stream/http, @injectivelabs/wallet-strategy → axios → http2,
+    // node-fetch → stream/http,
     // form-data → path/fs, debug → tty). Use the live builtinModules list +
     // their `node:`-prefixed forms so any future builtin pulled in by an
     // upgrade is externalized automatically.
     ...builtinModules,
     ...builtinModules.map(m => `node:${m}`),
     'node-fetch',
-    // @injectivelabs/wallet-strategy → @injectivelabs/sdk-ts → cosmjs → libsodium.
-    // libsodium-wrappers-sumo has broken ESM resolution ('./libsodium-sumo.mjs' 404);
-    // keep external so consumer's bundler handles it.
-    'libsodium-wrappers-sumo',
   ],
   // TODO(#1070): Bundle problem packages to work around Turbopack issues.
   // Revert each entry when its upstream cycle / UMD / dynamic-import pattern is fixed.
-  noExternal: ['@stacks/transactions', '@stacks/network', '@stacks/connect', '@injectivelabs/wallet-strategy'],
+  noExternal: ['@stacks/transactions', '@stacks/network', '@stacks/connect'],
   esbuildPlugins: [stubUnusedPackages],
   esbuildOptions(options) {
     // Use browser resolution so packages with a "browser" field (axios, etc.)
@@ -125,8 +108,7 @@ export default defineConfig(options => ({
     options.mainFields = ['browser', 'module', 'main'];
     options.conditions = ['browser', 'import'];
     // Preserve bundled deps' license headers as separate `*.LEGAL.txt` files.
-    // Required by Apache-2.0 (@injectivelabs/wallet-strategy) and MIT
-    // (@stacks/*) when redistributing inlined source.
+    // Required by MIT (@stacks/*) when redistributing inlined source.
     options.legalComments = 'external';
   },
   outExtension({ format }) {

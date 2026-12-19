@@ -57,7 +57,7 @@ Summary:
 - **viem** — `Account`, `Address`, `Chain`, `Transport`, `PublicClient`, `WalletClient`, `HttpTransportConfig`, `PublicClientConfig`, `WalletClientConfig`, `SendTransactionParameters`, `WaitForTransactionReceiptParameters`, `TransactionReceipt`
 - **@mysten/sui** — `Transaction`, `TransactionArgument`
 - **@solana/web3.js** — `Commitment`, `ConnectionConfig`, `SendOptions`
-- **@injectivelabs/*** — `Network`, `ChainId`, `EvmChainId`, `MsgBroadcaster`
+- **Injective** — `Network`, `ChainId`, `EvmChainId`, `MsgBroadcaster` (types only; the Injective SDK code is bundled, so drop direct `@injectivelabs/*` deps used only for these)
 - **@stellar/stellar-sdk** — `Networks` (runtime value)
 - **@stacks/transactions** — `PostConditionMode` (runtime enum), `ClarityValue`, `PostConditionModeName`
 - **@stacks/network** — `StacksNetwork`

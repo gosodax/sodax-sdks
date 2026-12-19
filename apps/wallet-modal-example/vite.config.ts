@@ -33,8 +33,7 @@ export default defineConfig((_env: ConfigEnv) => {
         buffer: 'buffer/',
       },
       // Force a single React instance in the bundle. Without this, transitive
-      // deps that still declare a React 18 peer (e.g. @ledgerhq/domain-service
-      // pulled in via @injectivelabs/wallet-ledger) drag a second copy of
+      // deps that still declare a React 18 peer drag a second copy of
       // react/react-dom into the graph, and the dev server renders a blank
       // page because hooks fire on a different React than the renderer sees.
       // Same for Privy: the SDK's `./privy` entry and this app must share one copy, or `usePrivy()` here

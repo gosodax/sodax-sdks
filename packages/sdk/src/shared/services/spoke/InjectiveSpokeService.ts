@@ -22,9 +22,11 @@ import {
   createTransaction,
   ChainRestAuthApi,
   BaseAccount,
-} from '@injectivelabs/sdk-ts';
-import { TxRaw } from 'cosmjs-types/cosmos/tx/v1beta1/tx.js';
-import { Network, getNetworkEndpoints, type NetworkEndpoints } from '@injectivelabs/networks';
+  TxRaw,
+  Network,
+  getNetworkEndpoints,
+  type NetworkEndpoints,
+} from '@sodax/injective-sdk';
 import {
   getIntentRelayChainId,
   isNativeToken,
@@ -93,7 +95,7 @@ export interface State {
   owner: string;
 }
 
-/** Simulated-gas safety multiplier, matching `@injectivelabs` `MsgBroadcaster`'s default `gasBufferCoefficient`. */
+/** Simulated-gas safety multiplier, matching the Injective `MsgBroadcaster`'s default `gasBufferCoefficient`. */
 const GAS_BUFFER_MULTIPLIER = 1.2;
 
 /** Splits a chain-config gas price like `"500000000inj"` into `<amount><denom>`. */
@@ -131,7 +133,7 @@ export class InjectiveSpokeService {
   }
 
   public async estimateGas({ tx }: EstimateGasParams<InjectiveChainKey>): Promise<InjectiveGasEstimate> {
-    const txRaw = TxRaw.fromPartial({
+    const txRaw = TxRaw.create({
       bodyBytes: tx.signedDoc.bodyBytes,
       authInfoBytes: tx.signedDoc.authInfoBytes,
       signatures: [], // not required for simulation
@@ -257,7 +259,7 @@ export class InjectiveSpokeService {
     const draft = createTransaction(txArgs);
 
     const { gasInfo } = await this.txClient.simulate(
-      TxRaw.fromPartial({
+      TxRaw.create({
         bodyBytes: draft.txRaw.bodyBytes,
         authInfoBytes: draft.txRaw.authInfoBytes,
         signatures: [], // not required for simulation
