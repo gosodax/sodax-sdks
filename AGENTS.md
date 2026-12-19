@@ -114,7 +114,7 @@ These guide every change. Where a rule maps to tooling (types, lint, tests, `che
 
 - **Verify against current source.** Confirm every claim against `src/` before writing; do not rely on memory or older commits/PRs (the codebase refactors). If a fact is unverified, mark it so or ask.
 - **Don't assume — ask when ambiguous.** If a required input or the scope is missing or unclear, stop and ask the requester or the source of truth rather than guessing.
-- **Use the established skill/pattern.** Adding a token or chain → use the `add-token` / `add-chain` skill (`.claude/skills/`); don't wire it ad-hoc. Start from the nearest existing implementation.
+- **Use the established skill/pattern.** Adding a token or chain → use the `add-token` / `add-chain` skill (`.claude/skills/`); replacing a heavy third-party dependency with a private trimmed copy → `slim-dependency` (`.claude/skills/slim-dependency/`). Don't wire it ad-hoc. Start from the nearest existing implementation.
 - **Branch by case; don't over-generalize.** Chain/token work differs by family and feature (e.g. EVM vs non-EVM); verify the specific case instead of copying one onto another.
 - **Source-derived config.** Token/chain config is source-of-truth in `@sodax/types` / backend — never hardcode chain or token lists in feature code.
 - **No escape hatches.** Don't use `any`, `@ts-ignore`, non-null `!`, or unsafe casts to silence type/quality checks; fix the underlying type. (Existing `biome.json` overrides are tracked tech debt, not a license.)
@@ -131,7 +131,7 @@ These guide every change. Where a rule maps to tooling (types, lint, tests, `che
 
 **Definition of done:** scoped diff · behavior verified against `src/` · relevant `test`/`checkTs`/`lint`/`check:ai` green · mapped docs when package `src/` changed · `packages/skills` updated when public behavior changed · no unrelated refactor.
 
-To review a change against these rules, use the `review-core-sdk` skill (`.claude/skills/review-core-sdk/`).
+To review a change against these rules, use the `review-core-sdk` skill (`.claude/skills/review-core-sdk/`). Before opening a pull request, follow [`.github/pr-readiness.md`](.github/pr-readiness.md): review until clean, run the CI-equivalent gates locally, report ready only on green CI, and order parallel pull requests.
 
 To cut a release, follow [`packages/RELEASE_INSTRUCTIONS.md`](packages/RELEASE_INSTRUCTIONS.md); the `create-release` skill (`.claude/skills/create-release/`) runs it end to end in rc or stable mode, GitHub Release and Slack announcement included. `pnpm release` prompts for the version and applies it; committing, tagging, and publishing stay human steps. Publishing is npm OIDC-only: a package newly added to `sdks-publish.yml` needs a maintainer to configure its npm trusted publisher (`gosodax/sodax-sdks`, `sdks-publish.yml`, environment `npm-publish`) on npmjs.com before its first release, or publish fails. For curated stable-release notes, use the `changelog-from-prs` skill (`.claude/skills/changelog-from-prs/`).
 
