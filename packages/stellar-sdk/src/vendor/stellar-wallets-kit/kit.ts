@@ -63,7 +63,8 @@ export class StellarWalletsKit {
           name: mod.productName,
           type: mod.moduleType,
           icon: mod.productIcon,
-          isAvailable: await Promise.race([timer, mod.isAvailable()]),
+          // SODAX: a module whose check throws is unavailable, instead of failing the whole list.
+          isAvailable: await Promise.race([timer, Promise.resolve().then(() => mod.isAvailable()).catch(() => false)]),
           url: mod.productUrl,
         };
       }),
