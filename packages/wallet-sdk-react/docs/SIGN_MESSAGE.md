@@ -52,7 +52,7 @@ Return type is the declared union `` `0x${string}` | Uint8Array | string | undef
 | Sui | `signPersonalMessage` from `@mysten/dapp-kit-react` | `string` (base64 signature only — the result's `bytes` field is discarded) |
 | Bitcoin | Auto-detect: BIP-322 (P2WPKH/P2TR) or ECDSA (P2SH/P2PKH) | `string` |
 | Stellar | `walletsKit.signMessage` from the bundled `@sodax/stellar-sdk/wallet` kit | `string` (base64) |
-| Injective | `walletStrategy.signArbitrary` from `@injectivelabs/wallet-base` | `string` |
+| Injective | `walletStrategy.signArbitrary` on the bundled Injective `WalletStrategy` | `string` |
 | Tron | `trx.signMessageV2` on the connected TronLink TronWeb (TIP-191 prefix); refuses once the wallet is on another account than the connected one | `` `0x${string}` `` |
 | **NEAR** | **Not supported** — no `signMessage` registered in `chainRegistry` | `undefined` |
 | **Stacks** | **Not supported** — no `signMessage` registered in `chainRegistry` | `undefined` |

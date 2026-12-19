@@ -44,16 +44,6 @@
         "default": "./dist/stacks/connect/index.cjs"
       }
     },
-    "./injective/wallet-strategy": {
-      "import": {
-        "types": "./dist/injective/wallet-strategy/index.d.ts",
-        "default": "./dist/injective/wallet-strategy/index.mjs"
-      },
-      "require": {
-        "types": "./dist/injective/wallet-strategy/index.d.cts",
-        "default": "./dist/injective/wallet-strategy/index.cjs"
-      }
-    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
@@ -63,9 +53,6 @@
       ],
       "stacks/connect": [
         "./dist/stacks/connect/index.d.ts"
-      ],
-      "injective/wallet-strategy": [
-        "./dist/injective/wallet-strategy/index.d.ts"
       ]
     }
   },
@@ -91,16 +78,7 @@
     "check:runtime-smoke": "node scripts/verify-runtime-smoke.mjs",
     "check:knip": "knip"
   },
-  "peerDependencies": {
-    "libsodium-wrappers-sumo": "^0.7.11"
-  },
-  "peerDependenciesMeta": {
-    "libsodium-wrappers-sumo": {
-      "optional": true
-    }
-  },
   "devDependencies": {
-    "@injectivelabs/wallet-strategy": "catalog:",
     "@stacks/connect": "catalog:",
     "@stacks/network": "catalog:",
     "@stacks/transactions": "catalog:",

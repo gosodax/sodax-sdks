@@ -6,13 +6,17 @@ export default defineConfig(options => ({
   outDir: 'dist',
   splitting: false, // Flat output, easier for consumers
   sourcemap: !process.env.CI, // On for local debug builds, off in CI (publish + ci.yml set CI=true)
-  // @sodax/stellar-sdk is private (never published), so its types are inlined rather than imported.
-  dts: { resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//] },
+  // @sodax/injective-sdk and @sodax/stellar-sdk are private: their declarations are inlined, not imported.
+  dts: {
+    resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//],
+    compilerOptions: { rootDir: '..', paths: { '@sodax/injective-sdk': ['../injective-sdk/src/index.ts'] } },
+  },
   clean: true,
   target: 'es2023',
   treeshake: true,
   external: [], // tsup still externalizes all dependencies by default; this is additive, not a replacement
-  noExternal: ['near-api-js', '@sodax/types', '@sodax/stellar-sdk'], // ESM-only packages for CJS compatibility; @sodax/stellar-sdk because it is never published
+  // near-api-js is ESM-only (CJS compat); the private @sodax/* slim packages must ship inside the bundle.
+  noExternal: ['near-api-js', '@sodax/types', '@sodax/injective-sdk', '@sodax/stellar-sdk'],
   esbuildOptions(options) {
     options.platform = 'neutral'; // Don't assume node/browser — supports both
     options.mainFields = ['module', 'main'];

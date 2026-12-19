@@ -55,8 +55,6 @@
   "main": "dist/main.js",
   "dependencies": {
     "@bitcoinerlab/secp256k1": "^1.2.0",
-    "@injectivelabs/networks": "catalog:",
-    "@injectivelabs/ts-types": "catalog:",
     "@mysten/sui": "catalog:",
     "@sodax/sdk": "workspace:*",
     "@sodax/types": "workspace:*",

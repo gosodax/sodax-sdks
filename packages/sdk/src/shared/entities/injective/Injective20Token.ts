@@ -1,6 +1,5 @@
 import type { IInjectiveWalletProvider, InjectiveExecuteResponse } from '@sodax/types';
-import { ChainGrpcWasmApi, toBase64 } from '@injectivelabs/sdk-ts';
-import { getNetworkEndpoints, Network } from '@injectivelabs/networks';
+import { ChainGrpcWasmApi, toBase64, getNetworkEndpoints, Network } from '@sodax/injective-sdk';
 
 export interface InjTokenInfo {
   name: string;

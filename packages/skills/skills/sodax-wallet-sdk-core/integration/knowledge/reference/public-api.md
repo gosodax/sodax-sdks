@@ -97,7 +97,7 @@ Type-only (selected examples):
 import type {
   WalletClient, PublicClient, TransactionReceipt,   // from viem
   Commitment, ConnectionConfig, SendOptions,         // from @solana/web3.js
-  Network, ChainId, EvmChainId, MsgBroadcaster,      // from @injectivelabs/*
+  Network, ChainId, EvmChainId, MsgBroadcaster,      // Injective (bundled SDK types)
   ClarityValue, PostConditionModeName,               // from @stacks/transactions
   StacksNetwork, StacksProvider,                     // from @stacks/network, @stacks/connect
   KeyPairString, NearConnector,                      // from near-api-js, @hot-labs/near-connect
