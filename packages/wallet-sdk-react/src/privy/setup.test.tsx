@@ -4,6 +4,7 @@ import { sonic } from 'viem/chains';
 import { type Config, createConfig, createStorage, http, noopStorage } from 'wagmi';
 import { connect } from 'wagmi/actions';
 import { resolveEvmRpcUrls } from '@/xchains/evm/EvmXService.js';
+import { privyConnector } from './privyConnector.js';
 import { createPrivySetup } from './setup.js';
 
 // PrivyProvider throwing during render is how Privy 3.40 rejects a plain-http origin or a malformed app id.
@@ -17,6 +18,12 @@ vi.mock('@privy-io/react-auth', () => ({
   useLogin: vi.fn(),
   VERSION: '3.40.0',
 }));
+
+// The real connector, observed: the sponsorship cases read the options it was created with.
+vi.mock('./privyConnector.js', async importOriginal => {
+  const actual = await importOriginal<typeof import('./privyConnector.js')>();
+  return { ...actual, privyConnector: vi.fn(actual.privyConnector) };
+});
 
 afterEach(() => {
   cleanup();
@@ -54,5 +61,25 @@ describe('createPrivySetup', () => {
     const [privyConnector] = config.connectors;
     if (!privyConnector) throw new Error('no connector');
     await expect(connect(config, { connector: privyConnector })).rejects.toThrow('only available over HTTPS');
+  });
+
+  describe('gas sponsorship', () => {
+    const ctx = { rpcUrls: resolveEvmRpcUrls(undefined), getState: vi.fn() };
+    const connectorOptions = () => vi.mocked(privyConnector).mock.lastCall?.[0];
+
+    it('hands the connector the sponsored chains and a chain reader', () => {
+      const chainIds = new Set([8453]);
+
+      createPrivySetup({ appId: 'app' }, sonic.id, ctx, chainIds);
+
+      expect(connectorOptions()?.sponsorship).toEqual({ chainIds, reads: expect.any(Function) });
+      expect(connectorOptions()?.sponsorship?.chainIds).toBe(chainIds);
+    });
+
+    it('hands the connector no sponsorship for an empty set', () => {
+      createPrivySetup({ appId: 'app' }, sonic.id, ctx, new Set());
+
+      expect(connectorOptions()).not.toHaveProperty('sponsorship');
+    });
   });
 });

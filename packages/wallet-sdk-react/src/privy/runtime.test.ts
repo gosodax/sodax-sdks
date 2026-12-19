@@ -3,6 +3,7 @@ import { UserRejectedRequestError } from 'viem';
 import { LOGIN_OPEN_MS } from './constants.js';
 import { PrivyTimeoutError, PrivyUnavailableError } from './errors.js';
 import { createPrivyRuntime, type PrivySnapshot } from './runtime.js';
+import type { SponsoredTransaction } from './sponsoredSend.js';
 
 const ready: PrivySnapshot = {
   ready: true,
@@ -18,6 +19,7 @@ const ops = () => ({
   login: vi.fn(),
   logout: vi.fn(async () => undefined),
   createWallet: vi.fn(async () => undefined),
+  sendSponsoredTransaction: vi.fn(async (_tx: SponsoredTransaction): Promise<string> => '0xhash'),
 });
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -56,6 +58,40 @@ describe('createPrivyRuntime', () => {
     controller.abort(reason);
 
     await expect(waiting).rejects.toBe(reason);
+  });
+
+  describe('sendSponsoredTransaction', () => {
+    const tx: SponsoredTransaction = {
+      from: '0x0000000000000000000000000000000000000001',
+      to: '0x0000000000000000000000000000000000000002',
+      data: '0x',
+      value: 0n,
+      chainId: 1,
+    };
+
+    it('rejects with PrivyUnavailableError before the bridge attaches', async () => {
+      const runtime = createPrivyRuntime();
+
+      await expect(runtime.sendSponsoredTransaction(tx)).rejects.toBeInstanceOf(PrivyUnavailableError);
+    });
+
+    it("hands the transaction to the bridge's op and returns its result", async () => {
+      const runtime = createPrivyRuntime();
+      const privy = ops();
+      runtime.attach(privy);
+
+      await expect(runtime.sendSponsoredTransaction(tx)).resolves.toBe('0xhash');
+      expect(privy.sendSponsoredTransaction).toHaveBeenCalledOnce();
+      expect(privy.sendSponsoredTransaction.mock.calls[0]?.[0]).toBe(tx);
+    });
+
+    it('rejects with PrivyUnavailableError after the bridge unmounts', async () => {
+      const runtime = createPrivyRuntime();
+      runtime.attach(ops());
+      runtime.unmount();
+
+      await expect(runtime.sendSponsoredTransaction(tx)).rejects.toBeInstanceOf(PrivyUnavailableError);
+    });
   });
 
   describe('login', () => {

@@ -24,9 +24,10 @@ and [`EvmProvider.tsx`](https://github.com/gosodax/sodax-sdks/blob/main/packages
 10. [When Privy cannot start](#when-privy-cannot-start)
 11. [Availability](#availability)
 12. [Chains and RPC](#chains-and-rpc)
-13. [Leaving Privy](#leaving-privy)
-14. [Cost](#cost)
-15. [Next.js, bundlers and viem](#nextjs-bundlers-and-viem)
+13. [Gas sponsorship](#gas-sponsorship)
+14. [Leaving Privy](#leaving-privy)
+15. [Cost](#cost)
+16. [Next.js, bundlers and viem](#nextjs-bundlers-and-viem)
 
 ---
 
@@ -77,6 +78,7 @@ MetaMask, Hana and WalletConnect. **No UI changes required.** Calling `privy()` 
 | `disconnectBehavior` | `'logout'` | `'logout'` signs the user out on disconnect, so the next connect asks for a new code. `'detach'` keeps the Privy session: reconnecting needs no code until it expires — offer a sign-out of your own (`usePrivy().logout()`) if you choose it. |
 | `appearance` | Privy defaults | Theme, logo, accent colour of Privy's login modal. Its wallet list is always empty: other wallets come from the SDK's own list. |
 | `legal` | — | Terms and privacy links shown in the login modal. |
+| `sponsorGas` | — (no sponsorship) | Chains where your app pays the wallet's gas: a list of EVM `ChainKey`s, or `true` for every chain the SDK can sponsor. See [Gas sponsorship](#gas-sponsorship). |
 
 `privy()` never throws. An empty `appId` (an unset env var in a preview deploy), an unknown `defaultChain`
 or a Privy older than 3.40 logs a warning and leaves "Email (Privy)" out — the same way a WalletConnect
@@ -95,6 +97,8 @@ bridge, an approval — gets its hash only after that click, and your status tra
 `showWalletUIs: false` Privy signs without any screen and the hash comes back right after broadcast; your
 app's own review step is then the only confirmation the user sees, for transactions and signatures alike.
 As of Privy 3.40 there is no option that keeps the approval screen but skips the success screen.
+On a sponsored chain a send does not return at broadcast, whatever `showWalletUIs` is: it resolves
+only once the SDK finds the operation on chain (see [Gas sponsorship](#gas-sponsorship)).
 
 ---
 
@@ -293,9 +297,11 @@ an SLA only on its Enterprise plan.
 
 ## Chains and RPC
 
-The embedded wallet can use every EVM chain this SDK supports. It estimates gas and broadcasts through
-the RPC URL you set per chain in `EVM.chains` (or the chain default) — the same endpoint wagmi reads
-from — rather than Privy's shared RPC.
+The embedded wallet can use every EVM chain this SDK supports. On a chain that is not sponsored it
+estimates gas and broadcasts through the RPC URL you set per chain in `EVM.chains` (or the chain
+default) — the same endpoint wagmi reads from — rather than Privy's shared RPC. On a sponsored chain
+Privy sends the transaction, and the SDK uses that RPC URL to find the operation on chain (see
+[Gas sponsorship](#gas-sponsorship)).
 
 Seven of those chains are outside Privy's built-in chain list: Sonic (146), LightLink (1890), Kaia
 (8217), Redbelly (151), Hedera (295) and Robinhood (4663) are absent, and id 999 there is a Zora
@@ -303,8 +309,122 @@ testnet rather than HyperEVM. Consequences on those chains: Privy's transaction 
 resolve, and if Privy's wallet UIs are on, their price line can be wrong (HyperEVM shows another
 chain's fiat price).
 
-Gas sponsorship is not available through this integration: Privy offers it only on its own
-`useSendTransaction` hook, not on the standard wallet interface the SDK signs through.
+---
+
+## Gas sponsorship
+
+`sponsorGas` names the chains where your app pays gas for the Privy wallet. Every transaction the wallet
+sends on a listed chain is sponsored, including transactions your own code sends through it.
+
+- `sponsorGas: [ChainKeys.BASE_MAINNET]` sponsors the chains you list.
+- `sponsorGas: true` sponsors every chain in `PRIVY_SPONSORABLE_CHAIN_KEYS`, the SDK's list of sponsorable
+  chains.
+- Leaving it out, or an empty array, sponsors nothing. The wallet behaves as before.
+
+### Privy dashboard
+
+On [Privy's gas sponsorship setup](https://docs.privy.io/wallets/gas-and-asset-management/gas/setup):
+
+1. Use TEE execution.
+2. On the Fee sponsorship page, turn on "Sponsor gas fees".
+3. Under "Supported chains", select each chain you sponsor. With `true`, select every chain in
+   `PRIVY_SPONSORABLE_CHAIN_KEYS`.
+4. Turn on "Allow transactions from the client".
+
+A setup mistake here, such as a chain that is not selected, is not reported as a refusal: Privy's rejection
+reaches your code as an unknown outcome (`IndeterminateOutcomeError`, below). Check the dashboard before
+sending again.
+
+`PRIVY_SPONSORABLE_CHAIN_KEYS` is exported from `@sodax/wallet-sdk-react/privy`.
+
+### Which chains
+
+The chains Privy can sponsor are in the "Supported networks" list, "App pays" tab, of
+[Privy's gas overview](https://docs.privy.io/wallets/gas-and-asset-management/gas/overview#supported-networks)
+(checked 2026-12-18). The SDK sponsors only the chains of that list that SODAX settles through its intent
+relay; `PRIVY_SPONSORABLE_CHAIN_KEYS` is that list. A chain you list that the SDK does not sponsor is dropped with a console warning, and `privy()`
+still returns the Privy wallet. This includes chains that SODAX settles through its MPC relay, even when
+Privy sponsors them. On every chain that is not sponsored, the wallet still needs its own gas.
+
+### Outcomes and errors
+
+`PrivySponsoredTransactionError` comes from `@sodax/wallet-sdk-react/privy` and carries `txHash` when there
+is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
+
+- The user cancels in Privy's screen: the same user-rejection error as without sponsorship.
+- A sponsored send fails: `PrivySponsoredTransactionError`, with `txHash` when the operation reached the
+  chain. It is never resent as a transaction the user pays for.
+- The transaction ran but was not sponsored, so the wallet paid the gas: the send resolves with its hash,
+  and the SDK logs a console warning.
+- The wallet is not a TEE wallet: `PrivySponsoredTransactionError` before anything is sent. Turn on TEE
+  execution in the dashboard; existing non-TEE wallets follow Privy's
+  [TEE wallet migration guide](https://docs.privy.io/recipes/tee-wallet-migration-guide).
+- The wallet disconnects, logs out or switches wallets before Privy is asked to send: nothing is sent,
+  with `disconnectBehavior: 'detach'` too. The error is viem's `ProviderDisconnectedError` when the
+  wallet's session ended or changed, or `PrivySponsoredTransactionError` when the Privy user no longer has
+  the sending wallet. Switching the app to another wagmi connector does not end the Privy session, so it
+  does not cancel a sponsored send already requested from the Privy wallet.
+- The outcome is unknown: `IndeterminateOutcomeError`. Check the wallet on the block explorer before you
+  send again. When the SDK finds no matching operation within 60 seconds, or finds more than one, the
+  error carries no hash; a hash Privy returned is named in its `cause` message. If you send the
+  identical call again, it can resolve with the hash of the earlier transaction when that one lands, so
+  check the explorer first.
+- Another sponsored send from the wallet on the chain is still pending: `IndeterminateOutcomeError` with
+  no hash, its `cause` a `PrivySponsoredTransactionError`. This request sent nothing, but the other send
+  may still land, so check the explorer before you send again. Being an unknown outcome, dapp-kit's
+  mutation `retry` does not repeat it.
+- Find these errors by walking the `cause` chain, not with a top-level `instanceof`. Refusals and failures
+  that `@sodax/wallet-sdk-react` raises on a sponsored send carry code -32003, so they arrive wrapped
+  first in viem's `TransactionRejectedRpcError`, then in `@sodax/sdk`'s error. A user cancel keeps code 4001 and a
+  disconnect keeps 4900 (`ProviderDisconnectedError`).
+  On the SDK's path, `@sodax/wallet-sdk-core` takes an `IndeterminateOutcomeError` out of viem's wrapper
+  and rethrows it, though the SDK's error may still hold it as its `cause`. viem never retries code
+  -32003, so a direct `walletClient.request` does not send twice either.
+- An unknown outcome during an approve has no hash in the SDK error's context; it may sit deeper in the
+  `cause` chain. Check the wallet's recent transactions on the block explorer.
+
+### What changes in a send
+
+- Gas, fee and nonce fields in a transaction are ignored. `input`, `authorizationList` and blob transactions
+  (`blobs` or `maxFeePerBlobGas`) are rejected before anything is sent; use `data`.
+- The SDK reads a send's params after it reads the wallet's chain, so do not change them once requested.
+- On a sponsored chain the wallet does not batch: swap and bridge send one transaction per step. When an
+  allowance is needed the SDK sends two transactions, approve and then deposit; otherwise one. A token
+  that needs its allowance reset to 0 first (as USDT does) adds one more transaction.
+- A sponsored send resolves once the transaction is on chain, not at broadcast. Privy may return no hash, so
+  the SDK finds the wallet's operation through the chain's RPC and matches it by its call, so other sends
+  from the same wallet do not confuse it. When Privy does return a hash, the SDK uses it only to narrow
+  the search. That RPC is the one you set for the chain in `EVM.chains` (or the chain default). It
+  must serve `eth_getLogs` and that chain: an RPC of another network makes every sponsored send on the
+  chain fail before anything is sent, and so does an RPC that does not return the latest block within 10
+  seconds.
+- One sponsored send at a time per wallet and chain: a send on a chain where another sponsored send from
+  the wallet is still pending sends nothing and ends as an unknown outcome (above). The limit holds when
+  Privy replaces the wallet object and when wagmi reconnects a wallet that is still connected; a disconnect
+  followed by a new connect starts clear. The same call sent at the same time from another tab, or again
+  after a disconnect and connect, can end as an unknown outcome, or resolve with the other send's
+  transaction hash.
+- Beyond that refusal the SDK does not de-duplicate a user's repeated requests: a send requested after the
+  previous one has ended is sent. Disable your send button while a send is pending.
+- If the wallet's chain changes while a send is being started, the send follows the chain the SDK reads,
+  as with any wallet; do not switch chains while sending.
+- A page reload during a sponsored send loses its result. Check the wallet's transactions on the block
+  explorer before you retry; there is no automatic recovery.
+
+### Cost and abuse
+
+Your app pays the gas, on top of Privy's per-signature billing. On mainnets a prepaid Privy account needs
+a saved payment method. Any logged-in user can spend your sponsorship credits on any transaction on the
+sponsored chains: Privy rate-limits client transactions
+([gas sponsorship security](https://docs.privy.io/wallets/gas-and-asset-management/gas/security)), and the SDK has no contract
+allowlist.
+
+The behaviour above is pinned by
+[`sponsoredSend.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/sponsoredSend.test.ts),
+[`deferredProvider.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/deferredProvider.test.ts),
+[`privyConnector.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/privyConnector.test.ts),
+[`PrivyBridge.test.tsx`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/PrivyBridge.test.tsx)
+and [`sponsorGas.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/sponsorGas.test.ts).
 
 ---
 
@@ -320,7 +440,8 @@ they export — announce it and keep export reachable first.
 ## Cost
 
 Privy bills the `appId` owner, metered per signing request; one SODAX action can take several
-signatures. See [privy.io/pricing](https://www.privy.io/pricing) for current tiers.
+signatures. See [privy.io/pricing](https://www.privy.io/pricing) for current tiers. With `sponsorGas`
+your app also pays the gas on the sponsored chains ([Gas sponsorship](#gas-sponsorship)).
 
 ---
 

@@ -1,11 +1,38 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAddress, numberToHex, SwitchChainError, UserRejectedRequestError } from 'viem';
+import { IndeterminateOutcomeError } from '@sodax/types';
+import {
+  type Address,
+  type Chain,
+  createWalletClient,
+  custom,
+  encodeAbiParameters,
+  encodeEventTopics,
+  encodeFunctionData,
+  erc20Abi,
+  getAbiItem,
+  getAddress,
+  type Hash,
+  type Hex,
+  InvalidParamsRpcError,
+  numberToHex,
+  pad,
+  parseAbi,
+  ProviderDisconnectedError,
+  SwitchChainError,
+  toHex,
+  TransactionRejectedRpcError,
+  UserRejectedRequestError,
+  zeroHash,
+} from 'viem';
+import { entryPoint07Abi, entryPoint07Address } from 'viem/account-abstraction';
 import { base, mainnet, sonic } from 'viem/chains';
 import { type Config, type Connector, createConfig, createConnector, createStorage, http } from 'wagmi';
 import { connect, disconnect, getConnectorClient, reconnect, switchChain } from 'wagmi/actions';
 import { INTERNAL_CALL_MS, PRIVY_CONNECTOR_ID, RECONNECT_BUDGET_MS, WALLET_MS } from './constants.js';
+import { PrivySponsoredTransactionError } from './errors.js';
 import { privyConnector } from './privyConnector.js';
 import { createPrivyRuntime, type EmbeddedWallet, type PrivySnapshot } from './runtime.js';
+import type { SponsoredTransaction } from './sponsoredSend.js';
 
 // Real wagmi config + the real runtime, with the bridge simulated through `runtime.publish` — no Privy import.
 
@@ -42,6 +69,8 @@ type WalletOptions = {
   providerGate?: Promise<void>;
   /** `wallet.switchChain()` resolves only once this does. */
   switchGate?: Promise<void>;
+  /** Answers methods the fake does not handle; return `undefined` to fall through to `unexpected`. */
+  respond?: (method: string, params: unknown) => unknown;
 };
 
 function fakeWallet(address = ADDRESS, options: WalletOptions = {}) {
@@ -59,6 +88,8 @@ function fakeWallet(address = ADDRESS, options: WalletOptions = {}) {
         await new Promise(resolve => setTimeout(resolve, options.signDelayMs ?? 0));
         return '0x5ig';
       }
+      const answer = options.respond?.(method, params);
+      if (answer !== undefined) return answer;
       throw new Error(`unexpected ${method}`);
     },
   };
@@ -105,15 +136,18 @@ function memoryStorage() {
 function setup({
   storageKey = 'sodax',
   disconnectBehavior,
+  sponsorship,
 }: {
   storageKey?: string;
   disconnectBehavior?: 'logout' | 'detach';
+  sponsorship?: Parameters<typeof privyConnector>[0]['sponsorship'];
 } = {}) {
   const runtime = createPrivyRuntime();
   const ops = {
     login: vi.fn(),
     logout: vi.fn(async (): Promise<void> => undefined),
     createWallet: vi.fn(async () => undefined),
+    sendSponsoredTransaction: vi.fn(async (): Promise<string> => '0x'),
   };
   runtime.attach(ops);
   let config: Config | undefined;
@@ -121,7 +155,7 @@ function setup({
     if (!config) throw new Error('config not created');
     return config.state;
   };
-  const handle = privyConnector({ runtime, getState, defaultChainId: sonic.id, disconnectBehavior });
+  const handle = privyConnector({ runtime, getState, defaultChainId: sonic.id, disconnectBehavior, sponsorship });
   config = createConfig({
     chains: [sonic, base],
     connectors: [handle.connector, otherWallet()],
@@ -499,7 +533,28 @@ describe('privyConnector — while connected', () => {
     expect(Number(await request(context.privy, { method: 'eth_chainId' }))).toBe(base.id);
   });
 
-  it('ends the session once a switch settles when the logout arrived mid-switch', async () => {
+  it('ends the session at once when the logout arrives mid-switch, and the switch fails keeping no chain', async () => {
+    const context = setup();
+    const switchGate = Promise.withResolvers<void>();
+    const wallet = fakeWallet(ADDRESS, { switchGate: switchGate.promise });
+    context.runtime.publish(loggedIn(wallet));
+    await connect(context.config, { connector: context.privy });
+    const change = vi.fn();
+    context.privy.emitter.on('change', change);
+
+    const switching = switchChain(context.config, { chainId: base.id });
+    await vi.waitFor(() => expect(wallet.switchChain).toHaveBeenCalled());
+    context.runtime.publish(loggedOut);
+    expect(context.config.state.status).toBe('disconnected');
+    expect(localStorage.getItem(FLAG_KEY)).toBeNull();
+    switchGate.resolve();
+    await expect(switching).rejects.toThrow('The Privy session ended during the switch.');
+
+    expect(change).not.toHaveBeenCalled();
+    expect(await context.privy.getChainId()).toBe(sonic.id);
+  });
+
+  it('still waits for a switch to end before it takes a replacement wallet', async () => {
     const context = setup();
     const switchGate = Promise.withResolvers<void>();
     const wallet = fakeWallet(ADDRESS, { switchGate: switchGate.promise });
@@ -508,13 +563,47 @@ describe('privyConnector — while connected', () => {
 
     const switching = switchChain(context.config, { chainId: base.id });
     await vi.waitFor(() => expect(wallet.switchChain).toHaveBeenCalled());
-    context.runtime.publish(loggedOut);
-    expect(context.config.state.status).toBe('connected');
+    const replacement = fakeWallet(ADDRESS);
+    context.runtime.publish(loggedIn(replacement));
+    await drain();
+    expect(replacement.getEthereumProvider).not.toHaveBeenCalled();
     switchGate.resolve();
     await switching;
+    await drain();
 
-    expect(context.config.state.status).toBe('disconnected');
-    expect(localStorage.getItem(FLAG_KEY)).toBeNull();
+    expect(replacement.getEthereumProvider).toHaveBeenCalled();
+    expect(context.config.state.chainId).toBe(base.id);
+    expect(Number(await request(context.privy, { method: 'eth_chainId' }))).toBe(base.id);
+  });
+
+  it("does not let a switch that outlived its session end the next session's switch early", async () => {
+    const context = setup();
+    const firstGate = Promise.withResolvers<void>();
+    const first = fakeWallet(ADDRESS, { switchGate: firstGate.promise });
+    context.runtime.publish(loggedIn(first));
+    await connect(context.config, { connector: context.privy });
+    const oldSwitch = switchChain(context.config, { chainId: base.id });
+    await vi.waitFor(() => expect(first.switchChain).toHaveBeenCalled());
+    context.runtime.publish(loggedOut);
+
+    const secondGate = Promise.withResolvers<void>();
+    const second = fakeWallet(ADDRESS, { switchGate: secondGate.promise });
+    context.runtime.publish(loggedIn(second));
+    await connect(context.config, { connector: context.privy });
+    const newSwitch = switchChain(context.config, { chainId: base.id });
+    await vi.waitFor(() => expect(second.switchChain).toHaveBeenCalled());
+    firstGate.resolve();
+    await expect(oldSwitch).rejects.toThrow('The Privy session ended during the switch.');
+    const replacement = fakeWallet(ADDRESS);
+    context.runtime.publish(loggedIn(replacement));
+    await drain();
+    expect(replacement.getEthereumProvider).not.toHaveBeenCalled();
+    secondGate.resolve();
+    await newSwitch;
+    await drain();
+
+    expect(context.config.state.chainId).toBe(base.id);
+    expect(Number(await request(context.privy, { method: 'eth_chainId' }))).toBe(base.id);
   });
 
   it('never times out a pass-through signing request (MFA or confirmation modal)', async () => {
@@ -780,9 +869,42 @@ describe('privyConnector — cancellation and teardown', () => {
     context.runtime.publish(loggedOut);
     switchGate.resolve();
 
-    await expect(connecting).rejects.toThrow('The Privy session has ended.');
+    await expect(connecting).rejects.toThrow('The Privy session ended during the switch.');
     expect(localStorage.getItem(FLAG_KEY)).toBeNull();
     expect(context.config.state.status).not.toBe('connected');
+  });
+
+  it('does not commit an attempt whose Privy session ended and restarted while switching to the requested chain', async () => {
+    const context = setup();
+    const switchGate = Promise.withResolvers<void>();
+    const wallet = fakeWallet(ADDRESS, { switchGate: switchGate.promise });
+    context.runtime.publish(loggedIn(wallet));
+    const connecting = connect(context.config, { connector: context.privy, chainId: base.id });
+    await vi.waitFor(() => expect(wallet.switchChain).toHaveBeenCalled());
+
+    context.runtime.publish(loggedOut);
+    context.runtime.publish(loggedIn(wallet));
+    switchGate.resolve();
+
+    await expect(connecting).rejects.toThrow('The Privy session ended during the switch.');
+    expect(context.config.state.status).not.toBe('connected');
+    await expect(request(context.privy, { method: 'eth_chainId' })).rejects.toThrow(/not connected/);
+  });
+
+  it('reports no switched chain after a connect that failed past the switch', async () => {
+    const context = setup();
+    const providerGate = Promise.withResolvers<void>();
+    const wallet = fakeWallet(ADDRESS, { providerGate: providerGate.promise });
+    context.runtime.publish(loggedIn(wallet));
+    // Another wallet connects while Privy prepares; the attempt is refused only after it switched.
+    const connecting = connect(context.config, { connector: context.privy, chainId: base.id });
+    await vi.waitFor(() => expect(wallet.getEthereumProvider).toHaveBeenCalled());
+    await connect(context.config, { connector: context.other });
+    providerGate.resolve();
+
+    await expect(connecting).rejects.toBeInstanceOf(UserRejectedRequestError);
+    expect(wallet.switchChain).toHaveBeenCalled();
+    expect(await context.privy.getChainId()).toBe(sonic.id);
   });
 
   it('leaves no watcher behind from a superseded attempt', async () => {
@@ -823,6 +945,58 @@ describe('privyConnector — cancellation and teardown', () => {
   });
 });
 
+describe('privyConnector — provider session', () => {
+  const TX_PARAMS = [{ from: ADDRESS, to: OTHER, value: '0x1' }];
+  const answering = (hash: string) => ({
+    respond: (method: string) => (method === 'eth_sendTransaction' ? hash : undefined),
+  });
+
+  it("sends requests to the connected wallet's provider", async () => {
+    const context = setup();
+    context.runtime.publish(loggedIn(fakeWallet(ADDRESS, answering('0x01'))));
+    await connect(context.config, { connector: context.privy });
+
+    expect(await request(context.privy, { method: 'eth_sendTransaction', params: TX_PARAMS })).toBe('0x01');
+  });
+
+  it("sends requests to a replacement wallet's provider once it is attached", async () => {
+    const context = setup();
+    context.runtime.publish(loggedIn(fakeWallet(ADDRESS, answering('0x01'))));
+    await connect(context.config, { connector: context.privy });
+    expect(await request(context.privy, { method: 'eth_sendTransaction', params: TX_PARAMS })).toBe('0x01');
+    const replacement = fakeWallet(ADDRESS, answering('0x02'));
+
+    context.runtime.publish(loggedIn(replacement));
+    await vi.waitFor(() => expect(replacement.getEthereumProvider).toHaveBeenCalled());
+    await drain();
+
+    expect(await request(context.privy, { method: 'eth_sendTransaction', params: TX_PARAMS })).toBe('0x02');
+  });
+
+  it("fails requests with 4900 after a disconnect with disconnectBehavior 'detach'", async () => {
+    const { runtime, config, privy } = setup({ disconnectBehavior: 'detach' });
+    runtime.publish(loggedIn(fakeWallet()));
+    await connect(config, { connector: privy });
+
+    await disconnect(config, { connector: privy });
+
+    await expect(request(privy, { method: 'eth_chainId' })).rejects.toMatchObject({ code: 4900 });
+  });
+
+  it('without sponsorship, forwards a send without reading the chain first', async () => {
+    const context = setup();
+    const wallet = fakeWallet(ADDRESS, answering('0x01'));
+    context.runtime.publish(loggedIn(wallet));
+    await connect(context.config, { connector: context.privy });
+    const walletProvider = await wallet.getEthereumProvider();
+    const seen = vi.spyOn(walletProvider, 'request');
+
+    await request(context.privy, { method: 'eth_sendTransaction', params: TX_PARAMS });
+
+    expect(seen.mock.calls).toEqual([[{ method: 'eth_sendTransaction', params: TX_PARAMS }]]);
+  });
+});
+
 describe('privyConnector — calls into Privy that never settle', () => {
   it('skips the modal for an authenticated user without a wallet and does not hang on a createWallet() that never settles', async () => {
     vi.useFakeTimers();
@@ -838,5 +1012,432 @@ describe('privyConnector — calls into Privy that never settle', () => {
     await expect(connecting).resolves.toEqual({ accounts: [getAddress(ADDRESS)], chainId: sonic.id });
     expect(ops.login).not.toHaveBeenCalled();
     expect(ops.createWallet).toHaveBeenCalledOnce();
+  });
+});
+
+describe('gas sponsorship', () => {
+  const SESSION = getAddress(ADDRESS);
+  const TO = getAddress(OTHER);
+  const PAYMASTER = getAddress('0x00000000000000000000000000000000000009a7');
+  const WALLET_HASH = pad('0xfeed', { size: 32 });
+  const EXECUTE_ABI = parseAbi(['function execute(address to, uint256 value, bytes data)']);
+  const USER_OPERATION_EVENT = getAbiItem({ abi: entryPoint07Abi, name: 'UserOperationEvent' });
+
+  type Provider = { request(args: RequestArgs): Promise<unknown> };
+
+  /** A chain that mines each sponsored send as one v0.7 user operation, and the RPC reads for it. */
+  function fakeChain() {
+    const mined: { readonly log: { readonly transactionHash: Hash }; readonly input: Hex }[] = [];
+    // How the next mined operation ends.
+    const outcome: { success: boolean; paymaster: Address } = { success: true, paymaster: PAYMASTER };
+    const reads = {
+      getBlockNumber: vi.fn(async () => 100n),
+      getLogs: vi.fn(async (): Promise<unknown> => mined.map(tx => tx.log)),
+      getTransaction: vi.fn(async (hash: Hash) => {
+        const tx = mined.find(candidate => candidate.log.transactionHash === hash);
+        return tx && { to: entryPoint07Address, input: tx.input };
+      }),
+    };
+    function mine(tx: SponsoredTransaction): Hash {
+      const nonce = BigInt(mined.length);
+      const transactionHash = pad(toHex(mined.length + 1), { size: 32 });
+      const log = {
+        address: entryPoint07Address,
+        topics: encodeEventTopics({
+          abi: [USER_OPERATION_EVENT],
+          eventName: 'UserOperationEvent',
+          args: {
+            userOpHash: pad(toHex(0x100 + mined.length), { size: 32 }),
+            sender: SESSION,
+            paymaster: outcome.paymaster,
+          },
+        }),
+        data: encodeAbiParameters(
+          [{ type: 'uint256' }, { type: 'bool' }, { type: 'uint256' }, { type: 'uint256' }],
+          [nonce, outcome.success, 1n, 1n],
+        ),
+        blockNumber: '0x65',
+        transactionHash,
+        logIndex: '0x0',
+        removed: false,
+      };
+      const callData = encodeFunctionData({
+        abi: EXECUTE_ABI,
+        functionName: 'execute',
+        args: [tx.to, tx.value, tx.data ?? '0x'],
+      });
+      const op = {
+        sender: SESSION,
+        nonce,
+        initCode: '0x',
+        callData,
+        accountGasLimits: zeroHash,
+        preVerificationGas: 0n,
+        gasFees: zeroHash,
+        paymasterAndData: '0x',
+        signature: '0x',
+      } as const;
+      const input = encodeFunctionData({ abi: entryPoint07Abi, functionName: 'handleOps', args: [[op], PAYMASTER] });
+      mined.push({ log, input });
+      return transactionHash;
+    }
+    return { reads, readsFor: vi.fn((_chainId: number) => reads), mine, mined, outcome };
+  }
+
+  /** Connected on `chainId`, sponsoring Base only. The wallet answers both send methods itself. */
+  async function sponsored({
+    chainId = base.id,
+    respond,
+    switchGate,
+    disconnectBehavior,
+  }: Pick<WalletOptions, 'chainId' | 'respond' | 'switchGate'> & { disconnectBehavior?: 'logout' | 'detach' } = {}) {
+    const chain = fakeChain();
+    const context = setup({
+      disconnectBehavior,
+      sponsorship: { chainIds: new Set([base.id]), reads: chain.readsFor },
+    });
+    // Privy resolves '' for a sponsored send; the chain then mines it.
+    const send = vi.fn(async (tx: SponsoredTransaction): Promise<string> => {
+      chain.mine(tx);
+      return '';
+    });
+    context.runtime.attach({ ...context.ops, sendSponsoredTransaction: send });
+    const wallet = fakeWallet(ADDRESS, {
+      chainId,
+      switchGate,
+      respond:
+        respond ??
+        (method => (method === 'eth_sendTransaction' || method === 'wallet_sendTransaction' ? WALLET_HASH : undefined)),
+    });
+    context.runtime.publish(loggedIn(wallet));
+    await connect(context.config, { connector: context.privy });
+    const walletRequests = vi.spyOn(await wallet.getEthereumProvider(), 'request');
+    // test double: the Connector type erases the provider; ours is the DeferredProvider
+    const provider = (await context.privy.getProvider()) as Provider;
+    const requests = vi.spyOn(provider, 'request');
+    const client = <C extends Chain | undefined>(clientChain: C) =>
+      createWalletClient({ account: SESSION, chain: clientChain, transport: custom(provider) });
+    const walletMethods = () => walletRequests.mock.calls.map(([args]) => args.method);
+    const methods = () => requests.mock.calls.map(([args]) => args.method);
+    return { ...context, chain, send, wallet, walletRequests, walletMethods, methods, client };
+  }
+
+  function causes(error: unknown): unknown[] {
+    const chain: unknown[] = [];
+    let at = error;
+    while (at instanceof Error) {
+      chain.push(at);
+      at = at.cause;
+    }
+    return chain;
+  }
+
+  it('sponsors a viem send on a sponsored chain and returns the hash found on chain', async () => {
+    const { chain, send, client, walletMethods } = await sponsored();
+
+    const hash = await client(base).sendTransaction({ to: TO, value: 0n });
+
+    expect(hash).toBe(chain.mined[0]?.log.transactionHash);
+    expect(send).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ from: SESSION, value: 0n, chainId: base.id }));
+    expect(walletMethods()).not.toContain('eth_sendTransaction');
+    expect(chain.readsFor).toHaveBeenCalledWith(base.id);
+    const [blockRead] = chain.reads.getBlockNumber.mock.invocationCallOrder;
+    const [sent] = send.mock.invocationCallOrder;
+    expect(blockRead).toBeLessThan(sent ?? 0);
+  });
+
+  it('forwards a send on a chain that is not sponsored, pinned to it, without reading the chain', async () => {
+    const { chain, send, client, walletRequests } = await sponsored({ chainId: sonic.id });
+
+    expect(await client(sonic).sendTransaction({ to: TO, value: 0n })).toBe(WALLET_HASH);
+
+    expect(walletRequests).toHaveBeenCalledWith({
+      method: 'eth_sendTransaction',
+      params: [{ from: SESSION, to: TO, value: '0x0', chainId: numberToHex(sonic.id) }],
+    });
+    expect(send).not.toHaveBeenCalled();
+    expect(chain.readsFor).not.toHaveBeenCalled();
+  });
+
+  it("sponsors another wallet client's send too, as it would an app's own transaction", async () => {
+    const { chain, send, client } = await sponsored();
+    await client(base).sendTransaction({ to: TO, value: 0n });
+
+    const hash = await client(base).sendTransaction({ to: TO, value: 1n });
+
+    expect(hash).toBe(chain.mined[1]?.log.transactionHash);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports an unknown outcome when the sponsored send fails, and sends nothing else', async () => {
+    const { send, client, walletMethods } = await sponsored();
+    send.mockRejectedValueOnce(new Error('network down'));
+
+    const error = await client(base)
+      .sendTransaction({ to: TO, value: 0n })
+      .catch((caught: unknown) => caught);
+
+    expect(causes(error).some(cause => cause instanceof IndeterminateOutcomeError)).toBe(true);
+    expect(walletMethods()).not.toContain('eth_sendTransaction');
+    expect(walletMethods()).not.toContain('wallet_sendTransaction');
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('does not let viem retry through wallet_sendTransaction when the send fails with InvalidParamsRpcError', async () => {
+    const { send, client, methods, walletMethods } = await sponsored();
+    send.mockRejectedValueOnce(new InvalidParamsRpcError(new Error('bad params')));
+
+    const error = await client(base)
+      .sendTransaction({ to: TO, value: 0n })
+      .catch((caught: unknown) => caught);
+
+    expect(causes(error).some(cause => cause instanceof IndeterminateOutcomeError)).toBe(true);
+    expect(methods()).not.toContain('wallet_sendTransaction');
+    expect(walletMethods()).not.toContain('wallet_sendTransaction');
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('sponsors a direct wallet_sendTransaction request', async () => {
+    const { chain, send, privy } = await sponsored();
+
+    const hash = await request(privy, { method: 'wallet_sendTransaction', params: [{ from: SESSION, to: TO }] });
+
+    expect(hash).toBe(chain.mined[0]?.log.transactionHash);
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('sponsors a send viem routes to wallet_sendTransaction from its cached namespace', async () => {
+    const { chain, send, config, client, methods, walletRequests, walletMethods } = await sponsored({
+      chainId: sonic.id,
+      respond: method => {
+        if (method === 'eth_sendTransaction') throw new InvalidParamsRpcError(new Error('use the wallet namespace'));
+        return method === 'wallet_sendTransaction' ? WALLET_HASH : undefined;
+      },
+    });
+    const walletClient = client(undefined);
+    expect(await walletClient.sendTransaction({ to: TO, value: 0n, chain: null })).toBe(WALLET_HASH);
+    expect(walletMethods()).toEqual(expect.arrayContaining(['eth_sendTransaction', 'wallet_sendTransaction']));
+
+    await switchChain(config, { chainId: base.id });
+    walletRequests.mockClear();
+    const sent = methods().length;
+    const hash = await walletClient.sendTransaction({ to: TO, value: 0n, chain: null });
+
+    expect(methods().slice(sent)).toEqual(['wallet_sendTransaction']);
+    expect(hash).toBe(chain.mined[0]?.log.transactionHash);
+    expect(send).toHaveBeenCalledOnce();
+    expect(walletMethods()).not.toContain('wallet_sendTransaction');
+    expect(walletMethods()).not.toContain('eth_sendTransaction');
+  });
+
+  it('answers no capabilities for a sponsored chain and passes the wallet answer through for others', async () => {
+    const sonicCapabilities = { atomic: { status: 'supported' } };
+    const { client, walletMethods } = await sponsored({
+      respond: method =>
+        method === 'wallet_getCapabilities' ? { [numberToHex(sonic.id)]: sonicCapabilities } : undefined,
+    });
+
+    expect(await client(base).getCapabilities({ chainId: base.id })).toBeUndefined();
+    expect(walletMethods()).not.toContain('wallet_getCapabilities');
+    expect(await client(base).getCapabilities({ chainId: sonic.id })).toEqual(sonicCapabilities);
+  });
+
+  it('rejects a batch on a sponsored chain without forwarding it', async () => {
+    const { send, client, walletMethods } = await sponsored();
+
+    const error = await client(base)
+      .sendCalls({ calls: [{ to: TO, value: 0n }] })
+      .catch((caught: unknown) => caught);
+
+    const refusal = causes(error).find(cause => cause instanceof PrivySponsoredTransactionError);
+    expect(refusal).toBeInstanceOf(PrivySponsoredTransactionError);
+    expect(walletMethods()).not.toContain('wallet_sendCalls');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("rejects a batch for another chain than the wallet's without forwarding it", async () => {
+    const { client, walletMethods } = await sponsored({ chainId: sonic.id });
+
+    const error = await client(base)
+      .sendCalls({ calls: [{ to: TO, value: 0n }] })
+      .catch((caught: unknown) => caught);
+
+    const refusal = causes(error).find(cause => cause instanceof PrivySponsoredTransactionError);
+    expect(refusal).toMatchObject({
+      message: `[wallet-sdk-react/privy] The batch is for chain ${base.id}, but the wallet is on chain ${sonic.id}.`,
+    });
+    expect(walletMethods()).not.toContain('wallet_sendCalls');
+  });
+
+  it("rejects a send for another chain than the wallet's without forwarding it", async () => {
+    const { send, privy, walletMethods } = await sponsored({ chainId: sonic.id });
+
+    await expect(
+      request(privy, {
+        method: 'eth_sendTransaction',
+        params: [{ from: SESSION, to: TO, chainId: numberToHex(base.id) }],
+      }),
+    ).rejects.toThrow(`The transaction is for chain ${base.id}, but the wallet is on chain ${sonic.id}.`);
+    expect(walletMethods()).not.toContain('eth_sendTransaction');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  // An app's own client.request() keeps viem's default retries; a sponsored error must not be retried.
+  it.each([
+    ['an unknown outcome', 1, IndeterminateOutcomeError, new Error('Privy request failed'), {}, TO],
+    ['a refusal before sending', 0, PrivySponsoredTransactionError, undefined, {}, '0x1234'],
+    ['a failed operation', 1, PrivySponsoredTransactionError, undefined, { success: false }, TO],
+  ] as const)('sends once on a direct request that ends in %s', async (_label, sends, sdkError, privyError, onChain, to) => {
+    const { chain, send, client } = await sponsored();
+    if (privyError) send.mockRejectedValueOnce(privyError);
+    Object.assign(chain.outcome, onChain);
+
+    const error = await client(base)
+      .request({ method: 'eth_sendTransaction', params: [{ from: SESSION, to }] })
+      .catch((caught: unknown) => caught);
+
+    expect(send).toHaveBeenCalledTimes(sends);
+    expect(error).toBeInstanceOf(TransactionRejectedRpcError);
+    expect(causes(error).some(cause => cause instanceof sdkError)).toBe(true);
+  });
+
+  it('sends nothing when wagmi disconnects while the chain head is read, Privy staying logged in', async () => {
+    const { chain, send, config, privy, runtime } = await sponsored({ disconnectBehavior: 'detach' });
+    const head = Promise.withResolvers<bigint>();
+    chain.reads.getBlockNumber.mockReturnValueOnce(head.promise);
+
+    const pending = request(privy, { method: 'eth_sendTransaction', params: [{ from: SESSION, to: TO }] }).catch(
+      (caught: unknown) => caught,
+    );
+    await vi.waitFor(() => expect(chain.reads.getBlockNumber).toHaveBeenCalled());
+    await disconnect(config);
+    expect(runtime.getSnapshot().authenticated).toBe(true);
+    head.resolve(100n);
+
+    const error = await pending;
+    expect(error).toBeInstanceOf(ProviderDisconnectedError);
+    expect(error).toMatchObject({ code: 4900 });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a request held across a logout mid-switch and a new login with the same wallet', async () => {
+    const switchGate = Promise.withResolvers<void>();
+    const { chain, send, config, privy, runtime, wallet } = await sponsored({ switchGate: switchGate.promise });
+    const head = Promise.withResolvers<bigint>();
+    chain.reads.getBlockNumber.mockReturnValueOnce(head.promise);
+
+    const pending = request(privy, { method: 'eth_sendTransaction', params: [{ from: SESSION, to: TO }] }).catch(
+      (caught: unknown) => caught,
+    );
+    await vi.waitFor(() => expect(chain.reads.getBlockNumber).toHaveBeenCalled());
+    const switching = switchChain(config, { chainId: sonic.id });
+    await vi.waitFor(() => expect(wallet.switchChain).toHaveBeenCalled());
+    runtime.publish(loggedOut);
+    runtime.publish(loggedIn(wallet));
+    await connect(config, { connector: privy });
+    switchGate.resolve();
+    await expect(switching).rejects.toThrow('The Privy session ended during the switch.');
+    head.resolve(100n);
+
+    const error = await pending;
+    expect(error).toBeInstanceOf(ProviderDisconnectedError);
+    expect(error).toMatchObject({ code: 4900 });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a request made during the first connect switch when the user logs out and in again', async () => {
+    const chain = fakeChain();
+    const context = setup({ sponsorship: { chainIds: new Set([base.id]), reads: chain.readsFor } });
+    const send = vi.fn(async (tx: SponsoredTransaction): Promise<string> => (chain.mine(tx), ''));
+    context.runtime.attach({ ...context.ops, sendSponsoredTransaction: send });
+    const switchGate = Promise.withResolvers<void>();
+    const wallet = fakeWallet(ADDRESS, { switchGate: switchGate.promise });
+    context.runtime.publish(loggedIn(wallet));
+    const connecting = connect(context.config, { connector: context.privy, chainId: base.id }).catch(
+      (caught: unknown) => caught,
+    );
+    await vi.waitFor(() => expect(wallet.switchChain).toHaveBeenCalled());
+    const head = Promise.withResolvers<bigint>();
+    chain.reads.getBlockNumber.mockReturnValueOnce(head.promise);
+
+    const pending = request(context.privy, {
+      method: 'eth_sendTransaction',
+      params: [{ from: SESSION, to: TO }],
+    }).catch((caught: unknown) => caught);
+    await vi.waitFor(() => expect(chain.reads.getBlockNumber).toHaveBeenCalled());
+    context.runtime.publish(loggedOut);
+    context.runtime.publish(loggedIn(wallet));
+    switchGate.resolve();
+    head.resolve(100n);
+
+    expect(await pending).toBeInstanceOf(ProviderDisconnectedError);
+    expect(await connecting).toBeInstanceOf(SwitchChainError);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  describe('one sponsored send at a time', () => {
+    const BUSY =
+      'Another sponsored transaction from this wallet on this chain is still pending, so this one was not sent.';
+    const sendArgs = { method: 'eth_sendTransaction', params: [{ from: SESSION, to: TO }] };
+
+    /** Connected, with a first sponsored send handed to Privy and not settled. */
+    async function firstPending(options: { disconnectBehavior?: 'logout' | 'detach' } = {}) {
+      const context = await sponsored(options);
+      const first = Promise.withResolvers<string>();
+      context.send.mockReturnValueOnce(first.promise);
+      const pending = request(context.privy, sendArgs).catch((caught: unknown) => caught);
+      await vi.waitFor(() => expect(context.send).toHaveBeenCalledOnce());
+      // Ends the first send as an unknown outcome, which needs no polling.
+      const end = async () => {
+        first.reject(new Error('network down'));
+        expect(await pending).toBeInstanceOf(IndeterminateOutcomeError);
+      };
+      return { ...context, end };
+    }
+
+    it('refuses a second send across a wallet replacement for the same address', async () => {
+      const { runtime, privy, send, end } = await firstPending();
+      const replacement = fakeWallet(ADDRESS, { chainId: base.id });
+      runtime.publish(loggedIn(replacement));
+      await vi.waitFor(() => expect(replacement.getEthereumProvider).toHaveBeenCalled());
+      await drain();
+
+      await expect(request(privy, sendArgs)).rejects.toThrow(BUSY);
+      expect(send).toHaveBeenCalledOnce();
+      await end();
+    });
+
+    it('refuses a second send after wagmi runs its reconnect while attached', async () => {
+      const { config, privy, send, end } = await firstPending();
+      await reconnect(config);
+
+      await expect(request(privy, sendArgs)).rejects.toThrow(BUSY);
+      expect(send).toHaveBeenCalledOnce();
+      await end();
+    });
+
+    it('does not block a send after a disconnect and a new connect', async () => {
+      const { config, privy, send, chain, end } = await firstPending({ disconnectBehavior: 'detach' });
+      await disconnect(config);
+      await connect(config, { connector: privy });
+
+      expect(await request(privy, sendArgs)).toBe(chain.mined[0]?.log.transactionHash);
+      expect(send).toHaveBeenCalledTimes(2);
+      await end();
+    });
+  });
+
+  it("finds a send by its call when the lagging RPC head still shows another op of the wallet's", async () => {
+    const { chain, client } = await sponsored();
+    const approve = encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [TO, 1n] });
+    const deposit = encodeFunctionData({ abi: parseAbi(['function deposit()']), functionName: 'deposit' });
+    // Sent from another tab: this sender never settled it, so only its call content tells it apart.
+    chain.mine({ from: SESSION, to: TO, data: approve, value: 0n, chainId: base.id });
+
+    const depositHash = await client(base).sendTransaction({ to: TO, data: deposit });
+
+    expect(await chain.reads.getLogs.mock.results.at(-1)?.value).toHaveLength(2);
+    expect(depositHash).toBe(chain.mined[1]?.log.transactionHash);
   });
 });

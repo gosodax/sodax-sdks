@@ -48,7 +48,7 @@ Leveraged-yield vaults on the hub that loop supply → borrow → swap to build 
 
 ## Email login — users without a crypto wallet
 
-Not a DeFi feature but an onboarding choice: an opt-in "log in with email" entry next to the usual wallets. The user types an email, enters a one-time code, and gets a wallet created for them (a Privy embedded wallet) that signs like MetaMask. EVM chains only, React apps only. Use it when the audience has no wallet yet ("my users are not crypto people"). Be honest about the trade-offs in the brief: Privy holds access, so nobody can sign while Privy is down; the builder needs their own Privy account and pays per signature; a user who loses their email loses that wallet.
+Not a DeFi feature but an onboarding choice: an opt-in "log in with email" entry next to the usual wallets. The user types an email, enters a one-time code, and gets a wallet created for them (a Privy embedded wallet) that signs like MetaMask. EVM chains only, React apps only. Use it when the audience has no wallet yet ("my users are not crypto people"). Be honest about the trade-offs in the brief: Privy holds access, so nobody can sign while Privy is down; the builder needs their own Privy account and pays per signature; a user who loses their email loses that wallet. With `sponsorGas`, the app also pays the gas on the listed chains.
 
 ---
 

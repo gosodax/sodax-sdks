@@ -145,8 +145,10 @@ Opt-in; the only entry that loads the optional peer `@privy-io/react-auth` (3.40
 | Symbol | Kind | Notes |
 |---|---|---|
 | `privy` | function `(options: PrivyOptions) => PrivySource` | Value for `EVM.privy`. Never throws: bad input warns and leaves the entry out |
-| `PrivyOptions` | type | `appId` (required), `clientId?`, `defaultChain?` (EVM `ChainKey`, default Sonic), `showWalletUIs?`, `disconnectBehavior?` (`'logout'` \| `'detach'`, default `'logout'`), `appearance?`, `legal?` |
+| `PrivyOptions` | type | `appId` (required), `clientId?`, `defaultChain?` (EVM `ChainKey`, default Sonic), `showWalletUIs?`, `disconnectBehavior?` (`'logout'` \| `'detach'`, default `'logout'`), `appearance?`, `legal?`, `sponsorGas?` (`true` \| EVM `ChainKey[]`; chains where the app pays gas) |
 | `PRIVY_CONNECTOR_ID` | value `'privy'` | The connector id / `xConnectorId` of "Email (Privy)" |
+| `PRIVY_SPONSORABLE_CHAIN_KEYS` | value `readonly EvmChainKey[]` (frozen) | The chains `sponsorGas` can sponsor; `sponsorGas: true` covers exactly these. Enable each one in the Privy dashboard |
+| `PrivySponsoredTransactionError` | class | A sponsored send refused or failed; `txHash` when there is one. Find it in the `cause` chain |
 
 If unsure what a sub-path exports, check the published `dist/`:
 
