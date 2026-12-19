@@ -27,7 +27,7 @@ Do not hardcode supported chain counts or chain lists in agent guidance. When ex
 | `packages/wallet-sdk-react` | React wallet state layer, connectors, providers, wallet modal primitives | [`packages/wallet-sdk-react/AGENTS.md`](packages/wallet-sdk-react/AGENTS.md) |
 | `packages/dapp-kit` | React hooks combining SDK services, wallet providers, and React Query | [`packages/dapp-kit/AGENTS.md`](packages/dapp-kit/AGENTS.md) |
 | `packages/skills` | Consumer-facing AI skills and knowledge for `@sodax/*` SDK users, plus the cross-cutting `sodax-build` front-door ideation skill | [`packages/skills/AGENTS.md`](packages/skills/AGENTS.md) |
-| `packages/ton-sdk` | Private, unpublished subset of ton-org's `@ton/core`, `@ton/crypto` and `@ton/ton`, bundled into sdk, wallet-sdk-core and wallet-sdk-react | [`packages/ton-sdk/AGENTS.md`](packages/ton-sdk/AGENTS.md) |
+| `packages/*-sdk` (private slim packages) | Private, unpublished slices of heavy third-party SDKs, bundled into the published packages that use them; never installed directly | [`injective-sdk`](packages/injective-sdk/AGENTS.md), [`stellar-sdk`](packages/stellar-sdk/AGENTS.md), [`ton-sdk`](packages/ton-sdk/AGENTS.md) |
 | `packages/assets` | Static brand assets (chain logos) served by URL, never bundled into runtime packages | [`packages/assets/AGENTS.md`](packages/assets/AGENTS.md) |
 
 ### Apps
@@ -57,14 +57,14 @@ Do not hardcode supported chain counts or chain lists in agent guidance. When ex
 - `@sodax/types` has no package dependencies.
 - `@sodax/swaps-api` and `@sodax/bridge-api` each depend on `@sodax/types` (and `valibot`) — standalone wire clients with no dependency on `@sodax/sdk`.
 - `@sodax/sdk` depends on `@sodax/types`, `@sodax/swaps-api`, and `@sodax/bridge-api` (its `SwapsApiService` / `BridgeApiService` wrap the two wire clients) and re-exports public shared types.
-- `@sodax/wallet-sdk-core` depends on `@sodax/types`.
-- `@sodax/wallet-sdk-react` depends on `@sodax/types` and `@sodax/wallet-sdk-core`.
+- `@sodax/wallet-sdk-core` depends on `@sodax/types`; `@sodax/wallet-sdk-react` depends on `@sodax/types` and `@sodax/wallet-sdk-core`.
 - `@sodax/dapp-kit` depends on `@sodax/sdk` and imports wallet-provider contracts through SDK/type exports.
 - `@sodax/skills` is markdown/package metadata only and must not depend on runtime SDK packages.
 
 Respect these boundaries when adding imports. If a change seems to need a reverse dependency, stop and find the package-level pattern first.
 
 ## Common Commands
+
 Use the package manager declared in `package.json`.
 
 ```bash
@@ -114,7 +114,7 @@ These guide every change. Where a rule maps to tooling (types, lint, tests, `che
 
 - **Verify against current source.** Confirm every claim against `src/` before writing; do not rely on memory or older commits/PRs (the codebase refactors). If a fact is unverified, mark it so or ask.
 - **Don't assume — ask when ambiguous.** If a required input or the scope is missing or unclear, stop and ask the requester or the source of truth rather than guessing.
-- **Use the established skill/pattern.** Adding a token or chain → use the `add-token` / `add-chain` skill (`.claude/skills/`); don't wire it ad-hoc. Start from the nearest existing implementation.
+- **Use the established skill/pattern.** Adding a token or chain → use the `add-token` / `add-chain` skill (`.claude/skills/`); replacing a heavy third-party dependency with a private trimmed copy → `slim-dependency` (`.claude/skills/slim-dependency/`). Don't wire it ad-hoc. Start from the nearest existing implementation.
 - **Branch by case; don't over-generalize.** Chain/token work differs by family and feature (e.g. EVM vs non-EVM); verify the specific case instead of copying one onto another.
 - **Source-derived config.** Token/chain config is source-of-truth in `@sodax/types` / backend — never hardcode chain or token lists in feature code.
 - **No escape hatches.** Don't use `any`, `@ts-ignore`, non-null `!`, or unsafe casts to silence type/quality checks; fix the underlying type. (Existing `biome.json` overrides are tracked tech debt, not a license.)
@@ -131,7 +131,7 @@ These guide every change. Where a rule maps to tooling (types, lint, tests, `che
 
 **Definition of done:** scoped diff · behavior verified against `src/` · relevant `test`/`checkTs`/`lint`/`check:ai` green · mapped docs when package `src/` changed · `packages/skills` updated when public behavior changed · no unrelated refactor.
 
-To review a change against these rules, use the `review-core-sdk` skill (`.claude/skills/review-core-sdk/`).
+To review a change against these rules, use the `review-core-sdk` skill (`.claude/skills/review-core-sdk/`). Before opening a pull request, follow [`.github/pr-readiness.md`](.github/pr-readiness.md): review until clean, run the CI-equivalent gates locally, report ready only on green CI, and order parallel pull requests.
 
 To cut a release, follow [`packages/RELEASE_INSTRUCTIONS.md`](packages/RELEASE_INSTRUCTIONS.md); the `create-release` skill (`.claude/skills/create-release/`) runs it end to end in rc or stable mode, GitHub Release and Slack announcement included. `pnpm release` prompts for the version and applies it; committing, tagging, and publishing stay human steps. Publishing is npm OIDC-only: a package newly added to `sdks-publish.yml` needs a maintainer to configure its npm trusted publisher (`gosodax/sodax-sdks`, `sdks-publish.yml`, environment `npm-publish`) on npmjs.com before its first release, or publish fails. For curated stable-release notes, use the `changelog-from-prs` skill (`.claude/skills/changelog-from-prs/`).
 

@@ -4,7 +4,23 @@
   "project": ["src/**/*.ts"],
   "ignore": ["ai-exported/**"],
   "ignoreBinaries": ["biome"],
-  "ignoreDependencies": ["@sodax/types", "@sodax/libs", "@sodax/swaps-api", "@sodax/bridge-api", "@sodax/ton-sdk"],
+  "ignoreDependencies": [
+    "@sodax/types",
+    "@sodax/libs",
+    "@sodax/swaps-api",
+    "@sodax/bridge-api",
+    "@sodax/injective-sdk",
+    "@protobuf-ts/grpcweb-transport",
+    "@protobuf-ts/runtime",
+    "@protobuf-ts/runtime-rpc",
+    "@sodax/stellar-sdk",
+    "@exodus/bytes",
+    "@noble/ed25519",
+    "@stellar/js-xdr",
+    "feaxios",
+    "uint8array-extras",
+    "@sodax/ton-sdk"
+  ],
   "ignoreMembers": ["HOOK"],
   "ignoreExportsUsedInFile": true
 }

@@ -10,7 +10,7 @@ import {
   StrKey,
   nativeToScVal,
   type rpc,
-} from '@stellar/stellar-sdk';
+} from '@sodax/stellar-sdk';
 import { StellarXService } from './StellarXService.js';
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';

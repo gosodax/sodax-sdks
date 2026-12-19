@@ -16,8 +16,8 @@ import {
   ZcashWalletProvider,
   CardanoWalletProvider,
 } from '@sodax/wallet-sdk-core';
-import { Wallet } from '@injectivelabs/wallet-base';
-import { getEthereumAddress } from '@injectivelabs/sdk-ts';
+import { Wallet } from '@sodax/injective-sdk/wallet';
+import { getEthereumAddress } from '@sodax/injective-sdk';
 
 import { XConnector, type XService } from './core/index.js';
 import type { IWalletProvider, XConnection } from './types/index.js';

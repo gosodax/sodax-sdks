@@ -132,7 +132,7 @@ import { EvmXService, EvmXConnector } from '@sodax/wallet-sdk-react/xchains/evm'
 
 | Sub-path | Notes |
 |---|---|
-| `/xchains/stellar` | Re-exports `StellarXService` + `StellarWalletsKitXConnector` (the concrete connector wrapping `@creit.tech/stellar-wallets-kit`). |
+| `/xchains/stellar` | Re-exports `StellarXService` + `StellarWalletsKitXConnector` , the concrete connector wrapping the bundled Stellar wallets kit: `@sodax/stellar-sdk/wallet`, a slice of `@creit.tech/stellar-wallets-kit` 2.8. |
 
 ---
 

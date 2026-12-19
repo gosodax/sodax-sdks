@@ -3,15 +3,12 @@ import {
   Asset,
   Contract,
   type Horizon,
-  type Memo,
-  type MemoType,
-  type Operation,
   rpc,
   TimeoutInfinite,
   type Transaction,
   type TransactionBuilder,
   scValToBigInt,
-} from '@stellar/stellar-sdk';
+} from '@sodax/stellar-sdk';
 import type CustomSorobanServer from './CustomSorobanServer.js';
 
 // Can be used whenever you need an Address argument for a contract method
@@ -46,7 +43,7 @@ export const getTrustlineBalances = (
 };
 
 export const simulateTx = (
-  tx: Transaction<Memo<MemoType>, Operation[]>,
+  tx: Transaction,
   server: CustomSorobanServer,
 ): Promise<rpc.Api.SimulateTransactionResponse> => server.simulateTransaction(tx);
 

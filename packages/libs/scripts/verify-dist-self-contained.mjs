@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Verifies @sodax/libs/dist/** has no runtime imports/requires of the four
+ * Verifies @sodax/libs/dist/** has no runtime imports/requires of the
  * bundled deps. These deps are moved to `devDependencies` because tsup inlines
  * their source via `noExternal`; if anyone ever drops a dep from the noExternal
  * list without also restoring it to `dependencies`, consumer installs would
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distRoot = join(__dirname, '..', 'dist');
 
-const BUNDLED_DEPS = ['@stacks/transactions', '@stacks/network', '@stacks/connect', '@injectivelabs/wallet-strategy'];
+const BUNDLED_DEPS = ['@stacks/transactions', '@stacks/network', '@stacks/connect'];
 
 function walkJs(dir) {
   const out = [];

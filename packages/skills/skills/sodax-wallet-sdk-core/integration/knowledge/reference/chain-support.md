@@ -54,8 +54,8 @@ Run-time deps each provider pulls in. See [`../recipes/library-exports.md`](../r
 | `SolanaWalletProvider`    | `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-base` |
 | `SuiWalletProvider`       | `@mysten/sui` |
 | `BitcoinWalletProvider`   | `bitcoinjs-lib`, `ecpair`, `secp256k1`, `@bitcoinerlab/secp256k1`, `bip322-js` |
-| `StellarWalletProvider`   | `@stellar/stellar-sdk` |
-| `InjectiveWalletProvider` | `@injectivelabs/sdk-ts`, `@injectivelabs/wallet-core`, `@injectivelabs/networks`, `@injectivelabs/ts-types` |
+| `StellarWalletProvider`   | bundled `@sodax/stellar-sdk` (vendored slice of `@stellar/stellar-sdk` 17) |
+| `InjectiveWalletProvider` | Injective TS SDK code, bundled into `@sodax/wallet-sdk-core` (no extra install) |
 | `NearWalletProvider`      | `near-api-js`, `@hot-labs/near-connect` |
 | `StacksWalletProvider`    | `@stacks/transactions`, `@stacks/connect`, `@stacks/network` |
 | `TronWalletProvider`      | `viem` (no Tron SDK: TronWeb is typed structurally) |

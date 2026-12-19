@@ -1,5 +1,6 @@
 // Keep these invariants aligned with the sponsoring backend's domain validator.
 
+import { toHex } from 'viem';
 import {
   Account,
   FeeBumpTransaction,
@@ -8,7 +9,7 @@ import {
   Operation,
   TransactionBuilder,
   type Transaction,
-} from '@stellar/stellar-sdk';
+} from '@sodax/stellar-sdk';
 import type { StellarSponsorConfig } from '@sodax/types';
 import { messageOf } from '../../errors/wrappers.js';
 import { sponsoringInvariant } from '../errors.js';
@@ -160,7 +161,7 @@ export function assertValidStellarAccountId(address: string): void {
 }
 
 /** Verify the wallet kept the envelope and signed as the account, catching wrong-network signatures locally. */
-export function assertSignedByAccount(params: { signedXdr: string; address: string; unsignedHash: Buffer }): void {
+export function assertSignedByAccount(params: { signedXdr: string; address: string; unsignedHash: Uint8Array }): void {
   const { signedXdr, address, unsignedHash } = params;
 
   let parsed: Transaction | FeeBumpTransaction;
@@ -181,7 +182,7 @@ export function assertSignedByAccount(params: { signedXdr: string; address: stri
 
   const hash = parsed.hash();
   sponsoringInvariant(
-    hash.equals(unsignedHash),
+    toHex(hash) === toHex(unsignedHash),
     'wallet altered the transaction before signing it (fee, memo, or time bounds changed)',
     { field: 'signature' },
   );
@@ -189,7 +190,7 @@ export function assertSignedByAccount(params: { signedXdr: string; address: stri
   const keypair = Keypair.fromPublicKey(address);
   const signedByAccount = parsed.signatures.some(signature => {
     try {
-      return keypair.verify(hash, signature.signature());
+      return keypair.verify(hash, signature.signature);
     } catch {
       return false;
     }

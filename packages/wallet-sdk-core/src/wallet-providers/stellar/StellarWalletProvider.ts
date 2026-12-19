@@ -1,5 +1,5 @@
 import type { IStellarWalletProvider, StellarRawTransaction, StellarRawTransactionReceipt, XDR } from '@sodax/types';
-import { Networks, Horizon, Transaction, TransactionBuilder, Keypair, rpc } from '@stellar/stellar-sdk';
+import { Networks, Horizon, Transaction, TransactionBuilder, Keypair, rpc } from '@sodax/stellar-sdk';
 import { BaseWalletProvider } from '../BaseWalletProvider.js';
 import type {
   BrowserExtensionStellarWalletConfig,

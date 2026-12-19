@@ -22,7 +22,7 @@
  * catches a class of regressions where a hardcoded value happens to match a test fixture but
  * diverges from production config.
  *
- * `@stellar/stellar-sdk` is NOT module-mocked: real `TransactionBuilder`, `Contract`, `Address`,
+ * `@sodax/stellar-sdk` is NOT module-mocked: real `TransactionBuilder`, `Contract`, `Address`,
  * `nativeToScVal`, and the `rpc.Api.isSimulation*` type guards run. The type guards are
  * "shape-based" — `isSimulationSuccess` checks for the presence of `"transactionData"`,
  * `isSimulationRestore` additionally requires `restorePreamble.transactionData`. Test fixtures
@@ -69,7 +69,7 @@ import {
   type rpc,
   scValToBigInt,
   type xdr as stellarXdr,
-} from '@stellar/stellar-sdk';
+} from '@sodax/stellar-sdk';
 import { ChainKeys, spokeChainConfig, type Hex, type IStellarWalletProvider } from '@sodax/types';
 import { Sodax } from '../../entities/Sodax.js';
 import * as sharedUtils from '../../utils/shared-utils.js';
@@ -226,12 +226,29 @@ const asTransaction = (tx: Transaction | FeeBumpTransaction | undefined): Transa
   return tx as Transaction;
 };
 
-const decodeContractCall = (tx: Transaction): stellarXdr.InvokeContractArgs => {
+type HostFunction = Extract<
+  stellarXdr.Operation['body'],
+  { type: 'invokeHostFunction' }
+>['invokeHostFunctionOp']['hostFunction'];
+
+const invokeContractArgs = (hostFunction: HostFunction) => {
+  if (hostFunction.type !== 'hostFunctionTypeInvokeContract') {
+    throw new Error('test setup: expected an invoke-contract host function');
+  }
+  return hostFunction.invokeContract;
+};
+
+const operationContractCall = (op: stellarXdr.Operation) => {
+  if (op.body.type !== 'invokeHostFunction') throw new Error('test setup: expected an invokeHostFunction operation');
+  return invokeContractArgs(op.body.invokeHostFunctionOp.hostFunction);
+};
+
+const decodeContractCall = (tx: Transaction) => {
   const [operation] = tx.operations;
   if (!operation || operation.type !== 'invokeHostFunction') {
     throw new Error('test setup: expected an invokeHostFunction operation');
   }
-  return operation.func.invokeContract();
+  return invokeContractArgs(operation.func);
 };
 
 beforeEach(() => {
@@ -280,11 +297,7 @@ describe('CustomStellarAccount', () => {
 // =========================================================================
 
 describe('StellarSpokeService.getBalance / getDeposit', () => {
-  const stubAccount = () => ({
-    accountId: () => SRC_ADDR,
-    sequenceNumber: () => '100',
-    incrementSequenceNumber: () => undefined,
-  });
+  const stubAccount = () => new Account(SRC_ADDR, '100');
   const params = { srcChainKey: STELLAR, srcAddress: SRC_ADDR, token: STELLAR_BNUSD };
 
   it('decodes the simulated retval as a Number, which getDeposit coerces to bigint', async () => {
@@ -379,15 +392,13 @@ describe('StellarSpokeService.buildDepositCall', () => {
 
     // `Contract.call` always produces an InvokeHostFunction op; the function name is encoded
     // inside the host function args.
-    const hostFn = op.body().invokeHostFunctionOp().hostFunction();
-    expect(hostFn.switch().name).toBe('hostFunctionTypeInvokeContract');
-    const invokeArgs = hostFn.invokeContract();
-    expect(invokeArgs.functionName().toString()).toBe('transfer');
-    // First two args are user address + token address (as ScAddress); pin them via fromScAddress.
-    const args = invokeArgs.args();
+    const invokeArgs = operationContractCall(op);
+    expect(invokeArgs.functionName.toString()).toBe('transfer');
+    // First two args are user address + token address; pin them via fromScVal.
+    const args = invokeArgs.args;
     expect(args.length).toBe(5);
-    expect(StellarAddress.fromScAddress(args[0]!.address()).toString()).toBe(SRC_ADDR);
-    expect(StellarAddress.fromScAddress(args[1]!.address()).toString()).toBe(STELLAR_BNUSD);
+    expect(StellarAddress.fromScVal(args[0]!).toString()).toBe(SRC_ADDR);
+    expect(StellarAddress.fromScVal(args[1]!).toString()).toBe(STELLAR_BNUSD);
   });
 });
 
@@ -406,13 +417,11 @@ describe('StellarSpokeService.buildSendMessageCall', () => {
       raw: true,
     });
 
-    const hostFn = op.body().invokeHostFunctionOp().hostFunction();
-    expect(hostFn.switch().name).toBe('hostFunctionTypeInvokeContract');
-    const invokeArgs = hostFn.invokeContract();
-    expect(invokeArgs.functionName().toString()).toBe('send_message');
+    const invokeArgs = operationContractCall(op);
+    expect(invokeArgs.functionName.toString()).toBe('send_message');
     // Target contract is the Stellar connection address from config (NOT assetManager — that
     // distinction surfaces as a regression if the wrong address is used).
-    expect(StellarAddress.fromScAddress(invokeArgs.contractAddress()).toString()).toBe(STELLAR_CONNECTION);
+    expect(StellarAddress.fromScAddress(invokeArgs.contractAddress).toString()).toBe(STELLAR_CONNECTION);
   });
 });
 
@@ -983,13 +992,13 @@ describe('StellarSpokeService.getWalletBalance', () => {
     expect(loadSpy).not.toHaveBeenCalled();
 
     const call = decodeContractCall(asTransaction(simSpy.mock.calls[0]?.[0]));
-    expect(call.functionName().toString()).toBe('balance');
+    expect(call.functionName.toString()).toBe('balance');
     // The token contract itself is the callee, not the asset manager.
-    expect(StellarAddress.fromScAddress(call.contractAddress()).toString()).toBe(USDC_TOKEN.address);
-    const [holder] = call.args();
+    expect(StellarAddress.fromScAddress(call.contractAddress).toString()).toBe(USDC_TOKEN.address);
+    const [holder] = call.args;
     if (!holder) throw new Error('expected a holder argument');
     // The holder is the user; getBalance passes the same argument for the asset manager instead.
-    expect(StellarAddress.fromScAddress(holder.address()).toString()).toBe(SRC_ADDR);
+    expect(StellarAddress.fromScVal(holder).toString()).toBe(SRC_ADDR);
   });
 
   it('rejects, rather than fabricating 0n, when the simulation fails or succeeds without a retval', async () => {
@@ -1045,7 +1054,7 @@ describe('StellarSpokeService.getWalletBalances', () => {
     expect(sequences).toEqual([expectedSequence, expectedSequence, expectedSequence]);
     // ...and each simulation still targets its own token contract.
     const callees = simSpy.mock.calls.map(([tx]) =>
-      StellarAddress.fromScAddress(decodeContractCall(asTransaction(tx)).contractAddress()).toString(),
+      StellarAddress.fromScAddress(decodeContractCall(asTransaction(tx)).contractAddress).toString(),
     );
     expect(callees).toEqual(SOROBAN_TOKENS.map(token => token.address));
   });

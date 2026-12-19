@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type FeeBumpTransaction, Keypair, Networks, type Operation, TransactionBuilder } from '@stellar/stellar-sdk';
+import { type FeeBumpTransaction, Keypair, Networks, type Operation, TransactionBuilder } from '@sodax/stellar-sdk';
 import type { StellarSponsorConfig } from '@sodax/types';
 import { isSodaxError } from '../../errors/SodaxError.js';
 import {

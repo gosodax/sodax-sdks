@@ -17,9 +17,8 @@ Source file: `src/types/library-exports.ts`. The export name is the same as upst
 | `viem` | `Account`, `Address`, `Chain`, `Transport`, `PublicClient`, `WalletClient`, `HttpTransportConfig`, `PublicClientConfig`, `WalletClientConfig`, `SendTransactionParameters`, `WaitForTransactionReceiptParameters`, `TransactionReceipt` |
 | `@mysten/sui/transactions` | `Transaction`, `TransactionArgument` |
 | `@solana/web3.js` | `Commitment`, `ConnectionConfig`, `SendOptions` |
-| `@injectivelabs/networks` | `Network` |
-| `@injectivelabs/ts-types` | `ChainId`, `EvmChainId` |
-| `@injectivelabs/wallet-core` | `MsgBroadcaster` |
+| Injective TS SDK (bundled) | `Network` (`'mainnet' \| 'mainnetSentry' \| 'testnet' \| 'testnetSentry'`), `ChainId`, `EvmChainId` (literal unions — pass e.g. `'mainnet'`, not `Network.Mainnet`) |
+| `@sodax/wallet-sdk-core` (structural) | `MsgBroadcaster` — satisfied by the `@sodax/wallet-sdk-react` broadcaster |
 | `@stacks/transactions` | `ClarityValue`, `PostConditionModeName` |
 | `@stacks/network` | `StacksNetwork` |
 | `@stacks/connect` | `StacksProvider` |
@@ -33,7 +32,7 @@ Tron has no upstream SDK to re-export from: its browser-extension config types T
 
 | Source | Value | Why include the runtime |
 |---|---|---|
-| `@stellar/stellar-sdk` | `Networks` (object) | Consumers commonly read `Networks.PUBLIC` / `Networks.TESTNET` |
+| `@stellar/stellar-sdk` (bundled as `@sodax/stellar-sdk`) | `Networks` (object) | Consumers commonly read `Networks.PUBLIC` / `Networks.TESTNET` |
 | `@stacks/transactions` | `PostConditionMode` (enum) | Used as a value when building Stacks tx params |
 
 Note the file name: `library-exports` (not `library-types`). It exists precisely because the file mixes type and runtime re-exports.
@@ -104,7 +103,7 @@ grep -rn "from '@stacks/transactions'" <user-src> | grep "PostConditionMode"
 # expect empty for all three
 
 # 3. Confirm the chain SDKs are NOT direct deps in consumer's package.json
-cat <user>/package.json | grep -E '"viem"|"@stellar/stellar-sdk"|"@stacks/transactions"|"@mysten/sui"|"@solana/web3.js"|"@injectivelabs"|"near-api-js"|"bitcoinjs-lib"'
+cat <user>/package.json | grep -E '"viem"|"@stellar/stellar-sdk"|"@stacks/transactions"|"@mysten/sui"|"@solana/web3.js"|"near-api-js"|"bitcoinjs-lib"'
 # expect empty unless the consumer legitimately uses a non-re-exported symbol
 ```
 

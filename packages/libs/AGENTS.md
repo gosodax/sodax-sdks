@@ -12,9 +12,8 @@ Folder-per-npm-scope. Each subpath is a tiny barrel that re-exports only the nam
 
 ```
 src/
-├── stacks/core/index.ts                 → @sodax/libs/stacks/core               (@stacks/transactions + @stacks/network)
-├── stacks/connect/index.ts              → @sodax/libs/stacks/connect            (@stacks/connect)
-└── injective/wallet-strategy/index.ts   → @sodax/libs/injective/wallet-strategy (@injectivelabs/wallet-strategy)
+├── stacks/core/index.ts     → @sodax/libs/stacks/core    (@stacks/transactions + @stacks/network)
+└── stacks/connect/index.ts  → @sodax/libs/stacks/connect (@stacks/connect)
 ```
 
 Every workaround barrel should include a JSDoc explaining the upstream root cause and the revert condition.
@@ -28,11 +27,10 @@ Dual ESM + CJS with `.d.ts` / `.d.cts`. Per-subpath `entry` mirrors `package.jso
 2. **`stubUnusedPackages` esbuild plugin** swaps transitive deps SODAX doesn't exercise at runtime with empty modules:
    - `@reown/appkit*`, `cross-fetch` — pulled in by `@stacks/connect`; reach Node builtins that crash Turbopack SSR.
    - `@stacks/connect-ui` — UI picker SODAX bypasses by passing `provider` directly to `request({ provider }, …)`. Stub provides explicit named exports because `@stacks/connect` imports them by name; missing names are caught by the drift script below.
-   - `@injectivelabs/wallet-{ledger,trezor,magic,turnkey,wallet-connect}` — `await import(…)` calls Turbopack statically analyzes; wallet-ledger's CryptoJS UMD has dead AMD branches Turbopack parses as real imports.
 
 3. **Browser resolution** — `esbuildOptions.platform = 'browser'`, `mainFields: ['browser','module','main']`, `conditions: ['browser','import']`. Lets packages with a `browser` field (axios, …) pick their XHR adapter over Node `http`/`http2`. Both fixes Turbopack crashes and shrinks bundles.
 
-4. **Explicit Node-builtin externals.** `platform: 'browser'` does not auto-externalize Node builtins when source code imports them — `crypto`, `stream`, `http`, `path`, `fs`, … are enumerated in `external`. `libsodium-wrappers-sumo` is also external (broken upstream ESM resolution).
+4. **Explicit Node-builtin externals.** `platform: 'browser'` does not auto-externalize Node builtins when source code imports them — `crypto`, `stream`, `http`, `path`, `fs`, … are enumerated in `external`.
 
 ## Drift-detection scripts ([`scripts/`](scripts/))
 

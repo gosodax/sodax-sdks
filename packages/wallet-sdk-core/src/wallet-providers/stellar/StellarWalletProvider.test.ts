@@ -7,7 +7,7 @@ const sorobanSendTransaction = vi.fn();
 const fromXDR = vi.fn().mockReturnValue({ kind: 'parsed-tx' });
 const sorobanServerUrls: string[] = [];
 
-vi.mock('@stellar/stellar-sdk', () => ({
+vi.mock('@sodax/stellar-sdk', () => ({
   Networks: { TESTNET: 'TESTNET_PASS', PUBLIC: 'PUBLIC_PASS' },
   Horizon: {
     Server: class {

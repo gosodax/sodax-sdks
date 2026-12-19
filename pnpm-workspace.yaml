@@ -50,15 +50,17 @@ catalog:
   "@mysten/sui": "2.23.2"
   "@mysten/wallet-standard": "0.21.13"
   "@mysten/dapp-kit-react": "2.1.15"
-  "@stellar/stellar-sdk": "15.1.0"
-  "@injectivelabs/sdk-ts": "1.18.14"
-  "@injectivelabs/networks": "1.18.14"
-  "@injectivelabs/ts-types": "1.18.14"
-  "@injectivelabs/wallet-base": "1.18.14"
-  "@injectivelabs/wallet-core": "1.18.14"
-  "@injectivelabs/wallet-strategy": "1.18.14"
-  "@injectivelabs/wallet-evm": "1.18.14"
-  "@injectivelabs/wallet-cosmos": "1.18.14"
+  # Runtime deps of the private @sodax/injective-sdk (bundled into sdk, wallet-sdk-core, wallet-sdk-react).
+  # Caret ranges so consumers dedupe them with the copies viem already brings.
+  "@noble/curves": "^1.9.0"
+  "@noble/hashes": "^1.8.0"
+  "@protobuf-ts/grpcweb-transport": "^2.11.1"
+  "@protobuf-ts/runtime": "^2.11.1"
+  "@protobuf-ts/runtime-rpc": "^2.11.1"
+  "@scure/base": "^1.2.6"
+  "@scure/bip32": "^1.6.2"
+  "@scure/bip39": "^1.5.4"
+  "eventemitter3": "^5.0.1"
   "@solana/spl-token": "0.4.9"
   "@solana/wallet-adapter-base": "0.9.26"
   "@solana/web3.js": "1.98.0"
@@ -90,7 +92,7 @@ overrides:
   valibot: ">=1.2.0"
   # Pulls fflate forward past the GHSA-px8p-9vwx-vf98 unzipSync loop; only via @arethetypeswrong/core.
   fflate: ">=0.8.3"
-  # Pin patched axios (1.13.2 sat inside ~29 advisories); only pulled via @injectivelabs/* (^1.13.2).
+  # Pin patched axios (1.13.2 sat inside ~29 advisories); reached via sats-connect and @stellar/stellar-sdk.
   axios: "1.19.0"
   # Pin patched ws per major (DoS GHSA-96hv-2xvq-fx4p, mem-disclosure GHSA-58qx-3vcg-4xpx).
   "ws@7": "7.5.13"
@@ -117,9 +119,8 @@ overrides:
   "ip-address": "^10.3.1"
   # Clears socket.io-parser GHSA-2m8v-j782-fhvr; via @metamask/sdk -> socket.io-client (~4.2.4).
   "socket.io-parser": "^4.2.7"
-  # Clears CVE-2026-63376 (__proto__ path desync) in toml <4.1.2. Reached via
-  # @stellar/stellar-sdk's stellartoml, which parses a TOML file fetched from a
-  # remote domain. Held on 4.x: 5.0.0 throws on integers outside the safe range.
+  # Clears CVE-2026-63376 (__proto__ path desync) in toml <4.1.2; via @coral-xyz/anchor.
+  # Held on 4.x: 5.0.0 throws on integers outside the safe range.
   toml: "^4.1.2"
   # Clears shell-quote GHSA-pqg4-j6r4-53mv (quote() command injection); via react-native > react-devtools-core (^1.6.1).
   shell-quote: "^1.11.0"
