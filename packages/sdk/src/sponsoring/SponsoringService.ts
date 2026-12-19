@@ -1,5 +1,5 @@
 import { ChainKeys, type IStellarWalletProvider, type Result, type StellarSponsorConfig } from '@sodax/types';
-import type { Horizon } from '@stellar/stellar-sdk';
+import type { Horizon } from '@sodax/stellar-sdk';
 
 import type { BackendApiService } from '../backendApi/BackendApiService.js';
 import { apiKeyHeader, mergeHeaders, type RequestOverrideConfig } from '../backendApi/api-utils.js';

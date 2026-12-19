@@ -34,8 +34,8 @@ export type { Commitment, ConnectionConfig, SendOptions } from '@solana/web3.js'
 export type { Network, ChainId, EvmChainId } from '@sodax/injective-sdk';
 export type { MsgBroadcaster } from '../wallet-providers/injective/types.js';
 
-// ─── Stellar (@stellar/stellar-sdk) ────────────────────────────────────────
-export { Networks } from '@stellar/stellar-sdk';
+// ─── Stellar (bundled @sodax/stellar-sdk) ──────────────────────────────────
+export { Networks } from '@sodax/stellar-sdk';
 
 // ─── Stacks ────────────────────────────────────────────────────────────────
 export { PostConditionMode } from '@sodax/libs/stacks/core';

@@ -194,7 +194,7 @@ All config types include an optional `defaults` field for per-method behavioral 
 | Solana | `SolanaWalletProvider` | @solana/web3.js | `'SOLANA'` |
 | Sui | `SuiWalletProvider` | @mysten/sui | `'SUI'` |
 | Injective | `InjectiveWalletProvider` | Injective TS SDK code (bundled) | `'INJECTIVE'` |
-| Stellar | `StellarWalletProvider` | @stellar/stellar-sdk | `'STELLAR'` |
+| Stellar | `StellarWalletProvider` | @sodax/stellar-sdk (bundled) | `'STELLAR'` |
 | Stacks | `StacksWalletProvider` | @stacks/transactions | `'STACKS'` |
 | Bitcoin | `BitcoinWalletProvider` | bitcoinjs-lib (PSBT) | `'BITCOIN'` |
 | NEAR | `NearWalletProvider` | near-api-js | `'NEAR'` |

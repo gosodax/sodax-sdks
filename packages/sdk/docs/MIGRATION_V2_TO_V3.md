@@ -100,3 +100,25 @@ v3 no longer installs any `@injectivelabs/*` package or `cosmjs-types`. The Inje
 
 - The `@sodax/libs/injective/wallet-strategy` subpath is removed. Use the wallet strategy from `InjectiveXService.getInstance().walletStrategy` (`@sodax/wallet-sdk-react/xchains/injective`), or install `@injectivelabs/wallet-strategy` yourself if you need its full wallet list.
 - The optional `libsodium-wrappers-sumo` peer dependency is dropped.
+
+## Stellar dependencies replaced
+
+`@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react` no longer depend on `@stellar/stellar-sdk` or `@creit.tech/stellar-wallets-kit`. Each one bundles only the parts of Stellar SDK 17.5 and Stellar Wallets Kit 2.8 that it uses, so they stop arriving in your `node_modules` through SODAX. Transactions SODAX builds encode byte for byte as before.
+
+| Changed | What to do |
+| --- | --- |
+| Your code imported `@stellar/stellar-sdk` or `@creit.tech/stellar-wallets-kit` without listing it in your own `package.json` | Add it to your own dependencies, or import `Networks` from `@sodax/wallet-sdk-core` |
+| The Freighter wallet is listed with the name "Varial", the extension's new name | Nothing: its connector id stays `freighter`, so saved connections still reconnect |
+
+### Type-level breaks
+
+Stellar types in SODAX declarations are now the bundled copies, not `@stellar/stellar-sdk` 15 types. Values from your own `@stellar/stellar-sdk`, version 17 included, do not type-check against them: pass values SODAX returned, or cross the boundary as XDR strings.
+
+| v2 | v3 |
+| --- | --- |
+| `StellarSpokeService.buildDepositCall` and `buildSendMessageCall` return `xdr.Operation<Operation.InvokeHostFunction>` | They return `xdr.Operation`; pass it to `buildPriorityStellarTransaction` unchanged |
+| `StellarSpokeService.buildPriorityStellarTransaction(…, operation: xdr.Operation<Operation.InvokeHostFunction>)` | Takes `xdr.Operation`, the value the two build methods return |
+| `CustomSorobanServer.simulateTransaction(tx: Transaction<Memo<MemoType>, Operation[]>)`; `StellarSpokeService.signAndSendTransaction` and `submitOrRestoreAndRetry` take `@stellar/stellar-sdk` transactions | They take the bundled `Transaction` (and `FeeBumpTransaction`), as SODAX builds them |
+| XDR values expose fields as methods: `op.body().invokeHostFunctionOp().hostFunction()`, `signature.signature()` | Fields are properties: check `op.body.type === 'invokeHostFunction'`, then read `op.body.invokeHostFunctionOp.hostFunction`; `signature.signature` is a `Signature` whose bytes are `signature.signature.value` |
+| XDR serialization: `op.toXDR('base64')` | `op.toXdr('base64')` |
+| `Keypair.sign`, `Keypair.rawPublicKey` and `Transaction.hash()` return `Buffer` | They return `Uint8Array`; wrap with `Buffer.from(x)` where you need `Buffer` methods such as `.toString('hex')` |

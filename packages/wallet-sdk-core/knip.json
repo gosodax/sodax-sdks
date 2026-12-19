@@ -13,7 +13,14 @@
     "@protobuf-ts/runtime",
     "@protobuf-ts/runtime-rpc",
     "@scure/bip32",
-    "@scure/bip39"
+    "@scure/bip39",
+    "@sodax/stellar-sdk",
+    "@exodus/bytes",
+    "@noble/ed25519",
+    "@stellar/js-xdr",
+    "feaxios",
+    "uint8array-extras",
+    "bignumber.js"
   ],
   "ignoreExportsUsedInFile": true
 }

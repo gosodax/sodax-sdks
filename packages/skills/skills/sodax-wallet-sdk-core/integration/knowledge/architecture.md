@@ -141,7 +141,7 @@ export type { Network, ChainId, EvmChainId } from '@sodax/injective-sdk'; // pri
 export type { MsgBroadcaster } from '../wallet-providers/injective/types.js'; // structural interface
 
 // Stellar (also re-exports the `Networks` runtime value)
-export { Networks } from '@stellar/stellar-sdk';
+export { Networks } from '@sodax/stellar-sdk'; // bundled, same values as @stellar/stellar-sdk
 
 // Stacks (also re-exports the `PostConditionMode` enum)
 export { PostConditionMode } from '@sodax/libs/stacks/core';

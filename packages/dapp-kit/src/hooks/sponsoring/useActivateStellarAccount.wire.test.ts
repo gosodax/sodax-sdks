@@ -1,12 +1,12 @@
 // `requestConfig.apiKey` in the mutation vars must reach the `/accounts` POST as `x-api-key`, beating the instance key.
-// `@stellar/stellar-sdk` is not a dapp-kit dependency, so it is loaded through `@sodax/sdk`'s module graph.
+// `@sodax/stellar-sdk` is not a dapp-kit dependency, so it is loaded through `@sodax/sdk`'s module graph.
 
 import { createRequire } from 'node:module';
 import { Sodax } from '@sodax/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sdkRequire = createRequire(createRequire(import.meta.url).resolve('@sodax/sdk/package.json'));
-const { Keypair, Networks, TransactionBuilder } = sdkRequire('@stellar/stellar-sdk');
+const { Keypair, Networks, TransactionBuilder } = sdkRequire('@sodax/stellar-sdk');
 
 // biome-ignore lint/suspicious/noExplicitAny: the captured mutation options are driven directly.
 let captured: any;

@@ -20,7 +20,19 @@
     "@protobuf-ts/runtime",
     "@protobuf-ts/runtime-rpc",
     "@scure/base",
-    "eventemitter3"
+    "eventemitter3",
+    "@sodax/stellar-sdk",
+    "@exodus/bytes",
+    "@noble/ed25519",
+    "@stellar/js-xdr",
+    "feaxios",
+    "uint8array-extras",
+    "bignumber.js",
+    "@albedo-link/intent",
+    "@creit.tech/xbull-wallet-connect",
+    "@hot-wallet/sdk",
+    "@lobstrco/signer-extension-api",
+    "@stellar/freighter-api"
   ],
   "ignoreExportsUsedInFile": true,
   "rules": {

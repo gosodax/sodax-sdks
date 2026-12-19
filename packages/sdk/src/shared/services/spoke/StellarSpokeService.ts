@@ -31,7 +31,7 @@ import {
   type xdr,
   type Transaction,
   TransactionBuilder,
-} from '@stellar/stellar-sdk';
+} from '@sodax/stellar-sdk';
 import {
   ChainKeys,
   getIntentRelayChainId,
@@ -288,7 +288,7 @@ export class StellarSpokeService {
   public async buildPriorityStellarTransaction(
     account: CustomStellarAccount,
     network: rpc.Api.GetNetworkResponse,
-    operation: xdr.Operation<Operation.InvokeHostFunction>,
+    operation: xdr.Operation,
   ): Promise<[Transaction, rpc.Api.SimulateTransactionResponse]> {
     const simulationForFee = await this.sorobanServer.simulateTransaction(
       new TransactionBuilder(account.getAccountClone(), {
@@ -318,9 +318,7 @@ export class StellarSpokeService {
     return [priorityTransaction, simulation];
   }
 
-  public buildDepositCall<Raw extends boolean>(
-    params: DepositParams<StellarChainKey, Raw>,
-  ): xdr.Operation<Operation.InvokeHostFunction> {
+  public buildDepositCall<Raw extends boolean>(params: DepositParams<StellarChainKey, Raw>): xdr.Operation {
     const contract = new Contract(this.config.getChainConfig(params.srcChainKey).addresses.assetManager);
     return contract.call(
       'transfer',
@@ -334,9 +332,7 @@ export class StellarSpokeService {
     );
   }
 
-  public buildSendMessageCall<Raw extends boolean>(
-    params: SendMessageParams<StellarChainKey, Raw>,
-  ): xdr.Operation<Operation.InvokeHostFunction> {
+  public buildSendMessageCall<Raw extends boolean>(params: SendMessageParams<StellarChainKey, Raw>): xdr.Operation {
     const connection = new Contract(this.chainConfig.addresses.connection);
 
     return connection.call(
@@ -436,7 +432,7 @@ export class StellarSpokeService {
     account: CustomStellarAccount,
     network: rpc.Api.GetNetworkResponse,
     tx: Transaction,
-    operation: xdr.Operation<Operation.InvokeHostFunction>,
+    operation: xdr.Operation,
     simulation?: rpc.Api.SimulateTransactionResponse,
   ): Promise<string> {
     const initialSimulation = simulation ?? (await this.sorobanServer.simulateTransaction(tx));

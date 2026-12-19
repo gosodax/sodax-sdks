@@ -22,7 +22,7 @@ It is intentionally framework-agnostic — Node ≥ 20.12, browser, edge runtime
 | Solana                 | `SolanaWalletProvider`    | `@solana/web3.js` |
 | Sui                    | `SuiWalletProvider`       | `@mysten/sui` |
 | Bitcoin                | `BitcoinWalletProvider`   | `bitcoinjs-lib` (+ `ecpair`, `secp256k1`) |
-| Stellar                | `StellarWalletProvider`   | `@stellar/stellar-sdk` |
+| Stellar                | `StellarWalletProvider`   | bundled `@sodax/stellar-sdk` (vendored slice of `@stellar/stellar-sdk` 17) |
 | Injective              | `InjectiveWalletProvider` | Injective TS SDK code, bundled (no extra install) |
 | NEAR                   | `NearWalletProvider`      | `near-api-js` + `@hot-labs/near-connect` |
 | Stacks                 | `StacksWalletProvider`    | `@stacks/transactions` + `@stacks/connect` |

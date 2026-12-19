@@ -1,8 +1,8 @@
 import type { Hex, XDR } from '@sodax/types';
-import type { Keypair } from '@stellar/stellar-sdk';
+import type { Keypair } from '@sodax/stellar-sdk';
 
 /**
- * Minimal duck-typed slice of `@creit.tech/stellar-wallets-kit` this provider depends on.
+ * Minimal duck-typed slice of the Stellar wallets kit this provider depends on.
  * `address` selects the signer; `signerAddress` is reported only by some wallets.
  */
 export interface StellarWalletsKit {

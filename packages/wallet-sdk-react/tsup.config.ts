@@ -14,6 +14,7 @@ const mainEntries = [
 ];
 
 // @sodax/injective-sdk is private: map it to its source so its declarations are inlined, not imported.
+// @sodax/stellar-sdk declarations are inlined from its build through `dts.resolve` below.
 // `paths` replaces tsconfig's, so the `@/*` alias is repeated here.
 const dtsPaths = {
   '@/*': ['./src/*'],
@@ -32,13 +33,19 @@ export default defineConfig({
   clean: true,
   // Skip slow .d.ts generation during watch. `./privy` declarations come from tsup.privy-dts.config.ts:
   // emitted together with these, the declaration worker outgrows 8 GB build machines.
-  dts: isWatchMode ? false : { entry: mainEntries, compilerOptions: { rootDir: '..', paths: dtsPaths } },
+  dts: isWatchMode
+    ? false
+    : {
+        entry: mainEntries,
+        resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//],
+        compilerOptions: { rootDir: '..', paths: dtsPaths },
+      },
   sourcemap: !process.env.CI, // On for local debug builds, off in CI (publish + ci.yml set CI=true)
   target: 'es2023',
   treeshake: true,
   external: ['react', 'react-dom', '@tanstack/react-query'],
-  // @sodax/injective-sdk is private, so it must ship inside the bundle.
-  noExternal: ['@sodax/injective-sdk'],
+  // The private @sodax/* slim packages must ship inside the bundle.
+  noExternal: [/^@sodax\/injective-sdk(\/|$)/, /^@sodax\/stellar-sdk(\/|$)/],
   esbuildOptions(options) {
     options.platform = 'neutral';
     options.mainFields = ['module', 'main'];

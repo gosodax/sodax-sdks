@@ -12,7 +12,13 @@
     "@sodax/injective-sdk",
     "@protobuf-ts/grpcweb-transport",
     "@protobuf-ts/runtime",
-    "@protobuf-ts/runtime-rpc"
+    "@protobuf-ts/runtime-rpc",
+    "@sodax/stellar-sdk",
+    "@exodus/bytes",
+    "@noble/ed25519",
+    "@stellar/js-xdr",
+    "feaxios",
+    "uint8array-extras"
   ],
   "ignoreMembers": ["HOOK"],
   "ignoreExportsUsedInFile": true
