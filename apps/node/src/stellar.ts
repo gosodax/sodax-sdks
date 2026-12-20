@@ -33,7 +33,7 @@ const STELLAR_CHAIN_ID = STELLAR_MAINNET_CHAIN_ID;
 const stellarConfig = spokeChainConfig[STELLAR_CHAIN_ID] as StellarSpokeChainConfig;
 const STELLAR_PRIVATE_KEY = process.env.STELLAR_PRIVATE_KEY ?? '';
 if (!STELLAR_PRIVATE_KEY) {
-  throw new Error('PRIVATE_KEY environment variable is required');
+  throw new Error('STELLAR_PRIVATE_KEY environment variable is required');
 }
 const STELLAR_SOROBAN_RPC_URL = (process.env.STELLAR_SOROBAN_RPC_URL ?? stellarConfig.sorobanRpcUrl) as HttpUrl;
 const STELLAR_HORIZON_RPC_URL = (process.env.STELLAR_HORIZON_RPC_URL ?? stellarConfig.horizonRpcUrl) as HttpUrl;

@@ -27,7 +27,7 @@ import type { BitcoinWalletConfig } from '@sodax/wallet-sdk-core';
 const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
 
 // load PK from .env
-const privateKey = process.env.PRIVATE_KEY;
+const privateKey = process.env.BTC_PRIVATE_KEY;
 const IS_TESTNET = process.env.IS_TESTNET === 'true';
 const DEFAULT_SPOKE_CHAIN_ID = BITCOIN_MAINNET_CHAIN_ID;
 const HUB_CHAIN_ID: HubChainId = SONIC_MAINNET_CHAIN_ID;
@@ -38,7 +38,7 @@ const BTC_SPOKE_CHAIN_ID = (process.env.SPOKE_CHAIN_ID || DEFAULT_SPOKE_CHAIN_ID
 const WALLET_MODE = (process.env.WALLET_MODE || 'USER') as 'TRADING' | 'USER';
 
 if (!privateKey) {
-  throw new Error('PRIVATE_KEY environment variable is required');
+  throw new Error('BTC_PRIVATE_KEY environment variable is required');
 }
 
 const config: BitcoinWalletConfig = {

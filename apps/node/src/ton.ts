@@ -28,7 +28,7 @@ import { TonWalletProvider } from '@sodax/wallet-sdk-core';
  *   withdraw   — hub→TON: sign a withdraw authorization, relay releases to the key's wallet-v4R2 address
  *   balance    — read the TON-side balance for --token (read-only)
  *
- * Set TONCENTER_API_KEY to lift toncenter's ~1 req/s keyless limit, and TON_SIGN_DATA_DOMAIN to the app
+ * Set TON_TONCENTER_API_KEY to lift toncenter's ~1 req/s keyless limit, and TON_SIGN_DATA_DOMAIN to the app
  * domain the relay expects in withdraw signatures.
  */
 
@@ -59,7 +59,7 @@ const amountUnits = parseUnits(arg('--amount', '0.1') as string, token.decimals)
 
 const walletProvider = new TonWalletProvider({
   privateKey: PK,
-  ...(process.env.TONCENTER_API_KEY ? { apiKey: process.env.TONCENTER_API_KEY } : {}),
+  ...(process.env.TON_TONCENTER_API_KEY ? { apiKey: process.env.TON_TONCENTER_API_KEY } : {}),
   ...(process.env.TON_SIGN_DATA_DOMAIN ? { signDataDomain: process.env.TON_SIGN_DATA_DOMAIN } : {}),
 });
 

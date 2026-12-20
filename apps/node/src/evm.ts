@@ -34,9 +34,9 @@ import {
 } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 
-const PRIVATE_KEY = process.env.PRIVATE_KEY ?? process.env.EVM_PRIVATE_KEY;
+const PRIVATE_KEY = process.env.EVM_PRIVATE_KEY;
 if (!PRIVATE_KEY) {
-  throw new Error('PRIVATE_KEY (or EVM_PRIVATE_KEY) environment variable is required');
+  throw new Error('EVM_PRIVATE_KEY environment variable is required');
 }
 
 function resolveSpokeChainKey(): EvmSpokeOnlyChainKey {

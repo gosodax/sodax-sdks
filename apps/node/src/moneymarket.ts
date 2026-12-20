@@ -18,7 +18,7 @@ import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 const privateKey = process.env.EVM_PRIVATE_KEY;
 
 if (!privateKey) {
-  throw new Error('PRIVATE_KEY environment variable is required');
+  throw new Error('EVM_PRIVATE_KEY environment variable is required');
 }
 
 const HUB_CHAIN_ID: HubChainId = SONIC_MAINNET_CHAIN_ID;

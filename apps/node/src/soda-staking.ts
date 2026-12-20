@@ -9,7 +9,7 @@ const HUB_CHAIN_ID = SONIC_MAINNET_CHAIN_ID;
 const HUB_RPC_URL = 'https://rpc.soniclabs.com';
 
 if (!privateKey) {
-  throw new Error('PRIVATE_KEY environment variable is required');
+  throw new Error('EVM_PRIVATE_KEY environment variable is required');
 }
 
 const spokeEvmWallet = new EvmWalletProvider({
