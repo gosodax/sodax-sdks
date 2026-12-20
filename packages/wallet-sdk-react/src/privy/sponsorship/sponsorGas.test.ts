@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChainKeys, type EvmChainKey, getEvmChainKeyByChainId, isMpcRelayChainKey } from '@sodax/types';
 import { SODAX_EVM_CHAINS } from '@/xchains/evm/EvmXService.js';
-import { PRIVY_SPONSORABLE_CHAIN_KEYS } from './constants.js';
+import { PRIVY_SPONSORABLE_CHAIN_KEYS } from '@/privy/constants.js';
 import { resolveSponsoredChainIds, type SponsorGas } from './sponsorGas.js';
 
 const notSponsorable = (key: string) => `privy(): sponsorGas '${key}' is not a sponsorable chain and is ignored.`;

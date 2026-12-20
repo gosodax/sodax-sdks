@@ -3,7 +3,7 @@ import { UserRejectedRequestError } from 'viem';
 import { LOGIN_OPEN_MS } from './constants.js';
 import { PrivyTimeoutError, PrivyUnavailableError } from './errors.js';
 import { createPrivyRuntime, type PrivySnapshot } from './runtime.js';
-import type { SponsoredTransaction } from './sponsoredSend.js';
+import type { SponsoredTransaction } from './sponsorship/sponsoredSend.js';
 
 const ready: PrivySnapshot = {
   ready: true,

@@ -1,6 +1,6 @@
 import { type EvmChainKey, getEvmChainKeyByChainId } from '@sodax/types';
 import { SODAX_EVM_CHAINS } from '@/xchains/evm/EvmXService.js';
-import { PRIVY_SPONSORABLE_CHAIN_KEYS } from './constants.js';
+import { PRIVY_SPONSORABLE_CHAIN_KEYS } from '@/privy/constants.js';
 
 export type SponsorGas = true | readonly EvmChainKey[];
 

@@ -1,4 +1,5 @@
 import { ChainKeys, type EvmChainKey } from '@sodax/types';
+import type { Address } from 'viem';
 
 /** wagmi connector id of the Privy email wallet — also its `xConnectorId`. */
 export const PRIVY_CONNECTOR_ID = 'privy';
@@ -35,3 +36,8 @@ export const PRIVY_SPONSORABLE_CHAIN_KEYS: readonly EvmChainKey[] = Object.freez
   ChainKeys.ETHEREUM_MAINNET,
   ChainKeys.ROBINHOOD_MAINNET,
 ]);
+
+export const ENTRY_POINT_06: Address = '0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789';
+export const ENTRY_POINT_07: Address = '0x0000000071727de22e5e9d8baf0edac6f37da032';
+const ENTRY_POINT_08: Address = '0x4337084d9e255ff0702461cf8895ce9e3b5ff108';
+export const ENTRY_POINTS: readonly Address[] = [ENTRY_POINT_06, ENTRY_POINT_07, ENTRY_POINT_08];

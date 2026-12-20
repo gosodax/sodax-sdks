@@ -5,7 +5,7 @@ import { UserRejectedRequestError } from 'viem';
 import { PrivySponsoredTransactionError } from './errors.js';
 import { PrivyBridge } from './PrivyBridge.js';
 import { createPrivyRuntime } from './runtime.js';
-import type { SponsoredTransaction } from './sponsoredSend.js';
+import type { SponsoredTransaction } from './sponsorship/sponsoredSend.js';
 
 type LoginCallbacks = { onComplete?: () => void; onError?: (code: string) => void };
 

@@ -1,7 +1,7 @@
 import { LOGIN_OPEN_MS } from './constants.js';
 import type { Eip1193Like } from './deferredProvider.js';
 import { abortReason, PrivyTimeoutError, PrivyUnavailableError, userRejected, withTimeout } from './errors.js';
-import type { SponsoredTransaction } from './sponsoredSend.js';
+import type { SponsoredTransaction } from './sponsorship/sponsoredSend.js';
 
 /** The embedded wallet as the connector needs it; `PrivyBridge` adapts Privy's `ConnectedWallet`. */
 export type EmbeddedWallet = {

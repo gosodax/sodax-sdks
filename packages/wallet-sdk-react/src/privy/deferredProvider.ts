@@ -2,8 +2,8 @@ import { IndeterminateOutcomeError } from '@sodax/types';
 import { type Address, type Hash, numberToHex, ProviderDisconnectedError } from 'viem';
 import { isRecord } from '@/shared/guards.js';
 import { PrivySponsoredTransactionError } from './errors.js';
-import { readSponsoredTransaction, type SponsoredTransaction, safeCause } from './sponsoredSend.js';
-import { decideRoute, type RouteDecision } from './sponsorRoute.js';
+import { readSponsoredTransaction, type SponsoredTransaction, safeCause } from './sponsorship/sponsoredSend.js';
+import { decideRoute, type RouteDecision } from './sponsorship/sponsorRoute.js';
 
 type RequestArguments = { readonly method: string; readonly params?: unknown };
 

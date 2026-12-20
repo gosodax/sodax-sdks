@@ -29,8 +29,8 @@ import {
   entryPoint08Address,
 } from 'viem/account-abstraction';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SPONSORED_HEAD_READ_MS } from './constants.js';
-import { PrivySponsoredTransactionError, PrivyUnavailableError } from './errors.js';
+import { SPONSORED_HEAD_READ_MS } from '@/privy/constants.js';
+import { PrivySponsoredTransactionError, PrivyUnavailableError } from '@/privy/errors.js';
 import {
   type ChainReads,
   type LogFilter,

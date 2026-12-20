@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { PrivyProvider } from '@privy-io/react-auth';
 import type { PrivySourceContext, PrivySourceSetup } from '@/providers/evm/privySource.js';
-import { createChainReader } from './chainReader.js';
+import { createChainReader } from './sponsorship/chainReader.js';
 import { buildPrivyConfig, type PrivyOptions } from './privyConfig.js';
 import { PrivyBridge } from './PrivyBridge.js';
 import { privyConnector } from './privyConnector.js';

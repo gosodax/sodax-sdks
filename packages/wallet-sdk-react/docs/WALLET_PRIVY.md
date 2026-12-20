@@ -420,11 +420,11 @@ sponsored chains: Privy rate-limits client transactions
 allowlist.
 
 The behaviour above is pinned by
-[`sponsoredSend.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/sponsoredSend.test.ts),
+[`sponsoredSend.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/sponsorship/sponsoredSend.test.ts),
 [`deferredProvider.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/deferredProvider.test.ts),
 [`privyConnector.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/privyConnector.test.ts),
 [`PrivyBridge.test.tsx`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/PrivyBridge.test.tsx)
-and [`sponsorGas.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/sponsorGas.test.ts).
+and [`sponsorGas.test.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/privy/sponsorship/sponsorGas.test.ts).
 
 ---
 

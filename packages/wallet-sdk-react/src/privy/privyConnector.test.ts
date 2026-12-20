@@ -32,7 +32,7 @@ import { INTERNAL_CALL_MS, PRIVY_CONNECTOR_ID, RECONNECT_BUDGET_MS, WALLET_MS } 
 import { PrivySponsoredTransactionError } from './errors.js';
 import { privyConnector } from './privyConnector.js';
 import { createPrivyRuntime, type EmbeddedWallet, type PrivySnapshot } from './runtime.js';
-import type { SponsoredTransaction } from './sponsoredSend.js';
+import type { SponsoredTransaction } from './sponsorship/sponsoredSend.js';
 
 // Real wagmi config + the real runtime, with the bridge simulated through `runtime.publish` — no Privy import.
 

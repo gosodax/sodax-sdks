@@ -18,7 +18,7 @@ import {
 import { PrivySessionError, PrivyTimeoutError, userRejected, withTimeout } from './errors.js';
 import { PRIVY_ICON } from './icon.js';
 import type { EmbeddedWallet, PrivyRuntime, PrivySnapshot } from './runtime.js';
-import { type ChainReads, SponsoredSender } from './sponsoredSend.js';
+import { type ChainReads, SponsoredSender } from './sponsorship/sponsoredSend.js';
 import { createStoredFlag } from './storedFlag.js';
 
 type PrivyConnectorOptions = {

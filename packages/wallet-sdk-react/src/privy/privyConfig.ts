@@ -2,7 +2,7 @@ import type { PrivyClientConfig } from '@privy-io/react-auth';
 import type { EvmChainKey } from '@sodax/types';
 import type { PrivySourceContext } from '@/providers/evm/privySource.js';
 import { SODAX_EVM_CHAINS } from '@/xchains/evm/EvmXService.js';
-import type { SponsorGas } from './sponsorGas.js';
+import type { SponsorGas } from './sponsorship/sponsorGas.js';
 
 export type PrivyOptions = {
   /** Your Privy app id (dashboard.privy.io). Users and their wallets belong to this app. */

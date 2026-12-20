@@ -14,7 +14,7 @@ import {
 } from 'viem';
 import { createDeferredProvider, type SessionView, type Sponsorship } from './deferredProvider.js';
 import { PrivySponsoredTransactionError, PrivyTimeoutError } from './errors.js';
-import { readSponsoredTransaction, type SponsoredTransaction, SponsoredSender } from './sponsoredSend.js';
+import { readSponsoredTransaction, type SponsoredTransaction, SponsoredSender } from './sponsorship/sponsoredSend.js';
 
 const SPONSORED = 8453;
 const UNSPONSORED = 146;
