@@ -33,7 +33,6 @@ import { SPONSORED_HEAD_READ_MS } from '@/privy/constants.js';
 import { PrivySponsoredTransactionError, PrivyUnavailableError } from '@/privy/errors.js';
 import {
   type ChainReads,
-  type LogFilter,
   readSponsoredTransaction,
   SPONSORED_POLL_MS,
   safeCause,
@@ -218,7 +217,7 @@ function eventLog({
   success = true,
   paymaster = PAYMASTER,
   txHash = HASH_A,
-  block = HEAD + 1n,
+  gasCost = 1n,
   address = EP07,
   removed = false,
   nonce = NONCE,
@@ -228,7 +227,7 @@ function eventLog({
   success?: boolean;
   paymaster?: Address;
   txHash?: string;
-  block?: bigint;
+  gasCost?: bigint;
   address?: string;
   removed?: boolean;
   nonce?: bigint;
@@ -243,10 +242,10 @@ function eventLog({
     }),
     data: encodeAbiParameters(
       [{ type: 'uint256' }, { type: 'bool' }, { type: 'uint256' }, { type: 'uint256' }],
-      [nonce, success, 1n, 1n],
+      [nonce, success, gasCost, 1n],
     ),
     transactionHash: txHash,
-    blockNumber: toHex(block),
+    blockNumber: toHex(HEAD + 1n),
     logIndex: '0x0',
     removed,
   };
@@ -257,15 +256,21 @@ function mined(input: Hex, to: string | null = EP07) {
   return { to: to as Address | null, input };
 }
 
+/** A mined receipt holding `logs`, in a block after the send's head by default. */
+function receipt(logs: readonly unknown[], block = HEAD + 1n) {
+  return { blockNumber: toHex(block), status: '0x1', logs };
+}
+
 function fakeReads() {
   return {
     getBlockNumber: vi.fn<() => Promise<bigint>>(async () => HEAD),
-    getLogs: vi.fn<(filter: LogFilter) => Promise<unknown>>(async () => []),
+    getTransactionReceipt: vi.fn<ChainReads['getTransactionReceipt']>(async () => null),
     getTransaction: vi.fn<ChainReads['getTransaction']>(async () => mined(walletBundle())),
   };
 }
 
-function setup(send: SponsoredSendFn = async () => '') {
+/** Privy returns HASH_A by default; its receipt is null until a test mines it. */
+function setup(send: SponsoredSendFn = async () => HASH_A) {
   const reads = fakeReads();
   const sendFn = vi.fn<SponsoredSendFn>(send);
   const readsFor = vi.fn((_chainId: number) => reads);
@@ -300,6 +305,13 @@ function expectNotFound(error: unknown, txHash: Hash | undefined) {
   expect(error).toBeInstanceOf(IndeterminateOutcomeError);
   expect(error).toHaveProperty('message', expect.stringContaining('not found on chain within 60 seconds'));
   expect(error).toHaveProperty('txHash', txHash);
+}
+
+function expectNoOperation(error: unknown) {
+  expect(error).toBeInstanceOf(IndeterminateOutcomeError);
+  expect(error).toHaveProperty('message', expect.stringContaining("does not show this send's operation"));
+  expect(error).toHaveProperty('txHash', undefined);
+  expect(error).toHaveProperty('cause.message', `Privy returned ${HASH_A}`);
 }
 
 describe('readSponsoredTransaction', () => {
@@ -534,7 +546,7 @@ describe('SponsoredSender.send', () => {
       expect(await outcome).toBe(refusal);
       expect(guard).toHaveBeenCalledOnce();
       expect(sendFn).not.toHaveBeenCalled();
-      expect(reads.getLogs).not.toHaveBeenCalled();
+      expect(reads.getTransactionReceipt).not.toHaveBeenCalled();
     });
 
     it.each<{ name: string; error: unknown }>([
@@ -543,7 +555,7 @@ describe('SponsoredSender.send', () => {
     ])('rethrows a user cancel unchanged ($name)', async ({ error }) => {
       const { reads, sender } = setup(() => Promise.reject(error));
       expect(await failure(sender.send(TX))).toBe(error);
-      expect(reads.getLogs).not.toHaveBeenCalled();
+      expect(reads.getTransactionReceipt).not.toHaveBeenCalled();
     });
 
     it('turns PrivyUnavailableError into a nothing-sent error', async () => {
@@ -559,7 +571,7 @@ describe('SponsoredSender.send', () => {
       const refusal = new PrivySponsoredTransactionError('Not a TEE wallet.');
       const { reads, sender } = setup(() => Promise.reject(refusal));
       expect(await failure(sender.send(TX))).toBe(refusal);
-      expect(reads.getLogs).not.toHaveBeenCalled();
+      expect(reads.getTransactionReceipt).not.toHaveBeenCalled();
     });
 
     it('treats any other rejection as an unknown outcome', async () => {
@@ -571,245 +583,243 @@ describe('SponsoredSender.send', () => {
       expect(error).toHaveProperty('txHash', undefined);
     });
 
-    it('reads the chain of the transaction and filters the logs by entry point, topic and wallet', async () => {
+    it("reads the chain of the transaction, then the receipt and the transaction of Privy's hash", async () => {
       const { reads, readsFor, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog()]);
-      await settle(sender.send(TX));
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
+      expect(await settle(sender.send(TX))).toBe(HASH_A);
       expect(readsFor).toHaveBeenCalledWith(BASE);
-      expect(reads.getLogs).toHaveBeenCalledWith({
-        address: [EP06, EP07, EP08],
-        topics: [TOPIC, null, pad(WALLET)],
-        fromBlock: HEAD + 1n,
-      });
+      expect(reads.getTransactionReceipt).toHaveBeenCalledExactlyOnceWith(HASH_A);
+      expect(reads.getTransaction).toHaveBeenCalledExactlyOnceWith(HASH_A);
       for (const abi of [entryPoint06Abi, entryPoint07Abi, entryPoint08Abi]) {
         expect(toEventSelector(getAbiItem({ abi, name: 'UserOperationEvent' }))).toBe(TOPIC);
       }
     });
   });
 
-  describe('finding the operation', () => {
-    it('polls at once and then every second until the event appears', async () => {
+  describe("reading Privy's hash", () => {
+    it('polls the receipt at once and then every second until it is mined', async () => {
       const { reads, sender } = setup();
       const times: number[] = [];
-      reads.getLogs.mockImplementation(async () => {
+      reads.getTransactionReceipt.mockImplementation(async () => {
         times.push(Date.now());
-        return times.length < 3 ? [] : [eventLog()];
+        return times.length < 3 ? null : receipt([eventLog()]);
       });
       expect(await settle(sender.send(TX))).toBe(HASH_A);
       expect(times).toEqual([0, 1000, 2000]);
     });
 
-    it("narrows the candidates to Privy's hash when it returns one", async () => {
+    it("matches Privy's hash in any case", async () => {
       const upper: Hash = `0x${HASH_A.slice(2).toUpperCase()}`;
-      const { reads, sender } = setup(async () => HASH_A);
-      reads.getLogs.mockResolvedValue([eventLog({ txHash: HASH_B }), eventLog({ txHash: upper })]);
+      const { reads, sender } = setup(async () => upper);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
       expect(await settle(sender.send(TX))).toBe(upper);
     });
 
-    it("narrows the candidates to Privy's hash when it is the event's user operation hash", async () => {
-      const opHash: Hash = pad('0x0a', { size: 32 });
-      const { reads, sender } = setup(async () => `0x${opHash.slice(2).toUpperCase()}`);
-      reads.getLogs.mockResolvedValue([eventLog({ txHash: HASH_B }), eventLog({ txHash: HASH_A, userOpHash: opHash })]);
-      expect(await settle(sender.send(TX))).toBe(HASH_A);
+    it.each([
+      '',
+      '0xabc',
+      HASH_A.slice(0, -2),
+    ])('ends at once, reading nothing, when Privy returns %j', async result => {
+      const { reads, sender } = setup(async () => result);
+      const error = await failure(sender.send(TX));
+      expect(error).toBeInstanceOf(IndeterminateOutcomeError);
+      expect(error).toHaveProperty('message', expect.stringContaining('returned no transaction hash'));
+      expect(error).toHaveProperty('txHash', undefined);
+      expect(reads.getTransactionReceipt).not.toHaveBeenCalled();
     });
 
-    it('ignores a result from the send that is not a hash', async () => {
-      const { reads, sender } = setup(async () => '0xabc');
-      reads.getLogs.mockResolvedValue([eventLog()]);
-      expect(await settle(sender.send(TX))).toBe(HASH_A);
-    });
-
-    it('gives up after 60 seconds with no txHash', async () => {
+    it("gives up after 60 seconds with no txHash and Privy's hash in the cause", async () => {
       const { reads, sender } = setup();
+      const error = await failure(sender.send(TX));
+      expectNotFound(error, undefined);
+      expect(error).toHaveProperty('cause.message', expect.stringContaining(HASH_A));
+      expect(reads.getTransactionReceipt).toHaveBeenCalledTimes(SPONSORED_RECEIPT_MS / SPONSORED_POLL_MS);
+      expect(reads.getTransaction).not.toHaveBeenCalled();
+    });
+
+    it('gives up at the deadline when Privy returns a user operation hash', async () => {
+      const { reads, sender } = setup(async () => opHashOf(NONCE));
+      reads.getTransactionReceipt.mockImplementation(async hash => (hash === HASH_A ? receipt([eventLog()]) : null));
       expectNotFound(await failure(sender.send(TX)), undefined);
-      expect(reads.getLogs).toHaveBeenCalledTimes(SPONSORED_RECEIPT_MS / SPONSORED_POLL_MS);
-    });
-
-    it("gives up with no txHash and Privy's hash in the cause when no event has it", async () => {
-      const opHash: Hash = pad('0x0a', { size: 32 });
-      const { sender } = setup(async () => opHash);
-      const error = await failure(sender.send(TX));
-      expectNotFound(error, undefined);
-      expect(error).toHaveProperty('cause.message', expect.stringContaining(`Privy returned ${opHash}`));
-    });
-
-    it.each<{ name: string; arrange: (reads: ReturnType<typeof fakeReads>) => void }>([
-      {
-        name: 'its op carries another call',
-        arrange: reads => reads.getTransaction.mockResolvedValue(mined(walletBundle(OTHER_CALL))),
-      },
-      {
-        name: 'its op does not decode',
-        arrange: reads => reads.getTransaction.mockResolvedValue(mined(walletBundleOf(queueCall(THIS_CALL)))),
-      },
-      { name: 'it was never read', arrange: reads => reads.getTransaction.mockResolvedValue(undefined) },
-    ])('gives up with no txHash when the transaction Privy names is observed but $name', async ({ arrange }) => {
-      const { reads, sender } = setup(async () => HASH_A);
-      reads.getLogs.mockResolvedValue([eventLog({ txHash: HASH_A })]);
-      arrange(reads);
-      const error = await failure(sender.send(TX));
-      expectNotFound(error, undefined);
-      expect(error).toHaveProperty('cause.message', expect.stringContaining(`Privy returned ${HASH_A}`));
     });
 
     it('gives up at the deadline when a read never settles, leaving no timer', async () => {
       const { reads, sender } = setup();
-      reads.getLogs.mockReturnValue(new Promise(() => {}));
+      reads.getTransactionReceipt.mockReturnValue(new Promise(() => {}));
       expectNotFound(await failure(sender.send(TX)), undefined);
-      expect(reads.getLogs).toHaveBeenCalledTimes(1);
+      expect(reads.getTransactionReceipt).toHaveBeenCalledTimes(1);
       expect(vi.getTimerCount()).toBe(0);
     });
 
-    it('treats a rejected read or a non-array result as nothing yet', async () => {
+    it.each<{ name: string; value: unknown }>([
+      { name: 'a receipt with no block number', value: { logs: [eventLog()] } },
+      { name: 'a receipt with no logs array', value: { blockNumber: toHex(HEAD + 1n), logs: {} } },
+      { name: 'a result that is not a record', value: '0x1' },
+    ])('treats a rejected read or $name as not mined yet', async ({ value }) => {
       const { reads, sender } = setup();
-      reads.getLogs
+      reads.getTransactionReceipt
         .mockRejectedValueOnce(new Error('rpc'))
-        .mockRejectedValueOnce(new Error('rpc'))
-        .mockResolvedValueOnce({ result: [] })
-        .mockResolvedValue([eventLog()]);
+        .mockResolvedValueOnce(value)
+        .mockResolvedValue(receipt([eventLog()]));
       expect(await settle(sender.send(TX))).toBe(HASH_A);
-      expect(reads.getLogs).toHaveBeenCalledTimes(4);
+      expect(reads.getTransactionReceipt).toHaveBeenCalledTimes(3);
+    });
+
+    it('retries a failed transaction read on the next poll', async () => {
+      const { reads, sender } = setup();
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
+      reads.getTransaction.mockRejectedValueOnce(new Error('rpc')).mockResolvedValueOnce(undefined);
+      expect(await settle(sender.send(TX))).toBe(HASH_A);
+      expect(reads.getTransactionReceipt).toHaveBeenCalledTimes(3);
+      expect(reads.getTransaction).toHaveBeenCalledTimes(3);
     });
 
     it('leaves no timer after a success', async () => {
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog()]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
       expect(await settleWithin(sender.send(TX), 0)).toBe(HASH_A);
       expect(vi.getTimerCount()).toBe(0);
     });
 
     it('leaves no timer after a failure found on chain, past a rejected read', async () => {
       const { reads, sender } = setup();
-      reads.getLogs.mockRejectedValueOnce(new Error('rpc')).mockResolvedValue([eventLog({ success: false })]);
+      reads.getTransactionReceipt
+        .mockRejectedValueOnce(new Error('rpc'))
+        .mockResolvedValue(receipt([eventLog({ success: false })]));
       await expect(settleWithin(sender.send(TX), SPONSORED_POLL_MS)).rejects.toBeInstanceOf(
         PrivySponsoredTransactionError,
       );
       expect(vi.getTimerCount()).toBe(0);
     });
 
-    it.each<{ name: string; logs: unknown[] }>([
-      { name: 'the same log', logs: [eventLog(), eventLog()] },
-      {
-        name: 'a logIndex spelled two ways',
-        logs: [
-          { ...eventLog(), logIndex: '0x0a' },
-          { ...eventLog(), logIndex: '0xA' },
-        ],
-      },
-    ])('counts a log returned twice once ($name)', async ({ logs }) => {
+    it('ends at once when the transaction was mined before the send', async () => {
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue(logs);
-      expect(await settle(sender.send(TX))).toBe(HASH_A);
-    });
-
-    it('counts two logs of one transaction with different logIndex as two operations', async () => {
-      const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([
-        { ...eventLog(), logIndex: '0x0' },
-        { ...eventLog({ nonce: NONCE + 1n }), logIndex: '0x1' },
-      ]);
-      reads.getTransaction.mockResolvedValue(
-        mined(
-          bundleInput({
-            ops: [
-              { sender: WALLET, nonce: NONCE, callData: executeCall(THIS_CALL) },
-              { sender: WALLET, nonce: NONCE + 1n, callData: executeCall(THIS_CALL) },
-            ],
-          }),
-        ),
-      );
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()], HEAD));
       const error = await failure(sender.send(TX));
       expect(error).toBeInstanceOf(IndeterminateOutcomeError);
-      expect(error).toHaveProperty('message', 'More than one sponsored operation matches this send.');
-    });
-
-    it('skips an identical earlier op below fromBlock when the RPC ignores the filter', async () => {
-      const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([
-        eventLog({ txHash: HASH_A, block: HEAD, nonce: NONCE - 1n }),
-        eventLog({ txHash: HASH_B }),
-      ]);
-      reads.getTransaction.mockImplementation(async hash =>
-        mined(
-          hash === HASH_A
-            ? bundleInput({ ops: [{ sender: WALLET, nonce: NONCE - 1n, callData: executeCall(THIS_CALL) }] })
-            : walletBundle(),
-        ),
-      );
-      expect(await settle(sender.send(TX))).toBe(HASH_B);
-    });
-
-    it('is indeterminate when two operations carry the call', async () => {
-      const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog({ txHash: HASH_A }), eventLog({ txHash: HASH_B, nonce: NONCE + 1n })]);
-      reads.getTransaction.mockImplementation(async hash =>
-        mined(
-          bundleInput({
-            ops: [{ sender: WALLET, nonce: hash === HASH_A ? NONCE : NONCE + 1n, callData: executeCall(THIS_CALL) }],
-          }),
-        ),
-      );
-      const error = await failure(sender.send(TX));
-      expect(error).toBeInstanceOf(IndeterminateOutcomeError);
-      expect(error).toHaveProperty('message', 'More than one sponsored operation matches this send.');
+      expect(error).toHaveProperty('message', expect.stringContaining('the hash of an earlier transaction'));
       expect(error).toHaveProperty('txHash', undefined);
+      expect(reads.getTransactionReceipt).toHaveBeenCalledOnce();
+      expect(reads.getTransaction).not.toHaveBeenCalled();
     });
 
-    it("skips an event whose transaction and user operation hashes both differ from Privy's", async () => {
-      const { reads, sender } = setup(async () => HASH_A);
-      reads.getLogs.mockResolvedValue([eventLog({ txHash: HASH_B })]);
-      expectNotFound(await failure(sender.send(TX)), undefined);
+    it('ends at once when the bundle reverted and left no logs', async () => {
+      const { reads, sender } = setup();
+      reads.getTransactionReceipt.mockResolvedValue({ ...receipt([]), status: '0x0' });
+      expectNoOperation(await failure(sender.send(TX)));
+      expect(reads.getTransactionReceipt).toHaveBeenCalledOnce();
     });
 
-    it("is indeterminate with no txHash and Privy's hash in the cause when two of its operations match", async () => {
-      const { reads, sender } = setup(async () => HASH_A);
-      reads.getLogs.mockResolvedValue([
-        { ...eventLog(), logIndex: '0x0' },
-        { ...eventLog({ nonce: NONCE + 1n }), logIndex: '0x1' },
-      ]);
-      reads.getTransaction.mockResolvedValue(
-        mined(
-          bundleInput({
-            ops: [
-              { sender: WALLET, nonce: NONCE, callData: executeCall(THIS_CALL) },
-              { sender: WALLET, nonce: NONCE + 1n, callData: executeCall(THIS_CALL) },
-            ],
-          }),
-        ),
-      );
-      const error = await failure(sender.send(TX));
-      expect(error).toHaveProperty('message', 'More than one sponsored operation matches this send.');
-      expect(error).toHaveProperty('txHash', undefined);
-      expect(error).toHaveProperty('cause.message', expect.stringContaining(`Privy returned ${HASH_A}`));
+    it('starts the 60-second wait only once Privy returns', async () => {
+      const privy = Promise.withResolvers<string>();
+      const { reads, sender } = setup(() => privy.promise);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
+      const result = sender.send(TX);
+      await vi.advanceTimersByTimeAsync(2 * SPONSORED_RECEIPT_MS);
+      expect(reads.getTransactionReceipt).not.toHaveBeenCalled();
+      privy.resolve(HASH_A);
+      expect(await settle(result)).toBe(HASH_A);
     });
 
+    it('swallows reads that reject after the deadline', async () => {
+      const unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
+      try {
+        const late: Array<(error: Error) => void> = [];
+        const hang = <T>() => new Promise<T>((_, reject) => late.push(reject));
+        for (const stalled of ['getTransactionReceipt', 'getTransaction'] as const) {
+          const { reads, sender } = setup();
+          reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
+          if (stalled === 'getTransactionReceipt') reads.getTransactionReceipt.mockReturnValue(hang());
+          else reads.getTransaction.mockReturnValue(hang());
+          expectNotFound(await failure(sender.send(TX)), undefined);
+        }
+        for (const reject of late) reject(new Error('late'));
+        await new Promise(resolve => setImmediate(resolve));
+        expect(late).toHaveLength(2);
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        process.off('unhandledRejection', unhandled);
+      }
+    });
+
+    it('never sets a negative timeout when a read returns past the deadline', async () => {
+      const { reads, sender } = setup();
+      const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+      reads.getTransactionReceipt.mockImplementation(async () => {
+        vi.setSystemTime(Date.now() + SPONSORED_RECEIPT_MS + 1);
+        return receipt([eventLog()]);
+      });
+      await settle(sender.send(TX)).catch(() => {});
+      expect(reads.getTransaction).toHaveBeenCalled();
+      expect(setTimeoutSpy.mock.calls.map(([, ms]) => ms ?? 0).filter(ms => ms < 0)).toEqual([]);
+    });
+  });
+
+  describe('finding the operation in the transaction', () => {
     it('fails when the operation failed on chain', async () => {
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog({ success: false })]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ success: false })]));
       const error = await failure(sender.send(TX));
       expect(error).toBeInstanceOf(PrivySponsoredTransactionError);
       expect(error).toHaveProperty('txHash', HASH_A);
     });
 
-    it('returns the hash and warns once, naming no address or hash, when the wallet paid the gas', async () => {
+    it.each<{ name: string; paymaster: Address; gasCost: bigint; warns: boolean }>([
+      { name: "Privy's bundler paid out of band", paymaster: zeroAddress, gasCost: 0n, warns: false },
+      { name: 'a paymaster paid', paymaster: PAYMASTER, gasCost: 1n, warns: false },
+      { name: 'the wallet paid', paymaster: zeroAddress, gasCost: 1n, warns: true },
+    ])('returns the hash and warns, naming no address or hash, only when the wallet paid ($name)', async ({
+      paymaster,
+      gasCost,
+      warns,
+    }) => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog({ paymaster: zeroAddress })]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ paymaster, gasCost })]));
       expect(await settle(sender.send(TX))).toBe(HASH_A);
-      expect(warn).toHaveBeenCalledExactlyOnceWith(
-        '[wallet-sdk-react/privy] The sponsored transaction ran, but the wallet paid its gas.',
+      expect(warn.mock.calls).toEqual(
+        warns ? [['[wallet-sdk-react/privy] The sponsored transaction ran, but the wallet paid its gas.']] : [],
       );
       warn.mockRestore();
     });
 
-    it('starts the 60-second search only once Privy returns', async () => {
-      const privy = Promise.withResolvers<string>();
-      const { reads, sender } = setup(() => privy.promise);
-      reads.getLogs.mockResolvedValue([eventLog()]);
-      const result = sender.send(TX);
-      await vi.advanceTimersByTimeAsync(2 * SPONSORED_RECEIPT_MS);
-      privy.resolve('');
-      expect(await settle(result)).toBe(HASH_A);
+    it("takes this send's op, and its outcome, in a bundle with another op of the wallet", async () => {
+      const { reads, sender } = setup();
+      reads.getTransactionReceipt.mockResolvedValue(
+        receipt([eventLog({ nonce: NONCE - 1n, success: false, userOpHash: opHashOf(NONCE - 1n) }), eventLog()]),
+      );
+      reads.getTransaction.mockResolvedValue(
+        mined(
+          bundleInput({
+            ops: [
+              { sender: WALLET, nonce: NONCE - 1n, callData: executeCall(OTHER_CALL) },
+              { sender: WALLET, nonce: NONCE, callData: executeCall(THIS_CALL) },
+            ],
+          }),
+        ),
+      );
+      expect(await settle(sender.send(TX))).toBe(HASH_A);
+    });
+
+    it("is indeterminate, with no txHash and Privy's hash in the cause, when two operations carry the call", async () => {
+      const { reads, sender } = setup();
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog(), eventLog({ nonce: NONCE + 1n })]));
+      reads.getTransaction.mockResolvedValue(
+        mined(
+          bundleInput({
+            ops: [
+              { sender: WALLET, nonce: NONCE, callData: executeCall(THIS_CALL) },
+              { sender: WALLET, nonce: NONCE + 1n, callData: executeCall(THIS_CALL) },
+            ],
+          }),
+        ),
+      );
+      const error = await failure(sender.send(TX));
+      expect(error).toBeInstanceOf(IndeterminateOutcomeError);
+      expect(error).toHaveProperty('message', 'More than one sponsored operation matches this send.');
+      expect(error).toHaveProperty('txHash', undefined);
+      expect(error).toHaveProperty('cause.message', `Privy returned ${HASH_A}`);
     });
 
     it.each<{ name: string; log: Record<string, unknown> }>([
@@ -820,17 +830,14 @@ describe('SponsoredSender.send', () => {
       },
       { name: 'another sender', log: eventLog({ sender: OTHER_USER }) },
       { name: 'a removed log', log: eventLog({ removed: true }) },
-      { name: 'a bad transactionHash', log: eventLog({ txHash: '0x1234' }) },
-      { name: 'a missing blockNumber', log: { ...eventLog(), blockNumber: undefined } },
-      { name: 'a missing logIndex', log: { ...eventLog(), logIndex: undefined } },
-      { name: 'a logIndex that is a number', log: { ...eventLog(), logIndex: 0 } },
-      { name: 'a logIndex that is not hex', log: { ...eventLog(), logIndex: 'zz' } },
-      { name: 'a logIndex without 0x', log: { ...eventLog(), logIndex: '1' } },
+      { name: "another transaction's hash", log: eventLog({ txHash: HASH_B }) },
+      { name: 'no transactionHash', log: { ...eventLog(), transactionHash: undefined } },
       { name: 'data that does not decode', log: { ...eventLog(), data: '0x' } },
-    ])('ignores a log with $name', async ({ log }) => {
+    ])('ends at once when the only log has $name', async ({ log }) => {
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([log]);
-      expectNotFound(await failure(sender.send(TX)), undefined);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([log]));
+      expectNoOperation(await failure(sender.send(TX)));
+      expect(reads.getTransactionReceipt).toHaveBeenCalledOnce();
     });
 
     it('decodes the account layouts by their known selectors', () => {
@@ -844,39 +851,16 @@ describe('SponsoredSender.send', () => {
 
     it.each([EP06, EP07, EP08])('accepts an event from entry point %s', async entryPoint => {
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog({ address: entryPoint })]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ address: entryPoint })]));
       reads.getTransaction.mockResolvedValue(mined(walletBundle(THIS_CALL, entryPoint), entryPoint));
       expect(await settle(sender.send(TX))).toBe(HASH_A);
     });
   });
 
   describe('matching by content', () => {
-    const previous = eventLog({ txHash: HASH_A, nonce: NONCE - 1n });
-    const current = (block = HEAD + 1n) => eventLog({ txHash: HASH_B, block });
-    const inputsByHash = (hash: Hash) =>
-      Promise.resolve(
-        mined(
-          hash === HASH_A
-            ? bundleInput({ ops: [{ sender: WALLET, nonce: NONCE - 1n, callData: executeCall(OTHER_CALL) }] })
-            : walletBundle(),
-        ),
-      );
-
-    it.each<{ name: string; polls: unknown[][] }>([
-      { name: 'older, same poll', polls: [[previous, current(HEAD + 2n)]] },
-      { name: 'newer, same poll', polls: [[current(), { ...previous, blockNumber: toHex(HEAD + 2n) }]] },
-      { name: 'in an earlier poll', polls: [[previous], [previous, current(HEAD + 2n)]] },
-    ])('picks the op carrying this call over another op from the wallet ($name)', async ({ polls }) => {
+    it("ends when only another user's op in the bundle carries the call", async () => {
       const { reads, sender } = setup();
-      for (const logs of polls) reads.getLogs.mockResolvedValueOnce(logs);
-      reads.getTransaction.mockImplementation(inputsByHash);
-      expect(await settle(sender.send(TX))).toBe(HASH_B);
-      expect(reads.getTransaction.mock.calls.filter(([hash]) => hash === HASH_A)).toHaveLength(1);
-    });
-
-    it("skips a bundle where only another user's op carries the call", async () => {
-      const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog()]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
       reads.getTransaction.mockResolvedValue(
         mined(
           bundleInput({
@@ -887,7 +871,7 @@ describe('SponsoredSender.send', () => {
           }),
         ),
       );
-      expectNotFound(await failure(sender.send(TX)), undefined);
+      expectNoOperation(await failure(sender.send(TX)));
     });
 
     const native: SponsoredTransaction = { ...TX, to: RECIPIENT, data: '0x', value: 5n };
@@ -943,7 +927,7 @@ describe('SponsoredSender.send', () => {
       },
     ])('matches $name', async ({ callData, tx = TX, entryPoint = EP07, address = entryPoint }) => {
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog({ address })]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ address })]));
       reads.getTransaction.mockResolvedValue(
         mined(bundleInput({ ops: [{ sender: WALLET, nonce: NONCE, callData }], entryPoint }), address),
       );
@@ -956,7 +940,7 @@ describe('SponsoredSender.send', () => {
       const callData = executeCall(THIS_CALL);
       const dirty: Hex = `0x${callData.slice(2, 10)}${'ff'.repeat(12)}${callData.slice(34)}`;
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog()]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
       reads.getTransaction.mockResolvedValue(mined(walletBundleOf(dirty)));
       expect(await settle(sender.send(TX))).toBe(HASH_A);
     });
@@ -1087,156 +1071,25 @@ describe('SponsoredSender.send', () => {
       },
     ])('does not match $name', async ({ input, tx = TX, entryPoint = EP07 }) => {
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog({ address: entryPoint })]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ address: entryPoint })]));
       reads.getTransaction.mockResolvedValue(mined(input, entryPoint));
-      expectNotFound(await failure(sender.send(tx)), undefined);
+      expectNoOperation(await failure(sender.send(tx)));
     });
 
     it.each<{ name: string; to: string | null }>([
       { name: 'another contract', to: TOKEN },
       { name: 'another entry point', to: EP06 },
       { name: 'no address (null)', to: null },
-    ])('skips an event whose transaction was sent to $name', async ({ to }) => {
+    ])('ends when the transaction was sent to $name', async ({ to }) => {
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog()]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
       reads.getTransaction.mockResolvedValue(mined(walletBundle(), to));
-      expectNotFound(await failure(sender.send(TX)), undefined);
-    });
-
-    it('retries a failed input read on the next poll and caches a successful one', async () => {
-      const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog()]);
-      reads.getTransaction.mockRejectedValueOnce(new Error('rpc')).mockResolvedValueOnce(undefined);
-      expect(await settle(sender.send(TX))).toBe(HASH_A);
-      expect(reads.getLogs).toHaveBeenCalledTimes(3);
-      expect(reads.getTransaction).toHaveBeenCalledTimes(3);
-    });
-
-    it.each<{ name: string; second: Call; expected: (result: unknown) => void }>([
-      {
-        name: 'is indeterminate when both carry the call',
-        second: THIS_CALL,
-        expected: result => {
-          expect(result).toBeInstanceOf(IndeterminateOutcomeError);
-          expect(result).toHaveProperty('message', 'More than one sponsored operation matches this send.');
-        },
-      },
-      {
-        name: 'takes the one that carries the call',
-        second: OTHER_CALL,
-        expected: result => expect(result).toBe(HASH_A),
-      },
-    ])('waits for an unread transaction before deciding, then $name', async ({ second, expected }) => {
-      const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([eventLog({ txHash: HASH_A }), eventLog({ txHash: HASH_B, nonce: NONCE + 1n })]);
-      let secondReads = 0;
-      reads.getTransaction.mockImplementation(async hash => {
-        if (hash === HASH_A) return mined(walletBundle());
-        secondReads += 1;
-        if (secondReads === 1) return undefined;
-        return mined(bundleInput({ ops: [{ sender: WALLET, nonce: NONCE + 1n, callData: executeCall(second) }] }));
-      });
-      expected(await settle(sender.send(TX)).catch((error: unknown) => error));
-      expect(reads.getLogs).toHaveBeenCalledTimes(2);
-    });
-
-    it('keeps an unread event a later poll omits, so it cannot hide a second match', async () => {
-      const { reads, sender } = setup();
-      const a = eventLog({ txHash: HASH_A });
-      const b = eventLog({ txHash: HASH_B, nonce: NONCE + 1n });
-      // A lagging replica answers the second and later polls without B.
-      reads.getLogs.mockResolvedValueOnce([a, b]).mockResolvedValue([a]);
-      let bReads = 0;
-      reads.getTransaction.mockImplementation(async hash => {
-        if (hash === HASH_A) return mined(walletBundle());
-        bReads += 1;
-        if (bReads === 1) return undefined;
-        return mined(bundleInput({ ops: [{ sender: WALLET, nonce: NONCE + 1n, callData: executeCall(THIS_CALL) }] }));
-      });
-      const error = await failure(sender.send(TX));
-      expect(error).toBeInstanceOf(IndeterminateOutcomeError);
-      expect(error).toHaveProperty('message', 'More than one sponsored operation matches this send.');
-      expect(bReads).toBe(2);
-    });
-
-    describe('events across polls', () => {
-      const a = eventLog({ txHash: HASH_A });
-
-      it.each<{ name: string; log: ReturnType<typeof eventLog>; expected: (result: unknown) => void }>([
-        { name: 'a success', log: a, expected: result => expect(result).toBe(HASH_A) },
-        {
-          name: 'a failure',
-          log: eventLog({ txHash: HASH_A, success: false }),
-          expected: result => expect(result).toBeInstanceOf(PrivySponsoredTransactionError),
-        },
-      ])('reports $name only while the current poll shows its op', async ({ log, expected }) => {
-        const { reads, sender } = setup();
-        reads.getLogs.mockResolvedValueOnce([log]).mockResolvedValueOnce([]).mockResolvedValue([log]);
-        reads.getTransaction.mockResolvedValueOnce(undefined);
-        expected(await settle(sender.send(TX)).catch((error: unknown) => error));
-        expect(reads.getLogs).toHaveBeenCalledTimes(3);
-      });
-
-      it('ends not found when the op is gone from every later poll', async () => {
-        const { reads, sender } = setup();
-        reads.getLogs.mockResolvedValueOnce([a]).mockResolvedValue([]);
-        reads.getTransaction.mockResolvedValueOnce(undefined);
-        expectNotFound(await failure(sender.send(TX)), undefined);
-      });
-
-      it('counts one op seen in two transactions once, as the latest poll shows it', async () => {
-        const { reads, sender } = setup();
-        // A reorg moved the op from transaction A to B, and the RPC never reported A's log removed.
-        reads.getLogs.mockResolvedValueOnce([a]).mockResolvedValue([eventLog({ txHash: HASH_B })]);
-        reads.getTransaction.mockResolvedValueOnce(undefined);
-        expect(await settle(sender.send(TX))).toBe(HASH_B);
-      });
-    });
-
-    it('swallows reads that reject after the deadline', async () => {
-      const unhandled = vi.fn();
-      process.on('unhandledRejection', unhandled);
-      try {
-        const late: Array<(error: Error) => void> = [];
-        const hang = <T>() => new Promise<T>((_, reject) => late.push(reject));
-        for (const stalled of ['getLogs', 'getTransaction'] as const) {
-          const { reads, sender } = setup();
-          reads.getLogs.mockResolvedValue([eventLog()]);
-          if (stalled === 'getLogs') reads.getLogs.mockReturnValue(hang());
-          else reads.getTransaction.mockReturnValue(hang());
-          expectNotFound(await failure(sender.send(TX)), undefined);
-        }
-        for (const reject of late) reject(new Error('late'));
-        await new Promise(resolve => setImmediate(resolve));
-        expect(late).toHaveLength(2);
-        expect(unhandled).not.toHaveBeenCalled();
-      } finally {
-        process.off('unhandledRejection', unhandled);
-      }
-    });
-
-    it('never sets a negative timeout when a read returns past the deadline', async () => {
-      const { reads, sender } = setup();
-      const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
-      reads.getLogs.mockImplementation(async () => {
-        vi.setSystemTime(Date.now() + SPONSORED_RECEIPT_MS + 1);
-        return [eventLog()];
-      });
-      await settle(sender.send(TX)).catch(() => {});
-      expect(reads.getTransaction).toHaveBeenCalled();
-      expect(setTimeoutSpy.mock.calls.map(([, ms]) => ms ?? 0).filter(ms => ms < 0)).toEqual([]);
+      expectNoOperation(await failure(sender.send(TX)));
     });
   });
 
   describe('repeated identical sends on one sender', () => {
     const opA = (options: { success?: boolean } = {}) => eventLog({ txHash: HASH_A, ...options });
-    const opB = eventLog({ txHash: HASH_B, nonce: NONCE + 1n });
-    const byHash = async (hash: Hash) =>
-      mined(
-        bundleInput({
-          ops: [{ sender: WALLET, nonce: hash === HASH_A ? NONCE : NONCE + 1n, callData: executeCall(THIS_CALL) }],
-        }),
-      );
 
     it.each<{ name: string; a: ReturnType<typeof eventLog>; first: (result: unknown) => void }>([
       { name: 'succeeded', a: opA(), first: result => expect(result).toBe(HASH_A) },
@@ -1248,25 +1101,22 @@ describe('SponsoredSender.send', () => {
           expect(result).toHaveProperty('txHash', HASH_A);
         },
       },
-    ])('a second send skips the op of a first send that $name', async ({ a, first }) => {
+    ])('does not settle a second send on the op of a first send that $name', async ({ a, first }) => {
       const { reads, sender } = setup();
-      reads.getTransaction.mockImplementation(byHash);
-      reads.getLogs.mockResolvedValue([a]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([a]));
       first(await settle(sender.send(TX)).catch((error: unknown) => error));
 
-      // The head lags, so the second send's window still holds A; B shows up one poll later.
-      reads.getLogs.mockClear().mockResolvedValueOnce([a]).mockResolvedValue([a, opB]);
-      expect(await settle(sender.send(TX))).toBe(HASH_B);
-      expect(reads.getLogs).toHaveBeenCalledTimes(2);
+      // Privy names the first transaction again, and the lagging head keeps it above the second send's start.
+      expectNoOperation(await failure(sender.send(TX)));
     });
 
     it('lets only one of two sends in flight settle on an op both read', async () => {
       const { reads, sender } = setup();
-      reads.getLogs.mockResolvedValue([opA()]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([opA()]));
       const gate = Promise.withResolvers<void>();
-      reads.getTransaction.mockImplementation(async hash => {
+      reads.getTransaction.mockImplementation(async () => {
         await gate.promise;
-        return byHash(hash);
+        return mined(walletBundle());
       });
       const first = sender.send(TX).catch((error: unknown) => error);
       const second = sender.send(TX).catch((error: unknown) => error);
@@ -1277,28 +1127,25 @@ describe('SponsoredSender.send', () => {
       await vi.advanceTimersByTimeAsync(SPONSORED_RECEIPT_MS + SPONSORED_POLL_MS);
       const results = [await first, await second];
       expect(results.filter(result => result === HASH_A)).toHaveLength(1);
-      expectNotFound(
-        results.find(result => result !== HASH_A),
-        undefined,
-      );
+      expectNoOperation(results.find(result => result !== HASH_A));
     });
 
     it('takes a new op that reuses the nonce of a settled op a reorg dropped', async () => {
-      const { reads, sender } = setup();
-      reads.getTransaction.mockImplementation(byHash);
-      reads.getLogs.mockResolvedValue([opA()]);
+      const { reads, sendFn, sender } = setup();
+      reads.getTransactionReceipt.mockResolvedValue(receipt([opA()]));
       expect(await settle(sender.send(TX))).toBe(HASH_A);
 
       // The reorg dropped A; B, another op with A's nonce, carries the same call.
-      reads.getTransaction.mockResolvedValue(mined(walletBundle()));
-      reads.getLogs.mockResolvedValue([eventLog({ txHash: HASH_B, userOpHash: opHashOf(NONCE + 100n) })]);
+      sendFn.mockResolvedValue(HASH_B);
+      reads.getTransactionReceipt.mockResolvedValue(
+        receipt([eventLog({ txHash: HASH_B, userOpHash: opHashOf(NONCE + 100n) })]),
+      );
       expect(await settle(sender.send(TX))).toBe(HASH_B);
     });
 
-    it('does not skip an op with the same EntryPoint, sender and nonce on another chain', async () => {
+    it('does not skip an op with the same user operation hash on another chain', async () => {
       const { reads, sender } = setup();
-      reads.getTransaction.mockImplementation(byHash);
-      reads.getLogs.mockResolvedValue([opA()]);
+      reads.getTransactionReceipt.mockResolvedValue(receipt([opA()]));
       expect(await settle(sender.send(TX))).toBe(HASH_A);
       expect(await settle(sender.send({ ...TX, chainId: 42_161 }))).toBe(HASH_A);
     });
@@ -1307,15 +1154,22 @@ describe('SponsoredSender.send', () => {
   it('gives code 4001 only to a user cancel', async () => {
     const cancel = new UserRejectedRequestError(new Error('closed'));
     const errors: unknown[] = [await failure(setup(() => Promise.reject(cancel)).sender.send(TX))];
-    for (const send of [() => Promise.reject(new PrivyUnavailableError()), () => Promise.reject(new Error('x'))]) {
+    for (const send of [
+      () => Promise.reject(new PrivyUnavailableError()),
+      () => Promise.reject(new Error('x')),
+      async () => '',
+    ]) {
       errors.push(await failure(setup(send).sender.send(TX)));
     }
     const noBlock = setup();
     noBlock.reads.getBlockNumber.mockRejectedValue(new Error('rpc'));
     errors.push(await failure(noBlock.sender.send(TX)));
     const failed = setup();
-    failed.reads.getLogs.mockResolvedValue([eventLog({ success: false })]);
+    failed.reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ success: false })]));
     errors.push(await failure(failed.sender.send(TX)));
+    const noOperation = setup();
+    noOperation.reads.getTransactionReceipt.mockResolvedValue(receipt([]));
+    errors.push(await failure(noOperation.sender.send(TX)));
     errors.push(await failure(setup().sender.send(TX)));
 
     expect(errors[0]).toHaveProperty('code', 4001);

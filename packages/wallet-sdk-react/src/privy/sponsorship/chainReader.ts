@@ -6,7 +6,6 @@ import {
   type HttpTransport,
   isAddress,
   isHex,
-  numberToHex,
   type PublicClient,
 } from 'viem';
 import type { PrivySourceContext } from '@/providers/evm/privySource.js';
@@ -23,7 +22,7 @@ export function createChainReader(rpcUrls: PrivySourceContext['rpcUrls']): (chai
     const chain: Chain | undefined = SODAX_EVM_CHAINS.find(known => known.id === chainId);
     if (!chain) {
       const fail = () => Promise.reject(new Error(`No EVM chain ${chainId} in this SDK.`));
-      return { getBlockNumber: fail, getLogs: fail, getTransaction: fail };
+      return { getBlockNumber: fail, getTransactionReceipt: fail, getTransaction: fail };
     }
     const rpc =
       clients.get(chainId) ??
@@ -47,24 +46,14 @@ export function createChainReader(rpcUrls: PrivySourceContext['rpcUrls']): (chai
       return check;
     };
     return {
-      // Raw requests: viem's getBlockNumber caches the head, and its getLogs formats the logs.
+      // Raw requests: viem's getBlockNumber caches the head, and its receipt read throws until the receipt exists.
       getBlockNumber: async () => {
         await checkChain();
         return hexToBigInt(await rpc.request({ method: 'eth_blockNumber' }));
       },
-      getLogs: async filter => {
+      getTransactionReceipt: async hash => {
         await checkChain();
-        return rpc.request({
-          method: 'eth_getLogs',
-          params: [
-            {
-              address: [...filter.address],
-              topics: [...filter.topics],
-              fromBlock: numberToHex(filter.fromBlock),
-              toBlock: 'latest',
-            },
-          ],
-        });
+        return rpc.request({ method: 'eth_getTransactionReceipt', params: [hash] });
       },
       getTransaction: async hash => {
         await checkChain();

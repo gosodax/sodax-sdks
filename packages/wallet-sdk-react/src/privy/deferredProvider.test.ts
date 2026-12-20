@@ -545,7 +545,7 @@ describe('createDeferredProvider', () => {
       () => Promise.reject(privyError),
       () => ({
         getBlockNumber: async () => 1n,
-        getLogs: async () => [],
+        getTransactionReceipt: async () => null,
         getTransaction: async () => undefined,
       }),
     );
@@ -566,7 +566,11 @@ describe('createDeferredProvider', () => {
     for (let i = 0; i < links; i++) privyError = new Error(`link ${i}`, { cause: privyError });
     const sender = new SponsoredSender(
       () => Promise.reject(privyError),
-      () => ({ getBlockNumber: async () => 1n, getLogs: async () => [], getTransaction: async () => undefined }),
+      () => ({
+        getBlockNumber: async () => 1n,
+        getTransactionReceipt: async () => null,
+        getTransaction: async () => undefined,
+      }),
     );
     const { provider } = setup({ sponsorship: { chainIds: new Set([SPONSORED]), sender } });
     const client = createWalletClient({ account: ADDRESS, transport: custom(provider) });
@@ -581,7 +585,11 @@ describe('createDeferredProvider', () => {
     cancel.cause = cancel;
     const sender = new SponsoredSender(
       () => Promise.reject(cancel),
-      () => ({ getBlockNumber: async () => 1n, getLogs: async () => [], getTransaction: async () => undefined }),
+      () => ({
+        getBlockNumber: async () => 1n,
+        getTransactionReceipt: async () => null,
+        getTransaction: async () => undefined,
+      }),
     );
     const { provider } = setup({ sponsorship: { chainIds: new Set([SPONSORED]), sender } });
     const client = createWalletClient({ account: ADDRESS, transport: custom(provider) });
@@ -607,7 +615,7 @@ describe('createDeferredProvider', () => {
       () => Promise.resolve(''),
       () => ({
         getBlockNumber: () => Promise.reject(privyError),
-        getLogs: async () => [],
+        getTransactionReceipt: async () => null,
         getTransaction: async () => undefined,
       }),
     );

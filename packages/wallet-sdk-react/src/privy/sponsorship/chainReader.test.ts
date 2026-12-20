@@ -63,7 +63,7 @@ describe('createChainReader', () => {
     const message = 'No EVM chain 999999 in this SDK.';
 
     await expect(reads.getBlockNumber()).rejects.toThrow(message);
-    await expect(reads.getLogs({ address: [], topics: [], fromBlock: 0n })).rejects.toThrow(message);
+    await expect(reads.getTransactionReceipt(HASH)).rejects.toThrow(message);
     await expect(reads.getTransaction(HASH)).rejects.toThrow(message);
     expect(createPublicClient).not.toHaveBeenCalled();
   });
@@ -77,22 +77,20 @@ describe('createChainReader', () => {
     expect(rpc.answer.mock.calls).toEqual([[{ method: 'eth_blockNumber' }], [{ method: 'eth_blockNumber' }]]);
   });
 
-  it('asks for logs from the given block to latest and returns them unchanged', async () => {
+  it('reads a receipt raw and returns it unchanged, null before the transaction is mined', async () => {
     const reads = createChainReader({})(base.id);
-    const address = ['0x0000000071727de22e5e9d8baf0edac6f37da032'] as const;
-    const topics = [HASH, null] as const;
-    const logs = [{ anything: 'as the RPC sent it' }];
-    rpc.answer.mockResolvedValue(logs);
+    const receipt = { anything: 'as the RPC sent it' };
+    rpc.answer.mockResolvedValueOnce(null).mockResolvedValueOnce(receipt);
 
-    const result = await reads.getLogs({ address, topics, fromBlock: 101n });
-
+    expect(await reads.getTransactionReceipt(HASH)).toBeNull();
+    expect(await reads.getTransactionReceipt(HASH)).toBe(receipt);
     expect(rpc.answer.mock.calls).toEqual([
-      [{ method: 'eth_getLogs', params: [{ address, topics, fromBlock: '0x65', toBlock: 'latest' }] }],
+      [{ method: 'eth_getTransactionReceipt', params: [HASH] }],
+      [{ method: 'eth_getTransactionReceipt', params: [HASH] }],
     ]);
-    expect(result).toBe(logs);
   });
 
-  // The event already places the transaction in a block, so its hash and block number are not read.
+  // The receipt already places the transaction in a block, so its hash and block number are not read.
   it("returns a transaction's `to` and hex input", async () => {
     const reads = createChainReader({})(base.id);
     rpc.answer.mockResolvedValueOnce({ to: TO, input: '0xabcd' });
@@ -109,7 +107,7 @@ describe('createChainReader', () => {
     rpc.answer.mockResolvedValue('0x1');
 
     await reads(base.id).getBlockNumber();
-    await reads(base.id).getLogs({ address: [], topics: [], fromBlock: 0n });
+    await reads(base.id).getTransactionReceipt(HASH);
 
     expect(rpc.chainId).toHaveBeenCalledOnce();
   });
@@ -120,7 +118,7 @@ describe('createChainReader', () => {
     const message = `The RPC for chain ${base.id} serves chain 0x1.`;
 
     await expect(reads.getBlockNumber()).rejects.toThrow(message);
-    await expect(reads.getLogs({ address: [], topics: [], fromBlock: 0n })).rejects.toThrow(message);
+    await expect(reads.getTransactionReceipt(HASH)).rejects.toThrow(message);
     await expect(reads.getTransaction(HASH)).rejects.toThrow(message);
     expect(rpc.chainId).toHaveBeenCalledOnce();
     expect(rpc.answer).not.toHaveBeenCalled();

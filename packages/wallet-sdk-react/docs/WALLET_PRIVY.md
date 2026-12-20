@@ -98,7 +98,7 @@ bridge, an approval — gets its hash only after that click, and your status tra
 app's own review step is then the only confirmation the user sees, for transactions and signatures alike.
 As of Privy 3.40 there is no option that keeps the approval screen but skips the success screen.
 On a sponsored chain a send does not return at broadcast, whatever `showWalletUIs` is: it resolves
-only once the SDK finds the operation on chain (see [Gas sponsorship](#gas-sponsorship)). A page closed
+only once the SDK has read Privy's transaction on chain (see [Gas sponsorship](#gas-sponsorship)). A page closed
 before the hash returns can leave a deposit unsubmitted: see
 [Sessions, reloads and disconnect](#sessions-reloads-and-disconnect).
 
@@ -319,7 +319,7 @@ an SLA only on its Enterprise plan.
 The embedded wallet can use every EVM chain this SDK supports. On a chain that is not sponsored it
 estimates gas and broadcasts through the RPC URL you set per chain in `EVM.chains` (or the chain
 default) — the same endpoint wagmi reads from — rather than Privy's shared RPC. On a sponsored chain
-Privy sends the transaction, and the SDK uses that RPC URL to find the operation on chain (see
+Privy sends the transaction, and the SDK uses that RPC URL to read it on chain (see
 [Gas sponsorship](#gas-sponsorship)).
 
 Seven of those chains are outside Privy's built-in chain list: Sonic (146), LightLink (1890), Kaia
@@ -385,10 +385,13 @@ is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
   the sending wallet. Switching the app to another wagmi connector does not end the Privy session, so it
   does not cancel a sponsored send already requested from the Privy wallet.
 - The outcome is unknown: `IndeterminateOutcomeError`. Check the wallet on the block explorer before you
-  send again. When the SDK finds no matching operation within 60 seconds, or finds more than one, the
-  error carries no hash; a hash Privy returned is named in its `cause` message. If you send the
-  identical call again, it can resolve with the hash of the earlier transaction when that one lands, so
-  check the explorer first.
+  send again. It is raised when Privy returns no transaction hash, or when the transaction it names does
+  not show this send's operation within 60 seconds. The error carries no hash; a hash Privy returned is
+  named in its `cause` message.
+  - A public RPC that rate-limits the SDK's reads can end a send this way. Set your own RPC for each
+    sponsored chain.
+  - If Privy's bundler replaces the transaction after Privy returned its hash, that hash never gets a
+    receipt, so the send ends this way while the replacement may still land.
 - Another sponsored send from the wallet on the chain is still pending: `IndeterminateOutcomeError` with
   no hash, its `cause` a `PrivySponsoredTransactionError`. This request sent nothing, but the other send
   may still land, so check the explorer before you send again. Being an unknown outcome, dapp-kit's
@@ -411,19 +414,17 @@ is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
 - On a sponsored chain the wallet does not batch: swap and bridge send one transaction per step. When an
   allowance is needed the SDK sends two transactions, approve and then deposit; otherwise one. A token
   that needs its allowance reset to 0 first (as USDT does) adds one more transaction.
-- A sponsored send resolves once the transaction is on chain, not at broadcast. Privy may return no hash, so
-  the SDK finds the wallet's operation through the chain's RPC and matches it by its call, so other sends
-  from the same wallet do not confuse it. When Privy does return a hash, the SDK uses it only to narrow
-  the search. That RPC is the one you set for the chain in `EVM.chains` (or the chain default). It
-  must serve `eth_getLogs` and that chain: an RPC of another network makes every sponsored send on the
-  chain fail before anything is sent, and so does an RPC that does not return the latest block within 10
-  seconds.
+- A sponsored send resolves once the transaction is on chain, not at broadcast. The SDK reads the receipt
+  of the transaction hash Privy returns through the chain's RPC, and resolves when the receipt holds this
+  send's operation, matched by its call, so other operations of the same wallet do not confuse it. That
+  RPC is the one you set for the chain in `EVM.chains` (or the chain default). It must serve that chain:
+  an RPC of another network makes every sponsored send on the chain fail before anything is sent, and so
+  does an RPC that does not return the latest block within 10 seconds.
 - One sponsored send at a time per wallet and chain: a send on a chain where another sponsored send from
   the wallet is still pending sends nothing and ends as an unknown outcome (above). The limit holds when
   Privy replaces the wallet object and when wagmi reconnects a wallet that is still connected; a disconnect
   followed by a new connect starts clear. The same call sent at the same time from another tab, or again
-  after a disconnect and connect, can end as an unknown outcome, or resolve with the other send's
-  transaction hash.
+  after a disconnect and connect, can end as an unknown outcome.
 - Beyond that refusal the SDK does not de-duplicate a user's repeated requests: a send requested after the
   previous one has ended is sent. Disable your send button while a send is pending.
 - If the wallet's chain changes while a send is being started, the send follows the chain the SDK reads,

@@ -1032,7 +1032,10 @@ describe('gas sponsorship', () => {
     const outcome: { success: boolean; paymaster: Address } = { success: true, paymaster: PAYMASTER };
     const reads = {
       getBlockNumber: vi.fn(async () => 100n),
-      getLogs: vi.fn(async (): Promise<unknown> => mined.map(tx => tx.log)),
+      getTransactionReceipt: vi.fn(async (hash: Hash): Promise<unknown> => {
+        const tx = mined.find(candidate => candidate.log.transactionHash === hash);
+        return tx ? { blockNumber: '0x65', status: '0x1', logs: [tx.log] } : null;
+      }),
       getTransaction: vi.fn(async (hash: Hash) => {
         const tx = mined.find(candidate => candidate.log.transactionHash === hash);
         return tx && { to: entryPoint07Address, input: tx.input };
@@ -1096,11 +1099,8 @@ describe('gas sponsorship', () => {
       disconnectBehavior,
       sponsorship: { chainIds: new Set([base.id]), reads: chain.readsFor },
     });
-    // Privy resolves '' for a sponsored send; the chain then mines it.
-    const send = vi.fn(async (tx: SponsoredTransaction): Promise<string> => {
-      chain.mine(tx);
-      return '';
-    });
+    // Privy resolves a sponsored send with the hash of the transaction that mined it.
+    const send = vi.fn(async (tx: SponsoredTransaction): Promise<string> => chain.mine(tx));
     context.runtime.attach({ ...context.ops, sendSponsoredTransaction: send });
     const wallet = fakeWallet(ADDRESS, {
       chainId,
@@ -1349,7 +1349,7 @@ describe('gas sponsorship', () => {
   it('sends nothing for a request made during the first connect switch when the user logs out and in again', async () => {
     const chain = fakeChain();
     const context = setup({ sponsorship: { chainIds: new Set([base.id]), reads: chain.readsFor } });
-    const send = vi.fn(async (tx: SponsoredTransaction): Promise<string> => (chain.mine(tx), ''));
+    const send = vi.fn(async (tx: SponsoredTransaction): Promise<string> => chain.mine(tx));
     context.runtime.attach({ ...context.ops, sendSponsoredTransaction: send });
     const switchGate = Promise.withResolvers<void>();
     const wallet = fakeWallet(ADDRESS, { switchGate: switchGate.promise });
@@ -1428,16 +1428,16 @@ describe('gas sponsorship', () => {
     });
   });
 
-  it("finds a send by its call when the lagging RPC head still shows another op of the wallet's", async () => {
+  it("reads only Privy's hash when another op of the wallet was mined just before", async () => {
     const { chain, client } = await sponsored();
     const approve = encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [TO, 1n] });
     const deposit = encodeFunctionData({ abi: parseAbi(['function deposit()']), functionName: 'deposit' });
-    // Sent from another tab: this sender never settled it, so only its call content tells it apart.
+    // Sent from another tab, in the same blocks.
     chain.mine({ from: SESSION, to: TO, data: approve, value: 0n, chainId: base.id });
 
     const depositHash = await client(base).sendTransaction({ to: TO, data: deposit });
 
-    expect(await chain.reads.getLogs.mock.results.at(-1)?.value).toHaveLength(2);
     expect(depositHash).toBe(chain.mined[1]?.log.transactionHash);
+    expect(chain.reads.getTransactionReceipt.mock.calls).toEqual([[depositHash]]);
   });
 });

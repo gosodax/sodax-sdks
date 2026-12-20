@@ -12,7 +12,6 @@ import {
   isAddress,
   isAddressEqual,
   isHash,
-  pad,
   toEventSelector,
   zeroAddress,
 } from 'viem';
@@ -23,9 +22,9 @@ import { isRecord } from '@/shared/guards.js';
 import { withDeadline } from '@/shared/withDeadline.js';
 import { type Execution, topLevelCalls } from './decodeCalls.js';
 
-/** Wall-clock budget for finding the operation on chain after a sponsored send. The login modal wait is not timed. */
+/** Wall-clock budget for reading the receipt of Privy's hash after a sponsored send. The login modal wait is not timed. */
 export const SPONSORED_RECEIPT_MS = 60_000;
-/** Poll interval for the on-chain search. */
+/** Poll interval for the receipt. */
 export const SPONSORED_POLL_MS = 1_000;
 
 export type SponsoredTransaction = {
@@ -36,29 +35,22 @@ export type SponsoredTransaction = {
   readonly chainId: number; // the wallet's current chain
 };
 
-export type LogFilter = {
-  readonly address: readonly Address[];
-  readonly topics: readonly (Hex | null)[];
-  readonly fromBlock: bigint;
-};
-
 /** Raw reads from the chain's own RPC, never from the wallet, so the result does not depend on the wallet provider. */
 export type ChainReads = {
   /** eth_blockNumber, uncached. */
   readonly getBlockNumber: () => Promise<bigint>;
-  /** Raw eth_getLogs result for the filter, with toBlock 'latest'. */
-  readonly getLogs: (filter: LogFilter) => Promise<unknown>;
+  /** Raw eth_getTransactionReceipt result: null until the transaction is mined. */
+  readonly getTransactionReceipt: (hash: Hash) => Promise<unknown>;
   /**
    * The `to` and `input` fields of eth_getTransactionByHash, or undefined when the result has no hex input or no
    * valid `to` (null for a contract creation).
    */
-  readonly getTransaction: (hash: Hash) => Promise<{ readonly to: Address | null; readonly input: Hex } | undefined>;
+  readonly getTransaction: (hash: Hash) => Promise<MinedTransaction | undefined>;
 };
 
-/**
- * runtime.sendSponsoredTransaction. Resolves to what Privy returns: usually '' (Privy's API reference says a
- * sponsored send returns an empty hash until it confirms), sometimes a hash.
- */
+type MinedTransaction = { readonly to: Address | null; readonly input: Hex };
+
+/** runtime.sendSponsoredTransaction. Resolves to what Privy returns: the hash of the bundle's transaction. */
 export type SponsoredSendFn = (tx: SponsoredTransaction) => Promise<string>;
 
 // Taken from viem's v0.7 ABI; v0.6 and v0.8 share the topic.
@@ -69,14 +61,12 @@ const HEX_BYTES = /^0x([0-9a-fA-F]{2})*$/;
 const HEX_QUANTITY = /^0x[0-9a-fA-F]+$/;
 
 type Operation = {
-  readonly transactionHash: Hash;
-  readonly logIndex: bigint;
   readonly userOpHash: Hash;
   readonly entryPoint: Address;
-  readonly sender: Address;
   readonly nonce: bigint;
   readonly success: boolean;
   readonly paymaster: Address;
+  readonly actualGasCost: bigint;
 };
 
 function invalid(message: string): PrivySponsoredTransactionError {
@@ -124,23 +114,33 @@ export function readSponsoredTransaction(
   };
 }
 
-/** The wallet's UserOperationEvents in `logs`. Re-checks everything the RPC filter should have done. */
-function findOperations(logs: readonly unknown[], sender: Address, fromBlock: bigint): Operation[] {
+/** The block and logs of a mined receipt; undefined while there is none or it is malformed. */
+function readReceipt(value: unknown): { readonly block: bigint; readonly logs: readonly unknown[] } | undefined {
+  if (!isRecord(value) || !isHexQuantity(value.blockNumber) || !Array.isArray(value.logs)) return undefined;
+  return { block: hexToBigInt(value.blockNumber), logs: value.logs };
+}
+
+/** The wallet's UserOperationEvents among the logs of transaction `hash`. */
+function findOperations(logs: readonly unknown[], sender: Address, hash: Hash): Operation[] {
   const operations: Operation[] = [];
   for (const log of logs) {
     if (!isRecord(log) || log.removed === true) continue;
-    const { address, topics, data, transactionHash, blockNumber, logIndex } = log;
-    if (typeof transactionHash !== 'string' || !isHash(transactionHash)) continue;
-    if (!isHexQuantity(logIndex)) continue;
+    const { address, topics, data, transactionHash } = log;
+    if (typeof transactionHash !== 'string' || transactionHash.toLowerCase() !== hash.toLowerCase()) continue;
     const entryPoint =
       typeof address === 'string' ? ENTRY_POINTS.find(known => known === address.toLowerCase()) : undefined;
     if (!entryPoint) continue;
     if (!Array.isArray(topics) || !topics.every(isHexBytes)) continue;
     if (topics[0]?.toLowerCase() !== USER_OPERATION_EVENT_TOPIC || !isHexBytes(data)) continue;
-    // The RPC may ignore `fromBlock`; an identical earlier op of the wallet must not match.
-    if (!isHexQuantity(blockNumber) || hexToBigInt(blockNumber) < fromBlock) continue;
 
-    let args: { userOpHash: Hash; sender: Address; paymaster: Address; nonce: bigint; success: boolean };
+    let args: {
+      userOpHash: Hash;
+      sender: Address;
+      paymaster: Address;
+      nonce: bigint;
+      success: boolean;
+      actualGasCost: bigint;
+    };
     try {
       ({ args } = decodeEventLog({
         abi: [USER_OPERATION_EVENT],
@@ -153,22 +153,15 @@ function findOperations(logs: readonly unknown[], sender: Address, fromBlock: bi
     }
     if (!isAddressEqual(args.sender, sender)) continue;
     operations.push({
-      transactionHash,
-      logIndex: hexToBigInt(logIndex),
       userOpHash: args.userOpHash,
       entryPoint,
-      sender: args.sender,
       nonce: args.nonce,
       success: args.success,
       paymaster: args.paymaster,
+      actualGasCost: args.actualGasCost,
     });
   }
   return operations;
-}
-
-/** One log: an RPC may return it twice, and two copies of one op are not two operations. */
-function logKey({ transactionHash, logIndex }: Pick<Operation, 'transactionHash' | 'logIndex'>): string {
-  return `${transactionHash.toLowerCase()}:${logIndex}`;
 }
 
 /** The user operations in a `handleOps` call to `entryPoint`; none when `input` is not one. */
@@ -272,7 +265,7 @@ function sendFailure(error: unknown): unknown {
   );
 }
 
-/** Sends sponsored transactions and finds each one on chain, since Privy returns an empty hash until it confirms. */
+/** Sends sponsored transactions and confirms each one from the receipt of the hash Privy returns. */
 export class SponsoredSender {
   // Ops an earlier send of this sender already settled on (`settledKey`), so a repeated identical send never takes one again.
   private readonly settled = new Set<string>();
@@ -283,10 +276,10 @@ export class SponsoredSender {
   ) {}
 
   /**
-   * Resolves to the transaction hash once a successful UserOperationEvent of the wallet, after the send's block,
-   * has an op that carries this send's call. An op is claimed in the step that decides, so two sends in flight
-   * never settle on one op. `guard` runs right before Privy is called; if it throws, nothing is sent and its
-   * error is rethrown as is.
+   * Resolves to Privy's transaction hash once its receipt, mined after the send began, shows a successful
+   * UserOperationEvent of the wallet whose op carries this send's call. An op is claimed in the step that decides, so
+   * two sends in flight never settle on one op. `guard` runs right before Privy is called; if it throws, nothing is
+   * sent and its error is rethrown as is.
    */
   async send(tx: SponsoredTransaction, guard?: () => void): Promise<Hash> {
     const reads = this.reads(tx.chainId);
@@ -308,77 +301,66 @@ export class SponsoredSender {
     } catch (error) {
       throw sendFailure(error);
     }
-    const hint = isHash(result) ? result : undefined;
-    const why = (what: string) => new Error(hint ? `${what}. Privy returned ${hint}.` : what);
+    if (!isHash(result)) {
+      throw new IndeterminateOutcomeError(
+        'The sponsored send returned no transaction hash. Check the wallet on the block explorer before sending again.',
+        { cause: new Error('No transaction hash from Privy') },
+      );
+    }
+    const hash = result;
     const deadline = Date.now() + SPONSORED_RECEIPT_MS;
-    const filter: LogFilter = {
-      address: ENTRY_POINTS,
-      topics: [USER_OPERATION_EVENT_TOPIC, null, pad(tx.from)],
-      fromBlock,
-    };
-    // Each transaction's `to` and input, keyed by its lowercased hash, read once per send.
-    const transactions = new Map<string, { readonly to: Address | null; readonly input: Hex }>();
-    // Every event matching the hint seen in any poll, one per op: a lagging replica may omit one an earlier poll
-    // showed, and an op seen in two transactions (a reorg) counts once, as the latest poll shows it.
-    const seen = new Map<string, Operation>();
-    const eligibleEvents = () => [...seen.values()].filter(event => !this.settled.has(settledKey(tx.chainId, event)));
-    const callsOf = (event: Operation) => {
-      const mined = transactions.get(event.transactionHash.toLowerCase());
-      // Sent to the EntryPoint itself, so a wrapper whose calldata is a fake handleOps does not pass.
-      return mined?.to?.toLowerCase() === event.entryPoint ? opCalls(event, mined.input, tx.from) : [];
-    };
+    let mined: MinedTransaction | undefined;
 
     while (Date.now() < deadline) {
-      const logs = await settleWithin(() => reads.getLogs(filter), deadline - Date.now());
-      // Logs of this poll: only an op the chain still shows now can be the outcome.
-      const current = new Set<string>();
-      for (const event of findOperations(logs.ok && Array.isArray(logs.value) ? logs.value : [], tx.from, fromBlock)) {
-        if (!matchesHint(event, hint)) continue;
-        seen.set(operationKey(tx.chainId, event), event);
-        current.add(logKey(event));
-      }
-      const hashes = new Map(
-        eligibleEvents().map(event => [event.transactionHash.toLowerCase(), event.transactionHash]),
-      );
-      await Promise.all(
-        [...hashes].map(async ([key, hash]) => {
-          if (transactions.has(key)) return;
-          const read = await settleWithin(() => reads.getTransaction(hash), deadline - Date.now());
-          if (read.ok && read.value !== undefined) transactions.set(key, read.value);
-        }),
-      );
-
-      // Settled ops are re-checked here, in the step that claims one: another send may have settled during the reads.
-      const eligible = eligibleEvents();
-      // Decide only once every eligible transaction is read, so an unread one cannot hide a second match.
-      if (eligible.every(event => transactions.has(event.transactionHash.toLowerCase()))) {
-        const candidates = eligible.filter(event => callsOf(event).some(call => isThisCall(call, tx)));
-        if (candidates.length > 1) {
-          throw new IndeterminateOutcomeError('More than one sponsored operation matches this send.', {
-            cause: why('Ambiguous operations'),
-          });
+      const read = await settleWithin(() => reads.getTransactionReceipt(hash), deadline - Date.now());
+      const receipt = read.ok ? readReceipt(read.value) : undefined;
+      if (receipt) {
+        if (receipt.block < fromBlock) {
+          throw new IndeterminateOutcomeError(
+            'The sponsored send returned the hash of an earlier transaction. Check the wallet on the block explorer before sending again.',
+            { cause: new Error(`Privy returned ${hash}`) },
+          );
         }
-        const [operation] = candidates;
-        if (operation && current.has(logKey(operation))) {
-          this.settled.add(settledKey(tx.chainId, operation));
-          return outcome(operation);
+        if (!mined) {
+          const transaction = await settleWithin(() => reads.getTransaction(hash), deadline - Date.now());
+          if (transaction.ok) mined = transaction.value;
         }
+        if (mined) return this.claim(tx, hash, receipt.logs, mined);
       }
-
       const left = deadline - Date.now();
       if (left > 0) await sleep(Math.min(SPONSORED_POLL_MS, left));
     }
 
     throw new IndeterminateOutcomeError(
       'The sponsored transaction was not found on chain within 60 seconds. Check the wallet on the block explorer before sending again.',
-      { cause: why('No operation before the deadline') },
+      { cause: new Error(`No receipt for ${hash} before the deadline`) },
     );
   }
-}
 
-/** One op per chain, EntryPoint, sender and nonce: EntryPoints, wallet addresses and nonces repeat across chains. */
-function operationKey(chainId: number, { entryPoint, sender, nonce }: Operation): string {
-  return `${chainId}:${entryPoint}:${sender.toLowerCase()}:${nonce}`;
+  /** Settles on the one op in the transaction that is the wallet's, carries this call and was not settled before. */
+  private claim(tx: SponsoredTransaction, hash: Hash, logs: readonly unknown[], mined: MinedTransaction): Hash {
+    const candidates = findOperations(logs, tx.from, hash).filter(
+      event =>
+        // Sent to the EntryPoint itself, so a wrapper whose calldata is a fake handleOps does not pass.
+        mined.to?.toLowerCase() === event.entryPoint &&
+        !this.settled.has(settledKey(tx.chainId, event)) &&
+        opCalls(event, mined.input, tx.from).some(call => isThisCall(call, tx)),
+    );
+    const [operation, ...others] = candidates;
+    if (!operation) {
+      throw new IndeterminateOutcomeError(
+        "The sponsored transaction does not show this send's operation. Check the wallet on the block explorer before sending again.",
+        { cause: new Error(`Privy returned ${hash}`) },
+      );
+    }
+    if (others.length > 0) {
+      throw new IndeterminateOutcomeError('More than one sponsored operation matches this send.', {
+        cause: new Error(`Privy returned ${hash}`),
+      });
+    }
+    this.settled.add(settledKey(tx.chainId, operation));
+    return outcome(operation, hash);
+  }
 }
 
 /** A settled op, by its user operation hash: after a reorg drops it, another op may reuse its nonce. */
@@ -386,16 +368,11 @@ function settledKey(chainId: number, { userOpHash }: Operation): string {
   return `${chainId}:${userOpHash.toLowerCase()}`;
 }
 
-/** Privy documents a transaction hash; a user operation hash is accepted too, so either form narrows the search. */
-function matchesHint({ transactionHash, userOpHash }: Operation, hint: Hash | undefined): boolean {
-  const wanted = hint?.toLowerCase();
-  return wanted === undefined || wanted === transactionHash.toLowerCase() || wanted === userOpHash.toLowerCase();
-}
-
-function outcome({ transactionHash, success, paymaster }: Operation): Hash {
-  if (!success) throw new PrivySponsoredTransactionError('The sponsored operation failed on chain.', transactionHash);
-  if (isAddressEqual(paymaster, zeroAddress)) {
+function outcome({ success, paymaster, actualGasCost }: Operation, hash: Hash): Hash {
+  if (!success) throw new PrivySponsoredTransactionError('The sponsored operation failed on chain.', hash);
+  // Privy's bundler pays out of band, with no paymaster and no gas cost; a cost with no paymaster came from the wallet.
+  if (isAddressEqual(paymaster, zeroAddress) && actualGasCost > 0n) {
     console.warn('[wallet-sdk-react/privy] The sponsored transaction ran, but the wallet paid its gas.');
   }
-  return transactionHash;
+  return hash;
 }
