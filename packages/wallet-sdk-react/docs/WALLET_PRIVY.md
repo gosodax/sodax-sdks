@@ -96,6 +96,13 @@ when the user closes that screen ("All done"). So every SDK action that sends a 
 bridge, an approval — gets its hash only after that click, and your status tracking starts late. With
 `showWalletUIs: false` Privy signs without any screen and the hash comes back right after broadcast; your
 app's own review step is then the only confirmation the user sees, for transactions and signatures alike.
+With `showWalletUIs: false`, build these screens in your app:
+- **Review**, before each signature or transaction: what the user signs, the amount and the chain.
+- **Pending**, from the click until the send returns. Disable the send button meanwhile.
+- **Result**: the hash with an explorer link, or the error. On an unknown outcome
+  (`IndeterminateOutcomeError`), tell the user to check the explorer instead of offering a retry.
+- **Status**, for a swap or bridge: keep it visible until the SDK reports the intent filled or delivered.
+
 As of Privy 3.40 there is no option that keeps the approval screen but skips the success screen.
 On a sponsored chain a send does not return at broadcast, whatever `showWalletUIs` is: it resolves
 only once the SDK has read Privy's transaction on chain (see [Gas sponsorship](#gas-sponsorship)). A page closed
@@ -351,9 +358,9 @@ On [Privy's gas sponsorship setup](https://docs.privy.io/wallets/gas-and-asset-m
    `PRIVY_SPONSORABLE_CHAIN_KEYS`.
 4. Turn on "Allow transactions from the client".
 
-A setup mistake here, such as a chain that is not selected, is not reported as a refusal: Privy's rejection
-reaches your code as an unknown outcome (`IndeterminateOutcomeError`, below). Check the dashboard before
-sending again.
+A setup mistake here, such as a chain that is not selected, may not be reported as a refusal: unless Privy
+marks its rejection as never broadcast, it reaches your code as an unknown outcome
+(`IndeterminateOutcomeError`, below). Check the dashboard before sending again.
 
 `PRIVY_SPONSORABLE_CHAIN_KEYS` is exported from `@sodax/wallet-sdk-react/privy`.
 
@@ -371,11 +378,19 @@ Privy sponsors them. On every chain that is not sponsored, the wallet still need
 `PrivySponsoredTransactionError` comes from `@sodax/wallet-sdk-react/privy` and carries `txHash` when there
 is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
 
+A swap or bridge deposit reports every `PrivySponsoredTransactionError` below, including the nothing-sent
+ones, as an unknown outcome (`IndeterminateOutcomeError`, with the Privy error in its `cause`): for a deposit
+the SDK takes only generic wallet errors, such as the user's rejection, as proof that nothing was sent.
+Approvals and your own sends get the Privy error itself.
+
 - The user cancels in Privy's screen: the same user-rejection error as without sponsorship.
 - A sponsored send fails: `PrivySponsoredTransactionError`, with `txHash` when the operation reached the
   chain. It is never resent as a transaction the user pays for.
 - The transaction ran but was not sponsored, so the wallet paid the gas: the send resolves with its hash,
   and the SDK logs a console warning.
+- Privy refuses to broadcast, for example when the call reverts in Privy's simulation (Privy's code
+  `transaction_broadcast_failure`): `PrivySponsoredTransactionError`, nothing sent. Privy's error, with its
+  reason, is the `cause`.
 - The wallet is not a TEE wallet: `PrivySponsoredTransactionError` before anything is sent. Turn on TEE
   execution in the dashboard; existing non-TEE wallets follow Privy's
   [TEE wallet migration guide](https://docs.privy.io/recipes/tee-wallet-migration-guide).

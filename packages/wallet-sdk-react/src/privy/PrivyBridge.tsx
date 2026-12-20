@@ -8,6 +8,7 @@ import {
   useSendTransaction,
   useWallets,
 } from '@privy-io/react-auth';
+import { isRecord } from '@/shared/guards.js';
 import { PrivySponsoredTransactionError } from './errors.js';
 import type { EmbeddedWallet, PrivyRuntime } from './runtime.js';
 
@@ -54,11 +55,23 @@ export function PrivyBridge({ runtime }: { runtime: PrivyRuntime }) {
             'Gas sponsorship needs a TEE wallet; nothing was sent. Turn on TEE execution in the Privy dashboard.',
           );
         }
-        const result = await sendTransaction(
-          { from: tx.from, to: tx.to, data: tx.data, value: tx.value, chainId: tx.chainId },
-          { sponsor: true, address: tx.from },
-        );
-        return result.hash;
+        try {
+          const result = await sendTransaction(
+            { from: tx.from, to: tx.to, data: tx.data, value: tx.value, chainId: tx.chainId },
+            { sponsor: true, address: tx.from },
+          );
+          return result.hash;
+        } catch (error) {
+          // Privy documents this code as never broadcast, e.g. a call that reverts in its simulation.
+          if (isRecord(error) && error.code === 'transaction_broadcast_failure') {
+            throw new PrivySponsoredTransactionError(
+              'Privy did not broadcast the transaction; nothing was sent.',
+              undefined,
+              error,
+            );
+          }
+          throw error;
+        }
       },
     });
     return () => runtime.unmount();

@@ -201,6 +201,24 @@ describe('PrivyBridge', () => {
       await expect(runtime.sendSponsoredTransaction(tx)).rejects.toBe(failure);
     });
 
+    it("turns Privy's never-broadcast failure into a nothing-sent error that keeps Privy's", async () => {
+      const failure = Object.assign(
+        new Error('Execution reverted with reason: ERC20: transfer amount exceeds balance.'),
+        {
+          code: 'transaction_broadcast_failure',
+        },
+      );
+      privy.sendTransaction.mockRejectedValueOnce(failure);
+      const runtime = mount({ linkedAccounts: [teeAccount] });
+
+      const error = await runtime.sendSponsoredTransaction(tx).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(PrivySponsoredTransactionError);
+      expect(error).toHaveProperty('message', expect.stringContaining('Privy did not broadcast the transaction'));
+      expect(error).toHaveProperty('txHash', undefined);
+      expect(error).toHaveProperty('cause', failure);
+    });
+
     it.each([
       ['recoveryMethod is privy', { linkedAccounts: [{ ...teeAccount, recoveryMethod: 'privy' }] }, TEE_TEXT],
       [
