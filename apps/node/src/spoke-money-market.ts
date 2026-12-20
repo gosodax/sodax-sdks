@@ -43,6 +43,13 @@ function requireEnv(name: string): string {
   return value;
 }
 
+function requireEvmKey(): string {
+  const key = requireEnv('EVM_PRIVATE_KEY');
+  // Checked here because the Injective key parser echoes a malformed key in its error.
+  if (!/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error('EVM_PRIVATE_KEY must be 0x followed by 64 hex characters');
+  return key;
+}
+
 async function run<K extends SpokeChainKey>(
   chainKey: K,
   walletProvider: GetWalletProviderType<K>,
@@ -93,7 +100,7 @@ async function main(): Promise<void> {
   }
   if (chain === 'injective') {
     const walletProvider = new InjectiveWalletProvider({
-      secret: { privateKey: requireEnv('EVM_PRIVATE_KEY') },
+      secret: { privateKey: requireEvmKey() },
       chainId: 'injective-1',
       network: 'mainnet',
     });

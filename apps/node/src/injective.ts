@@ -31,8 +31,9 @@ const DEFAULT_SPOKE_CHAIN_ID = INJECTIVE_MAINNET_CHAIN_ID;
 
 const SPOKE_CHAIN_ID = (process.env.SPOKE_CHAIN_ID || DEFAULT_SPOKE_CHAIN_ID) as SpokeChainId; // Default to Injective
 
-if (!privateKey) {
-  throw new Error('EVM_PRIVATE_KEY environment variable is required');
+// Checked here because the Injective key parser echoes a malformed key in its error.
+if (!privateKey || !/^0x[0-9a-fA-F]{64}$/.test(privateKey)) {
+  throw new Error('EVM_PRIVATE_KEY must be 0x followed by 64 hex characters');
 }
 
 const config = spokeChainConfig[SPOKE_CHAIN_ID] as InjectiveSpokeChainConfig;
