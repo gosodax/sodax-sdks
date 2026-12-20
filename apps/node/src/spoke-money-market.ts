@@ -5,6 +5,7 @@ import {
   ChainKeys,
   type GetWalletProviderType,
   type MoneyMarketSupplyParams,
+  type MoneyMarketWithdrawParams,
   moneyMarketSupportedTokens,
   Sodax,
   type SpokeChainKey,
@@ -60,8 +61,9 @@ async function run<K extends SpokeChainKey>(
   log(`${endpoint} ${formatUnits(amount, token.decimals)} ${token.symbol} on ${chainKey}`);
   const common = { srcChainKey: chainKey, srcAddress, token: token.address, amount };
 
-  if (endpoint === 'supply') {
-    const params: MoneyMarketSupplyParams<K> = { ...common, action: 'supply' };
+  if (endpoint === 'supply' || endpoint === 'withdraw') {
+    const params: MoneyMarketSupplyParams<K> | MoneyMarketWithdrawParams<K> = { ...common, action: endpoint };
+    // Also covers a missing Stellar trustline, which must exist before a withdraw can land.
     const allowance = await sodax.moneyMarket.isAllowanceValid({ params });
     if (!allowance.ok) throw allowance.error;
     if (!allowance.value) {
@@ -69,16 +71,12 @@ async function run<K extends SpokeChainKey>(
       if (!approval.ok) throw approval.error;
       log('approved  :', approval.value);
     }
-    const result = await sodax.moneyMarket.supply({ params, walletProvider });
+    const result =
+      params.action === 'supply'
+        ? await sodax.moneyMarket.supply({ params, walletProvider })
+        : await sodax.moneyMarket.withdraw({ params, walletProvider });
     if (!result.ok) throw result.error;
-    log('SUPPLIED ✓', result.value);
-    return;
-  }
-
-  if (endpoint === 'withdraw') {
-    const result = await sodax.moneyMarket.withdraw({ params: { ...common, action: 'withdraw' }, walletProvider });
-    if (!result.ok) throw result.error;
-    log('WITHDRAWN ✓', result.value);
+    log(`${endpoint.toUpperCase()} ✓`, result.value);
     return;
   }
 
