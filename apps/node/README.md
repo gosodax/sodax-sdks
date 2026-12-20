@@ -54,15 +54,18 @@ Every other command needs a real key.
 
 ## Configuration
 
-Scripts load `.env` from `apps/node/` through `dotenv`. There is no single key that covers
-everything — each script reads the variables for the chain it drives:
+Scripts load `.env` from `apps/node/` through `dotenv`, which never overrides a variable that is
+already set, so a secrets runner that injects the environment works too. Every wallet key carries
+its chain prefix, and each script reads the variables for the chain it drives:
 
 | Variable | Used by |
 | --- | --- |
-| `EVM_PRIVATE_KEY` | `swap`, `moneyMarket`, `moneymarket-ops`, `staking`, `evm`, `flint-deposit` |
-| `PRIVATE_KEY` | `sonic`, `btc`, `stacks`, `injective`, `leverage-yield`, `evm` |
+| `EVM_PRIVATE_KEY` | `swap`, `moneyMarket`, `moneymarket-ops`, `staking`, `evm`, `flint-deposit`, `sonic`, `leverage-yield`, `injective`, `spoke-mm injective` (Injective derives its `inj1` address from the same key) |
+| `BTC_PRIVATE_KEY` | `btc` |
+| `STACKS_PRIVATE_KEY` | `stacks` |
 | `SOLANA_PRIVATE_KEY` | `solana` |
-| `STELLAR_PRIVATE_KEY` | `stellar` |
+| `STELLAR_PRIVATE_KEY` | `stellar`, `spoke-mm stellar` |
+| `TON_PRIVATE_KEY`, `TON_TONCENTER_API_KEY` (optional) | `ton` |
 | `SUI_MNEMONICS` | `sui` |
 | `NEAR_PRIVATE_KEY`, `NEAR_ACCOUNT_ID` | `near` |
 | `BITCOIN_RADFI_PRIVATE_KEY`, `RADFI_API_KEY` | `bitcoin-radfi` |
@@ -84,6 +87,7 @@ authoritative list is the `process.env` reads in that file.
 | `pnpm moneymarket-ops` | `src/moneymarket-ops.ts` | Supply / borrow / repay / withdraw operations |
 | `pnpm staking` | `src/soda-staking.ts` | [Staking](https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/staking) |
 | `pnpm leverage-yield` | `src/leverage-yield.ts` | [Leverage Yield](https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/leverage_yield) |
+| `pnpm spoke-mm <stellar\|injective> <hub\|supply\|withdraw>` | `src/spoke-money-market.ts` | Money-market supply / withdraw round trip from a spoke, through `sodax.moneyMarket` |
 
 `leverage-yield` is parameterised by `SPOKE_CHAIN_KEY`, `SPOKE_TOKEN`, `SPOKE_RPC` and `SONIC_RPC`
 rather than hardcoding a chain.

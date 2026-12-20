@@ -6,7 +6,7 @@
  * subcommand per testable surface; `help` prints the full reference.
  *
  * Required env (loaded via dotenv):
- *   PRIVATE_KEY          hex private key (same key on spoke + hub)
+ *   EVM_PRIVATE_KEY      hex private key (same key on spoke + hub)
  *
  * Optional env:
  *   SPOKE_CHAIN_KEY      Sodax spoke chain key (default: '0xa4b1.arbitrum')
@@ -32,12 +32,12 @@ import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 
 // ─── Env / clients ────────────────────────────────────────────────────────
 
-const PRIVATE_KEY = process.env.PRIVATE_KEY as Hex | undefined;
+const PRIVATE_KEY = process.env.EVM_PRIVATE_KEY as Hex | undefined;
 const SPOKE_CHAIN_KEY = (process.env.SPOKE_CHAIN_KEY ?? ChainKeys.ARBITRUM_MAINNET) as SpokeChainKey;
 const SPOKE_TOKEN = (process.env.SPOKE_TOKEN ?? '0x35751007a407ca6FEFfE80b3cB397736D2cf4dbe') as Address;
 
-if (!PRIVATE_KEY) throw new Error('PRIVATE_KEY missing in .env');
-if (!PRIVATE_KEY.startsWith('0x')) throw new Error('PRIVATE_KEY must start with 0x');
+if (!PRIVATE_KEY) throw new Error('EVM_PRIVATE_KEY missing in .env');
+if (!PRIVATE_KEY.startsWith('0x')) throw new Error('EVM_PRIVATE_KEY must start with 0x');
 
 // RPCs come from the per-chain `rpcUrl` shipped in `@sodax/types` (`spokeChainConfig`).
 // Override via SPOKE_RPC / SONIC_RPC env vars only when you need a custom provider —
@@ -141,7 +141,7 @@ async function cmdHelp(): Promise<void> {
   console.log(`
   leverage-yield CLI — exercises sodax.leverageYield via the SDK.
 
-  Reads PRIVATE_KEY, SPOKE_RPC, SPOKE_CHAIN_KEY, SPOKE_TOKEN, SONIC_RPC from .env.
+  Reads EVM_PRIVATE_KEY, SPOKE_RPC, SPOKE_CHAIN_KEY, SPOKE_TOKEN, SONIC_RPC from .env.
   Vaults are resolved from the @sodax/types registry; default = first registered.
   Override per-command with \`--vault <name>\` (see \`list-vaults\` for known names).
 

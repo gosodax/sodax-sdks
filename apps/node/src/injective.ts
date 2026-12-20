@@ -21,8 +21,8 @@ import { type ChainId, InjectiveWalletProvider, type Network } from '@sodax/wall
 import { solverConfig } from './config.js';
 dotenv.config();
 
-// load PK from .env
-const privateKey = process.env.PRIVATE_KEY as Hex;
+// Injective derives its inj1 address from the same secp256k1 key as EVM.
+const privateKey = process.env.EVM_PRIVATE_KEY;
 const IS_TESTNET = process.env.IS_TESTNET === 'true';
 const HUB_RPC_URL = IS_TESTNET ? 'https://rpc.testnet.soniclabs.com/' : 'https://rpc.soniclabs.com/';
 const HUB_CHAIN_ID = SONIC_MAINNET_CHAIN_ID;
@@ -31,23 +31,16 @@ const DEFAULT_SPOKE_CHAIN_ID = INJECTIVE_MAINNET_CHAIN_ID;
 
 const SPOKE_CHAIN_ID = (process.env.SPOKE_CHAIN_ID || DEFAULT_SPOKE_CHAIN_ID) as SpokeChainId; // Default to Injective
 
-if (!privateKey) {
-  throw new Error('PRIVATE_KEY environment variable is required');
+// Checked here because the Injective key parser echoes a malformed key in its error.
+if (!privateKey || !/^0x[0-9a-fA-F]{64}$/.test(privateKey)) {
+  throw new Error('EVM_PRIVATE_KEY must be 0x followed by 64 hex characters');
 }
 
 const config = spokeChainConfig[SPOKE_CHAIN_ID] as InjectiveSpokeChainConfig;
 const network = IS_TESTNET ? 'TestNet' : 'Mainnet';
 
-const mnemonics = process.env.MNEMONICS;
-
-if (!mnemonics) {
-  throw new Error('MNEMONICS environment variable is required');
-}
-
 const walletProvider = new InjectiveWalletProvider({
-  secret: {
-    mnemonics: mnemonics,
-  },
+  secret: { privateKey },
   network: (network === 'TestNet' ? 'testnet' : 'mainnet') satisfies Network,
   chainId: config.chain.id as ChainId,
 });

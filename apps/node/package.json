@@ -50,7 +50,8 @@
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
     "test": "node --import tsx --test src/prompt-hidden.test.ts src/swap-cli.test.ts",
-    "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo "
+    "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo ",
+    "spoke-mm": "tsx src/spoke-money-market.ts"
   },
   "main": "dist/main.js",
   "dependencies": {

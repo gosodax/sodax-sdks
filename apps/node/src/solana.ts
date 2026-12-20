@@ -32,7 +32,7 @@ const solanaSpokeChainConfig: SolanaChainConfig = spokeChainConfig[SOLANA_CHAIN_
 
 const solanaPrivateKey = process.env.SOLANA_PRIVATE_KEY;
 if (!solanaPrivateKey) {
-  throw new Error('PRIVATE_KEY environment variable is required');
+  throw new Error('SOLANA_PRIVATE_KEY environment variable is required');
 }
 
 const solPrivateKeyUint8 = new Uint8Array(Buffer.from(solanaPrivateKey, 'hex'));

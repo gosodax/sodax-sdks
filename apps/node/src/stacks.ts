@@ -28,10 +28,10 @@ import {
 import { solverConfig } from './config.js';
 
 // load PK from .env
-const privateKey = process.env.PRIVATE_KEY;
+const privateKey = process.env.STACKS_PRIVATE_KEY;
 
 if (!privateKey) {
-  throw new Error('PRIVATE_KEY environment variable is required');
+  throw new Error('STACKS_PRIVATE_KEY environment variable is required');
 }
 
 const IS_TESTNET = process.env.IS_TESTNET === 'true';

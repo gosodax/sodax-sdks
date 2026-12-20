@@ -14,7 +14,7 @@ import type { Hex } from '@sodax/types';
 const privateKey: string | undefined = process.env.EVM_PRIVATE_KEY;
 
 if (!privateKey) {
-  throw new Error('PRIVATE_KEY environment variable is required');
+  throw new Error('EVM_PRIVATE_KEY environment variable is required');
 }
 
 // Initialize wallet provider for Arbitrum
