@@ -230,7 +230,7 @@ function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
         <p>The token issuer has not authorized the destination account's trustline.</p>
       )}
       {state.kind === 'needsSetup' && state.reason === 'stellarCheckFailed' && <p>{stellar.error?.message}</p>}
-      {state.kind === 'pending' && !state.srcTxHash && <p>Recover the original transaction without paying again.</p>}
+      {state.kind === 'pending' && !state.srcTxHash && <p>Find the original transaction before paying again.</p>}
       {state.kind === 'pending' && (
         <button type="button" onClick={reset}>
           Stop tracking
