@@ -347,6 +347,9 @@ sends on a listed chain is sponsored, including transactions your own code sends
   chains.
 - Leaving it out, or an empty array, sponsors nothing. The wallet behaves as before.
 - Set `defaultChain` to a sponsored chain as well. The wallet starts there after every reload.
+- Prefer `showWalletUIs: false`, with your own review and status screens ([Options](#options)). With
+  Privy's screens on, a sponsored send returns only after the user closes Privy's success screen, and if
+  Privy cannot read the transaction's receipt, its screen offers a retry that sends the transaction again.
 
 ### Privy dashboard
 
@@ -377,11 +380,6 @@ Privy sponsors them. On every chain that is not sponsored, the wallet still need
 
 `PrivySponsoredTransactionError` comes from `@sodax/wallet-sdk-react/privy` and carries `txHash` when there
 is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
-
-A swap or bridge deposit reports every `PrivySponsoredTransactionError` below, including the nothing-sent
-ones, as an unknown outcome (`IndeterminateOutcomeError`, with the Privy error in its `cause`): for a deposit
-the SDK takes only generic wallet errors, such as the user's rejection, as proof that nothing was sent.
-Approvals and your own sends get the Privy error itself.
 
 - The user cancels in Privy's screen: the same user-rejection error as without sponsorship.
 - A sponsored send fails: `PrivySponsoredTransactionError`, with `txHash` when the operation reached the
@@ -426,6 +424,8 @@ Approvals and your own sends get the Privy error itself.
 - Gas, fee and nonce fields in a transaction are ignored. `input`, `authorizationList` and blob transactions
   (`blobs` or `maxFeePerBlobGas`) are rejected before anything is sent; use `data`.
 - The SDK reads a send's params after it reads the wallet's chain, so do not change them once requested.
+- With `sponsorGas` set, a send whose `chainId` is not the wallet's chain is refused before anything is
+  sent, on every chain. Switch the wallet's chain first; viem's clients do not send such a request.
 - On a sponsored chain the wallet does not batch: swap and bridge send one transaction per step. When an
   allowance is needed the SDK sends two transactions, approve and then deposit; otherwise one. A token
   that needs its allowance reset to 0 first (as USDT does) adds one more transaction.

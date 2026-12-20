@@ -1,5 +1,6 @@
-import { ATOMIC_BATCH_UNCONFIRMED, isIndeterminateOutcomeError, isSodaxError } from '@sodax/sdk';
+import { ATOMIC_BATCH_UNCONFIRMED, isSodaxError } from '@sodax/sdk';
 import type { UseMutationOptions } from '@tanstack/react-query';
+import { hasIndeterminateOutcome } from '../../utils/indeterminateOutcome.js';
 
 /** A mutation may have moved funds. Only retry errors without an existing operation to resume. */
 export function retryBeforeSubmission<TError>(retry: UseMutationOptions<unknown, TError>['retry']) {
@@ -23,18 +24,4 @@ export function retryBeforeSubmission<TError>(retry: UseMutationOptions<unknown,
     if (typeof retry === 'number') return failureCount < retry;
     return retry === true;
   };
-}
-
-// The SDK wraps an unknown send outcome in a SodaxError's `cause`, often with no hash (sponsored sends).
-// No depth cap: a missed unknown outcome would be resent. The visited set stops cause loops.
-function hasIndeterminateOutcome(error: unknown): boolean {
-  const seen = new Set<object>();
-  let current = error;
-  while (true) {
-    if (isIndeterminateOutcomeError(current)) return true;
-    if (current == null || typeof current !== 'object' || seen.has(current)) return false;
-    seen.add(current);
-    if (!('cause' in current)) return false;
-    current = current.cause;
-  }
 }

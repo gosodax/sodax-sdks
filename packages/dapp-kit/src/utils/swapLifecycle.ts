@@ -8,6 +8,7 @@ import {
   type SwapStatusSummary,
   type SwapWithApprovalResponse,
 } from '@sodax/sdk';
+import { hasIndeterminateOutcome } from './indeterminateOutcome.js';
 import type { NearStorageGateState } from './nearStorageGate.js';
 import type { StellarGateState } from './stellarGate.js';
 import type { HederaGateState } from './hederaGate.js';
@@ -42,6 +43,8 @@ export type SwapLifecycleState =
   // `error`: failed after broadcast or unrecoverable status read; may still complete, and polling can stop silently, so keep `reset()` reachable.
   | { kind: 'pending'; srcChainKey: SpokeChainKey; srcTxHash: string; error?: Error }
   | { kind: 'pending'; srcChainKey: SpokeChainKey; srcTxHash?: never; recovery: unknown; error: Error }
+  // An unknown send outcome with no hash and nothing to recover with (a sponsored send): check the explorer.
+  | { kind: 'pending'; srcChainKey: SpokeChainKey; srcTxHash?: never; recovery?: never; error: Error }
   // A wallet-accepted approve + swap batch not confirmed in time: may still land, so `next()` waits for it instead of resending.
   | { kind: 'unconfirmed'; batchId: string; callCount?: number; error: Error }
   | { kind: 'settled'; srcChainKey: SpokeChainKey; srcTxHash: string; fillTxHash?: Hex }
@@ -62,6 +65,7 @@ export type SwapAttempt =
   | { phase: 'broadcast'; srcChainKey: SpokeChainKey; srcTxHash: string; error?: Error }
   | { phase: 'recovering'; srcChainKey: SpokeChainKey; recovery: unknown; error: Error }
   | { phase: 'unconfirmed'; batchId: string; callCount?: number; error: Error }
+  | { phase: 'unknown'; srcChainKey: SpokeChainKey; error: Error }
   | { phase: 'failed'; error: Error };
 
 export type SwapLifecycleInputs = {
@@ -116,6 +120,7 @@ export function toSwapAttempt(mutation: SwapAttemptSource, intentParams: CreateI
   const mayStillLand =
     attempt.phase === 'unconfirmed' ||
     attempt.phase === 'recovering' ||
+    attempt.phase === 'unknown' ||
     (attempt.phase === 'broadcast' && attempt.error !== undefined);
   if (mayStillLand || (intentParams && isSameIntent(attempted, intentParams))) return attempt;
   return { phase: 'none' };
@@ -139,6 +144,7 @@ function toFinishedAttempt(mutation: SwapAttemptSource, attempted: CreateIntentP
       ? { phase: 'unconfirmed', batchId: context.batchId, callCount: context.callCount, error }
       : { phase: 'unconfirmed', batchId: context.batchId, error };
   }
+  if (hasIndeterminateOutcome(error)) return { phase: 'unknown', srcChainKey: attempted.srcChainKey, error };
   return { phase: 'failed', error };
 }
 
@@ -160,6 +166,7 @@ export function resolveSwapLifecycle(inputs: SwapLifecycleInputs): SwapLifecycle
     const { srcChainKey, recovery, error } = attempt;
     return { kind: 'pending', srcChainKey, recovery, error };
   }
+  if (attempt.phase === 'unknown') return { kind: 'pending', srcChainKey: attempt.srcChainKey, error: attempt.error };
   if (attempt.phase === 'unconfirmed') {
     const { batchId, callCount, error } = attempt;
     return callCount === undefined
