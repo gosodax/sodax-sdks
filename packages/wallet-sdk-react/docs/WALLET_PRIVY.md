@@ -98,7 +98,9 @@ bridge, an approval — gets its hash only after that click, and your status tra
 app's own review step is then the only confirmation the user sees, for transactions and signatures alike.
 As of Privy 3.40 there is no option that keeps the approval screen but skips the success screen.
 On a sponsored chain a send does not return at broadcast, whatever `showWalletUIs` is: it resolves
-only once the SDK finds the operation on chain (see [Gas sponsorship](#gas-sponsorship)).
+only once the SDK finds the operation on chain (see [Gas sponsorship](#gas-sponsorship)). A page closed
+before the hash returns can leave a deposit unsubmitted: see
+[Sessions, reloads and disconnect](#sessions-reloads-and-disconnect).
 
 ---
 
@@ -246,6 +248,23 @@ Or close your dialog before the action starts, if it does not need to show the r
   "Email (Privy)" connect goes through without a code.
 - **Account changes are not followed.** If the Privy session switches to a different wallet, the SDK
   disconnects instead of signing as the new address.
+- **The wallet starts on `defaultChain` after every reload.** It does not remember the last chain the
+  user picked. The default is Sonic. Set `defaultChain` to your app's home chain (with `sponsorGas`, a
+  sponsored chain).
+- **Closing the page before a transaction returns.**
+  - A swap or bridge submits the deposit's hash to the SODAX backend or relay only after the wallet
+    returns it.
+  - With Privy's screens on, the hash returns when the user closes the success screen. The deposit is
+    usually on chain before that.
+  - If the page is closed or reloaded first, the hash is never submitted: no swap and no refund. Sending
+    again makes a second deposit.
+  - To avoid it, ask users to keep the page open until your app confirms, or set `showWalletUIs: false`.
+  - To finish it, submit the deposit's hash with
+    [`relayTxAndWaitPacket`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/INTENT_RELAY_API.md#high-level-entry-point-relaytxandwaitpacket).
+    From an EVM chain the hash alone is enough.
+  - To find the hash on a sponsored chain, look in the wallet's token transfers (internal transactions
+    for a native token). Privy's bundler sends the transaction, so it is not in the wallet's own
+    transactions.
 
 ---
 
@@ -320,6 +339,7 @@ sends on a listed chain is sponsored, including transactions your own code sends
 - `sponsorGas: true` sponsors every chain in `PRIVY_SPONSORABLE_CHAIN_KEYS`, the SDK's list of sponsorable
   chains.
 - Leaving it out, or an empty array, sponsors nothing. The wallet behaves as before.
+- Set `defaultChain` to a sponsored chain as well. The wallet starts there after every reload.
 
 ### Privy dashboard
 
@@ -408,8 +428,8 @@ is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
   previous one has ended is sent. Disable your send button while a send is pending.
 - If the wallet's chain changes while a send is being started, the send follows the chain the SDK reads,
   as with any wallet; do not switch chains while sending.
-- A page reload during a sponsored send loses its result. Check the wallet's transactions on the block
-  explorer before you retry; there is no automatic recovery.
+- A page reload during a sponsored send loses its result. There is no automatic recovery: see
+  [Sessions, reloads and disconnect](#sessions-reloads-and-disconnect) before you send again.
 
 ### Cost and abuse
 
