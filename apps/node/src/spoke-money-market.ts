@@ -1,6 +1,6 @@
 import 'dotenv/config';
 
-import { formatUnits, isHex, parseUnits } from 'viem';
+import { formatUnits, parseUnits } from 'viem';
 import {
   ChainKeys,
   type GetWalletProviderType,
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
   if (chain === 'stellar') {
     const secret = requireEnv('STELLAR_PRIVATE_KEY');
     // The provider types the key as Hex but reads an S… secret and strips a leading 0x.
-    const privateKey: `0x${string}` = isHex(secret) ? secret : `0x${secret}`;
+    const privateKey: `0x${string}` = secret.startsWith('0x') ? `0x${secret.slice(2)}` : `0x${secret}`;
     const walletProvider = new StellarWalletProvider({ type: 'PRIVATE_KEY', privateKey, network: 'PUBLIC' });
     return run(ChainKeys.STELLAR_MAINNET, walletProvider, 'XLM');
   }
