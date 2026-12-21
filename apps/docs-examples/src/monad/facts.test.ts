@@ -179,7 +179,7 @@ describe('Monad deposit guards', () => {
           path: 'p',
         });
       }
-      if (url.startsWith(rpcUrl)) {
+      if (new URL(url).origin === new URL(rpcUrl).origin) {
         const request: { id: number; method: string } = JSON.parse(String(init?.body));
         rpcMethods.push(request.method);
         if (request.method === 'eth_chainId') {
