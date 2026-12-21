@@ -11,7 +11,7 @@ For failures, use the [money-market error reference](/developers/packages/founda
 
 ## Supported assets
 
-<span data-sodax-config="count" data-metric="money-market-tokens">79</span> token symbols work in the money market across all networks. The count and the tables below are read live from the backend config API, `GET https://api.sodax.com/v2/be/config/all`, so they show what the backend serves, not what an SDK release lists.
+<span data-sodax-config="count" data-metric="money-market-tokens">88</span> token symbols work in the money market across all networks. The count and the tables below are read live from the backend config API, `GET https://api.sodax.com/v2/be/config/all`, so they show what the backend serves, not what an SDK release lists.
 
 ### Stock Tokens
 
@@ -39,7 +39,7 @@ Networks with a Networks & Assets page show their money-market assets beside the
 
 The live list below covers all networks, including those without such a page.
 
-<div data-sodax-config="money-market-tokens">
+<div data-sodax-config="money-market-tokens" data-exclude="ton,tron,cardano">
   Live asset list loads from the config API. If it has not appeared, read `config.moneyMarket.supportedTokens` from [`GET /v2/be/config/all`](https://api.sodax.com/v2/be/config/all).
 </div>
 

@@ -1,0 +1,157 @@
+---
+title: "Quickstart on Monad"
+description: "Install the SDK, wire up a Monad wallet provider, and execute your first cross-network swap from Monad."
+icon: bolt
+---
+
+import HttpApiQuickstartNote from '/snippets/http-api-quickstart-note.mdx';
+import SodaxMcpQuickstartNote from '/snippets/sodax-mcp-quickstart-note.mdx';
+
+This page takes you from zero to a cross-network swap sourced from Monad. No contracts, no approvals, one transfer for your user.
+
+<SodaxMcpQuickstartNote />
+
+<HttpApiQuickstartNote />
+
+## 1. Install
+
+```bash
+npm install @sodax/sdk @sodax/wallet-sdk-core
+# or: pnpm add / yarn add
+```
+
+## 2. Create a Monad wallet provider
+
+Monad uses the same `EvmWalletProvider` as every other EVM network, keyed by `ChainKeys.MONAD_MAINNET`.
+
+<CodeGroup>
+  {/* example: monad/wallet-provider.ts#private-key */}
+  ```typescript Private key (scripts / bots)
+  import { ChainKeys, spokeChainConfig } from '@sodax/sdk';
+  import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
+
+  const walletProvider = new EvmWalletProvider({
+    privateKey, // Node.js only; never ship a private key to a browser
+    chainId: ChainKeys.MONAD_MAINNET,
+    rpcUrl: spokeChainConfig[ChainKeys.MONAD_MAINNET].rpcUrl, // the SDK default; use your own node in production
+  });
+  ```
+
+  {/* example: monad/wallet-provider-browser.ts#browser */}
+  ```typescript Browser extension (dApps)
+  import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
+
+  // walletClient and publicClient are viem clients for Monad mainnet,
+  // usually supplied by wagmi from the user's connected EVM wallet
+  const walletProvider = new EvmWalletProvider({
+    walletClient,
+    publicClient,
+  });
+  ```
+</CodeGroup>
+
+Building in React? [`@sodax/wallet-sdk-react`](/developers/packages/connection/wallet-sdk-react) connects EVM wallets for you and hands back a ready-made provider via `useWalletProvider`. See [Wallets](/monad/wallets).
+
+## 3. Look up supported tokens
+
+Token addresses and decimals come from the SDK config, so you never hard-code them.
+
+{/* example: monad/tokens.ts#tokens */}
+```typescript
+import { ChainKeys, Sodax, type XToken } from '@sodax/sdk';
+
+const sodax = new Sodax();
+
+// find() returns XToken | undefined, so narrow before using the address
+const bySymbol = (tokens: readonly XToken[], symbol: string) => {
+  const token = tokens.find(t => t.symbol === symbol);
+  if (!token) throw new Error(`${symbol} is not a supported swap token`);
+  return token;
+};
+
+const mon = bySymbol(sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.MONAD_MAINNET), 'MON');
+const usdcBase = bySymbol(sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BASE_MAINNET), 'USDC');
+```
+
+## 4. Quote and swap
+
+`swap()` runs the full lifecycle: it creates the intent with a transfer on Monad, waits for the MPC relay to settle it on the hub, and notifies the solver to fill on the destination network.
+
+{/* example: monad/swap.ts#quote-and-swap */}
+```typescript
+import type { SolverIntentQuoteRequest } from '@sodax/sdk';
+
+// 10 MON, built from the token's own decimals
+const inputAmount = 10n * 10n ** BigInt(mon.decimals);
+
+// Quote: 10 MON -> USDC on Base
+const quoteResult = await sodax.swaps.getQuote({
+  token_src: mon.address,
+  token_dst: usdcBase.address,
+  token_src_blockchain_id: ChainKeys.MONAD_MAINNET,
+  token_dst_blockchain_id: ChainKeys.BASE_MAINNET,
+  amount: inputAmount,
+  quote_type: 'exact_input',
+} satisfies SolverIntentQuoteRequest);
+
+if (!quoteResult.ok) throw new Error('Quote failed');
+const { quoted_amount } = quoteResult.value;
+
+// An intent from Monad needs a deadline: it is the only way an unfilled intent is refunded
+const deadlineResult = await sodax.swaps.getSwapDeadline(3600n); // one hour from now; must outlast relay settlement plus the fill
+if (!deadlineResult.ok) throw new Error('Deadline lookup failed');
+
+// Execute
+const swapResult = await sodax.swaps.swap({
+  params: {
+    inputToken: mon.address,
+    outputToken: usdcBase.address,
+    inputAmount,
+    minOutputAmount: (quoted_amount * 99n) / 100n, // your slippage policy
+    deadline: deadlineResult.value,
+    allowPartialFill: false, // must be false on a swap to or from Monad
+    srcChainKey: ChainKeys.MONAD_MAINNET,
+    dstChainKey: ChainKeys.BASE_MAINNET,
+    srcAddress: await walletProvider.getWalletAddress(),
+    dstAddress: recipientOnBase,
+    solver: '0x0000000000000000000000000000000000000000',
+    data: '0x',
+  },
+  walletProvider,
+});
+
+if (swapResult.ok) {
+  console.log('Submitted. Monad tx:', swapResult.value.intentDeliveryInfo.srcTxHash);
+} else {
+  console.error('Swap failed:', swapResult.error);
+}
+```
+
+`ok` means the intent was created, settled on the hub, and the solver notified, **not** that it was
+filled. Poll `getDetailedStatus` with the Monad transaction hash until the swap reaches a final status;
+`solved` is the only success signal. The [main quickstart](/quickstart) has the full polling loop.
+
+{/* example: monad/swap.ts#status */}
+```typescript
+import { summarizeSwapStatus } from '@sodax/sdk';
+
+// Poll by the Monad transaction hash (intentDeliveryInfo.srcTxHash) until the swap reaches a final status.
+const status = await sodax.swaps.getDetailedStatus({
+  srcChainKey: ChainKeys.MONAD_MAINNET,
+  srcTxHash,
+});
+if (status.ok) console.log(summarizeSwapStatus(status.value).state); // 'pending', 'solved' or 'failed'
+```
+
+A few things to know on Monad:
+
+- **No approval step.** The deposit is a plain transfer to a relay deposit address, for MON and ERC-20 tokens alike, so there is no allowance to set.
+- **The deadline is required.** An intent from Monad cannot be cancelled, so the deadline is what refunds it if no solver fills it. `allowPartialFill` must be `false`.
+- **Amounts follow `token.decimals`.** Always build amounts from the token's own `decimals`.
+- **Expect minutes.** The relay settles each Monad leg on the hub before the solver can fill, so allow for that in your status polling.
+
+## Next steps
+
+- [Swaps on Monad](/monad/swaps): fees, delivery into Monad, and recovering a stalled swap.
+- [Money Market on Monad](/monad/money-market): supply and borrow with cross-network collateral.
+- Full API reference: [Swaps](/developers/packages/foundation/sdk/functional-modules/swaps) in the SDK docs.

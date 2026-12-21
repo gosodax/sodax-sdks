@@ -1,0 +1,69 @@
+---
+title: "SODAX for Monad"
+sidebarTitle: "Overview"
+description: "Reach the users and liquidity of every SODAX network from your Monad product. No contracts to deploy: integrate over the HTTP API from any language, or the TypeScript SDK."
+icon: m
+---
+
+import SodaxMcpNetworkIndex from '/snippets/sodax-mcp-network-index.mdx';
+
+<Note>
+  **No contracts on Monad.** SODAX reaches Monad through its MPC relay, so there is nothing on Monad to deploy, call, or approve. Your users send ordinary transfers from their EVM wallet, and SODAX coordinates cross-network execution, routing, and recovery behind the scenes.
+</Note>
+
+You keep shipping on Monad. SODAX absorbs the cross-network execution layer, so your product can offer trading and lending against every asset in the SODAX System, <span data-sodax-config="count" data-metric="swap-tokens">231</span> across all supported networks, without leaving your stack. Swaps run over the HTTP API from any language; money market supply and borrow run in TypeScript at the SDK or React layer. There is nothing to deploy, audit, or maintain on-chain.
+
+Using SODAX is free. Trades carry a protocol fee of up to 0.1% (often less), already included in the quote, and you set your own platform fee on top. That part is fully yours, both the rate and the revenue. See [Monetize SDK](/developers/how-to/monetize_sdk).
+
+## What to know on Monad
+
+To your users' wallets, Monad is an EVM network: the same `EvmWalletProvider`, the same addresses, and the same wallets as any other EVM network. Under the hood it works differently from the other EVM networks, because SODAX has no spoke contracts on Monad. It settles through the MPC relay instead (see the [Monad deployment note](/developers/deployments/mainnet#monad)), and that changes a few things your users see:
+
+- **A deposit is a plain transfer.** Starting a swap, a supply, or a repay sends MON, or an ERC-20 `transfer`, to a deposit address the relay derives for that one deposit. There is no approval step, and the recipient in the wallet prompt is an address the user has not seen before.
+- **Borrow and withdraw are signed messages.** Acting from Monad, the user signs a message with their EVM wallet instead of sending a Monad transaction.
+- **Swaps from Monad need a deadline and cannot be cancelled.** An unfilled intent is refunded after its deadline passes. Partial fills are not supported to or from Monad.
+- **Settlement takes minutes, not seconds.** Each leg through the MPC relay waits for the relay to settle on the hub, so give these flows a longer status budget than an intent-relay network.
+
+## What you can build
+
+Two SODAX modules are relevant to Monad builders:
+
+<CardGroup>
+  <Card title="Swaps" icon="rotate" href="/monad/swaps">
+    Intent-based cross-network swaps. Users swap between Monad assets and assets on any supported network with one transfer on Monad. Solvers fill; SODAX routes and settles.
+  </Card>
+
+  <Card title="Money Market" icon="sack-dollar" href="/monad/money-market">
+    Cross-network lending and borrowing. Supply from Monad, borrow to Monad or any other supported network, and manage positions without running lending infrastructure.
+  </Card>
+</CardGroup>
+
+## Choose your integration path
+
+| Path | Best for | Start here |
+| - | - | - |
+| [HTTP API](/developers/http-api) | Swaps from any language, with no SDK to install. Get a key at [portal.sodax.com](https://portal.sodax.com) | [Swap bot flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll) |
+| [`@sodax/sdk`](/developers/packages/foundation/sdk) | Full control from any TypeScript backend or frontend | [Quickstart](/monad/quickstart) |
+| [`@sodax/dapp-kit`](/developers/packages/experience/dapp-kit) + [`@sodax/wallet-sdk-react`](/developers/packages/connection/wallet-sdk-react) | React apps that want hooks and wallet connectivity out of the box | [Wallets](/monad/wallets) |
+| [SODAX MCP](/sodax-mcp) | Building with AI agents against the full SODAX stack | See below |
+
+<SodaxMcpNetworkIndex />
+
+## In this section
+
+- [Quickstart](/monad/quickstart): install the SDK, connect a Monad account, make your first cross-network swap.
+- [Swaps on Monad](/monad/swaps): deposits, quoting, fees, delivery, and recovery.
+- [Money Market on Monad](/monad/money-market): supply, borrow, repay, and withdraw with cross-network collateral.
+- [Wallets](/monad/wallets): EVM wallets on Monad, and every other network's wallets through one interface.
+- [Networks & Assets](/monad/networks-and-assets): what is live on Monad and what your users can reach.
+- [Monad FAQ](/monad/faq): the questions Monad engineers actually ask.
+
+## Monad references
+
+- [**Monad developer docs**](https://docs.monad.xyz/): the network, its EVM compatibility, and tooling.
+- [**Network information**](https://docs.monad.xyz/developer-essentials/network-information): mainnet chain ID, RPC endpoints, and explorers.
+- [**MonadScan**](https://monadscan.com/): the block explorer the SDK config links to.
+
+---
+
+Building something? Start with the [Quickstart](/monad/quickstart).

@@ -1,0 +1,63 @@
+---
+title: "SODAX for Zcash"
+sidebarTitle: "Overview"
+description: "Reach the users and liquidity of every SODAX network from transparent ZEC on Zcash. No contracts to deploy: integrate over the HTTP API from any language, or the TypeScript SDK."
+icon: z
+---
+
+import SodaxMcpNetworkIndex from '/snippets/sodax-mcp-network-index.mdx';
+
+<Note>
+  **Transparent ZEC only.** SODAX supports native ZEC held at transparent `t1…` addresses on Zcash. There are no SODAX contracts on Zcash: deposits and withdrawals settle through the [MPC relay](/developers/deployments/mainnet#zcash), which the [MPC relay audit](/developers/audits) covers. Your users pay or sign with a familiar Zcash wallet, and SODAX coordinates cross-network execution behind the scenes.
+</Note>
+
+Your product keeps working with ZEC. SODAX absorbs the cross-network execution layer, so a ZEC holder can trade into any asset in the SODAX System, <span data-sodax-config="count" data-metric="swap-tokens">231</span> across all supported networks, or use ZEC in the money market. Swaps run over the HTTP API from any language; money market supply and borrow run in TypeScript at the SDK or React layer. There is nothing to deploy, audit, or maintain on Zcash itself.
+
+Using SODAX is free. Trades carry a protocol fee of up to 0.1% (often less), already included in the quote, and you set your own platform fee on top. That part is fully yours, both the rate and the revenue. See [Monetize SDK](/developers/how-to/monetize_sdk).
+
+## What you can build
+
+Two SODAX modules are relevant to Zcash builders:
+
+<CardGroup>
+  <Card title="Swaps" icon="rotate" href="/zcash/swaps">
+    Intent-based cross-network swaps. Users swap ZEC into assets on any supported network with one ZEC payment, or swap a supported asset into ZEC delivered to a transparent address. Solvers fill; SODAX routes and settles.
+  </Card>
+  <Card title="Money Market" icon="sack-dollar" href="/zcash/money-market">
+    Cross-network lending and borrowing. Supply ZEC from Zcash, and borrow or withdraw with the payout delivered to a transparent address on Zcash: supply, borrow, repay, withdraw.
+  </Card>
+</CardGroup>
+
+## Choose your integration path
+
+| Path | Best for | Start here |
+| --- | --- | --- |
+| [HTTP API](/developers/http-api) | Swaps from any language, with no SDK to install. Get a key at [portal.sodax.com](https://portal.sodax.com) | [Swap bot flow](/developers/http-api/swaps#bot-flow-create-submit-tx-poll) |
+| [`@sodax/sdk`](/developers/packages/foundation/sdk) + [`@sodax/wallet-sdk-core`](/developers/packages/connection/wallet-sdk-core) | Full control from any TypeScript backend or frontend | [Quickstart](/zcash/quickstart) |
+| [`@sodax/dapp-kit`](/developers/packages/experience/dapp-kit) + [`@sodax/wallet-sdk-react`](/developers/packages/connection/wallet-sdk-react) | React apps that want hooks and wallet connectivity out of the box | [Wallets](/zcash/wallets) |
+| [SODAX MCP](/sodax-mcp) | Building with AI agents against the full SODAX stack | See below |
+
+<SodaxMcpNetworkIndex />
+
+Then let it build against the same live data.
+
+## In this section
+
+- [Quickstart](/zcash/quickstart): install the SDK, point it at a Zcash node, make your first cross-network swap from ZEC.
+- [Swaps on Zcash](/zcash/swaps): how intents work when the source or destination is Zcash, quoting, fees, payout minimums, and recovery.
+- [Money Market on Zcash](/zcash/money-market): supply, borrow, repay, and withdraw ZEC with cross-network collateral.
+- [Wallets](/zcash/wallets): Noir Wallet in React, a private key in Node.js, and every other network's wallets through one interface.
+- [Networks & Assets](/zcash/networks-and-assets): what is live on Zcash and what your users can reach from it.
+- [Zcash FAQ](/zcash/faq): the questions Zcash engineers actually ask.
+
+## Out in the ecosystem
+
+If you are getting oriented in Zcash development more broadly, these are the starting points:
+
+- [**Zcash documentation**](https://zcash.readthedocs.io/): the reference for transparent and shielded addresses, the node RPC, and transaction formats.
+- [**Zcash Improvement Proposals**](https://zips.z.cash/): the specifications behind the transaction format and fee rules the SDK follows, including ZIP-244 signature digests and ZIP-317 fees.
+- [**Zcash Community Forum**](https://forum.zcashcommunity.com/): where node operators, wallet developers, and protocol engineers discuss the sharp edges.
+
+---
+
+Building something? Start with the [Quickstart](/zcash/quickstart).

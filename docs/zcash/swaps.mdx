@@ -1,0 +1,112 @@
+---
+title: "Swaps on Zcash"
+description: "Intent-based cross-network swaps from and to transparent ZEC: one ZEC payment, solver-filled, settled through the MPC relay."
+icon: rotate
+---
+
+SODAX swaps are intents, not bridges. From Zcash, your user makes one ZEC payment to a deposit address that commits to the intent. The MPC relay credits it on the hub (Sonic), solvers fill the intent, and the output lands on the destination network. Into Zcash, the solver fills on the hub and the relay releases ZEC to the recipient's transparent address.
+
+From your side it is one SDK call. From your user's side it is one ZEC payment.
+
+## What this looks like on Zcash
+
+- **Source**: the SDK asks the relay for a transparent deposit address derived for this one intent and pays it from the user's `t1…` address. `ChainKeys.ZCASH_MAINNET` (`'zcash'`) identifies the chain everywhere in the SDK. The mechanics are in the [Zcash deployment note](/developers/deployments/mainnet#zcash).
+- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">231</span> assets. The [on-Zcash asset list](/zcash/networks-and-assets) only bounds what users hold on Zcash itself, not what they can swap into.
+- **No approvals**: ZEC has no token allowance. There is no source allowance on Zcash, so `isAllowanceValid` never asks for an approval. It can still return `false` when a recipient cannot receive the token, for example a missing Stellar or XRP Ledger trustline.
+- **Settlement into Zcash**: output lands as transparent ZEC at `dstAddress`, a `t1…` address, paid by an MPC relay release.
+- **No cancel**: an intent from Zcash cannot be cancelled, only refunded after its deadline, so it always needs a non-zero `deadline`, and limit orders from Zcash are refused. Partial fills are refused to or from Zcash. See [Cancel Limit Order / Cancel Intent](/developers/packages/foundation/sdk/functional-modules/swaps#cancel-limit-order-/-cancel-intent).
+- **Raw mode**: a raw deposit from Zcash returns a [`ZcashRawTransaction`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/zcash/zcash.ts) describing the payment instead of paying it.
+
+## Quoting
+
+The solver API quotes the same way as on every network:
+
+{/* example: zcash/swap.ts#quote */}
+```typescript
+import type { SolverIntentQuoteRequest } from '@sodax/sdk';
+
+// Quote: 0.05 ZEC on Zcash -> USDC on Arbitrum. Amounts are in the token's smallest unit.
+const amount = (5n * 10n ** BigInt(zec.decimals)) / 100n;
+
+const quoteResult = await sodax.swaps.getQuote({
+  token_src: zec.address,
+  token_dst: usdcArb.address,
+  token_src_blockchain_id: ChainKeys.ZCASH_MAINNET,
+  token_dst_blockchain_id: ChainKeys.ARBITRUM_MAINNET,
+  amount,
+  quote_type: 'exact_input',
+} satisfies SolverIntentQuoteRequest);
+
+if (!quoteResult.ok) throw new Error('No quote', { cause: quoteResult.error });
+const minOutputAmount = (quoteResult.value.quoted_amount * 99n) / 100n; // your slippage policy
+```
+
+`getQuote` deducts any configured partner fee before quoting, so `quoted_amount` is the net output the user receives. Details are in [Request a Quote](/developers/packages/foundation/sdk/functional-modules/swaps#request-a-quote).
+
+## Fees
+
+Using SODAX is free to integrate. Two fees can apply to a trade:
+
+- **Protocol fee**: 0.01% to 0.1% of the input, depending on the route the solver takes. It is already included in the quote, along with the gas cost of delivering the tokens. `getSolverFee(inputAmount)` returns the maximum (0.1%).
+- **Your fee**: optional platform fee on top, set by you and paid to you. It is the only fee you control. Configure it at SDK setup and check it with `getPartnerFee(inputAmount)`. See [Monetize SDK](/developers/how-to/monetize_sdk). A fee auto-swap cannot pay out to Zcash, so collect it on another network.
+
+One Zcash-specific cost applies on top: a payout to Zcash arrives less the relay's ZEC release fee, and nothing is released once that fee reaches the amount. So `createIntent` refuses, with `VALIDATION_FAILED`, a `minOutputAmount` to Zcash at or below the ZEC payout minimum, and a swap from Zcash whose refund would fall at or below it. Read the minimum with `getMpcPayoutMinimum(token)`; the values live in [`MpcRelayPayoutMinimums`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts).
+
+## Executing
+
+Prefer `swap()`, as in the [Quickstart](/zcash/quickstart#5-quote-and-swap). From Zcash it pays the deposit address, notifies the relay, waits for the deposit to settle on the hub, and notifies the solver. Then track it by the Zcash transaction ID:
+
+{/* example: zcash/swap.ts#status */}
+```typescript
+// Poll by the Zcash transaction ID until the swap reaches a final status.
+const status = await sodax.swaps.getDetailedStatus({
+  srcChainKey: ChainKeys.ZCASH_MAINNET,
+  srcTxHash: srcTxId,
+});
+```
+
+For a swap into Zcash, wait for the ZEC payout with `waitForIntentDelivery`, passing `recipient: intent.dstAddress`. A Zcash deposit waits for a block confirmation before the relay credits it, so allow for that in your `timeout`; [How `timeout` bounds each attempt](/developers/packages/foundation/sdk/functional-modules/swaps#how-timeout-bounds-each-attempt) gives the floor per network.
+
+Over the HTTP API, a payout to Zcash is a relay release, not a packet: read `result.releaseTxHash` from `GET /swaps/submit-tx/status` instead of calling `POST /swaps/intents/packet`. Both are defined in the [Swaps API OpenAPI reference](https://api.sodax.com/v1/swaps/docs).
+
+## Recovering a swap whose ZEC was sent
+
+A Zcash payment cannot be taken back, so a failed call never means "try again". When `swap()` fails with `context.srcTxHash`, the ZEC already left the wallet. Resume that deposit instead: wait for its hub mint with `sodax.spoke.zcash.waitForDeposit`, then send the hub mint hash to `postExecution`.
+
+{/* example: zcash/recover-swap.ts#recover-swap */}
+```typescript
+import type { Hex, Sodax } from '@sodax/sdk';
+
+const isHubHash = (hash: string | undefined): hash is Hex => hash !== undefined && /^0x[0-9a-fA-F]{64}$/.test(hash);
+
+/** Resumes a Zcash-sourced swap from the original deposit's transaction ID. Never sends ZEC again. */
+export async function resumeZcashSwap(sodax: Sodax, srcTxHash: string): Promise<Hex> {
+  // Re-notifies the relay and waits for the hub mint of the deposit that was already paid.
+  const deposit = await sodax.spoke.zcash.waitForDeposit(srcTxHash);
+  if (!deposit.ok) {
+    throw new Error('Deposit not settled yet: back off and call again with the same ID', { cause: deposit.error });
+  }
+
+  const hubMintHash = deposit.value.txs.hubMint?.hash;
+  if (!isHubHash(hubMintHash)) throw new Error('Deposit record has no hub mint hash yet');
+
+  // Tells the solver the intent is live on the hub. Then poll getDetailedStatus with the original srcTxHash.
+  const notified = await sodax.swaps.postExecution({ intent_tx_hash: hubMintHash });
+  if (!notified.ok) {
+    throw new Error('Solver notification failed: retry with the same hub hash', { cause: notified.error });
+  }
+  return hubMintHash;
+}
+```
+
+If you call `sodax.spoke.zcash.deposit` directly, an error thrown after the payment may have gone out (an unconfirmed broadcast, or a wallet payment that does not match the deposit) carries the same transaction ID as `txHash`. The full recovery contract, including when to back off, is in [Standard `context` fields](/developers/packages/foundation/sdk/functional-modules/swaps#standard-context-fields).
+
+`swap()` does the happy path automatically; most integrations only need this when a call fails after payment.
+
+## Error handling
+
+Operations return `Result<T>` instead of throwing. The core methods (`swap`, `createIntent`, `postExecution`) return a typed `SodaxError` union you can `switch` on by `error.code`.
+
+---
+
+Full reference, including raw mode, MPC-relay payouts, and the complete error-code table: [Swaps](/developers/packages/foundation/sdk/functional-modules/swaps).

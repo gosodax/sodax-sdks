@@ -1,0 +1,148 @@
+---
+title: "Quickstart on Zcash"
+description: "Install the SDK, point it at an address-indexed Zcash node, create a Zcash wallet provider, and execute your first cross-network swap from ZEC."
+icon: bolt
+---
+
+import HttpApiQuickstartNote from '/snippets/http-api-quickstart-note.mdx';
+import SodaxMcpQuickstartNote from '/snippets/sodax-mcp-quickstart-note.mdx';
+
+This page takes you from zero to a cross-network swap sourced from transparent ZEC on Zcash. No contracts, no token approvals, one ZEC payment from your user.
+
+<SodaxMcpQuickstartNote />
+
+<HttpApiQuickstartNote />
+
+## 1. Install
+
+```bash
+npm install @sodax/sdk @sodax/wallet-sdk-core
+# or: pnpm add / yarn add
+```
+
+## 2. Point the SDK at a Zcash node
+
+Deposits build a transaction from the account's unspent outputs, and balance reads query the address, so the SDK needs a Zcash JSON-RPC endpoint with address indexing. The packaged default is empty, and a deposit without one is refused before any ZEC moves. Set it in the SDK config:
+
+{/* example: zcash/setup.ts#sdk-config */}
+```typescript
+import { ChainKeys, Sodax } from '@sodax/sdk';
+
+// Deposits and balance reads call a Zcash node with address indexing
+// (getaddressutxos, getaddressbalance, getrawtransaction). The packaged default is empty.
+const sodax = new Sodax({
+  chains: {
+    [ChainKeys.ZCASH_MAINNET]: { rpcUrl: zcashRpcUrl },
+  },
+});
+```
+
+The rest of the SDK config is covered in [Configure the SDK](/developers/how-to/configure_sdk).
+
+## 3. Create a Zcash wallet provider
+
+The SDK talks to Zcash through `ZcashWalletProvider` from `@sodax/wallet-sdk-core`. Use private-key mode for scripts and bots: the SDK builds the transaction and the provider signs it. In a browser, pass a `wallet` adapter instead and the wallet sends the payment itself (see [Wallets](/zcash/wallets)).
+
+{/* example: zcash/wallet-provider.ts#private-key */}
+```typescript
+import { ZcashWalletProvider } from '@sodax/wallet-sdk-core';
+
+// A 32-byte secp256k1 key as hex. Node.js only; never ship a private key to a browser.
+const walletProvider = new ZcashWalletProvider({ privateKey: zcashPrivateKey });
+
+const srcAddress = await walletProvider.getWalletAddress(); // the mainnet t1… address
+```
+
+Building in React? [`@sodax/wallet-sdk-react`](/developers/packages/connection/wallet-sdk-react) connects Noir Wallet for you and hands back a ready-made provider via `useWalletProvider`.
+
+## 4. Look up supported tokens
+
+Token addresses and decimals come from the SDK config, so you never hard-code them:
+
+{/* example: zcash/tokens.ts#find-tokens */}
+```typescript
+// find() returns XToken | undefined, so narrow before using the address
+const bySymbol = <T extends { symbol: string }>(tokens: readonly T[], symbol: string): T => {
+  const token = tokens.find(t => t.symbol === symbol);
+  if (!token) throw new Error(`${symbol} is not a supported token`);
+  return token;
+};
+
+const zec = bySymbol(swapTokens, 'ZEC');
+const usdcArb = bySymbol(sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.ARBITRUM_MAINNET), 'USDC');
+```
+
+`swapTokens` is the Zcash list from [Networks & Assets](/zcash/networks-and-assets#asset-discovery-in-code).
+
+## 5. Quote and swap
+
+Quote first, then apply your slippage to get `minOutputAmount`:
+
+{/* example: zcash/swap.ts#quote */}
+```typescript
+import type { SolverIntentQuoteRequest } from '@sodax/sdk';
+
+// Quote: 0.05 ZEC on Zcash -> USDC on Arbitrum. Amounts are in the token's smallest unit.
+const amount = (5n * 10n ** BigInt(zec.decimals)) / 100n;
+
+const quoteResult = await sodax.swaps.getQuote({
+  token_src: zec.address,
+  token_dst: usdcArb.address,
+  token_src_blockchain_id: ChainKeys.ZCASH_MAINNET,
+  token_dst_blockchain_id: ChainKeys.ARBITRUM_MAINNET,
+  amount,
+  quote_type: 'exact_input',
+} satisfies SolverIntentQuoteRequest);
+
+if (!quoteResult.ok) throw new Error('No quote', { cause: quoteResult.error });
+const minOutputAmount = (quoteResult.value.quoted_amount * 99n) / 100n; // your slippage policy
+```
+
+`swap()` runs the full lifecycle: it pays the deposit address the relay derives for this intent, waits for the deposit to settle on the hub, and notifies the solver to fill on the destination network.
+
+{/* example: zcash/swap.ts#swap */}
+```typescript
+import type { CreateIntentParams } from '@sodax/sdk';
+
+// An intent from Zcash cannot be cancelled, only expire, so it always needs a deadline.
+const deadlineResult = await sodax.swaps.getSwapDeadline(3600n); // one hour from now; must outlast relay settlement plus the fill
+if (!deadlineResult.ok) throw new Error('Deadline lookup failed', { cause: deadlineResult.error });
+
+const params: CreateIntentParams<typeof ChainKeys.ZCASH_MAINNET> = {
+  inputToken: zec.address,
+  outputToken: usdcArb.address,
+  inputAmount: amount,
+  minOutputAmount,
+  deadline: deadlineResult.value,
+  allowPartialFill: false, // refused to or from Zcash
+  srcChainKey: ChainKeys.ZCASH_MAINNET,
+  dstChainKey: ChainKeys.ARBITRUM_MAINNET,
+  srcAddress: await walletProvider.getWalletAddress(), // the t1… address that pays
+  dstAddress: recipient, // recipient on the destination network
+  solver: '0x0000000000000000000000000000000000000000',
+  data: '0x',
+};
+
+const swapResult = await sodax.swaps.swap({ params, walletProvider });
+
+if (!swapResult.ok) {
+  const srcTxHash = swapResult.error.context?.srcTxHash;
+  // ZEC already left the wallet: resume that deposit, never swap again.
+  if (srcTxHash) await resumeZcashSwap(sodax, srcTxHash);
+  else throw new Error(`Swap failed: ${swapResult.error.code}`);
+}
+```
+
+`ok` means the intent was created, settled on the hub, and the solver notified, **not** that it was filled. Poll `getDetailedStatus` with the Zcash transaction ID until the swap reaches a final status; the [main quickstart](/quickstart) has the full polling loop. `resumeZcashSwap` is shown in [Swaps on Zcash](/zcash/swaps#recovering-a-swap-whose-zec-was-sent).
+
+A few things you did not have to do:
+
+- **No approval step.** ZEC has no token allowance. There is no source allowance on Zcash, so `isAllowanceValid` never asks for an approval. It can still return `false` when a recipient cannot receive the token, for example a missing Stellar or XRP Ledger trustline.
+- **No relay bookkeeping.** The SDK asks the relay for the deposit address, pays it, notifies the relay, and waits for the hub mint.
+- **No error guessing.** Operations return `Result<T>`. Check `result.ok` and branch on typed error codes instead of catching throws.
+
+## Next steps
+
+- [Swaps on Zcash](/zcash/swaps): swaps into ZEC, payout minimums, fees, and recovery.
+- [Money Market on Zcash](/zcash/money-market): supply and borrow ZEC.
+- Full API reference: [Swaps](/developers/packages/foundation/sdk/functional-modules/swaps) in the SDK docs.
