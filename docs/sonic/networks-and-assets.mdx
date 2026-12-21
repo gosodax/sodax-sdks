@@ -4,16 +4,19 @@ description: "What is live on Sonic, the SODAX hub, today, and the networks and 
 icon: coins
 ---
 
+import LiveListsNote from '/snippets/live-lists-note.mdx';
+import LiveNetworks from '/snippets/live-networks.mdx';
+
 Sonic is the hub of the SODAX System. Every other network is a spoke: user funds stay on their own network, the hub coordinates execution, and solvers settle against deep native liquidity on each network rather than isolated bridge pools. Users on Sonic sit at the center of that layout, so their actions reach the hub without a relay hop.
 
 There are two asset lists to keep straight, and the difference is the point of SODAX:
 
-- **Assets on Sonic**: the <span data-sodax-config="count" data-metric="chain-swap-tokens" data-chain="sonic">87</span> assets that live on Sonic itself. These are what your users hold, send, and receive on Sonic; the entry and exit points of any Sonic-side flow.
-- **Assets across the SODAX System**: <span data-sodax-config="count" data-metric="swap-tokens">231</span> assets across all supported networks. Every one of them is a valid swap destination or collateral source for your Sonic users, because every SODAX action is cross-network by default.
+- **Assets on Sonic**: the assets that live on Sonic itself. These are what your users hold, send, and receive on Sonic; the entry and exit points of any Sonic-side flow.
+- **Assets across the SODAX System**: the live lists of every supported network. Your Sonic users can swap into anything on the swap lists, and lend and borrow what is on the money market lists, because every SODAX action is cross-network by default.
 
 A user holding S is not limited to the Sonic-side list. They can swap S into ETH on Ethereum, USDC on Base, SOL on Solana, or any other listed asset on any network, in one signed transaction. The on-Sonic assets are simply where those journeys start and end on your side.
 
-Every count and list below is read live from the backend config API, `GET https://api.sodax.com/v2/be/config/all`, so it reflects what the backend serves today rather than what an SDK release has listed.
+<LiveListsNote />
 
 ## Assets on Sonic
 
@@ -23,7 +26,7 @@ Live for swaps on Sonic:
   Live token list loads from the config API. If it has not appeared, read `config.swaps.supportedTokens.sonic` from [`GET /v2/be/config/all`](https://api.sodax.com/v2/be/config/all), or use the SDK call below.
 </div>
 
-Live in the [Money Market](/sonic/money-market) for supply, borrow, repay, and withdraw (<span data-sodax-config="count" data-metric="chain-money-market-tokens" data-chain="sonic">50</span> today):
+Live in the [Money Market](/sonic/money-market) for supply, borrow, repay, and withdraw:
 
 <div data-sodax-config="money-market-tokens" data-chain="sonic">
   Live token list loads from the config API: `config.moneyMarket.supportedTokens.sonic` in [`GET /v2/be/config/all`](https://api.sodax.com/v2/be/config/all).
@@ -37,9 +40,7 @@ Hub vault addresses per asset are listed in [Swaps: Compatible Assets](/develope
 
 From a Sonic-sourced action, users can trade, lend, and borrow across every SODAX-supported network:
 
-<div data-sodax-config="chains" data-exclude="ton,tron,cardano">
-  Live network list loads from the config API: `config.chains` in [`GET /v2/be/config/all`](https://api.sodax.com/v2/be/config/all).
-</div>
+<LiveNetworks />
 
 Chain identifiers come from `ChainKeys.*` in the SDK (`ChainKeys.SONIC_MAINNET` = `'sonic'`), and the live chain list from `sodax.config.getSupportedSpokeChains()`, which includes Sonic. Prefer the config call over hard-coding: networks are added over time.
 

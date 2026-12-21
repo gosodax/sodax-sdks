@@ -11,7 +11,7 @@ From your side it is one SDK call. From your user's side it is one wallet prompt
 ## What this looks like on Monad
 
 - **Source**: the deposit is an ordinary EVM transfer on Monad mainnet (chain ID 143): native MON, or an ERC-20 `transfer`, sent to a deposit address the MPC relay derives for that one deposit. `ChainKeys.MONAD_MAINNET` (`'monad'`) identifies the network everywhere in the SDK.
-- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">231</span> assets in total. The [on-Monad asset list](/monad/networks-and-assets) only bounds what users hold on Monad itself, not what they can swap into.
+- **Reach**: any solver-compatible asset on any SODAX network is a valid destination. The [on-Monad asset list](/monad/networks-and-assets) only bounds what users hold on Monad itself, not what they can swap into.
 - **Tokens**: MON is the native gas token and uses the zero address in the SDK config; every other Monad asset is an ERC-20 token. Read addresses and decimals from the SDK config; never hard-code them.
 - **Settlement**: output lands on the destination network at `dstAddress`, whichever network that is. A payout to Monad is a release from the MPC relay to that address, which must be an EIP-55 checksummed or all-lowercase address.
 
@@ -96,16 +96,16 @@ Over the HTTP API, a payout to Monad is a relay release, not a packet: read `res
 
 If `swap()` from Monad fails after the transfer was sent, the error carries `context.srcTxHash`. The deposit is already on its way; finish it instead of starting a new swap. Wait for its hub mint with `sodax.spoke.monad.waitForDeposit`, then send the hub mint hash to `postExecution`:
 
-{/* example: monad/recover.ts#recover */}
+{/* example: mpc-relay/recover.ts#recover */}
 ```typescript
 import type { Hex, Sodax } from '@sodax/sdk';
 
 const isHubHash = (hash: string | undefined): hash is Hex => hash !== undefined && /^0x[0-9a-fA-F]{64}$/.test(hash);
 
-/** Resumes a Monad-sourced swap from the original deposit's transaction hash. Never sends a second deposit. */
-export async function resumeMonadSwap(sodax: Sodax, srcTxHash: string): Promise<Hex> {
+/** Resumes a swap from the original deposit's transaction hash. Never sends a second deposit. */
+export async function resumeSwap(sodax: Sodax, source: 'monad' | 'zcash', srcTxHash: string): Promise<Hex> {
   // Re-notifies the relay and waits for the hub mint of the deposit that was already sent.
-  const deposit = await sodax.spoke.monad.waitForDeposit(srcTxHash);
+  const deposit = await sodax.spoke[source].waitForDeposit(srcTxHash);
   if (!deposit.ok) {
     throw new Error('Deposit not settled yet: back off and call again with the same hash', { cause: deposit.error });
   }

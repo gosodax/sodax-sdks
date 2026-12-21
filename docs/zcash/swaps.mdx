@@ -11,7 +11,7 @@ From your side it is one SDK call. From your user's side it is one ZEC payment.
 ## What this looks like on Zcash
 
 - **Source**: the SDK asks the relay for a transparent deposit address derived for this one intent and pays it from the user's `t1…` address. `ChainKeys.ZCASH_MAINNET` (`'zcash'`) identifies the chain everywhere in the SDK. The mechanics are in the [Zcash deployment note](/developers/deployments/mainnet#zcash).
-- **Reach**: any solver-compatible asset on any SODAX network is a valid destination, <span data-sodax-config="count" data-metric="swap-tokens">231</span> assets. The [on-Zcash asset list](/zcash/networks-and-assets) only bounds what users hold on Zcash itself, not what they can swap into.
+- **Reach**: any solver-compatible asset on any SODAX network is a valid destination. The [on-Zcash asset list](/zcash/networks-and-assets) only bounds what users hold on Zcash itself, not what they can swap into.
 - **No approvals**: ZEC has no token allowance. There is no source allowance on Zcash, so `isAllowanceValid` never asks for an approval. It can still return `false` when a recipient cannot receive the token, for example a missing Stellar or XRP Ledger trustline.
 - **Settlement into Zcash**: output lands as transparent ZEC at `dstAddress`, a `t1…` address, paid by an MPC relay release.
 - **No cancel**: an intent from Zcash cannot be cancelled, only refunded after its deadline, so it always needs a non-zero `deadline`, and limit orders from Zcash are refused. Partial fills are refused to or from Zcash. See [Cancel Limit Order / Cancel Intent](/developers/packages/foundation/sdk/functional-modules/swaps#cancel-limit-order-/-cancel-intent).
@@ -71,20 +71,20 @@ Over the HTTP API, a payout to Zcash is a relay release, not a packet: read `res
 
 ## Recovering a swap whose ZEC was sent
 
-A Zcash payment cannot be taken back, so a failed call never means "try again". When `swap()` fails with `context.srcTxHash`, the ZEC already left the wallet. Resume that deposit instead: wait for its hub mint with `sodax.spoke.zcash.waitForDeposit`, then send the hub mint hash to `postExecution`.
+A Zcash payment cannot be taken back, so a failed call never means "try again". When `swap()` fails with `context.srcTxHash` (the Zcash transaction ID), the ZEC already left the wallet. Resume that deposit instead: wait for its hub mint with `sodax.spoke.zcash.waitForDeposit`, then send the hub mint hash to `postExecution`.
 
-{/* example: zcash/recover-swap.ts#recover-swap */}
+{/* example: mpc-relay/recover.ts#recover */}
 ```typescript
 import type { Hex, Sodax } from '@sodax/sdk';
 
 const isHubHash = (hash: string | undefined): hash is Hex => hash !== undefined && /^0x[0-9a-fA-F]{64}$/.test(hash);
 
-/** Resumes a Zcash-sourced swap from the original deposit's transaction ID. Never sends ZEC again. */
-export async function resumeZcashSwap(sodax: Sodax, srcTxHash: string): Promise<Hex> {
-  // Re-notifies the relay and waits for the hub mint of the deposit that was already paid.
-  const deposit = await sodax.spoke.zcash.waitForDeposit(srcTxHash);
+/** Resumes a swap from the original deposit's transaction hash. Never sends a second deposit. */
+export async function resumeSwap(sodax: Sodax, source: 'monad' | 'zcash', srcTxHash: string): Promise<Hex> {
+  // Re-notifies the relay and waits for the hub mint of the deposit that was already sent.
+  const deposit = await sodax.spoke[source].waitForDeposit(srcTxHash);
   if (!deposit.ok) {
-    throw new Error('Deposit not settled yet: back off and call again with the same ID', { cause: deposit.error });
+    throw new Error('Deposit not settled yet: back off and call again with the same hash', { cause: deposit.error });
   }
 
   const hubMintHash = deposit.value.txs.hubMint?.hash;

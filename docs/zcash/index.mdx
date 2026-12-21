@@ -11,7 +11,7 @@ import SodaxMcpNetworkIndex from '/snippets/sodax-mcp-network-index.mdx';
   **Transparent ZEC only.** SODAX supports native ZEC held at transparent `t1…` addresses on Zcash. There are no SODAX contracts on Zcash: deposits and withdrawals settle through the [MPC relay](/developers/deployments/mainnet#zcash), which the [MPC relay audit](/developers/audits) covers. Your users pay or sign with a familiar Zcash wallet, and SODAX coordinates cross-network execution behind the scenes.
 </Note>
 
-Your product keeps working with ZEC. SODAX absorbs the cross-network execution layer, so a ZEC holder can trade into any asset in the SODAX System, <span data-sodax-config="count" data-metric="swap-tokens">231</span> across all supported networks, or use ZEC in the money market. Swaps run over the HTTP API from any language; money market supply and borrow run in TypeScript at the SDK or React layer. There is nothing to deploy, audit, or maintain on Zcash itself.
+Your product keeps working with ZEC. SODAX absorbs the cross-network execution layer, so a ZEC holder can trade into any asset in the SODAX System, across all supported networks, or use ZEC in the money market. Swaps run over the HTTP API from any language; money market supply and borrow run in TypeScript at the SDK or React layer. There is nothing to deploy, audit, or maintain on Zcash itself.
 
 Using SODAX is free. Trades carry a protocol fee of up to 0.1% (often less), already included in the quote, and you set your own platform fee on top. That part is fully yours, both the rate and the revenue. See [Monetize SDK](/developers/how-to/monetize_sdk).
 

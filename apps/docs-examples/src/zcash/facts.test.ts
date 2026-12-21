@@ -1,16 +1,13 @@
 import {
   ChainKeys,
-  getIntentRelayChainId,
   getMpcPayoutMinimum,
-  type Intent,
   isMpcRelayChainKeyType,
   Sodax,
   spokeChainConfig,
-  type XToken,
   zcashSupportedTokens,
 } from '@sodax/sdk';
 import { type ZcashWalletLike, ZcashWalletProvider } from '@sodax/wallet-sdk-core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // The Zcash guide states these in prose; a change here means the pages need one too.
 const testKey = '11'.repeat(32);
@@ -96,100 +93,5 @@ describe('Zcash guide facts', () => {
     expect(await walletProvider.getWalletAddress()).toBe('t1TestAddress');
     expect(walletProvider.sendTransfer).toBeDefined();
     expect(walletProvider.signTransaction).toBeUndefined();
-  });
-});
-
-describe('Zcash swap refusals', () => {
-  // Every claim below is decided before anything reaches the network.
-  const sodax = new Sodax();
-  const bySymbol = (tokens: readonly XToken[], symbol: string): XToken => {
-    const token = tokens.find(t => t.symbol === symbol);
-    if (!token) throw new Error(`${symbol} missing`);
-    return token;
-  };
-  const zec = bySymbol(sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.ZCASH_MAINNET), 'ZEC');
-  const usdcBase = bySymbol(sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BASE_MAINNET), 'USDC');
-  const evmUser = '0x1468d3529032106291433B7e9e3026dF1Ff78F31';
-  const zcashUser = new ZcashWalletProvider({ privateKey: testKey }).getWalletAddress();
-
-  const swapParams = async () =>
-    ({
-      inputToken: zec.address,
-      outputToken: usdcBase.address,
-      inputAmount: 10n ** BigInt(zec.decimals), // 1 ZEC, well above the refund minimum
-      minOutputAmount: 1_000_000n,
-      deadline: 1_900_000_000n,
-      allowPartialFill: false,
-      srcChainKey: ChainKeys.ZCASH_MAINNET,
-      dstChainKey: ChainKeys.BASE_MAINNET,
-      srcAddress: await zcashUser,
-      dstAddress: evmUser,
-      solver: '0x0000000000000000000000000000000000000000',
-      data: '0x',
-    }) as const;
-
-  beforeEach(() => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network in tests'));
-  });
-  afterEach(() => vi.restoreAllMocks());
-
-  it('needs no approval to swap from Zcash', async () => {
-    const allowance = await sodax.swaps.isAllowanceValid({ params: await swapParams(), raw: true });
-    expect(allowance).toEqual({ ok: true, value: true });
-  });
-
-  it('refuses allowPartialFill on a swap from Zcash', async () => {
-    const created = await sodax.swaps.createIntent({
-      params: { ...(await swapParams()), allowPartialFill: true },
-      raw: true,
-    });
-    expect(created.ok).toBe(false);
-    if (!created.ok) {
-      expect(created.error.code).toBe('VALIDATION_FAILED');
-      expect(created.error.context?.field).toBe('allowPartialFill');
-    }
-  });
-
-  it('refuses a swap from Zcash without a deadline', async () => {
-    const created = await sodax.swaps.createIntent({ params: { ...(await swapParams()), deadline: 0n }, raw: true });
-    expect(created.ok).toBe(false);
-    if (!created.ok) {
-      expect(created.error.code).toBe('VALIDATION_FAILED');
-      expect(created.error.context?.field).toBe('deadline');
-    }
-  });
-
-  it('cannot cancel an intent from Zcash', async () => {
-    const srcAddress = await zcashUser;
-    const intent: Intent = {
-      intentId: 1n,
-      creator: evmUser,
-      // The cancel is refused on the source chain alone, so the token fields are placeholders.
-      inputToken: '0x0000000000000000000000000000000000000000',
-      outputToken: '0x0000000000000000000000000000000000000000',
-      inputAmount: 10n ** 8n,
-      minOutputAmount: 1_000_000n,
-      deadline: 1_900_000_000n,
-      allowPartialFill: false,
-      srcChain: getIntentRelayChainId(ChainKeys.ZCASH_MAINNET),
-      dstChain: getIntentRelayChainId(ChainKeys.BASE_MAINNET),
-      srcAddress: evmUser,
-      dstAddress: evmUser,
-      solver: '0x0000000000000000000000000000000000000000',
-      data: '0x',
-    };
-    const cancelled = await sodax.swaps.createCancelIntent({
-      params: { srcChainKey: ChainKeys.ZCASH_MAINNET, intent, srcAddress },
-      raw: true,
-    });
-    expect(cancelled.ok).toBe(false);
-    if (!cancelled.ok) expect(String(cancelled.error)).toMatch(/MPC-relay source chain/);
-  });
-
-  it('refuses a limit order from Zcash', async () => {
-    const { deadline: _deadline, ...limitParams } = await swapParams();
-    const created = await sodax.swaps.createLimitOrderIntent({ params: limitParams, raw: true });
-    expect(created.ok).toBe(false);
-    if (!created.ok) expect(String(created.error)).toMatch(/needs a deadline/);
   });
 });

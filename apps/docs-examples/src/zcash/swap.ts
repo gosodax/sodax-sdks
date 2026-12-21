@@ -1,5 +1,5 @@
 import { ChainKeys, type IZcashWalletProvider, type Sodax, type XToken } from '@sodax/sdk';
-import { resumeZcashSwap } from './recover-swap.js';
+import { resumeSwap } from '../mpc-relay/recover.js';
 
 // #region quote
 import type { SolverIntentQuoteRequest } from '@sodax/sdk';
@@ -47,7 +47,7 @@ const swapResult = await sodax.swaps.swap({ params, walletProvider });
 if (!swapResult.ok) {
   const srcTxHash = swapResult.error.context?.srcTxHash;
   // ZEC already left the wallet: resume that deposit, never swap again.
-  if (srcTxHash) await resumeZcashSwap(sodax, srcTxHash);
+  if (srcTxHash) await resumeSwap(sodax, 'zcash', srcTxHash);
   else throw new Error(`Swap failed: ${swapResult.error.code}`);
 }
 // #endregion swap

@@ -4,14 +4,17 @@ description: "What is live on Zcash, and the networks and assets your users can 
 icon: coins
 ---
 
+import LiveListsNote from '/snippets/live-lists-note.mdx';
+import LiveNetworks from '/snippets/live-networks.mdx';
+
 Zcash is a spoke network in the SODAX System with no SODAX contracts on it. User funds stay on Zcash until they pay a deposit; the MPC relay credits deposits on the hub (Sonic) and releases payouts back to Zcash, and solvers settle against native liquidity on each network rather than isolated bridge pools. Only transparent ZEC at `t1…` addresses is supported.
 
 There are two asset lists to keep straight, and the difference is the point of SODAX:
 
-- **Assets on Zcash** (<span data-sodax-config="count" data-metric="chain-swap-tokens" data-chain="zcash">1</span> in the live list): the assets that live on Zcash itself, listed below. These are what your users hold, send, and receive on Zcash; the entry and exit points of any Zcash-side flow.
-- **Assets across the SODAX System**: <span data-sodax-config="count" data-metric="swap-tokens">231</span> assets across all supported networks. Every one of them is a valid swap destination for your Zcash users, because every SODAX action is cross-network by default.
+- **Assets on Zcash**: the assets that live on Zcash itself, listed below. These are what your users hold, send, and receive on Zcash; the entry and exit points of any Zcash-side flow.
+- **Assets across the SODAX System**: the live lists of every supported network. Your Zcash users can swap into anything on the swap lists, because every SODAX action is cross-network by default.
 
-Every list below is read live from the backend config API, `GET https://api.sodax.com/v2/be/config/all`, so it reflects what the backend serves rather than what an SDK release has listed.
+<LiveListsNote />
 
 ## Assets on Zcash
 
@@ -37,11 +40,7 @@ ZEC deposited from Zcash goes to the `sodaZEC` vault on the hub. Its address, an
 
 From a Zcash-sourced action, users can trade, lend, and borrow across every SODAX-supported network:
 
-<div data-sodax-config="chains" data-exclude="ton,tron,cardano">
-
-Live network list loads from the config API: `config.chains` in [`GET /v2/be/config/all`](https://api.sodax.com/v2/be/config/all).
-
-</div>
+<LiveNetworks />
 
 Chain identifiers come from `ChainKeys.*` in the SDK (`ChainKeys.ZCASH_MAINNET` = `'zcash'`), and the live chain list from `sodax.config.getSupportedSpokeChains()`. Prefer the config call over hard-coding: networks are added over time.
 

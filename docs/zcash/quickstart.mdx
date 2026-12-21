@@ -128,12 +128,12 @@ const swapResult = await sodax.swaps.swap({ params, walletProvider });
 if (!swapResult.ok) {
   const srcTxHash = swapResult.error.context?.srcTxHash;
   // ZEC already left the wallet: resume that deposit, never swap again.
-  if (srcTxHash) await resumeZcashSwap(sodax, srcTxHash);
+  if (srcTxHash) await resumeSwap(sodax, 'zcash', srcTxHash);
   else throw new Error(`Swap failed: ${swapResult.error.code}`);
 }
 ```
 
-`ok` means the intent was created, settled on the hub, and the solver notified, **not** that it was filled. Poll `getDetailedStatus` with the Zcash transaction ID until the swap reaches a final status; the [main quickstart](/quickstart) has the full polling loop. `resumeZcashSwap` is shown in [Swaps on Zcash](/zcash/swaps#recovering-a-swap-whose-zec-was-sent).
+`ok` means the intent was created, settled on the hub, and the solver notified, **not** that it was filled. Poll `getDetailedStatus` with the Zcash transaction ID until the swap reaches a final status; the [main quickstart](/quickstart) has the full polling loop. `resumeSwap` is shown in [Swaps on Zcash](/zcash/swaps#recovering-a-swap-whose-zec-was-sent).
 
 A few things you did not have to do:
 

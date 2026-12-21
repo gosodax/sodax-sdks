@@ -1,12 +1,4 @@
-import {
-  baseChainInfo,
-  ChainKeys,
-  encodeRecipient,
-  getIntentRelayChainId,
-  type Intent,
-  Sodax,
-  type XToken,
-} from '@sodax/sdk';
+import { baseChainInfo, ChainKeys, encodeRecipient, Sodax, type XToken } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,11 +51,6 @@ describe('Monad guide facts', () => {
     expect(mmTokens.some(t => t.address === mon.address)).toBe(false);
   });
 
-  it('needs no approval to swap from Monad', async () => {
-    const allowance = await sodax.swaps.isAllowanceValid({ params: swapParams, raw: true });
-    expect(allowance).toEqual({ ok: true, value: true });
-  });
-
   it('needs no approval to supply from Monad', async () => {
     const usdc = bySymbol(sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.MONAD_MAINNET), 'USDC');
     const allowance = await sodax.moneyMarket.isAllowanceValid({
@@ -76,57 +63,6 @@ describe('Monad guide facts', () => {
       },
     });
     expect(allowance).toEqual({ ok: true, value: true });
-  });
-
-  it('refuses allowPartialFill on a swap from Monad', async () => {
-    const created = await sodax.swaps.createIntent({ params: { ...swapParams, allowPartialFill: true }, raw: true });
-    expect(created.ok).toBe(false);
-    if (!created.ok) {
-      expect(created.error.code).toBe('VALIDATION_FAILED');
-      expect(created.error.context?.field).toBe('allowPartialFill');
-    }
-  });
-
-  it('refuses a swap from Monad without a deadline', async () => {
-    const created = await sodax.swaps.createIntent({ params: { ...swapParams, deadline: 0n }, raw: true });
-    expect(created.ok).toBe(false);
-    if (!created.ok) {
-      expect(created.error.code).toBe('VALIDATION_FAILED');
-      expect(created.error.context?.field).toBe('deadline');
-    }
-  });
-
-  it('cannot cancel an intent from Monad', async () => {
-    const intent: Intent = {
-      intentId: 1n,
-      creator: user,
-      // The cancel is refused on the source chain alone, so the token fields are placeholders.
-      inputToken: '0x0000000000000000000000000000000000000000',
-      outputToken: '0x0000000000000000000000000000000000000000',
-      inputAmount: 10n ** 18n,
-      minOutputAmount: 1_000_000n,
-      deadline: 1_900_000_000n,
-      allowPartialFill: false,
-      srcChain: getIntentRelayChainId(ChainKeys.MONAD_MAINNET),
-      dstChain: getIntentRelayChainId(ChainKeys.BASE_MAINNET),
-      srcAddress: user,
-      dstAddress: user,
-      solver: '0x0000000000000000000000000000000000000000',
-      data: '0x',
-    };
-    const cancelled = await sodax.swaps.createCancelIntent({
-      params: { srcChainKey: ChainKeys.MONAD_MAINNET, intent, srcAddress: user },
-      raw: true,
-    });
-    expect(cancelled.ok).toBe(false);
-    if (!cancelled.ok) expect(String(cancelled.error)).toMatch(/MPC-relay source chain/);
-  });
-
-  it('refuses a limit order from Monad', async () => {
-    const { deadline: _deadline, ...limitParams } = swapParams;
-    const created = await sodax.swaps.createLimitOrderIntent({ params: limitParams, raw: true });
-    expect(created.ok).toBe(false);
-    if (!created.ok) expect(String(created.error)).toMatch(/needs a deadline/);
   });
 
   it('refuses a swap into Monad whose recipient fails its checksum, before anything is signed', async () => {
@@ -219,7 +155,9 @@ describe('Monad deposit guards', () => {
     const walletProvider = new EvmWalletProvider({ privateKey, chainId: ChainKeys.MONAD_MAINNET, rpcUrl });
     const send = vi.spyOn(walletProvider, 'sendTransaction');
 
-    await expect(depositFrom(walletProvider, hubWallet)).rejects.toThrow(/connected to chain 8453 but the transaction targets chain 143/);
+    await expect(depositFrom(walletProvider, hubWallet)).rejects.toThrow(
+      /connected to chain 8453 but the transaction targets chain 143/,
+    );
     expect(send).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ expectedChainId: 143 }));
     expect(rpcMethods).not.toContain('eth_sendRawTransaction');
   });

@@ -8,8 +8,14 @@
   const CONFIG_URL = 'https://api.sodax.com/v2/be/config/all';
   const HUB_CHAIN = 'sonic';
   const RENDERED_ATTR = 'data-sodax-rendered';
+  // Chain keys these docs leave out. Drops the network from the chain and token views and their counts;
+  // reserve assets and the hub's own vault tokens are not filtered.
+  const HIDDEN_CHAINS = ['ton', 'tron', 'cardano'];
 
   let configPromise = null;
+
+  const withoutHiddenChains = byChain =>
+    byChain && Object.fromEntries(Object.entries(byChain).filter(([key]) => !HIDDEN_CHAINS.includes(key)));
 
   const loadConfig = () => {
     configPromise ??= fetch(CONFIG_URL, { headers: { Accept: 'application/json' } })
@@ -22,7 +28,15 @@
         if (!config?.chains || typeof config.chains !== 'object') {
           throw new Error('unexpected config shape');
         }
-        return { version: body.version, config };
+        const { chains, swaps, moneyMarket } = config;
+        return {
+          version: body.version,
+          config: {
+            chains: withoutHiddenChains(chains),
+            swaps: { ...swaps, supportedTokens: withoutHiddenChains(swaps?.supportedTokens) },
+            moneyMarket: { ...moneyMarket, supportedTokens: withoutHiddenChains(moneyMarket?.supportedTokens) },
+          },
+        };
       });
 
     return configPromise;
@@ -118,13 +132,10 @@
     target.setAttribute(RENDERED_ATTR, 'true');
   };
 
-  /** A comma-separated data-exclude of chain keys; read by the chain views, the networks count and the token tables. */
-  const excludedChainKeys = target => (target.getAttribute('data-exclude') ?? '').split(',').map(key => key.trim());
-
-  /** data-type="EVM" | "non-EVM", minus any data-exclude. */
+  /** data-type="EVM" | "non-EVM" and a comma-separated data-exclude of chain keys. */
   const selectedChainKeys = (target, chains) => {
     const type = target.getAttribute('data-type');
-    const excluded = excludedChainKeys(target);
+    const excluded = (target.getAttribute('data-exclude') ?? '').split(',').map(key => key.trim());
 
     return orderedChainKeys(
       chains,
@@ -193,13 +204,8 @@
   const renderTokensByChain = (target, data, tokensByChain) => {
     const { chains } = data.config;
     const requested = target.getAttribute('data-chain');
-    const excluded = excludedChainKeys(target);
     const keys = Object.keys(tokensByChain).filter(
-      key =>
-        Array.isArray(tokensByChain[key]) &&
-        tokensByChain[key].length > 0 &&
-        (!requested || key === requested) &&
-        !excluded.includes(key),
+      key => Array.isArray(tokensByChain[key]) && tokensByChain[key].length > 0 && (!requested || key === requested),
     );
     if (keys.length === 0) throw new Error(`no tokens for ${requested ?? 'any chain'}`);
 
@@ -230,10 +236,9 @@
     renderTokensByChain(target, data, tokens);
   };
 
-  const uniqueSymbols = (tokensByChain, chainKey) => {
+  const uniqueSymbols = tokensByChain => {
     const symbols = new Set();
-    for (const [key, tokens] of Object.entries(tokensByChain ?? {})) {
-      if (chainKey && key !== chainKey) continue;
+    for (const tokens of Object.values(tokensByChain ?? {})) {
       for (const token of tokens ?? []) {
         if (token?.symbol) symbols.add(token.symbol);
       }
@@ -241,21 +246,19 @@
     return symbols.size;
   };
 
-  const metricValue = (data, metric, chainKey, target) => {
+  const metricValue = (data, metric) => {
     const { chains, swaps, moneyMarket } = data.config;
     const reserves = moneyMarket?.supportedReserveAssets;
 
-    if (metric === 'networks') return selectedChainKeys(target, chains).length;
-    if (metric === 'reserve-assets') return Array.isArray(reserves) ? reserves.length : null;
+    if (metric === 'networks') return Object.keys(chains).length;
+    if (metric === 'reserve-assets') return Array.isArray(reserves) ? new Set(reserves).size : null;
     if (metric === 'swap-tokens') return uniqueSymbols(swaps?.supportedTokens);
     if (metric === 'money-market-tokens') return uniqueSymbols(moneyMarket?.supportedTokens);
-    if (metric === 'chain-swap-tokens') return uniqueSymbols(swaps?.supportedTokens, chainKey);
-    if (metric === 'chain-money-market-tokens') return uniqueSymbols(moneyMarket?.supportedTokens, chainKey);
     return null;
   };
 
   const renderCount = (target, data) => {
-    const value = metricValue(data, target.getAttribute('data-metric'), target.getAttribute('data-chain'), target);
+    const value = metricValue(data, target.getAttribute('data-metric'));
     if (typeof value !== 'number' || value === 0) throw new Error('no value for metric');
     setText(target, value.toLocaleString('en-US') + (target.getAttribute('data-suffix') ?? ''));
   };

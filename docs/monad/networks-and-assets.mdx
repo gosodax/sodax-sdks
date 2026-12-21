@@ -4,16 +4,19 @@ description: "What is live on Monad, and the networks and assets your users can 
 icon: coins
 ---
 
+import LiveListsNote from '/snippets/live-lists-note.mdx';
+import LiveNetworks from '/snippets/live-networks.mdx';
+
 Monad is a spoke network in the SODAX System. The hub (Sonic) coordinates execution, and solvers settle against deep native liquidity on each network rather than isolated bridge pools. Unlike most EVM spokes, Monad connects to the hub through the SODAX MPC relay rather than spoke contracts; see the [Monad deployment note](/developers/deployments/mainnet#monad).
 
 There are two asset lists to keep straight, and the difference is the point of SODAX:
 
-- **Assets on Monad**: the <span data-sodax-config="count" data-metric="chain-swap-tokens" data-chain="monad">2</span> assets that live on Monad itself, MON and ERC-20 tokens. These are what your users hold, send, and receive on Monad; the entry and exit points of any Monad-side flow.
-- **Assets across the SODAX System**: <span data-sodax-config="count" data-metric="swap-tokens">231</span> assets across all supported networks. Every one of them is a valid swap destination or collateral source for your Monad users, because every SODAX action is cross-network by default.
+- **Assets on Monad**: the assets that live on Monad itself, MON and ERC-20 tokens. These are what your users hold, send, and receive on Monad; the entry and exit points of any Monad-side flow.
+- **Assets across the SODAX System**: the live lists of every supported network. Your Monad users can swap into anything on the swap lists, and lend and borrow what is on the money market lists, because every SODAX action is cross-network by default.
 
 A user holding MON is not limited to the Monad-side list. They can swap MON into any other listed asset on any network in one transfer. The on-Monad assets are simply where those journeys start and end on your side.
 
-Every count and list below is read live from the backend config API, `GET https://api.sodax.com/v2/be/config/all`, so it reflects what the backend serves rather than what an SDK release has listed.
+<LiveListsNote />
 
 ## Assets on Monad
 
@@ -37,9 +40,7 @@ Hub vault addresses per asset are listed in [Swaps: Compatible Assets](/develope
 
 From a Monad-sourced action, users can trade, lend, and borrow across every SODAX-supported network:
 
-<div data-sodax-config="chains" data-exclude="ton,tron,cardano">
-  Live network list loads from the config API: `config.chains` in [`GET /v2/be/config/all`](https://api.sodax.com/v2/be/config/all).
-</div>
+<LiveNetworks />
 
 Chain identifiers come from `ChainKeys.*` in the SDK (`ChainKeys.MONAD_MAINNET` = `'monad'`), and the SDK's chain list from `sodax.config.getSupportedSpokeChains()`. Prefer these over hard-coding: networks are added over time.
 
