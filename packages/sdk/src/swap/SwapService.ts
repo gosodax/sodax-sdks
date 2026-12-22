@@ -56,6 +56,7 @@ import { runBackendSubmitTx } from '../backendApi/runBackendSubmitTx.js';
 import { createSubmitTxAttempt, type SubmitTxAttempt } from '../backendApi/submitTxAttempt.js';
 import { resolveTimeoutMs } from '../shared/utils/resolveTimeoutMs.js';
 import { canSendAtomicBatch } from '../shared/utils/evmAtomicBatch.js';
+import { foreignPacketCheck } from '../shared/utils/own-packet.js';
 import {
   approvalBatchWaitMs,
   confirmApproval,
@@ -1024,6 +1025,7 @@ export class SwapService {
         },
         statusQuery: { txHash: spokeTxHash, srcChainKey },
         terminalStatus: 'solved',
+        isForeign: foreignPacketCheck(srcChainKey, relayData.payload),
         onExecuted: (result): SwapResponse | undefined =>
           result?.dstIntentTxHash && result.intent_hash
             ? {

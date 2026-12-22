@@ -628,10 +628,11 @@ describe('SponsoredSender.send', () => {
       expect(reads.getTransactionReceipt).not.toHaveBeenCalled();
     });
 
-    it("gives up after 60 seconds with no txHash and Privy's hash in the cause", async () => {
+    it("gives up after 60 seconds with no txHash and Privy's hash in the message and the cause", async () => {
       const { reads, sender } = setup();
       const error = await failure(sender.send(TX));
       expectNotFound(error, undefined);
+      expect(error).toHaveProperty('message', expect.stringContaining(HASH_A));
       expect(error).toHaveProperty('cause.message', expect.stringContaining(HASH_A));
       expect(reads.getTransactionReceipt).toHaveBeenCalledTimes(SPONSORED_RECEIPT_MS / SPONSORED_POLL_MS);
       expect(reads.getTransaction).not.toHaveBeenCalled();

@@ -70,6 +70,16 @@ import {
   mockStellarWalletProvider,
 } from '../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
+import {
+  MY_DATA,
+  MY_HUB_TX,
+  myPacket,
+  othersPacket,
+  RELAYED,
+  SHARED_TX,
+  type SharedTxBackend,
+  stubSharedTxFetch,
+} from '../test-utils/sharedSourceTx.js';
 import { RadfiApiError } from '../shared/entities/btc/RadfiProvider.js';
 import {
   adjustAmountByFee,
@@ -118,6 +128,7 @@ import type { XrpDestinationReadiness } from '../shared/services/spoke/XrpSpokeS
 const realConstructCreateIntentData = EvmSolverService.constructCreateIntentData;
 const realSonicCreateSwapIntent = SonicSpokeService.createSwapIntent;
 const realEncodeCreateIntent = EvmSolverService.encodeCreateIntent;
+const realRelayTxAndWaitPacket = IntentRelayApiService.relayTxAndWaitPacket;
 
 // --- test fixtures --------------------------------------------------------
 //
@@ -3208,6 +3219,82 @@ describe('SwapService.swap — backend 2-step extras.apiKey on the wire (call-th
     await runKeyedSwap({ apiKey: 'action-key' });
     expect(keySentTo('/v1/swaps/submit-tx', 'POST')).toBe('action-key');
     expect(keySentTo('/v1/swaps/submit-tx/status', 'GET')).toBe('action-key');
+  });
+});
+
+describe('SwapService.swap — a source tx shared with another user', () => {
+  // The real transport, validators and relay wait run against a stubbed fetch.
+  const sodaxShared = new Sodax({ logger: 'silent' });
+
+  /** Runs one swap against the given backend answers; `calls` lists every request in order. */
+  const run = async (
+    backend: SharedTxBackend,
+    input: SwapActionParams<SpokeChainKey, false> = {
+      params: intentInput(ChainKeys.BSC_MAINNET),
+      raw: false,
+      walletProvider: mockEvmProvider,
+    },
+  ) => {
+    const calls = stubSharedTxFetch(backend, {
+      path: 'swaps',
+      terminalStatus: 'solved',
+      srcChainKey: input.params.srcChainKey,
+      resultExtras: { intent_hash: '0xHASH' },
+    });
+    vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket').mockImplementation(realRelayTxAndWaitPacket);
+    const intent = makeIntent(input.params.srcChainKey);
+    vi.spyOn(sodaxShared.swaps, 'createIntent').mockResolvedValueOnce({
+      ok: true,
+      value: {
+        tx: SHARED_TX,
+        intent: { ...intent, feeAmount: 0n },
+        relayData: { address: intent.creator, payload: MY_DATA },
+      },
+    });
+    mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK', intent_hash: '0xHASH' } });
+    vi.spyOn(sodaxShared.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
+    const value = expectOk(await sodaxShared.swaps.swap({ ...input, timeout: 3_000 }));
+    return { hubTxHash: value.intentDeliveryInfo.dstTxHash, calls };
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    'relayed',
+    'solved',
+  ])("returns and notifies only the caller's own hub tx when the backend %s the other user's packet", async status => {
+    expect(await run({ status, packetData: othersPacket(ChainKeys.BSC_MAINNET) })).toEqual({
+      hubTxHash: MY_HUB_TX,
+      calls: ['backend submit', 'backend status', ...RELAYED],
+    });
+    expect(mocks.solverPostExecution.mock.calls.map(([request]) => request)).toEqual([{ intent_tx_hash: MY_HUB_TX }]);
+  });
+
+  it("returns the caller's own hub tx without reading the status when the backend holds the other user's submission", async () => {
+    expect(await run({ rejectSubmit: true })).toEqual({ hubTxHash: MY_HUB_TX, calls: ['backend submit', ...RELAYED] });
+    expect(mocks.solverPostExecution.mock.calls.map(([request]) => request)).toEqual([{ intent_tx_hash: MY_HUB_TX }]);
+  });
+
+  it.each([
+    { name: "the caller's own packet", packetData: myPacket(ChainKeys.BSC_MAINNET), input: undefined },
+    { name: 'no packetData', packetData: undefined, input: undefined },
+    {
+      name: 'a different payload from a Solana source',
+      packetData: othersPacket(ChainKeys.SOLANA_MAINNET, MY_HUB_TX),
+      input: {
+        params: intentInput(ChainKeys.SOLANA_MAINNET),
+        raw: false as const,
+        walletProvider: mockSolanaProvider,
+      },
+    },
+  ])('finishes on the backend with $name', async ({ packetData, input }) => {
+    expect(await run({ packetData }, input)).toEqual({
+      hubTxHash: MY_HUB_TX,
+      calls: ['backend submit', 'backend status'],
+    });
+    expect(mocks.solverPostExecution).not.toHaveBeenCalled();
   });
 });
 

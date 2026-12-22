@@ -75,12 +75,12 @@ export function createDeferredProvider(deps: DeferredProviderDeps): DeferredProv
       const route = decideRoute(args, sponsorship.chainIds);
       if (typeof route !== 'function') return act(route, s, args);
       let chainId: number;
+      let live: SessionView;
       let decision: RouteDecision;
       try {
         chainId = await readWalletChainId(deps, s);
-        // A disconnect, a new login or a wallet replacement during the read: never act for another session.
         // Everything up to the forward or the sender's guard runs synchronously from here.
-        if (deps.current() !== s) throw disconnected();
+        live = liveSession(deps, s);
         decision = route(chainId);
         if (decision.kind === 'sponsor') {
           const tx = readSponsoredTransaction(args.params, chainId, s.address);
@@ -99,7 +99,7 @@ export function createDeferredProvider(deps: DeferredProviderDeps): DeferredProv
           try {
             // Checked again right before Privy is called: a disconnect that keeps Privy logged in sends nothing.
             return await sponsorship.sender.send(tx, () => {
-              if (deps.current() !== s) throw disconnected();
+              liveSession(deps, s);
             });
           } finally {
             s.pendingChains.delete(chainId);
@@ -111,9 +111,9 @@ export function createDeferredProvider(deps: DeferredProviderDeps): DeferredProv
       }
       // Pinned to the chain read: without a chainId Privy sends on its current chain, which may be sponsored by now.
       if (decision.kind === 'forward' && SEND_METHODS.has(args.method)) {
-        return s.provider.request(withChainId(args, chainId));
+        return live.provider.request(withChainId(args, chainId));
       }
-      return act(decision, s, args);
+      return act(decision, live, args);
     },
     // Privy's provider events are not forwarded: the connector reports chain and session changes itself.
     on() {},
@@ -134,6 +134,14 @@ function withChainId(args: RequestArguments, chainId: number): RequestArguments 
   if (!Array.isArray(args.params) || !isRecord(args.params[0])) return args;
   const [first, ...rest] = args.params;
   return { ...args, params: [{ ...first, chainId: numberToHex(chainId) }, ...rest] };
+}
+
+/** The current session while it is still the connection of `s`; throws 4900 after a disconnect or a new connect. */
+function liveSession(deps: DeferredProviderDeps, s: SessionView): SessionView {
+  const live = deps.current();
+  // Each connect creates its own `pendingChains` and a wallet replacement keeps it, so it identifies the connection.
+  if (live?.pendingChains !== s.pendingChains) throw disconnected();
+  return live;
 }
 
 /** The wallet's chain for a send or capabilities request. Any failure means nothing was sent. */

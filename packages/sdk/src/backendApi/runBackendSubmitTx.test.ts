@@ -209,6 +209,24 @@ describe('runBackendSubmitTx — non-success outcomes', () => {
     expect(notQueued.statusCalls).toHaveLength(0);
   });
 
+  it("passes isForeign to the poll, so another user's result ends an accepted submission", async () => {
+    const api = fakeApi();
+
+    const result = await runBackendSubmitTx({
+      attempt: createSubmitTxAttempt(120_000),
+      api,
+      body: { txHash: '0xspokeTx' },
+      statusQuery: { txHash: '0xspokeTx' },
+      terminalStatus: 'executed',
+      onExecuted: (executed: TestResult | undefined) => executed?.dstIntentTxHash,
+      isForeign: ({ dstIntentTxHash }) => dstIntentTxHash === '0xDST',
+    });
+
+    expect(result).toMatchObject({ ok: false, cause: { message: expect.stringContaining('another deposit') } });
+    expect(api.submitCalls).toHaveLength(1);
+    expect(api.statusCalls).toHaveLength(1);
+  });
+
   it('carries the last status error as the cause when polling never succeeded', async () => {
     // A statusless transport failure is retryable: the poll spends the attempt and hands back the last
     // error as the cause, which is all the caller logs. The terminal 401/403 case is the next test.

@@ -53,7 +53,7 @@ import { ChainKeys } from '@sodax/sdk';
 
 // relayData ({ address, payload }) comes from the preceding spoke operation,
 // e.g. createIntent() or createBridgeIntent() returns { tx, relayData }. Pass it through when you
-// have it: Solana and Bitcoin require it, and any other chain's tx is relayed by its hash alone.
+// have it: Solana and Bitcoin require it, and on an EVM spoke it picks your packet (see below).
 const result = await relayTxAndWaitPacket({
   srcTxHash: '0x123...',
   data: relayData,          // RelayExtraData from the preceding spoke operation
@@ -73,6 +73,8 @@ if (!result.ok) {
 const packet = result.value; // PacketData — status === 'executed'
 console.log('hub tx hash:', packet.dst_tx_hash);
 ```
+
+**EVM spoke note:** One source tx can hold several users' deposits, for example when a bundler sends them together. The relay then has one packet per deposit under the same hash. On an EVM spoke (any EVM source except Sonic and MPC-relay chains such as Monad), `relayTxAndWaitPacket` returns only the packet whose payload ends with `data.payload`, and keeps polling until that packet is executed. Pass the exact `relayData` of the deposit. A payload that matches no packet ends in `RELAY_TIMEOUT`. Without `data`, the first packet is used, which can be another user's. `sodax.spoke.settle` treats its `relayData` the same way when the source is an EVM spoke.
 
 **Solana and Bitcoin note:** These chains use split transactions — the on-chain tx carries only a verification hash, while the full call data is submitted off-chain via the relayer. Pass a `RelayExtraData` object as `data`:
 
@@ -242,7 +244,7 @@ export type GetPacketResponse =
 
 export type RelayAndWaitParams = {
   srcTxHash: string;
-  data?: RelayExtraData | OnDemandRelayData;  // required for Solana/Bitcoin (checked at runtime); others relay by hash
+  data?: RelayExtraData | OnDemandRelayData;  // required for Solana/Bitcoin (checked at runtime); on an EVM spoke, picks the packet
   chainKey: SpokeChainKey;
   relayerApiEndpoint: HttpUrl;
   timeout: number | undefined;
@@ -263,6 +265,6 @@ export type WaitUntilIntentExecutedPayload = {
   srcTxHash: string;
   timeout?: number;
   apiUrl: HttpUrl;
-  selectPacket?: (packets: PacketData[]) => PacketData | undefined;  // disambiguates when one src tx emits multiple packets; defaults to first candidate
+  selectPacket?: (packets: PacketData[]) => PacketData | undefined;  // disambiguates when one src tx emits multiple packets; defaults to first candidate (relayTxAndWaitPacket sets it from data.payload on an EVM spoke)
 };
 ```

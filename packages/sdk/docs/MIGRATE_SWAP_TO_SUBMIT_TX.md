@@ -213,17 +213,23 @@ Same budget, same cap on every request — and no sleep that the attempt cannot 
 would be dead wait standing between you and the fallback.
 
 ```typescript
-import { isAuthFailure } from '@sodax/sdk';
+import { isAuthFailure, isEvmSpokeOnlyChainKeyType } from '@sodax/sdk';
 import type { Result, SubmitTxStatusQueryV2, SwapResponse } from '@sodax/sdk';
 
 const query: SubmitTxStatusQueryV2 = { txHash: spokeTxHash as string, srcChainKey };
 const intervalMs = 1_000;
+const bareHex = (hex: string) => hex.replace(/^0x/i, '').toLowerCase();
+const ownData = bareHex(relayData.payload);
 
 for (let budget = requestTimeout(); budget !== null; budget = requestTimeout()) {
   const snapshot = await sodax.api.swaps.getSubmitTxStatus(query, { timeout: budget });
 
   if (snapshot.ok) {
     const { status, result, abandonedAt } = snapshot.value.data;
+
+    // Several deposits can share one source tx: stop if the backend followed another one.
+    const packetPayload = result?.packetData?.payload;
+    if (isEvmSpokeOnlyChainKeyType(srcChainKey) && packetPayload && !bareHex(packetPayload).endsWith(ownData)) break;
 
     // Terminal success needs BOTH fields — without them there is no SwapResponse to build.
     if (status === 'solved' && result?.dstIntentTxHash && result.intent_hash) {
@@ -259,6 +265,11 @@ return fallbackSwapSteps(); // Step 5 — every exit above is a non-success
 ```
 
 Every way out of that loop other than `solved` means "the backend did not finish it" — fall back.
+
+The `packetData` check matters when several users' deposits can share one source tx, as with sponsored
+or bundled sends. On an EVM spoke (not Sonic), your packet's payload ends with your own deposit data. If
+it does not, the result is another user's, even at `solved`; the fallback finds yours through `relayData`.
+A missing `packetData` is not a mismatch.
 
 ### Step 5 — fall back to the client-side relay
 
@@ -364,6 +375,7 @@ same reason.
 | --- | --- | --- |
 | `submitTx` returns `!ok` | Transport, HTTP or validation failure | Fall back |
 | `submitTx` returns `success: false` | 200, but the submission was not queued | Fall back — there is nothing to poll for |
+| `packetData.payload` does not end with your deposit data (EVM spoke) | The result is for another deposit in the same source tx | Stop polling, fall back |
 | `status: 'solved'` with `dstIntentTxHash` + `intent_hash` | Done, server-side | Return the result |
 | `status: 'solved'` missing either field | Not complete yet | Keep polling |
 | `status: 'failed'`, or `abandonedAt` set | Terminal; the backend will not finish it | Fall back |
@@ -418,6 +430,7 @@ unchanged.
 - [ ] The request is persisted **before** `submitTx` is called
 - [ ] Both `result.ok` and `result.value.success` are checked
 - [ ] Poll treats only `solved` (with both result fields) as success
+- [ ] On an EVM spoke, poll bails when `packetData.payload` does not end with your deposit data
 - [ ] Poll bails on `failed` / `abandonedAt` and on 401/403
 - [ ] Every non-success path reaches the fallback
 - [ ] No `verifyTxHash` before the backend submit — only in the fallback

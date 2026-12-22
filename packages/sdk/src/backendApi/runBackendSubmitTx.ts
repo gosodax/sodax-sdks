@@ -29,6 +29,7 @@ export async function runBackendSubmitTx<TBody, TQuery, TResult, TValue>({
   statusQuery,
   terminalStatus,
   onExecuted,
+  isForeign,
   overrideConfig,
 }: {
   attempt: SubmitTxAttempt;
@@ -37,6 +38,8 @@ export async function runBackendSubmitTx<TBody, TQuery, TResult, TValue>({
   statusQuery: TQuery;
   terminalStatus: string;
   onExecuted: (result: TResult | undefined) => TValue | undefined;
+  /** Forwarded to `pollBackendSubmitTx`. */
+  isForeign?: (result: TResult) => boolean;
   /** Deliberately excludes `timeout`/`baseURL`: the attempt budget owns the deadline. */
   overrideConfig?: Pick<RequestOverrideConfig, 'apiKey'>;
 }): Promise<BackendSubmitTxResult<TValue>> {
@@ -57,6 +60,7 @@ export async function runBackendSubmitTx<TBody, TQuery, TResult, TValue>({
     terminalStatus,
     getStatus: override => api.getSubmitTxStatus(statusQuery, { ...overrideConfig, ...override }),
     onExecuted,
+    isForeign,
     requestTimeoutMs: serviceTimeoutMs,
   });
   return polled.ok ? { ok: true, value: polled.value } : { ok: false, cause: polled.cause };

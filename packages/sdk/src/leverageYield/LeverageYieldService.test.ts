@@ -66,6 +66,16 @@ import { Sodax } from '../shared/entities/Sodax.js';
 import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
 import { okResponse } from '../test-utils/fetch.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
+import {
+  MY_DATA,
+  MY_HUB_TX,
+  myPacket,
+  othersPacket,
+  RELAYED,
+  SHARED_TX,
+  type SharedTxBackend,
+  stubSharedTxFetch,
+} from '../test-utils/sharedSourceTx.js';
 import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../test-utils/walletProviders.js';
 
 // Stand-ins for the static / module-level collaborators. The top-level `beforeEach` routes a spy on
@@ -88,6 +98,9 @@ const mocks = {
   erc4626PreviewWithdraw: vi.fn(),
   erc4626PreviewRedeem: vi.fn(),
 };
+
+// Captured before `beforeEach` spies on it, so shared-tx tests can run the real relay wait.
+const realRelayTxAndWaitPacket = IntentRelayApiService.relayTxAndWaitPacket;
 
 /** Routes each static collaborator to its stand-in; `Erc20Service`'s encoders stay real, as the batch shape is under test. */
 function spyOnStaticCollaborators(): void {
@@ -1387,6 +1400,78 @@ describe('LeverageYieldService.vaultSwap — backend submit-tx extras.apiKey on 
     const expected = ['tenant-A', 'tenant-B', 'instance-key', 'instance-key', 'tenant-A'];
     expect(keysSentTo('/v1/leverage-yield/submit-tx', 'POST')).toEqual(expected);
     expect(keysSentTo('/v1/leverage-yield/submit-tx/status', 'GET')).toEqual(expected);
+  });
+});
+
+describe('LeverageYieldService.vaultSwap — a source tx shared with another user', () => {
+  // The real transport, validators and relay wait run against a stubbed fetch.
+  const sodaxShared = new Sodax({ leverageYield: { useBackendSubmitTx: true }, logger: 'silent' });
+
+  /** Runs one vault swap against the given backend answers; `calls` lists every request in order. */
+  const run = async (
+    backend: SharedTxBackend,
+    input: VaultSwapActionParams<SpokeChainKey, false> = {
+      params: vaultIntentParams(ARBITRUM),
+      walletProvider: mockEvmProvider,
+    },
+  ) => {
+    const calls = stubSharedTxFetch(backend, {
+      path: 'leverage-yield',
+      terminalStatus: 'solved',
+      srcChainKey: input.params.srcChainKey,
+      resultExtras: { intent_hash: '0xHASH' },
+    });
+    vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket').mockImplementation(realRelayTxAndWaitPacket);
+    const intent = makeIntent(input.params.srcChainKey);
+    vi.spyOn(sodaxShared.leverageYield, 'createVaultIntent').mockResolvedValueOnce({
+      ok: true,
+      value: {
+        tx: SHARED_TX,
+        intent: { ...intent, feeAmount: 0n },
+        relayData: { address: intent.creator, payload: MY_DATA },
+      },
+    });
+    mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK', intent_hash: '0xHASH' } });
+    vi.spyOn(sodaxShared.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
+    const value = expectOk(await sodaxShared.leverageYield.vaultSwap({ ...input, timeout: 3_000 }));
+    return { hubTxHash: value.intentDeliveryInfo.dstTxHash, calls };
+  };
+
+  it.each([
+    { name: 'relayed', status: 'relayed', hubWalletSwap: false },
+    { name: 'solved', status: 'solved', hubWalletSwap: false },
+    { name: 'solved, for a hub-wallet swap,', status: 'solved', hubWalletSwap: true },
+  ])("returns and notifies only the caller's own hub tx when the backend $name the other user's packet", async ({
+    status,
+    hubWalletSwap,
+  }) => {
+    const input = { params: vaultIntentParams(ARBITRUM), walletProvider: mockEvmProvider, hubWalletSwap };
+    expect(await run({ status, packetData: othersPacket(ARBITRUM) }, input)).toEqual({
+      hubTxHash: MY_HUB_TX,
+      calls: ['backend submit', 'backend status', ...RELAYED],
+    });
+    expect(mocks.solverPostExecution.mock.calls.map(([request]) => request)).toEqual([{ intent_tx_hash: MY_HUB_TX }]);
+  });
+
+  it("returns the caller's own hub tx without reading the status when the backend holds the other user's submission", async () => {
+    expect(await run({ rejectSubmit: true })).toEqual({ hubTxHash: MY_HUB_TX, calls: ['backend submit', ...RELAYED] });
+    expect(mocks.solverPostExecution.mock.calls.map(([request]) => request)).toEqual([{ intent_tx_hash: MY_HUB_TX }]);
+  });
+
+  it.each([
+    { name: "the caller's own packet", packetData: myPacket(ARBITRUM), input: undefined },
+    { name: 'no packetData', packetData: undefined, input: undefined },
+    {
+      name: 'a different payload from a Bitcoin source',
+      packetData: othersPacket(ChainKeys.BITCOIN_MAINNET, MY_HUB_TX),
+      input: { params: vaultIntentParams(ChainKeys.BITCOIN_MAINNET), walletProvider: mockBitcoinProvider },
+    },
+  ])('finishes on the backend with $name', async ({ packetData, input }) => {
+    expect(await run({ packetData }, input)).toEqual({
+      hubTxHash: MY_HUB_TX,
+      calls: ['backend submit', 'backend status'],
+    });
+    expect(mocks.solverPostExecution).not.toHaveBeenCalled();
   });
 });
 

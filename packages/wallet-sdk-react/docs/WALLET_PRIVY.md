@@ -268,7 +268,9 @@ Or close your dialog before the action starts, if it does not need to show the r
   - To avoid it, ask users to keep the page open until your app confirms, or set `showWalletUIs: false`.
   - To finish it, submit the deposit's hash with
     [`relayTxAndWaitPacket`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/INTENT_RELAY_API.md#high-level-entry-point-relaytxandwaitpacket).
-    From an EVM chain the hash alone is enough.
+    From an EVM chain the hash alone relays it. If the transaction also holds another user's deposit, as a
+    sponsored one can, the returned packet can be that user's: pass the deposit's `relayData` as `data` if
+    you still have it.
   - To find the hash on a sponsored chain, look in the wallet's token transfers (internal transactions
     for a native token). Privy's bundler sends the transaction, so it is not in the wallet's own
     transactions.
@@ -394,13 +396,16 @@ is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
   [TEE wallet migration guide](https://docs.privy.io/recipes/tee-wallet-migration-guide).
 - The wallet disconnects, logs out or switches wallets before Privy is asked to send: nothing is sent,
   with `disconnectBehavior: 'detach'` too. The error is viem's `ProviderDisconnectedError` when the
-  wallet's session ended or changed, or `PrivySponsoredTransactionError` when the Privy user no longer has
-  the sending wallet. Switching the app to another wagmi connector does not end the Privy session, so it
+  wallet's session ended or was replaced by a new connect, or `PrivySponsoredTransactionError` when the
+  Privy user no longer has the sending wallet. A new wallet object from Privy for the same connection does
+  not end the send. Switching the app to another wagmi connector does not end the Privy session, so it
   does not cancel a sponsored send already requested from the Privy wallet.
 - The outcome is unknown: `IndeterminateOutcomeError`. Check the wallet on the block explorer before you
   send again. It is raised when Privy returns no transaction hash, or when the transaction it names does
-  not show this send's operation within 60 seconds. The error carries no hash; a hash Privy returned is
-  named in its `cause` message.
+  not show this send's operation within 60 seconds. When the transaction is not found in that time, the
+  message names Privy's hash; when `@sodax/wallet-sdk-core` wraps the error, look for it in the `cause` chain.
+  In the other cases a hash Privy returned is named only in the `cause` message. The error never sets
+  `txHash`, because the transaction can also hold other users' operations.
   - A public RPC that rate-limits the SDK's reads can end a send this way. Set your own RPC for each
     sponsored chain.
   - If Privy's bundler replaces the transaction after Privy returned its hash, that hash never gets a
@@ -435,6 +440,11 @@ is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
   RPC is the one you set for the chain in `EVM.chains` (or the chain default). It must serve that chain:
   an RPC of another network makes every sponsored send on the chain fail before anything is sent, and so
   does an RPC that does not return the latest block within 10 seconds.
+- One transaction can hold several users' operations, so two users can get the same hash. For a swap, a
+  bridge or a leverage-yield deposit or withdraw, the SDK checks the result against the user's own deposit
+  data. If the backend's answer includes the relay packet and it is another user's, the SDK finishes the
+  action through the relay. A status lookup by source hash alone, such as `getDetailedStatus`, has no such
+  check and can show another user's result. Keep the page open until the action finishes, and use the result it returns.
 - One sponsored send at a time per wallet and chain: a send on a chain where another sponsored send from
   the wallet is still pending sends nothing and ends as an unknown outcome (above). The limit holds when
   Privy replaces the wallet object and when wagmi reconnects a wallet that is still connected; a disconnect

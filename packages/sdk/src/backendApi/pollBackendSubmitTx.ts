@@ -4,7 +4,7 @@ import { sleep } from '../shared/utils/shared-utils.js';
 import type { RequestOverrideConfig } from './api-utils.js';
 import type { SubmitTxAttempt } from './submitTxAttempt.js';
 
-/** Structural view of swaps/bridge/leverage-yield `getSubmitTxStatus` `data`; `result` is present when executed. */
+/** Structural view of the services' `getSubmitTxStatus` `data`; `result` can precede the terminal status (swaps: from `relayed`). */
 export interface BackendSubmitTxStatusEnvelope<TResult> {
   status: string;
   failureReason?: string;
@@ -23,6 +23,7 @@ export async function pollBackendSubmitTx<TResult, TValue>({
   terminalStatus,
   getStatus,
   onExecuted,
+  isForeign,
   intervalMs = 1_000,
   requestTimeoutMs,
 }: {
@@ -30,6 +31,8 @@ export async function pollBackendSubmitTx<TResult, TValue>({
   terminalStatus: string;
   getStatus: (override?: RequestOverrideConfig) => Promise<Result<{ data: BackendSubmitTxStatusEnvelope<TResult> }>>;
   onExecuted: (result: TResult | undefined) => TValue | undefined;
+  /** True when the result belongs to another user's deposit in the same source tx. */
+  isForeign?: (result: TResult) => boolean;
   intervalMs?: number;
   requestTimeoutMs: number;
 }): Promise<BackendSubmitTxPollResult<TValue>> {
@@ -48,6 +51,10 @@ export async function pollBackendSubmitTx<TResult, TValue>({
     if (statusResult.ok) {
       lastStatusError = undefined;
       const { status, result, failureReason, abandonedAt } = statusResult.value.data;
+      // Before the terminal check: a success for the wrong deposit is not the caller's, and waiting won't change it.
+      if (result && isForeign?.(result)) {
+        return { ok: false, cause: new Error('backend submit-tx followed another deposit in the same source tx') };
+      }
       if (status === terminalStatus) {
         const value = onExecuted(result);
         if (value !== undefined) return { ok: true, value };

@@ -92,6 +92,7 @@ import { runBackendSubmitTx } from '../backendApi/runBackendSubmitTx.js';
 import { createSubmitTxAttempt, type SubmitTxAttempt } from '../backendApi/submitTxAttempt.js';
 import { resolveTimeoutMs } from '../shared/utils/resolveTimeoutMs.js';
 import { canSendAtomicBatch } from '../shared/utils/evmAtomicBatch.js';
+import { foreignPacketCheck } from '../shared/utils/own-packet.js';
 import {
   approvalBatchWaitMs,
   confirmApproval,
@@ -1486,6 +1487,7 @@ export class LeverageYieldService {
         overrideConfig: { apiKey: _params.extras?.apiKey },
         // A vault deposit/withdraw IS a solver swap, so terminal success is `solved`, not bridge's `executed`.
         terminalStatus: 'solved',
+        isForeign: foreignPacketCheck(srcChainKey, relayData.payload),
         onExecuted: (result): VaultSwapResponse | undefined =>
           result?.dstIntentTxHash && result.intent_hash
             ? {

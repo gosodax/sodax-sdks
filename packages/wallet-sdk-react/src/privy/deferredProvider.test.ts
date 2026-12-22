@@ -223,9 +223,11 @@ describe('createDeferredProvider', () => {
   });
 
   it.each([
-    ['replaced with a new object', (s: SessionView): SessionView | undefined => ({ ...s })],
-    ['cleared', (): SessionView | undefined => undefined],
-  ])('fails with 4900 when the session is %s during the chain read', async (_label, next) => {
+    ['cleared (sponsored)', SPONSORED, undefined],
+    ['cleared (forwarded)', UNSPONSORED, undefined],
+    ['cleared, then reconnected (sponsored)', SPONSORED, fakeSession()],
+    ['cleared, then reconnected (forwarded)', UNSPONSORED, fakeSession()],
+  ])('fails with 4900 when the session is %s during the chain read', async (_label, chainId, next) => {
     const sponsorship = fakeSponsorship();
     const { provider, readChainId, session, setSession } = setup({ sponsorship });
     const read = Promise.withResolvers<number>();
@@ -233,12 +235,70 @@ describe('createDeferredProvider', () => {
 
     const pending = provider.request(sendArgs()).catch(e => e);
     await vi.waitFor(() => expect(readChainId).toHaveBeenCalled());
-    setSession(next(session));
-    read.resolve(SPONSORED);
+    setSession(next);
+    read.resolve(chainId);
 
     expect(await pending).toBeInstanceOf(ProviderDisconnectedError);
     expect(session.provider.request).not.toHaveBeenCalled();
+    if (next) expect(next.provider.request).not.toHaveBeenCalled();
     expect(sponsorship.sender.send).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['sponsored', SPONSORED],
+    ['forwarded', UNSPONSORED],
+  ])('completes a %s send once when the wallet is replaced during the chain read', async (_label, chainId) => {
+    const sponsorship = fakeSponsorship();
+    const { provider, readChainId, session, setSession } = setup({ sponsorship });
+    const replacement = { ...session, provider: fakeSession().provider };
+    const read = Promise.withResolvers<number>();
+    readChainId.mockReturnValueOnce(read.promise);
+
+    const pending = provider.request(sendArgs());
+    await vi.waitFor(() => expect(readChainId).toHaveBeenCalled());
+    setSession(replacement);
+    read.resolve(chainId);
+
+    if (chainId === SPONSORED) {
+      await expect(pending).resolves.toBe(HASH);
+      expect(sponsorship.sender.send).toHaveBeenCalledOnce();
+      expect(replacement.provider.request).not.toHaveBeenCalled();
+    } else {
+      await expect(pending).resolves.toBe('forwarded');
+      expect(sponsorship.sender.send).not.toHaveBeenCalled();
+      expect(replacement.provider.request).toHaveBeenCalledExactlyOnceWith(
+        sendArgs([{ from: ADDRESS, to: TO, data: '0x1234', value: '0x1', chainId: '0x92' }]),
+      );
+    }
+    expect(session.provider.request).not.toHaveBeenCalled();
+    expect(session.pendingChains.size).toBe(0);
+  });
+
+  it.each<[string, (s: SessionView) => SessionView | undefined, number]>([
+    ['sends once when the wallet is replaced', s => ({ ...s, provider: fakeSession().provider }), 1],
+    ['fails with 4900 when the session is cleared', () => undefined, 0],
+    ['fails with 4900 when the session is cleared, then reconnected', () => fakeSession(), 0],
+  ])("%s during the sender's block read", async (_label, next, sends) => {
+    const block = Promise.withResolvers<bigint>();
+    const getBlockNumber = vi.fn(() => block.promise);
+    const cancel = new UserRejectedRequestError(new Error('closed'));
+    const sendFn = vi.fn((_tx: SponsoredTransaction): Promise<string> => Promise.reject(cancel));
+    const sender = new SponsoredSender(sendFn, () => ({
+      getBlockNumber,
+      getTransactionReceipt: async () => null,
+      getTransaction: async () => undefined,
+    }));
+    const { provider, session, setSession } = setup({ sponsorship: { chainIds: new Set([SPONSORED]), sender } });
+
+    const pending = provider.request(sendArgs()).catch(e => e);
+    await vi.waitFor(() => expect(getBlockNumber).toHaveBeenCalled());
+    setSession(next(session));
+    block.resolve(1n);
+
+    // Privy's own answer (a cancel here) comes back only when the send reached it.
+    expect(await pending).toMatchObject({ code: sends === 1 ? 4001 : 4900 });
+    expect(sendFn).toHaveBeenCalledTimes(sends);
+    expect(session.pendingChains.size).toBe(0);
   });
 
   it.each([
@@ -279,7 +339,7 @@ describe('createDeferredProvider', () => {
     expect(sponsorship.sender.send).not.toHaveBeenCalled();
   });
 
-  it('gives the sender a guard that refuses with 4900 once the session changed', async () => {
+  it('gives the sender a guard that refuses with 4900 once the session is cleared or reconnected', async () => {
     const sponsorship = fakeSponsorship();
     const { provider, session, setSession } = setup({ sponsorship });
     await provider.request(sendArgs());
@@ -288,7 +348,11 @@ describe('createDeferredProvider', () => {
     expect(guard).toBeTypeOf('function');
     expect(() => guard?.()).not.toThrow();
     setSession({ ...session });
-    expect(() => guard?.()).toThrow(ProviderDisconnectedError);
+    expect(() => guard?.()).not.toThrow();
+    for (const next of [undefined, fakeSession()]) {
+      setSession(next);
+      expect(() => guard?.()).toThrow(ProviderDisconnectedError);
+    }
   });
 
   const chainReadFailures = [
@@ -492,7 +556,7 @@ describe('createDeferredProvider', () => {
       const { provider, session, setSession } = setup({ sponsorship });
       sponsorship.sender.send.mockImplementationOnce((_tx, guard) => {
         // The guard only refuses once the session changed; the test switches back so the same session sends again.
-        if (label === 'a guard throw') setSession({ ...session });
+        if (label === 'a guard throw') setSession(fakeSession());
         try {
           return outcome(() => guard?.());
         } finally {
@@ -521,7 +585,7 @@ describe('createDeferredProvider', () => {
           const read = Promise.withResolvers<number>();
           s.readChainId.mockReturnValueOnce(read.promise);
           const result = s.provider.request(sendArgs()).catch(() => {});
-          s.setSession({ ...s.session });
+          s.setSession(fakeSession());
           read.resolve(SPONSORED);
           await result;
           s.setSession(s.session);

@@ -74,6 +74,51 @@ describe('pollBackendSubmitTx — terminal states', () => {
   });
 });
 
+describe("pollBackendSubmitTx — another user's result", () => {
+  const FOREIGN = '0xFOREIGN';
+
+  /** Serves one answer per poll (the last repeats) and counts the reads. */
+  const pollFor = async (answers: Envelope[]) => {
+    let reads = 0;
+    const promise = pollBackendSubmitTx({
+      attempt: createSubmitTxAttempt(10_000),
+      terminalStatus: 'executed',
+      getStatus: async (): Promise<Result<{ data: Envelope }>> => {
+        const data = answers[Math.min(reads, answers.length - 1)];
+        reads += 1;
+        return data ? { ok: true, value: { data } } : { ok: false, error: new Error('no answer') };
+      },
+      onExecuted: result => result?.dstIntentTxHash,
+      isForeign: result => result.dstIntentTxHash === FOREIGN,
+      requestTimeoutMs: SERVICE_TIMEOUT_MS,
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    return { result: await promise, reads };
+  };
+
+  it.each(['relayed', 'executed'])('ends the attempt on the poll that shows it, at status "%s"', async status => {
+    const { result, reads } = await pollFor([{ status, result: { dstIntentTxHash: FOREIGN } }]);
+
+    expect(result).toEqual({
+      ok: false,
+      cause: new Error('backend submit-tx followed another deposit in the same source tx'),
+    });
+    expect(reads).toBe(1);
+  });
+
+  it("keeps polling while there is no result, or the caller's own is not terminal yet", async () => {
+    const own = { dstIntentTxHash: '0xDST' };
+    const { result, reads } = await pollFor([
+      { status: 'pending' },
+      { status: 'relayed', result: own },
+      { status: 'executed', result: own },
+    ]);
+
+    expect(result).toEqual({ ok: true, value: '0xDST' });
+    expect(reads).toBe(3);
+  });
+});
+
 describe('pollBackendSubmitTx — budget boundaries', () => {
   it('polls the whole attempt but never past it', async () => {
     const calledAt: number[] = [];

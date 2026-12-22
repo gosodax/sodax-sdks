@@ -35,8 +35,8 @@ type PrivyConnectorOptions = {
 
 /**
  * `wallet` is the one whose `provider` is attached; a replacement takes its place only once attached.
- * Every change assigns a new object: the deferred provider detects a change by identity. `pendingChains` is
- * created at connect and carried over by a replacement, so a send in flight still blocks a second one.
+ * Every change assigns a new object. `pendingChains` is created at connect and carried over by a replacement:
+ * the deferred provider identifies the connection by it, and a send in flight still blocks a second one.
  */
 type Session = SessionView & { readonly wallet: EmbeddedWallet };
 type Replacement = { readonly wallet: EmbeddedWallet; readonly chainId: number | undefined };

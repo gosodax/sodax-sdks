@@ -332,7 +332,8 @@ export class SponsoredSender {
     }
 
     throw new IndeterminateOutcomeError(
-      'The sponsored transaction was not found on chain within 60 seconds. Check the wallet on the block explorer before sending again.',
+      // No `txHash`: the bundle's hash can be shared, so a status lookup by it could show another user's action.
+      `The sponsored transaction ${hash} was not found on chain within 60 seconds. It can also contain other users' operations. Check the wallet on the block explorer before sending again.`,
       { cause: new Error(`No receipt for ${hash} before the deadline`) },
     );
   }
