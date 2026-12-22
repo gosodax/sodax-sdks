@@ -43,8 +43,7 @@ export const EvmActions = ({ onDisconnect }: EvmActionsProps) => {
           );
           return undefined;
         }
-        // Clear flag before awaiting — flips re-fire EvmHydrator's effects, surfacing
-        // any pre-existing wagmi connection (ghost auto-reconnect).
+        // Clear first: the change re-runs EvmHydrator's effects, surfacing a connection wagmi already auto-reconnected.
         useXWalletStore.getState().clearUserDisconnected('EVM');
         try {
           await connectRef.current({ connector });
@@ -57,8 +56,7 @@ export const EvmActions = ({ onDisconnect }: EvmActionsProps) => {
         return undefined;
       },
       disconnect: async () => {
-        // Clear zustand + flag synchronously so UI is consistent regardless of whether
-        // wagmi.disconnect() throws (Hana 4200), hangs (WC relay), or succeeds.
+        // Clear before awaiting wagmi, whose disconnect can throw (Hana 4200) or hang (WalletConnect relay).
         const store = useXWalletStore.getState();
         store.unsetXConnection('EVM');
         store.markUserDisconnected('EVM');

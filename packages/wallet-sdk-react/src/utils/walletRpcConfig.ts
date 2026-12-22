@@ -4,10 +4,7 @@ import type { ChainEntry, EvmChainEntry, WalletDefaultsByKey } from '@/types/con
 
 export type { ChainEntry, WalletDefaultsByKey };
 
-/**
- * Extract `defaults` from a chain entry. Returns undefined when the entry is
- * missing, or for Stacks's preset-name string variant (no `defaults` slot).
- */
+/** `undefined` when the entry is missing or is a Stacks preset name, which has no `defaults`. */
 export function getEntryDefaults<K extends ChainKey>(
   entry: ChainEntry<K> | undefined,
 ): WalletDefaultsByKey<K> | undefined {
@@ -15,25 +12,14 @@ export function getEntryDefaults<K extends ChainKey>(
   return (entry as { defaults?: WalletDefaultsByKey<K> }).defaults;
 }
 
-/**
- * Extract `rpcUrl` from a chain entry. Use for chains whose underlying factory
- * expects a bare URL string (EVM/Solana/Sui/Near). Returns undefined for
- * missing entries and for non-rpcUrl forms (Stacks preset name, object entries
- * lacking the field) — downstream falls back to a public default.
- */
+/** `undefined` when the entry has no `rpcUrl` (missing, or a Stacks preset name); callers then use a public default. */
 export function getRpcUrl<K extends ChainKey>(entry: ChainEntry<K> | undefined): string | undefined {
   if (!entry || typeof entry === 'string') return undefined;
   return (entry as { rpcUrl?: string }).rpcUrl;
 }
 
 /**
- * Resolve EVM wallet provider defaults for the chain currently active on a
- * wagmi-supplied client. Used by `EvmHydrator` so the provider re-instantiates
- * with the right defaults when wagmi swaps clients on chain switch.
- *
- * `getEvmChainKeyByChainId` lives in `@sodax/types` (alongside `baseChainInfo`,
- * the data source); this helper composes it with the `SodaxWalletConfig.EVM.chains`
- * lookup, which is React-layer concern.
+ * Defaults for the chain the wagmi client is on, so `EvmHydrator` rebuilds the provider correctly after a chain switch.
  */
 export function resolveEvmDefaults(
   activeChainId: number | undefined,

@@ -1,7 +1,6 @@
 /**
- * Tests for the TON encoders. The expected values are pinned from the relay's own implementation
- * (`@mpcrelayer/common` and `@mpcrelayer/sdk`), because every one of these layouts is parsed or rebuilt
- * on the relay side and a drift fails there, often silently or terminally.
+ * Expected values come from the relay's own implementation (`@mpcrelayer/common`, `@mpcrelayer/sdk`), where a drift can
+ * fail silently.
  */
 
 import { describe, expect, it } from 'vitest';

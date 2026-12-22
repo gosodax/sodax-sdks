@@ -2,7 +2,7 @@ import { defineConfig } from 'tsup';
 
 export default defineConfig(options => ({
   entry: ['src/index.ts'],
-  format: ['esm', 'cjs'], // Dual format: ESM for web, CJS for Node (optionally ESM too)
+  format: ['esm', 'cjs'],
   outDir: 'dist',
   splitting: true, // Keeps the Solana code that loads on demand out of the main file
   sourcemap: !process.env.CI, // On for local debug builds, off in CI (publish + ci.yml set CI=true)
@@ -41,7 +41,7 @@ export default defineConfig(options => ({
   },
   outExtension({ format }) {
     return {
-      js: format === 'esm' ? '.mjs' : '.cjs', // Explicit extensions
+      js: format === 'esm' ? '.mjs' : '.cjs',
     };
   },
 }));

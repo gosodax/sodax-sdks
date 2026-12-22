@@ -1,12 +1,10 @@
 import type { CardanoDataSignature } from '@sodax/types';
 
-/** Defaults for the Cardano provider. */
 export type CardanoWalletDefaults = Record<string, never>;
 
 /**
- * The CIP-30 calls the provider needs, kept STRUCTURAL so this package takes no wallet dependency; a connector
- * adapts the injected wallet (Lace, Eternl, …) to it. Every transaction and signature is hex CBOR without a `0x`,
- * as CIP-30 passes them.
+ * The CIP-30 calls the provider needs, structural so this package takes no wallet dependency. Transactions and
+ * signatures are hex CBOR without `0x`.
  */
 export interface CardanoWalletLike {
   /** The account's bech32 key-hash payment address: the deposit owner and the scheme-7 identity. */

@@ -4,14 +4,7 @@ import type { IBitcoinWalletProvider } from '@sodax/types';
 import type { BitcoinWalletDefaults } from '@sodax/wallet-sdk-core';
 import { BitcoinXService } from './BitcoinXService.js';
 
-/**
- * Abstract base class for Bitcoin wallet connectors.
- * Subclasses implement wallet-specific connection logic (Unisat, Xverse, OKX).
- *
- * `defaults` carries per-call overrides forwarded to the wallet provider built
- * by each subclass. Currently honored field: `defaultFinalize` — applied to
- * `signTransaction` when the caller omits the `finalize` argument.
- */
+/** `defaults` is forwarded to each subclass's wallet provider; `defaultFinalize` applies when `finalize` is omitted. */
 export abstract class BitcoinXConnector extends XConnector {
   protected readonly defaults: BitcoinWalletDefaults | undefined;
 
@@ -27,16 +20,9 @@ export abstract class BitcoinXConnector extends XConnector {
   abstract override connect(): Promise<XAccount | undefined>;
   abstract override disconnect(): Promise<void>;
 
-  /**
-   * Returns an IBitcoinWalletProvider instance after connecting.
-   * Used by useSpokeProvider to build BitcoinSpokeProvider.
-   */
+  /** Available only after `connect()`. */
   abstract getWalletProvider(): IBitcoinWalletProvider | undefined;
 
-  /**
-   * Recreates a walletProvider from the browser extension window object
-   * and stored xAccount data (no connect() call, no popup).
-   * Used to restore provider after page reload without requiring reconnect.
-   */
+  /** Rebuilds the provider from the stored account after a page reload, without a wallet popup. */
   abstract recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
 }

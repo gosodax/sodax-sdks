@@ -1,17 +1,6 @@
 /**
- * Tests for EvmSpokeService — handles all EVM spoke chains (Ethereum, Arbitrum, Base, BSC,
- * Optimism, Polygon, Avalanche, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood). Sonic is
- * the hub and is covered by SonicSpokeService.test.ts.
- *
- *   1. **Cache mechanism** (constructPublicClient, getPublicClient) — single chain (ARB).
- *   2. **Method behaviour** — every branch of every method, on ARB: the code paths do not depend
- *      on the chain, so a regression surfaces identically on every chain.
- *   3. **Hedera native msg.value scaling** — the one chain-specific branch in the class.
- *   4. **Per-chain config routing** — sweeps every EVM spoke for the per-chain regressions that
- *      remain: hardcoded addresses, wrong-chain config lookups, cache keyed wrong, viem-chain holes.
- *
- * Mocking: only the static `Erc20Service.isAllowanceValid` is spied (wrapped by `isAllowanceValid`). viem's `createPublicClient` runs against the real impl — transport
- * construction is lazy, so no network calls fire until a method is invoked (always spied per-test).
+ * Behaviour does not depend on the chain, so it runs on Arbitrum once; the last block sweeps every spoke for config
+ * routing.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -35,14 +24,12 @@ import { getEvmViemChain } from '../../utils/constant-utils.js';
 import { EvmSpokeService } from './EvmSpokeService.js';
 import type { DepositParams } from '../../types/spoke-types.js';
 
-// --- fixtures -------------------------------------------------------------
-
 const sodax = new Sodax();
 const evmSpoke = sodax.spoke.evm;
 
 // ARB is the canonical sample chain for chain-independent tests.
 const ARB = ChainKeys.ARBITRUM_MAINNET;
-const SONIC = ChainKeys.SONIC_MAINNET; // sendMessage destination (hub chain)
+const SONIC = ChainKeys.SONIC_MAINNET;
 const HEDERA = ChainKeys.HEDERA_MAINNET; // the only chain that scales native msg.value
 
 const arbConfig = spokeChainConfig[ARB];
@@ -76,10 +63,7 @@ const sendMessageCalldata = (): Hex =>
 
 let mockEvmProvider: IEvmWalletProvider;
 
-// Every EVM spoke chain. Sonic is intentionally NOT here — it's the hub chain and is covered
-// by SonicSpokeService.test.ts. The `satisfies readonly EvmSpokeOnlyChainKey[]` constraint
-// enforces the exclusion at compile time: adding SONIC_MAINNET (or any non-EVM-spoke key) fails
-// typecheck.
+// Sonic is the hub and has its own suite; `satisfies` rejects it here.
 const TEST_CHAINS = [
   ChainKeys.ETHEREUM_MAINNET,
   ChainKeys.ARBITRUM_MAINNET,
@@ -109,10 +93,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// =========================================================================
-// 1. Cache mechanism (chain-independent)
-// =========================================================================
-
 describe('EvmSpokeService.constructPublicClient', () => {
   it('falls back to the viem chain default RPC when rpcUrl is omitted', () => {
     // The branch under test: `transport: http(rpcUrl ?? chain.rpcUrls.default.http[0])`.
@@ -137,11 +117,6 @@ describe('EvmSpokeService.getPublicClient', () => {
     expect(constructSpy).toHaveBeenCalledWith({ chainId: ARB, rpcUrl: ARB_RPC });
   });
 });
-
-// =========================================================================
-// 2. Method behaviour (run on ARB — the code paths do not depend on the chain; per-chain config
-//    routing is pinned in section 4, Hedera's native scaling in its own suite)
-// =========================================================================
 
 describe('EvmSpokeService.estimateGas', () => {
   it('delegates to the cached publicClient.estimateGas, renaming from→account, bigint verbatim', async () => {
@@ -169,9 +144,7 @@ describe('EvmSpokeService.isAllowanceValid', () => {
   };
 
   it('catches thrown errors and wraps them in ok:false (raw error, no Error coercion)', async () => {
-    // ⚠️ NOTE: the catch returns `error: e` with the raw thrown value. Contrast with
-    // waitForTransactionReceipt which wraps non-Errors via `new Error(String(error))`. This is
-    // an inconsistency in EvmSpokeService — pinned here so a unifying refactor surfaces here.
+    // Unlike `waitForTransactionReceipt`, this returns the raw thrown value instead of wrapping it in an Error.
     const thrown = new Error('rpc unavailable');
     vi.spyOn(Erc20Service, 'isAllowanceValid').mockRejectedValueOnce(thrown);
     const result = await evmSpoke.isAllowanceValid(params);
@@ -226,17 +199,8 @@ describe('EvmSpokeService.deposit', () => {
   });
 });
 
-// =========================================================================
-// 3. Hedera native msg.value scaling (scaleNativeMsgValue)
-// =========================================================================
-//
-// HBAR is accounted in 8 decimals but Hedera's EVM layer expects native msg.value in 18 decimals.
-// EvmSpokeService.deposit therefore multiplies a *native* HBAR deposit's msg.value by 10^10, while
-// leaving the asset-manager `transfer` calldata amount in 8 decimals. The three-way contract is
-// pinned here with literal values (independent of the SUT's own constant):
-//   - HBAR native deposit       → msg.value = amount * 10^10   (scaled), calldata amount unscaled
-//   - non-native Hedera deposit → msg.value = 0n               (ERC-20 path, no scaling)
-//   - non-Hedera native deposit → msg.value = amount           (existing behaviour, unscaled)
+// HBAR has 8 decimals but Hedera's EVM layer expects 18 in native msg.value, so only that value is scaled by 10^10.
+// Literals keep this independent of the source constant.
 describe('EvmSpokeService.deposit — native msg.value (Hedera scaling)', () => {
   it('scales a native HBAR deposit msg.value by 10^10 while leaving the transfer amount in 8 decimals', async () => {
     const result = await evmSpoke.deposit<true>({
@@ -392,12 +356,6 @@ describe('EvmSpokeService.waitForTransactionReceipt — branches & mapping', () 
   });
 });
 
-// =========================================================================
-// 4. Per-chain config routing — every EVM spoke, one pass each
-// =========================================================================
-// Sections 2-3 run the chain-independent paths once; these sweep every spoke for per-chain config
-// slips: a hardcoded address, a snapshotted chainKey, a mis-keyed cache or a `getEvmViemChain()` hole.
-
 describe('EvmSpokeService — per-chain config routing', () => {
   it('getPublicClient returns a distinct cached instance for every chain (all-pairs)', () => {
     // All-pairs comparison catches a map keyed wrong even if only some entries collide.
@@ -453,10 +411,7 @@ describe('EvmSpokeService — per-chain config routing', () => {
   });
 });
 
-// getWalletBalance / getWalletBalances read the USER's wallet holdings (native + erc20), in
-// contrast to getDeposit which reads the asset-manager holding. The native-vs-token branch and
-// the multicall batching are chain-independent, so they run on ARB (plus a Hedera native-scale
-// case), matching this file's chain-independent-branch convention.
+// Reads the user's wallet, unlike `getDeposit`, which reads the asset manager's holding.
 describe('EvmSpokeService.getWalletBalance / getWalletBalances', () => {
   const xtoken = (address: Address, chainKey: EvmSpokeOnlyChainKey, symbol = 'TKN'): XToken => ({
     symbol,

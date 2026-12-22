@@ -7,11 +7,7 @@ import { vaultTokenAbi } from '../shared/abis/vaultToken.abi.js';
 import { Sodax } from '../index.js';
 
 describe('e2e', () => {
-  /**
-   * E2e integration tests that hit live Sonic mainnet (public RPC + on-chain reads)
-   * and assert static config in `@sodax/types` is in sync with on-chain state.
-   * Runs in the non-blocking `e2e` CI job — see `.github/workflows/ci.yml`.
-   */
+  /** Hits live Sonic mainnet to check that the static config in `@sodax/types` matches on-chain state. */
 
   const sodax = new Sodax();
 
@@ -59,17 +55,8 @@ describe('e2e', () => {
     mmTokenSyncExcludedStaleInTypes.has(toMmTokenSyncKey(chain, address));
 
   /**
-   * Money-market tokens whose `hubAsset` is knowingly absent from its vault's on-chain
-   * `getAllTokenInfo` list. Each entry pins the exact (chain, address, hubAsset, vault) tuple it
-   * expects to fail, so editing either address in config stops matching and surfaces rather than
-   * hiding behind the exception. An entry that no longer reproduces fails the test — delete it.
-   *
-   * Prerequisite this test does NOT enforce: that each `hubAsset` really is the hub-side asset for
-   * `address`. That rests on `assetManager.assetInfo(hubAsset)` returning the entry's chain and
-   * spoke address, and checking it needs per-chain-family spoke-address encoding (Stellar strkey,
-   * Stacks Clarity principal, NEAR utf8) that is out of scope here. To re-verify by hand, read
-   * `assetInfo(hubAsset)` on `hubConfig.addresses.assetManager` and confirm `chainID` plus the
-   * decoded spoke address match the entry. Every entry below was verified that way on 2026-08-17.
+   * Tokens known to be missing from their vault's on-chain list; delete an entry once it stops reproducing. Each was
+   * checked by hand against `assetManager.assetInfo(hubAsset)` on 2026-08-17, which this test does not do.
    */
   type VaultHubAssetDrift = {
     readonly chain: SpokeChainKey;
@@ -176,7 +163,6 @@ describe('e2e', () => {
           )
           .join(' | ')}`;
 
-  // date: 10.07.2025
   const solverCompatibleAssets: Record<SpokeChainKey, Address[]> = {
     [ChainKeys.AVALANCHE_MAINNET]: [
       '0xc9e4f0B6195F389D9d2b639f2878B7674eB9D8cD', // AVAX
@@ -296,11 +282,6 @@ describe('e2e', () => {
           throw new Error(`Vault assets not found for token ${vaultAddress} on chain ${spokeChain}`);
         }
 
-        // console.log(`vaultAddress: ${vaultAddress}, assets:`, vaultAssets);
-        // console.log(
-        //   `${spokeChain} ${token.symbol} ${token.hubAsset} ${vaultAssets.includes(token.hubAsset.toLowerCase() as Address)}`,
-        // );
-
         const hubAssetLower = token.hubAsset.toLowerCase();
         const isContained =
           vaultAssets.includes(hubAssetLower as Address) ||
@@ -319,9 +300,7 @@ describe('e2e', () => {
       }
     }
 
-    // Every token is evaluated and every mismatch collected, then reconciled against the known-drift
-    // list both ways: new drift must fail, and an exception that no longer reproduces must fail too
-    // so it gets deleted rather than silently skipping a token forever.
+    // Reconciled both ways: new drift fails, and so does an exception that no longer reproduces.
     const { unexpectedDrift, staleDrift } = reconcileVaultHubAssetDrift(actualDrift, KNOWN_VAULT_HUB_ASSET_DRIFT);
 
     expect(

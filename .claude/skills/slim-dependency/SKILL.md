@@ -65,7 +65,7 @@ Name it `packages/<name>-sdk`, package name `@sodax/<name>-sdk`. Start from the 
   commit, and a "Modifications by SODAX" list naming every intentional difference (removed
   features, replaced dependencies, narrowed types, changed error types). For Apache-2.0 sources,
   carry over the upstream `NOTICE` contents too.
-- `AGENTS.md` (how it ships, rules, commands) and a 5-line `CLAUDE.md` shim; `README.md` stating it
+- `AGENTS.md` (what it holds, then the rules no check enforces) and a 5-line `CLAUDE.md` shim; `README.md` stating it
   is private and never installed directly, with absolute GitHub links.
 - `biome.json` extending the root, `knip.json`, `tsconfig.json`, `tsconfig.check.json` (adds
   `test/`), `vitest.config.ts`.

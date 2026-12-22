@@ -1,20 +1,3 @@
-/**
- * Tests for NearSpokeService — the single NEAR spoke chain.
- *
- * Pattern: mirrors SuiSpokeService.test.ts (issue #109). NEAR has one chain
- * (`ChainKeys.NEAR_MAINNET`), so there is no `describe.each` parametrisation — one Sodax instance
- * backs every test; `sodax.spoke.near.rpcProvider` methods are spied per-test;
- * `vi.restoreAllMocks` in `afterEach` tears them down.
- *
- * Real config data is used wherever possible — every address, polling interval, and timeout is
- * sourced from `spokeChainConfig[NEAR_MAINNET]`. Only user identities and tx hashes are fabricated.
- *
- * Mocking strategy:
- *   - `sleep` (shared-utils.js) is spied on its module namespace so polling tests don't actually wait.
- *   - `near-api-js` is NOT module-mocked: the real `JsonRpcProvider` constructor runs. Only the
- *     two methods used by the SUT (`callFunction` for queries and `viewTransactionStatus` for
- *     receipts) are spied per-test on the live instance.
- */
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
   ChainKeys,
@@ -31,8 +14,6 @@ import * as sharedUtils from '../../utils/shared-utils.js';
 import { expectOk } from '../../../test-utils/result.js';
 import { NEAR_DEFAULT_GAS } from './NearSpokeService.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
-
-// --- fixtures -------------------------------------------------------------
 
 const sodax = new Sodax();
 const nearSpoke = sodax.spoke.near;
@@ -73,10 +54,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// =========================================================================
-// 4. getRateLimit — happy + null/undefined branches
-// =========================================================================
-
 describe('NearSpokeService.getRateLimit', () => {
   it('queries the config rateLimit contract and maps snake_case fields to camelCase', async () => {
     const spy = vi.spyOn(nearSpoke.rpcProvider, 'callFunction').mockResolvedValueOnce({
@@ -104,10 +81,6 @@ describe('NearSpokeService.getRateLimit', () => {
     expect(await nearSpoke.getRateLimit(NEAR_BNUSD, NEAR)).toEqual(zeroes);
   });
 });
-
-// =========================================================================
-// 5. fillIntent — native (intentFiller / fill_intent) vs non-native (token / ft_transfer_call)
-// =========================================================================
 
 describe('NearSpokeService.fillIntent', () => {
   const baseFill = {
@@ -145,10 +118,6 @@ describe('NearSpokeService.fillIntent', () => {
     expect(typeof args.msg).toBe('string');
   });
 });
-
-// =========================================================================
-// 6. deposit — native vs non-native, raw vs walletProvider
-// =========================================================================
 
 describe('NearSpokeService.deposit', () => {
   const depositParams = <Raw extends boolean>(
@@ -188,7 +157,6 @@ describe('NearSpokeService.deposit', () => {
     const args = tx.params.args as FTTransferCallArgs;
     expect(args.receiver_id).toBe(NEAR_ASSET_MGR);
     expect(args.amount).toBe('1000');
-    // msg encodes {to, data} as JSON.
     const msg = JSON.parse(args.msg ?? '');
     expect(msg).toHaveProperty('to');
     expect(msg).toHaveProperty('data');
@@ -203,10 +171,6 @@ describe('NearSpokeService.deposit', () => {
     expect(mockNearProvider.signAndSubmitTxn).toHaveBeenCalledTimes(1);
   });
 });
-
-// =========================================================================
-// 7. getDeposit — native (get_balance on assetManager) vs non-native (ft_balance_of on token)
-// =========================================================================
 
 describe('NearSpokeService.getDeposit', () => {
   it('native → calls get_balance on assetManager with empty args', async () => {
@@ -246,10 +210,6 @@ describe('NearSpokeService.getDeposit', () => {
     );
   });
 });
-
-// =========================================================================
-// 7b. getWalletBalance / getWalletBalances — the user's own holdings
-// =========================================================================
 
 describe('NearSpokeService.getWalletBalance', () => {
   // Real config tokens only: a synthesised address would be classified against a nativeToken it
@@ -369,10 +329,6 @@ describe('NearSpokeService.getWalletBalances', () => {
   });
 });
 
-// =========================================================================
-// 8. isStorageRegistered / registerStorage — NEP-141 storage registration
-// =========================================================================
-
 describe('NearSpokeService.isStorageRegistered', () => {
   it('native token → returns true without querying the RPC', async () => {
     const spy = vi.spyOn(nearSpoke.rpcProvider, 'callFunction');
@@ -444,10 +400,6 @@ describe('NearSpokeService.registerStorage', () => {
   });
 });
 
-// =========================================================================
-// 9. sendMessage — raw vs walletProvider, dstChainKey-driven relay id
-// =========================================================================
-
 describe('NearSpokeService.sendMessage', () => {
   const sendMessageParams = <Raw extends boolean>(
     overrides: Partial<SendMessageParams<typeof NEAR, Raw>>,
@@ -471,7 +423,6 @@ describe('NearSpokeService.sendMessage', () => {
     expect(tx.params.method).toBe('send_message');
     expect(tx.params.deposit).toBe(0n);
     expect(tx.params.gas).toBe(NEAR_DEFAULT_GAS);
-    // dst_chain_id is the relay id parsed to a number
     expect((tx.params.args as SendMsgArgs).dst_chain_id).toBe(Number(getIntentRelayChainId(SONIC)));
     expect(getIntentRelayChainId(SONIC)).toBe(146n);
   });
@@ -483,10 +434,6 @@ describe('NearSpokeService.sendMessage', () => {
     expect(result).toBe(TX_HASH);
   });
 });
-
-// =========================================================================
-// 10. getLimit / getAvailable — smoke via mocked getRateLimit
-// =========================================================================
 
 describe('NearSpokeService.getLimit / getAvailable', () => {
   it('getLimit returns maxAvailable and getAvailable returns available, as bigint', async () => {
@@ -500,10 +447,6 @@ describe('NearSpokeService.getLimit / getAvailable', () => {
     expect(await nearSpoke.getAvailable(NEAR_BNUSD, NEAR)).toBe(10n);
   });
 });
-
-// =========================================================================
-// 11. waitForTransactionReceipt — every result branch + polling defaults
-// =========================================================================
 
 describe('NearSpokeService.waitForTransactionReceipt', () => {
   it('SuccessValue and SuccessReceiptId → status:success with the outcome receipt', async () => {

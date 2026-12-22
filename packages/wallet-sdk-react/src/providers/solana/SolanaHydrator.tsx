@@ -30,9 +30,7 @@ export const SolanaHydrator = ({ wallet: solanaWallet, connection }: SolanaHydra
     SolanaXService.getInstance().connection = connection;
   }, [connection]);
 
-  // The wallet is a new object every render — keep a ref so effects
-  // can read the full object without listing it as a dep.
-  // Empty deps array means this effect runs after every render to keep the ref fresh.
+  // The wallet is a new object every render: effects read it through this ref instead of listing it as a dependency.
   const solanaWalletRef = useRef(solanaWallet);
   useEffect(() => {
     solanaWalletRef.current = solanaWallet;

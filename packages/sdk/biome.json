@@ -9,7 +9,34 @@
     "rules": {
       "style": {
         "noUselessElse": "off",
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["@sodax/sdk", "@sodax/sdk/**"],
+                "message": "Resolves into dist/, so the code would depend on a build artifact. Import from the relative barrel ('../index.js')."
+              },
+              {
+                "group": ["@sodax/dapp-kit", "@sodax/dapp-kit/**"],
+                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+              },
+              {
+                "group": ["@sodax/wallet-sdk-core", "@sodax/wallet-sdk-core/**"],
+                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+              },
+              {
+                "group": ["@sodax/wallet-sdk-react", "@sodax/wallet-sdk-react/**"],
+                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+              },
+              {
+                "group": ["react", "react/**"],
+                "message": "@sodax/sdk must work without React."
+              }
+            ]
+          }
+        }
       },
       "suspicious": {
         "noExplicitAny": "off",
@@ -22,5 +49,28 @@
         "noUnusedFunctionParameters": "off"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/**",
+        "!**/*.test.ts",
+        "!src/e2e-tests/**",
+        "!src/shared/logger.ts",
+        "!src/shared/entities/btc/RadfiProvider.ts",
+        "!src/shared/entities/solana/utils/utils.ts",
+        "!src/shared/utils/constant-utils.ts",
+        "!src/shared/utils/shared-utils.ts",
+        "!src/shared/utils/stacks-utils.ts",
+        "!src/swap/IntentDataService.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    }
+  ]
 }

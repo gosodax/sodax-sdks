@@ -2,8 +2,8 @@ import type { Hex, XDR } from '@sodax/types';
 import type { Keypair } from '@sodax/stellar-sdk';
 
 /**
- * Minimal duck-typed slice of the Stellar wallets kit this provider depends on.
- * `address` selects the signer; `signerAddress` is reported only by some wallets.
+ * The slice of the Stellar wallets kit this provider uses. `address` selects the signer; only some wallets report
+ * `signerAddress`.
  */
 export interface StellarWalletsKit {
   getAddress(): Promise<{ address: string }>;
@@ -17,17 +17,24 @@ export type StellarNetwork = 'TESTNET' | 'PUBLIC';
 
 export type StellarAddress = string;
 
-/** Defaults applied to every call. Per-call options shallow-merge over these. */
+/** Per-call options shallow-merge over these. */
 export type StellarWalletDefaults = {
-  /** Polling interval (ms) for `waitForTransactionReceipt`. Default `2000`. */
+  /**
+   * Polling interval (ms) for `waitForTransactionReceipt`.
+   *
+   * @default 2000
+   */
   pollInterval?: number;
-  /** Total wait (ms) before timeout. Default `60_000`. Recommended floor `30_000` on mainnet. */
+  /**
+   * Total wait (ms) before timeout; use at least `30_000` on mainnet.
+   *
+   * @default 60_000
+   */
   pollTimeout?: number;
-  /** Custom network passphrase (use for FUTURENET / private networks). */
+  /** For FUTURENET or private networks. */
   networkPassphrase?: string;
 };
 
-/** Configuration for constructing a `StellarWalletProvider` backed by a raw private key. */
 export type PrivateKeyStellarWalletConfig = {
   type: 'PRIVATE_KEY';
   privateKey: Hex;
@@ -39,7 +46,6 @@ export type PrivateKeyStellarWalletConfig = {
   defaults?: StellarWalletDefaults;
 };
 
-/** Configuration for constructing a `StellarWalletProvider` backed by a browser-extension wallet. */
 export type BrowserExtensionStellarWalletConfig = {
   type: 'BROWSER_EXTENSION';
   walletsKit: StellarWalletsKit;

@@ -11,5 +11,28 @@
       "style": {}
     },
     "includes": ["**"]
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**", "!**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {},
+                "patterns": [
+                  {
+                    "group": ["**", "!./**", "!../**"],
+                    "message": "@sodax/types has no dependencies: define the type locally instead of importing it."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

@@ -161,7 +161,6 @@ describe('createChainServices', () => {
       expect(result.xConnectorsByChain[chainType]).toBeUndefined();
       expect(result.chainActions[chainType]).toBeUndefined();
     }
-    // BITCOIN defaults: Unisat, Xverse, OKX, Hana
     expect(result.xConnectorsByChain.BITCOIN).toHaveLength(4);
     const actions = result.chainActions.BITCOIN;
     expect(typeof actions?.connect).toBe('function');
@@ -222,8 +221,6 @@ describe('createChainServices', () => {
     expect(result.chainActions).toEqual({});
   });
 });
-
-// ─── chainRegistry: defaults forwarding from SodaxWalletConfig to wallet-sdk-core ───
 
 describe('chainRegistry — defaults forwarding to provider constructors', () => {
   it('BITCOIN forwards `defaults` to all 4 connectors, and undefined when the entry omits them', () => {
@@ -315,11 +312,6 @@ describe('chainRegistry — defaults forwarding to provider constructors', () =>
   });
 });
 
-// ─── chainRegistry: rpcUrl/network forwarding to XService.getInstance ───────
-// Verifies the *other half* of the config flow: chain-specific RPC settings
-// reach `*XService.getInstance(...)` with the correct shape (string, object,
-// or split args). Defaults forwarding is covered above.
-
 describe('chainRegistry — rpcUrl/network forwarding to XService.getInstance', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -381,8 +373,6 @@ describe('chainRegistry — rpcUrl/network forwarding to XService.getInstance', 
     expect(spy).toHaveBeenNthCalledWith(2, undefined, undefined);
   });
 });
-
-// ─── chainRegistry: BITCOIN signMessage dispatch ────────────────────────────
 
 describe('chainRegistry — BITCOIN signMessage dispatches to the wallet provider', () => {
   const makeProvider = (overrides: Record<string, unknown> = {}): IBitcoinWalletProvider =>

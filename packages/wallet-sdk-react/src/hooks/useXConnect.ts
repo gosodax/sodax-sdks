@@ -4,25 +4,12 @@ import type { IXConnector } from '@/types/interfaces.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 
 /**
- * React Query mutation that connects a wallet via the supplied `IXConnector`.
+ * Mutation that connects a wallet through an `IXConnector`; throws when the connector's chain type is not enabled.
+ * EVM, Solana and Sui resolve with `undefined` because a Hydrator sets the account later: read `useXAccount` instead.
  *
- * Pass an `IXConnector` (from `useXConnectors` / `useXConnectorsByChain`) to
- * `mutate` / `mutateAsync`. The hook delegates to the chain's `ChainActions.connect()`
- * and writes the resulting connection state into the store on success.
- *
- * **Provider-managed chains caveat** (EVM/Solana/Sui): the mutation resolves with
- * `undefined` because connection state is set reactively by the chain's Hydrator
- * after the native SDK reports `connected`. Read the resolved account via
- * `useXAccount` / `useXConnection`, not the mutation's return value.
- *
- * **Non-provider chains** (Bitcoin, Injective, Stellar, NEAR, Stacks, Tron) return
- * the resolved `XAccount` directly. Code defensively if your component supports
- * both — `useXAccount` works for both cases.
- *
- * Throws `Error('Chain "<X>" is not enabled or ChainActions not registered')` when
- * the connector's chain type isn't mounted in `SodaxWalletProvider` config.
- *
- * @see {@link https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONNECT_FLOW.md#connect-a-wallet | Connect Flow — Connect}
+ * @see {@link
+ * https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONNECT_FLOW.md#connect-a-wallet |
+ * Connect Flow — Connect}
  */
 export function useXConnect(): UseMutationResult<XAccount | undefined, Error, IXConnector> {
   const setXConnection = useXWalletStore(state => state.setXConnection);

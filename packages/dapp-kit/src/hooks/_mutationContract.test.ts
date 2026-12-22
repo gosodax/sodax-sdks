@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -83,6 +83,14 @@ const HOOKS: Array<{ path: string; nativeThrow?: true }> = [
   { path: 'bridgeApi/useBridgeApiCreateBridgeIntent.ts' },
   { path: 'bridgeApi/useBridgeApiSubmitTx.ts' },
 ];
+
+it('lists every hook that calls useSafeMutation', () => {
+  const callers = readdirSync(HOOKS_DIR, { recursive: true, encoding: 'utf8' })
+    .map(file => file.replaceAll('\\', '/'))
+    .filter(file => /\/use\w+\.ts$/.test(file) && file !== 'shared/useSafeMutation.ts')
+    .filter(file => /\buseSafeMutation[<(]/.test(readFileSync(resolve(HOOKS_DIR, file), 'utf8')));
+  expect(HOOKS.map(({ path }) => path).sort()).toEqual(callers.sort());
+});
 
 describe.each(HOOKS)('mutation hook contract: $path', ({ path, nativeThrow }) => {
   const src = readFileSync(resolve(HOOKS_DIR, path), 'utf8');

@@ -1,34 +1,7 @@
-/**
- * Tests for the Sodax facade — the main SDK entry point at `src/shared/entities/Sodax.ts`.
- *
- * Mirrors the pattern from MoneyMarketService.test.ts (PR #1193) and SwapService.test.ts (PR #1174):
- *   1. Module-source mocks via `vi.mock` + `vi.hoisted` for every collaborator class so the
- *      facade can be exercised in isolation. Each fake class records its constructor args into a
- *      shared sink, lets us assert exact dependency wiring without instantiating real services
- *      (which would touch RPCs, viem clients, the backend API, etc.).
- *   2. A fresh `new Sodax()` per test (in `beforeEach`), with the captured-arg sinks reset on
- *      every iteration so tests don't bleed into each other.
- *   3. One top-level `describe` per facet (instanceConfig merge, sub-service instantiation,
- *      dependency wiring, override propagation, `initialize()` delegation, instance isolation).
- *
- * The Sodax class itself is a thin facade: a constructor that wires up 12 collaborators with
- * shared dependencies, plus an `initialize()` method that delegates to `config.initialize()`.
- * The behavioral surface is therefore the wiring, not business logic — every assertion either
- * pins a constructor argument or pins the merge/delegation contract.
- */
+/** The facade is only wiring, so every collaborator is faked and its constructor arguments are asserted. */
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { sodaxConfig, type Result, type SodaxConfig } from '@sodax/types';
 import { invariant } from '../utils/tiny-invariant.js';
-
-// --- hoisted shared state -------------------------------------------------
-//
-// `vi.hoisted` lifts this block alongside the `vi.mock` factories so the factories below can
-// close over `helpers.captured` and `helpers.makeFakeService`. Without hoisting, the factories
-// would run before these bindings exist (vi.mock is hoisted to the top of the file by Vitest).
-//
-// Each `captured.<service>` array is the constructor-args sink for the corresponding fake class.
-// `configInitialize` is the stub method that fake ConfigService instances expose, allowing us to
-// drive `Sodax.initialize()` outcomes without a real ConfigService implementation.
 
 const helpers = vi.hoisted(() => {
   const captured = {
@@ -47,10 +20,7 @@ const helpers = vi.hoisted(() => {
     configInitialize: vi.fn(),
   };
 
-  // Class factory used by every service mock except ConfigService (which needs an `initialize`
-  // method bound to the shared stub). Each instance carries `__type` (so tests can identify it
-  // without relying on the imported class identity) and `__args` (a snapshot of its constructor
-  // input — useful for per-instance assertions even if multiple instances exist).
+  // Records constructor arguments in `sink`; `__type` identifies the instance without the class import.
   function makeFakeService(typeName: string, sink: unknown[]) {
     return class FakeService {
       public readonly __args: unknown;
@@ -125,12 +95,7 @@ vi.mock('../../recovery/RecoveryService.js', () => ({
 
 import { Sodax } from './Sodax.js';
 
-// --- per-test reset -------------------------------------------------------
-//
-// The captured arrays accumulate across `new Sodax()` calls — without a per-test reset, tests
-// that introspect the most-recent constructor call would race with prior tests. Truncate via
-// `length = 0` (preserves the array reference, which the hoisted mock factories already closed
-// over) rather than reassigning.
+// Truncated in place, because the hoisted mock factories already hold these array references.
 
 const SINK_KEYS = [
   'backendApi',
@@ -154,13 +119,7 @@ beforeEach(() => {
   helpers.captured.configInitialize.mockReset();
 });
 
-// --- type for `__type` / `__args` (the fake-class markers) ------
-
 type FakeInstance = { readonly __type: string; readonly __args: unknown };
-
-// =========================================================================
-// instanceConfig — the `config ? deepMerge(...) : sodaxConfig` ternary
-// =========================================================================
 
 describe('Sodax constructor — instanceConfig', () => {
   it('uses the imported sodaxConfig reference as-is for no argument or explicit undefined', () => {
@@ -170,10 +129,6 @@ describe('Sodax constructor — instanceConfig', () => {
     expect(new Sodax(undefined).instanceConfig).toBe(sodaxConfig);
   });
 });
-
-// =========================================================================
-// Dependency wiring — exactly which args reach each constructor
-// =========================================================================
 
 describe('Sodax constructor — dependency wiring', () => {
   it('wires BackendApiService, ConfigService, EvmHubProvider and SpokeService to the Sodax-owned instances', () => {
@@ -226,10 +181,6 @@ describe('Sodax constructor — dependency wiring', () => {
   });
 });
 
-// =========================================================================
-// Override propagation — overrides must reach the downstream constructors
-// =========================================================================
-
 describe('Sodax constructor — config override propagates downstream', () => {
   it('a partial { api: { timeout } } override reaches BackendApiService and the ConfigService-stored config', () => {
     const customTimeout = 12_345;
@@ -259,9 +210,7 @@ describe('Sodax constructor — config override propagates downstream', () => {
   });
 
   it('the unmerged override (apiKey stripped, not the merged result) is forwarded to ConfigService as userConfig', () => {
-    // ConfigService needs the unmerged partial so initialize() can re-layer it on top of the
-    // dynamic config. The credential is stripped from that copy too, so a future re-merge
-    // cannot land it back on the swapped config.
+    // `initialize()` re-layers this copy on the dynamic config, so the credential is stripped from it too.
     const override = { api: { timeout: 5 }, apiKey: 'secret-key' };
     new Sodax(override);
     const configArg = helpers.captured.config[0] as { config: SodaxConfig; userConfig: unknown };
@@ -270,10 +219,6 @@ describe('Sodax constructor — config override propagates downstream', () => {
     expect(configArg.userConfig).not.toBe(configArg.config);
   });
 });
-
-// =========================================================================
-// initialize() — single-line delegation to config.initialize()
-// =========================================================================
 
 describe('Sodax.initialize', () => {
   it('delegates to config.initialize once per call with no args and returns its ok:true result unchanged', async () => {

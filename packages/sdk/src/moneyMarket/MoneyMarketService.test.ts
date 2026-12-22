@@ -1,16 +1,3 @@
-/**
- * Tests for the strongly-typed MoneyMarketService public API.
- *
- * Mirrors the shape of SwapService.test.ts:
- *
- *   1. `srcChainKey: K extends SpokeChainKey` is the generic anchor on every params object —
- *      it narrows the associated `walletProvider` via `GetWalletProviderType<K>`.
- *   2. `walletProvider` is required on exec methods (`supply`, `borrow`, `withdraw`, `repay`,
- *      `create*Intent`, `approve`). Use `{ raw: true }` for raw transaction payloads (no walletProvider); `{ raw: false, walletProvider }` for exec.
- *   3. Every test runs against a single module-scope `new Sodax()`. The statically imported
- *      `relayTxAndWaitPacket` is spied on its module namespace; instance methods on the real
- *      `sodax.hubProvider`, `sodax.spoke`, and `sodax.config` are stubbed per-test with `vi.spyOn`.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ChainKeys,
@@ -54,11 +41,6 @@ import {
 } from './MoneyMarketService.js';
 import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
 import type { ReserveDataLegacy } from './MoneyMarketTypes.js';
-
-// --- test fixtures --------------------------------------------------------
-//
-// One real Sodax instance backs every test in the file. `new Sodax()` wires up the full
-// dependency graph — we never stub the wiring, only the leaves via vi.spyOn per test.
 
 const sodax = new Sodax();
 
@@ -173,9 +155,6 @@ beforeEach(() => {
   // via Promise.all, so we configure the mock to always resolve. Per-test calls override.
   mocks.getUserHubWalletAddress.mockResolvedValue(HUB_WALLET);
   mocks.getUserRouter.mockResolvedValue(USER_ROUTER);
-  // Bind the hoisted vi.fn stubs to the live EvmHubProvider instance so `.mockResolvedValueOnce`
-  // / `.mockReset` calls in tests keep working unchanged. Spying replaces the method (and its
-  // internal hubAddressMap cache) so each test sees the configured response.
   vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress').mockImplementation(mocks.getUserHubWalletAddress);
   vi.spyOn(sodax.hubProvider, 'getUserRouter').mockImplementation(mocks.getUserRouter);
   vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket').mockImplementation(mocks.relayTxAndWaitPacket);
@@ -212,10 +191,6 @@ const expectRefusal = (result: Result<unknown, unknown>, message: RegExp, label:
   expect(expectErr(result, undefined, undefined, label).message, label).toMatch(message);
 };
 
-// =========================================================================
-// estimateGas — thin wrapper around SpokeService.estimateGas.
-// =========================================================================
-
 describe('MoneyMarketService.estimateGas', () => {
   it('wraps a failure Result as MM_GAS_ESTIMATION_FAILED with cause', async () => {
     const inner = new Error('GAS_FAILED');
@@ -227,10 +202,6 @@ describe('MoneyMarketService.estimateGas', () => {
     expect(error.cause).toBe(inner);
   });
 });
-
-// =========================================================================
-// Static encoders — pure functions over poolAbi.
-// =========================================================================
 
 describe('MoneyMarketService static encoders', () => {
   const lendingPool = '0x6666666666666666666666666666666666666666' as Address;
@@ -297,10 +268,8 @@ describe('MoneyMarketService static encoders', () => {
   });
 });
 
-// =========================================================================
 // isAllowanceValid — branchy. Hub / EVM-spoke / Stellar (src and dst) /
 // Solana short-circuit / withdraw + borrow short-circuit.
-// =========================================================================
 
 describe('MoneyMarketService.isAllowanceValid', () => {
   describe('happy paths', () => {
@@ -471,10 +440,8 @@ describe('MoneyMarketService.isAllowanceValid', () => {
   });
 });
 
-// =========================================================================
 // approve — three chain branches (hub, EVM spoke, Stellar) plus invariant
 // rejections and error propagation. Raw and exec share every path except Stellar's.
-// =========================================================================
 
 describe('MoneyMarketService.approve', () => {
   const rawTx = { from: SAMPLE_USER_ADDRESS, to: SAMPLE_EVM_TOKEN, data: '0x', value: 0n };
@@ -616,15 +583,7 @@ describe('MoneyMarketService.approve', () => {
   });
 });
 
-// =========================================================================
-// supply / createSupplyIntent
-// =========================================================================
-//
-// `createSupplyIntent` is the workhorse — it builds the transaction data and calls
-// SpokeService.deposit. To keep tests isolated from the `buildSupplyData` internals
-// (which depend on real config wiring), we stub `buildSupplyData` directly per-test.
-// `supply` wraps `createSupplyIntent` then verifies the tx hash and (off-hub) relays
-// the packet.
+// `buildSupplyData` is stubbed because it depends on real config wiring.
 
 const hubIntent = { ok: true, value: { tx: '0xhub-tx', relayData: { address: HUB_WALLET, payload: '0x' } } } as const;
 const spokeIntent = {
@@ -675,9 +634,7 @@ describe('MoneyMarketService.createSupplyIntent', () => {
     });
 
     it('uses dstAddress + dstChainKey when supplied (separate hub-wallet for recipient)', async () => {
-      mocks.getUserHubWalletAddress
-        .mockResolvedValueOnce(HUB_WALLET) // src lookup
-        .mockResolvedValueOnce(TO_HUB_WALLET); // dst lookup
+      mocks.getUserHubWalletAddress.mockResolvedValueOnce(HUB_WALLET).mockResolvedValueOnce(TO_HUB_WALLET);
       const buildSpy = vi.spyOn(sodax.moneyMarket, 'buildSupplyData').mockReturnValueOnce('0xsupply-data');
       vi.spyOn(sodax.spoke, 'deposit').mockResolvedValueOnce({ ok: true, value: '0xdep' });
 
@@ -837,13 +794,7 @@ describe('MoneyMarketService.supply', () => {
   });
 });
 
-// =========================================================================
-// borrow / createBorrowIntent
-// =========================================================================
-//
-// Borrow uses `spoke.sendMessage` (not deposit). It also has a richer set of
-// optional params (dstChainKey / dstAddress) and a unique
-// `needsRelay` calculation: relay is only skipped when both src AND target are the hub.
+// The relay is skipped only when both source and target are the hub.
 
 describe('MoneyMarketService.createBorrowIntent', () => {
   beforeEach(stubBorrowableDstToken);
@@ -1122,13 +1073,7 @@ describe('MoneyMarketService.borrow', () => {
   });
 });
 
-// =========================================================================
-// withdraw / createWithdrawIntent
-// =========================================================================
-//
-// Withdraw also uses `sendMessage` and validates the token on `dstChainKey`. The
-// `needsRelay` calculation has the walletRouter exemption: skip relay only when src is
-// hub AND target is hub AND target ≠ walletRouter.
+// The relay is skipped only for hub to hub, and never when the target is the wallet router.
 
 describe('MoneyMarketService.createWithdrawIntent', () => {
   describe('happy paths', () => {
@@ -1343,13 +1288,6 @@ describe('MoneyMarketService.withdraw', () => {
   });
 });
 
-// =========================================================================
-// repay / createRepayIntent
-// =========================================================================
-//
-// Repay mirrors supply: uses spoke.deposit, builds via buildRepayData, and the
-// top-level method skips the relay only when src is the hub.
-
 describe('MoneyMarketService.createRepayIntent', () => {
   describe('happy paths', () => {
     it('on EVM spoke: builds repay data and deposits to the hub wallet, with walletProvider only when raw=false', async () => {
@@ -1526,12 +1464,7 @@ describe('MoneyMarketService.repay', () => {
   });
 });
 
-// =========================================================================
-// build<Action>Data — pure helpers over ConfigService. We stub the config getters
-// the helpers depend on and assert call-site shape rather than reproducing the
-// EVM-encoding math (which is exercised by the static encoder tests above).
-// Each success test walks one call per calldata branch, since they share one assertion.
-// =========================================================================
+// Asserts call-site shape; the encoding itself is covered by the static encoder tests above.
 
 type FakeHubAsset = { hubAsset: Address; vault: Address; decimals: number };
 const fakeMoneyMarketToken = { address: '0xb000000000000000000000000000000000000003' as Address, decimals: 18 };
@@ -1721,23 +1654,8 @@ describe('MoneyMarketService.buildRepayData', () => {
   });
 });
 
-// =========================================================================
-// Regression: SODA-on-Base spoke/hub address collision.
-//
-// Bug shape (pre-fix): buildBorrowData / buildWithdrawData called
-//   isValidVault(toToken)
-// where `toToken` is the user-facing SPOKE chain address. The predicate
-// checks against the HUB-chain vault set, so for almost every token it
-// returned false by coincidence. When a spoke address collided with a
-// hub vault address (SODA on Base), it flipped to true and the
-// vault-withdraw step was silently skipped → wrong hub calldata.
-//
-// Pinned invariant: the predicate is evaluated against the hub asset
-// (toHubAsset.hubAsset), never against the spoke `toToken`. We assert
-// this directly via an argument-capturing mock, plus the observable
-// downstream effect (EvmVaultTokenService.encodeWithdraw was called
-// with hub-side addresses — which under the bug would have been skipped).
-// =========================================================================
+// Regression: SODA's Base address equals a hub vault address, so checking the spoke token instead of the hub asset
+// skipped the vault withdrawal.
 
 describe('buildBorrowData / buildWithdrawData — spoke/hub address collision regression', () => {
   // A spoke-chain token address that, in the SODA-on-Base bug, also exists
@@ -1757,9 +1675,7 @@ describe('buildBorrowData / buildWithdrawData — spoke/hub address collision re
     decimals: 18,
   };
 
-  // isSodaVaultHubAsset returns true ONLY for the colliding spoke address.
-  // With the fix: predicate is called with the hub asset → false → vault-withdraw emitted.
-  // With the bug: predicate would be called with the spoke token → true → vault-withdraw skipped.
+  // True only for the colliding spoke address, so passing the spoke token would skip the vault withdrawal.
   it('the vault predicate checks the hub asset, never the spoke token, so vault-withdraw is emitted', () => {
     const predicateSpy = vi
       .spyOn(sodax.config, 'isSodaVaultHubAsset')
@@ -1788,10 +1704,6 @@ describe('buildBorrowData / buildWithdrawData — spoke/hub address collision re
     }
   });
 });
-
-// =========================================================================
-// hub-only actions still verify the source tx (they return before `settle`, which verifies spokes)
-// =========================================================================
 
 describe('MoneyMarketService — hub-only actions verify the source tx', () => {
   const HUB = ChainKeys.SONIC_MAINNET;

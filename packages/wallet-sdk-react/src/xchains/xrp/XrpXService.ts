@@ -5,9 +5,8 @@ const DEFAULT_RPC = 'https://xrplcluster.com';
 const NATIVE_XRP = '0x0000000000000000000000000000000000000000';
 
 /**
- * XRPL currency code for a symbol: 3 characters stay ASCII, anything longer uses the 160-bit form
- * (ASCII left-aligned, zero-padded to 20 bytes) — which is how rippled reports USDC and RLUSD.
- * Mirrors `xrpCurrencyCode` in the sdk; kept local so this package takes no sdk dependency.
+ * 3-character symbols stay ASCII; longer ones become the 160-bit code (zero-padded to 20 bytes), as rippled reports
+ * them. Mirrors `xrpCurrencyCode` in the sdk, which this package cannot depend on.
  */
 function currencyCode(symbol: string): string {
   if (symbol.length <= 3) return symbol;
@@ -18,9 +17,8 @@ function currencyCode(symbol: string): string {
 }
 
 /**
- * The XRPL (currency, issuer) of a token. An issuer that issues several tokens (the Robinhood stocks)
- * uses the address `<40-hex currency>:<issuer>`; every other token keeps the issuer-only address and
- * derives the currency from its symbol. Mirrors `xrpTokenRef` in the sdk, kept local for the same reason.
+ * The XRPL (currency, issuer) of a token, whose address is either `<issuer>` or, for issuers of several tokens,
+ * `<40-hex currency>:<issuer>`. Mirrors `xrpTokenRef` in the sdk.
  */
 export function xrpTokenRef(token: { address: string; symbol: string }): { currency: string; issuer: string } {
   const sep = token.address.indexOf(':');
@@ -57,10 +55,7 @@ export class XrpXService extends XService {
     return body.result;
   }
 
-  /**
-   * @warning Network / fetch failures are silently swallowed — `0n` is returned on any error.
-   * Callers cannot distinguish "zero balance" from "fetch failed". Matches the other XServices.
-   */
+  /** @warning Failures return `0n`, indistinguishable from a zero balance. */
   override async getBalance(address: string | undefined, xToken: XToken): Promise<bigint> {
     if (!address) return 0n;
     try {
@@ -97,7 +92,7 @@ export class XrpXService extends XService {
   }
 }
 
-// Mirrors toBaseUnits in the sdk; kept local because this package takes no sdk dependency, like currencyCode.
+// Mirrors `toBaseUnits` in the sdk, which this package cannot depend on.
 function toBaseUnits(value: string, decimals: number): bigint {
   const match = /^(-?)(\d*)(?:\.(\d*))?(?:e([+-]?\d{1,3}))?$/i.exec(value);
   const [, sign = '', whole = '', frac = '', exponent = '0'] = match ?? [];

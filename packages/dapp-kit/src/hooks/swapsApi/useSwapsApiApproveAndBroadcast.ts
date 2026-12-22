@@ -25,9 +25,8 @@ export type UseSwapsApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeCh
 };
 
 /**
- * Signs and mines each approval tx in order: a USDT-style `resetTx` must mine before the approve.
- * Then waits up to ~15s for the API to report the allowance valid, but resolves either way.
- * Approval runs only on the hub, EVM spokes and Stellar; other chains report the allowance as always sufficient.
+ * Signs, broadcasts and mines each approval tx (reset first), then waits up to ~15s for the API allowance, which can
+ * lag. Resolves either way, so read the allowance rather than treating success as `valid`.
  */
 export const useSwapsApiApproveAndBroadcast = <K extends SpokeChainKey = SpokeChainKey>({
   mutationOptions,

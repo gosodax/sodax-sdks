@@ -1,17 +1,3 @@
-/**
- * Tests for the strongly-typed SwapService public API.
- *
- * Covers BOTH runtime behavior and type-level correctness. The goal of the refactor is:
- *
- *   1. `srcChainKey: K extends SpokeChainKey` is the generic anchor — it lives at the top
- *      level of every method's params, replacing the old nested `params.srcChain`.
- *   2. `walletProvider` is narrowed via `GetWalletProviderType<K>` so passing an EVM chain
- *      key requires an EVM wallet provider (mismatches fail at compile time).
- *   3. `raw: R` is a required boolean discriminant on swap actions: when `raw: true`, `walletProvider`
- *      is forbidden (`never`); when `raw: false`, `walletProvider` is required.
- *   4. `cancelIntent` takes an explicit `srcChainKey` alongside `intent`; we assert at runtime
- *      that `getIntentRelayChainId(srcChainKey) === intent.srcChain` and throw on mismatch.
- */
 import { IndeterminateOutcomeError } from '../errors/IndeterminateOutcomeError.js';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
@@ -119,15 +105,7 @@ const realConstructCreateIntentData = EvmSolverService.constructCreateIntentData
 const realSonicCreateSwapIntent = SonicSpokeService.createSwapIntent;
 const realEncodeCreateIntent = EvmSolverService.encodeCreateIntent;
 
-// --- test fixtures --------------------------------------------------------
-//
-// A single real Sodax instance backs every test in this file. Opt out of backend submit-tx
-// so the bulk of suites exercise the client-side relay path; Batch 7 uses a separate
-// instance with the default (ON). `new Sodax(...)` wires up the full graph (EvmHubProvider,
-// SpokeService, ConfigService, SwapService, ...) using the default sodaxConfig — we then
-// stub behavior per-test via `vi.spyOn(sodax.config, ...)` and `vi.spyOn(sodax.spoke, ...)`.
-// The statics SwapService calls directly (SonicSpokeService, EvmSolverService, SolverApiService, the relay
-// functions) are spied in `beforeEach` with the `mocks` stubs as their implementations.
+// Opts out of backend submit-tx, which is ON by default, so most suites exercise the client-side relay path.
 
 const testSolver = { solverApiEndpoint: 'https://api.example.com/v1/intent' } as const;
 const sodax = new Sodax({
@@ -152,9 +130,7 @@ const mockTronProvider: ITronWalletProvider = {
   waitForTransactionReceipt: vi.fn(),
 };
 
-// Base user-facing intent params parameterized by source chain. Returning a generic
-// `CreateIntentParams<K>` lets the test call sites pass a literal ChainKey and have K
-// inferred all the way through to walletProvider narrowing.
+// Generic, so a literal chain key still narrows `walletProvider` at the call site.
 const intentInput = <K extends SpokeChainKey>(srcChainKey: K): CreateIntentParams<K> => ({
   inputToken: '0x2170Ed0880ac9A755fd29B2688956BD959F933F8',
   outputToken: '0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f',
@@ -186,7 +162,6 @@ const refuseXrpPayout = () =>
         : { ready: true },
     );
 
-// Compatible Intent fixture for cancelIntent.
 function makeIntent(srcChainKey: Parameters<typeof getIntentRelayChainId>[0] = ChainKeys.BSC_MAINNET): Intent {
   return {
     intentId: 1n,
@@ -436,15 +411,7 @@ describe('SwapService types — walletProvider narrowing', () => {
   });
 });
 
-// =========================================================================
-// Runtime tests — validate each method delegates correctly.
-// =========================================================================
-
-// Real config doesn't know about our synthetic test token/address pairs, so every
-// runtime test needs the three validity predicates stubbed to `true`. Mocks are
-// restored between tests so a `vi.spyOn(svc.spoke, ...)` in one test doesn't leak
-// into the next. Note that `vi.resetAllMocks()` also strips the default return
-// value off the `mocks` stubs — we re-apply those defaults here each run.
+// `resetAllMocks` also strips the stubs' default return values, so they are applied again here.
 beforeEach(() => {
   vi.spyOn(sodax.config, 'isValidOriginalAssetAddress').mockReturnValue(true);
   vi.spyOn(sodax.config, 'isValidSpokeChainKey').mockReturnValue(true);
@@ -806,9 +773,7 @@ describe('SwapService.createIntent', () => {
       const mismatchedProvider = await sodax.swaps.createIntent({
         params: intentInput(ChainKeys.BSC_MAINNET),
         raw: false,
-        // Solana provider on an EVM chain — the chainType mismatch trips the
-        // `isUndefinedOrValidWalletProviderForChainKey` invariant. Cast defeats the
-        // compile-time narrowing that would otherwise reject the call site.
+        // A cast, because the compiler already rejects a provider for the wrong chain.
         walletProvider: mockSolanaProvider as unknown as IEvmWalletProvider,
       });
       const providerError = expectValidationFailure(
@@ -1256,10 +1221,6 @@ describe('SwapService.cancelIntent', () => {
   });
 });
 
-// =========================================================================
-// Batch 1: simple getters — pure/thin wrappers with little-to-no I/O.
-// =========================================================================
-
 describe('SwapService.getPartnerFee', () => {
   it('returns 0n regardless of the input amount when no partnerFee is configured', () => {
     // Default `new Sodax()` has no partnerFee in config, so the early-return branch fires.
@@ -1286,10 +1247,8 @@ describe('SwapService.getPartnerFee', () => {
 
 describe('SwapService.getSwapSpeedTier', () => {
   it('recognizes a real packaged reserve asset despite its mixed-case checksummed config address', () => {
-    // Regression test for a case-sensitivity bug: packaged reserve addresses (from SodaTokens) are
-    // EIP-55 checksummed mixed-case, but ConfigService.isMoneyMarketReserveAsset lowercases its
-    // query — so the Set backing it must be normalized too, or every checksummed entry silently
-    // misses and every sodaAsset pair reports the slow default tier instead of the fast one.
+    // Regression: reserve addresses are checksummed but the query is lowercased, so every pair silently got the slow
+    // tier.
     const reserveHubAsset = sodax.config
       .getMoneyMarketReserveAssets()
       .find(address => address !== address.toLowerCase());
@@ -1354,10 +1313,6 @@ describe('SwapService.getSwapDeadline', () => {
     expect(await sodax.swaps.getSwapDeadline(60n)).toEqual({ ok: false, error: rpcError });
   });
 });
-
-// =========================================================================
-// Batch 2: thin wrappers around static helpers / spoke methods.
-// =========================================================================
 
 describe('SwapService.getIntentSubmitTxExtraData', () => {
   it('when given a txHash, fetches the intent first then reconstructs from it — or returns the lookup or encoding failure as-is', async () => {
@@ -1527,14 +1482,8 @@ describe('SwapService.waitForIntentDelivery', () => {
   });
 });
 
-// =========================================================================
-// Batch 3: relayer / solver API facade methods.
-// =========================================================================
-
-// Typed against `IntentResponse` rather than cast through `as never`, so a change to the wire
-// shape breaks these fixtures at compile time. `allowPartialFill` is spelled out because it is
-// what makes a partial fill a legitimate state rather than a malformed record. Module-scoped
-// because the durable-record reconcile is reachable from both `getStatus` and `getDetailedStatus`.
+// Typed against `IntentResponse`, so a wire change breaks these at compile time. `allowPartialFill` is what makes a
+// partial fill legitimate.
 const intentResponse = (events: unknown[], allowPartialFill = false): IntentResponse => ({
   intentHash: '0xintent',
   txHash: '0xhub',
@@ -1746,8 +1695,6 @@ describe('SwapService.getDetailedStatus', () => {
     return expectErr(result, 'LOOKUP_FAILED');
   };
 
-  // ── the backend record, while it is still in play ────────────────────────
-
   it('returns the unmodified submit-tx record without touching the relay or the solver', async () => {
     record({ status: 'posting_execution', userMessage: 'almost there', result: { dstIntentTxHash: HUB_TX } });
 
@@ -1766,11 +1713,10 @@ describe('SwapService.getDetailedStatus', () => {
     expect(mocks.solverGetStatus).not.toHaveBeenCalled();
   });
 
-  // ── routing to the solver ────────────────────────────────────────────────
+  // routing to the solver
 
-  // This read is polled on a short interval, so neither dependency may hold it open: a hung relay or
-  // solver would leave `useDetailedStatus` without another result to act on. The budget's *effect* is
-  // covered in the two client test suites; what matters here is that it is passed at all.
+  // Polled on a short interval, so a hung relay or solver must not hold it open; the client suites cover the budget's
+  // effect.
   it('routes to the solver when the backend has no record, bounding both the relay and the solver read', async () => {
     noRecord();
     packets(delivered);
@@ -1831,7 +1777,7 @@ describe('SwapService.getDetailedStatus', () => {
     expect(lookupFailure(await sodax.swaps.getDetailedStatus(key)).context?.reason).toBeUndefined();
   });
 
-  // ── reconciling a non-final solver answer ────────────────────────────────
+  // reconciling a non-final solver answer
 
   // The solver can keep reporting a keeper-cancelled intent in flight, which polls forever.
   it('reads a cancelled intent as FAILED past a failed record while the solver reports it in flight, or when its request failed', async () => {
@@ -1873,11 +1819,10 @@ describe('SwapService.getDetailedStatus', () => {
     expect(result.ok && result.value.source === 'solver' && result.value.dstTxHash).toBe(SRC_TX);
   });
 
-  // ── no usable hub tx hash yet is a miss, not a lifecycle step ────────────
+  // no usable hub tx hash yet is a miss, not a lifecycle step
 
-  // The relay response is untrusted input and not schema-validated: an unusable envelope must be rejected
-  // rather than dereferenced, and a packet that is undelivered, for another transaction or source chain, or
-  // malformed must never supply the hash the solver is then queried with.
+  // The relay response is not schema-validated, so an unusable envelope must be rejected and a bad packet must never
+  // supply the solver's hash.
   it.each<[string, () => void]>([
     [
       'the relay envelope data is not an array',
@@ -1907,9 +1852,8 @@ describe('SwapService.getDetailedStatus', () => {
     expect(mocks.solverGetStatus).not.toHaveBeenCalled();
   });
 
-  // A rejected key is a configuration problem, not a source with nothing to say. Degrading to the
-  // relay would bury it behind a relay error and leave `useDetailedStatus` polling a request only a
-  // corrected key can satisfy. The bridge sibling applies the same rule.
+  // Degrading to the relay would hide a rejected key and keep `useDetailedStatus` polling a request that cannot
+  // succeed.
   it('treats a rejected API key as terminal instead of degrading', async () => {
     backendFails('rejected', 401);
 
@@ -2013,10 +1957,6 @@ describe('SwapService.postExecution', () => {
     expect(!preserved.ok && preserved.error).toBe(inner);
   });
 });
-
-// =========================================================================
-// Batch 4: quote request — adjusts amount by partner fee before delegating.
-// =========================================================================
 
 describe('SwapService.createIntent — extras (partnerFee + srcPublicKey)', () => {
   // Distinct valid addresses so the override is provably different from the configured fee.
@@ -2305,10 +2245,6 @@ describe('SwapService.getQuote', () => {
   });
 });
 
-// =========================================================================
-// Batch 6: swap — orchestrates createIntent + verify + relay + postExecution.
-// =========================================================================
-
 describe('SwapService.swap', () => {
   // Stub createIntent so tests can focus on swap's orchestration logic without re-traversing
   // all of createIntent's internal paths.
@@ -2444,10 +2380,6 @@ describe('SwapService.swap', () => {
     });
   });
 });
-
-// =========================================================================
-// Batch 7: cancel family — createCancelIntent + cancelIntent expansion + cancelLimitOrder.
-// =========================================================================
 
 describe('SwapService.createCancelIntent', () => {
   const cancelOnBsc = (intent = makeIntent(ChainKeys.BSC_MAINNET)) =>
@@ -2915,14 +2847,8 @@ describe('SwapService.cancelIntent — non-hub (relay) path', () => {
   });
 });
 
-// =========================================================================
-// Batch 7: swap — backend 2-step submit-tx flow (swaps.useBackendSubmitTx, default ON).
-// =========================================================================
-
 describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
-  // A separate Sodax instance with backend submit-tx ON (the default). Per-test we stub createIntent + verifyTxHash
-  // on this instance and the backend swaps API it calls (submitTx / getSubmitTxStatus); the
-  // module-level `mocks.relayTxAndWaitPacket` / `mocks.solverPostExecution` cover the fallback path.
+  // Backend submit-tx is ON by default, unlike in the shared instance.
   const sodaxBE = new Sodax({ logger: 'silent' });
 
   // createIntent (broadcast) + on-chain verify both succeed, so swap() reaches the submit/fallback branch.
@@ -3001,10 +2927,7 @@ describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
     // The backend owns relay + post-execution — the client-side relay/postExecution must NOT run.
     expect(mocks.relayTxAndWaitPacket).not.toHaveBeenCalled();
     expect(mocks.solverPostExecution).not.toHaveBeenCalled();
-    // Nor does the SDK verify the tx on-chain before handing it over: `createIntent` broadcasts and
-    // `submitTx` goes out immediately. Verifying first would delay every backend success by the source
-    // chain's confirmation wait (up to its full `maxTimeoutMs`) and could fail a swap the backend's own
-    // infrastructure would have completed. Keeps the documented ordering from silently drifting.
+    // Verifying first would delay every backend success by the source chain's confirmation wait.
     expect(verifySpy).not.toHaveBeenCalled();
   });
 
@@ -3019,9 +2942,7 @@ describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
         ok: true,
         value: { success: true, data: { status: 'inserted', message: 'accepted' } },
       });
-      // `posted_execution` is a mid-lifecycle state, not the `solved` terminal. Even with the result
-      // fields already populated, the success gate keys off `status === 'solved'` — so submitTx must
-      // keep polling until its reserved cutoff and fall back, never reconstructing a SwapResponse here.
+      // `posted_execution` is not terminal: only `solved` counts, even with the result fields already populated.
       vi.spyOn(sodaxBE.api.swaps, 'getSubmitTxStatus').mockResolvedValue({
         ok: true,
         value: {
@@ -3115,20 +3036,14 @@ describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
     expect(await swapWithin(0)).toBe(RELAY_FALLBACK_FLOOR_MS);
     expect(submitSpy).not.toHaveBeenCalled();
 
-    // `Number(process.env.SWAP_TIMEOUT)` with the var unset. `?? DEFAULT` does not catch NaN, and an
-    // unresolved NaN would skip the POST and hand the relay `Math.max(NaN, floor)` = NaN, which
-    // `waitUntilIntentExecuted` reads as an already-expired budget on an intent tx live on-chain.
+    // `??` does not catch NaN (an unset env var), which would read as an expired budget on a live intent tx.
     expect(await swapWithin(Number.NaN)).toBe(DEFAULT_RELAY_TX_TIMEOUT);
     expect(submitSpy).toHaveBeenCalledOnce();
     expect(submitSpy.mock.calls[0]?.[1]).toEqual({ timeout: DEFAULT_BACKEND_API_TIMEOUT });
   });
 });
 
-// =========================================================================
-// Batch 7 call-through: extras.apiKey on the wire. Same 2-step flow as above, but the real
-// SwapsApiService transport runs against a test-local global fetch stub, so the `x-api-key`
-// asserted is the header actually sent — not an argument recorded on a stubbed method.
-// =========================================================================
+// Runs the real API transport against a stubbed fetch, so the asserted `x-api-key` is the header actually sent.
 
 describe('SwapService.swap — backend 2-step extras.apiKey on the wire (call-through)', () => {
   const sodaxKeyed = new Sodax({ apiKey: 'instance-key', logger: 'silent' });
@@ -3211,11 +3126,7 @@ describe('SwapService.swap — backend 2-step extras.apiKey on the wire (call-th
   });
 });
 
-// =========================================================================
-// buildApproveTxs: the unsigned entry point the swaps API calls. The only logic this layer owns
-// is resolving the spender, so that is what is asserted — the ordering of the plan itself is
-// covered in SpokeService.test.ts.
-// =========================================================================
+// Only spender resolution belongs to this layer; plan ordering is covered in SpokeService.test.ts.
 
 describe('SwapService.buildApproveTxs', () => {
   const rawTx = { from: '0x1111111111111111111111111111111111111111', to: '0x0', value: 0n, data: '0x' };
@@ -3273,10 +3184,8 @@ describe('SwapService.buildApproveTxs', () => {
   });
 });
 
-// =========================================================================
 // getApprovalStrategy / swapWithApproval — approve folded into the swap, one EIP-5792 batch when the
 // wallet can execute atomically.
-// =========================================================================
 
 describe('SwapService approval strategy and swapWithApproval', () => {
   const RAW_APPROVE: EvmRawTransaction = {
@@ -3722,10 +3631,6 @@ describe('SwapService approval strategy and swapWithApproval', () => {
     expect(events[1]?.data).toMatchObject({ approvalStrategy: 'not-required', srcTxHash: '0xspokeTx' });
   });
 });
-
-// =========================================================================
-// swaps.useBackendSubmitTx — the deprecated forms stay honoured (type-wise and at runtime).
-// =========================================================================
 
 describe('SwapService.useBackendSubmitTx — deprecated forms', () => {
   it('gives swaps.useBackendSubmitTx precedence over swapsOptions, honours the deprecated constructor flag, and keeps the deprecated types assignable', () => {

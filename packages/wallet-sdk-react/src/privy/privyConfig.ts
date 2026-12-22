@@ -13,9 +13,10 @@ export type PrivyOptions = {
   /** Show Privy's signing confirmation UI. Omitted → your Privy dashboard setting applies. */
   showWalletUIs?: boolean;
   /**
-   * What an SDK disconnect does to the Privy session. `'logout'` signs the user out, so the next connect asks for
-   * a new code — the safe choice on shared devices. `'detach'` only drops the wallet from the app: reconnecting
-   * needs no code while the Privy session lasts. @default 'logout'
+   * On SDK disconnect, `'logout'` ends the Privy session (safe on shared devices); `'detach'` only drops the wallet, so
+   * reconnecting needs no new code while the session lasts.
+   *
+   * @default 'logout'
    */
   disconnectBehavior?: 'logout' | 'detach';
   /** Privy modal theming. Its wallet list is always empty: other wallets come from the SDK's own list. */
@@ -25,10 +26,8 @@ export type PrivyOptions = {
 };
 
 /**
- * The `PrivyProvider` config the SDK mounts. Email login only, with Privy's own wallet connectors off so
- * it does not stand up a second WalletConnect / Coinbase stack beside the SDK's. Every chain carries a
- * `privyWalletOverride` RPC, because the embedded wallet estimates and broadcasts through it rather than
- * through wagmi's transports. No `mfa` or recovery keys: Privy's defaults keep its MFA prompt working.
+ * Email login only, without Privy's own WalletConnect / Coinbase stack. Each chain sets `privyWalletOverride` because
+ * the embedded wallet broadcasts through that RPC, not wagmi's transports.
  */
 export function buildPrivyConfig(
   options: PrivyOptions,

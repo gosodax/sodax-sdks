@@ -7,7 +7,30 @@
     "rules": {
       "style": {
         "noUselessElse": "off",
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["@sodax/sdk", "@sodax/sdk/**"],
+                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+              },
+              {
+                "group": ["@sodax/dapp-kit", "@sodax/dapp-kit/**"],
+                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+              },
+              {
+                "group": ["@sodax/wallet-sdk-react", "@sodax/wallet-sdk-react/**"],
+                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+              },
+              {
+                "group": ["react", "react/**"],
+                "message": "@sodax/wallet-sdk-core must work without React."
+              }
+            ]
+          }
+        }
       },
       "suspicious": {
         "noExplicitAny": "off",

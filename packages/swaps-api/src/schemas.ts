@@ -26,11 +26,8 @@ import type {
 } from '@sodax/types';
 import * as v from 'valibot';
 
-// Internal response schemas mirroring `backendApiV2.ts`; `v.object` ignores additive backend fields.
-// The unsigned `tx` is validated+transformed per source chain via `rawTxSchemas.ts` (tx-bearing
-// responses are `make*ResponseSchema(txSchema)` factories); other opaque payloads stay `v.unknown()`.
-
-// ── Shared building blocks ────────────────────────────────────────────
+// Response schemas mirroring `backendApiV2.ts`; unknown fields are ignored. `make*` factories take the source chain's
+// `tx` schema from `rawTxSchemas.ts`.
 
 const SwapTokenSchema = v.object({
   symbol: v.string(),
@@ -64,11 +61,7 @@ const RelayExtraDataResponseSchema = v.object({
   payload: v.string(),
 });
 
-/**
- * Unsigned create-intent tx + built intent + relay payload (`CreateIntentResponseV2` /
- * `CreateLimitOrderResponseV2`). Parameterized by the chain-specific `tx` schema (see
- * `rawTxSchemaForChainKey`) so `tx` is validated and transformed to its `RawTxReturnType` variant.
- */
+/** Also validates limit-order responses, which share this shape. */
 export const makeCreateIntentResponseSchema = (txSchema: v.GenericSchema<unknown, RawTxReturnType>) =>
   v.object({
     tx: txSchema,
@@ -76,12 +69,10 @@ export const makeCreateIntentResponseSchema = (txSchema: v.GenericSchema<unknown
     relayData: RelayExtraDataResponseSchema,
   });
 
-// ── Per-endpoint response schemas ─────────────────────────────────────
-
 export const GetSwapTokensResponseSchema = v.record(v.string(), v.array(SwapTokenSchema));
 export const GetSwapTokensByChainResponseSchema = v.array(SwapTokenSchema);
 
-/** POST /swaps/quote. `txData` (present only when `includeTxData=true`) carries the unsigned tx. */
+/** `txData` is present only when `includeTxData=true`. */
 export const makeQuoteResponseSchema = (txSchema: v.GenericSchema<unknown, RawTxReturnType>) =>
   v.object({
     quotedAmount: v.string(),
@@ -130,9 +121,6 @@ export const IntentStateSchema = v.object({
 });
 
 export const GetIntentResponseSchema = IntentResponseSchema;
-
-// `createLimitOrderIntent` shares `CreateIntentResponseV2`'s shape — the client reuses
-// `makeCreateIntentResponseSchema(txSchema)` rather than a separate alias.
 
 export const GasEstimateResponseSchema = v.object({ gas: v.unknown() });
 
@@ -202,19 +190,14 @@ export const SubmitTxStatusResponseSchema = v.object({
   data: SubmitTxStatusDataSchema,
 });
 
-// ── Compile-time drift guards ─────────────────────────────────────────
-// Each entry fails `tsc` if a schema's inferred output stops matching its contract type. `Equal` is
-// strict; `Extends` is one-way for the `readonly` array/record responses and the tx-bearing factories
-// (their inferred `tx` is `RawTxReturnType`, which `extends` this branch's contract `tx: unknown`).
+// Each entry fails `tsc` if a schema stops matching its contract type. `Equal` is strict; `Extends` is one-way, for
+// `readonly` responses and for `tx`, which the contract types as `unknown`.
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Extends<A, B> = [A] extends [B] ? true : false;
 type Expect<T extends true> = T;
 
-/**
- * @public Compile-time only. Each entry fails `tsc` if a schema drifts from its contract type.
- * Intentionally exported — un-exporting trips TS6196 (declared but never used).
- */
+/** @public Exported only because `tsc` reports an unused type otherwise (TS6196). */
 export type SchemaDriftGuards = [
   Expect<Equal<v.InferOutput<typeof SwapTokenSchema>, SwapTokenV2>>,
   Expect<Equal<v.InferOutput<typeof IntentResponseSchema>, IntentResponseV2>>,

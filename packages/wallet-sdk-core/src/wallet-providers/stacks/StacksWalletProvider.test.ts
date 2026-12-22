@@ -10,10 +10,7 @@ const stacksRequest = vi.fn().mockResolvedValue({ txid: 'browser-tx-123' });
 const deserializePayload = vi.fn();
 const addressToString = vi.fn().mockReturnValue('SP000');
 
-// The SUT imports from `@sodax/libs/stacks/core` and `@sodax/libs/stacks/connect` — bundled
-// re-exports added to work around a Turbopack scope-hoisting cycle in Next.js 16. Mock those
-// re-export modules directly; mocking the underlying `@stacks/*` packages would not intercept
-// the calls the SUT actually makes.
+// Mock the bundled re-exports the source imports; mocking `@stacks/*` would not intercept its calls.
 vi.mock('@sodax/libs/stacks/core', () => ({
   networkFrom,
   broadcastTransaction,

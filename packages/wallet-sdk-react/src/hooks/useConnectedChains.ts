@@ -16,32 +16,20 @@ export type ConnectedChain = {
 };
 
 export type UseConnectedChainsResult = {
-  /** One entry per chain currently holding a connected account. */
   chains: ConnectedChain[];
-  /** Number of connected chains. */
   total: number;
   /**
-   * `'loading'` until the store rehydrates from localStorage. Gate UI that
-   * switches visibly on connection state (e.g. `total >= 1 ? Connected : Cta`)
-   * with this flag to avoid flicker on reload.
+   * `'loading'` until the store rehydrates from localStorage; gate connection-dependent UI on it to avoid reload
+   * flicker.
    */
   status: 'loading' | 'ready';
 };
 
 export type UseConnectedChainsOptions = {
-  /**
-   * Display order by `chainType`. Chains not listed fall to the bottom,
-   * sorted alphabetically among themselves. Omit to use the default
-   * `ChainTypeArr` order from `@sodax/types` (stable across page reloads).
-   */
+  /** Unlisted chains go last, alphabetically. Omit to use the `ChainTypeArr` order from `@sodax/types`. */
   order?: readonly ChainType[];
 };
 
-/**
- * Pure helper — extracted for testability. Same logic as `useConnectedChains`
- * but without React hook bindings. `isReady` defaults to `true` so tests that
- * don't care about loading state don't need to pass it.
- */
 export function buildConnectedChains(
   xConnections: Partial<Record<ChainType, XConnection>>,
   xConnectorsByChain: Partial<Record<ChainType, IXConnector[]>>,
@@ -75,23 +63,13 @@ export function buildConnectedChains(
 }
 
 /**
- * Aggregate view of every currently-connected chain with enriched connector
- * metadata (name + icon) looked up from the store. Useful for "Manage
- * connections" UIs and status badges.
- *
- * Gate rendering on `status === 'ready'` to avoid the "Connect wallet" to
- * "Connected" flicker on reload while the store rehydrates from localStorage.
+ * Every connected chain with its connector's name and icon. Gate rendering on `status === 'ready'`: until the store
+ * rehydrates, a connected user would flash as disconnected.
  *
  * @example
- * const { chains, total, status } = useConnectedChains();
+ * const { chains, total, status } = useConnectedChains({ order: ['EVM', 'SOLANA', 'SUI'] });
  * if (status === 'loading') return <Skeleton />;
  * return total >= 1 ? <ConnectedChainsDisplay chains={chains} /> : <ConnectCta />;
- *
- * @example
- * // Deterministic display order, required if rendering a list that must
- * // be stable across page reloads (hydrator race otherwise randomizes
- * // insertion order).
- * const { chains } = useConnectedChains({ order: ['EVM', 'SOLANA', 'SUI'] });
  */
 export function useConnectedChains({ order }: UseConnectedChainsOptions = {}): UseConnectedChainsResult {
   const xConnections = useXConnections();

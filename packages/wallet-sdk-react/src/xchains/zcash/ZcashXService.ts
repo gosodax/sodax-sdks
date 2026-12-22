@@ -51,10 +51,9 @@ export class ZcashXService extends XService {
   }
 
   /**
-   * Transparent ZEC only. Reads the configured node when there is one, otherwise the connected wallet.
+   * Transparent ZEC only: reads the configured node, otherwise the connected wallet.
    *
-   * @warning Network / fetch failures are silently swallowed — `0n` is returned on any error.
-   * Callers cannot distinguish "zero balance" from "fetch failed". Matches the other XServices.
+   * @warning Failures return `0n`, indistinguishable from a zero balance.
    */
   override async getBalance(address: string | undefined, _xToken: XToken): Promise<bigint> {
     if (!address) return 0n;

@@ -1,14 +1,4 @@
-/**
- * Tests for HookService — delivery-hook resolution + payload encoding for solver intents.
- *
- * Covers the public statics:
- *   - `encodeDeliveryData` — the single, type-differentiated payload encoder.
- *   - `resolveDeliveryHook` — registry lookup fused with the codec (address + payload together).
- *   - `resolveDelivery` — the CreateIntentParams entry point (hook vs. low-level pass-through).
- *
- * The hook registry (addresses) lives in `@sodax/types`; these tests assert against it via
- * `getSpokeHook` so a registry change is reflected rather than hard-coded here.
- */
+/** Asserts against `getSpokeHook`, so a registry change in `@sodax/types` is followed rather than hard-coded. */
 import { describe, expect, it } from 'vitest';
 import { ChainKeys, HookKind, getSpokeHook } from '@sodax/types';
 import { encodeAbiParameters } from 'viem';
@@ -27,9 +17,8 @@ describe('HookService.encodeDeliveryData', () => {
     }
   });
 
-  // A zero recipient makes the destination receiver revert, which wedges the cross-chain message
-  // unrecoverably — so it must fail here, before an intent exists.
-  // The guard runs before the per-kind switch, so one kind covers it.
+  // A zero recipient wedges the cross-chain message for good. The guard runs before the per-kind switch, so one kind
+  // covers it.
   it('rejects a zero-address recipient and an unknown hook kind', () => {
     expect(() => HookService.encodeDeliveryData({ kind: HookKind.FLINT_DEPOSIT }, ZERO_ADDRESS)).toThrow(
       /zero address/,

@@ -13,13 +13,16 @@ export interface BitcoinWalletsKit {
   sendBitcoin?(toAddress: string, satoshis: number): Promise<string>;
 }
 
-/** Defaults applied to every call. Per-call options shallow-merge over these. */
+/** Per-call options shallow-merge over these. */
 export type BitcoinWalletDefaults = {
-  /** Default `finalize` flag for `signTransaction`. Default `true`. */
+  /**
+   * Default `finalize` flag for `signTransaction`.
+   *
+   * @default true
+   */
   defaultFinalize?: boolean;
 };
 
-/** Configuration for constructing a `BitcoinWalletProvider` backed by a raw private key. */
 export type PrivateKeyBitcoinWalletConfig = {
   type: 'PRIVATE_KEY';
   privateKey: Hex;
@@ -28,7 +31,6 @@ export type PrivateKeyBitcoinWalletConfig = {
   defaults?: BitcoinWalletDefaults;
 };
 
-/** Configuration for constructing a `BitcoinWalletProvider` backed by a browser-extension wallet. */
 export type BrowserExtensionBitcoinWalletConfig = {
   type: 'BROWSER_EXTENSION';
   walletsKit: BitcoinWalletsKit;

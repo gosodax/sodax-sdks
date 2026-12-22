@@ -19,11 +19,7 @@ export type ChainGroup = {
 };
 
 export type UseChainGroupsOptions = {
-  /**
-   * Display order by `chainType`. Chains not listed fall to the bottom,
-   * sorted alphabetically among themselves. Omit to follow the insertion
-   * order of `enabledChains` (driven by `SodaxWalletProvider` config).
-   */
+  /** Unlisted chains go last, alphabetically. Omit to follow the insertion order of `enabledChains`. */
   order?: readonly ChainType[];
 };
 
@@ -35,10 +31,6 @@ function getSpokeChainKeysByType(chainType: ChainType): readonly SpokeChainKey[]
   return ids;
 }
 
-/**
- * Pure helper — extracted for testability. Same logic as `useChainGroups` but
- * without React hook bindings.
- */
 export function buildChainGroups(
   enabledChains: readonly ChainType[],
   xConnections: Partial<Record<ChainType, XConnection>>,
@@ -63,24 +55,11 @@ export function buildChainGroups(
 }
 
 /**
- * Returns one `ChainGroup` per enabled chain type. EVM collapses to a single
- * group covering every EVM network via `chainIds`. Use for rendering modal
- * chain-pickers.
+ * One `ChainGroup` per enabled chain type, for chain pickers; EVM is a single group covering all its networks.
  *
  * @example
- * const groups = useChainGroups();
- * return groups.map(g => (
- *   <button key={g.chainType}>
- *     {g.iconUrl && <img src={g.iconUrl} alt="" />}
- *     {g.displayName}
- *     {g.isConnected && <Badge>Connected</Badge>}
- *   </button>
- * ));
- *
- * @example
- * // Deterministic display order — useful when the chain picker must render
- * // hub-first regardless of enabledChains insertion order.
  * const groups = useChainGroups({ order: ['EVM', 'SOLANA', 'SUI'] });
+ * return groups.map(g => <button key={g.chainType}>{g.displayName}</button>);
  */
 export function useChainGroups({ order }: UseChainGroupsOptions = {}): ChainGroup[] {
   const enabledChains = useEnabledChains();

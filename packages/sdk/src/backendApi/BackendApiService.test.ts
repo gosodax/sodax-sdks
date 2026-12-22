@@ -1,24 +1,3 @@
-/**
- * Tests for the BackendApiService HTTP proxy.
- *
- * Mirrors the shape of MoneyMarketService.test.ts / SwapService.test.ts:
- *
- *   1. A single module-scope `new Sodax()` backs every test — `sodax.backendApi` is the
- *      service under test. `stubFetch()` intercepts every outbound HTTP call.
- *   2. `describe(method name)` + one or more `it` per flow. Branchy methods get nested
- *      `happy paths` / `rejects on invalid inputs` / `propagates internal errors` subgroups.
- *   3. Internal collaborators are exclusively `fetch` and the valibot response schemas in
- *      `backendApiSchemas.ts`. Both are exercised through real code — the schemas are not
- *      mocked; a data/token/money-market response that fails its schema resolves to
- *      `EXTERNAL_API_ERROR` (`context.reason: 'invalid_response_shape'`). The config/relay reads
- *      (getAllConfig / getSpokeChainConfig / getRelayChainIdMap) are intentionally not validated.
- *   4. URL construction, HTTP method, default vs override headers, query-string params,
- *      and timeout (`AbortController`) propagation are all asserted explicitly so a
- *      mutation in either `request<T>` or `makeRequest<T>` surfaces immediately.
- *   5. Methods that return `Result<T>` are validated with `expect(result).toEqual(...)`;
- *      methods that return raw `Promise<T>` are validated with `await expect(...).resolves`
- *      / `.rejects` — matching the runtime contract of each method.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BACKEND_API_BASE_PATH,
@@ -38,8 +17,6 @@ import { expectErr } from '../test-utils/result.js';
 
 // Every test routes through `global.fetch`; the mock is reset between tests so each `it` configures its own response.
 const mockFetch = stubFetch();
-
-// --- test fixtures --------------------------------------------------------
 
 const sodax = new Sodax();
 // `api.baseURL` is the gateway ROOT; the backend data API's own `/be` mount is appended by the service.
@@ -122,10 +99,6 @@ beforeEach(() => {
   mockFetch.mockReset();
 });
 
-// =========================================================================
-// Intent endpoints — Result<T> wrapper, default GET headers.
-// =========================================================================
-
 describe('BackendApiService.getIntentByTxHash', () => {
   it('issues GET to /intent/tx/{txHash} with default headers and returns ok:true wrapping the JSON body', async () => {
     const intentBody = SAMPLE_INTENT_RESPONSE;
@@ -147,9 +120,8 @@ describe('BackendApiService.getIntentByTxHash', () => {
     );
   });
 
-  // `SwapService.resolveSolverStatus` branches on exactly this: a 404 is the backend answering "no
-  // record", which lets a solver NOT_FOUND stand as a definitive miss, while any other failure leaves
-  // it unverified. The status therefore has to survive into `context`, and nothing else pins that.
+  // `SwapService.resolveSolverStatus` reads a 404 as a definitive "no record" and any other failure as unverified, so
+  // the status must reach `context`.
   it('maps every fetch failure to EXTERNAL_API_ERROR, keeping the original on the cause chain', async () => {
     mockFetch.mockResolvedValueOnce(httpErrorResponse(404, 'Not Found'));
     const httpErr = expectErr(await sodax.backendApi.getIntentByTxHash(SAMPLE_TX_HASH), 'EXTERNAL_API_ERROR', {
@@ -177,10 +149,8 @@ describe('BackendApiService.getIntentByTxHash', () => {
   });
 });
 
-// =========================================================================
 // Validated data reads: each row pins its exact GET path + query string and that a
 // schema-valid body comes back as ok:true.
-// =========================================================================
 
 describe('BackendApiService data reads', () => {
   const position = {
@@ -299,11 +269,7 @@ describe('BackendApiService.getUserIntents', () => {
   });
 });
 
-// =========================================================================
-// Oracle endpoints — USD OHLC candle discovery and reads. The candles URL is
-// asserted in full because the backend rejects any extra query param with a 400,
-// so the query string this service builds is part of the contract.
-// =========================================================================
+// The backend rejects any extra candles query param with a 400, so the full query string is part of the contract.
 
 describe('BackendApiService.getOracleCandles', () => {
   // `from: 0` also guards the serialization: a falsy-conditional append (the getUserIntents shape)
@@ -333,12 +299,6 @@ describe('BackendApiService.getOracleCandles', () => {
     );
   });
 });
-
-// =========================================================================
-// Config endpoints — Result<T> wrappers, all GET, exhaustive endpoint coverage.
-// Each endpoint is asserted to hit its exact path so a refactor that flips a
-// path string surfaces immediately.
-// =========================================================================
 
 describe('BackendApiService config endpoints', () => {
   type ConfigCase = {
@@ -427,11 +387,7 @@ describe('BackendApiService config endpoints', () => {
   });
 });
 
-// =========================================================================
-// Response validation — data/token/money-market responses are validated against
-// valibot schemas; a 2xx body that fails its schema resolves to EXTERNAL_API_ERROR
-// (context.reason: 'invalid_response_shape'). The config/relay reads are NOT validated.
-// =========================================================================
+// Data, token and money-market responses are validated; config and relay reads deliberately are not.
 
 describe('BackendApiService response validation', () => {
   it('rejects malformed asset, token, orderbook and oracle market responses', async () => {
@@ -519,12 +475,7 @@ describe('BackendApiService response validation', () => {
   });
 });
 
-// =========================================================================
-// request() config threading — BackendApiService.request folds a per-call
-// override into the request and merges it with the service defaults before
-// delegating to makeRequest. The exhaustive makeRequest URL / header / timeout
-// precedence invariants are unit-tested directly in api-utils.test.ts.
-// =========================================================================
+// URL, header and timeout precedence is covered in api-utils.test.ts.
 
 describe('BackendApiService.request config threading', () => {
   it('threads a per-call override into the request: baseURL replaced, custom header merged with the defaults', async () => {
@@ -558,11 +509,7 @@ describe('BackendApiService.request config threading', () => {
   });
 });
 
-// =========================================================================
-// Utility methods — setHeaders / getBaseURL. setHeaders mutates the underlying
-// ApiConfig, so this block uses a freshly-constructed BackendApiService rather
-// than the shared `sodax.backendApi` to avoid leaking mutations across the file.
-// =========================================================================
+// `setHeaders` mutates, so these tests use their own instance instead of the shared one.
 
 describe('BackendApiService.setHeaders', () => {
   it('a repeated mixed-casing update sends the newest value, and fans it out to every keyed client', async () => {
@@ -625,11 +572,7 @@ describe('BackendApiService legacy baseURL deprecation', () => {
   });
 });
 
-// =========================================================================
-// ApiConfig union wiring — BackendApiService resolves the base slice and its
-// `swaps` sub-service resolves the swaps slice from the same ApiConfig.
-// (Pure resolver behaviour is unit-tested in apiConfig.test.ts.)
-// =========================================================================
+// Resolver behaviour itself is covered in apiConfig.test.ts.
 
 describe('BackendApiService ApiConfig variants', () => {
   it('CustomApiConfig: routes base requests to baseApiConfig and swaps requests to swapsApiConfig', async () => {
@@ -664,13 +607,8 @@ describe('BackendApiService ApiConfig variants', () => {
   });
 });
 
-// =========================================================================
-// API key — one `new Sodax({ apiKey })` for every backend service.
-//
-// Asserted on the wire (the style of defaultApiUrls.test.ts) rather than on resolved config: what a
-// gateway authenticates is the header it receives, and sponsoring's inherited key is deliberately
-// NOT baked into any config — it is selected per request from the target URL.
-// =========================================================================
+// Asserted on the wire: the gateway authenticates the header it receives, and sponsoring picks its key per request from
+// the target URL.
 
 /** The `x-api-key` actually sent, read through `Headers` so any casing counts. */
 const sentApiKey = (): string | null => new Headers(mockFetch.mock.calls.at(-1)?.[1]?.headers).get('x-api-key');
@@ -751,10 +689,7 @@ describe('one key, every service', () => {
 });
 
 describe('sponsoring inherits the instance key only for an allowed root', () => {
-  /**
-   * Issue one sponsoring request and report the `x-api-key` it carried. The target is asserted here
-   * so a "no key sent" expectation can never pass because the request went somewhere else — or nowhere.
-   */
+  /** Asserts the target too, so a "no key sent" expectation cannot pass because the request went elsewhere. */
   const keySentTo = async (target: string, sodax: Sodax, config?: RequestOverrideConfig): Promise<string | null> => {
     mockFetch.mockResolvedValueOnce(okResponse({}));
     await sodax.api.sponsoring.getStellarSponsorConfig(config);

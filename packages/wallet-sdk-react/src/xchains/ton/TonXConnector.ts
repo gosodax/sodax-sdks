@@ -8,11 +8,8 @@ const TON_ICON =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230098ea'/%3E%3Cpath d='M10 10h12l-6 13z' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M16 10v13' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E";
 
 /**
- * TonConnect connector for TON. TonConnect's modal lists every TON wallet (browser extension or mobile
- * via QR), so there is nothing to detect.
- *
- * The account address it reports is the wallet's 32-byte public key: that is how the MPC relay and the
- * SDK identify a TON user. A wallet that does not expose its public key cannot be used.
+ * TonConnect connector; its modal lists every TON wallet, so there is nothing to detect. The account address is the
+ * wallet's 32-byte public key, which is how the MPC relay and the SDK identify a TON user.
  */
 export class TonXConnector extends XConnector {
   constructor() {
@@ -83,9 +80,8 @@ export class TonXConnector extends XConnector {
   }
 
   /**
-   * TonConnect for the registry to build a browser-mode `TonWalletProvider` from. The registry builds
-   * providers synchronously, including on a page reload before TonConnect exists, so this hands back an
-   * adapter that creates it on first use — and starts creating it now, so the session restores.
+   * Synchronous adapter over TonConnect: the registry builds providers before TonConnect exists after a page reload.
+   * Creating it starts now, so the session restores.
    */
   public getTonConnect(): TonConnectLike {
     const service = TonXService.getInstance();

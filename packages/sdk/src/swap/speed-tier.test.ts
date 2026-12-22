@@ -49,9 +49,7 @@ describe('estimateSwapSpeedTier', () => {
     expect(bothEth.estimatedSeconds).toBe(SPEED_TIER_SECONDS.sodaAsset + SPEED_TIER_SECONDS.ethereumPenalty);
   });
 
-  // The two rules are independent booleans, so these four rows are the complete output space.
-  // Exact values, not arithmetic on the constants: a change to either constant must fail here and
-  // be re-confirmed against the spec rather than silently recomputing the expectation.
+  // Exact values, so changing either constant fails here and must be confirmed against the spec.
   it('maps each sodaAsset × Ethereum combination to its exact seconds and tier', () => {
     for (const row of [
       { sodaAsset: true, ethereum: false, estimatedSeconds: 15, tier: 'fast' },

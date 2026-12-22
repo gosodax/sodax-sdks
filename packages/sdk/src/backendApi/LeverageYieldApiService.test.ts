@@ -1,18 +1,3 @@
-/**
- * Tests for the LeverageYieldApiService HTTP client (backend Leverage Yield API).
- *
- * Mirrors SwapsApiService.test.ts / BridgeApiService.test.ts:
- *   1. A single module-scope `new Sodax()` backs every test — `sodax.api.leverageYield` is the
- *      service under test. `stubFetch()` intercepts every outbound call.
- *   2. URL construction, HTTP method, default vs override headers, query-string params,
- *      request-body serialization, and valibot response validation are asserted explicitly.
- *   3. Every method returns `Result<T>` — happy paths assert `{ ok: true, value }`,
- *      failures assert `{ ok: false }` with the expected error.
- *
- * Leverage-yield-specific deltas covered: the vault registry / vault-read routes, the separate
- * deposit and withdraw quote + create-intent routes, and the `feeAmount` strip that keeps the
- * SDK-only display field off the wire on every intent-bearing call.
- */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_API_BASE_URL,
@@ -31,7 +16,6 @@ import { expectErr, expectOk } from '../test-utils/result.js';
 
 const mockFetch = stubFetch();
 
-// --- fixtures -------------------------------------------------------------
 const sodax = new Sodax({ logger: silentLogger });
 const BASE = DEFAULT_API_BASE_URL;
 const TX_HASH = '0x46b053464f50836328b6158e1e33e5cf66c0e3ebe5004d30459b23acae5047a0';
@@ -115,16 +99,13 @@ const relayDataResponse = { address: '0xaddr', payload: '0xpayload' };
 const createIntentResponse = { tx: rawTx, intent: intentResponse, relayData: relayDataResponse };
 const quoteResponse = { quotedAmount: '990000' };
 
-// --- helpers --------------------------------------------------------------
 /** The JSON body of the last request, parsed. */
 const sentBody = (): Record<string, unknown> => JSON.parse(String(mockFetch.mock.calls.at(-1)?.[1]?.body));
 
 beforeEach(() => mockFetch.mockReset());
 
-// =========================================================================
 // URL + HTTP method coverage for every endpoint. Asserts the exact path
 // and verb so a refactor that flips a route string surfaces immediately.
-// =========================================================================
 
 describe('LeverageYieldApiService endpoint routing', () => {
   type Case = { name: string; invoke: () => Promise<{ ok: boolean }>; method: 'GET' | 'POST'; url: string };
@@ -372,10 +353,6 @@ describe('LeverageYieldApiService endpoint routing', () => {
   });
 });
 
-// =========================================================================
-// Happy paths — validated responses unwrapped into Result values.
-// =========================================================================
-
 describe('LeverageYieldApiService happy paths (validated responses)', () => {
   it('returns the vault descriptors (lsdSource optional), the effective APR and the position as parsed', async () => {
     const { lsdSource: _lsdSource, ...noLsd } = vaultDescriptor;
@@ -429,10 +406,6 @@ describe('LeverageYieldApiService happy paths (validated responses)', () => {
   });
 });
 
-// =========================================================================
-// Wire bodies — bigint serialization and the SDK-only `feeAmount` strip.
-// =========================================================================
-
 describe('LeverageYieldApiService intent wire bodies', () => {
   const intentBearing: Array<[name: string, invoke: () => Promise<unknown>]> = [
     ['submitTx', () => sodax.api.leverageYield.submitTx(sampleSubmitTxRequest)],
@@ -474,10 +447,6 @@ describe('LeverageYieldApiService intent wire bodies', () => {
   });
 });
 
-// =========================================================================
-// Response validation — a 2xx body off the v2 contract is rejected.
-// =========================================================================
-
 describe('LeverageYieldApiService response validation', () => {
   it('rejects a descriptor missing required fields, a numeric field sent as a number, and a status with no data envelope', async () => {
     mockFetch
@@ -501,10 +470,8 @@ describe('LeverageYieldApiService response validation', () => {
   });
 });
 
-// =========================================================================
 // Error propagation — transport failures become EXTERNAL_API_ERROR, and an
 // auth rejection lifts its status so the poll loop and hooks can stop early.
-// =========================================================================
 
 describe('LeverageYieldApiService error propagation', () => {
   it('wraps a non-2xx response as EXTERNAL_API_ERROR (cause carries HTTP_REQUEST_FAILED)', async () => {
@@ -524,10 +491,6 @@ describe('LeverageYieldApiService error propagation', () => {
     }
   });
 });
-
-// =========================================================================
-// RequestOverrideConfig — baseURL / headers overrides.
-// =========================================================================
 
 describe('LeverageYieldApiService RequestOverrideConfig', () => {
   it('trims a legacy /be suffix off a per-call override, like its swaps and bridge siblings', async () => {
@@ -551,10 +514,8 @@ describe('LeverageYieldApiService RequestOverrideConfig', () => {
   });
 });
 
-// =========================================================================
 // Utility methods — setHeaders / getBaseURL / getTimeout (isolated instances
 // to avoid leaking header mutations across the shared `sodax.api.leverageYield`).
-// =========================================================================
 
 describe('LeverageYieldApiService utilities', () => {
   it('setHeaders persists into later requests, a repeated mixed-casing update sending only the newest value', async () => {

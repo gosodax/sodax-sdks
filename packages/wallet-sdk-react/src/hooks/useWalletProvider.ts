@@ -12,20 +12,8 @@ export type UseWalletProviderOptions = {
 const warnedChains = new Set<ChainType>();
 
 /**
- * Returns the typed `IXxxWalletProvider` instance for the requested chain — ready to plug
- * into any `@sodax/sdk` call's `walletProvider` slot.
- *
- * Pass either `xChainId` (a `SpokeChainKey`) or `xChainType` (a `ChainType` family),
- * never both. The chain key form gives the narrowest TypeScript inference (e.g.
- * `xChainId: ChainKeys.BSC_MAINNET` → `IEvmWalletProvider | undefined`).
- *
- * Returns `undefined` when:
- * - The chain isn't enabled in `SodaxWalletProvider` config (logs a one-time warning).
- * - No wallet is connected for that chain yet.
- *
- * For provider-managed chains (EVM/Solana/Sui), the returned provider is rebuilt by the
- * Hydrator whenever the underlying client changes (chain switch, wallet swap). For
- * non-provider chains, the provider is created as a side-effect of `setXConnection`.
+ * The connected wallet's typed provider for a `@sodax/sdk` call's `walletProvider`; `xChainId` infers the narrowest
+ * type. `undefined` when the chain is not enabled (warns once) or no wallet is connected.
  *
  * @see {@link https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/WALLET_PROVIDER_BRIDGE.md | Wallet Provider Bridge}
  */

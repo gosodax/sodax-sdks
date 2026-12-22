@@ -73,7 +73,6 @@ export function isValidStellarNetwork(network: string): network is StellarNetwor
 
 export function isValidStellarPrivateKey(privateKey: string): boolean {
   try {
-    // Remove '0x' prefix if present
     const key = privateKey.startsWith('0x') ? privateKey.slice(2) : privateKey;
     Keypair.fromSecret(key);
     return true;
@@ -135,7 +134,8 @@ export class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefau
   }
 
   /**
-   * Signs the given XDR-encoded transaction and returns the signed XDR.
+   * Returns the signed XDR.
+   *
    * @throws {StellarWalletError} with code `SIGN_TX_ERROR` if signing fails.
    */
   public async signTransaction(tx: XDR, options?: { address?: string }): Promise<XDR> {
@@ -149,13 +149,12 @@ export class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefau
             'SIGN_TX_ERROR',
           );
         }
-        // Parse the XDR transaction
         const transaction = new Transaction(tx, this.networkPassphrase);
         transaction.sign(this.wallet.keypair);
         return transaction.toXDR();
       }
 
-      // Otherwise the extension may sign with a different active account.
+      // Without `address`, the extension may sign with a different active account.
       const { signedTxXdr } = await this.wallet.walletsKit.signTransaction(tx, {
         networkPassphrase: this.networkPassphrase,
         ...(options?.address !== undefined ? { address: options.address } : {}),
@@ -170,8 +169,8 @@ export class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefau
   }
 
   /**
-   * Broadcasts an already-signed XDR transaction via the Soroban RPC server.
-   * @returns The transaction hash.
+   * Broadcasts a signed XDR transaction through Soroban RPC and returns its hash.
+   *
    * @throws {StellarWalletError} with code `SEND_TX_ERROR` if submission fails or the RPC returns an error status.
    */
   public async sendTransaction(signedTx: XDR): Promise<string> {
@@ -194,8 +193,8 @@ export class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefau
   }
 
   /**
-   * Signs and broadcasts an unsigned `StellarRawTransaction` (e.g. from the Swaps API).
-   * @returns The transaction hash.
+   * Signs and broadcasts an unsigned transaction (e.g. from the Swaps API) and returns its hash.
+   *
    * @throws {StellarWalletError} with code `SIGN_TX_ERROR` if signing fails, or `SEND_TX_ERROR` if broadcasting fails.
    */
   public async signAndSendTransaction(params: StellarRawTransaction): Promise<string> {
@@ -204,8 +203,9 @@ export class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefau
   }
 
   /**
-   * Polls the Horizon server until the transaction is confirmed or the timeout is reached.
-   * @throws {StellarWalletError} with code `TX_RECEIPT_TIMEOUT` if the transaction is not found within `pollTimeout` ms.
+   * Polls Horizon until the transaction is confirmed.
+   *
+   * @throws {StellarWalletError} with code `TX_RECEIPT_TIMEOUT` if it is not found within `pollTimeout` ms.
    */
   public async waitForTransactionReceipt(
     txHash: string,

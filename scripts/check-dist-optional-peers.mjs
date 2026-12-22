@@ -4,8 +4,7 @@ import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { listScripts } from './check-dist-node-globals.mjs';
 
-// Post-build gate: fail when built JavaScript imports an optional peer dependency, which apps may not have installed.
-// The bundler leaves peers external, so such an import builds and passes tests here. Declarations may reference them.
+// Post-build gate: fail when built JavaScript imports an optional peer, which apps may not have. Declarations may.
 // Pass each dist directory that is allowed to import one: `check-dist-optional-peers.mjs dist/privy`.
 
 const packageOf = specifier =>

@@ -2,9 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TronXConnector } from './TronXConnector.js';
 
 /**
- * TronLink is discovered over TIP-6963 (the Tron analogue of EIP-6963) and authorized with
- * `eth_requestAccounts`. These tests pin that API: the legacy `tron_requestAccounts` is deprecated
- * and answers a code rather than prompting, so it must not creep back.
+ * The legacy `tron_requestAccounts` is deprecated and answers a code instead of prompting, so it must not come back.
  */
 
 const ADDRESS = 'TYQvjFWzc2Cnt91LXnk7UJVii3JVfSm69d';
@@ -21,10 +19,7 @@ const provider = (over: Partial<Provider> = {}): Provider => ({
   ...over,
 });
 
-/**
- * Install a window that answers the TIP-6963 broadcast with `announce`, and exposes `globals`
- * directly. Listener registration is real, so the connector's own add/remove is exercised.
- */
+/** Answers the TIP-6963 broadcast through real listeners, so the connector's own add and remove run. */
 function stubWindow(
   opts: {
     announce?: { info?: { name?: string; rdns?: string }; provider: Provider }[];
@@ -61,10 +56,7 @@ function stubWindow(
 
 const connector = () => new TronXConnector();
 
-/**
- * Run a connect to completion on fake timers. Discovery and the base58 wait are timer-driven, and on
- * real timers they cost seconds per test and time out on a loaded machine.
- */
+/** Discovery and the base58 wait are timer-driven; real timers would cost seconds per test. */
 async function settle<T>(promise: Promise<T>): Promise<T> {
   const outcome = promise.then(
     value => ({ ok: true as const, value }),

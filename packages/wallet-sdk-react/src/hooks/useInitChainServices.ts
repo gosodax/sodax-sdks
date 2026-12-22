@@ -8,9 +8,8 @@ import { reconnectStellar } from '@/xchains/stellar/actions.js';
 import { whenPersistReady } from './usePersistHydrated.js';
 
 /**
- * Initializes chain services from config (run-once). After persist hydration,
- * re-fires setXConnection so `createWalletProvider` rebuilds walletProviders
- * (not persisted) and reconnects non-provider chains.
+ * Initializes chain services once. After hydration it replays `setXConnection`, because wallet providers are not
+ * persisted and must be rebuilt for non-provider chains.
  */
 export function useInitChainServices(walletConfig: SodaxWalletConfig) {
   const initChainServices = useXWalletStore(state => state.initChainServices);

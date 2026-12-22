@@ -36,9 +36,7 @@ const SIP010_TOKEN: XToken = {
 
 const USER = 'SP1USERSTACKS';
 
-// The XService singleton is module-level state — reset it between tests so the
-// `getInstance()` identity / network-update behaviour isn't polluted by earlier
-// runs. Vitest doesn't reset module state across `it` blocks by default.
+// The singleton is module state, which Vitest does not reset between tests.
 function resetSingleton() {
   (StacksXService as unknown as { instance?: unknown }).instance = undefined;
 }
@@ -67,7 +65,6 @@ describe('StacksXService.getInstance — singleton + network update', () => {
     expect(first.network.client.baseUrl).toBe('https://stacks.example');
 
     const second = StacksXService.getInstance('testnet');
-    // Same identity — singleton is reused.
     expect(second).toBe(first);
     // But the network was rebuilt and overwritten in place.
     expect(second.network.client.baseUrl).toBe('https://stacks.test.example');

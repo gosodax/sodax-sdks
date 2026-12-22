@@ -1,9 +1,6 @@
 import { baseChainInfo, type SpokeChainKey, type GetChainType, type ChainType } from '@sodax/types';
 
-/**
- * `GetChainType` only accepts `SpokeChainKey | ChainType` — it cannot be given `undefined`.
- * When the generic may include `undefined`, narrow with `Exclude` and only union `undefined` on the result.
- */
+/** `GetChainType` rejects `undefined`, so exclude it from the input and union it back onto the result. */
 export type GetXChainReturnType<K extends SpokeChainKey | undefined> = K extends SpokeChainKey
   ? GetChainType<K>
   : K extends undefined

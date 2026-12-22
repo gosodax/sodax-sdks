@@ -1,19 +1,7 @@
 #!/usr/bin/env node
 /**
- * Verifies that workarounds isolated in @sodax/libs do not leak back into
- * consumer dists (#1070).
- *
- * After the libs refactor, only @sodax/libs/dist/** should contain the bundled
- * source of @stacks/transactions, @stacks/network and @stacks/connect.
- * Downstream packages (sdk, wallet-sdk-core,
- * wallet-sdk-react) must consume them via ES import statements from
- * @sodax/libs/<subpath> — never re-bundle them inline.
- *
- * If a contributor accidentally re-adds `noExternal: ['@stacks/connect']` or
- * similar to a consumer tsup config, the bundled function bodies would start
- * appearing in consumer dists and this script fails the build.
- *
- * Run AFTER `pnpm build:packages` so the dists exist.
+ * Fails if a consumer dist contains the bundled `@stacks/*` source, which must live only in `@sodax/libs`. Run after
+ * `pnpm build:packages`.
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -22,12 +10,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, '..', '..', '..');
 
-/**
- * Each marker is a string that only exists when the corresponding package is
- * bundled inline (i.e. its source code is present, not just an import of it).
- * Pick strings that are distinctive enough to avoid false positives from
- * consumer code — function declarations + internal string literals work well.
- */
+/** Strings that appear only when a package's source is bundled inline, not when it is merely imported. */
 const FORBIDDEN_INLINE_MARKERS = {
   '@stacks/transactions': [
     'function makeContractCall(',
@@ -36,10 +19,7 @@ const FORBIDDEN_INLINE_MARKERS = {
   ],
   '@stacks/network': ['function createNetwork(', 'function networkFrom('],
   '@stacks/connect': [
-    // Internal identifiers from @stacks/connect source — not referenced by
-    // SODAX code. Note: RPC method names like "stx_callContract" are NOT safe
-    // markers because consumers call `request({...}, 'stx_callContract', ...)`
-    // at their own call sites.
+    // RPC method names such as "stx_callContract" are not safe markers: consumers use them at their own call sites.
     '"blockstack-session"',
     '"authenticationRequest"',
     '"connect-modal"',
@@ -70,8 +50,7 @@ let checked = 0;
 for (const distRoot of CONSUMER_DIST_ROOTS) {
   const absRoot = join(repoRoot, distRoot);
   if (!existsSync(absRoot)) {
-    // Skip missing dists silently — they may not be built yet when running
-    // this script standalone. CI should run after pnpm build:packages.
+    // A dist may not be built yet when this script runs standalone.
     continue;
   }
   for (const absPath of walkJs(absRoot)) {

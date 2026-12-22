@@ -1,12 +1,6 @@
 /**
- * Shallow-merge wallet provider config layers from least → most specific.
- * Later layers override earlier ones at the top level only — nested objects
- * are replaced wholesale, not merged. Both `undefined` layers AND `undefined`
- * values inside layers are skipped, so callers can pass `{ field: undefined }`
- * to mean "no preference, use the previous layer's value".
- *
- * Used to combine constructor defaults with per-call options:
- *   shallowMerge(this.defaults.sendTransaction, perCallOptions)
+ * Merges config layers from least to most specific, at the top level only: nested objects are replaced whole. An
+ * `undefined` value means "no preference" and keeps the previous layer's.
  */
 export function shallowMerge<T extends object>(...layers: Array<T | undefined>): T {
   const result = {} as T;

@@ -398,7 +398,7 @@ export class SpokeService {
         return this.cardano satisfies GetSpokeServiceType<CardanoChainKey> as GetSpokeServiceType<C>;
       }
       default: {
-        const exhaustiveCheck: never = chainType; // The never type is used to ensure that the default case is exhaustive
+        const exhaustiveCheck: never = chainType;
         this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
         throw new Error(`[getSpokeService] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`);
       }
@@ -771,13 +771,7 @@ export class SpokeService {
 
   /** RLP-encodes a transfer to match the Solidity `Transfer` struct. */
   public static encodeTransfer(token: Hex, from: Hex, to: Hex, amount: bigint, data: Hex): Hex {
-    const rlpInput: rlp.Input = [
-      token, // token (bytes)
-      from, // from (bytes)
-      to, // to (bytes)
-      amount, // amount (uint256)
-      data, // data (bytes)
-    ];
+    const rlpInput: rlp.Input = [token, from, to, amount, data];
 
     const rlpEncodedData = rlp.encode(rlpInput);
 
@@ -885,7 +879,7 @@ export class SpokeService {
       switch (chainType) {
         case 'EVM': {
           if (isMonadChainKeyType(params.srcChainKey)) {
-            // Monad rides the MPC relay in address mode — no on-chain asset-manager simulation applies.
+            // MPC-relay chains, here and below, have no on-chain asset manager, so there is no deposit to simulate.
             const value = (await this.monad.deposit(params as DepositParams<MonadChainKey, R>)) satisfies TxReturnType<
               MonadChainKey,
               R
@@ -960,21 +954,18 @@ export class SpokeService {
           return { ok: true, value };
         }
         case 'TRON': {
-          // Tron rides the MPC relay in memo mode — no on-chain asset-manager simulation applies.
           const value = (await this.tron.deposit(
             params as DepositParams<TronChainKey, R>,
           )) satisfies TronDepositReturnType<R> as DepositReturnType<K, R>;
           return { ok: true, value };
         }
         case 'XRP': {
-          // XRPL rides the MPC relay in memo mode — no on-chain asset-manager simulation applies.
           const value = (await this.xrp.deposit(
             params as DepositParams<XrpChainKey, R>,
           )) satisfies XrpDepositReturnType<R> as DepositReturnType<K, R>;
           return { ok: true, value };
         }
         case 'TON': {
-          // TON rides the MPC relay in memo mode — no on-chain asset-manager simulation applies.
           const value = (await this.ton.deposit(params as DepositParams<TonChainKey, R>)) satisfies TxReturnType<
             TonChainKey,
             R
@@ -982,7 +973,6 @@ export class SpokeService {
           return { ok: true, value };
         }
         case 'ZCASH': {
-          // Zcash rides the MPC relay in address mode — no on-chain asset-manager simulation applies.
           const value = (await this.zcash.deposit(params as DepositParams<ZcashChainKey, R>)) satisfies TxReturnType<
             ZcashChainKey,
             R
@@ -990,7 +980,6 @@ export class SpokeService {
           return { ok: true, value };
         }
         case 'CARDANO': {
-          // Cardano rides the MPC relay in memo mode — no on-chain asset-manager simulation applies.
           const value = (await this.cardano.deposit(
             params as DepositParams<CardanoChainKey, R>,
           )) satisfies TxReturnType<CardanoChainKey, R> as DepositReturnType<K, R>;
@@ -1548,9 +1537,8 @@ export class SpokeService {
   }
 
   /**
-   * Notify the MPC relay (which does not watch the hub) of the release a hub tx sends to `dstChainKey`.
-   * Waits for the hub tx to confirm, never for the payout. When the tx sends several releases to that chain (a
-   * solver bundling payouts into one fill), `recipient` and/or `amount` pick the one; without them it fails.
+   * Notifies the MPC relay, which does not watch the hub, of the release a hub tx sends to `dstChainKey`; waits for the
+   * hub tx only. When the tx sends several, `recipient` and/or `amount` must single one out.
    */
   public async submitHubRelease({
     hubTxHash,
@@ -1721,10 +1709,10 @@ export class SpokeService {
   }
 
   /**
-   * Whether a release to `recipient` would be accepted (the release fails after the hub burned funds otherwise): an
-   * XRPL or Stellar recipient needs a usable trustline, a Hedera HTS recipient an association, and a NEAR account
-   * NEP-141 storage. `recipient` is hub-encoded; `amount`/`maxAmount` are in the spoke token's decimals. A refusal
-   * carries a `<chain>-<reason>` code; a failed read throws.
+   * Whether a release to `recipient` would be accepted; a refused one fails after the hub has burned the funds. A
+   * refusal carries a `<chain>-<reason>` code, and a failed read throws.
+   *
+   * @param params - `recipient` is hub-encoded; `amount` and `maxAmount` are in the spoke token's decimals.
    */
   public async checkReleaseRecipient({
     chainKey,

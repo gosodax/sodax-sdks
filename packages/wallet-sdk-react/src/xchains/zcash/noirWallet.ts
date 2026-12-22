@@ -1,7 +1,6 @@
 /**
- * Noir Wallet's injected Zcash provider (`window.noirwallet.zcash`), read structurally so this package takes no
- * `@noir-wallet/sdk` dependency. Every call is `request({ method, params })`; responses are validated here
- * rather than trusted.
+ * Noir's `window.noirwallet.zcash`, read structurally to avoid an `@noir-wallet/sdk` dependency. Responses are
+ * validated here, not trusted.
  */
 
 export interface NoirZcashProvider {

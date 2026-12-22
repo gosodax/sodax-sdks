@@ -4,10 +4,8 @@ import { toHex } from 'viem';
 import { encodeAddress, encodeTokenIdentifier, getRandomBytes, randomUint256 } from './shared-utils.js';
 
 /**
- * Destination validation in `encodeAddress` (BRIDGE-M-2). EVM previously passed any string
- * through as Hex (a wrong-length recipient ABI-encodes cleanly, the hub burns the tokens, and
- * the spoke reverts with no refund path); BITCOIN/NEAR/INJECTIVE utf-8-encoded any garbage.
- * These lock in fail-closed validation while keeping the wire encoding itself unchanged.
+ * BRIDGE-M-2: a malformed recipient encodes cleanly, the hub burns the tokens and the spoke reverts with no refund, so
+ * it must be rejected here.
  */
 describe('encodeAddress destination validation (BRIDGE-M-2)', () => {
   const utf8Hex = (address: string) => toHex(Buffer.from(address, 'utf-8'));
@@ -101,10 +99,7 @@ describe('encodeAddress destination validation (BRIDGE-M-2)', () => {
 });
 
 /**
- * Token identifiers vs recipient addresses (bot-review-2 R1). On BITCOIN/NEAR/INJECTIVE the
- * configured token identifiers are not addresses; routing them through `encodeAddress`'s recipient
- * validators broke default deposit simulation. `encodeTokenIdentifier` keeps identifier semantics
- * for those families and delegates every other family to the validated path.
+ * On Bitcoin, NEAR and Injective token identifiers are not addresses, so the recipient validators would reject them.
  */
 describe('encodeTokenIdentifier (BOT-R1)', () => {
   const utf8Hex = (value: string) => toHex(Buffer.from(value, 'utf-8'));
@@ -124,11 +119,7 @@ describe('encodeTokenIdentifier (BOT-R1)', () => {
   });
 });
 
-/**
- * getRandomBytes / randomUint256 must use a CSPRNG (SWAP-M-2). The old
- * implementation filled bytes with Math.random (non-CSPRNG); these lock in that
- * the bytes come from crypto.getRandomValues and never from Math.random.
- */
+/** SWAP-M-2: the bytes once came from Math.random. */
 describe('getRandomBytes / randomUint256 (CSPRNG)', () => {
   afterEach(() => vi.restoreAllMocks());
 

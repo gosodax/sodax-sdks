@@ -14,10 +14,7 @@ export const httpErrorResponse = (status: number, text = '') => ({
 /** A non-2xx response whose body is `body` serialized as JSON. */
 export const jsonErrorResponse = (status: number, body: unknown) => httpErrorResponse(status, JSON.stringify(body));
 
-/**
- * A fetch that never settles until its signal aborts, then rejects with an `AbortError`, like the platform's.
- * An already-aborted signal rejects at once, and a call without a signal fails fast instead of hanging the test.
- */
+/** A fetch that never settles until its signal aborts; without a signal it fails fast instead of hanging the test. */
 export const abortingFetch = <T = never>(_url: unknown, init?: { signal?: AbortSignal | null }): Promise<T> =>
   new Promise((_resolve, reject) => {
     const signal = init?.signal;
@@ -34,10 +31,7 @@ export const abortingFetch = <T = never>(_url: unknown, init?: { signal?: AbortS
     else signal.addEventListener('abort', abort);
   });
 
-/**
- * Replaces the global `fetch` with a mock for the calling test file. The shared vitest setup unstubs globals
- * after each file, so the stub never reaches another file on the same worker.
- */
+/** Stubs the global `fetch`. The shared vitest setup removes the stub after each file. */
 export function stubFetch(): Mock {
   const mockFetch = vi.fn();
   vi.stubGlobal('fetch', mockFetch);

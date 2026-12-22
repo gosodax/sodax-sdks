@@ -5,7 +5,6 @@ import type { BitcoinWalletDefaults } from '@sodax/wallet-sdk-core';
 import { WALLET_METADATA } from '@/constants.js';
 import { BitcoinXConnector } from './BitcoinXConnector.js';
 
-// OKX Bitcoin wallet window API types
 interface OKXBitcoinWallet {
   getAccounts(): Promise<string[]>;
   getPublicKey(): Promise<string>;
@@ -33,7 +32,7 @@ class OKXWalletProvider implements IBitcoinWalletProvider {
     this.defaults = defaults;
   }
 
-  // Lazy resolve so the provider can be constructed before the extension finishes injecting `window.okxwallet` (post-refresh rehydrate path).
+  // Resolved lazily: after a page reload the provider is built before the extension injects `window.okxwallet`.
   private get okx(): OKXBitcoinWallet {
     const o = window.okxwallet?.bitcoin;
     if (!o) throw new Error('OKX wallet not available');
@@ -45,7 +44,7 @@ class OKXWalletProvider implements IBitcoinWalletProvider {
       const accounts = await this.okx.getAccounts();
       if (accounts[0]) this.cachedAddress = accounts[0];
     } catch {
-      // wallet locked — fall through to cached address
+      // Wallet locked: fall through to the cached address.
     }
     return this.cachedAddress;
   }

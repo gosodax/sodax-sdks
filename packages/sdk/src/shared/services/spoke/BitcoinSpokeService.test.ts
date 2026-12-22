@@ -1,26 +1,3 @@
-/**
- * Tests for BitcoinSpokeService — the single Bitcoin spoke chain.
- *
- * Pattern: mirrors SuiSpokeService.test.ts (issue #109) collapsed to one chain. Unlike Sui's
- * SuiClient, Bitcoin's "RPC" is an Esplora-style HTTP API — the SUT calls `fetch(...)` directly,
- * so this file stubs `globalThis.fetch` per-test (with `vi.stubGlobal`) instead of spying on a
- * client method. The Bound Exchange trading-wallet flow is a second collaborator; `radfi.*` instance
- * methods are spied per-test.
- *
- * Real config data is used wherever possible — every address, RPC URL, polling interval, Bound Exchange
- * config field, and `walletMode` is sourced from `spokeChainConfig[BITCOIN_MAINNET]`. Only user
- * identities (`USER_ADDR`, `HUB_WALLET`), UTXOs, and txids are fabricated.
- *
- * Mocking strategy:
- *   - `globalThis.fetch` is stubbed per-test via `vi.stubGlobal` to intercept Esplora URLs.
- *     A URL-router dispatches to per-endpoint responses (UTXO, fee-estimate, tx, broadcast).
- *   - `sleep` (shared-utils.js) is spied to a no-op so `waitForTransactionReceipt` polling tests
- *     finish instantly.
- *   - The `RadfiProvider` instance attached to `sodax.spoke.bitcoin.radfi` is spied per-test
- *     (`getTradingWallet`, `createWithdrawTransaction`, `requestRadfiSignature`).
- *   - `bitcoinjs-lib` is NOT mocked — real PSBT and script construction runs; only network
- *     interactions are stubbed at the `fetch` boundary.
- */
 import { afterEach, beforeEach, describe, expect, it, type Mock, type MockInstance, vi } from 'vitest';
 import { ChainKeys, spokeChainConfig, type Hex, type IBitcoinWalletProvider, type XToken } from '@sodax/types';
 import { keccak256, stringToBytes } from 'viem';
@@ -32,8 +9,6 @@ import { mockBitcoinWalletProvider } from '../../../test-utils/walletProviders.j
 import { Sodax } from '../../entities/Sodax.js';
 import { BitcoinSpokeService } from './BitcoinSpokeService.js';
 import type { SendMessageParams } from '../../types/spoke-types.js';
-
-// --- fixtures -------------------------------------------------------------
 
 const sodax = new Sodax();
 const btcSpoke = sodax.spoke.bitcoin;
@@ -82,7 +57,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Helper: build a JSON response.
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const text = (body: string, status = 200) => new Response(body, { status });
 
@@ -97,10 +71,6 @@ async function inUserMode<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-// =========================================================================
-// 1. constructor
-// =========================================================================
-
 describe('BitcoinSpokeService — constructor', () => {
   it('wires the per-chain rpcUrl, radfi provider and mainnet network, with walletMode defaulting to TRADING', async () => {
     const bitcoin = await import('bitcoinjs-lib');
@@ -111,10 +81,6 @@ describe('BitcoinSpokeService — constructor', () => {
     expect(btcSpoke.radfi).toBeDefined();
   });
 });
-
-// =========================================================================
-// 3. fetchUTXOs / fetchRawTransaction — URL composition + non-ok throw
-// =========================================================================
 
 describe('BitcoinSpokeService.fetchUTXOs', () => {
   it('fetches `{rpcUrl}/address/{addr}/utxo` and returns the JSON array, throwing when not ok', async () => {
@@ -143,10 +109,6 @@ describe('BitcoinSpokeService.fetchRawTransaction', () => {
   });
 });
 
-// =========================================================================
-// 4. getBalance — BTC summation + non-BTC throw
-// =========================================================================
-
 describe('BitcoinSpokeService.getBalance', () => {
   it("sums UTXO values for native BTC (empty token, '0x', or 'BTC') and throws for other tokens", async () => {
     setFetch(() =>
@@ -161,10 +123,6 @@ describe('BitcoinSpokeService.getBalance', () => {
     await expect(btcSpoke.getBalance('USDT', USER_ADDR)).rejects.toThrow(/not yet implemented/);
   });
 });
-
-// =========================================================================
-// 4b. getWalletBalance / getWalletBalances — user wallet balance (native only)
-// =========================================================================
 
 describe('BitcoinSpokeService.getWalletBalance / getWalletBalances', () => {
   // Real config tokens, never synthesised: a fixture whose address exists in no token list would
@@ -192,10 +150,6 @@ describe('BitcoinSpokeService.getWalletBalance / getWalletBalances', () => {
   });
 });
 
-// =========================================================================
-// 5. getFeeRateEstimate — happy + fallback branches
-// =========================================================================
-
 describe('BitcoinSpokeService.getFeeRateEstimate', () => {
   it('falls back to default (3) when the target is missing, the fetch is not ok, or the fetch throws', async () => {
     setFetch(() => json({ 1: 50 })); // no key 6
@@ -210,10 +164,6 @@ describe('BitcoinSpokeService.getFeeRateEstimate', () => {
     expect(await btcSpoke.getFeeRateEstimate()).toBe(3);
   });
 });
-
-// =========================================================================
-// 6. estimateGas — vsize × fee rate
-// =========================================================================
 
 describe('BitcoinSpokeService.estimateGas', () => {
   it('returns vsize × fee rate as a bigint', async () => {
@@ -236,10 +186,6 @@ describe('BitcoinSpokeService.estimateGas', () => {
   });
 });
 
-// =========================================================================
-// 7. getDeposit — sums UTXOs for the asset manager address
-// =========================================================================
-
 describe('BitcoinSpokeService.getDeposit', () => {
   it('sums UTXOs at the asset manager address', async () => {
     setFetch(url => {
@@ -259,10 +205,6 @@ describe('BitcoinSpokeService.getDeposit', () => {
   });
 });
 
-// =========================================================================
-// 8. getEffectiveWalletAddress / getTradingWalletAddress / fundTradingWallet
-// =========================================================================
-
 describe('BitcoinSpokeService.getEffectiveWalletAddress / getTradingWalletAddress', () => {
   it('resolves the trading-wallet address in TRADING mode, and the personal address unchanged in USER mode', async () => {
     vi.spyOn(btcSpoke.radfi, 'getTradingWallet').mockResolvedValue({
@@ -278,9 +220,8 @@ describe('BitcoinSpokeService.getEffectiveWalletAddress / getTradingWalletAddres
 });
 
 describe('BitcoinSpokeService.getOnDemandRelayIdentity', () => {
-  // The spoke result for an on-demand borrow/withdraw is the signed payload JSON. The relay submits it
-  // under the literal "withdraw" tx_hash but tracks the packet under `od:` + keccak256 of the ASCII
-  // payload_hex characters — polling must use that derived id, not "withdraw".
+  // The relay tracks an on-demand payload under `od:` + keccak256 of its ASCII payload_hex, not under the submitted
+  // "withdraw".
   it('submits under "withdraw" and derives the poll id from keccak256 of the bare payload_hex chars', () => {
     const payloadHex = '7b22737263';
     const tx = JSON.stringify({ payload_hex: payloadHex, signature: 'AUBsig' });
@@ -297,10 +238,6 @@ describe('BitcoinSpokeService.getOnDemandRelayIdentity', () => {
     );
   });
 });
-
-// =========================================================================
-// 9. encodeWithdrawalData / sendMessage — TRADING flow, signature branches
-// =========================================================================
 
 describe('BitcoinSpokeService.encodeWithdrawalData', () => {
   const sendMessageParams = <Raw extends boolean>(
@@ -325,6 +262,7 @@ describe('BitcoinSpokeService.encodeWithdrawalData', () => {
     const result = await btcSpoke.encodeWithdrawalData(sendMessageParams<true>({ raw: true }));
 
     expect(typeof result).toBe('string');
+    // Declared as a transaction, but Bitcoin returns the payload JSON as a string.
     const parsed = JSON.parse(result as unknown as string);
     expect(parsed).toHaveProperty('payload_hex');
     expect(typeof parsed.payload_hex).toBe('string');
@@ -333,15 +271,12 @@ describe('BitcoinSpokeService.encodeWithdrawalData', () => {
     const payloadJson = JSON.parse(Buffer.from(parsed.payload_hex, 'hex').toString());
     expect(payloadJson.src_address).toBe(TRADING_ADDR);
 
-    // sendMessage delegates to encodeWithdrawalData.
     const sent = await btcSpoke.sendMessage(sendMessageParams<true>({ raw: true }));
     expect(JSON.parse(sent as unknown as string)).toHaveProperty('payload_hex');
   });
 
   it('TRADING raw=false on P2WPKH (bc1q) and P2TR (bc1p) → signs via BIP322 (base64) and attaches the public key', async () => {
-    // P2WPKH/P2TR sign via BIP322 — wallets return base64, sent as-is — and the public key is sent
-    // alongside it because BIP322 signatures are not public-key-recoverable. Taproot keys are
-    // Schnorr/x-only, so ECDSA cannot sign for them.
+    // BIP322 signatures do not recover a public key, so it is sent alongside; Taproot keys cannot sign ECDSA.
     vi.spyOn(btcSpoke.radfi, 'getTradingWallet').mockResolvedValue({
       tradingAddress: TRADING_ADDR,
     } as never);
@@ -385,9 +320,8 @@ describe('BitcoinSpokeService.encodeWithdrawalData', () => {
   });
 
   it('TRADING throws on a getTradingWallet rejection or a provider without getPublicKey, never building an unverifiable payload', async () => {
-    // In TRADING mode a failed trading-wallet lookup must surface, not silently fall back to the
-    // personal address — that would emit a payload whose src_address disagrees with the
-    // trading-derived hub wallet the relay actually targets.
+    // Falling back to the personal address would emit a `src_address` that disagrees with the hub wallet the relay
+    // targets.
     const tradingWallet = vi.spyOn(btcSpoke.radfi, 'getTradingWallet').mockRejectedValueOnce(new Error('radfi 503'));
     await expect(btcSpoke.encodeWithdrawalData(sendMessageParams<true>({ raw: true }))).rejects.toThrow('radfi 503');
 
@@ -401,10 +335,6 @@ describe('BitcoinSpokeService.encodeWithdrawalData', () => {
     ).rejects.toThrow('Wallet provider does not support getPublicKey');
   });
 });
-
-// =========================================================================
-// 10. deposit — TRADING happy path, raw, unsupported token, USER+raw blocked
-// =========================================================================
 
 describe('BitcoinSpokeService.signAndSubmitRawTransaction', () => {
   // Client-side completion of the TRADING deposit: sign the Bound-built PSBT then have Bound
@@ -457,10 +387,6 @@ describe('BitcoinSpokeService.signAndSubmitRawTransaction', () => {
 });
 
 describe('BitcoinSpokeService.deposit', () => {
-  // The TRADING flow needs both createWithdrawTransaction (returns a base64 PSBT) and the
-  // optional requestRadfiSignature (returns the broadcast txid). For raw=true we skip both
-  // requestRadfiSignature and walletProvider.signTransaction.
-
   it('TRADING returns the base64 PSBT unsigned when raw, else signs it and returns the Bound-broadcast txid', async () => {
     vi.spyOn(btcSpoke.radfi, 'createWithdrawTransaction').mockResolvedValue({ base64Psbt: 'cHNidA==' } as never);
     const sigSpy = vi.spyOn(btcSpoke.radfi, 'requestRadfiSignature').mockResolvedValueOnce(TX_HASH as never);
@@ -571,10 +497,6 @@ describe('BitcoinSpokeService.deposit', () => {
     }
   });
 });
-
-// =========================================================================
-// 11. waitForTransactionReceipt — confirmed / unconfirmed / 404 / transient
-// =========================================================================
 
 describe('BitcoinSpokeService.waitForTransactionReceipt', () => {
   it('confirmed tx → status:success with the JSON receipt, recovering from a transient throw on the next poll', async () => {

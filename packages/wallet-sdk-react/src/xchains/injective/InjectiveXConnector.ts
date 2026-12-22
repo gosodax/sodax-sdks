@@ -75,8 +75,7 @@ export class InjectiveXConnector extends XConnector {
     if (isCosmosBrowserWallet(this.wallet)) {
       return isCosmosWalletInstalled(this.wallet);
     }
-    // EVM / other injective wallets: wallet-strategy handles install errors at connect time.
-    // Default to true so users can attempt connect — Phase 3 classifier will surface walletNotInstalled if it fails.
+    // Other wallets report a missing install at connect time, so let users try.
     return true;
   }
 }

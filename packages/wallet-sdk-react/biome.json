@@ -7,7 +7,22 @@
     "rules": {
       "style": {
         "noUselessElse": "off",
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["@sodax/sdk", "@sodax/sdk/**"],
+                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+              },
+              {
+                "group": ["@sodax/dapp-kit", "@sodax/dapp-kit/**"],
+                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+              }
+            ]
+          }
+        }
       },
       "suspicious": {
         "noExplicitAny": "off",

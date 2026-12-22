@@ -16,11 +16,7 @@ export interface BridgeApiErrorContext {
   path?: string;
   /** HTTP status, for `HTTP_ERROR`. */
   status?: number;
-  /**
-   * Best-effort parsed backend response body. The v2 contract defines no error
-   * type, so this is read defensively (JSON if possible, else text) and kept
-   * `unknown` — the point is that the backend's message surfaces to the caller.
-   */
+  /** Parsed JSON if possible, else text. `unknown` because the v2 contract defines no error type. */
   body?: unknown;
   /** valibot issues, for `VALIDATION_ERROR`. */
   issues?: unknown;
@@ -41,7 +37,7 @@ export class BridgeApiError extends Error {
     this.name = 'BridgeApiError';
     this.code = code;
     this.context = context;
-    // Keep `instanceof BridgeApiError` working across dual ESM/CJS output.
+    // Keeps `instanceof` working across the dual ESM/CJS output.
     Object.setPrototypeOf(this, BridgeApiError.prototype);
   }
 }

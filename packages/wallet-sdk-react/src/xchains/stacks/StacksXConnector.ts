@@ -4,7 +4,7 @@ import type { StacksProvider } from '@sodax/libs/stacks/connect';
 import { request, disconnect } from '@sodax/libs/stacks/connect';
 
 export interface StacksProviderConfig {
-  /** The provider ID matching the window path, e.g. 'LeatherProvider' or 'XverseProviders.BitcoinProvider' */
+  /** Dot-separated window path, e.g. 'XverseProviders.BitcoinProvider'. */
   id: string;
   name: string;
   icon: string;
@@ -31,11 +31,7 @@ export class StacksXConnector extends XConnector {
     const provider = this.getProvider();
 
     if (!provider) {
-      // Throw instead of silently navigating to the install URL — callers
-      // that bypass `useWalletModal.selectWallet`'s pre-check otherwise
-      // see a tab open with no surfaced error. Consumers read
-      // `connector.installUrl` to render the install CTA on the caught
-      // error.
+      // Throw rather than open the install page, so the caller gets an error and can link to `connector.installUrl`.
       throw new Error(`${this.config.name} is not installed. Install the extension and reload the page.`);
     }
 

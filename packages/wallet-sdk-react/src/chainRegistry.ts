@@ -48,9 +48,7 @@ import { TonXService, TonXConnector } from './xchains/ton/index.js';
 import { ZcashXService, ZcashXConnector } from './xchains/zcash/index.js';
 import { CardanoXService, CardanoXConnector } from './xchains/cardano/index.js';
 
-// ─── Types ──────────────────────────────────────────────────────────────────
-
-/** Store accessor — avoids circular dependency with useXWalletStore */
+/** Store accessor — avoids a circular dependency with useXWalletStore. */
 export type StoreAccessor = () => {
   xConnections: Partial<Record<ChainType, XConnection>>;
   xConnectorsByChain: Partial<Record<ChainType, XConnector[]>>;
@@ -58,26 +56,18 @@ export type StoreAccessor = () => {
   setXConnectors: (xChainType: ChainType, connectors: XConnector[]) => void;
   unsetXConnection: (xChainType: ChainType) => void;
   setWalletProvider: (xChainType: ChainType, provider: IWalletProvider | undefined) => void;
-  /**
-   * User-supplied `SodaxWalletConfig` (per-chain-type slots, each with adapter
-   * settings + nested chains map). Source of `defaults` forwarded to core
-   * wallet provider constructors for non-provider chains.
-   */
+  /** Source of the per-chain `defaults` forwarded to core wallet provider constructors. */
   walletConfig: SodaxWalletConfig | undefined;
 };
 
 export type ChainServiceFactory<S extends XService = XService> = {
-  /** Create or get the XService singleton for this chain. */
   createService(walletConfig?: SodaxWalletConfig): S;
-  /** Human-readable chain name for display in modal UIs. */
   displayName: string;
-  /** Optional icon URL for the chain. Consumers can override when rendering. */
+  /** Consumers can override it when rendering. */
   iconUrl?: string;
   /**
-   * Static connectors known at build time. Ignored for provider-managed chains.
-   * `walletConfig` is forwarded so chains whose connectors construct wallet
-   * providers eagerly (e.g. Bitcoin) can read per-chain-id `defaults` at
-   * registration time.
+   * Connectors known at build time; ignored for provider-managed chains. Takes `walletConfig` because some connectors
+   * (e.g. Bitcoin) build wallet providers eagerly and need `defaults`.
    */
   defaultConnectors(walletConfig?: SodaxWalletConfig): XConnector[];
   /** true = needs React provider (EVM/Solana/Sui), false = browser extension APIs. */
@@ -87,20 +77,14 @@ export type ChainServiceFactory<S extends XService = XService> = {
   /** Wallet provider for non-provider chains. Called on setXConnection(). */
   createWalletProvider?(service: S, getStore: StoreAccessor): IWalletProvider | undefined;
   /**
-   * Async connector discovery for chains whose available wallets can only be detected at runtime
-   * (e.g. browser extension scan, manifest loading). Runs once after init, updates store.xConnectorsByChain when done.
-   * Use when wallet detection requires async operations — if connectors are known statically, use defaultConnectors() instead.
-   *
-   * Example: Stellar scans for installed browser wallets via walletsKit.getSupportedWallets(),
-   * NEAR loads wallet manifest via walletSelector.whenManifestLoaded.
+   * Async discovery for wallets only detectable at runtime (e.g. Stellar's extension scan, NEAR's wallet manifest).
+   * Runs once after init, then updates `xConnectorsByChain`.
    */
   discoverConnectors?(service: S, getStore: StoreAccessor): Promise<void>;
 };
 
 /**
- * Define a chain service factory. Infers `S` from `createService` so all callbacks
- * (createActions, createWalletProvider, discoverConnectors) get the concrete service type,
- * then erases to the base ChainServiceFactory for storage in the registry.
+ * Infers `S` from `createService` so every callback gets the concrete service type, then erases it for the registry.
  */
 function defineChain<S extends XService>(factory: ChainServiceFactory<S>): ChainServiceFactory {
   return factory;
@@ -113,14 +97,8 @@ export type ChainServicesResult = {
   chainActions: ChainActionsRegistry;
 };
 
-// ─── Connector helpers ─────────────────────────────────────────────────────
-
 /**
- * Validate that consumer-supplied connectors (typed against the public
- * `IXConnector` interface) are actual `XConnector` instances. Required at the
- * connectors override boundary because the SDK stores `XConnector[]` internally
- * — `getXConnectorById` and chain-specific subclass methods rely on the
- * abstract class default behavior.
+ * The store holds `XConnector[]`, so consumer connectors typed as `IXConnector` must be real `XConnector` instances.
  */
 function narrowConnectors(items: readonly IXConnector[], chainType: ChainType): XConnector[] {
   return items.filter((item): item is XConnector => {
@@ -134,7 +112,6 @@ function narrowConnectors(items: readonly IXConnector[], chainType: ChainType): 
   });
 }
 
-/** Read `connectors` override from the matching chain-type slot, if any. */
 function readConnectorsOverride(
   chainType: ChainType,
   walletConfig: SodaxWalletConfig | undefined,
@@ -142,12 +119,9 @@ function readConnectorsOverride(
   return walletConfig?.[chainType]?.connectors;
 }
 
-/** Returns `true` if the chain-type slot is present in `walletConfig`. */
 function hasChainOfType(chainType: ChainType, walletConfig: SodaxWalletConfig): boolean {
   return walletConfig[chainType] !== undefined;
 }
-
-// ─── Default Actions Helper ─────────────────────────────────────────────────
 
 const createDefaultActions = (chainType: ChainType, service: XService, getStore: StoreAccessor): ChainActions => ({
   connect: async (xConnectorId: string) => {
@@ -168,8 +142,6 @@ const createDefaultActions = (chainType: ChainType, service: XService, getStore:
   getConnectors: () => getStore().xConnectorsByChain[chainType] ?? [],
   getConnection: () => getStore().xConnections[chainType],
 });
-
-// ─── Chain Registry ──────────────────────────────────────────────────────────
 
 export const chainRegistry: Record<string, ChainServiceFactory> = {
   EVM: defineChain({
@@ -217,14 +189,13 @@ export const chainRegistry: Record<string, ChainServiceFactory> = {
         }
         const address = connection.xAccount.address;
         if (!address) throw new Error('Bitcoin address not found');
-        // Signing lives on the wallet provider, not on the connector. Prefer the live one from
-        // `connect()`; after a page reload that is gone, so rebuild it from the stored account —
-        // same lookup as `createWalletProvider` below.
+        // Prefer the live provider from `connect()`; after a page reload it is gone, so rebuild it from the stored
+        // account.
         const walletProvider = connector.getWalletProvider() ?? connector.recreateWalletProvider(connection.xAccount);
         if (!walletProvider) {
           throw new Error(`${connector.id} has no wallet provider`);
         }
-        // Pick the message-signing scheme by address type: P2WPKH/P2TR sign via BIP322, P2SH/P2PKH via ECDSA.
+        // P2WPKH/P2TR sign via BIP322, P2SH/P2PKH via ECDSA.
         if (usesBip322MessageSigning(detectBitcoinAddressType(address))) {
           if (!hasSignBip322(walletProvider)) {
             throw new Error(`${connector.id} does not support BIP-322 signing`);
@@ -290,10 +261,8 @@ export const chainRegistry: Record<string, ChainServiceFactory> = {
     defaultConnectors: () => [],
     providerManaged: false,
     discoverConnectors: async (service, getStore) => {
-      // Hana Stellar injects window.hanaWallet.stellar lazily (sometimes after init).
-      // The kit has no event API, so poll a few times with backoff so the connector
-      // list catches up without forcing a refresh. Stop early once the id set stays
-      // stable across consecutive iterations.
+      // Hana Stellar injects `window.hanaWallet.stellar` lazily and the kit has no event API, so poll until the list
+      // settles.
       const STELLAR_DISCOVER_DELAYS_MS = [0, 100, 500] as const;
       let lastIds = '';
       for (const delay of STELLAR_DISCOVER_DELAYS_MS) {
@@ -306,7 +275,7 @@ export const chainRegistry: Record<string, ChainServiceFactory> = {
           .map(c => c.id)
           .sort()
           .join(',');
-        if (ids === lastIds) break; // list stable — no new wallet inject
+        if (ids === lastIds) break;
         lastIds = ids;
         service.setXConnectors(connectors);
         getStore().setXConnectors('STELLAR', connectors);
@@ -500,8 +469,6 @@ export const chainRegistry: Record<string, ChainServiceFactory> = {
   }),
 };
 
-// ─── createChainServices ─────────────────────────────────────────────────────
-
 export const createChainServices = (walletConfig: SodaxWalletConfig, getStore: StoreAccessor): ChainServicesResult => {
   const xServices: Partial<Record<ChainType, XService>> = {};
   const xConnectorsByChain: Partial<Record<ChainType, IXConnector[]>> = {};
@@ -523,12 +490,10 @@ export const createChainServices = (walletConfig: SodaxWalletConfig, getStore: S
       service.setXConnectors(connectors);
       xConnectorsByChain[chainType] = connectors;
 
-      // Register ChainActions for non-provider chains
       chainActions[chainType] = factory.createActions
         ? factory.createActions(service, getStore)
         : createDefaultActions(chainType, service, getStore);
 
-      // Async connector discovery (Stellar, NEAR) — updates store when done
       if (factory.discoverConnectors) {
         factory.discoverConnectors(service, getStore).catch(err => {
           console.warn(`[wallet-sdk-react] discoverConnectors failed for ${chainType}:`, err);

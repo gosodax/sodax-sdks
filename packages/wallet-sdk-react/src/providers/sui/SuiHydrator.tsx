@@ -20,9 +20,7 @@ type SuiHydratorProps = {
   grpcUrl: string;
 };
 
-/**
- * Hydrates SUI state from @mysten/dapp-kit-react hooks into SuiXService singleton and store.
- */
+/** Mirrors the `@mysten/dapp-kit-react` hooks into the SuiXService singleton and the store. */
 export const SuiHydrator = ({ grpcUrl }: SuiHydratorProps): null => {
   const dAppKit = useDAppKit();
   const suiClient = useCurrentClient();
@@ -35,8 +33,7 @@ export const SuiHydrator = ({ grpcUrl }: SuiHydratorProps): null => {
   const walletConfig = useWalletConfig();
   const suiDefaults = getEntryDefaults<typeof ChainKeys.SUI_MAINNET>(walletConfig.SUI?.chains?.[ChainKeys.SUI_MAINNET]);
 
-  // Sync dapp-kit values into the SuiXService singleton in a single effect.
-  // The singleton is read by SuiXService balance methods.
+  // SuiXService balance methods read these from the singleton.
   useEffect(() => {
     const service = SuiXService.getInstance();
     if (suiClient) service.suiClient = suiClient;
@@ -44,9 +41,7 @@ export const SuiHydrator = ({ grpcUrl }: SuiHydratorProps): null => {
     if (suiAccount) service.suiAccount = suiAccount;
   }, [suiClient, currentWallet, suiAccount]);
 
-  // Memoize the connector list — useWallets returns a new array reference even when the
-  // underlying wallet set hasn't changed. Without memoization, every render would create
-  // new XConnector instances and trigger downstream re-renders.
+  // `useWallets` returns a new array on every render, even when the wallets are unchanged.
   const suiConnectors = useMemo(() => suiWallets.map(wallet => new SuiXConnector(wallet)), [suiWallets]);
   useEffect(() => {
     SuiXService.getInstance().setXConnectors(suiConnectors);
@@ -67,17 +62,13 @@ export const SuiHydrator = ({ grpcUrl }: SuiHydratorProps): null => {
     }
   }, [currentWallet, suiAccount, setXConnection, unsetXConnection]);
 
-  // Create wallet provider directly from hook values (not singleton) — useMemo runs during
-  // render, before the useEffect that syncs values into the singleton. Reading from the
-  // singleton here would use stale fields from the previous render.
+  // Built from hook values: the singleton is synced in an effect, so during render it still holds the previous values.
   const walletProvider = useMemo(() => {
     if (!suiAccount) return undefined;
     return new SuiWalletProvider({
       grpcUrl,
       address: suiAccount.address,
-      // Shape adapter only: dApp Kit's signer is options-shaped, ours is positional. The
-      // provider has already built the transaction against its client by this point, and
-      // `account` is named so the wallet cannot sign with a different connected account.
+      // dApp Kit's signer takes options, ours positional arguments; `account` pins signing to the connected account.
       signTransaction: async (txn: SuiTransaction) =>
         dAppKit.signTransaction({ transaction: Transaction.from(await txn.toJSON()), account: suiAccount }),
       defaults: suiDefaults,

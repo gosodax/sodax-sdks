@@ -98,7 +98,8 @@ export class NearSpokeService {
       srcChainKey: NearChainKey;
     },
     fillData: FillData,
-    // NEP-141 requires exactly 1 yoctoNEAR attached to ft_transfer_call; the native-token branch below overrides this with the amount.
+    // NEP-141 requires exactly 1 yoctoNEAR attached to `ft_transfer_call`; a native deposit attaches the amount
+    // instead.
     deposit: bigint = BigInt('1'),
     gas: bigint = BigInt('300000000000000'),
   ): Promise<NearRawTransaction> {
@@ -171,7 +172,6 @@ export class NearSpokeService {
               data: inputParams.data,
             }),
           },
-          // NEP-141 requires exactly 1 yoctoNEAR attached to ft_transfer_call.
           deposit: BigInt('1'),
           gas: NEAR_DEFAULT_GAS,
         },
@@ -226,9 +226,7 @@ export class NearSpokeService {
   public async getWalletBalances(params: GetBalancesParams<NearChainKey>): Promise<WalletBalanceMap> {
     const { srcChainKey, srcAddress, tokens } = params;
     const collector = createBalanceCollector({ logger: this.config.logger, chainKey: srcChainKey });
-    await settleWalletBalances(collector, tokens, token =>
-      this.getWalletBalance({ srcChainKey, srcAddress, token }),
-    );
+    await settleWalletBalances(collector, tokens, token => this.getWalletBalance({ srcChainKey, srcAddress, token }));
     return collector.finish();
   }
 

@@ -3,15 +3,8 @@ import { ChainKeys } from '@sodax/types';
 import { Sodax } from '../index.js';
 
 /**
- * E2e test that hits the live relayer API (default `relayerApiEndpoint`) with a real solver fill
- * tx and asserts `getSolvedIntentPacket` returns the user-facing `IntentFilled` delivery packet.
- *
- * The fill tx lives on the Sonic hub (relay `chain_id` 146). The relayer returns TWO packets
- * sharing this `src_tx_hash`; the fix must select the delivery packet (conn_sn 174635 → HyperEVM
- * 26745), not the internal-hop packet (conn_sn 174634 → 0x29dd…) that the old `.find()` picked.
- *
- * Network-dependent by design: if the relayer ever prunes this tx, it surfaces as RELAY_TIMEOUT
- * and the `result.ok` assertion fails loudly rather than silently passing.
+ * The relayer returns two packets for this fill: the delivery (conn_sn 174635) must be picked over the internal hop
+ * (conn_sn 174634). If the relayer prunes the tx, this fails as RELAY_TIMEOUT.
  */
 const FILL_TX_HASH = '0xf113095ccbadfefbf7bc8b62eb1c894d75ca485843b9bbd351c4a2f78b94ce61';
 const EXPECTED_DST_TX_HASH = '0xcc4cc5b6977d98909696859d0d6b9c967f573ea87d9503ab960b8f22c2db79f4';

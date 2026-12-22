@@ -83,9 +83,8 @@ describe('CreateBridgeIntentResponseSchema', () => {
 });
 
 describe('BridgeApproveResponseSchema', () => {
-  // A second, zero-allowance tx the backend returns for USDT-lineage tokens: it must be broadcast and
-  // mined BEFORE `tx`. It is optional, so a schema that omits the field drops it silently instead of
-  // failing — which is why this is pinned rather than left to the drift guard alone.
+  // USDT-lineage tokens need this zero-allowance tx mined BEFORE `tx`; a schema that omits the optional field would
+  // drop it silently.
   const resetTx = { ...evmTx, value: '0' };
 
   it('parses an approve that carries no resetTx', () => {

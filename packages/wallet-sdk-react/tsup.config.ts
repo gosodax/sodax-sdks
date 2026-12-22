@@ -3,9 +3,7 @@ import { defineConfig } from 'tsup';
 
 const isWatchMode = process.argv.includes('--watch');
 
-// Multi-entry: barrel + per-chain sub-paths (e.g. @sodax/wallet-sdk-react/xchains/bitcoin).
-// Adding a new chain? Create src/xchains/<chain>/index.ts — the listing picks it up automatically.
-// Listed rather than globbed because `dts.entry` below does not expand globs.
+// A new src/xchains/<chain>/index.ts is picked up here. Listed rather than globbed because `dts.entry` ignores globs.
 const mainEntries = [
   'src/index.ts',
   'src/solana-wallet-adapter/index.tsx',
@@ -14,8 +12,7 @@ const mainEntries = [
   ),
 ];
 
-// @sodax/injective-sdk, @sodax/solana-sdk and @sodax/ton-sdk are private: map them to source so their declarations are inlined.
-// @sodax/stellar-sdk declarations are inlined from its build through `dts.resolve` below.
+// Private packages map to source so their declarations are inlined; stellar-sdk's come from its build via `dts.resolve`.
 // `paths` replaces tsconfig's, so the `@/*` alias is repeated here.
 const dtsPaths = {
   '@/*': ['./src/*'],

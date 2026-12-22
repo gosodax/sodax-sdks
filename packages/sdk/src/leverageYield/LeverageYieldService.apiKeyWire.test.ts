@@ -1,9 +1,4 @@
-/**
- * Wire tests for the solver-backed LeverageYieldService consumer paths: a keyed
- * `new Sodax({ apiKey })` must put `x-api-key` on the actual outgoing fetch with
- * `Content-Type` intact. No SolverApiService module mock — the real solver transport
- * runs against a stubbed global fetch.
- */
+/** Runs the real solver transport against a stubbed fetch, so the asserted `x-api-key` is the header actually sent. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ChainKeys, SolverIntentStatusCode, type Hex } from '@sodax/types';
 import { Sodax } from '../shared/entities/Sodax.js';
