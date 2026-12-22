@@ -36,7 +36,7 @@ Return type is the discriminated union `` `0x${string}` | Uint8Array | string | 
 | Chain | Implementation | Signature shape |
 |-------|----------------|-----------------|
 | EVM | `signMessageAsync` from wagmi → personal_sign | `` `0x${string}` `` |
-| Solana | `signMessage` from `@solana/wallet-adapter` | `string` (base64) |
+| Solana | The wallet's Wallet Standard `solana:signMessage` | `string` (base64) |
 | Sui | `signPersonalMessage` from `@mysten/dapp-kit-react` | `string` (base64 signature) |
 | Bitcoin | Auto-detect: BIP-322 (P2WPKH/P2TR) or ECDSA (P2SH/P2PKH) | `string` |
 | Stellar | `walletsKit.signMessage` from the bundled `@sodax/stellar-sdk/wallet` kit | `string` (base64) |

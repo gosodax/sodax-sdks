@@ -4,7 +4,7 @@ Shared types, chain and token config, backend DTOs and wallet-provider interface
 
 ## Rules
 
-- Define an equivalent type locally instead of importing a third-party one; consumers must not inherit transitive type dependencies.
+- Define an equivalent type locally instead of importing a third-party one; consumers must not inherit transitive type dependencies. `src/solana/solana-web3.ts` is such a copy, used by apps that don't install web3.js.
 - Keep runtime code minimal: config data and small helpers. Prefer `import type`.
 - Every wallet-provider interface extends `WalletAddressProvider` from `common/`.
 - The package exports only `.` and `./dex`. Do not add per-chain subpaths; re-export through the subdirectory's `index.ts`.

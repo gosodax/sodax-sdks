@@ -193,7 +193,7 @@ All config types include an optional `defaults` field for per-method behavioral 
 | Chain | Provider class | Native SDK | `chainType` |
 |---|---|---|---|
 | EVM | `EvmWalletProvider` | viem | `'EVM'` |
-| Solana | `SolanaWalletProvider` | @solana/web3.js | `'SOLANA'` |
+| Solana | `SolanaWalletProvider` | @solana/web3.js code, bundled | `'SOLANA'` |
 | Sui | `SuiWalletProvider` | @mysten/sui | `'SUI'` |
 | Injective | `InjectiveWalletProvider` | Injective TS SDK code (bundled) | `'INJECTIVE'` |
 | Stellar | `StellarWalletProvider` | @sodax/stellar-sdk (bundled) | `'STELLAR'` |

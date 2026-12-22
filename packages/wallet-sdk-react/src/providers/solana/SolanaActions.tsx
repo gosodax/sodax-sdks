@@ -1,6 +1,6 @@
 import { Buffer } from 'buffer';
 import { useEffect, useRef } from 'react';
-import { useWallet } from '@solana/wallet-adapter-react';
+import type { SolanaWalletState } from '@sodax/solana-sdk/react';
 import { useXWalletStore } from '@/useXWalletStore.js';
 import { SOLANA_METAMASK_CONNECT_TIMEOUT_MS } from '@/constants.js';
 
@@ -8,14 +8,13 @@ import { SOLANA_METAMASK_CONNECT_TIMEOUT_MS } from '@/constants.js';
  * Registers Solana ChainActions into the store.
  *
  * Connect strategy (unified for all Solana wallets including MetaMask):
- * 1. select() tells wallet-adapter-react which wallet to use.
+ * 1. select() tells the Solana wallet hook which wallet to use.
  * 2. If already connected (autoConnect on refresh), skip.
  * 3. Listen for adapter 'connect'/'error' events first.
  * 4. Trigger walletRef.current.connect() after a tick (React needs to flush select() state).
  * 5. Resolve/reject based on adapter events — no timing dependency.
  */
-export const SolanaActions = () => {
-  const solanaWallet = useWallet();
+export const SolanaActions = ({ wallet: solanaWallet }: { wallet: SolanaWalletState }) => {
   const registerChainActions = useXWalletStore(state => state.registerChainActions);
 
   const walletRef = useRef(solanaWallet);

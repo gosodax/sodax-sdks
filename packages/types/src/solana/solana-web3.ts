@@ -1757,7 +1757,7 @@ type TransactionVersion = 'legacy' | 0;
 /**
  * Versioned transaction class
  */
-declare class VersionedTransaction {
+export declare class VersionedTransaction {
     signatures: Array<Uint8Array>;
     message: VersionedMessage;
     get version(): TransactionVersion;
@@ -3174,7 +3174,7 @@ type ConnectionConfig = {
 /**
  * A connection to a fullnode JSON RPC endpoint
  */
-declare class Connection {
+export declare class Connection {
     /**
      * Establish a JSON RPC connection
      *

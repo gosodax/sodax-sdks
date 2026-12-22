@@ -4,9 +4,9 @@ export default defineConfig(options => ({
   entry: ['src/index.ts'],
   format: ['esm', 'cjs'],
   outDir: 'dist',
-  splitting: false,
+  splitting: true, // Keeps the Solana code that loads on demand out of the main file
   sourcemap: !process.env.CI, // On for local debug builds, off in CI (publish + ci.yml set CI=true)
-  // The private @sodax/* slim packages: injective, pancakeswap and ton map to source, stellar resolves from its build.
+  // The private @sodax/* slim packages: injective, pancakeswap, solana and ton map to source, stellar resolves from its build.
   dts: {
     resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//],
     compilerOptions: {
@@ -14,6 +14,8 @@ export default defineConfig(options => ({
       paths: {
         '@sodax/injective-sdk': ['../injective-sdk/src/index.ts'],
         '@sodax/pancakeswap-sdk': ['../pancakeswap-sdk/src/index.ts'],
+        '@sodax/solana-sdk': ['../solana-sdk/src/index.ts'],
+        '@sodax/solana-sdk/anchor': ['../solana-sdk/src/on-demand/anchor.ts'],
         '@sodax/ton-sdk': ['../ton-sdk/src/index.ts'],
       },
     },
@@ -28,6 +30,7 @@ export default defineConfig(options => ({
     '@sodax/types',
     '@sodax/injective-sdk',
     '@sodax/pancakeswap-sdk',
+    /^@sodax\/solana-sdk(\/|$)/,
     '@sodax/stellar-sdk',
     '@sodax/ton-sdk',
   ],

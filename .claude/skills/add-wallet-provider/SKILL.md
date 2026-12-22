@@ -36,7 +36,7 @@ The wallet layer is two independent slices: **wallet-sdk-core** signs/broadcasts
 
 **Tests** — `<Wallet>XConnector.test.ts` covering `connect` / `disconnect` / `isInstalled` / `installUrl`; extend `chainRegistry.test.ts` only if registry behavior changed.
 
-**Provider-managed caveat (EVM / Solana / Sui):** their connectors come from the native SDK (wagmi / wallet-adapter) through the `providers/<chain>/` Hydrator — `defaultConnectors` is `[]` and ignored. To support another EVM wallet, add it through the native connector config (a wagmi connector, or `EVM.walletConnect`), not a new `XConnector`.
+**Provider-managed caveat (EVM / Solana / Sui):** their connectors come from the native SDK (wagmi / the bundled Solana wallet adapter / dapp-kit) through the `providers/<chain>/` Hydrator — `defaultConnectors` is `[]` and ignored. To support another EVM wallet, add it through the native connector config (a wagmi connector, or `EVM.walletConnect`), not a new `XConnector`.
 
 ## Case B — a new signing variant on an existing core provider
 

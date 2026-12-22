@@ -39,7 +39,7 @@ import {
   cardanoRecipientBytes,
 } from '../services/spoke/cardano-utils.js';
 import { bcs } from '@mysten/sui/bcs';
-import { PublicKey } from '@solana/web3.js';
+import { PublicKey } from '@sodax/solana-sdk';
 import { Address as StellarAddress, xdr } from '@sodax/stellar-sdk';
 import { Cl, cvToString, deserializeCV, serializeCV } from '@sodax/libs/stacks/core';
 

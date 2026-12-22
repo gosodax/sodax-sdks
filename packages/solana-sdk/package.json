@@ -1,0 +1,98 @@
+{
+  "name": "@sodax/solana-sdk",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Private SODAX workspace package: the subset of @solana/web3.js, @solana/spl-token and the Solana wallet adapter that SODAX packages use. Bundled into @sodax/sdk, @sodax/wallet-sdk-core and @sodax/wallet-sdk-react; never published.",
+  "upstream": {
+    "@solana/web3.js": {
+      "repository": "https://github.com/solana-foundation/solana-web3.js",
+      "version": "1.99.0",
+      "commit": "0b600488afc85bb1f4d41827c7b800fb31c034f5"
+    },
+    "@solana/spl-token": {
+      "repository": "https://github.com/solana-program/token-2022",
+      "version": "0.4.15",
+      "commit": "27c359d1c7d38afdec293720dba4b768aa61aeb7"
+    },
+    "@solana/wallet-adapter-base": {
+      "repository": "https://github.com/anza-xyz/wallet-adapter",
+      "version": "0.9.28",
+      "commit": "5f33bc6017dfc05ed0e3e4f69a631bbcad6c7973"
+    },
+    "@solana/wallet-adapter-react": {
+      "repository": "https://github.com/anza-xyz/wallet-adapter",
+      "version": "0.15.40",
+      "commit": "5f33bc6017dfc05ed0e3e4f69a631bbcad6c7973"
+    },
+    "@solana/wallet-standard-wallet-adapter-base": {
+      "repository": "https://github.com/anza-xyz/wallet-standard",
+      "version": "1.1.7",
+      "commit": "c4d06f9f2668ebec3f2747c9fcf5e2382a2fc36f"
+    },
+    "@solana/wallet-standard-wallet-adapter-react": {
+      "repository": "https://github.com/anza-xyz/wallet-standard",
+      "version": "1.1.8",
+      "commit": "c4d06f9f2668ebec3f2747c9fcf5e2382a2fc36f"
+    }
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./anchor": {
+      "types": "./dist/on-demand/anchor.d.ts",
+      "default": "./dist/on-demand/anchor.js"
+    },
+    "./wallet": {
+      "types": "./dist/wallet.d.ts",
+      "default": "./dist/wallet.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc && node scripts/bundle-on-demand.mjs",
+    "checkTs": "tsc --noEmit && tsc -p tsconfig.check.json",
+    "test": "vitest run",
+    "pretty": "biome format . --write",
+    "lint": "biome lint . --write",
+    "check:knip": "knip",
+    "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "catalog:",
+    "@noble/ed25519": "^3.1.0",
+    "@noble/hashes": "catalog:",
+    "@scure/base": "catalog:",
+    "@solana/web3.js": "catalog:",
+    "@wallet-standard/app": "^1.1.0",
+    "@wallet-standard/base": "^1.1.0",
+    "@wallet-standard/features": "^1.1.0",
+    "buffer": "^6.0.3",
+    "eventemitter3": "catalog:"
+  },
+  "devDependencies": {
+    "@sodax/types": "workspace:*",
+    "@solana/spl-token": "catalog:",
+    "@solana/wallet-adapter-react": "catalog:",
+    "@testing-library/react": "^16.1.0",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "esbuild": "^0.28.0",
+    "happy-dom": "^20.8.9",
+    "knip": "catalog:",
+    "react": "19.1.4",
+    "react-dom": "19.1.4",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "license": "MIT AND Apache-2.0"
+}

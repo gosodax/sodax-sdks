@@ -6,18 +6,20 @@ const isWatchMode = process.argv.includes('--watch');
 // A new src/xchains/<chain>/index.ts is picked up here. Listed rather than globbed because `dts.entry` ignores globs.
 const mainEntries = [
   'src/index.ts',
+  'src/solana-wallet-adapter/index.tsx',
   ...readdirSync('src/xchains').flatMap(chain =>
     ['index.ts', 'index.tsx'].map(file => `src/xchains/${chain}/${file}`).filter(entry => existsSync(entry)),
   ),
 ];
 
-// @sodax/injective-sdk and @sodax/ton-sdk are private: map them to source so their declarations are inlined.
-// @sodax/stellar-sdk declarations are inlined from its build through `dts.resolve` below.
+// Private packages map to source so their declarations are inlined; stellar-sdk's come from its build via `dts.resolve`.
 // `paths` replaces tsconfig's, so the `@/*` alias is repeated here.
 const dtsPaths = {
   '@/*': ['./src/*'],
   '@sodax/injective-sdk': ['../injective-sdk/src/index.ts'],
   '@sodax/injective-sdk/wallet': ['../injective-sdk/src/wallet.ts'],
+  '@sodax/solana-sdk': ['../solana-sdk/src/index.ts'],
+  '@sodax/solana-sdk/react': ['../solana-sdk/src/react.ts'],
   '@sodax/ton-sdk': ['../ton-sdk/src/index.ts'],
 };
 
@@ -44,7 +46,7 @@ export default defineConfig({
   treeshake: true,
   external: ['react', 'react-dom', '@tanstack/react-query'],
   // The private @sodax/* slim packages must ship inside the bundle.
-  noExternal: [/^@sodax\/injective-sdk(\/|$)/, /^@sodax\/stellar-sdk(\/|$)/, /^@sodax\/ton-sdk(\/|$)/],
+  noExternal: [/^@sodax\/(injective|solana|stellar|ton)-sdk(\/|$)/],
   esbuildOptions(options) {
     options.platform = 'neutral';
     options.mainFields = ['module', 'main'];

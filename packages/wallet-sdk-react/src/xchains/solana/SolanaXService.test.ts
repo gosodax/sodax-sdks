@@ -1,21 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { XToken } from '@sodax/types';
-import { type Connection, PublicKey } from '@solana/web3.js';
+import { type Connection, PublicKey, SystemProgram } from '@solana/web3.js';
 
-// Real token-program ids so the two candidate ATAs are derived against distinct programs.
 const LEGACY_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 const TOKEN_2022_PROGRAM = new PublicKey('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
+const ASSOCIATED_TOKEN_PROGRAM = new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
 
-const getAssociatedTokenAddressSync = vi.fn();
-const unpackAccount = vi.fn();
 const isNativeToken = vi.fn();
-
-vi.mock('@solana/spl-token', () => ({
-  TOKEN_PROGRAM_ID: LEGACY_PROGRAM,
-  TOKEN_2022_PROGRAM_ID: TOKEN_2022_PROGRAM,
-  getAssociatedTokenAddressSync: (...args: unknown[]) => getAssociatedTokenAddressSync(...args),
-  unpackAccount: (...args: unknown[]) => unpackAccount(...args),
-}));
 
 vi.mock('@/utils/index.js', () => ({
   isNativeToken: (...args: unknown[]) => isNativeToken(...args),
@@ -34,8 +25,21 @@ const TOKEN: XToken = {
   name: 'Circle xStock',
 } as unknown as XToken;
 
-// getBalance only forwards the AccountInfo to the mocked unpackAccount, so a tagged stub is enough.
-const accountInfo = (tag: string) => ({ tag });
+/** A token account as the RPC returns it: the balance is a u64 at byte 64 of the 165. */
+const tokenAccount = (programId: PublicKey, amount: bigint) => {
+  const data = Buffer.alloc(165);
+  data.writeBigUInt64LE(amount, 64);
+  return { owner: programId, data };
+};
+const strayAccount = { owner: SystemProgram.programId, data: Buffer.alloc(0) };
+
+const ataOf = (mint: string, programId: PublicKey) =>
+  PublicKey.findProgramAddressSync(
+    [new PublicKey(OWNER).toBuffer(), programId.toBuffer(), new PublicKey(mint).toBuffer()],
+    ASSOCIATED_TOKEN_PROGRAM,
+  )[0].toBase58();
+const requested = (spy: ReturnType<typeof vi.fn>): string[] =>
+  spy.mock.calls[0]?.[0].map((key: PublicKey) => key.toBase58());
 
 const token = (index: number): XToken => ({
   ...TOKEN,
@@ -57,11 +61,7 @@ function makeService(connection: unknown) {
 
 beforeEach(() => {
   resetSingleton();
-  getAssociatedTokenAddressSync.mockReset();
-  unpackAccount.mockReset();
   isNativeToken.mockReset();
-  // Derive a distinct ATA per program (its 4th arg) so legacy vs Token-2022 candidates differ.
-  getAssociatedTokenAddressSync.mockImplementation((_mint, _owner, _allow, programId) => programId);
 });
 
 afterEach(() => {
@@ -85,25 +85,18 @@ describe('SolanaXService.getBalance', () => {
 
   it('reads a legacy SPL token from its legacy ATA and probes both programs', async () => {
     isNativeToken.mockReturnValue(false);
-    const getMultipleAccountsInfo = vi.fn().mockResolvedValue([accountInfo('legacy'), null]);
-    unpackAccount.mockReturnValueOnce({ amount: 500n });
+    const getMultipleAccountsInfo = vi.fn().mockResolvedValue([tokenAccount(LEGACY_PROGRAM, 500n), null]);
     const service = makeService({ getMultipleAccountsInfo });
 
     expect(await service.getBalance(OWNER, TOKEN)).toBe(500n);
     // Both candidate ATAs are derived — legacy first, then Token-2022.
-    const programs = getAssociatedTokenAddressSync.mock.calls.map(c => c[3]);
-    expect(programs).toEqual([LEGACY_PROGRAM, TOKEN_2022_PROGRAM]);
+    expect(requested(getMultipleAccountsInfo)).toEqual([ataOf(MINT, LEGACY_PROGRAM), ataOf(MINT, TOKEN_2022_PROGRAM)]);
   });
 
   it('skips a stray non-token account and still returns the real balance', async () => {
     isNativeToken.mockReturnValue(false);
     // A stray account sits at the legacy ATA address; the real balance lives in the Token-2022 ATA.
-    const getMultipleAccountsInfo = vi.fn().mockResolvedValue([accountInfo('stray'), accountInfo('t22')]);
-    unpackAccount
-      .mockImplementationOnce(() => {
-        throw new Error('not a token account for this program');
-      })
-      .mockReturnValueOnce({ amount: 100n });
+    const getMultipleAccountsInfo = vi.fn().mockResolvedValue([strayAccount, tokenAccount(TOKEN_2022_PROGRAM, 100n)]);
     const service = makeService({ getMultipleAccountsInfo });
 
     expect(await service.getBalance(OWNER, TOKEN)).toBe(100n);
@@ -127,11 +120,12 @@ describe('SolanaXService.getBalances', () => {
     const getBalance = vi.fn().mockResolvedValue(123);
     const getMultipleAccountsInfo = vi
       .fn()
-      .mockResolvedValue([accountInfo('legacy'), null, accountInfo('stray'), accountInfo('token-2022')]);
-    unpackAccount.mockImplementation((_ata, info: { tag: string }, programId) => {
-      if (info.tag === 'stray') throw new Error('wrong program');
-      return { amount: info.tag === 'legacy' ? 10n : 20n, programId };
-    });
+      .mockResolvedValue([
+        tokenAccount(LEGACY_PROGRAM, 10n),
+        null,
+        strayAccount,
+        tokenAccount(TOKEN_2022_PROGRAM, 20n),
+      ]);
     const service = makeService({ getBalance, getMultipleAccountsInfo });
 
     expect(await service.getBalances(OWNER, [native, legacy, token2022])).toEqual({
@@ -141,8 +135,12 @@ describe('SolanaXService.getBalances', () => {
     });
     expect(getBalance).toHaveBeenCalledTimes(1);
     expect(getMultipleAccountsInfo).toHaveBeenCalledTimes(1);
-    expect(getMultipleAccountsInfo.mock.calls[0]?.[0]).toHaveLength(4);
-    expect(unpackAccount.mock.calls.map(call => call[2])).toEqual([LEGACY_PROGRAM, LEGACY_PROGRAM, TOKEN_2022_PROGRAM]);
+    expect(requested(getMultipleAccountsInfo)).toEqual(
+      [legacy, token2022].flatMap(({ address }) => [
+        ataOf(address, LEGACY_PROGRAM),
+        ataOf(address, TOKEN_2022_PROGRAM),
+      ]),
+    );
   });
 
   it('splits 51 tokens into batches of complete pairs within the 100-account limit', async () => {
@@ -151,9 +149,8 @@ describe('SolanaXService.getBalances', () => {
     const getMultipleAccountsInfo = vi
       .fn()
       .mockImplementation(async keys =>
-        keys.map((_key: unknown, index: number) => (index % 2 === 0 ? accountInfo('legacy') : null)),
+        keys.map((_key: unknown, index: number) => (index % 2 === 0 ? tokenAccount(LEGACY_PROGRAM, 1n) : null)),
       );
-    unpackAccount.mockReturnValue({ amount: 1n });
     const service = makeService({ getMultipleAccountsInfo, getBalance: vi.fn() });
 
     const result = await service.getBalances(OWNER, tokens);
@@ -168,8 +165,7 @@ describe('SolanaXService.getBalances', () => {
     isNativeToken.mockReturnValue(false);
     const getMultipleAccountsInfo = vi
       .fn()
-      .mockResolvedValue([accountInfo('first-legacy'), null, accountInfo('second-legacy'), null]);
-    unpackAccount.mockReturnValueOnce({ amount: 4n }).mockReturnValueOnce({ amount: 9n });
+      .mockResolvedValue([tokenAccount(LEGACY_PROGRAM, 4n), null, tokenAccount(LEGACY_PROGRAM, 9n), null]);
     const service = makeService({ getMultipleAccountsInfo });
 
     expect(await service.getBalances(OWNER, [valid, malformed, valid])).toEqual({
@@ -188,8 +184,7 @@ describe('SolanaXService.getBalances', () => {
     const getMultipleAccountsInfo = vi
       .fn()
       .mockRejectedValueOnce(new Error('batch RPC failed'))
-      .mockResolvedValueOnce([accountInfo('legacy'), accountInfo('token-2022')]);
-    unpackAccount.mockReturnValue({ amount: 3n });
+      .mockResolvedValueOnce([tokenAccount(LEGACY_PROGRAM, 3n), null]);
     const service = makeService({ getBalance, getMultipleAccountsInfo });
 
     await expect(service.getBalances(OWNER, tokens)).rejects.toThrow('batch RPC failed');
@@ -199,7 +194,7 @@ describe('SolanaXService.getBalances', () => {
     const native = { ...TOKEN, symbol: 'SOL', address: 'native' };
     isNativeToken.mockImplementation(xToken => xToken === native);
     getBalance.mockRejectedValue(new Error('native RPC failed'));
-    getMultipleAccountsInfo.mockResolvedValue([accountInfo('legacy'), null]);
+    getMultipleAccountsInfo.mockResolvedValue([tokenAccount(LEGACY_PROGRAM, 3n), null]);
 
     await expect(service.getBalances(OWNER, [native, token(0)])).rejects.toThrow('native RPC failed');
     expect(getBalance).toHaveBeenCalledTimes(1);

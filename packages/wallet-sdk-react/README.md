@@ -1,6 +1,6 @@
 # @sodax/wallet-sdk-react
 
-React layer over [`@sodax/wallet-sdk-core`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-core/README.md) — wallet connection, signing, and account management for the SODAX cross-chain ecosystem. Hooks read from a single Zustand store; per-chain native SDKs (wagmi, `@solana/wallet-adapter`, `@mysten/dapp-kit-react`, …) are wrapped behind a uniform `IXService` / `IXConnector` interface.
+React layer over [`@sodax/wallet-sdk-core`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-core/README.md) — wallet connection, signing, and account management for the SODAX cross-chain ecosystem. Hooks read from a single Zustand store; per-chain native SDKs (wagmi, `@mysten/dapp-kit-react`, the bundled Solana wallet adapter, …) are wrapped behind a uniform `IXService` / `IXConnector` interface.
 
 ## Features
 

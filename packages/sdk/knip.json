@@ -19,6 +19,7 @@
     "@stellar/js-xdr",
     "feaxios",
     "uint8array-extras",
+    "@sodax/solana-sdk",
     "@sodax/ton-sdk",
     "@sodax/pancakeswap-sdk",
     "buffer"

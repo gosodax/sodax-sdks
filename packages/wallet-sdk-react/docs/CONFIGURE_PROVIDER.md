@@ -21,7 +21,7 @@ The canonical TypeScript shape is [`SodaxWalletConfig`](https://github.com/gosod
 
 ## Quick start — minimal config
 
-Mount `<SodaxWalletProvider>` inside `<QueryClientProvider>` with the chain-type slots your dApp needs. Omit any slot you don't need — its native adapter (wagmi, `@solana/wallet-adapter`, `@mysten/dapp-kit-react`) won't be mounted.
+Mount `<SodaxWalletProvider>` inside `<QueryClientProvider>` with the chain-type slots your dApp needs. Omit any slot you don't need — its native adapter (wagmi, the Solana wallet adapter, `@mysten/dapp-kit-react`) won't be mounted.
 
 ```tsx
 import { SodaxWalletProvider, type SodaxWalletConfig } from '@sodax/wallet-sdk-react';
@@ -53,7 +53,7 @@ export function App({ children }: { children: React.ReactNode }) {
 }
 ```
 
-`SodaxWalletProvider` mounts the EVM (wagmi), Solana (`@solana/wallet-adapter-react`), and Sui (`@mysten/dapp-kit-react`) React providers conditionally based on which slots are present, then registers chain services for the other slots.
+`SodaxWalletProvider` mounts the EVM (wagmi), Solana (a bundled wallet adapter), and Sui (`@mysten/dapp-kit-react`) React providers conditionally based on which slots are present, then registers chain services for the other slots.
 
 ---
 
@@ -64,7 +64,7 @@ Top-level keys are `ChainType` strings — one slot per chain family. **Every sl
 | Key | Mounts | Adapter fields | Per-chain entries |
 |-----|--------|----------------|-------------------|
 | `EVM` | wagmi (13 EVM chains) | `ssr`, `reconnectOnMount`, `initialState`, `persistKey`, `walletConnect`, `privy` | `{ rpcUrl?, defaults? }` per `EvmChainKey` |
-| `SOLANA` | `@solana/wallet-adapter-react` | `autoConnect` | `{ rpcUrl?, defaults? }` per `SolanaChainKey` |
+| `SOLANA` | Bundled Solana wallet adapter | `autoConnect` | `{ rpcUrl?, defaults? }` per `SolanaChainKey` |
 | `SUI` | `@mysten/dapp-kit-react` | `autoConnect`, `network` | `{ grpcUrl?, defaults? }` per `SuiChainKey` (`rpcUrl` is a deprecated alias) |
 | `NEAR` | (no React adapter) | — | `{ rpcUrl?, defaults? }` per `NearChainKey` |
 | `STELLAR` | (no React adapter) | — | `StellarRpcConfig & { defaults? }` per `StellarChainKey` |
@@ -75,7 +75,7 @@ Top-level keys are `ChainType` strings — one slot per chain family. **Every sl
 
 **Provider-managed vs non-provider** — EVM, Solana, and Sui need React context providers from their native SDKs (Hydrator components sync state into the Zustand store). The other chain types use direct browser-extension APIs and skip the React adapter layer; their actions are registered during `initChainServices()` after the provider mounts.
 
-Every slot declares an optional `connectors?: IXConnector[]` array, but it only takes effect on slots whose [`chainRegistry.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts) entry is `providerManaged: false`, where it replaces the default connectors registered by `chainRegistry`. `EVM`, `SOLANA`, and `SUI` ignore it — their connector lists are written by the Hydrators from wagmi, `@solana/wallet-adapter`, and `@mysten/dapp-kit-react`, so passing `connectors` there type-checks but has no effect. Supplied connectors must extend the abstract `XConnector` class; entries that only implement `IXConnector` are filtered out with a console warning.
+Every slot declares an optional `connectors?: IXConnector[]` array, but it only takes effect on slots whose [`chainRegistry.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts) entry is `providerManaged: false`, where it replaces the default connectors registered by `chainRegistry`. `EVM`, `SOLANA`, and `SUI` ignore it — their connector lists are written by the Hydrators from wagmi, the Wallet Standard, and `@mysten/dapp-kit-react`, so passing `connectors` there type-checks but has no effect. Supplied connectors must extend the abstract `XConnector` class; entries that only implement `IXConnector` are filtered out with a console warning.
 
 ---
 
@@ -88,7 +88,7 @@ const walletConfig: SodaxWalletConfig = {
   // Adapter fields only — wagmi mounts with the bundled chain set, no custom RPCs
   EVM: { ssr: true },
 
-  // Per-chain entries only — @solana/wallet-adapter-react uses defaults (autoConnect: true)
+  // Per-chain entries only — the Solana wallet adapter uses defaults (autoConnect: true)
   SOLANA: { chains: { [ChainKeys.SOLANA_MAINNET]: { rpcUrl: 'https://...' } } },
 
   // Both
@@ -104,6 +104,18 @@ const walletConfig: SodaxWalletConfig = {
 ```
 
 To **disable** a chain type, omit the slot entirely. `useEnabledChains()` reads back the slots that were set, and hooks like `useWalletProvider({ xChainType: 'EVM' })` return `undefined` for disabled chains (with a one-time console warning).
+
+---
+
+## Using Solana's own hooks
+
+SODAX connects Solana wallets with a bundled adapter, so nothing from `@solana/*` is installed. If your app, or a component library it uses, calls `useWallet()` or `useConnection()` from `@solana/wallet-adapter-react`, install that package and add one import before `SodaxWalletProvider` renders:
+
+```typescript
+import '@sodax/wallet-sdk-react/solana-wallet-adapter';
+```
+
+Inside `SodaxWalletProvider` those hooks then return the wallet and connection SODAX uses. Without the import they behave as they do outside any Solana provider.
 
 ---
 

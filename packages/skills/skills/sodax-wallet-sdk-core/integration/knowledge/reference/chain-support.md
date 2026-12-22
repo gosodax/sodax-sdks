@@ -51,7 +51,7 @@ Run-time deps each provider pulls in. See [`../recipes/library-exports.md`](../r
 | Provider | Upstream SDKs |
 |---|---|
 | `EvmWalletProvider`       | `viem` |
-| `SolanaWalletProvider`    | `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-base` |
+| `SolanaWalletProvider`    | None to install: the Solana code is bundled |
 | `SuiWalletProvider`       | `@mysten/sui` |
 | `BitcoinWalletProvider`   | `bitcoinjs-lib`, `ecpair`, `secp256k1`, `@bitcoinerlab/secp256k1`, `bip322-js` |
 | `StellarWalletProvider`   | bundled `@sodax/stellar-sdk` (vendored slice of `@stellar/stellar-sdk` 17) |

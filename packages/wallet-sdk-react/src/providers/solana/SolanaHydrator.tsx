@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import type { SolanaConnection } from '@sodax/solana-sdk';
+import type { SolanaWalletState } from '@sodax/solana-sdk/react';
 import { SolanaWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys } from '@sodax/types';
 import { SolanaXService } from '@/xchains/solana/SolanaXService.js';
@@ -8,12 +9,15 @@ import { useXWalletStore } from '@/useXWalletStore.js';
 import { useWalletConfig } from '@/context/WalletConfigContext.js';
 import { getEntryDefaults } from '@/utils/walletRpcConfig.js';
 
+type SolanaHydratorProps = {
+  wallet: SolanaWalletState;
+  connection: SolanaConnection;
+};
+
 /**
- * Hydrates Solana state from @solana/wallet-adapter-react hooks into SolanaXService singleton and store.
+ * Hydrates the Solana wallet and connection of `SolanaProvider` into the SolanaXService singleton and store.
  */
-export const SolanaHydrator = () => {
-  const { connection } = useConnection();
-  const solanaWallet = useWallet();
+export const SolanaHydrator = ({ wallet: solanaWallet, connection }: SolanaHydratorProps) => {
   const setXConnection = useXWalletStore(state => state.setXConnection);
   const unsetXConnection = useXWalletStore(state => state.unsetXConnection);
   const setWalletProvider = useXWalletStore(state => state.setWalletProvider);
@@ -23,14 +27,10 @@ export const SolanaHydrator = () => {
   );
 
   useEffect(() => {
-    if (connection) {
-      SolanaXService.getInstance().connection = connection;
-    }
+    SolanaXService.getInstance().connection = connection;
   }, [connection]);
 
-  // useWallet() returns a new object ref every render — keep a ref so effects
-  // can read the full object without listing it as a dep.
-  // Empty deps array means this effect runs after every render to keep the ref fresh.
+  // The wallet is a new object every render: effects read it through this ref instead of listing it as a dependency.
   const solanaWalletRef = useRef(solanaWallet);
   useEffect(() => {
     solanaWalletRef.current = solanaWallet;
@@ -71,7 +71,7 @@ export const SolanaHydrator = () => {
   // effect that syncs the ref — ref would be one render behind.
   // biome-ignore lint/correctness/useExhaustiveDependencies: solanaWallet object ref changes every render but we only care about the listed primitive/stable fields; adding solanaWallet itself would defeat memoization
   const walletProvider = useMemo(() => {
-    if (solanaWallet.connected && solanaWallet.publicKey && solanaWallet.wallet && connection) {
+    if (solanaWallet.connected && solanaWallet.publicKey && solanaWallet.wallet) {
       return new SolanaWalletProvider({
         wallet: solanaWallet,
         endpoint: connection.rpcEndpoint,

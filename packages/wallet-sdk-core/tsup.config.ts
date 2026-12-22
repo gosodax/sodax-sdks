@@ -4,15 +4,17 @@ export default defineConfig(options => ({
   entry: ['src/index.ts'],
   format: ['esm', 'cjs'],
   outDir: 'dist',
-  splitting: false,
+  splitting: true, // Keeps the Solana code that loads on demand out of the main file
   sourcemap: !process.env.CI, // Off in CI, which publishes.
-  // The private @sodax/* slim packages: injective and ton map to source, stellar resolves from its build.
+  // The private @sodax/* slim packages: injective, solana and ton map to source, stellar resolves from its build.
   dts: {
     resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//],
     compilerOptions: {
       rootDir: '..',
       paths: {
         '@sodax/injective-sdk': ['../injective-sdk/src/index.ts'],
+        '@sodax/solana-sdk': ['../solana-sdk/src/index.ts'],
+        '@sodax/solana-sdk/wallet': ['../solana-sdk/src/wallet.ts'],
         '@sodax/ton-sdk': ['../ton-sdk/src/index.ts'],
         '@sodax/ton-sdk/wallet': ['../ton-sdk/src/wallet.ts'],
       },
@@ -23,7 +25,14 @@ export default defineConfig(options => ({
   treeshake: true,
   external: [],
   // near-api-js is ESM-only, so CJS needs it inlined; the private @sodax/* slim packages are never published.
-  noExternal: ['near-api-js', '@sodax/types', '@sodax/injective-sdk', '@sodax/stellar-sdk', '@sodax/ton-sdk'],
+  noExternal: [
+    'near-api-js',
+    '@sodax/types',
+    '@sodax/injective-sdk',
+    /^@sodax\/solana-sdk(\/|$)/,
+    '@sodax/stellar-sdk',
+    '@sodax/ton-sdk',
+  ],
   esbuildOptions(options) {
     options.platform = 'neutral'; // Supports both node and browser.
     options.mainFields = ['module', 'main'];

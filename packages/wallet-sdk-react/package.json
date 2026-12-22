@@ -31,7 +31,9 @@
     "!dist/**/*.map",
     "README.md"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/solana-wallet-adapter/index.mjs"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -44,6 +46,10 @@
     "./privy": {
       "types": "./dist/privy/index.d.ts",
       "import": "./dist/privy/index.mjs"
+    },
+    "./solana-wallet-adapter": {
+      "types": "./dist/solana-wallet-adapter/index.d.ts",
+      "import": "./dist/solana-wallet-adapter/index.mjs"
     }
   },
   "typesVersions": {
@@ -53,6 +59,9 @@
       ],
       "privy": [
         "./dist/privy/index.d.ts"
+      ],
+      "solana-wallet-adapter": [
+        "./dist/solana-wallet-adapter/index.d.ts"
       ]
     }
   },
@@ -62,7 +71,7 @@
     "directory": "packages/wallet-sdk-react"
   },
   "scripts": {
-    "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 tsup && tsup --config tsup.privy-dts.config.ts && node ../../scripts/verify-dist-exports.mjs && node scripts/check-privy-isolation.mjs && node ../../scripts/check-dist-node-globals.mjs",
+    "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 tsup && tsup --config tsup.privy-dts.config.ts && node ../../scripts/verify-dist-exports.mjs && node scripts/check-privy-isolation.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs dist/privy dist/solana-wallet-adapter",
     "dev": "tsup --watch ./src",
     "prepublishOnly": "pnpm run build",
     "clean": "rm -rf dist && rm -rf node_modules && rm -rf .turbo",
@@ -80,7 +89,6 @@
     "@exodus/bytes": "^1.15.1",
     "@gemwallet/api": "^3.8.0",
     "@hot-labs/near-connect": "0.10.0",
-    "@hot-wallet/sdk": "1.0.11",
     "@lobstrco/signer-extension-api": "2.0.0",
     "@mysten/dapp-kit-react": "catalog:",
     "@mysten/sui": "catalog:",
@@ -94,12 +102,12 @@
     "@sodax/libs": "workspace:*",
     "@sodax/types": "workspace:*",
     "@sodax/wallet-sdk-core": "workspace:*",
-    "@solana/spl-token": "catalog:",
-    "@solana/wallet-adapter-react": "0.15.35",
-    "@solana/web3.js": "catalog:",
     "@stellar/freighter-api": "6.0.0",
     "@stellar/js-xdr": "^5.0.0",
     "@tonconnect/ui": "^2.4.4",
+    "@wallet-standard/app": "^1.1.0",
+    "@wallet-standard/base": "^1.1.0",
+    "@wallet-standard/features": "^1.1.0",
     "bignumber.js": "catalog:",
     "buffer": "^6.0.3",
     "eventemitter3": "catalog:",
@@ -116,8 +124,11 @@
     "@arethetypeswrong/cli": "catalog:",
     "@privy-io/react-auth": "3.40.0",
     "@sodax/injective-sdk": "workspace:*",
+    "@sodax/solana-sdk": "workspace:*",
     "@sodax/stellar-sdk": "workspace:*",
     "@sodax/ton-sdk": "workspace:*",
+    "@solana/wallet-adapter-react": "catalog:",
+    "@solana/web3.js": "catalog:",
     "@testing-library/react": "^16.1.0",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
@@ -133,11 +144,19 @@
   },
   "peerDependencies": {
     "@privy-io/react-auth": "*",
+    "@solana/wallet-adapter-react": "*",
+    "@solana/web3.js": "*",
     "@tanstack/react-query": "5.x",
     "react": ">=19"
   },
   "peerDependenciesMeta": {
     "@privy-io/react-auth": {
+      "optional": true
+    },
+    "@solana/wallet-adapter-react": {
+      "optional": true
+    },
+    "@solana/web3.js": {
       "optional": true
     }
   }

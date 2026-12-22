@@ -1,9 +1,15 @@
-import type { Commitment, ConnectionConfig, PublicKey, SendOptions } from '@solana/web3.js';
-import type { SignerWalletAdapterProps } from '@solana/wallet-adapter-base';
+import type {
+  Commitment,
+  ConnectionConfig,
+  PublicKeyLike,
+  SendOptions,
+  SolanaVersionedTransaction,
+} from '@sodax/solana-sdk';
 
+/** The wallet to sign with. What `useWallet()` of `@solana/wallet-adapter-react` returns fits as is. */
 export interface WalletContextState {
-  publicKey: PublicKey | null;
-  signTransaction: SignerWalletAdapterProps['signTransaction'] | undefined;
+  publicKey: PublicKeyLike | null;
+  signTransaction: ((transaction: SolanaVersionedTransaction) => Promise<SolanaVersionedTransaction>) | undefined;
 }
 
 /** Defaults applied to every call. Per-call options shallow-merge over these. */

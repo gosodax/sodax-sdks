@@ -134,7 +134,7 @@ export type { Account, Address, Chain, Transport, PublicClient, WalletClient,
 export type { Transaction, TransactionArgument } from '@mysten/sui/transactions';
 
 // Solana types
-export type { Commitment, ConnectionConfig, SendOptions } from '@solana/web3.js';
+export type { Commitment, ConnectionConfig, SendOptions } from '@sodax/solana-sdk'; // bundled
 
 // Injective types
 export type { Network, ChainId, EvmChainId } from '@sodax/injective-sdk'; // private package, bundled + type-inlined

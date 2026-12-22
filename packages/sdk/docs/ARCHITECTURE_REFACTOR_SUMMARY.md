@@ -334,7 +334,7 @@ Supported values: `'EVM'`, `'BITCOIN'`, `'SOLANA'`, `'STELLAR'`, `'SUI'`, `'INJE
 | Chain | Provider class | Native SDK |
 |-------|----------------|------------|
 | EVM | `EvmWalletProvider` | viem |
-| Solana | `SolanaWalletProvider` | @solana/web3.js |
+| Solana | `SolanaWalletProvider` | @solana/web3.js code, bundled |
 | Sui | `SuiWalletProvider` | @mysten/sui |
 | Injective | `InjectiveWalletProvider` | Injective TS SDK code (bundled) |
 | Stellar | `StellarWalletProvider` | @sodax/stellar-sdk (bundled) |

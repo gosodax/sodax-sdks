@@ -20,7 +20,7 @@ export type {
 
 export type { Transaction, TransactionArgument } from '@mysten/sui/transactions';
 
-export type { Commitment, ConnectionConfig, SendOptions } from '@solana/web3.js';
+export type { Commitment, ConnectionConfig, SendOptions } from '@sodax/solana-sdk';
 
 export type { Network, ChainId, EvmChainId } from '@sodax/injective-sdk';
 export type { MsgBroadcaster } from '../wallet-providers/injective/types.js';

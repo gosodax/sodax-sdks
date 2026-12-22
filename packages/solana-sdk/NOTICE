@@ -1,0 +1,39 @@
+@sodax/solana-sdk
+
+This package contains code modified from:
+- @solana/web3.js 1.99.0 (https://github.com/solana-foundation/solana-web3.js, commit 0b60048), MIT; see LICENSE.
+- @solana/spl-token 0.4.15 (https://github.com/solana-program/token-2022, commit 27c359d), Apache-2.0; see LICENSE-APACHE.
+- @solana/wallet-adapter-base 0.9.28 and @solana/wallet-adapter-react 0.15.40
+  (https://github.com/anza-xyz/wallet-adapter, commit 5f33bc6), Apache-2.0; see LICENSE-APACHE.
+- @solana/wallet-standard-wallet-adapter-base 1.1.7 and @solana/wallet-standard-wallet-adapter-react 1.1.8
+  (https://github.com/anza-xyz/wallet-standard, commit c4d06f9), Apache-2.0; see LICENSE-APACHE.
+
+Copyright notices:
+- @solana/web3.js: Copyright (c) 2023 Solana Labs, Inc
+- @solana/spl-token, @solana/wallet-adapter-*, @solana/wallet-standard-*: Copyright their contributors.
+
+Modifications by SODAX (src/core, src/rpc, src/adapter, src/token.ts):
+- Kept only what SODAX uses: public keys and program addresses, key pairs, compute-budget and transfer
+  instructions, v0 and legacy messages, versioned transactions, ten RPC calls, associated token addresses,
+  token balances, and the wallet hook with its Wallet Standard adapter.
+- Public keys hold bytes instead of a bn.js number. `_bn` and `encode()` still give @solana/web3.js what it
+  reads from a key, so either library accepts the other's keys.
+- ed25519 uses @noble/ed25519, as upstream does for sha256. Signatures are byte-identical.
+- RPC responses are checked by type guards that read only the fields SODAX needs. The `solana-client` header
+  is not sent. Confirmation polls over HTTP until the blockhash expires and opens no WebSocket.
+- `getTransaction` reads legacy and v0 transactions; any other version throws, as @solana/web3.js 1.98 does.
+- `unpackTokenAmount` reads the balance of a token account and applies the owner, size and account-type checks of
+  @solana/spl-token's `unpackAccount`, without decoding the other fields.
+- The wallet hook lists Wallet Standard wallets only: no mobile adapter and no manually constructed adapters.
+  Every failure is a `WalletError` whose `name` is the upstream class name. `connect()` can run directly after
+  `select()`, before React renders the selection.
+
+Bundled into dist/on-demand/, which loads only when called. The code is unmodified, except that web3.js's
+`Transaction` also recognises the transactions of another web3.js copy (`Symbol.hasInstance`):
+- @solana/web3.js 1.99.0 (MIT) and @coral-xyz/anchor 0.30.1 ("MIT OR Apache-2.0", https://github.com/coral-xyz/anchor)
+- their dependencies: @coral-xyz/borsh and borsh (Apache-2.0); @noble/curves, @noble/hashes, @solana/buffer-layout,
+  @solana/codecs-core, @solana/codecs-numbers, @solana/errors, base-x, bn.js, bs58, buffer-layout, camelcase,
+  eventemitter3, jayson, safe-buffer, superstruct and uuid (MIT); pako (MIT AND Zlib);
+  text-encoding-utf-8 (public domain)
+- rpc-websockets (LGPL-3.0-only) is not bundled. src/on-demand/rpc-websockets.ts, written by SODAX contributors from
+  the calls @solana/web3.js makes, takes its place.

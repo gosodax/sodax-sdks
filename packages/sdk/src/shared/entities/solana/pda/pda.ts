@@ -1,54 +1,35 @@
 import { Buffer } from 'buffer';
-import { PublicKey } from '@solana/web3.js';
-import type BN from 'bn.js';
+import { PublicKey, type PublicKeyLike } from '@sodax/solana-sdk';
 
 export const ConnectionConfigPDA = {
-  config(programId: PublicKey) {
+  config(programId: PublicKeyLike) {
     const [pda, bump] = PublicKey.findProgramAddressSync([Buffer.from('config')], programId);
-
-    return { bump, pda };
-  },
-
-  receipt(programId: PublicKey, srcChainId: BN, connectionSn: BN) {
-    const [pda, bump] = PublicKey.findProgramAddressSync(
-      [Buffer.from('receipt'), srcChainId.toBuffer(), connectionSn.toBuffer()],
-      programId,
-    );
 
     return { bump, pda };
   },
 };
 
 export const AssetManagerPDA = {
-  config(programId: PublicKey) {
+  config(programId: PublicKeyLike) {
     const [pda, bump] = PublicKey.findProgramAddressSync([Buffer.from('config-seed')], programId);
 
     return { bump, pda };
   },
 
-  vault_token(programId: PublicKey, mint: PublicKey) {
-    const [pda, bump] = PublicKey.findProgramAddressSync([Buffer.from('vault_seed'), mint.toBuffer()], programId);
+  vault_token(programId: PublicKeyLike, mint: PublicKeyLike) {
+    const [pda, bump] = PublicKey.findProgramAddressSync([Buffer.from('vault_seed'), mint.toBytes()], programId);
 
     return { bump, pda };
   },
 
-  vault_native(programId: PublicKey) {
+  vault_native(programId: PublicKeyLike) {
     const [pda, bump] = PublicKey.findProgramAddressSync([Buffer.from('vault_native')], programId);
 
     return { bump, pda };
   },
 
-  authority(programId: PublicKey) {
+  authority(programId: PublicKeyLike) {
     const [pda, bump] = PublicKey.findProgramAddressSync([Buffer.from('dapp_authority')], programId);
-
-    return { bump, pda };
-  },
-
-  ta_creation_fee_account_pda(programId: PublicKey, mint: PublicKey) {
-    const [pda, bump] = PublicKey.findProgramAddressSync(
-      [Buffer.from('ta_creation_account_seed'), mint.toBuffer()],
-      programId,
-    );
 
     return { bump, pda };
   },
