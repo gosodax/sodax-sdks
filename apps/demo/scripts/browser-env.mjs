@@ -1,0 +1,21 @@
+// The only unprefixed variables the browser may see; anything listed here ends up in the public bundle.
+export const BROWSER_ENV_KEYS = [
+  'SONIC_RPC_URL',
+  'AVALANCHE_RPC_URL',
+  'BASE_RPC_URL',
+  'BSC_RPC_URL',
+  'OPTIMISM_RPC_URL',
+  'POLYGON_RPC_URL',
+  'ETHEREUM_RPC_URL',
+  'HYPEREVM_RPC_URL',
+  'SOLANA_RPC_URL',
+  'SUI_GRPC_URL',
+  'NEAR_RPC_URL',
+  'TRON_RPC_URL',
+  'XRP_RPC_URL',
+  'TON_RPC_URL',
+  'CARDANO_RPC_URL',
+  'STELLAR_HORIZON_RPC_URL',
+  'STELLAR_SOROBAN_RPC_URL',
+  'BITCOIN_RPC_URL',
+];
