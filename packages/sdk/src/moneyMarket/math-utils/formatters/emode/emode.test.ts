@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getReservesEModes } from './index.js';
 
-/**
- * `getEModesHumanized` serialises each bitmap as a 256-character MSB-first binary string, so
- * reserve N is at index `length - N - 1`. These build the strings the same way the provider does.
- */
+/** Bitmaps are 256-character MSB-first strings, so reserve N is at index `length - N - 1`. */
 const bitmap = (...reserveIds: number[]): string =>
   reserveIds
     .reduce((acc, id) => acc | (1n << BigInt(id)), 0n)

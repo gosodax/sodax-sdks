@@ -61,10 +61,9 @@ export class CardanoXService extends XService {
   }
 
   /**
-   * ADA only. Reads the configured Koios endpoint when there is one, otherwise the approved Lace wallet.
+   * ADA only: reads the configured Koios endpoint, otherwise the approved Lace wallet.
    *
-   * @warning Network / fetch failures are silently swallowed — `0n` is returned on any error.
-   * Callers cannot distinguish "zero balance" from "fetch failed". Matches the other XServices.
+   * @warning Failures return `0n`, indistinguishable from a zero balance.
    */
   override async getBalance(address: string | undefined, _xToken: XToken): Promise<bigint> {
     if (!address) return 0n;

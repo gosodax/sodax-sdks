@@ -1,13 +1,6 @@
 /**
- * End-to-end guard for the Sodax → ConfigService wiring and the current no-op initialize() contract.
- *
- * NOTE: `ConfigService.initialize()` is currently a deliberate no-op (pending the v2 config endpoint).
- * TODO(config-v2): when its dynamic fetch is re-enabled, add the regression this file exists for —
- * ConfigService.initialize() once did `this.sodax = response.config`, so a successful `initialize()`
- * silently discarded every override passed to `new Sodax(...)`. Drive the real
- * `new Sodax(override)` → `sodax.initialize()` path with only `backendApi.getAllConfig` stubbed, and assert
- * a user override (top-level and nested) survives while non-overridden fields adopt the remote config.
- * The previously parked (commented-out) suites for this are at `git show 6d7ee73:packages/sdk/src/shared/entities/Sodax.initialize.test.ts`.
+ * TODO(config-v2): `initialize()` once discarded constructor overrides. When it is enabled, restore that regression
+ * from `git show 6d7ee73:packages/sdk/src/shared/entities/Sodax.initialize.test.ts`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PartnerFee } from '@sodax/types';

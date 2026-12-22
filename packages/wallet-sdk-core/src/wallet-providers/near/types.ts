@@ -8,19 +8,26 @@ export type NearTxExecutionStatus =
   | 'EXECUTED'
   | 'FINAL';
 
-/** Defaults applied to every call. Per-call options shallow-merge over these. */
+/** Per-call options shallow-merge over these. */
 export type NearWalletDefaults = {
-  /** Throw on failure flag for `signAndSendTransaction` (PK path). Default `true`. */
+  /**
+   * Private-key mode only: throw when `signAndSendTransaction` fails on-chain.
+   *
+   * @default true
+   */
   throwOnFailure?: boolean;
-  /** Wait-until status for confirmation. Default `'FINAL'`. */
+  /**
+   * Confirmation level to wait for.
+   *
+   * @default 'FINAL'
+   */
   waitUntil?: NearTxExecutionStatus;
-  /** Default gas if tx omits. */
+  /** Used when the transaction sets no gas. */
   gasDefault?: bigint;
-  /** Default deposit if tx omits. */
+  /** Used when the transaction sets no deposit. */
   depositDefault?: bigint;
 };
 
-/** Configuration for constructing a `NearWalletProvider` backed by a raw private key. */
 export type PrivateKeyNearWalletConfig = {
   rpcUrl: string;
   accountId: string;
@@ -28,7 +35,6 @@ export type PrivateKeyNearWalletConfig = {
   defaults?: NearWalletDefaults;
 };
 
-/** Configuration for constructing a `NearWalletProvider` backed by a browser-extension wallet. */
 export type BrowserExtensionNearWalletConfig = {
   wallet: NearConnector;
   defaults?: NearWalletDefaults;

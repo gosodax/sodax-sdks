@@ -160,7 +160,6 @@ export const moneyMarketSupportedTokens = {
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.sodaETH,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.sodaBTC,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.sodaBNB,
-    // v3.2.0 direct-wrapped spoke assets
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.ETH,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.BTC,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.BNB,
@@ -256,7 +255,6 @@ export const moneyMarketSupportedTokens = {
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.bnUSD,
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.SODA,
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.USDC,
-    // v3.2.0 direct-wrapped spoke assets
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.ETH,
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.BTC,
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.BNB,

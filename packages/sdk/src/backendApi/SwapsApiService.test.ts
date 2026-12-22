@@ -1,15 +1,4 @@
-/**
- * Tests for the SwapsApiService HTTP client (backend Swaps API).
- *
- * Mirrors BackendApiService.test.ts:
- *   1. A single module-scope `new Sodax()` backs every test — `sodax.api.swaps` is the
- *      service under test. `stubFetch()` intercepts every outbound call.
- *   2. Routes, retries and body serialization belong to `@sodax/swaps-api`'s own suite, and the per-service
- *      API-key / header precedence to BackendApiService.test.ts; this file pins the adapter's own
- *      mapping (error context, response-shape tagging, request-body normalization).
- *   3. Every method returns `Result<T>` — happy paths assert `{ ok: true, value }`,
- *      failures assert `{ ok: false }` with the expected error (a `SwapsApiError` on `cause`).
- */
+/** Covers the adapter's own mapping; routes, retries and serialization belong to the `@sodax/swaps-api` suite. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_API_BASE_URL,
@@ -26,7 +15,6 @@ import { expectErr, expectOk } from '../test-utils/result.js';
 
 const mockFetch = stubFetch();
 
-// --- fixtures -------------------------------------------------------------
 const sodax = new Sodax();
 const BASE = DEFAULT_API_BASE_URL;
 const TX_HASH = '0x46b053464f50836328b6158e1e33e5cf66c0e3ebe5004d30459b23acae5047a0';
@@ -87,10 +75,8 @@ beforeEach(() => {
   mockFetch.mockReset();
 });
 
-// =========================================================================
 // URL + HTTP method for the remaining endpoint routes;
 // only the fetch call is asserted, so response bodies need not satisfy the schema.
-// =========================================================================
 
 describe('SwapsApiService endpoint routing', () => {
   type Case = { name: string; invoke: () => Promise<{ ok: boolean }>; method: 'GET' | 'POST'; url: string };
@@ -178,13 +164,8 @@ describe('SwapsApiService endpoint routing', () => {
   });
 });
 
-// =========================================================================
-// Intent-carrying request bodies. The intent struct's bigint numerics serialize to
-// decimal strings so JSON.stringify does not throw. `sodax.swaps.createIntent` returns
-// `Intent & FeeAmount`, and callers pass that intent straight in, so SwapsApiService
-// drops the SDK-only `feeAmount` before the strict wire serializer (which would
-// otherwise throw before fetch, leaving no request body and result.ok false).
-// =========================================================================
+// `createIntent` returns `Intent & FeeAmount` and callers pass it straight in, so the SDK-only `feeAmount` must be
+// dropped before the strict serializer.
 
 describe('SwapsApiService intent body serialization', () => {
   const intentWithFee = { ...sampleIntentRequest, feeAmount: 12345n };
@@ -241,10 +222,6 @@ describe('SwapsApiService intent body serialization', () => {
   });
 });
 
-// =========================================================================
-// valibot validation failures — malformed bodies resolve to ok:false.
-// =========================================================================
-
 describe('SwapsApiService response validation', () => {
   it('rejects getTokens when a token entry is missing required fields', async () => {
     mockFetch.mockResolvedValueOnce(okResponse({ '0xa4b1.arbitrum': [{ symbol: 'USDC' }] }));
@@ -271,16 +248,12 @@ describe('SwapsApiService response validation', () => {
   });
 });
 
-// =========================================================================
 // Error propagation — HTTP, timeout, and network failures resolve to ok:false
 // with a canonical SodaxError whose `cause` is the underlying SwapsApiError.
-// =========================================================================
 
 describe('SwapsApiService error propagation', () => {
-  // `SwapService.getDetailedStatus` reads exactly these fields to tell a definitive "no record"
-  // (404) from a backend that could not answer, and routes and budgets its retries on the answer.
-  // Pinned on this endpoint specifically so drift in the error mapping fails here rather than
-  // silently turning a backend outage into a budgetable miss.
+  // `getDetailedStatus` reads these fields to tell "no record" (404) from an outage; drift here would turn an outage
+  // into a budgetable miss.
   it('preserves HTTP 404 for submit-tx status lookup', async () => {
     mockFetch.mockResolvedValueOnce(httpErrorResponse(404, 'Not Found'));
 
@@ -336,9 +309,8 @@ describe('Sodax → swaps API key wiring', () => {
 // Direct construction (no facade options) also pins the default legacy-trim option.
 describe('SwapsApiService.setHeaders', () => {
   it('persists headers into subsequent requests; a repeated mixed-casing update sends the newest value', async () => {
-    // Updating an existing object key does NOT move it in insertion order, so a raw
-    // `headers[name] = value` would leave the older `X-Api-Key` last and let it win the merge —
-    // silently shipping the superseded credential. setHeaders must be case-insensitively last-write-wins.
+    // Updating an existing key keeps its insertion order, so a case-sensitive write would let the older `X-Api-Key` win
+    // the merge.
     const service = new SwapsApiService({ baseURL: BASE, timeout: 30_000, headers: { 'x-api-key': 'v1' } });
     service.setHeaders({ 'X-Api-Key': 'v2', 'X-Trace': 't' });
     service.setHeaders({ 'x-api-key': 'v3' });

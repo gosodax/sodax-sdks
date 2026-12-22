@@ -1,7 +1,4 @@
-/**
- * Settles with `promise`, or rejects with `onTimeout()` once `ms` pass, or with `onAbort()` once `signal`
- * aborts — whichever comes first. The timer and the abort listener are released either way.
- */
+/** Settles with `promise`, or rejects with `onTimeout()` after `ms` or `onAbort()` when `signal` aborts. */
 export function withDeadline<T>(
   promise: Promise<T>,
   ms: number,

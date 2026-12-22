@@ -1,18 +1,11 @@
 import type { IXConnector } from '@/types/interfaces.js';
 
 export type SortConnectorsOptions = {
-  /** Connector IDs to prioritize. Earlier entries win. */
+  /** Exact connector ids; earlier entries rank higher. */
   preferred?: readonly string[];
 };
 
-/**
- * Stable sort of connectors for display. Ranking (highest first):
- *   1. Appears in `preferred[]` — earlier entries rank higher
- *   2. `connector.isInstalled === true`
- *   3. Original order (stable)
- *
- * Pure function — does not subscribe or read window.
- */
+/** Stable sort for display: `preferred` ids first, then installed wallets, then the original order. */
 export function sortConnectors<T extends IXConnector>(
   connectors: readonly T[],
   options: SortConnectorsOptions = {},

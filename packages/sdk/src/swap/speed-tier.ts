@@ -1,9 +1,6 @@
 import { ChainKeys, type Address, type XToken } from '@sodax/types';
 
-/**
- * TODO: label set is our reading of the contracts wiki; widening it later is breaking — confirm
- * with the contracts team before 2.2.0.
- */
+/** TODO: confirm the label set with the contracts team; widening it later is breaking. */
 export type SwapSpeedTier = 'fast' | 'normal' | 'slow';
 
 /** `estimatedSeconds` is the source of truth; `tier` is derived from it. */
@@ -17,10 +14,7 @@ export type SwapSpeedTierParams = {
   dstToken: XToken;
 };
 
-/**
- * Fixed estimates in seconds from observed settlement, not measured at runtime.
- * TODO: re-confirm against the contracts wiki before 2.2.0; the test table pins the resulting tiers.
- */
+/** Fixed estimates in seconds from observed settlement, not measured at runtime. */
 export const SPEED_TIER_SECONDS = {
   sodaAsset: 15,
   default: 35,

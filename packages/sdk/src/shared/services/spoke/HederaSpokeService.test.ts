@@ -1,7 +1,4 @@
-/**
- * Tests for `HederaSpokeService` — HTS token associations. The rule that matters: only an existing
- * association makes an account ready, because the relay's delivery cannot pay for an automatic one.
- */
+/** Only an existing association makes an account ready: the relay's delivery cannot pay for an automatic one. */
 
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ChainKeys, type IEvmWalletProvider } from '@sodax/types';

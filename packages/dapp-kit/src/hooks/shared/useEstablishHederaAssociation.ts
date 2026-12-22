@@ -17,9 +17,8 @@ export type UseEstablishHederaAssociationVars = {
 };
 
 /**
- * Associate exactly `token` with the connected Hedera account, by calling HIP-719 `associate()` on the
- * token. Resolves to the transaction hash once it is mined and the mirror node shows it. The account pays
- * the network fee in HBAR. Check with {@link useHederaDestinationCheck}, or use {@link useHederaGate}.
+ * Associates `token` with the connected Hedera account (HIP-719), which pays the fee in HBAR; resolves once the mirror
+ * node shows it. Check first with {@link useHederaDestinationCheck}, or use {@link useHederaGate}.
  */
 export function useEstablishHederaAssociation({
   mutationOptions,

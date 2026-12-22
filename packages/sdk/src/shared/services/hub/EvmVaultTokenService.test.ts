@@ -1,15 +1,3 @@
-/**
- * Tests for EvmVaultTokenService — the hub-chain vault-token service.
- *
- * Mirrors the pattern from SonicSpokeService.test.ts (PR #1241):
- *   1. Each public method has a top-level `describe` covering every branch the implementation
- *      forks on (decimals <=18 vs >18, multicall fan-out, raw vs sent tx, etc.).
- *   2. Calldata is asserted via `encodeFunctionData` from real viem — a mutation that swaps
- *      the function name or arg order would change the encoded bytes and fail the assertion.
- *   3. Collaborators reduce to a stubbed `publicClient` (`readContract` / `multicall`) and a
- *      stubbed `IEvmWalletProvider` (`getWalletAddress` / `sendTransaction`). Unlike the spoke
- *      services there is no static-helper layer to mock, so no `vi.mock` / `vi.hoisted` is needed.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Address, type Hash, type HttpTransport, type PublicClient, encodeFunctionData } from 'viem';
 import { ChainKeys } from '@sodax/types';
@@ -18,8 +6,6 @@ import type { TokenInfo } from '@sodax/types';
 import { vaultTokenAbi } from '../../abis/index.js';
 import { EvmVaultTokenService } from './EvmVaultTokenService.js';
 import { mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
-
-// --- fixtures -------------------------------------------------------------
 
 const VAULT: Address = '0x1111111111111111111111111111111111111111';
 const TOKEN_A: Address = '0x2222222222222222222222222222222222222222';
@@ -57,10 +43,6 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-// =========================================================================
-// getTokenInfo (static) — readContract delegation + tuple→object mapping
-// =========================================================================
-
 describe('EvmVaultTokenService.getTokenInfo', () => {
   it('reads tokenInfo(token) and maps the 5-tuple into a TokenInfo object', async () => {
     const spy = vi.mocked(mockPublicClient.readContract).mockResolvedValueOnce(tokenInfoTupleA);
@@ -76,10 +58,6 @@ describe('EvmVaultTokenService.getTokenInfo', () => {
     });
   });
 });
-
-// =========================================================================
-// getTokenInfos (static) — multicall fan-out + per-token tuple mapping
-// =========================================================================
 
 describe('EvmVaultTokenService.getTokenInfos', () => {
   it('fans out one tokenInfo call per token via multicall (allowFailure: false)', async () => {
@@ -99,10 +77,6 @@ describe('EvmVaultTokenService.getTokenInfos', () => {
     ]);
   });
 });
-
-// =========================================================================
-// deposit (static) — sendTransaction + encoded calldata
-// =========================================================================
 
 describe('EvmVaultTokenService.deposit', () => {
   it('encodes deposit(token, amount), sets value: 0n, and forwards to walletProvider.sendTransaction', async () => {
@@ -129,10 +103,6 @@ describe('EvmVaultTokenService.deposit', () => {
   });
 });
 
-// =========================================================================
-// withdraw (static) — sendTransaction + encoded calldata (mirrors deposit)
-// =========================================================================
-
 describe('EvmVaultTokenService.withdraw', () => {
   it('encodes withdraw(token, amount), sets value: 0n, and forwards to walletProvider.sendTransaction', async () => {
     vi.mocked(mockWalletProvider.getWalletAddress).mockResolvedValueOnce(SENDER);
@@ -158,10 +128,6 @@ describe('EvmVaultTokenService.withdraw', () => {
   });
 });
 
-// =========================================================================
-// encodeWithdraw (static, pure) — calldata-only, no I/O
-// =========================================================================
-
 describe('EvmVaultTokenService.encodeWithdraw', () => {
   it('returns { address: vault, value: 0n, data: encoded withdraw(token, amount) }', () => {
     const result = EvmVaultTokenService.encodeWithdraw(VAULT, TOKEN_A, 5_000n);
@@ -178,13 +144,7 @@ describe('EvmVaultTokenService.encodeWithdraw', () => {
   });
 });
 
-// =========================================================================
-// translateIncomingDecimals (static, pure) — `decimals <= 18 ? mul : div`
-// =========================================================================
-//
-// Branch table covering the `<=` boundary explicitly. The 18 case sits ON the boundary and
-// would no-op either side of `<` vs `<=` (10^0 === 1), so it can't kill that mutation alone —
-// pair it with the <18 and >18 cases below for full branch coverage.
+// 18 decimals is a no-op on either branch, so it cannot tell `<` from `<=` without the cases on both sides.
 
 describe('EvmVaultTokenService.translateIncomingDecimals', () => {
   const cases: ReadonlyArray<{ decimals: number; amount: bigint; expected: bigint; label: string }> = [
@@ -199,13 +159,6 @@ describe('EvmVaultTokenService.translateIncomingDecimals', () => {
     }
   });
 });
-
-// =========================================================================
-// translateOutgoingDecimals (static, pure) — `decimals <= 18 ? div : mul`
-// =========================================================================
-//
-// Inverse of translateIncomingDecimals: at decimals <= 18 we divide (small token → 18-dec), and
-// at decimals > 18 we multiply. Same branch table shape, mirrored direction.
 
 describe('EvmVaultTokenService.translateOutgoingDecimals', () => {
   const cases: ReadonlyArray<{ decimals: number; amount: bigint; expected: bigint; label: string }> = [

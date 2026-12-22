@@ -1,9 +1,6 @@
 /**
- * Tests for `ZcashSpokeService` — transparent ZEC settling through the MPC relay in ADDRESS mode.
- *
- * What must not drift: the deposit output pays exactly the derived deposit address and sits at output 0 (the
- * relay keys the deposit on that index), the signed bytes are checked before broadcast, the txid is bare
- * lowercase hex, and withdrawals are authorized by `signmessage` (scheme 6) from the t-address hash160.
+ * The deposit must sit at output 0, because the relay keys on that index; withdrawals use `signmessage` (scheme 6) from
+ * the t-address hash160.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

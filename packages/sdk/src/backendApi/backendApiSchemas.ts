@@ -19,7 +19,6 @@ export const XTokenSchema = v.object({
   access: v.optional(v.picklist(['withdrawOnly', 'depositOnly'])),
 });
 
-/** Bigint-derived fields are decimal strings. */
 const IntentStructSchema = v.object({
   intentId: v.string(),
   creator: v.string(),

@@ -32,7 +32,6 @@ import {
 } from '@sodax/types';
 import { isAddress } from 'viem';
 import type { BackendApiService } from '../../backendApi/BackendApiService.js';
-// import { mergeSodaxConfig } from './mergeSodaxConfig.js'; // TODO(config-v2): restore when initialize() dynamic fetch is re-enabled
 import { resolveLogger } from '../logger.js';
 import { noopAnalytics, type ResolvedAnalytics } from '../analytics.js';
 
@@ -59,9 +58,6 @@ export type ConfigServiceConstructorParams = {
  */
 export class ConfigService {
   private sodax: SodaxConfig;
-  // TODO(config-v2): restore `api` / `userConfig` when initialize() dynamic fetch is re-enabled.
-  // private readonly api: BackendApiService;
-  // private readonly userConfig?: SodaxOptions;
 
   public readonly logger: SodaxLogger;
 
@@ -88,7 +84,7 @@ export class ConfigService {
   private chainToSupportedTokenAddressMap!: Map<SpokeChainKey, Set<string>>;
   private hubAssetToXTokenMap!: Map<Address, XToken>;
 
-  // `api` / `userConfig` stay unused until the TODO(config-v2) fetch is re-enabled.
+  // `api` / `userConfig` are unused until initialize() fetches config.
   constructor({
     api,
     config,
@@ -110,26 +106,8 @@ export class ConfigService {
 
   public async initialize(): Promise<Result<void>> {
     try {
-      // TODO(config-v2): enable once the config v2 endpoint is live. The dynamic fetch + re-layer is
-      // intentionally disabled — initialize() is a no-op that keeps the constructor-merged config.
-      // const result = await this.api.getAllConfig();
-      // if (!result.ok) return result;
-      // const response = result.value;
-
-      // if (!response.version || response.version < CONFIG_VERSION) {
-      //   this.logger.warn(
-      //     `Dynamic config version is less than the current version, resorting to the default one. Current version: ${CONFIG_VERSION}, response version: ${response.version}`,
-      //   );
-      // } else {
-      //   // Dynamic config replaces the static defaults, but explicit user overrides must still win —
-      //   // re-layer them on top so initialize() never clobbers config the caller passed to `new Sodax(...)`.
-      //   const next = this.userConfig ? mergeSodaxConfig(response.config, this.userConfig) : response.config;
-      //   // Rebuild the lookup structures from `next` before committing it, so a failure here leaves the
-      //   // previously committed config and its derived maps intact (no torn state).
-      //   this.loadSodaxConfigDataStructures(next);
-      //   this.sodax = next;
-      //   this.initialized = true;
-      // }
+      // TODO(config-v2): once the endpoint is live, fetch the config, ignore an older `version`, and re-layer
+      // `userConfig` over it with `mergeSodaxConfig`. Rebuild the lookups before committing `this.sodax`.
 
       return { ok: true, value: undefined };
     } catch (error) {

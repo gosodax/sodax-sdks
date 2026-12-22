@@ -1,12 +1,6 @@
 /**
- * Chain binding for the hub-scoped static services (audit gh-741, EVM chain binding).
- *
- * Permit2Service and Erc4626Service are re-exported from `shared/services/index.ts`, so their
- * signed sends are public entry points. Both target hub contracts, but a wallet broadcasts on ITS
- * active chain — so every send must carry `expectedChainId` or an unlimited Permit2 allowance /
- * vault call lands on whatever sits at that address on the chain the wallet drifted to.
- *
- * Table-driven on purpose: a new signed method added without the binding fails here.
+ * A wallet broadcasts on its active chain, so every hub send must carry `expectedChainId`. Add each new signed method
+ * to this table.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Address, Hash } from 'viem';

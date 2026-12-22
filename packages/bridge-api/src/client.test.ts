@@ -9,7 +9,6 @@ const json = (data: unknown, status = 200): Response =>
 
 const makeApi = (fetchImpl: typeof globalThis.fetch) => new BridgeApi({ baseUrl: BASE, fetch: fetchImpl });
 
-// Fixtures.
 const params = {
   srcChainKey: 'sonic',
   dstChainKey: '0xa86a.avax',
@@ -27,9 +26,8 @@ const quoteBody = {
 };
 const relayData = { address: '0xrelay', payload: '0xpayload' };
 
-// Each endpoint → how to invoke it, the URL + method it must hit, whether it is idempotent
-// (retried on transient failures) — mutations must NEVER be — and the exact JSON body it must
-// send (`undefined` for bodyless GETs).
+// `idempotent` routes are retried on transient failures; mutations must never be. `body: undefined` means a bodyless
+// GET.
 const ROUTES: Array<{
   name: string;
   run: (a: BridgeApi) => Promise<unknown>;
@@ -133,10 +131,8 @@ describe('BridgeApi routing (every endpoint hits the right method + URL + body)'
 });
 
 describe('BridgeApi retry safety at the method layer (pins the whole idempotency map)', () => {
-  // A persistent 503 exposes each method's idempotency flag through its attempt count:
-  // idempotent → 1 + MAX_RETRIES(2) = 3 attempts; mutation → exactly 1 (a transient failure
-  // must never replay approve/createBridgeIntent/submitTx — the backend could build duplicate
-  // deposit/approve txs). A flag flipped either way in client.ts fails this table.
+  // A persistent 503 exposes idempotency through the attempt count: replaying a mutation could build duplicate deposit
+  // or approve txs.
   it.each(ROUTES)('$name (idempotent: $idempotent) makes the expected attempts on a persistent 503', async route => {
     const fetchImpl = vi.fn<typeof globalThis.fetch>(async () => json({ message: 'unavailable' }, 503));
     await expect(route.run(makeApi(fetchImpl))).rejects.toMatchObject({ code: 'HTTP_ERROR' });

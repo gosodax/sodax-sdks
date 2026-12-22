@@ -32,11 +32,7 @@ export class StellarWalletsKitXConnector extends XConnector {
     }
 
     if (!this._wallet.isAvailable) {
-      // Throw instead of silently navigating to the install URL — callers
-      // that bypass `useWalletModal.selectWallet`'s pre-check otherwise
-      // see a tab open with no surfaced error. Consumers read
-      // `connector.installUrl` to render the install CTA on the caught
-      // error.
+      // Throw rather than open the install page, so the caller gets an error and can link to `connector.installUrl`.
       throw new Error(`${this._wallet.name} is not installed. Install the wallet and reload the page.`);
     }
 

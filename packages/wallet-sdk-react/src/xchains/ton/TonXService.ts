@@ -14,11 +14,8 @@ export type TonXServiceConfig = {
 };
 
 /**
- * TON service. Holds the single `TonConnectUI` instance, created lazily on first use because it touches
- * the DOM and needs the dApp's manifest URL.
- *
- * A TON account is addressed by its public key; balances are read for the address the connected wallet
- * actually uses, since that differs between wallet versions for the same key.
+ * Holds the single `TonConnectUI`, created on first use because it needs the DOM and the manifest URL. Balances are
+ * read for the wallet's real address, which differs between wallet versions of one key.
  */
 export class TonXService extends XService {
   private static instance: TonXService;
@@ -83,10 +80,7 @@ export class TonXService extends XService {
     return body.ok ? body.result : undefined;
   }
 
-  /**
-   * @warning Network / fetch failures are silently swallowed — `0n` is returned on any error.
-   * Callers cannot distinguish "zero balance" from "fetch failed". Matches the other XServices.
-   */
+  /** @warning Failures return `0n`, indistinguishable from a zero balance. */
   override async getBalance(address: string | undefined, xToken: XToken): Promise<bigint> {
     const account = this.ui?.account;
     if (!address || !account?.publicKey || `0x${account.publicKey.toLowerCase()}` !== address.toLowerCase()) return 0n;

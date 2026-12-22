@@ -11,10 +11,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Sanitize the persisted wallet state read from localStorage before it merges into the store.
- * localStorage is same-origin writable, so the blob is untrusted: keep only well-formed entries for
- * known chains and build fresh objects (never reuse references from the parsed input). This is
- * schema-hardening/robustness only — it does NOT stop a well-formed attacker address.
+ * Rebuilds persisted state from well-formed entries for known chains only, because any same-origin script can write
+ * localStorage. It cannot detect a well-formed attacker address.
  */
 export function sanitizePersistedXWalletState(persisted: unknown): PersistedXWalletState {
   const out: PersistedXWalletState = { xConnections: {}, userDisconnected: {} };

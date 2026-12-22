@@ -1,23 +1,4 @@
-/**
- * Integration tests for the StakingService orchestrators.
- *
- * Mirrors the fixture pattern established in MoneyMarketService.test.ts and
- * BridgeService.test.ts:
- *   - The statically imported `relayTxAndWaitPacket` is spied on its module namespace and bound
- *     to a standalone `vi.fn()`, so each test can configure relay outcomes.
- *   - One real `Sodax` instance backs every test; instance methods we want to control
- *     (`sodax.staking.createStakeIntent`, `sodax.spoke.verifyTxHash`, etc.) are stubbed
- *     per-test with `vi.spyOn(...).mockResolvedValueOnce(...)`.
- *
- * Scope: the wrap-paths in the 5 staking orchestrators that the unit-level error-types
- * and relay-error-mapping tests don't cover end-to-end. `stake()` gets full coverage
- * (it is the only orchestrator that calls `spoke.verifyTxHash`); the other 4 get a
- * shared out-of-union SodaxError wrap-path smoke test.
- *
- * Per the migration plan we use **local `satisfies SpokeChainKey` literal fixtures**
- * (no `../../../types/src/...` deep imports) — bridge's test file used the deep import
- * but staking should not repeat that.
- */
+/** `stake()` is covered in full because only it calls `spoke.verifyTxHash`; the others share a wrap-path smoke test. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainKeys, type Address, type Result, type SpokeChainKey } from '@sodax/types';
@@ -135,7 +116,6 @@ const validIntent = {
   relayData: { address: HUB_WALLET, payload: '0x' as Address, srcToken: SAMPLE_TOKEN },
 };
 
-// Every test stubs the other collaborators it cares about.
 beforeEach(() => {
   vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket').mockImplementation(mocks.relayTxAndWaitPacket);
 });
@@ -227,17 +207,8 @@ describe('StakingService — out-of-union wrap-path smoke for non-stake orchestr
   });
 });
 
-// Chain-context regression matrix.
-//
-// The previous createInstantUnstakeIntent implementation read SODA from the hub
-// config and then queried the source-spoke registry by the hub-side address — a
-// chain-context bug that returned undefined for every non-Sonic spoke and tripped
-// the "SODA asset not found" invariant. createStakeIntent and createClaimIntent
-// also perform per-spoke SODA lookups and are vulnerable to the same class of
-// mistake. createUnstakeIntent reads only hub-side xSoda state and createCancel-
-// UnstakeIntent has no per-chain token lookup, so neither participates here.
-//
-// Running each method on every SODA spoke catches both regressions per chain.
+// Regression: instant unstake looked up SODA on the source spoke by its hub address, which failed on every spoke but
+// Sonic.
 const stakeInputFor = <K extends EvmSpokeFixture>(srcChainKey: K): StakeAction<K, false> =>
   ({
     raw: false,

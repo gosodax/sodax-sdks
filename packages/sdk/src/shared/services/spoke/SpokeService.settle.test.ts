@@ -1,12 +1,4 @@
-/**
- * Tests for `SpokeService.settle` — the single settlement seam feature services call after a
- * `create*Intent`.
- *
- * What matters here is that the per-chain-family mechanics stay behind one signature: an intent-relay
- * chain verifies then relays, Bitcoin borrow/withdraw relays on demand under a derived poll id, and
- * Tron polls the MPC relay's deposit/withdrawal record without touching the intent relay at all. A
- * regression in this dispatch is invisible in the feature services, which is the point of the seam.
- */
+/** A regression in this per-chain-family dispatch is invisible in the feature services. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MpcRelayChainMap, type Hex, type MpcRelayChainKey, type SpokeChainKey } from '@sodax/types';
@@ -232,9 +224,8 @@ describe('SpokeService.settle — Tron MPC relay', () => {
   });
 
   it('routes every chain listed as MPC-relay away from the intent relay', async () => {
-    // The dispatch is driven by MpcRelayChainMap membership, not by naming Tron — so a chain added
-    // to that map settles through its relay service with no feature-code change. Adding a chain to
-    // the map without a service here fails this test rather than silently hitting the live relay.
+    // Driven by `MpcRelayChainMap`: a chain added there without a service here fails this test instead of hitting the
+    // live relay.
     const services: Record<MpcRelayChainKey, { waitForDeposit: (tx: string, timeout?: number) => unknown }> = {
       tron: spoke.tron,
       xrp: spoke.xrp,
@@ -270,9 +261,7 @@ describe('SpokeService.settle — Tron MPC relay', () => {
 });
 
 /**
- * Each leg is driven by the relay of the spoke on it: Tron legs by the MPC relay, every other spoke's by
- * the intent relay. Neither relay watches the hub, so a hub tx that no relay delivered itself — the
- * user's own, or one the MPC relay produced — has its outbound leg driven from here.
+ * Each leg uses the relay of its spoke. Neither relay watches the hub, so an outbound leg from a hub tx is driven here.
  */
 describe('SpokeService.settle — destination legs', () => {
   const HUB_TX = '0x9999000000000000000000000000000000000000000000000000000000000009' as Hex;

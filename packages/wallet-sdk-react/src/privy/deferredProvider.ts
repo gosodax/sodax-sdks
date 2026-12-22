@@ -19,9 +19,8 @@ type DeferredProviderHandle = {
 };
 
 /**
- * `wallet_switchEthereumChain` is routed to `switchChain` so a caller going through the wallet client
- * gets the connector's validated switch — Privy's own handler accepts any chain id. Detached requests
- * fail with 4900 and are never queued: a replay after a later login could sign as a different user.
+ * Chain switches go through `switchChain`, since Privy's own handler accepts any chain id. Detached requests fail with
+ * 4900, never queued: a replay after a later login could sign as a different user.
  */
 export function createDeferredProvider(switchChain: (chainId: number) => Promise<unknown>): DeferredProviderHandle {
   let target: Eip1193Like | undefined;

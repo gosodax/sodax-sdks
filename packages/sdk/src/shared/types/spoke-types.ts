@@ -34,14 +34,14 @@ import type { RelayExtraData } from './relay-types.js';
 type OptionalSkipSimulation = { skipSimulation?: boolean };
 
 export type DepositParams<C extends SpokeChainKey, Raw extends boolean = boolean> = {
-  srcAddress: GetAddressType<C>; // The address of the user on the spoke (origin) chain
+  srcAddress: GetAddressType<C>;
   srcPublicKey?: string; // Signer public key, for chains whose address can't yield it (e.g. Stacks raw txs). Ignored elsewhere.
   accessToken?: string; // Bound Exchange (Radfi) access token, for Bitcoin TRADING-mode deposits. Ignored elsewhere.
-  srcChainKey: C; // The chain key of the spoke (origin) chain
-  to: HubAddress; // The address of the user on the hub chain (wallet abstraction address)
-  token: GetTokenAddressType<C>; // The original spoke chain address of the token to deposit
-  amount: bigint; // The amount of tokens to deposit
-  data: Hex; // The data to send with the deposit
+  srcChainKey: C;
+  to: HubAddress;
+  token: GetTokenAddressType<C>;
+  amount: bigint;
+  data: Hex;
 } & WalletProviderSlot<C, Raw> &
   OptionalSkipSimulation;
 
@@ -51,8 +51,8 @@ export type EstimateGasParams<C extends SpokeChainKey> = {
 };
 
 export type GetDepositParams<ChainKey extends SpokeChainKey = SpokeChainKey> = {
-  srcChainKey: ChainKey; // The chain key of the spoke (origin) chain
-  srcAddress: GetAddressType<ChainKey>; // The address of the user on the spoke (origin) chain
+  srcChainKey: ChainKey;
+  srcAddress: GetAddressType<ChainKey>;
   token: GetTokenAddressType<ChainKey>;
   /** TON only: the wallet account to read (e.g. from ITonWalletProvider.getAccountAddress()); defaults to the public key's wallet-v4R2 address */
   accountAddress?: string;
@@ -63,9 +63,9 @@ export type GetDepositParams<ChainKey extends SpokeChainKey = SpokeChainKey> = {
  * never `token.chainKey`, so a mismatched token reads the wrong chain (EVM: `0n`). Rejects on any read failure.
  */
 export type GetBalanceParams<ChainKey extends SpokeChainKey = SpokeChainKey> = {
-  srcChainKey: ChainKey; // The chain key of the spoke (origin) chain
-  srcAddress: GetAddressType<ChainKey>; // The address of the user whose balance is read
-  token: XToken; // The token to read the balance of
+  srcChainKey: ChainKey;
+  srcAddress: GetAddressType<ChainKey>;
+  token: XToken;
   /** TON only: the wallet account to read (e.g. from ITonWalletProvider.getAccountAddress()); defaults to the public key's wallet-v4R2 address */
   accountAddress?: string;
 };
@@ -75,9 +75,9 @@ export type GetBalanceParams<ChainKey extends SpokeChainKey = SpokeChainKey> = {
  * spend, never permits one). Fails only when the whole batch is unusable, including when no token could be read.
  */
 export type GetBalancesParams<ChainKey extends SpokeChainKey = SpokeChainKey> = {
-  srcChainKey: ChainKey; // The chain key of the spoke (origin) chain
-  srcAddress: GetAddressType<ChainKey>; // The address of the user whose balances are read
-  tokens: readonly XToken[]; // The tokens to read the balances of
+  srcChainKey: ChainKey;
+  srcAddress: GetAddressType<ChainKey>;
+  tokens: readonly XToken[];
   /** TON only: the wallet account to read (e.g. from ITonWalletProvider.getAccountAddress()); defaults to the public key's wallet-v4R2 address */
   accountAddress?: string;
 };
@@ -93,11 +93,11 @@ export type DepositSimulationParams = {
 };
 
 export type SendMessageParams<K extends SpokeChainKey, Raw extends boolean> = {
-  srcChainKey: K; // The chain key of the spoke (origin) chain
-  srcAddress: GetAddressType<K>; // The address of the user on the spoke (origin) chain
-  dstChainKey: HubChainKey; // hub chain key to which the message is sent
-  dstAddress: HubAddress; // The wallet abstraction address on the hub chain.
-  payload: Hex; // encoded contract call data
+  srcChainKey: K;
+  srcAddress: GetAddressType<K>;
+  dstChainKey: HubChainKey;
+  dstAddress: HubAddress;
+  payload: Hex;
 } & OptionalSkipSimulation &
   WalletProviderSlot<K, Raw>;
 

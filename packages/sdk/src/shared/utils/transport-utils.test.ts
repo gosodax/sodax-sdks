@@ -1,12 +1,6 @@
 /**
- * Tests for the hub/Sonic RPC failover helper (issue #225).
- *
- * `buildEvmRpcTransport` normalizes the endpoint list (`rpcUrls` minus blanks when it has a usable
- * entry, else the single `rpcUrl` — tolerating backend payloads that omit/blank `rpcUrls`) and wraps
- * it in viem's `fallback()` transport. viem `fallback()` is pure construction, so the shape tests make
- * no network call; we read the transport's runtime shape (`type`, `transports`) back through a viem
- * `PublicClient`, exactly as the SDK uses it. The rank-gating tests DO exercise viem's latency ranker,
- * which fires `net_listening` pings at construction — those use a stubbed `fetch` under fake timers.
+ * viem's `fallback()` makes no network call on its own, but its ranker pings at construction, so those tests stub
+ * fetch.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPublicClient } from 'viem';
@@ -53,9 +47,7 @@ describe('buildEvmRpcTransport', () => {
   });
 });
 
-// viem's `rank` starts a perpetual background latency poll (net_listening pings) at construction.
-// We gate it to multi-endpoint configs, so a single endpoint must NOT start that poll. Stub fetch so
-// no real network is hit, and use fake timers so the rescheduled poll leaves no dangling real timer.
+// `rank` starts a perpetual latency poll, so a single endpoint must not enable it.
 describe('buildEvmRpcTransport — rank gating', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => {

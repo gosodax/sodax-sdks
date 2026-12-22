@@ -1,12 +1,5 @@
 /**
- * Wiring test for hub/Sonic RPC failover (issue #225).
- *
- * Proves the config -> helper -> viem client path end to end without any RPC call: a `new Sodax(...)`
- * with multi-endpoint hub/Sonic config produces `fallback()` clients with the expected endpoint count,
- * and the default (no `rpcUrls`) stays a single-endpoint fallback (backward compatible) — asserted on the
- * client whose knob each test leaves untouched. The hub chain
- * is read by two clients — `hubProvider.publicClient` (from `hub.rpcUrls`) and `spoke.sonic.publicClient`
- * (from `chains.sonic.rpcUrls`) — so both are asserted independently.
+ * The hub is read by two clients with separate config (`hub.rpcUrls` and `chains.sonic.rpcUrls`), so both are asserted.
  */
 import { describe, expect, it } from 'vitest';
 import { ChainKeys } from '@sodax/types';

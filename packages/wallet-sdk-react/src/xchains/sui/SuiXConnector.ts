@@ -9,8 +9,7 @@ export class SuiXConnector extends XConnector {
   public readonly wallet: { id: string; name: string; icon?: string };
 
   constructor(wallet: UiWallet) {
-    // `UiWallet` carries no `id` of its own — dApp Kit derives it from the underlying wallet.
-    // Use the same helper SuiHydrator/SuiActions use, or connect-by-id stops matching.
+    // `UiWallet` has no `id`; use the same helper as SuiHydrator and SuiActions, or connect-by-id stops matching.
     const id = getWalletUniqueIdentifier(wallet);
     assert(typeof id === 'string' && id.length > 0, '[SuiXConnector] invalid wallet id');
 

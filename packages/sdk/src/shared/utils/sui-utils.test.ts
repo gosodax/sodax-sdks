@@ -25,10 +25,7 @@ const makeDepositLikeTx = (): Transaction => {
   return tx;
 };
 
-/**
- * `Argument` carries an in-memory `type: 'object' | 'pure'` hint that the JSON plan does not encode
- * — the inputs it points at are self-describing, so a rebuilt transaction has the hint stripped.
- */
+/** `Argument` has an in-memory `type` hint that the JSON plan does not encode, so a rebuilt transaction lacks it. */
 const stripArgumentTypeHints = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(stripArgumentTypeHints);
   if (value === null || typeof value !== 'object') return value;

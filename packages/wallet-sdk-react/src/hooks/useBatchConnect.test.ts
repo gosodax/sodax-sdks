@@ -19,8 +19,6 @@ const makeConnector = (chainType: ChainType, id: string, name = id): IXConnector
 
 const account = (address: string, chainType: ChainType): XAccount => ({ address, xChainType: chainType });
 
-// ─── resolveBatchTargets ────────────────────────────────────────────────────
-
 describe('resolveBatchTargets', () => {
   it('returns one target per chain whose connector matches an identifier', () => {
     const evmHana = makeConnector('EVM', 'io.hana.wallet', 'Hana');
@@ -52,8 +50,6 @@ describe('resolveBatchTargets', () => {
     expect(resolveBatchTargets([], { SOLANA: [phantom] })).toEqual([]);
   });
 });
-
-// ─── runBatchConnect ────────────────────────────────────────────────────────
 
 describe('runBatchConnect', () => {
   const evmHana = makeConnector('EVM', 'hana', 'Hana');
@@ -128,7 +124,7 @@ describe('runBatchConnect', () => {
     consoleSpy.mockRestore();
   });
 
-  // ─── skipConnected ────────────────────────────────────────────────────────
+  // skipConnected
 
   const evmHanaConnector = makeConnector('EVM', 'io.hana.wallet', 'Hana');
   const evmPhantomConnector = makeConnector('EVM', 'app.phantom', 'Phantom');
@@ -167,8 +163,6 @@ describe('runBatchConnect', () => {
 
     expect(result).toEqual({ successful: ['EVM'], failed: [], skipped: [] });
   });
-
-  // ─── Fallback-on-failure behavior ─────────────────────────────────────────
 
   it('skips later targets for the same chain once one succeeds', async () => {
     const connect = vi.fn(async (c: IXConnector) => account(`addr-${c.id}`, c.xChainType));

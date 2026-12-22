@@ -32,8 +32,8 @@ type Replacement = { readonly wallet: EmbeddedWallet; readonly chainId: number |
 export type PrivyConnectorHandle = {
   readonly connector: CreateConnectorFn;
   /**
-   * An SDK disconnect, which must reach Privy even before wagmi lists it (a restore or login in flight).
-   * A no-op when Privy is neither connected, connecting, nor restorable on reload.
+   * SDK disconnect; reaches Privy even before wagmi lists it (a restore or login in flight), and is a no-op when Privy
+   * is neither connected, connecting nor restorable.
    */
   readonly disconnect: () => Promise<void>;
 };
@@ -49,8 +49,8 @@ function sessionWallet(snapshot: PrivySnapshot, address: Address): EmbeddedWalle
 }
 
 /**
- * wagmi connector for the Privy embedded wallet. It never imports Privy: `PrivyBridge` feeds it through
- * `runtime`, and wagmi holds a stable deferred provider the embedded wallet is attached behind.
+ * wagmi connector for the Privy embedded wallet. It never imports Privy: `PrivyBridge` feeds it through `runtime`, and
+ * wagmi holds a stable deferred provider with the wallet attached behind it.
  */
 export function privyConnector({
   runtime,

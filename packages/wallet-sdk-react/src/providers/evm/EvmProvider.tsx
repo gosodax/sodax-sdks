@@ -9,14 +9,13 @@ import { EvmActions } from './EvmActions.js';
 import { setupPrivySource } from './privySource.js';
 import { EVM_DEFAULT_RECONNECT_ON_MOUNT, EVM_DEFAULT_SSR } from '@/constants.js';
 
-// Top-level object guard only — confirms a non-array object, NOT that it is a valid wagmi state.
+// Confirms a non-array object only, not a valid wagmi state.
 function isInitialStateObject(value: unknown): value is State {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 type EvmProviderProps = {
   children: ReactNode;
-  /** EVM type slot — wagmi adapter settings + nested per-chain entries. */
   config: EvmTypeConfig;
 };
 
@@ -59,14 +58,13 @@ export const EvmProvider = ({ children, config }: EvmProviderProps) => {
     return { wagmiConfig: built, PrivyHost: source?.Host, privyDisconnect: source?.disconnect };
   }, [config.chains, reconnectOnMount, ssr, walletConnectConfig, config.persistKey, privySource]);
 
-  // Drop a non-object `initialState` so wagmi does not receive an invalid runtime value.
   let initialState = config.initialState;
   if (initialState !== undefined && !isInitialStateObject(initialState)) {
     console.warn('[wallet-sdk-react] EVM `initialState` is not an object — ignoring it (no SSR hydration).');
     initialState = undefined;
   }
 
-  // wagmi requires its own QueryClientProvider — this is wagmi-internal, not the app's React Query cache.
+  // wagmi-internal QueryClientProvider, not the app's React Query cache.
   return (
     <QueryClientProvider client={queryClientRef.current}>
       <WagmiProvider reconnectOnMount={reconnectOnMount} config={wagmiConfig} initialState={initialState}>

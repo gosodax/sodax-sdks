@@ -1,15 +1,3 @@
-/**
- * Unit tests for the shared HTTP helpers in `api-utils.ts`.
- *
- * `makeRequest` is the single low-level fetch primitive used by every backend
- * client (`BackendApiService`, `SwapsApiService`). These tests exercise it
- * DIRECTLY (not through a service) so that all of its invariants — URL
- * resolution, header/timeout precedence, method forwarding, and the three
- * throw paths — are pinned at their source. The service-level tests
- * (`BackendApiService.test.ts`, `SwapsApiService.test.ts`) cover how each
- * service's private `request` wrapper folds config + wraps the outcome in
- * `Result<T>`; the generic plumbing invariants live here.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BACKEND_API_TIMEOUT, type SodaxLogger } from '@sodax/types';
 import {
@@ -30,20 +18,12 @@ const BASE = 'https://api.example.com';
 const caught = (p: Promise<unknown>): Promise<unknown> => p.then(v => v).catch(e => e);
 /** The `init` object passed to the most recent fetch call. */
 const lastInit = () => mockFetch.mock.calls.at(-1)?.[1] as RequestInit;
-/**
- * Thin adapter for the tests: `makeRequest` takes a single `MakeRequestParams` object with a
- * required `logger` and `serviceLabel`. Every test still exercises `makeRequest` directly — this
- * folds in the (required) silent logger so the error-path tests stay quiet, plus a fixed label.
- */
+/** `makeRequest` with a silent logger and a fixed service label. */
 const run = <T>(endpoint: string, config: RequestConfig, overrideConfig?: RequestOverrideConfig): Promise<T> =>
   makeRequest<T>({ endpoint, config, overrideConfig, logger: silentLogger, serviceLabel: 'TestService' });
 
 beforeEach(() => mockFetch.mockReset());
 afterEach(() => vi.restoreAllMocks());
-
-// =========================================================================
-// makeRequest — URL / baseURL resolution
-// =========================================================================
 
 describe('makeRequest URL resolution', () => {
   it('builds the URL from config.baseURL + endpoint, trimming trailing slashes', async () => {
@@ -70,10 +50,6 @@ describe('makeRequest URL resolution', () => {
   });
 });
 
-// =========================================================================
-// makeRequest — request forwarding (method / body / signal / headers)
-// =========================================================================
-
 describe('makeRequest request forwarding', () => {
   it('a bare GET forwards the method and an AbortSignal, no body, empty headers, and returns the parsed JSON', async () => {
     const body = { hello: 'world', n: 1 };
@@ -97,10 +73,6 @@ describe('makeRequest request forwarding', () => {
     expect(lastInit().headers).toEqual({ Accept: 'text/plain', 'X-Base': 'b', 'X-Custom': 'v' });
   });
 });
-
-// =========================================================================
-// makeRequest — timeout resolution (asserted via the setTimeout delay)
-// =========================================================================
 
 describe('makeRequest timeout', () => {
   it('resolves the timeout as override > config > DEFAULT_BACKEND_API_TIMEOUT', async () => {
@@ -142,10 +114,6 @@ describe('makeRequest timeout', () => {
     }
   });
 });
-
-// =========================================================================
-// makeRequest — error paths
-// =========================================================================
 
 describe('makeRequest error handling', () => {
   it('re-throws a non-abort Error verbatim (logging under the serviceLabel) and wraps a non-Error as UNKNOWN_REQUEST_ERROR', async () => {

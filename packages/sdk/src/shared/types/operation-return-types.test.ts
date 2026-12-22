@@ -1,7 +1,6 @@
 /**
- * A raw `tx` follows the spoke operation behind an action. On Tron a deposit is a transfer and a message to
- * the hub (borrow, withdraw) is a withdraw-auth, so each action names the one it returns rather than the union.
- * Every other chain keeps its single raw transaction type.
+ * On Tron a deposit is a transfer and a message to the hub is a withdraw-auth, so each action names its own raw type
+ * instead of the union.
  */
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ChainKeys, EvmRawTransaction, SpokeChainKey, TronRawTransaction, TronRawWithdraw } from '@sodax/types';

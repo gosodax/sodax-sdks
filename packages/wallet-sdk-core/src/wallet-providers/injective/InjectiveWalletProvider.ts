@@ -60,11 +60,8 @@ function txResponseToExecuteResponse(txResult: TxResponse): InjectiveExecuteResp
 const COSMWASM_MSG_EXECUTE_CONTRACT_TYPE_URL = '/cosmwasm.wasm.v1.MsgExecuteContract';
 
 /**
- * Recovers the execute message(s) from an unsigned tx `bodyBytes`. The Swaps API raw tx carries only
- * proto-encoded bytes, but an EVM wallet (Metamask) can't sign a DIRECT Cosmos SignDoc — it signs
- * EIP-712 built from the messages. We decode the messages and rebuild them as `MsgExecuteContractCompat`
- * (the EIP-712-friendly variant `execute()` already uses for browser wallets) so the broadcaster can
- * produce the right sign payload. The on-chain effect is identical (same contract/msg/funds).
+ * Rebuilds the execute messages from proto `bodyBytes`, because an EVM wallet signs EIP-712 built from messages and
+ * cannot sign a raw Cosmos SignDoc. The on-chain effect is identical.
  */
 function decodeInjectiveExecuteMsgs(bodyBytes: Uint8Array): MsgExecuteContractCompat[] {
   const { messages } = TxBody.fromBinary(bodyBytes);
@@ -88,7 +85,6 @@ export class InjectiveWalletProvider
 {
   public readonly chainType = 'INJECTIVE' as const;
   public wallet: InjectiveWallet;
-  /** Network endpoints used to broadcast a signed `TxRaw` via {@link sendTransaction}. */
   private readonly endpoints: NetworkEndpoints;
 
   constructor(config: InjectiveWalletConfig) {
@@ -118,17 +114,10 @@ export class InjectiveWalletProvider
   }
 
   /**
-   * Builds a signed-but-unbroadcast Injective transaction for a CosmWasm contract call.
+   * Builds an unbroadcast Injective transaction for a CosmWasm contract call.
    *
-   * @param chainId - Injective chain ID (e.g. `"injective-1"`).
-   * @param _ - Unused positional parameter retained for interface-compat with other spoke
-   *   providers that accept a signer public key at this position. Injective derives the
-   *   public key internally via {@link getWalletPubKey}; pass an empty string `""` here.
-   * @param senderAddress - Bech32 address of the transaction sender.
-   * @param contractAddress - CosmWasm contract address to call.
-   * @param msg - JSON execute message sent to the contract.
-   * @param memo - Optional transaction memo; falls back to `defaults.defaultMemo` then `""`.
-   * @param options - Per-call overrides for defaults (funds, memo, sequence, accountNumber).
+   * @param _ Unused; kept for compatibility with spoke providers that take a signer public key here. Pass `""`.
+   * @param memo Falls back to `defaults.defaultMemo`, then `""`.
    */
   async getRawTransaction(
     chainId: string,
@@ -172,7 +161,6 @@ export class InjectiveWalletProvider
     };
   }
 
-  // return wallet address as bech32
   async getWalletAddress(): Promise<InjectiveEoaAddress> {
     if (this.wallet.msgBroadcaster instanceof MsgBroadcasterWithPk) {
       return getInjectiveSignerAddress(this.wallet.msgBroadcaster.privateKey.toAddress().toBech32());
@@ -206,8 +194,7 @@ export class InjectiveWalletProvider
   ): Promise<InjectiveExecuteResponse> {
     const policy = this.mergeDefaults(options);
     const finalFunds = funds ?? policy.defaultFunds ?? [];
-    // Only forward `memo` when explicitly configured — base did not pass one,
-    // and some upstream broadcasters distinguish absent vs empty-string memo.
+    // Some broadcasters treat an empty memo differently from an absent one, so pass it only when configured.
     const memoOverride = policy.defaultMemo === undefined ? {} : { memo: policy.defaultMemo };
 
     const msgExec = MsgExecuteContractCompat.fromJSON({
@@ -233,9 +220,8 @@ export class InjectiveWalletProvider
   }
 
   /**
-   * Broadcasts an already-signed, proto-encoded Cosmos `TxRaw` via the configured gRPC endpoint.
-   * @param signedTxRaw - The signed transaction, encoded with `TxRaw.toBinary(...)`.
-   * @returns The transaction hash.
+   * Broadcasts a signed, proto-encoded Cosmos `TxRaw` and returns its hash.
+   *
    * @throws {Error} if the node rejects the transaction (non-zero result code).
    */
   async sendTransaction(signedTxRaw: Uint8Array): Promise<string> {
@@ -248,17 +234,8 @@ export class InjectiveWalletProvider
   }
 
   /**
-   * Signs and broadcasts an unsigned `InjectiveRawTransaction` (e.g. from the Swaps API).
-   *
-   * - **PK (secret) mode**: signs the exact unsigned `SignDoc` (`bodyBytes`/`authInfoBytes`) and
-   *   broadcasts it as-is, preserving the precise fee/account the Swaps API built.
-   * - **Browser mode (Keplr/Leap/Metamask)**: an EVM wallet can't sign a raw Cosmos `SignDoc`, so we
-   *   recover the messages from `bodyBytes` and broadcast them through the fee-delegation path (same as
-   *   {@link execute}). The broadcaster builds the wallet-appropriate sign payload (DIRECT for Cosmos
-   *   wallets, EIP-712 for Metamask). Trade-off: the broadcaster recomputes gas/fee rather than using
-   *   the exact fee in the raw tx; the on-chain effect (the execute message) is unchanged.
-   *
-   * @returns The transaction hash.
+   * Signs and broadcasts an unsigned transaction (e.g. from the Swaps API), returning its hash. A private key keeps the
+   * exact fee; browser wallets re-broadcast the decoded messages, so gas and fee are recomputed.
    */
   async signAndSendTransaction(tx: InjectiveRawTransaction): Promise<string> {
     const { bodyBytes, authInfoBytes, chainId, accountNumber } = tx.signedDoc;

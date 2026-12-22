@@ -1,22 +1,9 @@
-// packages/wallet-sdk-react/src/shared/guards.ts
-
-/**
- * Tiny runtime type guards used to safely narrow `unknown` values.
- *
- * Why this exists:
- * - In wallets land, many values come from outside TypeScript (window injections, 3rd-party SDKs, serialized state).
- * - Writing `as SomeType` skips checks and can crash later in confusing places.
- * - Guards + `assert(...)` let us fail fast with a clear error message at the boundary.
- */
-
 export type UnknownRecord = Record<string, unknown>;
 
-/** True if value is a non-null object (Record-like). */
 export function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === 'object' && value !== null;
 }
 
-/** True if the object has a function property at `key`. */
 export function hasFunctionProperty<Key extends string>(
   value: unknown,
   key: Key,
@@ -24,13 +11,8 @@ export function hasFunctionProperty<Key extends string>(
   return isRecord(value) && typeof value[key] === 'function';
 }
 
-/**
- * Throws if condition is false.
- * Use this after guards to stop execution early with an actionable error message.
- */
 export function assert(condition: unknown, message: string): asserts condition {
   if (!condition) {
     throw new Error(message);
   }
 }
-

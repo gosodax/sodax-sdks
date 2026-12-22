@@ -5,11 +5,7 @@ import { encodeAddress, encodeRecipient, reverseEncodeAddress } from './shared-u
 import { tronBase58ToHex } from '../services/spoke/tron-utils.js';
 import { CARDANO_ADDRESSES, CARDANO_PAYMENT_HASH } from '../services/spoke/cardano-test-vectors.js';
 
-/**
- * A Tron release reads its recipient from `data[0..32]` as `12 zero bytes ‖ 20-byte hash`, so the
- * recipient is the LEFT-PADDED word — not the bare identity that authorizes the withdrawal. The two
- * encodings are different values for the same address; conflating them mis-decodes the payout target.
- */
+/** A Tron release reads a left-padded 32-byte word, not the bare identity that authorizes the withdrawal. */
 
 const TRON_ADDRESS = 'TYQvjFWzc2Cnt91LXnk7UJVii3JVfSm69d';
 

@@ -19,16 +19,12 @@ export type EvmSendTransactionPolicy = Omit<Partial<SendTransactionParameters>, 
 /** Wait-for-receipt params (confirmations/polling/timeout). `hash` is positional, not part of the policy. */
 export type EvmWaitForTransactionReceiptPolicy = Partial<Omit<WaitForTransactionReceiptParameters, 'hash'>>;
 
-/**
- * Wait-for-batch params (polling/timeout). `id` is positional; viem's `status` predicate is left out so a
- * batch is only ever reported once it is terminal.
- */
+/** Wait-for-batch params. viem's `status` predicate is left out so a batch is only reported once terminal. */
 export type EvmWaitForCallsStatusPolicy = Partial<Omit<WaitForCallsStatusParameters, 'id' | 'status'>>;
 
 /**
- * Defaults applied to every call. Per-call options shallow-merge over these.
- * `publicClient`/`walletClient`/`transport` only apply in private-key mode
- * (consumer brings clients in browser-extension mode).
+ * Per-call options shallow-merge over these. `publicClient`, `walletClient` and `transport` apply in private-key mode
+ * only.
  */
 export type EvmWalletDefaults = {
   publicClient?: Partial<Omit<PublicClientConfig, 'transport' | 'chain'>>;
@@ -39,7 +35,6 @@ export type EvmWalletDefaults = {
   waitForCallsStatus?: EvmWaitForCallsStatusPolicy;
 };
 
-/** Configuration for constructing an `EvmWalletProvider` backed by a raw private key. */
 export type PrivateKeyEvmWalletConfig = {
   privateKey: `0x${string}`;
   chainId: EvmChainKey;
@@ -47,7 +42,6 @@ export type PrivateKeyEvmWalletConfig = {
   defaults?: EvmWalletDefaults;
 };
 
-/** Configuration for constructing an `EvmWalletProvider` backed by a browser-extension wallet (viem clients). */
 export type BrowserExtensionEvmWalletConfig = {
   walletClient: WalletClient<Transport, Chain, Account>;
   publicClient: PublicClient;

@@ -14,11 +14,7 @@ import type {
 const DEFAULT_THROW_ON_FAILURE = true;
 const DEFAULT_WAIT_UNTIL: NearTxExecutionStatus = 'FINAL';
 
-/**
- * `JsonObject` from @sodax/types and `Record<string, unknown>` from near-api-js are
- * structurally compatible (both arbitrary string-keyed objects). This helper isolates
- * the type bridge in one place; runtime is identity (no copy, no validation).
- */
+/** Type-only bridge between two structurally compatible JSON object types; no copy, no validation. */
 function jsonObjectToArgs(args: JsonObject): Record<string, unknown> {
   return args as Record<string, unknown>;
 }
@@ -84,8 +80,7 @@ export class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> i
     const policy = this.mergeDefaults(options);
     const throwOnFailure = policy.throwOnFailure ?? DEFAULT_THROW_ON_FAILURE;
     const waitUntil = policy.waitUntil ?? DEFAULT_WAIT_UNTIL;
-    // Resolve `undefined` when caller and defaults both omit, so the PK path can fall through
-    // to near-api-js's built-in gas/deposit defaults (passing `0n` would mean "spend zero gas").
+    // Stays `undefined` when unset so near-api-js applies its own defaults; `0n` would mean "spend zero gas".
     const gas = transaction.params.gas ?? policy.gasDefault;
     const deposit = transaction.params.deposit ?? policy.depositDefault;
 

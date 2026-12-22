@@ -18,30 +18,30 @@ export type UnifiedBnUSDMigrateAction<K extends SpokeChainKey, Raw extends boole
 
 export type UnifiedBnUSDMigrateParams<K extends SpokeChainKey> = {
   srcAddress: string;
-  srcChainKey: K; // The source chain ID where bnUSD (legacy or new) token exists
-  srcbnUSD: string; // The spoke address of the bnUSD source token to migrate
-  dstChainKey: SpokeChainKey; // The destination chain ID for the migration
-  dstbnUSD: string; // The spoke address of the bnUSD destination token to receive
-  amount: bigint; // The amount of bnUSD to migrate
-  dstAddress: string; // The spoke address that will receive the migrated new bnUSD tokens
+  srcChainKey: K;
+  srcbnUSD: string;
+  dstChainKey: SpokeChainKey;
+  dstbnUSD: string;
+  amount: bigint;
+  dstAddress: string;
 };
 
 type FormattedBnUSDMigrateParams = {
-  srcChainKey: SpokeChainKey; // The source chain ID where the legacy bnUSD token exists
-  legacybnUSD: string; // The spoke address of the legacy bnUSD token to migrate
-  newbnUSD: string; // The spoke address of the new bnUSD token to receive
-  amount: bigint; // The amount of legacy bnUSD to migrate
-  dstAddress: Hex; // The encoded spoke address (translated to hub chain) that will receive the migrated new bnUSD tokens
-  dstChainKey: SpokeChainKey; // The destination chain ID for the migration
+  srcChainKey: SpokeChainKey;
+  legacybnUSD: string;
+  newbnUSD: string;
+  amount: bigint;
+  dstAddress: Hex; // encoded spoke address
+  dstChainKey: SpokeChainKey;
 };
 
 export type BnUSDRevertMigrationParams = {
-  srcChainKey: SpokeChainKey; // The source chain key where the new bnUSD token exists
-  legacybnUSD: string; // The spoke address of the legacy bnUSD token to receive
-  newbnUSD: string; // The spoke address of the new bnUSD token to migrate from
-  amount: bigint; // The amount of new bnUSD tokens to migrate back
-  dstAddress: Hex; // The spoke chain address that will receive the migrated legacy bnUSD tokens
-  dstChainKey: SpokeChainKey; // The destination chain key for the migration
+  srcChainKey: SpokeChainKey;
+  legacybnUSD: string;
+  newbnUSD: string;
+  amount: bigint;
+  dstAddress: Hex;
+  dstChainKey: SpokeChainKey;
 };
 
 export type BnUSDMigrationServiceConstructorParams = {

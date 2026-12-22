@@ -1,10 +1,4 @@
-/**
- * Tests for the public API of `ClService` (concentrated-liquidity DEX service).
- *
- * A single real `Sodax` instance backs every test. The file stays in the module-mocking project:
- * it replaces pancakeswap's calldata encoders and viem's `parseEventLogs`, whose ESM namespaces
- * cannot be spied. Static helpers are covered with pure-math assertions — no mocks needed.
- */
+/** Stays module-mocked: the ESM namespaces of pancakeswap's encoders and viem cannot be spied. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PositionMath, TickMath, Token } from '@sodax/pancakeswap-sdk';
 import { ChainKeys, type Address, type PoolKey, type SpokeChainKey } from '@sodax/types';
@@ -20,23 +14,15 @@ import { ClService } from './ConcentratedLiquidityService.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import { mockEvmWalletProvider } from '../test-utils/walletProviders.js';
 
-// `ClService` reaches `relayTxAndWaitPacket`, the pancakeswap calldata encoders, `Erc4626Service`,
-// and viem's `parseEventLogs` directly from their source modules. Vitest's hoisted `vi.mock` lets
-// the SUT see these test doubles without touching the real network or wallet stack.
 const mocks = vi.hoisted(() => ({
-  // Relay
   relayTxAndWaitPacket: vi.fn(),
-  // PancakeSwap Infinity SDK calldata builders + helpers
   encodeMintCalldata: vi.fn().mockReturnValue('0xmint'),
   encodeIncreaseCalldata: vi.fn().mockReturnValue('0xincrease'),
   encodeDecreaseCalldata: vi.fn().mockReturnValue('0xdecrease'),
   decodePoolKey: vi.fn(),
   getPoolId: vi.fn().mockReturnValue('0xpoolid'),
-  // viem
   parseEventLogs: vi.fn(),
-  // Hub-provider instance methods
   getUserHubWalletAddress: vi.fn(),
-  // Erc4626Service
   convertToAssets: vi.fn(),
 }));
 
@@ -63,15 +49,11 @@ vi.mock('../shared/services/Erc4626Service.js', () => ({
   },
 }));
 
-// `parseEventLogs` is the only viem symbol we override; everything else (createPublicClient,
-// erc20Abi, parseEventLogs's siblings) must keep its real implementation so `new Sodax()` still
-// boots and the rest of the SDK works during the test run.
+// Everything else in viem stays real, so `new Sodax()` still boots.
 vi.mock('viem', async () => {
   const actual = await vi.importActual<object>('viem');
   return { ...actual, parseEventLogs: mocks.parseEventLogs };
 });
-
-// --- fixtures -----------------------------------------------------------------
 
 const sodax = new Sodax();
 const cl = sodax.dex.clService;
@@ -85,10 +67,7 @@ const POOL_MANAGER: Address = '0xA3256ab552A271A16AcDfdB521B32ef82d481F43';
 const POSITION_MANAGER: Address = '0xcc08a04d9E5766c7A20FE6bb32cAa40EA0e7e9e1';
 const HOOK: Address = '0x598448d8f8553b9c6f27E52a92E2cCf27cDEF229';
 
-// A pool key whose currencies are NOT registered as StatATokens — keeps the enrichment
-// path short-circuited (`isStatAToken === false`) so `getPoolData` doesn't call the
-// ERC4626 vault code path. Tests that need the StatAToken branch use a fixture that
-// overrides currency0/currency1 with addresses present in `dex.statATokenAddresses`.
+// Neither currency is a StatAToken, so `getPoolData` skips the ERC-4626 enrichment.
 const plainPoolKey: PoolKey = {
   currency0: '0x000000000000000000000000000000000000aaa1',
   currency1: '0x000000000000000000000000000000000000aaa2',
@@ -195,10 +174,6 @@ afterEach(() => {
   mocks.convertToAssets.mockReset();
 });
 
-// =========================================================================
-// Simple delegations / pure helpers
-// =========================================================================
-
 // CL calls pay the hub wallet, and an MPC-relay message settles only on a release to its source chain.
 describe('ClService refuses an MPC-relay source before signing', () => {
   const TRON = ChainKeys.TRON_MAINNET;
@@ -250,9 +225,7 @@ describe('ClService.getAssetsForPool', () => {
   });
 });
 
-// =========================================================================
 // execute* methods — encode + delegate to SpokeService.sendMessage
-// =========================================================================
 
 const lastSendArg = () => vi.mocked(sodax.spoke.sendMessage).mock.calls.at(-1)?.[0];
 
@@ -421,10 +394,6 @@ describe('ClService execute* failures', () => {
   });
 });
 
-// =========================================================================
-// Lifecycle methods — execute*() + relay
-// =========================================================================
-
 describe('ClService lifecycle methods (supply / increase / decrease / claim)', () => {
   type LifecycleChain = typeof ChainKeys.BSC_MAINNET | typeof ChainKeys.SONIC_MAINNET;
   const lifecycle = [
@@ -472,10 +441,6 @@ describe('ClService lifecycle methods (supply / increase / decrease / claim)', (
     }
   });
 });
-
-// =========================================================================
-// On-chain reads
-// =========================================================================
 
 describe('ClService.getMintPositionEvent', () => {
   const hubTxHash = '0xhubTx' as const;
@@ -657,10 +622,6 @@ describe('ClService.getPositionInfo', () => {
   });
 });
 
-// =========================================================================
-// Static helpers — pure math, no fixtures or mocks needed.
-// =========================================================================
-
 describe('ClService.calculateLiquidityFromAmounts', () => {
   const tickLower = -1000n;
   const tickUpper = 1000n;
@@ -715,10 +676,6 @@ describe('ClService.priceToTick', () => {
     expect(Number(tick) % 60).toBe(0);
   });
 });
-
-// =========================================================================
-// Static: calculateMaxAmountsForSlippage
-// =========================================================================
 
 describe('ClService.calculateMaxAmountsForSlippage', () => {
   const tickLower = -1000n;

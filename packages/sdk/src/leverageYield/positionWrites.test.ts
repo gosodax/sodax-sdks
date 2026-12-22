@@ -1,10 +1,4 @@
-/**
- * The three high-level position writes, and the one thing that distinguishes them.
- *
- * `notifySolver` is what these exist to get right: skipping it on a leverage change loses the
- * operation silently, and calling it on a withdraw is noise. Nothing else enforces that, so it is
- * asserted here rather than left to the names.
- */
+/** Skipping `notifySolver` on a leverage change silently loses the operation, and nothing else enforces it. */
 
 import { describe, expect, it, vi } from 'vitest';
 import { ChainKeys, Sodax, SodaxError, type Result, type SpokeExecActionParams } from '../index.js';
@@ -143,9 +137,8 @@ describe('the intent / direct split is enforced by the compiler', () => {
       minCollateralOut: 1n,
     });
 
-    // The damaging mistake: routed here the intent is never reported and expires unfilled. If the
-    // brand ever stops working this directive goes unused, which is itself a type error — so the
-    // guard cannot rot into a comment.
+    // Routed here, the intent is never reported and expires unfilled. If the brand stops working, the unused directive
+    // is itself a type error.
     void sodax.leverageYield.runLeveragePositionOperation({
       params: {
         srcChainKey: SONIC,

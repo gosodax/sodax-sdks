@@ -2,14 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SolverIntentStatusCode } from '@sodax/types';
 import { Sodax, SolverApiService } from '../index.js';
 
-/**
- * E2e test for the backend fallback in `SwapService.getStatus`, against live APIs.
- *
- * This intent was filled, but the solver has since restarted and lost it, so `/status` answers
- * `NOT_FOUND (-1)`. The first assertion pins that premise — if the solver ever remembers this intent
- * again the test fails loudly rather than passing for the wrong reason — and the second asserts the
- * backend record supplies the fill tx hash.
- */
+/** This intent was filled, but the solver has since lost it, so only the backend record can supply the fill tx hash. */
 const INTENT_TX_HASH = '0x242094c15594a9b9c443adfa390b57a99a587b19d57db9b74abb69e2e84a0ef0';
 const EXPECTED_FILL_TX_HASH = '0xfe2839879f18d3ededb1e5f9a60f267c1a6ed81a388ab47d4f97179e529c489b';
 

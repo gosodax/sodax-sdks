@@ -1,10 +1,5 @@
 /**
- * Tests for `TonSpokeService` — TON over the MPC relay in memo mode, addressed by public key.
- *
- * What must not drift: the relay owner and withdraw sender are the PUBLIC KEY, a native deposit carries
- * the memo as a comment while a jetton carries it in `forward_payload` with enough TON forwarded to notify
- * the reserve, the deposit hash is the RESERVE transaction found by memo (TonConnect returns none), and
- * withdrawals submit scheme 5 with the key and the signData envelope.
+ * The relay owner is the public key, and TonConnect returns no hash, so a deposit is found by its memo on the reserve.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

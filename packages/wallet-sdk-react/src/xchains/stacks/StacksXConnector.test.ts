@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Mock the bundled libs subpath the SUT imports — same pattern as
-// StacksWalletProvider.test.ts. Hoisted before the dynamic SUT import so
-// the mock is in place when the module first evaluates.
+// Declared before the dynamic import below, so the mock is in place when the connector loads.
 const request = vi.fn();
 const disconnect = vi.fn();
 

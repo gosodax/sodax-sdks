@@ -10,25 +10,28 @@ import type {
 import type { InjectiveCoin } from '@sodax/types';
 
 /**
- * Defaults applied to every call. Per-call options shallow-merge over these.
- * `msgBroadcaster` options apply at construction time only (private-key path) —
- * the upstream MsgBroadcasterWithPk doesn't support post-construction reconfig.
+ * Per-call options shallow-merge over these. `msgBroadcaster` options apply at construction only, because the upstream
+ * broadcaster cannot be reconfigured.
  */
 export type InjectiveWalletDefaults = {
-  /** Coins attached to `getRawTransaction`/`execute` if caller doesn't supply funds. */
+  /** Coins attached when the caller supplies no funds. */
   defaultFunds?: InjectiveCoin[];
-  /** Default memo on transactions. */
   defaultMemo?: string;
-  /** Sequence override for `createTransaction`. Default 0. */
+  /**
+   * Sequence override for `createTransaction`.
+   *
+   * @default 0
+   */
   sequence?: number;
-  /** Account number override for `createTransaction`. Default 0. */
+  /**
+   * Account number override for `createTransaction`.
+   *
+   * @default 0
+   */
   accountNumber?: number;
 };
 
-/**
- * The parts of an Injective browser-wallet `MsgBroadcaster` the provider calls. Structural, so any broadcaster
- * with these members is accepted, such as the one `@sodax/wallet-sdk-react` builds.
- */
+/** The parts of a browser-wallet `MsgBroadcaster` the provider calls, structural so any compatible broadcaster fits. */
 export interface MsgBroadcaster {
   endpoints: NetworkEndpoints;
   walletStrategy: {
@@ -48,34 +51,14 @@ export type BrowserExtensionInjectiveWalletConfig = {
 };
 
 /**
- * Server-side / private-key Injective wallet configuration.
- *
- * Unlike most providers that accept a top-level `privateKey`, Injective nests
- * credentials under `secret` to accommodate both a raw private key and a BIP-39
- * mnemonic phrase as first-class alternatives:
- *
- * ```ts
- * // Private-key variant
- * { secret: { privateKey: '0x…' }, chainId, network }
- *
- * // Mnemonic variant
- * { secret: { mnemonics: 'word1 word2 …' }, chainId, network }
- * ```
- *
- * This mirrors the `PrivateKey.fromPrivateKey` / `PrivateKey.fromMnemonic` split
- * in the Injective SDK and avoids a union at the config root.
+ * Private-key configuration. Credentials nest under `secret`, which takes either `{ privateKey }` or a BIP-39 phrase as
+ * `{ mnemonics }`.
  */
 export type SecretInjectiveWalletConfig = {
   secret: { privateKey: string } | { mnemonics: string };
   chainId: ChainId;
   network: Network;
-  /**
-   * Reserved for future EVM-sidecar support on Injective.
-   *
-   * @remarks Currently unused — `InjectiveWalletProvider` does not read this
-   * field. It is declared here to keep the config shape stable while EVM
-   * compatibility is under development.
-   */
+  /** Reserved for future EVM support on Injective; currently ignored. */
   evmOptions?: {
     evmChainId: EvmChainId;
     rpcUrl: `http${string}`;

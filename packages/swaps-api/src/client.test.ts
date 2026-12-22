@@ -10,7 +10,6 @@ const json = (data: unknown, status = 200): Response =>
 
 const makeApi = (fetchImpl: typeof globalThis.fetch) => new SwapsApi({ baseUrl: BASE, fetch: fetchImpl });
 
-// Fixtures.
 const intent = {
   intentId: 1n,
   creator: '0xc',
@@ -267,9 +266,7 @@ describe('SwapsApi request shaping', () => {
   });
 
   it('forwards an optional hook field on getQuote unmodified (client-side passthrough only)', async () => {
-    // Wire-client layer counterpart of the same-named assertion in
-    // packages/sdk/src/backendApi/SwapsApiService.test.ts — keep both in sync (this proves the
-    // request-shaping layer puts `hook` on the wire as-is, not that any backend forwards it).
+    // Keep in sync with the same-named test in packages/sdk/src/backendApi/SwapsApiService.test.ts.
     const fetchImpl = vi.fn<typeof globalThis.fetch>(async () => json({ quotedAmount: '5' }));
     await makeApi(fetchImpl).getQuote(
       { ...quoteBody, hook: { kind: HookKind.HYPERCORE_DEPOSIT } },

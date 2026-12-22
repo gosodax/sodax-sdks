@@ -1,17 +1,5 @@
 #!/usr/bin/env node
-/**
- * Runtime smoke test for the @sodax/libs subpaths. Runs after tsup
- * and the dist-self-contained check; confirms each subpath actually loads
- * cleanly under Node ESM and exposes the expected runtime surface.
- *
- * Catches:
- *  - Top-level execution errors in bundled deps (stubs misconfigured)
- *  - Missing named exports after an upstream package upgrade
- *  - Class identity loss from a misconfigured `splitting` setting
- *  - CJS dist regressions (every subpath also smoked via require)
- *
- * No external network is touched; constructors run with empty configs.
- */
+/** Loads every built subpath as ESM and CJS and checks its runtime exports, without network access. */
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { statSync } from 'node:fs';
@@ -21,8 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const distRoot = join(__dirname, '..', 'dist');
 const require = createRequire(import.meta.url);
 
-// Dynamic import() needs a file:// URL on Windows — a bare `C:\…` path is
-// parsed as the unsupported `c:` URL scheme. (require() below takes plain paths.)
+// On Windows, import() would parse a bare `C:\…` path as a `c:` URL.
 const importDist = relFile => import(pathToFileURL(join(distRoot, relFile)).href);
 
 let failed = false;
@@ -32,9 +19,7 @@ const fail = msg => {
   failed = true;
 };
 
-// Each subpath's expected named runtime surface. Mirrors the named exports
-// declared in `src/<subpath>/index.ts`. Update both lists together when adding
-// a new symbol to a subpath barrel.
+// Mirrors the named exports of each `src/<subpath>/index.ts`; update both together.
 const EXPECTED_EXPORTS = {
   'stacks/core': [
     'Cl',
@@ -70,14 +55,12 @@ function assertExportsPresent(subpath, mod) {
   ok(`${subpath}: all ${EXPECTED_EXPORTS[subpath].length} expected exports present`);
 }
 
-// 1. stacks/core — bundled @stacks/transactions + @stacks/network ────
 console.log('=== stacks/core (ESM) ===');
 const core = await importDist('stacks/core/index.mjs');
 assertExportsPresent('stacks/core', core);
 if (typeof core.Cl === 'object' && core.Cl !== null) ok('Cl is a namespace object');
 else fail(`Cl=${typeof core.Cl}`);
 
-// 2. stacks/connect — bundled @stacks/connect + stubbed @stacks/connect-ui
 console.log('\n=== stacks/connect (ESM) ===');
 const connect = await importDist('stacks/connect/index.mjs');
 assertExportsPresent('stacks/connect', connect);
@@ -87,11 +70,7 @@ if (typeof connect.request === 'function' && typeof connect.disconnect === 'func
   fail(`shape: request=${typeof connect.request} disconnect=${typeof connect.disconnect}`);
 }
 
-// 3. CJS dist parity ──────────────────────────────────────────────────
-// `splitting: true` only applies to ESM; CJS keeps a flat per-entry layout.
-// Verify each subpath's .cjs exists, is non-trivial in size, and loads
-// cleanly via `require`. Catches regressions where ESM works but CJS
-// silently breaks for CJS consumers (apps/node-cjs, server frameworks).
+// `splitting` applies only to ESM, so check CJS separately.
 console.log('\n=== CJS dist parity ===');
 for (const subpath of Object.keys(EXPECTED_EXPORTS)) {
   const cjsPath = `${distRoot}/${subpath}/index.cjs`;

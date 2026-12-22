@@ -1,20 +1,16 @@
 import type { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import type { SuiTransaction } from '@sodax/types';
 
-/**
- * signAndExecuteTxn behavior. Pre-flight dry-run is enabled by default — disable only when
- * paying gas for a doomed tx is acceptable.
- */
+/** The pre-flight dry-run is on by default; disable it only if paying gas for a doomed transaction is acceptable. */
 export type SuiSignAndExecutePolicy = {
   dryRun?: { enabled?: boolean };
 };
 
-/** getCoins pagination policy. */
 export type SuiGetCoinsPolicy = {
   limit?: number;
 };
 
-/** Defaults applied to every call. Per-call options shallow-merge over these. */
+/** Per-call options shallow-merge over these. */
 export type SuiWalletDefaults = {
   signAndExecuteTxn?: SuiSignAndExecutePolicy;
   getCoins?: SuiGetCoinsPolicy;
@@ -26,27 +22,22 @@ export type SuiSignedTransaction = {
   signature: string;
 };
 
-/**
- * gRPC-web endpoint, under either the current or the pre-gRPC name. They are mutually exclusive:
- * passing both is a configuration error, not a precedence question.
- */
+/** gRPC-web endpoint under its current or pre-gRPC name. Mutually exclusive: passing both is an error. */
 export type SuiEndpointConfig =
   | { grpcUrl: string; rpcUrl?: never }
   /** @deprecated Renamed to `grpcUrl`. A `sui-node` serves gRPC-web on the origin it served JSON-RPC on. */
   | { grpcUrl?: never; rpcUrl: string };
 
-/** Configuration for constructing a `SuiWalletProvider` backed by a mnemonic-derived private key. */
 export type PrivateKeySuiWalletConfig = SuiEndpointConfig & {
   mnemonics: string;
   defaults?: SuiWalletDefaults;
 };
 
-/** Configuration for constructing a `SuiWalletProvider` backed by a browser-extension wallet. */
 export type BrowserExtensionSuiWalletConfig = SuiEndpointConfig & {
   address: string;
   /**
-   * Signs without broadcasting; takes the transaction positionally. dApp Kit's and
-   * wallet-standard's signers are options-shaped, so they need a wrapper — see the README.
+   * Signs without broadcasting. dApp Kit's and wallet-standard's signers take an options object, so wrap them (see
+   * README).
    */
   signTransaction: (txn: SuiTransaction) => Promise<SuiSignedTransaction>;
   defaults?: SuiWalletDefaults;

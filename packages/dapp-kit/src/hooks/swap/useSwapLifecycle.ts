@@ -38,10 +38,8 @@ export type UseSwapLifecycleParams<K extends SpokeChainKey = SpokeChainKey> = {
   /** Source-chain switching, e.g. `useEvmSwitchChain` from `@sodax/wallet-sdk-react`. */
   chainSwitch?: { isWrongChain: boolean; switchChain: () => void | Promise<void> };
   /**
-   * Destination-chain switching: the Hedera association is sent from Hedera, so a wallet on another
-   * chain must switch first (e.g. `useEvmSwitchChain({ xChainId: intentParams.dstChainKey })`).
-   * The source `chainSwitch` brings it back before the swap. Without it, a wallet provider that exposes
-   * `getChainId` and `switchChain` switches itself on the first `next()`.
+   * Destination-chain switching, e.g. `useEvmSwitchChain`: a Hedera association is sent from Hedera. When omitted, a
+   * wallet with `getChainId` and `switchChain` switches itself on the first `next()`.
    */
   dstChainSwitch?: { isWrongChain: boolean; switchChain: () => void | Promise<void> };
   /** An app-owned prerequisite that must hold before swapping (e.g. a Bitcoin trading-wallet setup). */
@@ -77,9 +75,8 @@ export type SwapLifecycle<K extends SpokeChainKey = SpokeChainKey> = {
 };
 
 /**
- * Composes approval, destination setup gates (including the Hedera token association), chain switching, swap and status
- * into one `state` plus a `next()` action. Wallet-layer concerns are passed in because dapp-kit does not depend on the
- * wallet packages.
+ * Composes approval, destination setup gates, chain switching, swap and status into one `state` plus a `next()` action.
+ * Wallet concerns are passed in because dapp-kit does not depend on the wallet packages.
  */
 export function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({
   intentParams,

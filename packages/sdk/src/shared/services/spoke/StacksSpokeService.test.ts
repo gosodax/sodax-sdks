@@ -1,56 +1,7 @@
-/**
- * Tests for StacksSpokeService — the single Stacks spoke chain.
- *
- * Pattern: mirrors SuiSpokeService.test.ts (the canonical single-chain pattern). Stacks has one
- * chain (`ChainKeys.STACKS_MAINNET`), so there is no `describe.each` parametrisation, no per-chain
- * client cache, and no cross-chain independence section. One Sodax instance backs every test.
- *
- * Mocking strategy:
- *   1. `@stacks/transactions` static functions that touch the network are mocked at the module
- *      level via `vi.mock` + `vi.hoisted`. The mocked symbols are:
- *        - `fetchCallReadOnlyFunction`  — used by `readContract`, `readTokenBalance`, and
- *          `getImplContractAddress`.
- *        - `fetchFeeEstimateTransaction` — used by `estimateGas`.
- *        - `makeUnsignedContractCall`   — used by `deposit` and `sendMessage` in raw mode.
- *        - `serializePayloadBytes`      — used to turn an unsigned tx into the rawTx payload.
- *      All other exports (`Cl`, `noneCV`, `someCV`, `uintCV`, `PostConditionMode`,
- *      `parseContractId`, the Clarity type constructors, etc.) are pass-through via
- *      `vi.importActual` so payload-shape assertions can read real Clarity values.
- *   2. `fetch` is stubbed via `vi.stubGlobal` for `getSTXBalance` and `waitForTransactionReceipt`,
- *      which are the only methods that touch the Hiro REST API directly.
- *   3. `sleep` from `../../utils/shared-utils.js` is mocked to a no-op so `waitForTransactionReceipt`
- *      polling loops finish instantly. The rest of that module is `vi.importActual`-spread.
- *
- * Real config data is used wherever possible — every contract principal, RPC url, and polling
- * interval is sourced from `spokeChainConfig[STACKS_MAINNET]` rather than fake constants. That
- * catches a class of regressions where a hardcoded value happens to match a test fixture but
- * diverges from production config.
- *
- * Stacks-specific gotcha: `deposit` with `raw=true` builds the tx unsigned, so it needs the signer's
- * **public key** via `srcPublicKey` (the `SP…` address is a one-way hash of it); `srcAddress` stays
- * the real address. The raw guard derives the address from `srcPublicKey` and asserts it equals
- * `srcAddress`. Fixtures use a REAL compressed public key and its REAL derived mainnet address (the
- * crypto is not mocked — `getAddressFromPublicKey` passes through `vi.importActual`), so the happy path
- * matches; the guard tests feed a missing key, a mismatched address, and a non-key string.
- *
- * Section organization:
- *   2. estimateGas — fetchFeeEstimateTransaction pass-through
- *   4. getSTXBalance — fetch-based STX balance read, error branch
- *   6. getImplContractAddress — readContract for `get-asset-manager-impl`
- *   7. deposit — native vs non-native, raw vs walletProvider, raw-mode invariant
- *   8. getDeposit — native via getSTXBalance, non-native via readTokenBalance
- *  8b. getWalletBalance / getWalletBalances — the USER's own holdings (contrast getDeposit)
- *   9. sendMessage — raw vs walletProvider, relay-id derivation
- *  10. waitForTransactionReceipt — every tx_status branch + polling defaults
- */
+/** A raw deposit needs the signer's public key, because the `SP…` address is a one-way hash of it. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cl, Pc, type ContractPrincipalCV, type UIntCV } from '@sodax/libs/stacks/core';
 import { ChainKeys, getIntentRelayChainId, spokeChainConfig, type Hex, type IStacksWalletProvider } from '@sodax/types';
-
-// --- hoisted mocks --------------------------------------------------------
-//
-// `vi.hoisted` lifts these `vi.fn()` shells above the `vi.mock` factory so the factory can return
-// them. Tests then drive the mocks via `mocks.<name>.mockResolvedValueOnce(...)` etc.
 
 const mocks = vi.hoisted(() => ({
   fetchCallReadOnlyFunction: vi.fn(),
@@ -60,10 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@sodax/libs/stacks/core', async () => {
-  // Pass-through the rest of the module (real Cl, noneCV, someCV, uintCV, PostConditionMode,
-  // parseContractId). Only the network-touching statics get replaced. The SUT imports from
-  // `@sodax/libs/stacks/core` (a bundled re-export of `@stacks/transactions`) — mock the re-export
-  // module the SUT actually sees, NOT the underlying package.
+  // Mock the bundled re-export the source imports, not the underlying `@stacks/transactions`.
   const actual = await vi.importActual<typeof import('@sodax/libs/stacks/core')>('@sodax/libs/stacks/core');
   return {
     ...actual,
@@ -88,13 +36,11 @@ import { Sodax } from '../../entities/Sodax.js';
 import { expectOk } from '../../../test-utils/result.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
 
-// --- fixtures -------------------------------------------------------------
-
 const sodax = new Sodax();
 const stacksSpoke = sodax.spoke.stacks;
 
 const STACKS = ChainKeys.STACKS_MAINNET;
-const SONIC = ChainKeys.SONIC_MAINNET; // sendMessage destination (hub chain)
+const SONIC = ChainKeys.SONIC_MAINNET;
 
 // REAL config — every consumer of these values in production reads from the same source.
 const stacksConfig = spokeChainConfig[STACKS];
@@ -107,9 +53,7 @@ const STACKS_RPC_URL = stacksConfig.rpcUrl;
 // contract above (state is `…asset-manager-state`, impl is `…asset-manager-impl-v1`).
 const STACKS_ASSET_MGR_IMPL = 'SP3031RGK734636C8KGW2Y76TEQBTVX59Q472EQH0.asset-manager-impl-v1';
 
-// Per-user / per-flow scratch — no config source.
-// A real Stacks account: a compressed public key and the mainnet single-sig address it derives to, so the
-// raw-deposit guard `getAddressFromPublicKey(srcPublicKey) === srcAddress` holds without mocking the crypto.
+// A real public key and the mainnet address it derives, so the raw-deposit guard passes without mocking the crypto.
 const SRC_PUBKEY = '025259f813b57dd5c3fcac09776d767a49f6dd77bba5895823b891e31b10a96a5d';
 const SRC_ADDR = 'SP1D5PA98M0PF9Z4Q4N2CDTMTD7XSZ6GE7QQG5XBX';
 // A different real mainnet address — used to exercise the pubkey↔address mismatch guard.
@@ -127,9 +71,7 @@ const mockStacksProvider = {
   getBalance: vi.fn(),
 } as unknown as IStacksWalletProvider;
 
-// makeUnsignedContractCall returns an opaque object with a `.payload` field that we re-serialize.
-// The SUT only reads `tx.payload` and passes it to `serializePayloadBytes`. Pin the shape; the
-// content is opaque to the SUT.
+// Only `.payload` is read, and its content is opaque to the service.
 const FAKE_PAYLOAD_BYTES = new Uint8Array([0xde, 0xad, 0xbe, 0xef]);
 const FAKE_PAYLOAD_HEX = '0xdeadbeef';
 const fakeUnsignedTx = { payload: { type: 'contract-call', _opaque: true } };
@@ -145,10 +87,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-
-// =========================================================================
-// 2. estimateGas — delegates to fetchFeeEstimateTransaction
-// =========================================================================
 
 describe('StacksSpokeService.estimateGas', () => {
   it('returns {low, medium, high} from the fetchFeeEstimateTransaction tuple', async () => {
@@ -175,10 +113,6 @@ describe('StacksSpokeService.estimateGas', () => {
   });
 });
 
-// =========================================================================
-// 4. getSTXBalance — fetch-based STX balance read
-// =========================================================================
-
 describe('StacksSpokeService.getSTXBalance', () => {
   it('throws with the upstream statusText on a non-ok response, and a TypeError when `stx.balance` is missing', async () => {
     vi.stubGlobal(
@@ -196,10 +130,6 @@ describe('StacksSpokeService.getSTXBalance', () => {
     await expect(stacksSpoke.getSTXBalance(SRC_ADDR)).rejects.toThrow(TypeError);
   });
 });
-
-// =========================================================================
-// 6. getImplContractAddress — readContract for `get-asset-manager-impl`
-// =========================================================================
 
 describe('StacksSpokeService.getImplContractAddress', () => {
   it('returns the inner .value of a ContractPrincipalCV from `get-asset-manager-impl`', async () => {
@@ -231,10 +161,6 @@ describe('StacksSpokeService.getImplContractAddress', () => {
   });
 });
 
-// =========================================================================
-// 7. deposit — native vs non-native, raw vs walletProvider, raw-mode invariant
-// =========================================================================
-
 describe('StacksSpokeService.deposit', () => {
   const depositParams = <Raw extends boolean>(
     overrides: Partial<DepositParams<typeof STACKS, Raw>>,
@@ -253,9 +179,6 @@ describe('StacksSpokeService.deposit', () => {
       ...overrides,
     }) as DepositParams<typeof STACKS, Raw>;
 
-  // First action in `deposit` is `this.getImplContractAddress(assetManager)`. We spy on the spoke
-  // method directly so we don't have to thread the impl through fetchCallReadOnlyFunction in every
-  // test — those branches are covered in section 6.
   beforeEach(() => {
     vi.spyOn(stacksSpoke, 'getImplContractAddress').mockResolvedValue(STACKS_ASSET_MGR_IMPL);
   });
@@ -286,9 +209,7 @@ describe('StacksSpokeService.deposit', () => {
 
     const call = mocks.makeUnsignedContractCall.mock.calls[0]?.[0];
     expect(call?.postConditions).toBeUndefined();
-    // The shape we pin: type === OptionalSome (i.e. someCV(...)) wrapping a principal whose
-    // value is the deposited token id. ClarityType is a string-valued enum in @stacks/transactions
-    // v7 — `'some'` is the literal value of `ClarityType.OptionalSome`.
+    // `'some'` is the value of `ClarityType.OptionalSome`.
     expect(call?.functionArgs?.[0]).toMatchObject({
       type: 'some',
       value: { value: STACKS_BNUSD },
@@ -359,14 +280,9 @@ describe('StacksSpokeService.deposit', () => {
         postConditions: [Pc.principal(SRC_ADDR).willSendLte(1_000n).ustx()],
       }),
     );
-    // raw=false must NOT call the unsigned-tx builder.
     expect(mocks.makeUnsignedContractCall).not.toHaveBeenCalled();
   });
 });
-
-// =========================================================================
-// 8. getDeposit — native via getSTXBalance, non-native via readTokenBalance
-// =========================================================================
 
 describe('StacksSpokeService.getDeposit', () => {
   it('native token → calls getSTXBalance(srcAddress) and returns its bigint', async () => {
@@ -388,9 +304,7 @@ describe('StacksSpokeService.getDeposit', () => {
   });
 
   it('non-native token → calls readTokenBalance(token, assetManager) (NOT srcAddress)', async () => {
-    // The non-native branch checks the asset-manager's balance of the token — i.e. how much the
-    // user has deposited. A regression that passed `srcAddress` instead would silently return the
-    // user's wallet balance, which is a different number.
+    // Must read the asset manager's balance; passing `srcAddress` would silently return the user's wallet balance.
     const fakeResponse = { value: { type: 1, value: 5_555n } };
     mocks.fetchCallReadOnlyFunction.mockResolvedValueOnce(fakeResponse);
 
@@ -410,10 +324,6 @@ describe('StacksSpokeService.getDeposit', () => {
     );
   });
 });
-
-// =========================================================================
-// 8b. getWalletBalance / getWalletBalances — the user's own holdings
-// =========================================================================
 
 describe('StacksSpokeService.getWalletBalance / getWalletBalances', () => {
   // Real config tokens — a synthesised principal would let a native/SIP-010 misclassification pass.
@@ -484,10 +394,6 @@ describe('StacksSpokeService.getWalletBalance / getWalletBalances', () => {
   });
 });
 
-// =========================================================================
-// 9. sendMessage — raw vs walletProvider, relay-id derivation
-// =========================================================================
-
 describe('StacksSpokeService.sendMessage', () => {
   const sendMessageParams = <Raw extends boolean>(
     overrides: Partial<SendMessageParams<typeof STACKS, Raw>>,
@@ -549,10 +455,6 @@ describe('StacksSpokeService.sendMessage', () => {
     expect(mocks.makeUnsignedContractCall).not.toHaveBeenCalled();
   });
 });
-
-// =========================================================================
-// 10. waitForTransactionReceipt — every tx_status branch + polling defaults
-// =========================================================================
 
 describe('StacksSpokeService.waitForTransactionReceipt', () => {
   it('maps both abort tx_statuses to status:failure with a descriptive error', async () => {

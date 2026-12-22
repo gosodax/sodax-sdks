@@ -9,11 +9,7 @@ import { useXConnections } from './useXConnections.js';
 import { useXConnectorsByChain } from './useXConnectorsByChain.js';
 import type { BatchOperationStatus } from '@/types/batchStatus.js';
 
-/**
- * Per-target event emitted by `onProgress` as the batch advances. Lets consumers
- * render a live "EVM: connecting… done; BITCOIN: skipped; SUI: connecting…" log
- * instead of waiting for the final `run()` promise.
- */
+/** Per-target event emitted by `onProgress`, for rendering live progress instead of waiting on `run()`. */
 export type BatchConnectProgressEvent =
   | { chainType: ChainType; outcome: 'success' }
   | { chainType: ChainType; outcome: 'failure'; error: Error }
@@ -22,7 +18,7 @@ export type BatchConnectProgressEvent =
 export type BatchConnectResult = {
   /** Chain types where the connect attempt succeeded. */
   successful: ChainType[];
-  /** Chain types where the connect attempt threw, paired with the raw error. */
+  /** Chain types where every matching connector failed, paired with the last raw error. */
   failed: Array<{ chainType: ChainType; error: Error }>;
   /** Chain types skipped because `{ skipConnected: true }` and an account was already present. */
   skipped: ChainType[];
@@ -30,35 +26,15 @@ export type BatchConnectResult = {
 
 export type UseBatchConnectOptions = {
   /**
-   * Wallet brand identifiers (e.g. `'hana'`, `'phantom'`). Matched via
-   * case-insensitive substring against `connector.id` and `connector.name` —
-   * see {@link matchesConnectorIdentifier}.
+   * Wallet brands (e.g. `'hana'`), matched as in {@link matchesConnectorIdentifier}. Order is priority per chain: a
+   * later brand is tried only when an earlier one fails.
    *
-   * Resolution is **per-chain priority with fallback-on-failure**: for each
-   * chain, every matching connector is queued in identifier order. The runner
-   * tries them sequentially and stops at the first one that connects. If an
-   * earlier identifier's connector fails (popup denied, extension error, …),
-   * the next identifier's connector is tried. Subsequent identifiers are
-   * silently skipped once a chain succeeds — only one popup per chain on the
-   * happy path.
-   *
-   * To target a specific connector (not a brand), use
-   * `useXConnectors(chainType).find(c => c.id === '...')` directly instead of
-   * this API.
-   *
-   * @example ['hana']             // Hana across every chain it supports
-   * @example ['hana', 'phantom']  // prefer Hana per chain; if Hana fails or
-   *                                // is unavailable on a chain, fall back to
-   *                                // Phantom (e.g. Solana).
+   * @example ['hana', 'phantom'] // prefer Hana; fall back to Phantom where Hana fails or is unavailable
    */
   connectors: readonly string[];
   /** Skip chains whose account is already connected at `run()` time. */
   skipConnected?: boolean;
-  /**
-   * Fires once per target as the batch progresses. Useful for live progress UI
-   * (a spinner-per-chain list). Errors thrown from `onProgress` are caught and
-   * logged — they do NOT fail the batch.
-   */
+  /** Fires per attempt. Errors it throws are logged and never fail the batch. */
   onProgress?: (event: BatchConnectProgressEvent) => void;
 };
 
@@ -66,13 +42,7 @@ export type UseBatchConnectResult = {
   run: () => Promise<BatchConnectResult>;
   status: BatchOperationStatus;
   result: BatchConnectResult | null;
-  /**
-   * Clears `status` and `result`. Calling `reset()` while `status === 'running'`
-   * only clears the observable state — the in-flight batch is NOT aborted
-   * (there is no cancellation signal). When the batch eventually resolves,
-   * `status` flips to `'done'` and `result` populates again. Typical usage
-   * is to call `reset()` only after `status === 'done'`.
-   */
+  /** Clears `status` and `result` but does not abort a running batch, which repopulates both when it settles. */
   reset: () => void;
 };
 
@@ -81,14 +51,7 @@ type BatchConnectTarget = {
   connector: IXConnector;
 };
 
-/**
- * Pure helper — resolves user-supplied wallet identifiers to concrete
- * `{ chainType, connector }` targets across every chain the wallet is
- * available on. Emits **every matching connector per chain** in identifier
- * order — the runner uses the order as priority and only attempts later
- * targets for a chain when earlier ones fail. Extracted for testability
- * without mounting React.
- */
+/** Emits every matching connector per chain in identifier order, which the runner treats as priority. */
 export function resolveBatchTargets(
   connectors: readonly string[],
   connectorsByChain: Partial<Record<ChainType, IXConnector[]>>,
@@ -106,22 +69,8 @@ export function resolveBatchTargets(
 }
 
 /**
- * Pure helper — runs the batch sequentially over resolved `targets`. The
- * resolver may emit multiple targets per chain (one per matching identifier);
- * this runner uses priority order with fallback-on-failure:
- *
- * - Once a chain succeeds (or is skipped via `skipConnected`), any remaining
- *   targets for that chain are silently dropped — only one popup per chain on
- *   the happy path.
- * - If the first target for a chain throws, the next target for the same
- *   chain is attempted. `result.failed` is populated only when every target
- *   for a chain has been exhausted without success.
- * - `onProgress` fires per-attempt (so the consumer can render a live
- *   "EVM: Hana failed, trying Phantom…" log). A chain may emit a `failure`
- *   event followed by a `success` event — the final outcome lives in
- *   `result`.
- *
- * Extracted for testability without mounting React.
+ * Tries each chain's targets in order until one connects, so the happy path opens one popup per chain. A chain is
+ * reported as failed only once all its targets are exhausted.
  */
 export async function runBatchConnect(
   targets: readonly BatchConnectTarget[],
@@ -135,10 +84,8 @@ export async function runBatchConnect(
   const successful: ChainType[] = [];
   const failed: BatchConnectResult['failed'] = [];
   const skipped: ChainType[] = [];
-  // Chain has been finalized this run — further targets for it are silently dropped.
   const finalized = new Set<ChainType>();
-  // Most recent error per chain, retained until every target for that chain has been
-  // tried. If a later target for the same chain succeeds, the entry is cleared.
+  // Dropped if a later target for the same chain succeeds.
   const pendingError = new Map<ChainType, Error>();
 
   const emit = (event: BatchConnectProgressEvent): void => {
@@ -170,12 +117,10 @@ export async function runBatchConnect(
       const error = raw instanceof Error ? raw : new Error(String(raw));
       pendingError.set(target.chainType, error);
       emit({ chainType: target.chainType, outcome: 'failure', error });
-      // NOT finalized — a later target for the same chain may still recover.
+      // Not finalized: a later target for the same chain may still recover.
     }
   }
 
-  // After every target has been visited, any chain still holding an error has
-  // exhausted its fallback candidates.
   for (const [chainType, error] of pendingError) {
     if (!finalized.has(chainType)) failed.push({ chainType, error });
   }
@@ -184,23 +129,11 @@ export async function runBatchConnect(
 }
 
 /**
- * Connect every chain where one of the supplied wallet identifiers matches
- * an available connector. Sequential (safe for extensions that share popup
- * singletons); errors never throw from `run()` — failures are collected into
- * `result.failed`.
- *
- * Replaces the apps/web-era per-wallet wrappers
- * (`useConnectAllWithHana`, `useConnectRestWithHana`): pass the wallet name(s)
- * and the hook discovers all compatible chains from the registry.
+ * Connects every chain that has a connector matching one of the given wallet brands. Runs sequentially because
+ * extensions share popup singletons; failures land in `result.failed`, never thrown from `run()`.
  *
  * @example
- * // Connect Hana on every chain it supports (EVM, Solana, Sui, Stellar, Bitcoin...)
- * const { run, status, result } = useBatchConnect({ connectors: ['hana'] });
- * await run();
- *
- * @example
- * // Only connect chains not already connected
- * const { run } = useBatchConnect({ connectors: ['hana'], skipConnected: true });
+ * const { run, status, result } = useBatchConnect({ connectors: ['hana'], skipConnected: true });
  * await run();
  */
 export function useBatchConnect({
@@ -217,16 +150,12 @@ export function useBatchConnect({
   const [result, setResult] = useState<BatchConnectResult | null>(null);
   const inFlightRef = useRef<Promise<BatchConnectResult> | null>(null);
 
-  // Keep `onProgress` in a ref so `run` doesn't need to list it as a dep —
-  // consumers typically pass an inline function (new ref every render) and
-  // rebuilding `run` each render would invalidate downstream `useEffect` deps.
+  // Kept in a ref: consumers pass inline functions, which would otherwise rebuild `run` on every render.
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
 
   const run = useCallback(async (): Promise<BatchConnectResult> => {
-    // Concurrent-run guard — extensions share popup singletons, so a second
-    // batch while one is in flight would race the first. Return the existing
-    // promise so callers that double-click still get a result.
+    // Extensions share popup singletons, so a second batch would race the first.
     if (inFlightRef.current) return inFlightRef.current;
 
     const batchPromise = (async () => {

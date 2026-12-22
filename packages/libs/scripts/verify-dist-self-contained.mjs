@@ -1,12 +1,7 @@
 #!/usr/bin/env node
 /**
- * Verifies @sodax/libs/dist/** has no runtime imports/requires of the
- * bundled deps. These deps are moved to `devDependencies` because tsup inlines
- * their source via `noExternal`; if anyone ever drops a dep from the noExternal
- * list without also restoring it to `dependencies`, consumer installs would
- * silently miss it at runtime.
- *
- * Run after tsup build, before publish.
+ * Fails if the built output still imports a bundled dependency: these are devDependencies, so consumers would not have
+ * them at runtime.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -36,7 +31,6 @@ for (const file of walkJs(distRoot)) {
   const src = readFileSync(file, 'utf8');
   for (const dep of BUNDLED_DEPS) {
     const escaped = dep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Match `from '<dep>'`, `from '<dep>/sub'`, `require('<dep>')`, `import('<dep>')`.
     const re = new RegExp(`(?:from|require\\(|import\\()\\s*['"]${escaped}(?:/[^'"]*)?['"]`, 'g');
     if (re.test(src)) {
       console.error(`FAIL: ${file.replace(distRoot + '/', '')} references ${dep}`);

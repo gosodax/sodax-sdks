@@ -1,12 +1,6 @@
 #!/usr/bin/env node
-// Print the current packed size, and (if a baseline + tolerance are set) fail when
-// the packed size exceeds `baseline * (1 + tolerance%)`.
-//
-// Wire from CI:
-//   env:
-//     SODAX_SDK_TARBALL_BASELINE_BYTES: "<bytes>"   # set after a known-good build
-//     SODAX_SDK_TARBALL_TOLERANCE_PCT: "15"
-//   run: pnpm --filter @sodax/sdk size:check
+// Prints the packed size, and fails when it exceeds SODAX_SDK_TARBALL_BASELINE_BYTES (if set)
+// by more than SODAX_SDK_TARBALL_TOLERANCE_PCT.
 import { spawnSync } from 'node:child_process';
 
 const BASELINE_BYTES = Number(process.env.SODAX_SDK_TARBALL_BASELINE_BYTES ?? 0);

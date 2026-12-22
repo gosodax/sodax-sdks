@@ -37,8 +37,8 @@ function withdrawSignText(hash: string): string {
 }
 
 /**
- * The bytes a TonConnect `signData` of `text` has a wallet sign, before sha256. A raw key signs `sha256`
- * of this, so its envelope verifies exactly as a TonConnect wallet's would.
+ * The bytes a TonConnect `signData` of `text` signs, before sha256. A raw key signs the same digest, so both verify
+ * alike.
  */
 export function tonSignDataMessage(p: {
   workchain: number;
@@ -72,12 +72,8 @@ export function tonSignDataMessage(p: {
 }
 
 /**
- * TON wallet provider. Two modes:
- *   - private key: an ed25519 seed signing locally, sending from the key's wallet-v4R2 address.
- *   - TonConnect: a browser wallet (e.g. Tonkeeper) signs and sends.
- *
- * The provider's wallet address is the account's 32-byte public key — the MPC relay's identity for a TON
- * user. {@link getAccountAddress} is the address it actually sends from.
+ * TON provider: an ed25519 seed signing locally, or a TonConnect wallet. The wallet address is the 32-byte public key
+ * the MPC relay identifies users by; {@link getAccountAddress} is where funds are sent from.
  */
 export class TonWalletProvider extends BaseWalletProvider<TonWalletDefaults> implements ITonWalletProvider {
   public readonly chainType = 'TON' as const;
@@ -108,7 +104,6 @@ export class TonWalletProvider extends BaseWalletProvider<TonWalletDefaults> imp
     throw new Error('Invalid TON wallet configuration');
   }
 
-  /** The key's wallet-v4R2 contract, for the raw-key mode. */
   private wallet(): WalletContractV4 {
     if (!this.keyPair) throw new Error('[TonWalletProvider] no private key configured');
     return WalletContractV4.create({ workchain: 0, publicKey: this.keyPair.publicKey });
@@ -162,9 +157,8 @@ export class TonWalletProvider extends BaseWalletProvider<TonWalletDefaults> imp
   }
 
   /**
-   * `signData` the withdraw-auth hash as the scheme-5 text line. A TonConnect wallet signs it itself; a raw
-   * key reproduces the TonConnect envelope — its wallet-v4R2 address, the configured domain, the current
-   * time — and signs the same digest.
+   * Signs the withdraw-auth hash as the scheme-5 text line. A raw key reproduces the TonConnect envelope (address,
+   * domain, time) and signs the same digest.
    */
   public async signMessage(hash: `0x${string}`): Promise<TonSignedMessage> {
     const text = withdrawSignText(hash);

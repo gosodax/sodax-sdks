@@ -1,18 +1,3 @@
-/**
- * Tests for SonicSpokeService — the hub-chain (Sonic) spoke service.
- *
- * Mirrors the pattern from SwapService.test.ts (PR #1174):
- *   1. A single `new Sodax()` instance backs every test. Instance methods are exercised on
- *      `sodax.spoke.sonic`; the publicClient lives there and is spied per-test.
- *   2. Static collaborators (`Erc20Service`, `EvmSolverService`, `IntentDataService`, `randomUint256`)
- *      are spied per-test on their classes / module namespace.
- *   3. Every method has a top-level `describe` covering each branch the implementation forks on:
- *      `isSonicChainKey(...)` guards, native-vs-ERC20 token paths, raw-vs-exec discriminant,
- *      `try/catch` error handling, and `?? null` / `?.toString()` fallbacks. These are exactly the
- *      "deviates from common flow" branches where v1→v2 regressions hide.
- *
- * NOTE: a suspected v1 regression in `getDeposit` is flagged inline — see that describe block.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ChainKeys,
@@ -41,8 +26,6 @@ import { mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
 import type { CreateIntentParams } from '../../types/intent-types.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
 import { TRON_TEST_ADDRESS } from './tron-test-fixtures.js';
-
-// --- fixtures -------------------------------------------------------------
 
 const sodax = new Sodax();
 const sonicSpoke = sodax.spoke.sonic;
@@ -73,9 +56,6 @@ const fakeTransferFromCall = {
 beforeEach(() => {
   vi.clearAllMocks();
   mockEvmProvider = mockEvmWalletProvider();
-  // Sensible defaults — individual tests override per-call. The deposit() ERC20 branch prepends
-  // `encodeTransferFrom`; createSwapIntent folds `createIntentFeeData` into `composeIntentData`,
-  // encodes via `encodeCreateIntent`, and mints the intentId with `randomUint256` (deterministic here).
   vi.spyOn(Erc20Service, 'encodeTransferFrom').mockReturnValue(fakeTransferFromCall);
   vi.spyOn(EvmSolverService, 'createIntentFeeData').mockReturnValue(['0xfeeenvelope' as Hex, 0n]);
   vi.spyOn(IntentDataService, 'composeIntentData').mockReturnValue('0xfeedata' as Hex);
@@ -90,10 +70,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
-
-// =========================================================================
-// isAllowanceValid — try/catch wrapper around Erc20Service
-// =========================================================================
 
 describe('SonicSpokeService.isAllowanceValid', () => {
   const params = {
@@ -111,10 +87,6 @@ describe('SonicSpokeService.isAllowanceValid', () => {
     expect(result).toEqual({ ok: false, error: thrown });
   });
 });
-
-// =========================================================================
-// waitForTransactionReceipt — 5 distinct branches
-// =========================================================================
 
 describe('SonicSpokeService.waitForTransactionReceipt', () => {
   // Minimal viem TransactionReceipt shape — we cast through `as never` because viem's type has
@@ -223,10 +195,6 @@ describe('SonicSpokeService.waitForTransactionReceipt', () => {
   });
 });
 
-// =========================================================================
-// getUserRouter — readContract delegation
-// =========================================================================
-
 describe('SonicSpokeService.getUserRouter', () => {
   it('reads the deployed user-router address from the wallet factory', async () => {
     const expected = '0xrouterrouterrouterrouterrouterrouterrouter' as Address;
@@ -244,22 +212,8 @@ describe('SonicSpokeService.getUserRouter', () => {
   });
 });
 
-// =========================================================================
-// getDeposit — ⚠️ FLAGGED v1 REGRESSION SUSPECT
-// =========================================================================
-//
-// Current implementation:
-//
-//     args: [params.token]   // queries the token contract's self-balance
-//
-// Compare EvmSpokeService.getDeposit which uses
-//
-//     args: [spokeChainConfig[srcChainKey].addresses.assetManager]
-//
-// Self-balance is meaningless for a user "deposit" query — this almost certainly should be
-// `params.srcAddress` (or the user's hub wallet abstraction address). Pinning the current
-// behavior here so the test suite stays green while flagging the suspected bug; once your
-// senior dev confirms the intended target, flip the assertion.
+// FIXME: suspected v1 regression. This queries the token contract's own balance, unlike `EvmSpokeService.getDeposit`,
+// so the current behaviour is pinned until confirmed.
 
 describe('SonicSpokeService.getDeposit', () => {
   it('reads ERC20.balanceOf — currently passes params.token as the holder (suspected v1 regression)', async () => {
@@ -280,17 +234,8 @@ describe('SonicSpokeService.getDeposit', () => {
   });
 });
 
-// =========================================================================
-// getWalletBalance / getWalletBalances — the USER's own hub-chain holdings
-// =========================================================================
-//
-// Sibling of getDeposit above, and the contrast is the whole point: these read `srcAddress`
-// (the wallet owner), never a protocol-held address. Sonic's viem chain declares a multicall3
-// deployment, so every non-native read goes through the batched branch.
-//
-// `getWalletBalances` returns a flat `Record<string, bigint>`: an unreadable token collapses to
-// `0n`, so each of those tests also asserts the SDK logger fired — that warning is the only thing
-// separating a failure from an empty wallet, and a silent zero is the regression to catch.
+// An unreadable token collapses to `0n`, so the logged warning is the only sign that separates a failure from an empty
+// wallet.
 
 describe('SonicSpokeService.getWalletBalance / getWalletBalances', () => {
   const NATIVE_S = sonicConfig.supportedTokens.S;
@@ -412,10 +357,6 @@ describe('SonicSpokeService.getWalletBalance / getWalletBalances', () => {
   });
 });
 
-// =========================================================================
-// deposit (static) — the wrap-vs-transferFrom branch + raw discriminant
-// =========================================================================
-
 describe('SonicSpokeService.deposit (static)', () => {
   // Build deposit params parameterized by token + raw — most tests vary just these two.
   const depositParams = <Raw extends boolean>(
@@ -518,10 +459,8 @@ describe('SonicSpokeService.deposit (static)', () => {
   });
 });
 
-// =========================================================================
 // createSwapIntent (static) — Sonic-vs-non-Sonic dst, native-vs-ERC20 input,
 // raw discriminant, fee deduction, invariants
-// =========================================================================
 
 describe('SonicSpokeService.createSwapIntent (static)', () => {
   const intentsContract = '0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef' as Address;
@@ -754,10 +693,6 @@ describe('SonicSpokeService.createSwapIntent (static)', () => {
     });
   });
 });
-
-// =========================================================================
-// sendMessage — invariant + raw discriminant
-// =========================================================================
 
 describe('SonicSpokeService.sendMessage', () => {
   const sendMessageParams = <Raw extends boolean>(
