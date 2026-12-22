@@ -66,13 +66,7 @@ import {
 /** Status reads one {@link EvmWalletProvider.waitForBatch} makes before a read error ends the wait. */
 const BATCH_STATUS_ATTEMPTS = 3;
 
-/**
- * Manually defined viem chain config for HyperEVM.
- *
- * HyperEVM is absent from the `viem/chains` package, so the chain is defined
- * here using `defineChain` with the canonical RPC, block-explorer, and Multicall3
- * contract address.
- */
+/** HyperEVM, absent from `viem/chains`. */
 export const hyper = /*#__PURE__*/ defineChain({
   id: 999,
   name: 'HyperEVM',
@@ -82,7 +76,7 @@ export const hyper = /*#__PURE__*/ defineChain({
   contracts: { multicall3: { address: '0xcA11bde05977b3631167028862bE2a173976CA11', blockCreated: 13051 } },
 });
 
-/** Monad mainnet — absent from the pinned `viem/chains`, which only carries its testnet. */
+/** Monad mainnet; the pinned `viem/chains` only carries its testnet. */
 export const monad = /*#__PURE__*/ defineChain({
   id: 143,
   name: 'Monad',
@@ -92,9 +86,7 @@ export const monad = /*#__PURE__*/ defineChain({
   contracts: { multicall3: { address: '0xcA11bde05977b3631167028862bE2a173976CA11' } },
 });
 
-/**
- * Manually defined viem chain config for Robinhood Chain (not yet in `viem/chains`).
- */
+/** Robinhood Chain, not yet in `viem/chains`. */
 export const robinhoodChain = /*#__PURE__*/ defineChain({
   id: 4663,
   name: 'Robinhood Chain',
@@ -107,13 +99,7 @@ export const robinhoodChain = /*#__PURE__*/ defineChain({
   },
 });
 
-/**
- * Returns the viem `Chain` config for the given EVM chain key.
- *
- * @param key - An `EvmChainKey` constant (e.g. `ChainKeys.SONIC_MAINNET`).
- * @returns The corresponding viem chain object.
- * @throws {Error} If `key` is not a recognised EVM chain key.
- */
+/** @throws {Error} If `key` is not a recognised EVM chain key. */
 export function getEvmViemChain(key: EvmChainKey): Chain {
   switch (key) {
     case ChainKeys.SONIC_MAINNET:
@@ -147,7 +133,7 @@ export function getEvmViemChain(key: EvmChainKey): Chain {
     case ChainKeys.ROBINHOOD_MAINNET:
       return robinhoodChain;
     default: {
-      const exhaustiveCheck: never = key; // The never type is used to ensure that the default case is exhaustive
+      const exhaustiveCheck: never = key;
       console.log(exhaustiveCheck);
       throw new Error(`Unsupported EVM chain key: ${key}`);
     }
@@ -191,30 +177,17 @@ function knownViemChain(chainId: number): Chain | undefined {
   ).find(chain => chain.id === chainId);
 }
 
-/** Returns `true` when `config` carries a hex private key (server-side / script usage). */
 export function isPrivateKeyEvmWalletConfig(config: EvmWalletConfig): config is PrivateKeyEvmWalletConfig {
   return 'privateKey' in config && config.privateKey.startsWith('0x');
 }
 
-/** Returns `true` when `config` carries pre-built viem wallet and public clients (browser extension / dApp usage). */
 export function isBrowserExtensionEvmWalletConfig(config: EvmWalletConfig): config is BrowserExtensionEvmWalletConfig {
   return 'walletClient' in config && 'publicClient' in config;
 }
 
 /**
- * EVM wallet provider backed by [viem](https://viem.sh).
- *
- * Supports two modes selected by config shape:
- * - **Private-key** (`PrivateKeyEvmWalletConfig`): creates its own viem wallet and public
- *   clients from the supplied private key, chain ID, and optional RPC URL. Intended for
- *   Node scripts and server-side testing.
- * - **Browser-extension** (`BrowserExtensionEvmWalletConfig`): accepts pre-built viem clients
- *   injected by the dApp's wallet adapter (e.g. wagmi). Transport/client defaults are ignored
- *   in this mode.
- *
- * All 14 supported EVM chains are covered via {@link getEvmViemChain}; HyperEVM and
- * Robinhood Chain are defined locally ({@link hyper}, {@link robinhoodChain}) because they
- * are absent from `viem/chains`.
+ * EVM provider over viem. Private-key mode builds its own clients; browser-extension mode uses the dApp's (e.g.
+ * wagmi's), ignoring transport and client defaults.
  */
 export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> implements IEvmWalletProvider {
   public readonly chainType = 'EVM' as const;
@@ -255,7 +228,6 @@ export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> imp
     return this.walletClient.account.address;
   }
 
-  /** Submits a signed transaction to the network and returns the transaction hash. */
   async sendTransaction(
     txData: EvmRawTransaction,
     options?: EvmSendTransactionPolicy & EvmSendTransactionOptions,
@@ -318,10 +290,8 @@ export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> imp
   }
 
   /**
-   * Asks the wallet to switch to `chainId` (EIP-3326); resolves once it has. A wallet that does not
-   * know the chain (EIP-3326 error 4902, including when viem wraps it) is asked to add a known
-   * definition first, then the switch is retried. A rejected or failed add is rethrown and the
-   * switch is not retried.
+   * Asks the wallet to switch to `chainId`, first adding a known chain it lacks (EIP-3326 error 4902). A rejected or
+   * failed add is rethrown and the switch is not retried.
    */
   async switchChain(chainId: number): Promise<void> {
     try {
@@ -340,8 +310,7 @@ export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> imp
   }
 
   /**
-   * Polls until the transaction is included in a block and returns the serialised receipt.
-   * All `bigint` fields are converted to strings to allow safe JSON serialisation.
+   * Waits for inclusion and returns the receipt with `bigint` fields as strings, so it is safe to serialise as JSON.
    */
   async waitForTransactionReceipt(
     txHash: Hash,
@@ -352,10 +321,7 @@ export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> imp
     return EvmWalletProvider.serializeReceipt(receipt);
   }
 
-  /**
-   * EIP-5792 `atomic` capability of the connected wallet on `chainId`. A private-key account has no
-   * wallet to batch for it, so it is always `'unsupported'`. RPC errors propagate to the caller.
-   */
+  /** EIP-5792 `atomic` capability of the wallet on `chainId`; always `'unsupported'` for a private-key account. */
   async getAtomicBatchSupport(chainId: number): Promise<EvmAtomicBatchSupport> {
     if (!this.hasWalletAccount()) return 'unsupported';
     // viem types the per-chain entry as present, but a wallet omits the chains it cannot serve.
@@ -367,8 +333,8 @@ export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> imp
   }
 
   /**
-   * Sends `txs` as one EIP-5792 batch the wallet must execute atomically and in order. Resolves to
-   * the wallet's batch id; read the transaction hash from {@link waitForBatch}.
+   * Sends `txs` as one EIP-5792 batch that executes atomically and in order. Resolves to the batch id; get the
+   * transaction hash from {@link waitForBatch}.
    */
   async sendAtomicBatch(txs: readonly EvmRawTransaction[], options: EvmSendBatchOptions): Promise<string> {
     if (!this.hasWalletAccount()) {
@@ -391,9 +357,8 @@ export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> imp
   }
 
   /**
-   * Polls until the batch reaches a terminal EIP-5792 status and returns its receipts. Throws on timeout.
-   * A failed status read is retried within the timeout, up to {@link BATCH_STATUS_ATTEMPTS} reads in all:
-   * viem's own wait ends on the first one, which would report a batch that is still landing as lost.
+   * Polls until the batch reaches a terminal status; throws on timeout. Failed status reads are retried, because viem's
+   * own wait stops at the first one and would report a batch still landing as lost.
    */
   async waitForBatch(batchId: string, options?: EvmWaitForCallsStatusPolicy): Promise<EvmBatchResult> {
     const { timeout, ...policy } = this.mergePolicy('waitForCallsStatus', options);

@@ -1,12 +1,4 @@
-/**
- * Tests flat and per-service API config resolution.
- *
- * The invariant under test: `baseURL` is the GATEWAY ROOT, shared by every service, and each service
- * owns its own path below it. Only the backend data API carries a `basePath` (`/be`); swaps, bridge,
- * leverage-yield and sponsoring keep their segment in their route tables, so their resolved config
- * must never gain one.
- * Sponsoring additionally keeps its independent origin and credential scope.
- */
+/** `baseURL` is the gateway root shared by every service; only the data API adds a `basePath` (`/be`). */
 import { describe, expect, it } from 'vitest';
 import {
   BACKEND_API_BASE_PATH,
@@ -104,7 +96,7 @@ describe('resolveSwapsApiConfig', () => {
     );
     expect(resolved).toEqual({
       baseURL: 'https://base.example', // inherited from base (swaps omits it)
-      timeout: 7, // inherited from base
+      timeout: 7,
       headers: { ...D, Authorization: 'tok', 'X-Swaps': '1' }, // base auth header reaches swaps
     });
     expect(
@@ -171,9 +163,7 @@ describe('resolveSponsoringApiConfig', () => {
   });
 });
 
-// Bridge and leverage-yield hang off the same gateway root as the base API and read the same config
-// source (they ignore any swapsApiConfig slice; neither has a slice of its own) — but their routes are
-// siblings of `/be`, not children, so they must NOT carry the data API's basePath.
+// Siblings of `/be`, not children, so they must not carry the data API's `basePath`.
 describe.each([
   ['resolveBridgeApiConfig', resolveBridgeApiConfig],
   ['resolveLeverageYieldApiConfig', resolveLeverageYieldApiConfig],
@@ -239,9 +229,8 @@ describe('basePath — the backend data API mount', () => {
 });
 
 describe('legacy /be-suffixed baseURL', () => {
-  // Before `baseURL` became the shared gateway root it ended in `/be` — in the packaged default and in
-  // every doc example. Such a value must keep working for the data API AND now resolve the sibling
-  // services correctly, which is the bug this normalization fixes.
+  // `baseURL` used to end in `/be` in the packaged default and the docs, so that form must keep working for every
+  // service.
   const legacyBaseURL = `${DEFAULT_API_BASE_URL}${BACKEND_API_BASE_PATH}`;
   const legacy = asConfig({ baseURL: legacyBaseURL });
 
@@ -290,10 +279,7 @@ describe('legacy /be-suffixed baseURL', () => {
 });
 
 describe('isMissingVersionPrefix', () => {
-  // `baseURL` is origin + the deployment's version prefix. Dropping the prefix but keeping the packaged
-  // host resolves a service one segment short, and only the data API has a `basePath` to compensate — so
-  // this is diagnosed rather than silently repaired. The predicate takes a RESOLVED base URL, so it holds
-  // however that URL was layered (flat field, `baseApiConfig`, or a per-service slice).
+  // Without the version prefix the packaged host resolves one segment short; this is diagnosed, not silently repaired.
   it('is reported only for the packaged host without its version prefix, never for a lookalike host', () => {
     const rows: Array<[label: string, baseURL: string, missing: boolean]> = [
       ['a trailing slash on the bare packaged origin', 'https://api.sodax.com/', true],

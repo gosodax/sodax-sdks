@@ -4,16 +4,8 @@ import { DETAILED_STATUS_NOT_DELIVERED, isSodaxError, Sodax } from '../index.js'
 import { readIntentJournalOutcome } from '../backendApi/detailedStatusRouting.js';
 
 /**
- * E2e contract pin for `SwapService.getDetailedStatus`, against live APIs.
- *
- * `getDetailedStatus` degrades to the relay + solver whenever the backend has no submit-tx record,
- * and it identifies that case by the backend answering **404**. That is a backend behaviour the SDK
- * depends on and does not control, so it is asserted here directly: if the backend ever starts
- * synthesizing a record for an unknown key instead, the degrade path would silently stop firing and
- * every fallback-completed swap would report a fabricated status. The unit tests cannot catch that —
- * they mock the 404.
- *
- * A tx hash that has never existed, so no record can ever be created for it.
+ * Has never existed, so the backend must answer 404: `getDetailedStatus` degrades to the relay and solver only on that
+ * status.
  */
 const UNKNOWN_TX_HASH = '0x0000000000000000000000000000000000000000000000000000000000000001';
 
@@ -31,14 +23,8 @@ describe('SwapService.getDetailedStatus (e2e, live backend + relay + solver)', (
     expect(!record.ok && isSodaxError(record.error) && record.error.context?.status).toBe(404);
   });
 
-  // With no record and no relay packet there is no hub tx hash, so there is nothing for the solver
-  // to answer about — a miss, not a lifecycle step.
-  //
-  // The `reason` assertion is the point of this test, not a detail: the relayer answers 404 (not an
-  // empty packet list) for a tx it has not indexed, and only a 404 tagged
-  // `DETAILED_STATUS_NOT_DELIVERED` lets `useDetailedStatus` spend its budget and stop. If the
-  // relayer ever switched to a 200 with an empty list, or to a different status, this fails loudly
-  // instead of silently reverting an unrelayable swap to polling forever.
+  // The relayer must also answer 404: only `DETAILED_STATUS_NOT_DELIVERED` lets `useDetailedStatus` spend its budget
+  // and stop polling.
   it('fails with a budgetable LOOKUP_FAILED when no source can answer for the tx', async () => {
     const result = await sodax.swaps.getDetailedStatus(key);
 

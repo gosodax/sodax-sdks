@@ -5,10 +5,7 @@ import { immer } from 'zustand/middleware/immer';
 import type { XConnector } from './core/index.js';
 import type { XAccount } from './types/index.js';
 
-/**
- * Discriminated union for the wallet-modal flow state machine.
- * See `useWalletModal()` for transitions and consumer usage.
- */
+/** See `useWalletModal()` for the transitions. */
 export type WalletModalState =
   | { kind: 'closed' }
   | { kind: 'chainSelect' }
@@ -22,11 +19,6 @@ type WalletModalStore = {
 
   open: () => void;
   close: () => void;
-  /**
-   * Smart back: walletSelect → chainSelect; connecting/error → walletSelect
-   * (preserve chainType so the user can pick another wallet or retry);
-   * success → closed; closed/chainSelect → no-op.
-   */
   back: () => void;
   selectChain: (chainType: ChainType) => void;
   setConnecting: (chainType: ChainType, connector: XConnector) => void;
@@ -35,13 +27,8 @@ type WalletModalStore = {
 };
 
 /**
- * Ephemeral UI store for the wallet-modal flow. Kept separate from
- * `useXWalletStore` because modal lifecycle is per-session UI state — it
- * has no business being co-located with persistent connection data and
- * doesn't share the persist/hydration concerns.
- *
- * Direct store access is intentionally not part of the package's public
- * surface; consumers go through `useWalletModal()`.
+ * Separate from `useXWalletStore` because modal state is per-session and must not be persisted. Internal: consumers use
+ * `useWalletModal()`.
  */
 export const useWalletModalStore = create<WalletModalStore>()(
   devtools(

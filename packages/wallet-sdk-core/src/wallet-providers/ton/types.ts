@@ -1,12 +1,15 @@
-/** Defaults shared by both TON provider modes. */
 export type TonWalletDefaults = {
-  /** toncenter v2 JSON-RPC endpoint used by the raw-key mode. Default `https://toncenter.com/api/v2/jsonRPC`. */
+  /**
+   * toncenter v2 JSON-RPC endpoint for raw-key mode.
+   *
+   * @default 'https://toncenter.com/api/v2/jsonRPC'
+   */
   rpcUrl?: string;
 };
 
 /**
- * Minimal TonConnect surface the provider needs — `TonConnectUI` from `@tonconnect/ui` satisfies it. Kept
- * STRUCTURAL so this package takes no TonConnect dependency; the app passes the real instance in.
+ * The TonConnect surface the provider needs, structural so this package takes no TonConnect dependency; `TonConnectUI`
+ * satisfies it.
  */
 export interface TonConnectLike {
   /** The connected account: raw `workchain:hex` address and hex public key (no `0x`). */
@@ -30,8 +33,9 @@ export type PrivateKeyTonWalletConfig = {
   /** 32-byte ed25519 seed as hex (with or without `0x`). */
   privateKey: string;
   /**
-   * Domain bound into scheme-5 `signData` envelopes. The relay can require a specific app domain, so set
-   * it to the domain the relay expects. Default `sodax.com`.
+   * Domain bound into scheme-5 `signData` envelopes; must be the one the relay expects.
+   *
+   * @default 'sodax.com'
    */
   signDataDomain?: string;
   /** toncenter API key, to lift the keyless tier's ~1 req/s limit. */

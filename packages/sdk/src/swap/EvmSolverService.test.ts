@@ -1,27 +1,3 @@
-/**
- * Tests for EvmSolverService — the static helper that produces hub-chain calldata,
- * computes intent hashes, and reads `IntentCreated` / `IntentFilled` event payloads.
- *
- * Mirrors the EvmVaultTokenService.test.ts / IntentRelayApiService.test.ts pattern:
- *   1. `describe(method)` per public static; one `it` per branch the implementation
- *      forks on (hub vs. spoke chain key, fee mode, missing log, etc.). Branchy
- *      methods (`createIntentFeeData`, `getIntent`) get nested `happy paths` /
- *      `rejects on invalid inputs` / `error propagation` subgroups so a future
- *      reader can map the suite onto the source 1:1.
- *   2. Calldata is asserted via `encodeFunctionData` against the real `IntentsAbi`
- *      — a mutation that swaps the function name or arg order changes the encoded
- *      bytes and fails the assertion. The intent hash is also re-computed against
- *      the real ABI to lock down the keccak input shape.
- *   3. Event-reading methods (`getIntent`, `getFilledIntent`) build properly-encoded
- *      logs via `encodeEventTopics` + `encodeAbiParameters` so `parseEventLogs`
- *      decodes them through real viem — no mocking of viem internals.
- *   4. Collaborators reduce to a stubbed `publicClient` (`waitForTransactionReceipt`)
- *      and a partial `ConfigService` fake (`getSpokeTokenFromOriginalAssetAddress`,
- *      `solver.intentsContract`, `isValidIntentRelayChainId`). All other helpers
- *      (`getIntentRelayChainId`, `encodeAddress`, `encodeContractCalls`,
- *      `calculatePercentageFeeAmount`) run as real code so a regression in any of
- *      them surfaces here.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type Address,
@@ -58,11 +34,7 @@ import { Sodax } from '../index.js';
 import { expectOk } from '../test-utils/result.js';
 import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
 
-// --- fixtures -------------------------------------------------------------
-
-// `address` ABI fields decode through `parseEventLogs` as EIP-55-checksummed; any all-lower
-// fixture would mismatch on `toEqual` even though the underlying bytes are identical. So token
-// / creator / solver / log-address constants are pre-checksummed via `getAddress`.
+// `parseEventLogs` returns checksummed addresses, so lowercase fixtures would fail `toEqual`.
 const INTENTS_CONTRACT: Address = getAddress('0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef');
 const HUB_WALLET: Address = getAddress('0x1111111111111111111111111111111111111111');
 const SPOKE_INPUT_TOKEN: Address = getAddress('0x2170Ed0880ac9A755fd29B2688956BD959F933F8');
@@ -92,9 +64,6 @@ const mockPublicClient = {
   waitForTransactionReceipt: vi.fn(),
 } as unknown as PublicClient<HttpTransport>;
 
-// Partial ConfigService fake — only the three members EvmSolverService touches.
-// `getSpokeTokenFromOriginalAssetAddress` and `isValidIntentRelayChainId` return
-// per-test values configured via `mockReturnValueOnce`.
 const mockConfig = {
   solver: solverCfg,
   getSpokeTokenFromOriginalAssetAddress: vi.fn(),
@@ -108,11 +77,6 @@ beforeEach(() => {
   vi.mocked(mockConfig.isValidIntentRelayChainId).mockReturnValue(true);
 });
 
-// --- helpers --------------------------------------------------------------
-//
-// Build an `Intent` fixture with sensible defaults; tests override only the
-// fields they care about. `srcChain` / `dstChain` are pre-resolved bigints so
-// callers don't have to thread `getIntentRelayChainId` through every fixture.
 const buildIntent = (overrides: Partial<Intent> = {}): Intent => ({
   intentId: 42n,
   creator: HUB_WALLET,
@@ -131,9 +95,7 @@ const buildIntent = (overrides: Partial<Intent> = {}): Intent => ({
   ...overrides,
 });
 
-// `parseEventLogs` ultimately calls `decodeEventLog`, which expects fully-formed
-// topics + data. For non-indexed-only events both fields below are: a single
-// topic0 (the event selector) and an ABI-encoded data blob covering all fields.
+// Every field is non-indexed, so topic0 plus one ABI-encoded data blob is a complete log.
 const encodeIntentCreatedLog = (intentHash: Hex, intent: Intent, address: Address) => {
   const eventAbi = getAbiItem({ abi: IntentsAbi, name: 'IntentCreated' });
   const topics = encodeEventTopics({ abi: IntentsAbi, eventName: 'IntentCreated' });
@@ -152,14 +114,8 @@ const encodeIntentFilledLog = (
   return { address, topics, data } as const;
 };
 
-// Wrap a list of pseudo-logs in the minimal shape `waitForTransactionReceipt`
-// returns — `parseEventLogs` only reads the `logs` array, so we don't bother
-// populating the rest of the receipt.
+// `parseEventLogs` reads only `logs`.
 const receiptWith = (logs: ReadonlyArray<unknown>): TransactionReceipt => ({ logs }) as unknown as TransactionReceipt;
-
-// =========================================================================
-// constructCreateIntentData — hub-asset resolution + multicall encoding
-// =========================================================================
 
 describe('EvmSolverService.constructCreateIntentData', () => {
   // Default spoke-chain params: a BSC → ETH swap (both EVM, both spoke chains).
@@ -361,7 +317,7 @@ describe('EvmSolverService.constructCreateIntentData', () => {
     expect(feeAmount).toBe(expectedFee);
     expect(intent.inputAmount).toBe(1_000_000n - expectedFee);
     expect(intent.solver).toBe(SOLVER_ADDRESS);
-    expect(intent.data).not.toBe('0x'); // fee data populated
+    expect(intent.data).not.toBe('0x');
   });
 
   it('emits a multicall payload [approve(intentsContract, grossAmount), createIntent(intent)] (gross before fee)', () => {
@@ -372,9 +328,7 @@ describe('EvmSolverService.constructCreateIntentData', () => {
     const fee: PartnerFee = { address: FEE_RECEIVER, amount: 1_000n };
     const [encoded, intent] = EvmSolverService.constructCreateIntentData(baseParams(), HUB_WALLET, mockConfig, fee);
 
-    // The encoded payload must contain the createIntent calldata for the post-fee intent
-    // AND the approve calldata for the pre-fee gross amount. We re-derive both from real
-    // viem and assert they appear in the multicall blob.
+    // The intent uses the post-fee amount while the approval covers the gross amount.
     const createIntentCalldata = encodeFunctionData({
       abi: IntentsAbi,
       functionName: 'createIntent',
@@ -386,10 +340,6 @@ describe('EvmSolverService.constructCreateIntentData', () => {
     expect(encoded.toLowerCase().includes(grossEncoded.toLowerCase())).toBe(true);
   });
 });
-
-// =========================================================================
-// createIntentFeeData — fee-mode dispatch + ABI envelope
-// =========================================================================
 
 describe('EvmSolverService.createIntentFeeData', () => {
   describe('happy paths', () => {
@@ -436,10 +386,8 @@ describe('EvmSolverService.createIntentFeeData', () => {
   });
 });
 
-// =========================================================================
 // decodeIntentFeeAmount — inverse of createIntentFeeData (fee recovery). Envelope parsing (unknown type
 // bytes, delivery-only data) is IntentDataService.extractFeePayload's and tested there.
-// =========================================================================
 
 describe('EvmSolverService.decodeIntentFeeAmount', () => {
   it('returns 0n for empty data and round-trips fixed-amount and percentage fees from createIntentFeeData', () => {
@@ -454,10 +402,6 @@ describe('EvmSolverService.decodeIntentFeeAmount', () => {
     }
   });
 });
-
-// =========================================================================
-// reconstructCreateIntentData — byte-identical relay payload from an Intent
-// =========================================================================
 
 describe('EvmSolverService.reconstructCreateIntentData', () => {
   // Spoke-source params (BSC → ETH); two hub-asset lookups happen per construct call.
@@ -534,10 +478,6 @@ describe('EvmSolverService.reconstructCreateIntentData', () => {
   });
 });
 
-// =========================================================================
-// getIntent — receipt → IntentCreated event → Intent struct
-// =========================================================================
-
 describe('EvmSolverService.getIntent', () => {
   it('returns the Intent from the log the intents contract emitted, matched case-insensitively, skipping unrelated contracts', async () => {
     const intent = buildIntent({ intentId: 99n });
@@ -588,10 +528,6 @@ describe('EvmSolverService.getIntent', () => {
   });
 });
 
-// =========================================================================
-// getFilledIntent — receipt → IntentFilled event → IntentState struct
-// =========================================================================
-
 describe('EvmSolverService.getFilledIntent', () => {
   const filledState = { exists: true, remainingInput: 0n, receivedOutput: 950_000n, pendingPayment: false };
 
@@ -617,10 +553,6 @@ describe('EvmSolverService.getFilledIntent', () => {
     await expect(EvmSolverService.getFilledIntent(TX_HASH, solverCfg, mockPublicClient)).rejects.toBe(rpcError);
   });
 });
-
-// =========================================================================
-// Pure calldata helpers — encodeCreateIntent, encodeCancelIntent
-// =========================================================================
 
 describe('EvmSolverService.encodeCreateIntent / encodeCancelIntent', () => {
   it('returns { address: intentsContract, value: 0n, data } with the createIntent and cancelIntent calldata', () => {

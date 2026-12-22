@@ -16,9 +16,8 @@ export type CreateIntentParams<K extends SpokeChainKey = SpokeChainKey> = {
   dstChainKey: SpokeChainKey;
   srcAddress: string;
   /**
-   * Source-chain address that receives the refund of a cancelled or expired intent; defaults to the sender, and one that
-   * encodes as the sender is ignored. A different one does not own the intent and cannot cancel it, so it needs a
-   * `deadline`: only the owner can cancel, and once the deadline passes SODAX cancels the intent and refunds this address.
+   * Source-chain address refunded when the intent is cancelled or expires; defaults to the sender, who always stays the
+   * owner and is the only one able to cancel. A different address requires a `deadline`.
    */
   refundAddress?: string;
   dstAddress: string;

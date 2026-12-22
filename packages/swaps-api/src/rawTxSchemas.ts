@@ -1,40 +1,29 @@
-// Per-chain schemas for the unsigned `tx` the Swaps API v2 returns (approve / createIntent /
-// cancelIntent / createLimitOrderIntent / quote's `txData.tx`). Each validates the wire shape and
-// transforms it to its `RawTxReturnType` variant (decimal-string → `bigint`; Injective index-object
-// bytes → `Uint8Array`). `rawTxSchemaForChainKey` picks the variant by source chain key, since
-// EVM/Solana/Sui/Stellar are wire-identical and a blind union could not disambiguate them.
+// Per-chain schemas for the unsigned `tx`, picked by source chain key because several are identical on the wire.
+// `packages/bridge-api/src/rawTxSchemas.ts` is a copy; nothing keeps the two in step.
 
 import { getChainType } from '@sodax/types';
 import type { Address, ContractArgs, Hex, RawTxReturnType, SpokeChainKey } from '@sodax/types';
 import * as v from 'valibot';
 
-// Nominal scalars: runtime-validated as strings, typed as the branded type.
+// Validated as strings, typed as their branded types.
 const AddressSchema = v.custom<Address>(input => typeof input === 'string');
 const HexSchema = v.custom<Hex>(input => typeof input === 'string');
 
 /**
- * Decimal-string wire numeric → `bigint`. The `^\d+$` gate rejects inputs that `v.toBigint`'s
- * underlying `BigInt()` would otherwise coerce silently — `''`/whitespace → `0n`, `'0x1f'` → `31n`,
- * `'1.5'` already throws — so a malformed or non-decimal amount fails the parse instead of yielding a
- * wrong value. Every field this validates (tx `value`, Injective `accountNumber`, NEAR `gas`/`deposit`)
- * is a non-negative integer on the wire.
+ * Non-negative decimal string → `bigint`. The regex rejects what `BigInt()` would silently accept, such as `''` → `0n`
+ * and `'0x1f'` → `31n`.
  */
 const BigintFromString = v.pipe(v.string(), v.regex(/^\d+$/), v.toBigint());
 
 /**
- * Injective `bodyBytes`/`authInfoBytes`: wire `{ "0": N, "1": N, … }` index object → `Uint8Array`.
- * V8 enumerates integer-like keys in ascending numeric order, so `Object.values` is ordered. Each
- * value is validated as a byte (0–255 integer) so an out-of-range/negative/fractional entry fails the
- * parse rather than being silently wrapped/truncated by `Uint8Array.from`.
+ * Wire `{ "0": N, "1": N, … }` → `Uint8Array`; integer-like keys enumerate in ascending order. Entries are checked as
+ * bytes because `Uint8Array.from` would silently wrap them.
  */
 const BytesFromIndexRecord = v.pipe(
   v.record(v.string(), v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(255))),
   v.transform(indexed => Uint8Array.from(Object.values(indexed))),
 );
 
-// EVM / Solana / Sui / Stellar — identical `{ from, to, value, data }` wire shape; only branding differs.
-
-/** `EvmRawTransaction` — `value` decimal-string → `bigint`. */
 export const EvmRawTxSchema = v.object({
   from: AddressSchema,
   to: AddressSchema,
@@ -42,7 +31,6 @@ export const EvmRawTxSchema = v.object({
   data: HexSchema,
 });
 
-/** `SolanaRawTransaction` — base58/base64 strings; `value` decimal-string → `bigint`. */
 const SolanaRawTxSchema = v.object({
   from: v.string(),
   to: v.string(),
@@ -50,7 +38,6 @@ const SolanaRawTxSchema = v.object({
   data: v.string(),
 });
 
-/** `SuiRawTransaction` — `from` is hex; `value` decimal-string → `bigint`. */
 const SuiRawTxSchema = v.object({
   from: HexSchema,
   to: v.string(),
@@ -58,7 +45,6 @@ const SuiRawTxSchema = v.object({
   data: v.string(),
 });
 
-/** `StellarRawTransaction` — `value` decimal-string → `bigint`. */
 const StellarRawTxSchema = v.object({
   from: v.string(),
   to: v.string(),
@@ -66,7 +52,6 @@ const StellarRawTxSchema = v.object({
   data: v.string(),
 });
 
-/** `InjectiveRawTransaction` — nested `signedDoc` with `Uint8Array` bytes + `bigint` account number. */
 export const InjectiveRawTxSchema = v.object({
   from: HexSchema,
   to: HexSchema,
@@ -78,7 +63,7 @@ export const InjectiveRawTxSchema = v.object({
   }),
 });
 
-/** `NearRawTransaction` — optional `gas`/`deposit` decimal-string → `bigint`; `args` is an opaque union. */
+/** `args` is an opaque union. */
 const NearRawTxSchema = v.object({
   signerId: v.string(),
   params: v.object({
@@ -90,16 +75,14 @@ const NearRawTxSchema = v.object({
   }),
 });
 
-/** `StacksRawTransaction` — hex-serialized payload; no bigint. */
 const StacksRawTxSchema = v.object({
   payload: v.string(),
   estimatedLength: v.optional(v.number()),
 });
 
 /**
- * `TronRawTransaction` — the node-built deposit transfer, the only Tron tx these routes return. `raw_data`
- * is kept whole, extra fields included: a browser wallet signs from it and checks it against
- * `raw_data_hex`. Whether `txID` hashes that hex is the signer's check, not this parse.
+ * `raw_data` keeps any extra fields: a browser wallet signs from it and checks it against `raw_data_hex`. That `txID`
+ * hashes that hex is the signer's check, not this parse.
  */
 const TronRawTxSchema = v.object({
   txID: v.pipe(v.string(), v.regex(/^[0-9a-fA-F]{64}$/)),
@@ -116,14 +99,10 @@ const TronRawTxSchema = v.object({
   visible: v.optional(v.boolean()),
 });
 
-/** Permissive fallback (Bitcoin / unmapped key): non-null object, typed as `RawTxReturnType`. */
+/** Permissive fallback for Bitcoin or an unmapped chain key. */
 const AnyRawTxSchema = v.custom<RawTxReturnType>(input => typeof input === 'object' && input !== null);
 
-/**
- * Pick the raw-tx schema for a source chain key. Pinned to `v.GenericSchema<unknown, RawTxReturnType>`
- * so the response factories infer `tx` as the domain union. Never throws — an unmapped key falls back
- * to the permissive schema.
- */
+/** Never throws: an unmapped key gets the permissive schema. */
 export function rawTxSchemaForChainKey(chainKey: string): v.GenericSchema<unknown, RawTxReturnType> {
   let chainType: string | undefined;
   try {

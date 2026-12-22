@@ -146,15 +146,14 @@ const evmTx = (tx: RawTxReturnType): EvmRawTransaction => {
 };
 
 /**
- * Persist this with the batch id before waiting on the batch: a resume after a reload needs `callCount`
- * for `confirmApprovalBatch` and the rest of the `submitTx` body. Strings only, so it survives `JSON.stringify`.
+ * Persist with the batch id before waiting, so a resume after a reload can finish. Strings only, to survive
+ * `JSON.stringify`.
  */
 type PendingBridge = { callCount: number; submit: Omit<BridgeSubmitTxRequestV2, 'txHash'> };
 
 /**
- * Approves and sends the deposit; one signature when the source is an EVM spoke and the wallet can batch.
- * Returns the `submitTx` body unsent: the deposit is already out, so persist it, then submit it, and retry
- * only `submitTx` if that fails.
+ * One signature when an EVM wallet can batch. The deposit is already out when this returns: persist the body, and on
+ * failure retry only `submitTx`.
  */
 async function approveAndBridge(
   walletProvider: IWalletProvider,

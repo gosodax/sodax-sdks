@@ -10,19 +10,17 @@ import type { BitcoinWalletDefaults } from '@sodax/wallet-sdk-core';
 import { AddressPurpose, MessageSigningProtocols } from 'sats-connect';
 import { WALLET_METADATA } from '@/constants.js';
 import { BitcoinXConnector } from './BitcoinXConnector.js';
+import { countPsbtInputs } from './countPsbtInputs.js';
 
 // Detected by structural assertion, not a `declare global` Window augmentation:
 // apps/demo augments window.hanaWallet with a different shape, which would clash.
 type HanaBitcoinWindow = { hanaWallet?: { bitcoin?: unknown } };
 
-// Pins every sats-connect call to Hana so requests never fall through to another
-// installed sats-connect wallet (e.g. Xverse). `request(method, params, providerId)`
-// resolves 'hanaWallet.bitcoin' → window.hanaWallet.bitcoin.
+// Passed to every sats-connect request, which would otherwise reach another installed wallet such as Xverse.
 const HANA_PROVIDER_ID = 'hanaWallet.bitcoin';
 
-// sats-connect types
 interface SignPsbtResult {
-  psbt: string; // base64 signed PSBT
+  psbt: string;
 }
 
 interface GetAccountsResult {
@@ -60,42 +58,11 @@ class BitcoinHanaWalletProvider implements IBitcoinWalletProvider {
     return detectBitcoinAddressType(this.address);
   }
 
-  /**
-   * Parse a base64-encoded PSBT to count the number of inputs.
-   * Reads the unsigned transaction from the PSBT global section.
-   */
-  private countPsbtInputs(psbtBase64: string): number {
-    const data = Buffer.from(psbtBase64, 'base64');
-    // Skip 5-byte magic (0x70736274FF = "psbt" + separator)
-    let offset = 5;
-
-    // Global section: first key-value pair should be key 0x00 (unsigned tx)
-    const keyLen = data[offset++] ?? 0;
-    if (keyLen !== 1 || data[offset++] !== 0x00) {
-      return 1; // fallback: assume 1 input
-    }
-
-    // Read value length (compact size)
-    const firstByte = data[offset++] ?? 0;
-    if (firstByte === 0xfd) offset += 2;
-    else if (firstByte === 0xfe) offset += 4;
-    else if (firstByte === 0xff) offset += 8;
-    // else firstByte IS the length (< 0xfd), no extra bytes
-
-    // Unsigned tx: skip 4-byte version
-    offset += 4;
-
-    // Read input count (varint)
-    const inputByte = data[offset] ?? 0;
-    if (inputByte < 0xfd) return inputByte;
-    return 1; // fallback for unusual cases
-  }
-
   async signTransaction(psbtBase64: string, finalize?: boolean): Promise<string> {
     const effectiveFinalize = finalize ?? this.defaults?.defaultFinalize ?? false;
     const { request } = await import('sats-connect');
 
-    const inputCount = this.countPsbtInputs(psbtBase64);
+    const inputCount = countPsbtInputs(psbtBase64);
     const signingIndexes = Array.from({ length: inputCount }, (_, i) => i);
 
     const response = await request(
@@ -117,11 +84,9 @@ class BitcoinHanaWalletProvider implements IBitcoinWalletProvider {
     const result = response.result as SignPsbtResult;
 
     if (effectiveFinalize) {
-      // Return hex for broadcast
       return Buffer.from(result.psbt, 'base64').toString('hex');
     }
 
-    // Return base64 signed PSBT (partially signed)
     return result.psbt;
   }
 
@@ -198,10 +163,8 @@ export class BitcoinHanaXConnector extends BitcoinXConnector {
   public addressPurpose: AddressPurpose;
 
   constructor(defaults?: BitcoinWalletDefaults) {
-    // id is chain-suffixed (cf. OKX `okx-bitcoin`); brand matching still resolves
-    // via the shared `hana` substring on id/name.
+    // Brand matching relies on the `hana` substring, so the chain suffix is safe.
     super('Hana Wallet', 'hana-bitcoin', defaults);
-    // Restore saved preference, default to Taproot
     const saved = typeof window !== 'undefined' ? localStorage.getItem(HANA_ADDRESS_TYPE_KEY) : null;
     this.addressPurpose = saved === 'segwit' ? AddressPurpose.Payment : AddressPurpose.Ordinals;
   }

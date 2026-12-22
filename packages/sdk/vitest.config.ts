@@ -17,9 +17,8 @@ function unitTestFiles(dir = 'src'): string[] {
   });
 }
 
-// Module mocks (`vi.mock`/`vi.doMock`) replace modules in the registry, so those files need a fresh module graph.
-// Every other file shares one per worker: importing the SDK and its chain libraries once per worker,
-// not once per file, is most of the suite's wall time. Matched at statement start so a comment can't opt in.
+// `vi.mock` files need a fresh module graph; every other file shares one per worker, which saves most of the wall time.
+// Matched at statement start so a comment can't opt in.
 const MOCKS_MODULES = /^\s*vi\.(?:do)?[mM]ock\(/m;
 const MODULE_MOCKING = unitTestFiles().filter(file => MOCKS_MODULES.test(readFileSync(join(ROOT, file), 'utf8')));
 

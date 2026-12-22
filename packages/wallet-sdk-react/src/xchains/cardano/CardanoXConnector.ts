@@ -3,7 +3,7 @@ import { XConnector } from '@/core/index.js';
 import type { XAccount } from '@/types/index.js';
 import { getLaceAddressHex, getLaceWallet, readCip30Api, readDataSignature, type Cip30Api } from './laceWallet.js';
 
-// Self-contained data URI — avoids cross-origin/CORS image fetches. A neutral mark; swap in Lace's own art if wanted.
+// Inlined to avoid cross-origin image fetches. A neutral mark, not Lace's own.
 const LACE_ICON =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23181818'/%3E%3Cpath d='M11 8v14h10' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
 const LACE_INSTALL_URL = 'https://www.lace.io/';
@@ -12,12 +12,8 @@ const MAINNET_NETWORK_ID = 1;
 type Session = { api: Cip30Api; addressHex: string; address: string };
 
 /**
- * Lace connector for Cardano (CIP-30).
- *
- * Lace signs and submits but does not build transactions, so the sdk builds the deposit and Lace adds its witness
- * (`signTx`) and submits it. The account is Lace's first used address: deposits spend only its UTXOs and
- * withdrawals sign with its payment key, so both legs use the same identity. The registry's `createWalletProvider`
- * reads {@link getWallet} to build a `CardanoWalletProvider`.
+ * Lace connector (CIP-30). Lace signs and submits but cannot build, so the sdk builds the deposit. Uses the first used
+ * address for both legs: deposits spend its UTXOs and withdrawals sign with its payment key.
  */
 export class CardanoXConnector extends XConnector {
   private session?: Session;

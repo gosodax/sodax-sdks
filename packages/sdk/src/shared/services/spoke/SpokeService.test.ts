@@ -1,22 +1,6 @@
 /**
- * Tests for `SpokeService`: ERC-20 approval execution, and the chain-agnostic balance router
- * (`getWalletBalance` / `getWalletBalances`).
- *
- * Approval tests: a token of the 2017 TetherToken lineage rejects an allowance change from one
- * non-zero value to another, so a stale allowance has to be zeroed first. The two transactions
- * cannot be batched: the second is only valid once the first has been mined. What matters here is
- * the ordering and the abort — sending the second approve after an unconfirmed reset produces a
- * revert the user pays for. Follows the fixture pattern used by the feature-service tests: one real
- * `Sodax` instance, with the static `Erc20Service` collaborators and the receipt wait stubbed per
- * test.
- *
- * Balance router tests: these mirror the `getDeposit` router: they dispatch by chain type to the
- * per-chain spoke service and translate a thrown error into an unsuccessful `Result` instead of
- * propagating it. Per-chain read behaviour is covered by each `*SpokeService.test.ts`; here we only
- * assert routing, the chain-key guard, and the Result contract, so the target service method is
- * spied. Both routers hand-duplicate the same 10-arm switch, so the dispatch table below asserts not
- * just that the right service was called but that no OTHER service was — a copy-paste slip between
- * two arms is otherwise invisible.
+ * The 2017 TetherToken lineage needs the allowance reset mined before the second approve; sending it early produces a
+ * revert the user pays for.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChainKeys, spokeChainConfig, type Address, type Hex, type SpokeChainKey, type XToken } from '@sodax/types';
@@ -34,10 +18,6 @@ const spoke = sodax.spoke;
 afterEach(() => {
   vi.restoreAllMocks();
 });
-
-// =========================================================================
-// 1. SpokeService.approve / buildApproveTxs — sequential plan execution
-// =========================================================================
 
 const ARBITRUM = '0xa4b1.arbitrum' satisfies SpokeChainKey;
 const TOKEN = '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9' as Address;
@@ -177,9 +157,8 @@ describe('SpokeService.buildApproveTxs', () => {
     expect(requestTrustline).toHaveBeenCalledTimes(1);
     expect(plan).not.toHaveBeenCalled();
 
-    // TypeScript rejects `raw: false` here, so this is the JavaScript caller the cast stands in for.
-    // It matters because `requestTrustline` reads `raw` at runtime: were the value passed through,
-    // a method named "build" would sign and broadcast a real transaction.
+    // A JavaScript caller can pass this; honouring it would make a "build" method sign and broadcast a real
+    // transaction.
     await sodax.spoke.buildApproveTxs({
       srcChainKey: 'stellar' satisfies SpokeChainKey,
       token: 'CBIELTK6...' as unknown as Address,
@@ -192,10 +171,6 @@ describe('SpokeService.buildApproveTxs', () => {
     expect(requestTrustline).toHaveBeenLastCalledWith(expect.objectContaining({ raw: true }));
   });
 });
-
-// =========================================================================
-// 2. Balance router — every chain-type arm of both routers
-// =========================================================================
 
 const ARB = ChainKeys.ARBITRUM_MAINNET;
 const SRC: Address = '0x1111111111111111111111111111111111111111';
@@ -217,10 +192,7 @@ const firstToken = (chainKey: keyof typeof spokeChainConfig): XToken => {
   return token;
 };
 
-/**
- * One spy pair per chain service, so a route can assert the other nine stayed untouched. Every spy
- * is stubbed: an un-stubbed `spyOn` calls through, and these methods open real RPC connections.
- */
+/** Every spy is stubbed, because an un-stubbed one calls through and opens a real RPC connection. */
 const stub = <S extends { getWalletBalance: unknown; getWalletBalances: unknown }>(service: S) =>
   [
     vi.spyOn(service as { getWalletBalance: () => Promise<bigint> }, 'getWalletBalance').mockResolvedValue(0n),
@@ -243,10 +215,8 @@ const spyEveryService = () => ({
 
 type ServiceName = keyof ReturnType<typeof spyEveryService>;
 
-// `srcAddress` is typed per chain family by `GetAddressType`; each row supplies a value of the
-// declared type. (Solana, Stellar, Sui and NEAR declare `Hex`/`Address` even though their real
-// addresses are not 0x-prefixed — a pre-existing type wart, harmless here because the per-chain
-// service is spied and never parses the value.)
+// Some families declare `Hex` although their real addresses are not 0x-prefixed; harmless here because the service is
+// spied.
 const ROUTES: readonly {
   service: ServiceName;
   callOne: () => Promise<unknown>;

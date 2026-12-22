@@ -75,7 +75,6 @@ beforeEach(() => {
   signAndExecuteTransaction.mockReset();
   executeTransaction.mockReset();
   listCoins.mockReset();
-  // Default behavior: dry-run + submit succeed
   simulateTransaction.mockResolvedValue(ok());
   signAndExecuteTransaction.mockResolvedValue(ok());
   executeTransaction.mockResolvedValue(ok());

@@ -56,9 +56,12 @@ export type SwapsApiBroadcastWithApprovalResult = {
 const sameAddress = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
 /**
- * Sends the approval and EVM `intentTx` as one EIP-5792 batch; a batch the user saw is never resent.
- * Unconfirmed batch → `TX_VERIFICATION_FAILED` (may still land: resume via `confirmApprovalBatch`, never re-swap).
- * Rejected → `USER_REJECTED` (`ACCOUNT_UPGRADE_DECLINED`: retry with `allowAccountUpgrade: false`); reverted → `INTENT_CREATION_FAILED`.
+ * Sends the approval and EVM `intentTx` as one EIP-5792 batch, never resent once the user saw it.
+ *
+ * @throws `TX_VERIFICATION_FAILED` when unconfirmed: it may still land, so resume via `confirmApprovalBatch`, never
+ * re-swap.
+ * @throws `USER_REJECTED` when declined; on `ACCOUNT_UPGRADE_DECLINED` retry with `allowAccountUpgrade: false`.
+ * @throws `INTENT_CREATION_FAILED` when reverted.
  */
 export const useSwapsApiBroadcastWithApproval = ({
   mutationOptions,

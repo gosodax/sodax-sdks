@@ -8,8 +8,6 @@ import { useXService } from '@/hooks/useXService.js';
 import { useIsChainEnabled } from '@/context/WalletConfigContext.js';
 import useEthereumChainId from './useEthereumChainId.js';
 import { mainnet } from 'viem/chains';
-// EIP1193Provider is the standard interface for injected ethereum providers (MetaMask, etc).
-// It types .request() for JSON-RPC calls and .on()/.removeListener() for events.
 import type { EIP1193Provider } from 'viem';
 import { Wallet } from '@sodax/injective-sdk/wallet';
 import { assert, hasFunctionProperty, isRecord } from '@/shared/guards.js';
@@ -35,19 +33,19 @@ const getInjectedEthereumProvider = (): EIP1193Provider => {
   return maybeEthereum;
 };
 
+const ETHEREUM_CHAIN_ID_HEX = '0x1';
+
 export const switchEthereumChain = async (): Promise<unknown> => {
   const metamaskProvider = getInjectedEthereumProvider();
 
   return await Promise.race([
     metamaskProvider.request({
       method: 'wallet_switchEthereumChain',
-      params: [{ chainId: '0x1' }],
+      params: [{ chainId: ETHEREUM_CHAIN_ID_HEX }],
     }),
     new Promise<void>(resolve => {
-      // EIP-1193 standard event: 'chainChanged' fires with a hex chain ID string.
-      // The old code used 'change' with { chain: { id: number } } — not a real EIP-1193 event.
       const handler = (chainId: string) => {
-        if (chainId === '0x1') {
+        if (chainId === ETHEREUM_CHAIN_ID_HEX) {
           metamaskProvider.removeListener('chainChanged', handler);
           resolve();
         }
@@ -58,16 +56,8 @@ export const switchEthereumChain = async (): Promise<unknown> => {
 };
 
 /**
- * Hook to handle EVM chain switching functionality.
- * Safe to call when EVM is disabled — returns no-op values.
- *
- * Conditionally delegates to useEvmSwitchChainInner which uses wagmi hooks
- * (useAccount, useSwitchChain) that require WagmiProvider. When EVM is disabled,
- * WagmiProvider is not mounted, so we must not call those hooks.
- *
- * This technically violates Rules of Hooks (conditional hook call), but is safe
- * because `evmEnabled` is derived from config which is immutable after mount —
- * the branch never changes during the component's lifetime.
+ * Reports whether the wallet is on the wrong chain and switches it; a no-op when EVM is disabled. The conditional hook
+ * call is safe because `evmEnabled` never changes after mount.
  */
 export function useEvmSwitchChain({ xChainId }: UseEvmSwitchChainOptions): UseEvmSwitchChainReturn {
   const evmEnabled = useIsChainEnabled('EVM');
@@ -82,8 +72,6 @@ export function useEvmSwitchChain({ xChainId }: UseEvmSwitchChainOptions): UseEv
 function useEvmSwitchChainInner({ xChainId }: UseEvmSwitchChainOptions): UseEvmSwitchChainReturn {
   const xChainType = getXChainType(xChainId);
   const expectedChainId = baseChainInfo[xChainId].chainId;
-  // EVM chain uses expectedChainId for switchChain(); assert it's numeric.
-  // Injective uses Ethereum mainnet separately. Other chain types — hook is a no-op.
   if (xChainType === 'EVM') {
     assert(typeof expectedChainId === 'number', '[useEvmSwitchChain] EVM chain must have numeric chainId');
   }

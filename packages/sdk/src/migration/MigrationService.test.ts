@@ -1,10 +1,4 @@
-/**
- * Tests for the MigrationService public API, through one `new Sodax()` instance (`sodax.migration` is the SUT).
- *
- * The network-touching relay helpers and `encodeAddress` are spied on their source module namespaces, and the
- * hub provider, spoke service and the bnUSDMigrationService sub-service are spied per test. MigrationService is the
- * facade over that sub-service, which has its own tests; here we only verify the orchestration on top of it.
- */
+/** Covers orchestration only; `bnUSDMigrationService` has its own suite. */
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { ChainKeys, type Address } from '@sodax/types';
 import { SodaxError } from '../errors/SodaxError.js';
@@ -20,17 +14,13 @@ import {
 } from '../test-utils/walletProviders.js';
 import type { UnifiedBnUSDMigrateParams } from './BnUSDMigrationService.js';
 
-// --- test fixtures --------------------------------------------------------
-
 const sodax = new Sodax();
 
 const mockEvmProvider = mockEvmWalletProvider();
 const mockStellarProvider = mockStellarWalletProvider();
 const mockSolanaProvider = mockSolanaWalletProvider();
 
-// Concrete addresses pulled from the real default sodaxConfig — using real values keeps
-// type guards (isAddress, isLegacybnUSDToken, ...) happy without further
-// stubbing. Every fixture below is built on top of these.
+// Real config addresses, so the type guards accept them without stubbing.
 const evmAddress = '0x2170Ed0880ac9A755fd29B2688956BD959F933F8' satisfies `0x${string}`;
 const sonicBnUSDAddress = '0xE801CA34E19aBCbFeA12025378D19c4FBE250131';
 const bscBnUSDAddress = '0x6958a4CBFe11406E2a1c1d3a71A1971aD8B3b92F'; // EVM spoke (non-hub) bnUSD
@@ -139,10 +129,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
-
-// =========================================================================
-// isAllowanceValid
-// =========================================================================
 
 describe('MigrationService.isAllowanceValid — migrate', () => {
   it('returns ok:true without a spoke check for bnUSD on chains without allowances (Solana)', async () => {
@@ -288,10 +274,6 @@ describe('MigrationService.isAllowanceValid — invalid input and errors', () =>
     expect(result).toMatchObject({ ok: false, error: expect.objectContaining({ message: spokeError.message }) });
   });
 });
-
-// =========================================================================
-// approve
-// =========================================================================
 
 const rawApproveTx = { from: '0x1', to: '0x2', value: 0n, data: '0x' };
 
@@ -503,9 +485,7 @@ describe('MigrationService.approve — invalid input and errors', () => {
   });
 });
 
-// =========================================================================
 // migratebnUSD — facade method that orchestrates create + verify + relay + (optional) wait
-// =========================================================================
 
 const okIntent = {
   ok: true,
@@ -608,10 +588,6 @@ describe('MigrationService.migratebnUSD', () => {
 });
 
 const rawDepositTx = { from: 'src', to: 'dst', value: 0n, data: '0x' };
-
-// =========================================================================
-// createMigratebnUSDIntent — heaviest method, branches on legacy/new + chain key
-// =========================================================================
 
 describe('MigrationService.createMigratebnUSDIntent', () => {
   const create = (params: UnifiedBnUSDMigrateParams<typeof ChainKeys.STELLAR_MAINNET>) =>

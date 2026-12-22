@@ -1,58 +1,6 @@
 /**
- * Tests for StellarSpokeService — the single Stellar spoke chain.
- *
- * Pattern: mirrors SuiSpokeService.test.ts (the canonical single-chain pattern). Stellar has one
- * chain (`ChainKeys.STELLAR_MAINNET`), so there is no `describe.each` parametrisation and no
- * cross-chain independence section. One Sodax instance backs every test; per-test spies hang off
- * `sodax.spoke.stellar.server` (Horizon) and `sodax.spoke.stellar.sorobanServer` (Soroban); they
- * are torn down by `vi.restoreAllMocks()` in `afterEach`.
- *
- * Horizon vs Soroban split — Stellar has two RPC surfaces and StellarSpokeService consumes both:
- *   - `server`        is a `Horizon.Server` used for trustline reads (`accounts().accountId().call()`)
- *                     and account loading (`loadAccount`).
- *   - `sorobanServer` is the custom Soroban RPC (`CustomSorobanServer`, extending `rpc.Server`)
- *                     used for `simulateTransaction`, `sendTransaction`, `getTransaction`, and
- *                     `getNetwork`. All contract calls (balance reads, deposits, sendMessage) flow
- *                     through this client.
- * Each spy targets the correct surface so a regression that swaps Horizon <-> Soroban surfaces here.
- *
- * Real config data is sourced from `spokeChainConfig[STELLAR_MAINNET]` for every infrastructure
- * value — addresses, RPC URLs, polling intervals, fees, trustline configs. Only user identities
- * (`SRC_ADDR`, `HUB_WALLET`, `DST_ADDR`) and per-test scratch (`TX_HASH`) are fabricated. This
- * catches a class of regressions where a hardcoded value happens to match a test fixture but
- * diverges from production config.
- *
- * `@sodax/stellar-sdk` is NOT module-mocked: real `TransactionBuilder`, `Contract`, `Address`,
- * `nativeToScVal`, and the `rpc.Api.isSimulation*` type guards run. The type guards are
- * "shape-based" — `isSimulationSuccess` checks for the presence of `"transactionData"`,
- * `isSimulationRestore` additionally requires `restorePreamble.transactionData`. Test fixtures
- * construct minimal simulation objects matching those shapes so the real guards return the
- * expected branch. `sleep` from `../../utils/shared-utils.js` IS spied to a no-op so the
- * `waitForTransactionReceipt` polling loop completes synchronously.
- *
- * Section organization:
- *   1. constructor                          — server/sorobanServer wiring
- *   2. CustomStellarAccount                 — bare class smoke test
- *   3. getBalance / getDeposit              — sorobanServer.simulateTransaction happy + error
- *   4. buildPriorityStellarTransaction      — happy path returns [tx, sim]; error throws
- *   5. buildDepositCall                     — pure construction, pins 'transfer' contract call
- *   6. buildSendMessageCall                 — pure construction, pins 'send_message' on the connection
- *   7. sendMessage                          — raw vs walletProvider, error wrapping
- *   8. deposit                              — raw vs walletProvider, error wrapping
- *   9. estimateGas                          — simulate-from-XDR, happy + error
- *  11. hasSufficientTrustline               — native/legacy bypass, missing config, insufficient,
- *                                             sufficient
- *  12. requestTrustline                     — missing config, raw, walletProvider
- *  13. submitOrRestoreAndRetry              — simulation failure, restore path, no-restore path
- *  14. signAndSendTransaction               — wallet sign + send, waitForTransaction toggle,
- *                                             ERROR status
- *  15. getAddressBCSBytes / getTsWalletBytes — pure static helpers
- *  16. waitForTransactionReceipt            — SUCCESS / FAILED / NOT_FOUND / transient throw /
- *                                             custom polling overrides
- *  17. getWalletBalance                    — the USER's holdings: spendable-XLM reserve math on
- *                                             Horizon, Soroban `balance` simulation otherwise
- *  18. getWalletBalances                   — native/Soroban partition, plain per-token balances,
- *                                             the fetch-once-per-batch pin, shared account sequence
+ * Trustlines and accounts are read from Horizon (`server`), contract calls go through Soroban (`sorobanServer`); each
+ * spy targets the right one.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -78,13 +26,11 @@ import { mockStellarWalletProvider } from '../../../test-utils/walletProviders.j
 import { CustomStellarAccount } from './StellarSpokeService.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
 
-// --- fixtures -------------------------------------------------------------
-
 const sodax = new Sodax();
 const stellarSpoke = sodax.spoke.stellar;
 
 const STELLAR = ChainKeys.STELLAR_MAINNET;
-const SONIC = ChainKeys.SONIC_MAINNET; // sendMessage destination (hub chain)
+const SONIC = ChainKeys.SONIC_MAINNET;
 
 // REAL config — every consumer of these values in production reads from the same source.
 const stellarConfig = spokeChainConfig[STELLAR];
@@ -101,22 +47,14 @@ const STELLAR_BASE_FEE = stellarConfig.baseFee;
 const STELLAR_TRUSTLINE_USDC = stellarConfig.trustlineConfigs.find(t => t.contractId === STELLAR_USDC);
 if (!STELLAR_TRUSTLINE_USDC) throw new Error('test setup: USDC trustline config missing');
 
-// Whole XToken records — `getWalletBalance`/`getWalletBalances` take the token, not its address,
-// and pick the native branch by comparing `token.address` against `nativeToken`. Taken from real
-// config: a synthesised address would classify itself and prove nothing about production input.
+// Whole records from real config: the native branch compares `token.address` with `nativeToken`.
 const XLM_TOKEN = stellarConfig.supportedTokens.XLM;
 const USDC_TOKEN = stellarConfig.supportedTokens.USDC;
 const BNUSD_TOKEN = stellarConfig.supportedTokens.bnUSD;
 const SODA_TOKEN = stellarConfig.supportedTokens.SODA;
 
-// Per-user / per-flow scratch — these have no config source. Stellar G-addresses are 56-char
-// base32 strkeys with a CRC checksum, so we can't just generate "all A's". This is a real
-// asset-issuer key from the trustline config (publicly visible on the Stellar network) — it
-// is a valid strkey, which is the only property we need it for (Address.fromString and
-// new Account() both validate the checksum).
-// Deliberate cast: GetAddressType<'stellar…'> is declared as Hex in @sodax/types, but real Stellar
-// addresses are G… strkeys and the service consumes them as such at runtime (see buildDepositCall
-// pinning StellarAddress.fromScAddress(...) back to this exact strkey).
+// Must be a valid strkey because the checksum is verified. Cast because `GetAddressType` declares Stellar addresses as
+// `Hex`.
 const SRC_ADDR = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN' as unknown as Hex;
 const HUB_WALLET = '0x2222222222222222222222222222222222222222' as const;
 const DST_ADDR = '0x3333333333333333333333333333333333333333' as const;
@@ -131,15 +69,8 @@ const NETWORK_RESPONSE: rpc.Api.GetNetworkResponse = {
 // Signing echoes the XDR back: the SUT only feeds it into TransactionBuilder.fromXDR to broadcast.
 let mockStellarProvider: IStellarWalletProvider;
 
-// --- simulation-response factories ---------------------------------------
-//
-// `isSimulationSuccess` checks for the presence of `transactionData`; `isSimulationRestore` also
-// requires `restorePreamble.transactionData`. The factories below produce minimal objects with
-// the correct shape so the real type guards branch as expected.
-//
-// `SorobanDataBuilder()` with no args yields a default-empty builder, which is sufficient — we
-// never round-trip the soroban data back through the wire, so the inner XDR contents don't
-// matter for any branch the SUT exercises.
+// The real guards check only that `transactionData` and `restorePreamble.transactionData` exist, so an empty builder is
+// enough.
 
 const makeSorobanDataBuilder = (): SorobanDataBuilder => new SorobanDataBuilder();
 
@@ -172,9 +103,7 @@ const makeSimRestore = (): rpc.Api.SimulateTransactionRestoreResponse =>
     },
   }) as unknown as rpc.Api.SimulateTransactionRestoreResponse;
 
-// `loadAccount` returns an object shaped like `AccountResponse`; `CustomStellarAccount` only
-// reads `account_id` and `sequence`. The cast through `as never` papers over the ~30 unused
-// Horizon fields.
+// Only `account_id` and `sequence` are read; the cast covers the unused Horizon fields.
 const makeAccountResponse = (accountId: string, sequence = '100'): never =>
   ({ account_id: accountId, sequence }) as never;
 
@@ -185,11 +114,7 @@ const ACCOUNT_SEQUENCE = '100';
 const makeSorobanAccount = (sequence = ACCOUNT_SEQUENCE): never =>
   ({ accountId: () => SRC_ADDR, sequenceNumber: () => sequence }) as never;
 
-/**
- * Horizon `loadAccount` response for the spendable-XLM math: only the fields the reserve formula
- * reads are populated. The non-native balance line is always present so a regression that picks
- * the wrong line (or the first line) instead of `asset_type === 'native'` surfaces here.
- */
+/** Includes a non-native balance line, so picking the first line instead of the native one fails. */
 const makeHorizonAccount = (opts: {
   balance?: string;
   sellingLiabilities?: string;
@@ -263,10 +188,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// =========================================================================
-// 2. CustomStellarAccount — bare class smoke test
-// =========================================================================
-
 describe('CustomStellarAccount', () => {
   it('increments, clones at, decrements and resets the running sequence, never below the start', () => {
     const account = new CustomStellarAccount({ account_id: SRC_ADDR, sequence: '42' });
@@ -291,10 +212,6 @@ describe('CustomStellarAccount', () => {
     expect(account.getSequenceNumber()).toBe(42n);
   });
 });
-
-// =========================================================================
-// 3. getBalance — Soroban simulateTransaction happy / failure / missing retval
-// =========================================================================
 
 describe('StellarSpokeService.getBalance / getDeposit', () => {
   const stubAccount = () => new Account(SRC_ADDR, '100');
@@ -327,10 +244,6 @@ describe('StellarSpokeService.getBalance / getDeposit', () => {
   });
 });
 
-// =========================================================================
-// 4. buildPriorityStellarTransaction — happy + first-simulation-failure
-// =========================================================================
-
 describe('StellarSpokeService.buildPriorityStellarTransaction', () => {
   const buildOperation = () =>
     new Contract(STELLAR_ASSET_MGR).call(
@@ -352,9 +265,6 @@ describe('StellarSpokeService.buildPriorityStellarTransaction', () => {
 
     expect(simSpy).toHaveBeenCalledTimes(2);
     expect(sim).toBe(secondSim);
-    // The returned transaction was built with the priority fee — pin the fee against the
-    // expected sum (minResourceFee + priorityFee + baseFee) to catch a refactor that drops one
-    // of the addends.
     const expectedFee = (
       BigInt(firstSim.minResourceFee) +
       BigInt(STELLAR_PRIORITY_FEE) +
@@ -373,10 +283,6 @@ describe('StellarSpokeService.buildPriorityStellarTransaction', () => {
     );
   });
 });
-
-// =========================================================================
-// 5. buildDepositCall — pure construction; pins 'transfer' contract call signature
-// =========================================================================
 
 describe('StellarSpokeService.buildDepositCall', () => {
   it("constructs an InvokeHostFunction op targeting the asset manager's `transfer`", () => {
@@ -402,10 +308,6 @@ describe('StellarSpokeService.buildDepositCall', () => {
   });
 });
 
-// =========================================================================
-// 6. buildSendMessageCall — pure construction; pins 'send_message' on the connection contract
-// =========================================================================
-
 describe('StellarSpokeService.buildSendMessageCall', () => {
   it("constructs an InvokeHostFunction op targeting the connection contract's `send_message`", () => {
     const op = stellarSpoke.buildSendMessageCall<true>({
@@ -424,10 +326,6 @@ describe('StellarSpokeService.buildSendMessageCall', () => {
     expect(StellarAddress.fromScAddress(invokeArgs.contractAddress).toString()).toBe(STELLAR_CONNECTION);
   });
 });
-
-// =========================================================================
-// 7. sendMessage — raw vs walletProvider
-// =========================================================================
 
 describe('StellarSpokeService.sendMessage', () => {
   const sendMessageParams = <Raw extends boolean>(
@@ -455,10 +353,7 @@ describe('StellarSpokeService.sendMessage', () => {
     const rawTx = await stellarSpoke.sendMessage(sendMessageParams<true>({ raw: true }));
 
     expect(rawTx.from).toBe(SRC_ADDR);
-    // NOTE: sendMessage's rawTx `to` is the assetManager, not the connection contract. This is
-    // a v1-inherited oddity (the operation targets `connection.send_message` but the rawTx field
-    // is filled from `addresses.assetManager`). Pin it so a "clean up to use the actual target"
-    // refactor surfaces here.
+    // Inherited from v1: `to` is the asset manager although the operation targets the connection contract.
     expect(rawTx.to).toBe(STELLAR_ASSET_MGR);
     expect(rawTx.value).toBe(0n);
     expect(typeof rawTx.data).toBe('string');
@@ -485,10 +380,6 @@ describe('StellarSpokeService.sendMessage', () => {
     expect(sendSpy).toHaveBeenCalledTimes(1);
   });
 });
-
-// =========================================================================
-// 8. deposit — raw vs walletProvider
-// =========================================================================
 
 describe('StellarSpokeService.deposit', () => {
   const depositParams = <Raw extends boolean>(
@@ -540,10 +431,6 @@ describe('StellarSpokeService.deposit', () => {
   });
 });
 
-// =========================================================================
-// 9. estimateGas — builds tx from XDR, simulates, returns BigInt(minResourceFee)
-// =========================================================================
-
 describe('StellarSpokeService.estimateGas', () => {
   // Build a tiny real XDR string so TransactionBuilder.fromXDR can parse it.
   const realTxXdr = (() => {
@@ -588,10 +475,6 @@ describe('StellarSpokeService.estimateGas', () => {
     ).rejects.toThrow(/^Simulation error:/);
   });
 });
-
-// =========================================================================
-// 11. hasSufficientTrustline — bypass paths + lookup + insufficient/sufficient branches
-// =========================================================================
 
 const horizonBalances = (balances: unknown[]) =>
   ({ accountId: () => ({ call: vi.fn().mockResolvedValueOnce({ balances }) }) }) as never;
@@ -694,10 +577,6 @@ describe('StellarSpokeService.checkDestination', () => {
   });
 });
 
-// =========================================================================
-// 12. requestTrustline — missing config + raw + walletProvider
-// =========================================================================
-
 describe('StellarSpokeService.requestTrustline', () => {
   it('throws when the asset is not in trustlineConfigs', async () => {
     await expect(
@@ -742,10 +621,6 @@ describe('StellarSpokeService.requestTrustline', () => {
     expect(mockStellarProvider.signTransaction).toHaveBeenCalledTimes(1);
   });
 });
-
-// =========================================================================
-// 13. submitOrRestoreAndRetry — simulation-failure / no-restore / restore-then-resend
-// =========================================================================
 
 describe('StellarSpokeService.submitOrRestoreAndRetry', () => {
   const buildOperation = () =>
@@ -805,10 +680,6 @@ describe('StellarSpokeService.submitOrRestoreAndRetry', () => {
   });
 });
 
-// =========================================================================
-// 14. signAndSendTransaction — sign + send + (optional) wait + ERROR-status throw
-// =========================================================================
-
 describe('StellarSpokeService.signAndSendTransaction', () => {
   const buildTx = () =>
     new TransactionBuilder(new Account(SRC_ADDR, '100'), {
@@ -851,10 +722,6 @@ describe('StellarSpokeService.signAndSendTransaction', () => {
     );
   });
 });
-
-// =========================================================================
-// 16. waitForTransactionReceipt — SUCCESS / FAILED / NOT_FOUND / transient / custom polling
-// =========================================================================
 
 describe('StellarSpokeService.waitForTransactionReceipt', () => {
   it('returns status:success with the raw receipt, polling on past a transient getTransaction throw', async () => {
@@ -913,15 +780,8 @@ describe('StellarSpokeService.waitForTransactionReceipt', () => {
   });
 });
 
-// =========================================================================
-// 17. getWalletBalance — the USER's own holdings
-//
-// Contrast with sections 3/10: `getBalance`/`getDeposit` read the asset manager's holding, this
-// reads `srcAddress`'s. Native XLM goes through Horizon and reports the SPENDABLE amount — the
-// raw balance minus the minimum reserve `(2 + subentry_count + num_sponsoring - num_sponsored)
-// * 0.5 XLM` and minus selling liabilities — because the network refuses to release the rest.
-// Every other token is a Soroban `balance` simulation.
-// =========================================================================
+// Native XLM reports the spendable amount: balance minus `(2 + subentries + sponsoring - sponsored) * 0.5` XLM and
+// selling liabilities.
 
 describe('StellarSpokeService.getWalletBalance', () => {
   const readXlm = () => stellarSpoke.getWalletBalance({ srcChainKey: STELLAR, srcAddress: SRC_ADDR, token: XLM_TOKEN });
@@ -1014,17 +874,8 @@ describe('StellarSpokeService.getWalletBalance', () => {
   });
 });
 
-// =========================================================================
-// 18. getWalletBalances — plain balances keyed by token address
-//
-// The network passphrase and the source account are identical for every token in a batch, so the
-// batch fetches them once; an all-native request must not fetch them at all.
-//
-// A token that cannot be read collapses into the same `0n` an empty wallet produces, so the SDK
-// logger is the only surviving signal for a failure — every failure case below asserts the warn
-// line too. The one distinction the flat map cannot express safely is "nothing was read at all",
-// which throws instead.
-// =========================================================================
+// An unreadable token collapses to `0n`, so the logged warning is the only sign of a failure. A batch that reads
+// nothing at all throws.
 
 describe('StellarSpokeService.getWalletBalances', () => {
   const SOROBAN_TOKENS = [USDC_TOKEN, BNUSD_TOKEN, SODA_TOKEN];

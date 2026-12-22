@@ -1,13 +1,3 @@
-/**
- * Unit tests for the shared backend submit-tx poll loop: terminal states and the attempt-budget boundaries.
- *
- * The loop is bounded by the backend attempt alone; the client-side fallback holds its own fresh
- * `timeout`, so nothing here is held back for it. The per-request bound, `min(service timeout, remaining)`,
- * is re-read and clamped on every iteration ("retries after a status request that consumed its whole
- * bound" and "stops polling as soon as the request bound runs out" below); runBackendSubmitTx.test.ts
- * pins it for the POST and the first status request.
- */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '@sodax/types';
 import { pollBackendSubmitTx, type BackendSubmitTxStatusEnvelope } from './pollBackendSubmitTx.js';
@@ -102,10 +92,8 @@ describe('pollBackendSubmitTx — budget boundaries', () => {
       return { ok: true, value: { data: { status: 'pending' } } };
     };
 
-    // 2_500ms budget on the default 1_000ms interval: requests at 0, 1_000 and 2_000, each still bounded
-    // by what the attempt has left. After the third, 500ms remains — less than one interval, so sleeping
-    // it out could only be followed by a null bound. The loop must give up at 2_000 rather than spend
-    // that 500ms as dead wait standing between the caller and the client-side fallback.
+    // Requests go out at 0, 1_000 and 2_000; the 500ms left is under one interval, so the loop must stop instead of
+    // sleeping it out.
     let resolvedAt = -1;
     const promise = poll(2_500, getStatus).then(r => {
       resolvedAt = Date.now();
@@ -133,10 +121,8 @@ describe('pollBackendSubmitTx — budget boundaries', () => {
 
     expect((await poll(0, getStatus)).ok).toBe(false);
 
-    // The deadline passing between two readings of the clock: `remaining()` still reports budget, but
-    // the bound computed a moment later is already gone. The loop must decide from the SAME value it
-    // would send — testing `remaining()` first and deriving the timeout afterwards sends the request
-    // with `setTimeout(abort, 0)` armed, so it dies on arrival.
+    // The deadline passes between two clock reads: the loop must decide from the value it would send, or the request
+    // starts already aborted.
     const expiredMidCheck = {
       remaining: () => 5_000,
       requestTimeout: () => null,

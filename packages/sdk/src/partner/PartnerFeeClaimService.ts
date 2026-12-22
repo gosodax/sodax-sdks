@@ -41,9 +41,9 @@ const MPC_RELAY_AUTO_SWAP_MESSAGE =
 export type PartnerFeeClaimAssetBalance = {
   symbol: string;
   name: string;
-  address: Address; // The wrapped asset address on Sonic (hub chain)
-  originalChain: SpokeChainKey; // The original chain where this token comes from
-  originalAddress: Address; // The original token address on the spoke chain
+  address: Address; // wrapped asset on the hub
+  originalChain: SpokeChainKey;
+  originalAddress: Address;
   decimal: number;
   balance: bigint;
 };
@@ -82,9 +82,9 @@ export type FeeTokenApproveAction<K extends HubChainKey, Raw extends boolean> = 
 >;
 
 export type AssetEntry = {
-  assetAddress: Address; // The wrapped asset address on Sonic
+  assetAddress: Address; // wrapped asset on the hub
   originalChain: SpokeChainKey;
-  originalAddress: Address; // The original token address on the spoke chain
+  originalAddress: Address;
   hubAsset: { symbol: string; name: string; decimal: number };
 };
 
@@ -128,9 +128,9 @@ export type PartnerFeeClaimServiceConstructorParams = {
 };
 
 export type IntentAutoSwapResult = {
-  srcTxHash: Hex; // The transaction hash of the source transaction on the source chain (Sonic chain)
-  solverExecutionResponse: SolverExecutionResponse; // The solver execution response
-  intentTxHash: Hex; // The transaction hash of the intent on the hub chain (Sonic chain)
+  srcTxHash: Hex;
+  solverExecutionResponse: SolverExecutionResponse;
+  intentTxHash: Hex;
 };
 
 /**
@@ -219,7 +219,7 @@ export class PartnerFeeClaimService {
           balancesMap.set(entry.assetAddress, {
             symbol: entry.hubAsset.symbol,
             name: entry.hubAsset.name,
-            address: entry.assetAddress, // Wrapped asset address on Sonic
+            address: entry.assetAddress,
             originalChain: entry.originalChain,
             originalAddress: entry.originalAddress,
             decimal: entry.hubAsset.decimal,

@@ -1,10 +1,3 @@
-/**
- * Tests for SuiGrpcTransport — the `client.core` → `@sodax/types` translation.
- *
- * `@mysten/sui` is NOT module-mocked: the real `SuiGrpcClient` and `Transaction` constructors run
- * and only the `client.core` methods under test are spied per-test, matching the spoke-service
- * tests. Fixtures use the real chain config so a config rename surfaces here.
- */
 import { bcs } from '@mysten/sui/bcs';
 import { Transaction } from '@mysten/sui/transactions';
 import { ChainKeys, spokeChainConfig } from '@sodax/types';

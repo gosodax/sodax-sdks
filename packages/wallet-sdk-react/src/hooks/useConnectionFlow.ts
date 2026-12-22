@@ -8,33 +8,24 @@ import { useXDisconnect, type UseXDisconnectArgs } from './useXDisconnect.js';
 export type ConnectionStatus = 'idle' | 'connecting' | 'success' | 'error';
 
 export type UseConnectionFlowResult = {
-  /** `'idle' | 'connecting' | 'success' | 'error'` — reflects the last attempt. */
+  /** Reflects the last attempt. */
   status: ConnectionStatus;
-  /** Raw error from the last failed attempt; null when no error. Inspect `activeConnector.isInstalled` for the install-CTA branch. */
+  /** Raw error from the last failed attempt. Check `activeConnector.isInstalled` to show an install CTA instead. */
   error: Error | null;
   /** Connector the current / last attempt targeted. */
   activeConnector: XConnector | null;
   /** Chain the current / last attempt targeted. */
   activeChainType: ChainType | null;
-  /** Connect and return the resolved account. Errors populate `error` instead of throwing. */
+  /** Never throws: failures populate `error`. */
   connect: (connector: XConnector) => Promise<XAccount | undefined>;
-  /** Disconnect a specific chain. Matches `useXDisconnect` semantics. */
   disconnect: (args: UseXDisconnectArgs) => Promise<void>;
   /** Re-runs the last attempted `connect(connector)`. No-op if no prior attempt. */
   retry: () => Promise<XAccount | undefined>;
-  /** Clears `status`, `error`, and `activeConnector`. */
   reset: () => void;
 };
 
 /**
- * Wrapper around `useXConnect` + `useXDisconnect` that surfaces the raw error
- * on state instead of throwing, plus tracks the active connector and exposes
- * `retry()`. Unlike calling `useXConnect` directly, `connect()` here never
- * throws — errors flow into `error` so render code stays linear.
- *
- * For the "install CTA" branch, read `activeConnector.isInstalled` and
- * `activeConnector.installUrl` (populated by Phase 1). No error classification
- * is done here — consumers log the raw error for unrecognized cases.
+ * `useXConnect` + `useXDisconnect` with errors kept in state instead of thrown, the active connector, and `retry()`.
  *
  * @example
  * const { status, error, connect, retry, activeConnector } = useConnectionFlow();

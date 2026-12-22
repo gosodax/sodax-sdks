@@ -3,9 +3,8 @@ import { BaseWalletProvider } from '../BaseWalletProvider.js';
 import type { CardanoWalletConfig, CardanoWalletDefaults, CardanoWalletLike } from './types.js';
 
 /**
- * Cardano wallet provider over a CIP-30 wallet. The wallet holds the key: the sdk builds the deposit transaction
- * and the wallet adds its witness and submits it, and a withdraw authorization is a `signData` over the readable
- * `0x<hash>` payload (scheme 7).
+ * Cardano provider over a CIP-30 wallet: the sdk builds the deposit, the wallet signs and submits it. Withdrawals are
+ * authorized by `signData` over the readable `0x<hash>` text (scheme 7).
  */
 export class CardanoWalletProvider extends BaseWalletProvider<CardanoWalletDefaults> implements ICardanoWalletProvider {
   public readonly chainType = 'CARDANO' as const;

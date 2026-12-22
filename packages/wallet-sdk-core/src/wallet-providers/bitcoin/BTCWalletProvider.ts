@@ -88,15 +88,12 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
   }
 
   /**
-   * Returns the public key as a hex string.
-   * Private-key mode: returns the 32-byte x-only pubkey for P2TR addresses, or the full
-   * 33-byte compressed pubkey for all other address types.
-   * Browser-extension mode: delegates to the wallet kit's `getPublicKey()`.
+   * Public key as hex. Private-key mode returns the 32-byte x-only key for P2TR and the 33-byte compressed key
+   * otherwise.
    */
   async getPublicKey(): Promise<string> {
     if (isPkWallet(this.wallet)) {
       if (this.wallet.addressType === 'P2TR') {
-        // x-only pubkey
         return this.wallet.keyPair.publicKey.slice(1, 33).toString('hex');
       }
       return this.wallet.keyPair.publicKey.toString('hex');
@@ -109,9 +106,7 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
     return detectBitcoinAddressType(address);
   }
 
-  /**
-   * Sign PSBT and return fully signed transaction hex
-   */
+  /** Signs a base64 PSBT and returns the transaction hex. */
   async signTransaction(psbtBase64: string, finalize?: boolean): Promise<string> {
     const finalizeFlag = finalize ?? this.defaults.defaultFinalize ?? DEFAULT_FINALIZE;
     return this.doSignTransaction(psbtBase64, finalizeFlag);
@@ -143,11 +138,7 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
     return psbt.extractTransaction().toHex();
   }
 
-  /**
-   * Sign arbitrary message using ECDSA over keccak256(message).
-   * Note: uses keccak256 (Ethereum-style) rather than Bitcoin's double-SHA256 standard,
-   * making this non-standard for typical Bitcoin message signing. Used for cross-chain withdrawals.
-   */
+  /** ECDSA over keccak256(message), as cross-chain withdrawals require. Not Bitcoin's standard double-SHA256. */
   async signEcdsaMessage(message: string): Promise<string> {
     if (isPkWallet(this.wallet)) {
       const privateKey = this.wallet.keyPair.privateKey;
@@ -158,7 +149,6 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
       const { signature, recid } = secp256k1.ecdsaSign(hash, Uint8Array.from(privateKey));
       return Buffer.concat([Buffer.from(signature), Buffer.from([recid])]).toString('hex');
     }
-    // Browser / extension wallet
     return this.wallet.walletsKit.signEcdsaMessage(message);
   }
 
@@ -171,7 +161,6 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
       const signature = bip322.Signer.sign(this.wallet.keyPair.toWIF(), await this.getWalletAddress(), message);
       return signature;
     }
-    // Browser / extension wallet
     return this.wallet.walletsKit.signBip322Message(message);
   }
 

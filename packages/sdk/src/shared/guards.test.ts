@@ -1,4 +1,3 @@
-// packages/sdk/src/shared/guards.test.ts
 import { describe, expect, it } from 'vitest';
 import { ChainKeys, spokeChainConfig } from '@sodax/types';
 import { isEvmSpokeChainConfig, isPartnerFeeAmount, isPartnerFeePercentage, isRawDestinationParams } from './guards.js';

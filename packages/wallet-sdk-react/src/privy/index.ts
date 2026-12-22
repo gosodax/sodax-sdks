@@ -11,10 +11,8 @@ export { PRIVY_CONNECTOR_ID } from './constants.js';
 export type { PrivyOptions } from './privyConfig.js';
 
 /**
- * Adds Privy email login to the EVM wallet list as "Email (Privy)" (connector id `privy`). Pass the
- * result as `EVM.privy` in `SodaxWalletConfig`, built in a client module. Needs `@privy-io/react-auth`
- * 3.40 or newer. Never throws: a missing app id, an unknown `defaultChain` or an older Privy logs a
- * warning and leaves the entry out, like a missing WalletConnect `projectId`.
+ * Adds Privy email login to the EVM wallets as "Email (Privy)"; pass the result as `EVM.privy`, from a client module.
+ * Needs `@privy-io/react-auth` 3.40+. Never throws: bad options or an older Privy warn and drop the entry.
  *
  * @example
  * const config: SodaxWalletConfig = { EVM: { privy: privy({ appId: PRIVY_APP_ID }) } };

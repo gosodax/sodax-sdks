@@ -1,10 +1,6 @@
 /**
- * Unit tests for the shared backend submit-tx attempt.
- *
- * This is the half of `SwapService.submitTx` / `BridgeService.submitTx` that is identical between the
- * two features, so the budget rules are asserted here once against a fake API rather than twice through
- * a whole service. The service suites keep only what is feature-specific: the request body, the terminal
- * status, the success mapping, and the error taxonomy each maps the outcome into.
+ * Budget rules shared by `SwapService.submitTx` and `BridgeService.submitTx`; the service suites keep only what is
+ * feature-specific.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,8 +26,7 @@ function fakeApi(
     getTimeout?: number;
     submitTx?: SubmitResponse;
     /**
-     * Make the POST burn its entire per-request bound before settling — the shape `makeRequest` produces
-     * when a request hangs until its own AbortController fires.
+     * Makes the POST burn its whole per-request bound before settling, like a request that hangs until its abort fires.
      */
     submitConsumesItsBound?: boolean;
     /** Same, for every status request: models a status endpoint that answers only when aborted. */
@@ -146,10 +141,8 @@ describe('runBackendSubmitTx — request bounds', () => {
   });
 
   it('a POST that consumes its bound leaves the poll only what it did not spend — nothing when it spent the attempt', async () => {
-    // 40s attempt against a 30s ceiling: the POST is clamped to 30s and hangs for all of it, so the
-    // first status request must see the 10s remainder — NOT another 30s. The POST and the poll draw on
-    // the SAME attempt, so a regression that hands the POST its own budget, or re-opens the attempt
-    // after it, fails here.
+    // The POST hangs for its 30s ceiling of a 40s attempt, so the first status request must get the 10s left, not
+    // another 30s.
     const partial = fakeApi({ submitConsumesItsBound: true });
     const partialRun = run(partial, 40_000);
     await vi.advanceTimersByTimeAsync(40_000);
@@ -157,9 +150,8 @@ describe('runBackendSubmitTx — request bounds', () => {
     expect(partial.submitCalls[0]?.config).toEqual({ timeout: 30_000 });
     expect(partial.statusCalls[0]?.config).toEqual({ timeout: 10_000 });
 
-    // The POST is clamped to the whole 20s attempt and takes all of it. Submission landed but there is
-    // nothing left to watch it with, so the caller falls back rather than issuing a status request
-    // with an abort already armed.
+    // The POST takes the whole 20s attempt, so the caller must fall back rather than send an already-aborted status
+    // request.
     const spent = fakeApi({ submitConsumesItsBound: true });
     const spentRun = run(spent, 20_000);
     await vi.advanceTimersByTimeAsync(20_000);

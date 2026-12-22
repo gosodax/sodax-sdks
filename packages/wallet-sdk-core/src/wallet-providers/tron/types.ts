@@ -2,7 +2,11 @@ import type { TronSignedTransaction, TronUnsignedTransaction } from '@sodax/type
 
 /** Provider defaults, read once in the constructor. */
 export type TronWalletDefaults = {
-  /** TronGrid-compatible RPC for broadcast and reads. Default `https://api.trongrid.io`. */
+  /**
+   * TronGrid-compatible RPC for broadcast and reads.
+   *
+   * @default 'https://api.trongrid.io'
+   */
   rpcUrl?: string;
 };
 
@@ -19,7 +23,6 @@ export interface TronWebLike {
   };
 }
 
-/** Configuration for constructing a `TronWalletProvider` backed by a raw private key. */
 export type PrivateKeyTronWalletConfig = {
   /** 64-hex secp256k1 key (with or without `0x`). */
   privateKey: string;
@@ -36,8 +39,8 @@ export interface TronProviderLike {
 }
 
 /**
- * Configuration for constructing a `TronWalletProvider` backed by a browser extension (TronLink). Pass `tronWeb`,
- * `getProvider`, or both: `getProvider` alone still signs with a wallet discovered after construction.
+ * Browser-extension (TronLink) configuration: pass `tronWeb`, `getProvider`, or both. `getProvider` alone still signs
+ * with a wallet discovered after construction.
  */
 export type BrowserExtensionTronWalletConfig = {
   /** The injected TronWeb: the address fallback, and the signer when no announced provider's TronWeb has an account. */

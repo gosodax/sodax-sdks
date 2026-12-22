@@ -33,9 +33,8 @@ export const EvmHydrator = () => {
     useXWalletStore.getState().setXConnectors('EVM', evmConnectors);
   }, [evmConnectors]);
 
-  // Retry reconnect on connector announce (Hana lazy-announces post-mount) and
-  // when status flips to 'disconnected'. wagmi's `Hydrate.onMount()` only runs
-  // once. `hydrated` gates retry until persisted state is readable.
+  // wagmi reconnects only once on mount, so retry when a wallet announces late (Hana) or status drops to
+  // 'disconnected'.
   const hydrated = usePersistHydrated();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `connectors` is a re-fire trigger only — wagmi mipd appends new connectors when wallets announce post-mount, and we want to retry reconnect each time the list grows
   useEffect(() => {
@@ -47,13 +46,8 @@ export const EvmHydrator = () => {
     reconnect();
   }, [hydrated, connectors, status, reconnect]);
 
-  // wasConnectedRef: skip the initial 'disconnected' tick before wagmi reconnects.
-  // userDisconnectedEvm: skip ghost reconnects when a wallet ignores `wallet_revokePermissions`.
-  // Don't gate on walletClient — wagmi still reports 'connected' when the active chain
-  // is outside wagmiConfig.chains (e.g. Injective EVM 1776), so useWalletClient() never
-  // resolves and the connection would be hidden. xConnections.EVM tracks intent;
-  // walletProviders.EVM stays undefined until walletClient resolves, and callers
-  // prompt switchChain before signing.
+  // Not gated on walletClient: on a chain outside wagmiConfig.chains it never resolves, which would hide the
+  // connection. The ref skips the initial 'disconnected' tick, before wagmi has reconnected.
   const wasConnectedRef = useRef(false);
   useEffect(() => {
     if (status === 'connecting' || status === 'reconnecting') return;
@@ -70,10 +64,8 @@ export const EvmHydrator = () => {
     }
   }, [address, status, connector, userDisconnectedEvm, setXConnection, unsetXConnection]);
 
-  // After hydration, a persisted EVM connection means we WERE connected, so mark it — a failed reconnect
-  // (status reaches 'disconnected' without ever hitting 'connected') then clears the stale entry instead
-  // of keeping it all session. Must stay after the status effect so the initial 'disconnected' tick still
-  // sees `false` and doesn't clear prematurely.
+  // A persisted connection counts as connected, so a failed reconnect clears the stale entry. Must stay after the
+  // status effect, which would otherwise clear it on the initial 'disconnected' tick.
   useEffect(() => {
     if (hydrated && useXWalletStore.getState().xConnections.EVM) {
       wasConnectedRef.current = true;

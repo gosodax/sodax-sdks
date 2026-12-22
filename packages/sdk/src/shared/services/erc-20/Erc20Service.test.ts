@@ -1,14 +1,6 @@
 /**
- * Unit tests for the ERC-20 allowance read and the approval planner.
- *
- * `planApproval` is the behavioural detector for tokens of the 2017 TetherToken lineage, which
- * reject an allowance change from one non-zero value to another. Every row of its decision table is
- * covered, because the wrong branch either dead-ends a stuck wallet or charges an extra transaction
- * to everyone else. The probe details are asserted too — the wrong `account`, or `simulateContract`
- * instead of `call`, would make the detector silently useless against the one token it exists for.
- *
- * The public client is a plain object literal with `readContract` / `call` as `vi.fn()`, mirroring
- * the wallet-provider fixture pattern used across this package.
+ * The 2017 TetherToken lineage rejects changing one non-zero allowance to another; a wrong probe would silently miss
+ * that one token.
  */
 
 import { describe, expect, it, vi } from 'vitest';

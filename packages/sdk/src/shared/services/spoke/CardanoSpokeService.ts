@@ -24,7 +24,6 @@ import type {
 } from '../../types/spoke-types.js';
 import { pollUntil } from '../../utils/pollUntil.js';
 import { resolveTimeoutMs } from '../../utils/resolveTimeoutMs.js';
-import { retry } from '../../utils/shared-utils.js';
 import {
   computePayloadHash,
   getDeposit,
@@ -41,7 +40,7 @@ import {
   type DepositRecord,
   type HubRelease,
   type MpcRelaySettlement,
-  type NotifyResponse,
+  retryNotify,
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../mpcRelay/MpcRelayApiService.js';
@@ -277,7 +276,7 @@ export class CardanoSpokeService implements MpcRelaySettlement {
   public async submitDeposit(txHash: string): Promise<Result<void>> {
     const hash = canonicalTxHash(txHash);
     try {
-      await this.retryNotify(() => notify(this.relayApiUrl, this.chainId, hash));
+      await retryNotify(() => notify(this.relayApiUrl, this.chainId, hash));
       return { ok: true, value: undefined };
     } catch (error) {
       return {
@@ -287,14 +286,6 @@ export class CardanoSpokeService implements MpcRelaySettlement {
         }),
       };
     }
-  }
-
-  /** `retry` reacts to a throw while `notify` reports failure in its Result, so rethrow it. */
-  private async retryNotify(send: () => Promise<Result<NotifyResponse>>): Promise<void> {
-    await retry(async () => {
-      const res = await send();
-      if (!res.ok) throw res.error;
-    });
   }
 
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
@@ -414,7 +405,7 @@ export class CardanoSpokeService implements MpcRelaySettlement {
   public async submitHubRelease(release: HubRelease): Promise<Result<void>> {
     const { hubChainId, hubTxHash } = release;
     try {
-      await this.retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
+      await retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
       return { ok: true, value: undefined };
     } catch (error) {
       // The hub has already burned the tokens; the hash is what a retry has to re-notify.

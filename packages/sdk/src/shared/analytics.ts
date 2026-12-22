@@ -64,19 +64,19 @@ function normalizeFeatures(features: AnalyticsFeatures | undefined): Map<SodaxFe
 
 /** Off unless the consumer opts in (unlike `resolveLogger`, which is on by default). */
 export function resolveAnalytics(option: AnalyticsOption | undefined): ResolvedAnalytics {
-  if (!option) return noopAnalytics; // undefined | false → disabled
+  if (!option) return noopAnalytics;
   const { tracker, level: configuredLevel = 'basic', features } = option;
   const maxRank = LEVEL_RANK[configuredLevel];
   const allow = normalizeFeatures(features);
 
   const isEnabled = (feature: SodaxFeature, action?: string, level: AnalyticsDetailLevel = 'basic'): boolean => {
-    if (LEVEL_RANK[level] > maxRank) return false; // event is more detailed than the configured level
-    if (allow === null) return true; // no scoping → track everything
+    if (LEVEL_RANK[level] > maxRank) return false;
+    if (allow === null) return true;
     const scope = allow.get(feature);
-    if (scope === undefined) return false; // feature not in the allowlist
-    if (scope === true) return true; // all actions of the feature
-    if (action === undefined) return scope.size > 0; // feature-level check: any action tracked?
-    return scope.has(action); // action-scoped allowlist
+    if (scope === undefined) return false;
+    if (scope === true) return true;
+    if (action === undefined) return scope.size > 0;
+    return scope.has(action);
   };
 
   const emit: ResolvedAnalytics['emit'] = (feature, action, phase, build, level = 'basic') => {

@@ -228,7 +228,7 @@ export const swapSupportedTokens = {
   ] as const satisfies XToken[],
   [ChainKeys.SOLANA_MAINNET]: [
     spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.SOL,
-    spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.bnUSD, // NOTE: Not Implemented
+    spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.bnUSD, // not implemented
     spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.USDC,
     spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.SODA,
     spokeChainConfig[ChainKeys.SOLANA_MAINNET].supportedTokens.USDT,
@@ -282,13 +282,12 @@ export const swapSupportedTokens = {
   ] as const satisfies XToken[],
   [ChainKeys.STELLAR_MAINNET]: [
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.XLM,
-    spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.bnUSD, // NOTE: Not Implemented
+    spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.bnUSD, // not implemented
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.USDC,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.SODA,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.sodaETH,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.sodaBTC,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.sodaBNB,
-    // v3.2.0 direct-wrapped spoke assets
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.ETH,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.BTC,
     spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.BNB,
@@ -352,7 +351,7 @@ export const swapSupportedTokens = {
   ] as const satisfies XToken[],
   [ChainKeys.SUI_MAINNET]: [
     spokeChainConfig[ChainKeys.SUI_MAINNET].supportedTokens.SUI,
-    spokeChainConfig[ChainKeys.SUI_MAINNET].supportedTokens.bnUSD, // NOTE: Not Implemented
+    spokeChainConfig[ChainKeys.SUI_MAINNET].supportedTokens.bnUSD, // not implemented
     spokeChainConfig[ChainKeys.SUI_MAINNET].supportedTokens.USDC,
     spokeChainConfig[ChainKeys.SUI_MAINNET].supportedTokens.SODA,
     spokeChainConfig[ChainKeys.SUI_MAINNET].supportedTokens.afSUI,
@@ -461,7 +460,6 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.bnUSD,
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.USDC,
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.SODA,
-    // v3.2.0 direct-wrapped spoke assets
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.ETH,
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.BTC,
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.BNB,
@@ -692,7 +690,7 @@ export const stagingSwapSupportedTokens = {
   [ChainKeys.REDBELLY_MAINNET]: [],
   [ChainKeys.KAIA_MAINNET]: [],
   [ChainKeys.STACKS_MAINNET]: [],
-  // Hedera promoted to production — see swapSupportedTokens
+  // Hedera tokens are all production; see swapSupportedTokens.
   [ChainKeys.HEDERA_MAINNET]: [],
   [ChainKeys.ROBINHOOD_MAINNET]: [],
   [ChainKeys.TRON_MAINNET]: [
@@ -701,7 +699,7 @@ export const stagingSwapSupportedTokens = {
   ] as const satisfies XToken[],
   // XRPL assets and Robinhood stocks are all production — see swapSupportedTokens.
   [ChainKeys.XRP_MAINNET]: [],
-  // Monad, Zcash, Cardano and TON promoted to production — see swapSupportedTokens.
+  // Monad, Zcash, Cardano and TON tokens are all production; see swapSupportedTokens.
   [ChainKeys.MONAD_MAINNET]: [],
   [ChainKeys.TON_MAINNET]: [],
   [ChainKeys.ZCASH_MAINNET]: [],

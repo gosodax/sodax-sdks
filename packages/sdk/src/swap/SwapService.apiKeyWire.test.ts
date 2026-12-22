@@ -1,11 +1,4 @@
-/**
- * Wire tests for the solver-backed SwapService consumer paths: a keyed `new Sodax({ apiKey })`
- * must put `x-api-key` on the actual outgoing fetch with `Content-Type` intact.
- *
- * Deliberately a separate file from SwapService.test.ts: that file stubs `SolverApiService`'s
- * statics, the very transport these tests exercise. Here the real solver client runs against a
- * stubbed global fetch.
- */
+/** Separate from SwapService.test.ts, which stubs `SolverApiService`, the transport under test here. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ChainKeys, SolverIntentStatusCode, type Hex } from '@sodax/types';
 import { Sodax } from '../shared/entities/Sodax.js';

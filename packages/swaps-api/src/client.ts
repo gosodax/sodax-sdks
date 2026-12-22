@@ -23,7 +23,7 @@ import { rawTxSchemaForChainKey } from './rawTxSchemas.js';
 import * as s from './schemas.js';
 import { serializeBigints, serializeIntentRequest } from './serialize.js';
 
-/** Endpoint paths. Path params are `encodeURIComponent`-escaped here so call sites stay drift-free. */
+/** Path params are escaped here, so call sites cannot forget it. */
 const PATHS = {
   tokens: '/swaps/tokens',
   tokensByChain: (chainKey: string) => `/swaps/tokens/${encodeURIComponent(chainKey)}`,
@@ -49,13 +49,8 @@ const PATHS = {
 } as const;
 
 /**
- * Minimal HTTP client for the SODAX backend Swaps API.
- *
- * One thin method per `ISwapsApiV2` endpoint. Each method builds its request, runs any
- * `IntentRequestV2` body through {@link serializeIntentRequest}, and validates the response with a
- * valibot schema. All failures surface as a thrown `SwapsApiError`. `idempotent: true` marks the
- * read/poll/pure-compute calls that may be retried; mutating calls are not, except on an apiguard 503
- * (see `API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE`).
+ * HTTP client for the SODAX Swaps API, one method per endpoint. Responses are schema-validated and every failure throws
+ * a `SwapsApiError`; only `idempotent` calls are retried, except on an apiguard 503.
  */
 export class SwapsApi implements ISwapsApiV2 {
   private readonly ctx: RequestContext;
@@ -63,11 +58,9 @@ export class SwapsApi implements ISwapsApiV2 {
   constructor(config: SwapsApiConfig) {
     this.ctx = {
       baseUrl: config.baseUrl,
-      // Bind the global default so it works in browsers (where unbound fetch throws). A
-      // caller-provided fetch is used as-is — they own its binding.
+      // Browsers throw on an unbound global `fetch`; a caller-provided one is used as-is.
       fetchImpl: config.fetch ?? globalThis.fetch.bind(globalThis),
-      // The `apiKey` convenience option expands first so an explicit `x-api-key` header wins, in any
-      // casing — see `mergeHeaders`.
+      // `apiKey` comes first so an explicit `x-api-key` header wins, in any casing.
       defaultHeaders: mergeHeaders(apiKeyHeader(config.apiKey), config.headers),
       timeout: config.timeout,
     };
@@ -100,8 +93,7 @@ export class SwapsApi implements ISwapsApiV2 {
       path: PATHS.quote,
       endpoint: 'getQuote',
       idempotent: true,
-      // Only send the flag when truthy — a literal `?includeTxData=false` can read as truthy on a
-      // backend that keys off param presence; absence is the unambiguous "off".
+      // Omitted rather than sent as `false`, which a backend checking only for presence would read as on.
       query: { includeTxData: query?.includeTxData || undefined },
       body,
       parse: raw => v.parse(s.makeQuoteResponseSchema(txSchema), raw),
@@ -258,9 +250,7 @@ export class SwapsApi implements ISwapsApiV2 {
       path: PATHS.gasEstimate,
       endpoint: 'estimateGas',
       idempotent: true,
-      // `tx` is chain-specific and may carry bigint numerics (e.g. an EVM `value` reused from a
-      // create-intent response); deep-serialize them to decimal strings so the rejectBigint body
-      // guard doesn't (correctly) trip on the natural build-tx → estimate-gas flow.
+      // `tx` may carry bigints (e.g. an EVM `value` from a create-intent response), which `rejectBigint` would refuse.
       body: serializeBigints(body),
       parse: raw => v.parse(s.GasEstimateResponseSchema, raw),
     });

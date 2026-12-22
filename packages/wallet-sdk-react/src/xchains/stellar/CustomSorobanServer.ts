@@ -31,7 +31,6 @@ class CustomSorobanServer extends rpc.Server {
     if (!response.ok) {
       throw new Error(`HTTP error simulating TX! status: ${response.status}`);
     }
-    // Parse raw JSON-RPC payload into the discriminated union expected by callers
     return response.json().then(json => rpc.parseRawSimulation(json.result));
   }
 

@@ -585,10 +585,10 @@ export class StellarSpokeService {
   }
 
   /**
-   * Whether `address` can receive `amount` of `token` from a release, checked before the hub burns it: the relay's
-   * transfer fails on Stellar otherwise. A contract (`C…`) address or a custom Soroban token needs neither; a `G…`
-   * account (or a muxed `M…` one's base) must exist and, for a trustline token, hold an authorized line with room for `amount`.
-   * Throws on a token without trustline config or a failed Horizon read.
+   * Whether `address` can receive `amount` of `token` from a release, checked before the hub burns it. A classic
+   * account must exist and, for a trustline token, hold an authorized line with room; a contract or custom token needs neither.
+   *
+   * @throws On a token without trustline config or a failed Horizon read.
    */
   public async checkDestination({
     address,

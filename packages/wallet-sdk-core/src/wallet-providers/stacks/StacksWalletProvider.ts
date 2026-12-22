@@ -88,10 +88,8 @@ export class StacksWalletProvider extends BaseWalletProvider<StacksWalletDefault
   }
 
   /**
-   * Signs and broadcasts an unsigned `StacksRawTransaction` (e.g. from the Swaps API). The raw tx's
-   * `payload` is the hex-serialized contract-call payload; this deserializes it back into the
-   * contract-call params and routes through `sendTransaction` (which signs + broadcasts in both
-   * private-key and browser-extension modes). Returns the transaction id.
+   * Signs and broadcasts an unsigned transaction (e.g. from the Swaps API) and returns its id. Its hex payload is
+   * decoded back into contract-call params for `sendTransaction`.
    */
   async signAndSendTransaction(params: StacksRawTransaction): Promise<string> {
     const payload = deserializePayload(params.payload);
@@ -177,9 +175,9 @@ export class StacksWalletProvider extends BaseWalletProvider<StacksWalletDefault
   }
 
   /**
-   * Returns the STX balance for the given address in micro-STX.
-   * @warning Network and fetch errors are silently swallowed — `0n` is returned on failure.
-   * Callers cannot distinguish "zero balance" from "fetch failed"; treat `0n` accordingly.
+   * STX balance in micro-STX.
+   *
+   * @warning Failures return `0n`, indistinguishable from a zero balance.
    */
   async getBalance(address: string): Promise<bigint> {
     const url = `${this.network.client.baseUrl}/extended/v1/address/${address}/balances`;

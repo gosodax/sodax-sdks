@@ -4,16 +4,7 @@ import { useEffect, useState } from 'react';
 import { useXService } from './useXService.js';
 import { assert, hasFunctionProperty, isRecord } from '@/shared/guards.js';
 
-/**
- * React hook that returns the current Ethereum chain ID when using MetaMask wallet for Injective.
- * Listens for chain changes and updates the state accordingly.
- *
- * @remarks
- * This hook only works with MetaMask wallet and requires the window.ethereum provider to be available.
- * For other wallets or when MetaMask is not available, it returns null.
- *
- * @returns The current Ethereum chain ID as a number, or null if not available/connected
- */
+/** MetaMask's current chain ID for an Injective connection, following chain changes; `null` with any other wallet. */
 export default function useEthereumChainId(): number | null {
   const xService = useXService({ xChainType: 'INJECTIVE' });
   const injectiveXService = xService instanceof InjectiveXService ? xService : undefined;

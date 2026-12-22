@@ -139,11 +139,8 @@ describe('rawTxSchemaForChainKey', () => {
     expect(v.safeParse(rawTxSchemaForChainKey('near'), nearBody).success).toBe(true);
   });
 
-  // Regression: Bitcoin resolves to chain type BITCOIN, which had no `case` and therefore fell through
-  // to the permissive object-only fallback — leaving `value` a decimal string at runtime while
-  // `BitcoinRawTransaction.value` is declared `bigint`. Both tx-returning Bridge API methods
-  // (`approve`, `createBridgeIntent`) pick their schema from `srcChainKey`, so a Bitcoin-sourced bridge
-  // handed the caller an unconverted `value`.
+  // Regression: BITCOIN fell through to the permissive fallback, leaving `value` a string where the type declares
+  // `bigint`.
   it('selects the Bitcoin schema for a Bitcoin chain key (satoshi value → bigint)', () => {
     const out = v.parse(rawTxSchemaForChainKey(ChainKeys.BITCOIN_MAINNET), {
       from: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',

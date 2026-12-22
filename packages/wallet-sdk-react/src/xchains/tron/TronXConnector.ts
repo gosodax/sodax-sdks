@@ -17,7 +17,6 @@ const TRON_DISCOVERY_WINDOW_MS = 300;
 /** EIP-1193 code for a user-rejected request. */
 const TRON_USER_REJECTED_CODE = 4001;
 
-/** Connector identity, as the wallet modal and stored connections refer to it. */
 const TRON_CONNECTOR_NAME = 'TronLink';
 const TRON_CONNECTOR_ID = 'TronLink';
 
@@ -127,9 +126,7 @@ async function resolveProvider(): Promise<TronProvider | undefined> {
   return announced ?? syncProvider();
 }
 
-/**
- * Tron connector over TIP-6963 that prefers TronLink. The registry reads {@link getTronWeb} to build the wallet provider.
- */
+/** Tron connector over TIP-6963 that prefers TronLink. */
 export class TronXConnector extends XConnector {
   /** Set by `connect()`, so the registry builds from the wallet that actually authorized. */
   private connected?: TronProvider;
@@ -200,10 +197,7 @@ export class TronXConnector extends XConnector {
     return this.connected?.tronWeb ?? syncProvider()?.tronWeb;
   }
 
-  /**
-   * Signs `message` with `signMessageV2` (TIP-191 prefix), refusing when the wallet's account is no longer
-   * `address`: the connection does not follow an account switched in the wallet.
-   */
+  /** Signs with `signMessageV2` (TIP-191 prefix), refusing when the wallet has switched away from `address`. */
   public async signMessage(message: string, address: string): Promise<string> {
     const tronWeb = this.getTronWeb();
     const account = tronWeb?.defaultAddress?.base58;

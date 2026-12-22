@@ -34,9 +34,8 @@ export function isGemWalletXrpWalletConfig(config: XrpWalletConfig): config is G
 }
 
 /**
- * A local wallet from an XRPL family seed (`sEd…`) or 16 bytes of seed entropy as hex. Anything else is
- * refused rather than read: seed derivation keeps only the first 16 bytes, so a longer value would sign for
- * an account other than the one its owner expects. The secret never appears in an error.
+ * Accepts a family seed (`sEd…`) or exactly 16 bytes of entropy: derivation ignores further bytes, so a longer value
+ * would sign for an unexpected account. Errors never contain the secret.
  */
 function walletFromSecret(secret: string): Wallet {
   let wallet: Wallet;
@@ -69,18 +68,8 @@ function walletFromSecret(secret: string): Wallet {
 }
 
 /**
- * XRPL wallet provider. Two modes:
- *   - GemWallet: wraps the injected API — the wallet holds the key and autofills transactions.
- *   - private key: signs locally via `xrpl`, for headless flows/tests.
- *
- * Implements {@link IXrpWalletProvider}: the sdk's `XrpSpokeService` builds the memo Payment and
- * the withdraw-auth message; the wallet only signs.
- *
- * Scheme 3 (withdraw auth) differs from Tron's scheme 1 in two ways that are easy to get wrong,
- * and both are handled here:
- *   - `signMessage` returns a RAW ed25519 signature over the 32-byte hash — no prefix, no envelope;
- *   - `getPublicKey` returns the 33-byte `0xED`-prefixed key, which must be submitted with the
- *     withdrawal because an ed25519 signature cannot recover its signer.
+ * XRPL provider: GemWallet, or a private key signing locally. For withdrawals (scheme 3) it signs the raw 32-byte hash,
+ * with no prefix, and {@link getPublicKey} must accompany the signature.
  */
 export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> implements IXrpWalletProvider {
   public readonly chainType = 'XRP' as const;
@@ -115,29 +104,24 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
   }
 
   /**
-   * The 33-byte `0xED`-prefixed ed25519 public key, 0x-hex.
-   *
-   * Required by scheme 3: the contract derives `ripemd160(sha256(publicKey))` and compares it to
-   * the withdrawal's `sender`, so a key from a different account fails as an identity mismatch
-   * rather than a bad signature.
+   * The 33-byte `0xED`-prefixed key, 0x-hex. An ed25519 signature cannot recover its signer, so the contract derives
+   * the withdrawal's `sender` from this key.
    */
   public async getPublicKey(): Promise<`0x${string}`> {
     const raw = this.wallet ? this.wallet.publicKey : (await this.gemWallet?.getPublicKey())?.result?.publicKey;
     if (!raw) throw new Error('XRPL wallet returned no public key');
     const hex = raw.replace(/^0x/, '').toUpperCase();
     if (!hex.startsWith('ED')) {
-      // Fail loudly rather than submit a withdrawal the contract will reject: a secp256k1 account
-      // has no supported scheme, so this account can deposit but can never withdraw.
+      // Scheme 3 verifies only ed25519, so a secp256k1 account could deposit but never withdraw.
       throw new Error(`XRPL account is not ed25519 (public key ${hex.slice(0, 4)}…) — scheme 3 requires ed25519`);
     }
     return `0x${hex.toLowerCase()}`;
   }
 
-  /** Sign the 32-byte withdraw-auth hash as a raw ed25519 signature — the bytes signed are the hash. */
+  /** Signs the 32 bytes of the withdraw-auth hash itself, as raw ed25519. */
   public async signMessage(hash: `0x${string}`): Promise<`0x${string}`> {
     const hex = hash.replace(/^0x/, '').toUpperCase();
     if (this.wallet) {
-      // `sign` over raw bytes; xrpl exposes the keypair's ed25519 signing directly.
       return `0x${sign(hex, this.wallet.privateKey).toLowerCase()}`;
     }
     // `isHex`: sign the 32 decoded bytes, not the 64-character string.
@@ -148,11 +132,8 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
   }
 
   /**
-   * Sign an unsigned Payment.
-   *
-   * Sequence/Fee/LastLedgerSequence are deliberately absent from the transaction the sdk builds —
-   * GemWallet autofills them and rejects a transaction that pins them, and the raw-key path
-   * autofills from the node here rather than racing the wallet for the account's Sequence.
+   * Signs a Payment. The sdk leaves out Sequence, Fee and LastLedgerSequence: GemWallet rejects a transaction that pins
+   * them, and the raw-key path fills them from the node here.
    */
   public async signTransaction(tx: XrpUnsignedTransaction): Promise<XrpSignedTransaction> {
     if (this.wallet) {
@@ -161,8 +142,7 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
       return { tx_blob: signed.tx_blob, hash: signed.hash };
     }
     await this.assertGemWalletOnMainnet();
-    // GemWallet submits as well as signs, so there is no blob to hand back — the hash it returns
-    // is the settled identifier the caller needs.
+    // GemWallet submits as well as signs, so there is no blob to return, only the hash.
     const recovery = {
       kind: 'xrp-payment',
       account: tx.Account,
@@ -186,10 +166,8 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
   }
 
   /**
-   * Sign a TrustSet. The raw-key path autofills and signs locally; GemWallet submits it through the
-   * adapter's `submitTrustSet`, so it returns the hash with an empty blob. GemWallet must be on the XRPL
-   * Mainnet and on `tx.Account` right now, and a submit that may have happened throws an
-   * IndeterminateOutcomeError.
+   * Signs a TrustSet; GemWallet also submits it, returning the hash with an empty blob. Throws
+   * IndeterminateOutcomeError when a submission may have gone through.
    */
   public async signTrustSet(tx: XrpUnsignedTrustSet): Promise<XrpSignedTransaction> {
     if (this.wallet) {
@@ -235,7 +213,6 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
     }
   }
 
-  /** Fill Sequence/Fee/LastLedgerSequence from the node for the raw-key path. */
   private async autofill<T extends XrpUnsignedTransaction | XrpUnsignedTrustSet>(tx: T): Promise<T> {
     const [info, ledger, fee] = await Promise.all([
       this.rpc<{ account_data?: { Sequence?: number } }>('account_info', {
@@ -249,8 +226,7 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
       ...tx,
       Sequence: tx.Sequence ?? info.account_data?.Sequence,
       Fee: tx.Fee ?? fee.drops?.open_ledger_fee ?? '12',
-      // A ledger window bounds how long a signed transaction stays submittable, so a stalled
-      // submit expires instead of landing unexpectedly later.
+      // Bounds how long a signed transaction stays valid, so a stalled submit expires instead of landing later.
       LastLedgerSequence: tx.LastLedgerSequence ?? (ledger.ledger_current_index ?? 0) + 20,
       SigningPubKey: this.wallet?.publicKey,
     };
@@ -269,7 +245,7 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
         // Only a VALIDATED ledger is final on XRPL; an unvalidated result can still change.
         if (tx.validated) return tx;
       } catch {
-        // `txnNotFound` until the transaction is in a ledger — expected, keep polling.
+        // `txnNotFound` is expected until the transaction is in a ledger.
       }
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;

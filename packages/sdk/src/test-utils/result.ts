@@ -10,10 +10,7 @@ export function expectOk<T, E>(result: Result<T, E>, label?: string): T {
   return result.value;
 }
 
-/**
- * Asserts `result` failed with a `SodaxError`, optionally of `code` and with `context` as a subset,
- * and returns the error for any further assertions.
- */
+/** Asserts that `result` failed with a `SodaxError`, matching `context` as a subset. */
 export function expectErr<T, E>(
   result: Result<T, E>,
   code?: SodaxErrorCode,

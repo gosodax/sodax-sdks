@@ -7,16 +7,8 @@ export type UseXDisconnectArgs = {
 };
 
 /**
- * Returns a callback that disconnects the wallet for a given chain type.
- *
- * The callback delegates to the chain's `ChainActions.disconnect()` — provider-managed
- * chains (EVM/Solana/Sui) trigger native SDK disconnect and let the Hydrator clear the
- * store; non-provider chains call `unsetXConnection` directly.
- *
- * **Never throws.** When no `ChainActions` are registered (chain not enabled in
- * `SodaxWalletProvider` config), the callback logs a warning and resolves silently.
- * Even if the wallet's native disconnect throws, the store is cleared — the UI never
- * gets stuck on "connected" state.
+ * Returns a callback that disconnects a chain type's wallet. Never throws: a chain that is not enabled only warns, and
+ * the store is cleared even if the wallet's own disconnect fails.
  *
  * @see {@link https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONNECT_FLOW.md#disconnect | Connect Flow — Disconnect}
  */

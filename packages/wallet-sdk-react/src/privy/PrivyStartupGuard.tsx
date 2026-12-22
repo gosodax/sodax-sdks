@@ -24,10 +24,8 @@ export class AppErrorPassThrough extends Component<{ children?: ReactNode }, Pas
 }
 
 /**
- * Keeps the app running when `PrivyProvider` cannot start — it throws while rendering on a plain-http
- * origin, with a malformed app id, or inside another `PrivyProvider`. The children then render without
- * Privy and "Email (Privy)" rejects with the cause. Errors from the app's own tree (`AppErrorPassThrough`),
- * and any error once Privy has started, pass through untouched.
+ * Renders the children without Privy when `PrivyProvider` cannot start (plain-http origin, bad app id, nesting), so
+ * "Email (Privy)" rejects with the cause. App errors, and any error after start-up, pass through.
  */
 export class PrivyStartupGuard extends Component<Props, State> {
   override state: State = { error: null };

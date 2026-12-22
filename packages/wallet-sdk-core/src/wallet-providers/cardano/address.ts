@@ -8,9 +8,8 @@ const MAX_ADDRESS_CHARS = 200;
 const KEY_PAYMENT_LENGTHS: Readonly<Record<number, number>> = { 0: 57, 2: 57, 6: 29 };
 
 /**
- * The mainnet `addr1…` form of the raw address bytes a CIP-30 wallet returns (hex, no `0x`). Only an address whose
- * payment credential is a key hash is accepted: that key signs the account's data and its hash is the identity the
- * relay knows it by. A script, pointer, reward or Byron address, or one on another network, is refused.
+ * Mainnet `addr1…` form of a CIP-30 wallet's raw address hex. Accepts only key-hash payment credentials: that key signs
+ * the account's data, and its hash is the identity the relay knows.
  */
 export function cardanoAddressFromRawHex(rawHex: string): string {
   const raw = hexToBytes(`0x${rawHex.replace(/^0x/i, '')}`);

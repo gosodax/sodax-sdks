@@ -8,9 +8,6 @@ import { useXConnections } from './useXConnections.js';
 import { useXConnectorsByChain } from './useXConnectorsByChain.js';
 import type { BatchOperationStatus } from '@/types/batchStatus.js';
 
-/**
- * Per-target event emitted by `onProgress` as the batch advances.
- */
 export type BatchDisconnectProgressEvent =
   | { chainType: ChainType; outcome: 'success' }
   | { chainType: ChainType; outcome: 'failure'; error: Error };
@@ -24,27 +21,11 @@ export type BatchDisconnectResult = {
 
 export type UseBatchDisconnectOptions = {
   /**
-   * Wallet brand identifiers to scope the disconnect (e.g. `'hana'`,
-   * `'xverse'`). Matched via case-insensitive substring against
-   * `connector.id` and `connector.name` — see {@link matchesConnectorIdentifier}.
-   * Only chains whose *currently active* connector matches at least one
-   * identifier are disconnected.
-   *
-   * Omit this field to disconnect every currently-connected chain regardless
-   * of which wallet is active.
-   *
-   * To target a specific connector (not a brand), use
-   * `useXConnectors(chainType).find(c => c.id === '...')` + `useXDisconnect`
-   * directly instead of this API.
-   *
-   * @example ['hana']            // disconnect every chain Hana is connected on
-   * @example ['hana', 'xverse']  // disconnect chains with Hana OR Xverse active
+   * Wallet brands (e.g. `'hana'`), matched as in {@link matchesConnectorIdentifier}: disconnects only chains whose
+   * active connector matches one. Omit to disconnect every connected chain.
    */
   connectors?: readonly string[];
-  /**
-   * Fires once per target as the batch progresses. Errors thrown from
-   * `onProgress` are caught and logged — they do NOT fail the batch.
-   */
+  /** Fires once per target. Errors it throws are logged and never fail the batch. */
   onProgress?: (event: BatchDisconnectProgressEvent) => void;
 };
 
@@ -52,21 +33,12 @@ export type UseBatchDisconnectResult = {
   run: () => Promise<BatchDisconnectResult>;
   status: BatchOperationStatus;
   result: BatchDisconnectResult | null;
-  /**
-   * Clears `status` and `result`. Calling `reset()` while `status === 'running'`
-   * only clears the observable state — the in-flight batch is NOT aborted
-   * (there is no cancellation signal). When the batch eventually resolves,
-   * `status` flips to `'done'` and `result` populates again. Typical usage
-   * is to call `reset()` only after `status === 'done'`.
-   */
+  /** Clears `status` and `result` but does not abort a running batch, which repopulates both when it settles. */
   reset: () => void;
 };
 
 /**
- * Pure helper — returns the list of currently-connected chains whose active
- * connector matches at least one supplied identifier. When `connectors` is
- * `undefined`, every currently-connected chain is returned.
- * Extracted for testability without mounting React.
+ * Connected chains whose active connector matches an identifier, or every connected chain when `connectors` is omitted.
  */
 export function resolveDisconnectTargets(
   connectors: readonly string[] | undefined,
@@ -90,12 +62,7 @@ export function resolveDisconnectTargets(
   return targets;
 }
 
-/**
- * Pure helper — runs disconnect sequentially over `chainTypes`. `onProgress`
- * fires per target and is isolated from the batch result — a throwing callback
- * is logged, never propagated.
- * Extracted for testability.
- */
+/** Disconnects one chain at a time; a throwing `onProgress` is logged, never propagated. */
 export async function runBatchDisconnect(
   chainTypes: readonly ChainType[],
   disconnect: (args: UseXDisconnectArgs) => Promise<void>,
@@ -129,21 +96,12 @@ export async function runBatchDisconnect(
 }
 
 /**
- * Disconnect chains sequentially, optionally scoped to a specific wallet.
- * Mirrors {@link useBatchConnect}'s identifier-based API:
+ * Disconnects chains sequentially, optionally only those on a given wallet. Errors are collected, not thrown, and
+ * calling `run()` while a batch is in flight returns the same promise.
  *
  * @example
- * // Disconnect every chain Hana is currently connected on
- * const { run } = useBatchDisconnect({ connectors: ['hana'] });
+ * const { run } = useBatchDisconnect({ connectors: ['hana'] }); // omit `connectors` for every chain
  * await run();
- *
- * @example
- * // Disconnect every currently-connected chain regardless of wallet
- * const { run } = useBatchDisconnect();
- * await run();
- *
- * Best-effort: errors are collected, not thrown. `run()` is idempotent — a
- * double-invocation while one batch is in flight returns the same promise.
  */
 export function useBatchDisconnect({
   connectors,

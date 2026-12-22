@@ -1,23 +1,14 @@
 /**
- * On-chain deposit-flow test for the SDK Tron integration — RELAY SKIPPED.
+ * On-chain half of a Nile deposit with the relay skipped; it is a real memo-mode deposit, so the relay mints it later.
+ * Build the sdk first.
  *
- * Exercises the risky on-chain half of TronSpokeService.deposit using the REAL SDK helpers
- * (spliceMemo, assembleBroadcastHex, tronBase58ToHex) plus the wallet-provider signing shape:
- *   1. derive hubWallet exactly like the ingest: WalletFactory.getDeployedAddress(srcChainId, tronIdentityBytes)
- *   2. memo = payloadHash = keccak256(abi.encode(address hubWallet, bytes data))   (matches computePayloadHash)
- *   3. build a 1-TRX transfer to the reserve on Nile, splice the memo, sign the txID, broadcast
- *   4. confirm on Nile the tx landed carrying the memo
- *
- * The deposit is a REAL memo-mode deposit — it will mint on the hub once the relay ingest is back up.
- * Build the sdk first: `pnpm --filter=@sodax/sdk build`.
- *
- *   PRIVATE_KEY=<64-hex-nile-key> node packages/sdk/e2e/tron-testnet-onchain.mjs [--amount-trx 1] [--data 0x]
+ * @example PRIVATE_KEY=<64-hex-nile-key> node packages/sdk/e2e/tron-testnet-onchain.mjs [--amount-trx 1] [--data 0x]
  */
 import { createPublicClient, http, encodeAbiParameters, keccak256, sha256 } from 'viem';
 import { privateKeyToAccount, sign } from 'viem/accounts';
 import { assembleBroadcastHex, spliceMemo, tronBase58ToHex } from '@sodax/sdk';
 
-// ---- fixed testnet infra (from the dashboard's baked env / state.json) ----
+// fixed testnet infra (from the dashboard's baked env / state.json)
 const NILE_RPC = 'https://nile.trongrid.io';
 const RESERVE = 'TNxG5VtWtgoXv3uFqzkA795YUxCL933Xx3';
 const SRC_CHAIN_ID = 728126428n;
@@ -33,7 +24,6 @@ const FACTORY_ABI = [
   },
 ];
 
-// ---- helpers ----
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const hex = u => Buffer.from(u).toString('hex');
 const sha256d = bytes => sha256(sha256(bytes, 'bytes'), 'bytes');
@@ -67,7 +57,6 @@ const post = async (path, body) =>
     })
   ).json();
 
-// ---- args ----
 const PRIVATE_KEY = (process.env.PRIVATE_KEY ?? '').replace(/^0x/, '');
 const argv = process.argv.slice(2);
 const arg = (n, d) => {
@@ -99,7 +88,6 @@ async function main() {
   const amountSun = BigInt(Math.round(AMOUNT_TRX * 1e6));
   if (bal < amountSun + 2_000_000n) throw new Error('insufficient Nile TRX');
 
-  // --- 1) derive hubWallet exactly like the ingest ---
   const identityHex = `0x${tronBase58ToHex(sender).slice(2)}`; // tronIdentityBytes: 20-byte hash, 0x41 dropped
   const hub = createPublicClient({ transport: http(HUB_RPC) });
   const hubWallet = await hub.readContract({
@@ -111,11 +99,9 @@ async function main() {
   log('identity    :', identityHex);
   log('hubWallet   :', hubWallet);
 
-  // --- 2) memo = payloadHash = keccak256(abi.encode(address, bytes)) ---
   const memo = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'bytes' }], [hubWallet, DATA]));
   log('memo        :', memo, `(data=${DATA})`);
 
-  // --- 3) build TRX transfer → splice memo (SDK) → txID → sign (wallet) → broadcast ---
   const created = await post('/wallet/createtransaction', {
     owner_address: sender,
     to_address: RESERVE,
@@ -124,17 +110,16 @@ async function main() {
   });
   if (!created.raw_data_hex) throw new Error(`createtransaction failed: ${JSON.stringify(created)}`);
 
-  const rawWithMemo = spliceMemo(created.raw_data_hex, memo); // SDK
+  const rawWithMemo = spliceMemo(created.raw_data_hex, memo);
   const txID = sha256(`0x${rawWithMemo}`).slice(2); // same as TronSpokeService
   const signed = await walletProvider.signTransaction({ txID, raw_data_hex: rawWithMemo, visible: true });
-  const envelope = assembleBroadcastHex({ rawHex: rawWithMemo, signatures: signed.signature }); // SDK
+  const envelope = assembleBroadcastHex({ rawHex: rawWithMemo, signatures: signed.signature });
 
   const bc = await post('/wallet/broadcasthex', { transaction: envelope });
   if (!bc.result) throw new Error(`broadcast failed: ${JSON.stringify(bc)}`);
   log('deposit tx  :', `0x${txID}`);
   log('  https://nile.tronscan.org/#/transaction/' + txID);
 
-  // --- 4) confirm on Nile the tx landed carrying the memo ---
   log('confirming on Nile ...');
   for (let i = 0; i < 20; i++) {
     await new Promise(r => setTimeout(r, 3000));

@@ -6,6 +6,7 @@ import { nodePolyfills } from '@bangjelkoski/vite-plugin-node-polyfills';
 import tailwindcss from '@tailwindcss/vite';
 import svgr from 'vite-plugin-svgr';
 import viteTsconfigPaths from 'vite-tsconfig-paths';
+import { BROWSER_ENV_KEYS } from './scripts/browser-env.mjs';
 
 export default defineConfig(({ command, mode }: ConfigEnv) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -68,8 +69,8 @@ export default defineConfig(({ command, mode }: ConfigEnv) => {
     },
     define: {
       global: 'globalThis',
-      // `env` holds the whole shell environment (empty prefix), so the dev wallet key must be dropped here.
-      'process.env': Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith('SODAX_DEV_WALLET_'))),
+      // `env` holds the whole shell environment (empty prefix), so never inline it unfiltered.
+      'process.env': Object.fromEntries(BROWSER_ENV_KEYS.filter(key => key in env).map(key => [key, env[key]])),
       'process.version': JSON.stringify(''),
     },
   };

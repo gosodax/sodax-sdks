@@ -1,15 +1,4 @@
-/**
- * Tests for IntentDataService — the `Intent.data` envelope layer for solver intents.
- *
- * Covers the public statics:
- *   - `composeIntentData` — folds the partner-fee envelope + optional delivery payload into one
- *     packed/array envelope (fee-only stays byte-identical to the bare fee envelope).
- *   - `encodeIntentData` — exercised through `composeIntentData`.
- *   - `extractFeePayload` — recovers the fee payload back out of whichever envelope shape `data` uses.
- *
- * Delivery payloads are built with `HookService.encodeDeliveryData` and fee envelopes with
- * `EvmSolverService.createIntentFeeData`, so the fixtures match what the intent constructors produce.
- */
+/** Fixtures come from the real hook and fee encoders, so they match what the intent constructors produce. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HookKind, type Hex } from '@sodax/types';
 import { decodeAbiParameters, encodePacked } from 'viem';

@@ -1,4 +1,3 @@
-// packages/sdk/src/migration/migration-guards.test.ts
 import { describe, expect, it } from 'vitest';
 import { ChainKeys } from '@sodax/types';
 import type { UnifiedBnUSDMigrateParams } from './BnUSDMigrationService.js';

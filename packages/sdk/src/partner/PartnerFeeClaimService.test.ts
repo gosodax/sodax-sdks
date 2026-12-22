@@ -1,4 +1,3 @@
-// packages/sdk/src/partner/PartnerFeeClaimService.test.ts
 import { decodeFunctionData, type Address, type Hex } from 'viem';
 import { ChainKeys, getIntentRelayChainId, tronSupportedTokens, type SpokeChainKey } from '@sodax/types';
 import { describe, expect, it, vi } from 'vitest';

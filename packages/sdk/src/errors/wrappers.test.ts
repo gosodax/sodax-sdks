@@ -1,18 +1,4 @@
-/**
- * Tests for the wallet-rejection classifying wrappers.
- *
- * The detector itself (`isWalletRejection`) is private to `wrappers.ts`, so we exercise it
- * indirectly through `intentCreationFailed` (the wrapper most service catch blocks use): if the
- * cause is a recognised rejection shape, the returned error has `code === 'USER_REJECTED'`;
- * otherwise it falls back to the wrapper's own code (`INTENT_CREATION_FAILED`).
- *
- * Coverage matrix:
- * - viem:    UserRejectedRequestError (name), EIP-1193 code 4001, ethers ACTION_REJECTED,
- *            EIP-5792 declined account upgrade (AtomicReadyWalletRejectedUpgradeError, 5750)
- * - generic: text patterns ('user rejected', 'user denied', 'transaction rejected', 'user abort',
- *            'popup closed', 'rejected by user', 'request rejected', case-insensitive)
- * - misses:  non-rejection errors (network, validation) must NOT classify as USER_REJECTED
- */
+/** `isWalletRejection` is private, so it is exercised through `intentCreationFailed`. */
 
 import {
   AtomicityNotSupportedError,

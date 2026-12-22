@@ -1,7 +1,4 @@
-/**
- * Pins leverage-yield specifics: client method, reset-before-approve ordering, error hook name, invalidation key.
- * `runApprovalPlan` itself is covered by the swaps/bridge suites; React Query is mocked to capture `mutationFn`.
- */
+/** Covers leverage-yield specifics only; `runApprovalPlan` itself is covered by the swaps and bridge suites. */
 
 import { ChainKeys } from '@sodax/sdk';
 import type { ApprovalProgress } from '../../utils/approvalPlan.js';

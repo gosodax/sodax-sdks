@@ -1,43 +1,34 @@
 import type { XrpUnsignedTransaction, XrpUnsignedTrustSet } from '@sodax/types';
 
-/** Defaults shared by both XRPL provider modes. */
 export type XrpWalletDefaults = {
-  /** rippled JSON-RPC used for reads and submission. Default `https://xrplcluster.com`. */
+  /**
+   * rippled JSON-RPC used for reads and submission.
+   *
+   * @default 'https://xrplcluster.com'
+   */
   rpcUrl?: string;
 };
 
-/**
- * Minimal GemWallet surface the provider needs, kept STRUCTURAL so this package takes no
- * dependency on `@gemwallet/api` — the same approach `TronWebLike` uses for TronLink. The app
- * passes the real API object in.
- */
+/** The GemWallet surface the provider needs, structural so this package takes no `@gemwallet/api` dependency. */
 export interface GemWalletLike {
-  /** `getAddress()` → the connected classic `r…` address. */
+  /** Resolves to the connected classic `r…` address. */
   getAddress: () => Promise<{ result?: { address?: string } } | undefined>;
-  /**
-   * `getPublicKey()` → the account's public key, hex. For an ed25519 account this is the 33-byte
-   * `0xED`-prefixed form, which is what withdraw-auth scheme 3 requires.
-   */
+  /** Account public key, hex; the 33-byte `0xED`-prefixed form for ed25519, which scheme 3 requires. */
   getPublicKey: () => Promise<{ result?: { publicKey?: string; address?: string } } | undefined>;
-  /**
-   * `signMessage(message, isHex)` → a signature over the message. With `isHex` GemWallet signs the
-   * decoded bytes; without it, it signs the UTF-8 text of the string, which scheme 3 rejects.
-   */
+  /** With `isHex` GemWallet signs the decoded bytes; without it, the string's UTF-8 text, which scheme 3 rejects. */
   signMessage: (message: string, isHex?: boolean) => Promise<{ result?: { signedMessage?: string } } | undefined>;
-  /** `submitTransaction({ transaction })` → submits a Payment and returns its hash. */
+  /** Submits a Payment and returns its hash. */
   submitTransaction: (payload: {
     transaction: XrpUnsignedTransaction;
   }) => Promise<{ type?: 'response' | 'reject'; result?: { hash?: string } } | undefined>;
   /**
-   * `submitTransaction({ transaction })` for a TrustSet. Optional, so an adapter written before trustline
-   * setup still type-checks; without it the provider cannot set up a trustline.
+   * Submits a TrustSet through `submitTransaction`. Optional for older adapters, which then cannot set up trustlines.
    */
   submitTrustSet?: (payload: {
     transaction: XrpUnsignedTrustSet;
   }) => Promise<{ type?: 'response' | 'reject'; result?: { hash?: string } } | undefined>;
   /**
-   * `getNetwork()` → the ledger the wallet submits to. GemWallet also serves Testnet, Devnet and the Xahau
-   * ledger. Submission requires an explicit XRPL Mainnet result.
+   * The ledger the wallet submits to (GemWallet also serves test networks and Xahau); submission requires XRPL Mainnet.
    */
   getNetwork?: () => Promise<{ result?: { chain?: string; network?: string } } | undefined>;
 }
@@ -45,12 +36,8 @@ export interface GemWalletLike {
 /** Raw-key mode: signing happens locally via `xrpl`, for headless flows and tests. */
 export type PrivateKeyXrpWalletConfig = {
   /**
-   * The account's XRPL family seed (`sEd…`), or its 16 bytes of seed entropy as hex (with or without
-   * `0x`). Any other length is refused, since the derivation reads only 16 bytes of entropy.
-   *
-   * MUST be ed25519: the relay's withdraw-auth scheme 3 verifies an ed25519 signature and derives
-   * the identity as `ripemd160(sha256(pubkey))`. A secp256k1 XRPL account has no supported scheme,
-   * so it can deposit and then never withdraw; the provider refuses one.
+   * Ed25519 family seed (`sEd…`), or its 16 bytes of entropy as hex; any other length is refused. Secp256k1 is refused
+   * because such an account could deposit but never withdraw.
    */
   privateKey: string;
   endpoint?: string;

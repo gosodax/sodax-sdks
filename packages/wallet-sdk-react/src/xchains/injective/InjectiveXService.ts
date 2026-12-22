@@ -22,9 +22,7 @@ export class InjectiveXService extends XService {
     super('INJECTIVE');
 
     const defaults = getNetworkEndpoints(Network.Mainnet);
-    // Only `indexer` + `grpc` are overridable — the rest of the endpoints object
-    // (rest, rpc, explorer, …) keeps the mainnet defaults.
-    // Extend `InjectiveRpcConfig` if more endpoints need to be consumer-configurable.
+    // Only `indexer` and `grpc` are overridable; the other endpoints keep the mainnet defaults.
     const endpoints = {
       ...defaults,
       indexer: rpcConfig?.indexer || defaults.indexer,
@@ -49,12 +47,7 @@ export class InjectiveXService extends XService {
     });
   }
 
-  /**
-   * @param rpcConfig - Only applied on first call. Subsequent calls return the
-   *   existing instance unchanged — gRPC/Indexer clients are built in the
-   *   constructor and can't be rebuilt at runtime. Pass the desired endpoints
-   *   via `SodaxWalletProvider.config.rpcConfig` once at app init.
-   */
+  /** @param rpcConfig Applied on the first call only: the gRPC/Indexer clients are built once in the constructor. */
   public static getInstance(rpcConfig?: InjectiveRpcConfig): InjectiveXService {
     if (!InjectiveXService.instance) {
       InjectiveXService.instance = new InjectiveXService(rpcConfig);

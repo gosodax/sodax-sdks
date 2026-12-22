@@ -1,22 +1,6 @@
 /**
- * Tests for ConfigService — the config-v2 surface (held global `fee`, per-feature partner-fee
- * fallback) plus the dynamic-config merge contract of initialize().
- *
- * NOTE: `ConfigService.initialize()` is currently a deliberate no-op (`// TODO(config-v2): enable once
- * the config v2 endpoint is live`) — it returns `{ ok: true }` without fetching or merging. The active
- * `no-op contract` suite asserts that disabled behavior; when initialize() is re-enabled it needs tests
- * for the dynamic merge (user override kept over remote config, stale/unversioned/failed fetch keeps
- * the merged config, the held `fee` survives, and a rebuild failure commits nothing).
- * The previously parked (commented-out) suites for this are at `git show 6d7ee73:packages/sdk/src/shared/config/ConfigService.test.ts`.
- *
- * The synchronous suites (held global `fee`, effective per-feature fee) exercise config-v2 surface that
- * does not depend on initialize() and run today.
- *
- * Each test constructs a real ConfigService backed by a fake BackendApiService whose `getAllConfig`
- * resolves to a scripted Result. The wiring mirrors Sodax exactly:
- *   - `config`     = deepMerge(sodaxConfig, userOverride)  (the merged instanceConfig)
- *   - `userConfig` = the raw partial override
- *   - `fee`        = the resolved client-side global fee option
+ * TODO(config-v2): `initialize()` is a deliberate no-op. When it is enabled, restore the merge suites from `git show
+ * 6d7ee73:packages/sdk/src/shared/config/ConfigService.test.ts`.
  */
 import { describe, expect, it, vi } from 'vitest';
 import {

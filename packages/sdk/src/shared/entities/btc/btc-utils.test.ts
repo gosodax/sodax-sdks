@@ -8,12 +8,8 @@ import {
 } from './btc-utils.js';
 
 describe('calcOpReturnOutputVbytes', () => {
-  // Formula: script = OP_RETURN(1) + OP_12(1) + pushdata_overhead + payload
-  // ≤75 bytes: overhead=1 (direct opcode), scriptSize = 3 + len
-  // ≤255 bytes: overhead=2 (OP_PUSHDATA1 + 1-byte len), scriptSize = 4 + len
-  // >255 bytes: overhead=3 (OP_PUSHDATA2 + 2-byte len), scriptSize = 5 + len
-  // varint: scriptSize ≤ 252 → 1 byte; > 252 → 3 bytes
-  // total = 8 (output value) + scriptLenVarint + scriptSize
+  // Push overhead is 1 byte up to 75, 2 up to 255 and 3 above; the script length varint grows from 1 to 3 bytes above
+  // 252.
 
   it('sizes the output across the push-opcode and varint boundaries', () => {
     const rows: Array<[label: string, payload: number, vbytes: number]> = [
@@ -47,10 +43,7 @@ describe('estimateBitcoinTxSize', () => {
 });
 
 describe('normalizeSignatureToBase64', () => {
-  // Browser wallets (UniSat/Xverse/OKX) already return base64 — the relay's required form — so a
-  // base64 signature must pass through untouched. Real base64 carries chars outside the hex set
-  // ('=' padding, '+'/'/', upper-case G–Z), which is exactly what marks it as "not hex".
-  // A private-key wallet may hand back a hex signature; it is encoded to base64 before relay submit.
+  // The relay needs base64: browser wallets return it already, while a private-key wallet may return hex.
   it('passes a base64 signature through unchanged and encodes a hex one to base64', () => {
     expect(normalizeSignatureToBase64('EjQ=')).toBe('EjQ=');
     expect(normalizeSignatureToBase64('aGVsbG8=')).toBe('aGVsbG8='); // base64("hello"), has non-hex chars

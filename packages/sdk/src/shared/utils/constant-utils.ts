@@ -110,7 +110,7 @@ export function getEvmViemChain(key: EvmChainKey): Chain {
     case ChainKeys.ROBINHOOD_MAINNET:
       return robinhoodChain;
     default: {
-      const exhaustiveCheck: never = key; // The never type is used to ensure that the default case is exhaustive
+      const exhaustiveCheck: never = key;
       console.log(exhaustiveCheck);
       throw new Error(`Unsupported EVM chain key: ${key}`);
     }

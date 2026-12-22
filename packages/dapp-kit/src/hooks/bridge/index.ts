@@ -1,4 +1,4 @@
-export * from './getBridgeDetailedStatusRefetchInterval.js'; // poll policy (drives the detailed-status hook)
+export * from './getBridgeDetailedStatusRefetchInterval.js';
 export * from './useBridge.js';
 export * from './useBridgeDetailedStatus.js';
 export * from './useBridgeAllowance.js';

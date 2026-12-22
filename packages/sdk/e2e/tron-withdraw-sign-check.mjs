@@ -1,16 +1,8 @@
 /**
- * Offline validation of the SDK Tron withdraw signing path (no funds, no relay).
+ * Offline check that a withdraw signature recovers to the Tron identity, as the relay requires; with RELAY_URL it also
+ * drives `sendMessage`. Build the sdk and wallet-sdk-core first.
  *
- * Builds a withdraw-auth message with the REAL SDK helpers (computeSignedMessageHash,
- * tronIdentityBytes), signs it the way scheme 1 (Tron signMessageV2) expects, and proves the
- * signature recovers back to the Tron identity — exactly the check the relay/NEAR contract does
- * before accepting a withdrawal. If it recovers, a live withdraw would be accepted.
- *
- * If RELAY_URL is also set, it additionally drives the REAL TronSpokeService.sendMessage end-to-end.
- *
- *   PRIVATE_KEY=<64-hex> [RELAY_URL=<ingest url>] node packages/sdk/e2e/tron-withdraw-sign-check.mjs
- *
- * Build the sdk and wallet-sdk-core first: `pnpm --filter=@sodax/sdk --filter=@sodax/wallet-sdk-core build`.
+ * @example PRIVATE_KEY=<64-hex> [RELAY_URL=<ingest url>] node packages/sdk/e2e/tron-withdraw-sign-check.mjs
  */
 import { concat, keccak256, recoverAddress, stringToBytes, toBytes } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
@@ -62,7 +54,7 @@ async function main() {
     chainId: SRC_CHAIN_ID,
     sender,
   };
-  const hash = computeSignedMessageHash(message); // SDK
+  const hash = computeSignedMessageHash(message);
   log('message hash :', hash);
 
   const sig = await walletProvider.signMessage(hash);

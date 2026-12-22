@@ -133,7 +133,7 @@ export function calculateHealthFactorFromBalances({
   currentLiquidationThreshold,
 }: HealthFactorFromBalanceRequest): BigNumber {
   if (valueToBigNumber(borrowBalanceMarketReferenceCurrency).eq(0)) {
-    return valueToBigNumber('-1'); // Invalid number
+    return valueToBigNumber('-1');
   }
 
   return valueToBigNumber(collateralBalanceMarketReferenceCurrency)
