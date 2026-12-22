@@ -10,6 +10,8 @@ import { isHex } from 'viem';
 export type DetailedSwapStatusKey = {
   srcChainKey: SpokeChainKey;
   srcTxHash: string;
+  /** The hub tx an SDK call returned (`intentDeliveryInfo.dstTxHash`): keeps the answer yours when users share the source tx. */
+  dstTxHash?: string;
 };
 
 /** Whichever source answered, payload unmodified (a router, not a merge). */

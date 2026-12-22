@@ -36,7 +36,7 @@ const PARAMS: CreateIntentParams = {
 };
 
 const RESPONSE = {
-  intentDeliveryInfo: { srcChainKey: ChainKeys.BSC_MAINNET, srcTxHash: '0xsrc' },
+  intentDeliveryInfo: { srcChainKey: ChainKeys.BSC_MAINNET, srcTxHash: '0xsrc', dstTxHash: '0xhub' },
   approvalStrategy: 'atomic-batch',
 } as unknown as SwapWithApprovalResponse; // Only intentDeliveryInfo is read; the rest is irrelevant here.
 
@@ -137,6 +137,7 @@ describe('toSwapAttempt', () => {
       phase: 'broadcast',
       srcChainKey: ChainKeys.BSC_MAINNET,
       srcTxHash: '0xsrc',
+      dstTxHash: '0xhub',
     });
   });
 

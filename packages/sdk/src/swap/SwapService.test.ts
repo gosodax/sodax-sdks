@@ -1777,6 +1777,44 @@ describe('SwapService.getDetailedStatus', () => {
     expect(mocks.solverGetStatus).not.toHaveBeenCalled();
   });
 
+  describe('with the hub tx the caller holds', () => {
+    const OWN_HUB_TX = '0xaaa111';
+    const own = { ...key, dstTxHash: OWN_HUB_TX };
+
+    it.each([
+      'solved',
+      'relayed',
+    ] as const)("skips a %s record of another user's deposit for its own hub tx", async status => {
+      record({ status, result: { dstIntentTxHash: HUB_TX } });
+      solverSays(SolverIntentStatusCode.SOLVED, '0xfill');
+
+      expect(await sodax.swaps.getDetailedStatus(own)).toMatchObject({
+        ok: true,
+        value: { source: 'solver', dstTxHash: OWN_HUB_TX, data: { fill_tx_hash: '0xfill' } },
+      });
+      expect(mocks.getTransactionPackets).not.toHaveBeenCalled();
+      expect(mocks.solverGetStatus.mock.calls.at(-1)?.[0]).toEqual({ intent_tx_hash: OWN_HUB_TX });
+    });
+
+    it.each([
+      ['its own hub tx, in any case', { dstIntentTxHash: '0xAAA111' }],
+      ['no hub tx yet', undefined],
+    ])('keeps a record that names %s', async (_, result) => {
+      record({ status: 'relaying', result });
+
+      expect(await sodax.swaps.getDetailedStatus(own)).toMatchObject({ ok: true, value: { source: 'backend' } });
+      expect(mocks.solverGetStatus).not.toHaveBeenCalled();
+    });
+
+    it('asks the solver about it without the relay when there is no record', async () => {
+      noRecord();
+      solverSays(SolverIntentStatusCode.STARTED_NOT_FINISHED);
+
+      expect(await sodax.swaps.getDetailedStatus(own)).toMatchObject({ ok: true, value: { dstTxHash: OWN_HUB_TX } });
+      expect(mocks.getTransactionPackets).not.toHaveBeenCalled();
+    });
+  });
+
   // ── routing to the solver ────────────────────────────────────────────────
 
   // This read is polled on a short interval, so neither dependency may hold it open: a hung relay or

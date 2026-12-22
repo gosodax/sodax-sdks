@@ -1314,6 +1314,7 @@ if (statusResult.ok) {
 const result = await sodax.swaps.getDetailedStatus({
   srcChainKey: ChainKeys.ARBITRUM_MAINNET,
   srcTxHash: swapResponse.intentDeliveryInfo.srcTxHash,
+  dstTxHash: swapResponse.intentDeliveryInfo.dstTxHash, // optional, see below
 });
 
 if (result.ok) {
@@ -1326,6 +1327,8 @@ if (result.ok) {
   }
 }
 ```
+
+`dstTxHash` is the hub tx the swap returned. Pass it when you have it: one source transaction can hold several users' swaps, for example when a bundler sends them together, and the source hash alone can then answer with another user's. Without it, the lookup works from the source hash alone.
 
 `DetailedSwapStatus` is discriminated on `source`, so it narrows on its own — no type guards needed:
 

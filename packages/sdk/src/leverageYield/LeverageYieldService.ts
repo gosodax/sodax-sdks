@@ -83,6 +83,7 @@ import type { BackendApiService, RequestOverrideConfig } from '../backendApi/ind
 import {
   DETAILED_STATUS_NOT_DELIVERED,
   isBackendSubmitTxAbandoned,
+  isRecordOfOtherHubTx,
   readIntentJournalOutcome,
   resolveDeliveredHubTxHash,
 } from '../backendApi/detailedStatusRouting.js';
@@ -1660,7 +1661,12 @@ export class LeverageYieldService {
       );
 
       // `success: false` is the wire contract's "no record found"; `ok` only proves the request succeeded.
-      if (record.ok && record.value.success && !isBackendSubmitTxAbandoned(record.value.data)) {
+      if (
+        record.ok &&
+        record.value.success &&
+        !isBackendSubmitTxAbandoned(record.value.data) &&
+        !isRecordOfOtherHubTx(record.value.data, params.dstTxHash)
+      ) {
         return { ok: true, value: { source: 'backend', data: record.value.data } };
       }
 
@@ -1696,14 +1702,14 @@ export class LeverageYieldService {
     }
   }
 
-  /** Hub tx the solver is keyed on: the source tx on the hub, else from the delivered relay packet / MPC record. */
+  /** Hub tx the solver is keyed on: the caller's own, the source tx on the hub, else from the delivered relay packet / MPC record. */
   private async resolveHubTxHash(
     key: DetailedLeverageYieldStatusKey,
     backendAnswered: boolean,
   ): Promise<Result<Hex, LeverageYieldDetailedStatusError>> {
-    let hubTxHash: string = key.srcTxHash;
+    let hubTxHash: string = key.dstTxHash || key.srcTxHash;
 
-    if (!isHubChainKeyType(key.srcChainKey)) {
+    if (!key.dstTxHash && !isHubChainKeyType(key.srcChainKey)) {
       const delivered = await resolveDeliveredHubTxHash({
         srcChainKey: key.srcChainKey,
         srcTxHash: key.srcTxHash,

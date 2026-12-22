@@ -1,5 +1,4 @@
 import {
-  ChainKeys,
   SOLVED_PAYOUT_HEADROOM_FACTOR,
   isAuthFailure,
   summarizeSwapStatus,
@@ -144,19 +143,13 @@ export function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({
 
   const attempt = toSwapAttempt(swap, intentParams);
   const broadcast = attempt.phase === 'broadcast' ? attempt : undefined;
-  const statusBySourceTx = useDetailedStatus({
-    params: { srcChainKey: broadcast?.srcChainKey, srcTxHash: broadcast?.srcTxHash },
-  });
-  // A source tx several users share can answer with another user's swap; then this swap's own hub tx is read instead.
-  const ownHubTx = broadcast && swap.data?.intentDeliveryInfo.dstTxHash;
-  const isShared = !!ownHubTx && isOtherHubTx(statusBySourceTx.data, ownHubTx);
-  const statusByHubTx = useDetailedStatus({
+  const status = useDetailedStatus({
     params: {
-      srcChainKey: isShared ? ChainKeys.SONIC_MAINNET : undefined,
-      srcTxHash: isShared ? ownHubTx : undefined,
+      srcChainKey: broadcast?.srcChainKey,
+      srcTxHash: broadcast?.srcTxHash,
+      dstTxHash: broadcast?.dstTxHash,
     },
   });
-  const status = isShared ? statusByHubTx : statusBySourceTx;
 
   const hederaWrongChain = hedera.needsAssociation && !hedera.blockedReason && !!dstChainSwitch?.isWrongChain;
   const state = resolveSwapLifecycle({
@@ -265,10 +258,4 @@ export function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({
     xrp,
     hedera,
   };
-}
-
-/** Whether a status answer names a hub tx that is not `ownHubTx`; an answer that names none yet is not another's. */
-function isOtherHubTx(status: UseDetailedStatusResult, ownHubTx: string): boolean {
-  const hubTx = status?.ok ? summarizeSwapStatus(status.value).hubTxHash : undefined;
-  return hubTx !== undefined && hubTx.toLowerCase() !== ownHubTx.toLowerCase();
 }

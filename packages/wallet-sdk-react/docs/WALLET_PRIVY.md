@@ -271,6 +271,9 @@ Or close your dialog before the action starts, if it does not need to show the r
     From an EVM chain the hash alone relays it. If the transaction also holds another user's deposit, as a
     sponsored one can, the returned packet can be that user's: pass the deposit's `relayData` as `data` if
     you still have it.
+  - For a swap, then notify the solver with the hub hash of that packet, or the intent expires unfilled:
+    `sodax.swaps.postExecution({ intent_tx_hash: packet.dst_tx_hash })`, or
+    `sodax.leverageYield.notifySolver` for a leverage-yield swap. A bridge needs only the relay.
   - To find the hash on a sponsored chain, look in the wallet's token transfers (internal transactions
     for a native token). Privy's bundler sends the transaction, so it is not in the wallet's own
     transactions.
@@ -505,11 +508,11 @@ is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
 - One transaction can hold several users' operations, so two users can get the same hash. For a swap, a
   bridge or a leverage-yield deposit or withdraw, the SDK checks the result against the user's own deposit
   data. If the backend's answer includes the relay packet and it is another user's, the SDK finishes the
-  action through the relay. `useSwapLifecycle` then follows that result; after a timeout it has none, and reads
-  the status by source hash. A status lookup by source hash alone,
-  such as `getDetailedStatus`, has no such check and can show another user's result: read the status with the
-  hub hash the action returned (`intentDeliveryInfo.dstTxHash`, with `srcChainKey: ChainKeys.SONIC_MAINNET`).
-  Keep the page open until the action finishes.
+  action through the relay. A status lookup by source hash alone can show another user's result: for a swap or a
+  leverage-yield swap, also pass the hub hash the action returned (`intentDeliveryInfo.dstTxHash`) as `dstTxHash`
+  to `getDetailedStatus`, `useDetailedStatus` or `useLeverageYieldDetailedStatus`. `useSwapLifecycle` does this
+  for you. After a timeout there is no hub hash yet, so the status can still be another user's. The bridge status
+  takes no hub hash: rely on the result `bridge()` returned. Keep the page open until the action finishes.
 - One sponsored send at a time per wallet and chain: a send on a chain where another sponsored send from
   the wallet is still pending sends nothing and ends as an unknown outcome (above). The limit holds when
   Privy replaces the wallet object and when wagmi reconnects a wallet that is still connected; a disconnect

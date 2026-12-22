@@ -4,6 +4,8 @@ import type { Hex, SolverIntentStatusResponse, SpokeChainKey, SubmitTxStatusData
 export type DetailedLeverageYieldStatusKey = {
   srcChainKey: SpokeChainKey;
   srcTxHash: string;
+  /** The hub tx an SDK call returned (`intentDeliveryInfo.dstTxHash`): keeps the answer yours when users share the source tx. */
+  dstTxHash?: string;
 };
 
 /**

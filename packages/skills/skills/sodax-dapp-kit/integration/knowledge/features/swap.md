@@ -14,7 +14,7 @@ useQuote({ params: { payload }, queryOptions });                                
 useSwapAllowance({ params: { payload, srcChainKey, walletProvider }, queryOptions }); // readiness (2s until true)
 useStatus({ params: { intentTxHash }, queryOptions });                            // Intent execution status (3s)
 // Polls 3s; stops on a terminal source, a rejected API key, or 40 consecutive ambiguous reads.
-useDetailedStatus({ params: { srcChainKey, srcTxHash }, queryOptions });          // Swap status by source tx (3s)
+useDetailedStatus({ params: { srcChainKey, srcTxHash, dstTxHash }, queryOptions }); // Swap status by source tx (3s)
 useSwapApprovalStrategy({ params: { payload, walletProvider }, queryOptions });    // 'not-required' | 'atomic-batch' | 'sequential' (no polling)
 
 // Mutations — domain inputs flow through mutate(vars), see Mutation params below
@@ -123,7 +123,7 @@ type UseDetailedStatusParams = ReadHookParams<
 Different transactions — pick by which hash you hold:
 
 - `useStatus` takes the **hub** tx hash (`intentDeliveryInfo.dstTxHash`) and always asks the solver.
-- `useDetailedStatus` takes the **source** tx hash plus chain key (`intentDeliveryInfo.srcTxHash` + `srcChainKey`) and routes to whichever source can answer.
+- `useDetailedStatus` takes the **source** tx hash plus chain key (`intentDeliveryInfo.srcTxHash` + `srcChainKey`) and routes to whichever source can answer. Also pass `intentDeliveryInfo.dstTxHash` as `dstTxHash` when you have it, so the answer stays this user's when several share the source tx.
 
 `useDetailedStatus` invents no status of its own — it returns the backend submit-tx record while that is in play, otherwise the solver's answer, tagged with `source`. The union is discriminated, so narrow on the field (no type guards are exported):
 

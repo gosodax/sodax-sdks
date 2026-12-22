@@ -91,7 +91,7 @@ sodax.swaps.getStatus(
 ): Promise<Result<SolverIntentStatusResponse, SolverErrorResponse>>;   // legacy error shape, NOT SodaxError
 
 sodax.swaps.getDetailedStatus(
-  params: { srcChainKey: SpokeChainKey; srcTxHash: string },   // the SOURCE-chain tx hash
+  params: { srcChainKey: SpokeChainKey; srcTxHash: string; dstTxHash?: string },   // SOURCE-chain tx hash, plus the hub tx swap() returned
 ): Promise<Result<DetailedSwapStatus, SodaxError<'LOOKUP_FAILED'>>>;
 //   Routes to the backend submit-tx record or the solver. Does NOT define a new status vocabulary.
 
@@ -138,7 +138,7 @@ Three readers. Pick by which transaction hash you hold:
 
 - **`sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey })`** — the backend worker record, keyed on the **source** tx. Answers **404** when no record exists (`useBackendSubmitTx: false`, or the submit never landed). Otherwise the record may be *stale*: `swap()` submits before falling back to the client-side relay, so a fallback-completed swap leaves a `pending`/`relaying`/abandoned record behind.
 - **`sodax.swaps.getStatus({ intent_tx_hash })`** — the solver's view of one intent, keyed on the **hub** tx hash (`intentDeliveryInfo.dstTxHash`). Returns the legacy `SolverErrorResponse` error shape, so do not `switch (error.code)` on it.
-- **`sodax.swaps.getDetailedStatus({ srcChainKey, srcTxHash })`** — routes between the two, keyed on the **source** tx. Use this when you only have the source hash and do not know which path the swap took.
+- **`sodax.swaps.getDetailedStatus({ srcChainKey, srcTxHash })`** — routes between the two, keyed on the **source** tx. Use this when you only have the source hash and do not know which path the swap took. Also pass `dstTxHash: intentDeliveryInfo.dstTxHash` when you have it: users can share a source tx, and the source hash alone can then answer with another user's swap.
 
 `getDetailedStatus` defines no status of its own. It returns whichever source can answer, tagged. The backend record is unmodified; a solver answer short of `SOLVED`/`FAILED` is first checked against the backend's durable intent record, so a fill that consumed the remainder reads `SOLVED` and a cancelled intent with nothing filled reads `FAILED` (do not offer a cancel; from a Tron source, release the refund with `sodax.spoke.settleHubRelease` on the `txHash` of the record's `intent-cancelled` event). The union is discriminated on `source` — no type guards are exported, narrow on the field:
 

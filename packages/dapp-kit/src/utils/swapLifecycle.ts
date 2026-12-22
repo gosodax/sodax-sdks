@@ -62,7 +62,7 @@ export type SwapAttemptSource = {
 export type SwapAttempt =
   | { phase: 'none' }
   | { phase: 'submitting' }
-  | { phase: 'broadcast'; srcChainKey: SpokeChainKey; srcTxHash: string; error?: Error }
+  | { phase: 'broadcast'; srcChainKey: SpokeChainKey; srcTxHash: string; dstTxHash?: string; error?: Error }
   | { phase: 'recovering'; srcChainKey: SpokeChainKey; recovery: unknown; error: Error }
   | { phase: 'unconfirmed'; batchId: string; callCount?: number; error: Error }
   | { phase: 'unknown'; srcChainKey: SpokeChainKey; error: Error }
@@ -128,13 +128,15 @@ export function toSwapAttempt(mutation: SwapAttemptSource, intentParams: CreateI
 
 function toFinishedAttempt(mutation: SwapAttemptSource, attempted: CreateIntentParams): SwapAttempt {
   if (mutation.status === 'success' && mutation.data) {
-    const { srcChainKey, srcTxHash } = mutation.data.intentDeliveryInfo;
-    return { phase: 'broadcast', srcChainKey, srcTxHash };
+    const { srcChainKey, srcTxHash, dstTxHash } = mutation.data.intentDeliveryInfo;
+    return { phase: 'broadcast', srcChainKey, srcTxHash, dstTxHash };
   }
   const error = mutation.error ?? new Error('Swap failed');
   const context = isSodaxError(error) ? error.context : undefined;
   if (typeof context?.srcTxHash === 'string') {
-    return { phase: 'broadcast', srcChainKey: attempted.srcChainKey, srcTxHash: context.srcTxHash, error };
+    // Set once the swap reached the hub and only notifying the solver failed.
+    const dstTxHash = typeof context.dstTxHash === 'string' ? context.dstTxHash : undefined;
+    return { phase: 'broadcast', srcChainKey: attempted.srcChainKey, srcTxHash: context.srcTxHash, dstTxHash, error };
   }
   if (context?.recovery !== undefined) {
     return { phase: 'recovering', srcChainKey: attempted.srcChainKey, recovery: context.recovery, error };

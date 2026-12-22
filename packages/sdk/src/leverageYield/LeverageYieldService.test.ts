@@ -1560,6 +1560,16 @@ describe('LeverageYieldService.getDetailedStatus', () => {
     }
   });
 
+  it("reads its own hub tx when the caller holds it and the record is another user's", async () => {
+    const own = { ...key, dstTxHash: `0x${'aa'.repeat(32)}` };
+    record({ status: 'solved', result: { dstIntentTxHash: HUB_TX } });
+    solverSays(SolverIntentStatusCode.SOLVED, '0xfill');
+
+    const value = expectOk(await sodaxDS.leverageYield.getDetailedStatus(own));
+    expect(value).toMatchObject({ source: 'solver', dstTxHash: own.dstTxHash });
+    expect(mocks.getTransactionPackets).not.toHaveBeenCalled();
+  });
+
   it('skips the relay for a hub-source vault swap — the source tx IS the hub tx', async () => {
     backendFails('not found', 404);
     solverSays(SolverIntentStatusCode.SOLVED, '0xfill');

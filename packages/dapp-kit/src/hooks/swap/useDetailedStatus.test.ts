@@ -1,5 +1,12 @@
-import { DETAILED_STATUS_NOT_DELIVERED, SodaxError, SolverIntentStatusCode, type DetailedSwapStatus } from '@sodax/sdk';
-import { describe, expect, it } from 'vitest';
+import {
+  ChainKeys,
+  DETAILED_STATUS_NOT_DELIVERED,
+  SodaxError,
+  SolverIntentStatusCode,
+  type DetailedSwapStatus,
+} from '@sodax/sdk';
+import type { UseQueryOptions } from '@tanstack/react-query';
+import { describe, expect, it, vi } from 'vitest';
 import {
   advanceNotFoundStreak,
   INITIAL_NOT_FOUND_STREAK,
@@ -11,6 +18,31 @@ import {
   isSolverNotFound,
   toNotFoundBudgetRead,
 } from '../shared/solverStatusPolicy.js';
+
+const getDetailedStatus = vi.fn();
+const queryHook = vi.fn();
+vi.mock('react', () => ({ useRef: (initial: unknown) => ({ current: initial }) }));
+vi.mock('../shared/useSodaxContext.js', () => ({
+  useSodaxContext: () => ({ sodax: { swaps: { getDetailedStatus } } }),
+}));
+vi.mock('@tanstack/react-query', () => ({ useQuery: (options: UseQueryOptions) => queryHook(options) }));
+
+const { useDetailedStatus } = await import('./useDetailedStatus.js');
+
+describe('useDetailedStatus wiring', () => {
+  it.each([
+    ['the source tx alone', undefined, []],
+    ['the hub tx too, under its own key', '0xhub', ['0xhub']],
+  ])('reads by %s', async (_, dstTxHash, extraKey) => {
+    const srcChainKey = ChainKeys.ARBITRUM_MAINNET;
+    useDetailedStatus({ params: { srcChainKey, srcTxHash: '0xsrc', dstTxHash } });
+
+    const options = queryHook.mock.lastCall?.[0];
+    expect(options.queryKey).toEqual(['swap', 'detailedStatus', srcChainKey, '0xsrc', ...extraKey]);
+    await options.queryFn();
+    expect(getDetailedStatus).toHaveBeenLastCalledWith({ srcChainKey, srcTxHash: '0xsrc', dstTxHash });
+  });
+});
 
 // Only ambiguous reads (solver NOT_FOUND, no relay packet) spend the budget; an outage must keep polling.
 
