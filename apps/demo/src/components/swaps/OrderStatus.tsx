@@ -643,6 +643,7 @@ function LeverageYieldLiveCard({
       // Orders persist as JSON scalars, so the chain key is widened to `string` on the way in.
       srcChainKey: order.srcChainKey as SpokeChainKey,
       srcTxHash: order.srcTxHash,
+      dstTxHash: order.dstTxHash,
       ...(apiKey ? { apiConfig: { apiKey } } : {}),
     },
   });
@@ -685,7 +686,11 @@ function SwapLiveCard({
 }) {
   const { data: read } = useDetailedStatus({
     // Orders persist as JSON scalars, so the chain key is widened to `string` on the way in.
-    params: { srcChainKey: order.srcChainKey as SpokeChainKey, srcTxHash: order.srcTxHash },
+    params: {
+      srcChainKey: order.srcChainKey as SpokeChainKey,
+      srcTxHash: order.srcTxHash,
+      dstTxHash: order.dstTxHash,
+    },
   });
 
   const derived = useMemo(() => deriveDetailed(read), [read]);
