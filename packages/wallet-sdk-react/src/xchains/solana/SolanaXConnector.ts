@@ -1,13 +1,12 @@
 import type { XAccount } from '@/types/index.js';
-// Wallet is the type from useWallet().wallets — each entry has .adapter (name, icon, url) and .readyState.
-import type { Wallet } from '@solana/wallet-adapter-react';
+import type { SolanaWallet } from '@sodax/solana-sdk/react';
 
 import { XConnector } from '@/core/index.js';
 import { SolanaXService } from './SolanaXService.js';
 
 export class SolanaXConnector extends XConnector {
-  wallet: Wallet;
-  constructor(wallet: Wallet) {
+  wallet: SolanaWallet;
+  constructor(wallet: SolanaWallet) {
     super('SOLANA', wallet?.adapter.name, wallet?.adapter.name);
     this.wallet = wallet;
   }

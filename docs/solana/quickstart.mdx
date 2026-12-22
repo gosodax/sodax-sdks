@@ -22,7 +22,7 @@ npm install @sodax/sdk @sodax/wallet-sdk-core
 
 ## 2. Create a Solana wallet provider
 
-The SDK talks to Solana through `SolanaWalletProvider` from `@sodax/wallet-sdk-core`, built on `@solana/web3.js`. Use private-key mode for scripts and bots, or browser-extension mode to wrap a connected wallet (Phantom, Backpack, Solflare, or anything exposing `publicKey` and `signTransaction`).
+The SDK talks to Solana through `SolanaWalletProvider` from `@sodax/wallet-sdk-core`, which bundles the `@solana/web3.js` code it needs. Use private-key mode for scripts and bots, or browser-extension mode to wrap a connected wallet (Phantom, Backpack, Solflare, or anything exposing `publicKey` and `signTransaction`).
 
 <CodeGroup>
   ```typescript Private key (scripts / bots)

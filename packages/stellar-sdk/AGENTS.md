@@ -10,6 +10,7 @@ Private workspace package (`@sodax/stellar-sdk`, never published) holding the sl
 src/
 ├── index.ts, horizon.ts, rpc.ts, xdr.ts   → "@sodax/stellar-sdk"         (the only names consumers may import)
 ├── wallet.ts                              → "@sodax/stellar-sdk/wallet"  (StellarWalletsKit, allowAllModules)
+├── hot-wallet.ts                          → HOT Wallet client, written here instead of installing `@hot-wallet/sdk`
 └── vendor/
     ├── stellar-sdk/            Apache-2.0 copy, per-file imports, no barrels
     └── stellar-wallets-kit/    MIT copy, slimmed modules + kit.ts

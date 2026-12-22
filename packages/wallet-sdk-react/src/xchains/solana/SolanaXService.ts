@@ -1,20 +1,21 @@
 import { XService } from '@/core/XService.js';
 import { isNativeToken } from '@/utils/index.js';
 import type { XToken } from '@sodax/types';
-import { type Connection, PublicKey } from '@solana/web3.js';
 import {
+  getAssociatedTokenAddress,
+  PublicKey,
+  type SolanaConnection,
   TOKEN_2022_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
-  getAssociatedTokenAddressSync,
-  unpackAccount,
-} from '@solana/spl-token';
-import type { WalletContextState } from '@solana/wallet-adapter-react';
+  unpackTokenAmount,
+} from '@sodax/solana-sdk';
+import type { SolanaWalletState } from '@sodax/solana-sdk/react';
 
 export class SolanaXService extends XService {
   private static instance: SolanaXService;
 
-  public connection: Connection | undefined;
-  public wallet: WalletContextState | undefined;
+  public connection: SolanaConnection | undefined;
+  public wallet: SolanaWalletState | undefined;
 
   private constructor() {
     super('SOLANA');
@@ -69,7 +70,7 @@ export class SolanaXService extends XService {
           index,
           candidates: [TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID].map(programId => ({
             programId,
-            ata: getAssociatedTokenAddressSync(mint, owner, true, programId),
+            ata: getAssociatedTokenAddress(mint, owner, programId),
           })),
         });
       } catch {
@@ -95,7 +96,7 @@ export class SolanaXService extends XService {
             if (!info) continue;
             try {
               balances[candidate.index] =
-                (balances[candidate.index] ?? 0n) + unpackAccount(candidate.ata, info, candidate.programId).amount;
+                (balances[candidate.index] ?? 0n) + unpackTokenAmount(info, candidate.programId);
             } catch {
               // Not a token account for this candidate's program — ignore it.
             }
@@ -132,7 +133,7 @@ export class SolanaXService extends XService {
       // in one getMultipleAccounts call (a fast, direct keyed lookup) and use the one that exists.
       const candidates = [TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID].map(programId => ({
         programId,
-        ata: getAssociatedTokenAddressSync(mint, owner, true, programId),
+        ata: getAssociatedTokenAddress(mint, owner, programId),
       }));
 
       const accounts = await connection.getMultipleAccountsInfo(candidates.map(c => c.ata));
@@ -145,7 +146,7 @@ export class SolanaXService extends XService {
         const info = accounts[i];
         if (!info) continue;
         try {
-          balance += unpackAccount(candidate.ata, info, candidate.programId).amount;
+          balance += unpackTokenAmount(info, candidate.programId);
         } catch {
           // Not a token account for this program — ignore it.
         }

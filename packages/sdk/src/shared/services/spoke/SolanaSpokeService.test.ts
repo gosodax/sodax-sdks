@@ -14,20 +14,13 @@
  * mock balances) are fabricated.
  *
  * Mocking strategy:
- *   - `getAssetManagerProgram` and `getConnectionProgram` from `entities/solana/utils/utils.js` are
- *     spied on the module namespace. They fetch IDLs over the network in production, so they resolve
- *     a fluent stub exposing the `.methods.transfer(...).accountsStrict(...).remainingAccounts(...).instruction()`
- *     and `.methods.sendMessage(...)` chains the SUT consumes. The module's other exports stay real.
  *   - `sleep` from `utils/shared-utils.js` is spied to a no-op so `waitForTransactionReceipt` timeout
  *     tests run instantly.
- *   - `@solana/web3.js` is intentionally NOT module-mocked — real `Connection`, `PublicKey`,
- *     `VersionedTransaction`, `TransactionMessage`, and `SystemProgram` constructors run. Only the
- *     network methods on `sodax.spoke.solana.connection` (`simulateTransaction`, `getLatestBlockhash`,
- *     `getTransaction`, `getBalance`, `getTokenAccountBalance`, `getMultipleAccountsInfo`) are spied
- *     per-test.
- *   - `@solana/spl-token` is NOT mocked either: the wallet-balance tests feed real `AccountLayout`
- *     buffers to the production `unpackAccount` so the decode, the account-size check, and the
- *     program-ownership check all execute for real.
+ *   - Solana code runs for real; only network methods on `sodax.spoke.solana.connection` are spied
+ *     per-test. Deposits and messages are decoded from the built transaction with `@solana/web3.js`,
+ *     and `instructions.test.ts` checks their encoding against Anchor.
+ *   - The wallet-balance tests feed real `AccountLayout` buffers from `@solana/spl-token`, so the
+ *     decode, the account-size check, and the program-ownership check all execute for real.
  *
  * Section organization:
  *   2.  estimateGas                — simulate happy path + value.err throw branch
@@ -39,14 +32,7 @@
  *   8.  static helpers             — getMintTokenProgramId
  */
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import {
-  Connection,
-  PublicKey,
-  SystemProgram,
-  TransactionInstruction,
-  VersionedTransaction,
-  type AccountInfo,
-} from '@solana/web3.js';
+import { PublicKey, SystemProgram, VersionedTransaction, type AccountInfo } from '@solana/web3.js';
 import {
   ACCOUNT_SIZE,
   AccountLayout,
@@ -55,7 +41,7 @@ import {
   TOKEN_PROGRAM_ID,
   getAssociatedTokenAddressSync,
 } from '@solana/spl-token';
-import type BN from 'bn.js';
+import { keccak256 } from 'viem';
 import {
   ChainKeys,
   getIntentRelayChainId,
@@ -68,7 +54,6 @@ import {
 } from '@sodax/types';
 
 import { Sodax } from '../../entities/Sodax.js';
-import * as solanaUtils from '../../entities/solana/utils/utils.js';
 import * as sharedUtils from '../../utils/shared-utils.js';
 import { expectOk } from '../../../test-utils/result.js';
 import { mockSolanaWalletProvider } from '../../../test-utils/walletProviders.js';
@@ -98,46 +83,18 @@ const HUB_WALLET: Address = '0x2222222222222222222222222222222222222222';
 const DST_ADDR: Address = '0x3333333333333333333333333333333333333333';
 const TX_SIG = '5J7XmnPSf2pT8h4QwUQ4yWMUszsBwK9jKnQK4Z3Yj8MhwQ4Zv1k7T3sQqMz7Yj7L3xWnY2KxP9Q2Zz5XbqL';
 
-// Distinct fake program ids — these will be the `.programId` of the mocked programs. Using real
-// base58 strings (not zero-bytes) keeps `.toBase58()` round-trips honest.
 const ASSET_MGR_PROGRAM_ID = new PublicKey(SOL_ASSET_MGR);
 const CONNECTION_PROGRAM_ID = new PublicKey(SOL_CONNECTION);
 
-// The fluent program stub. Each call site of `.methods.transfer(...)` or `.methods.sendMessage(...)`
-// returns the same chain so the test can intercept the final `.instruction()` resolution.
-const makeChain = () => {
-  const chain = {
-    accountsStrict: vi.fn(() => chain),
-    remainingAccounts: vi.fn(() => chain),
-    instruction: vi.fn(),
-  };
-  return chain;
-};
-
-// Returned by getAssetManagerProgram — minimal anchor.Program-shaped object.
-const fakeAssetManagerProgram = {
-  programId: ASSET_MGR_PROGRAM_ID,
-  methods: {
-    transfer: vi.fn(),
-  },
-};
-
-const fakeConnectionProgram = {
-  programId: CONNECTION_PROGRAM_ID,
-  methods: {
-    sendMessage: vi.fn(),
-  },
-};
-
-// Deterministic TransactionInstruction stand-ins produced by `.instruction()`. These pass through
-// `convertTransactionInstructionToRaw` (real impl, preserved by `...actual` spread) so the shape
-// must be the genuine `TransactionInstruction` class.
-const makeFakeInstruction = (programId: PublicKey = ASSET_MGR_PROGRAM_ID): TransactionInstruction =>
-  new TransactionInstruction({
-    keys: [{ pubkey: ASSET_MGR_PROGRAM_ID, isSigner: false, isWritable: true }],
-    programId,
-    data: Buffer.from([1, 2, 3, 4]),
-  });
+/** The program call in a built transaction, after the two compute-budget instructions. */
+function decodeCall(base64: string): { program: string; keys: string[]; data: Buffer } {
+  const { message } = VersionedTransaction.deserialize(Buffer.from(base64, 'base64'));
+  const keyAt = (index: number) => message.staticAccountKeys[index]?.toBase58() ?? '';
+  expect(message.compiledInstructions).toHaveLength(3);
+  const call = message.compiledInstructions[2];
+  if (!call) throw new Error('No program call');
+  return { program: keyAt(call.programIdIndex), keys: call.accountKeyIndexes.map(keyAt), data: Buffer.from(call.data) };
+}
 
 let mockSolanaProvider: ISolanaWalletProvider;
 let sleepSpy: MockInstance<typeof sharedUtils.sleep>;
@@ -145,21 +102,8 @@ let sleepSpy: MockInstance<typeof sharedUtils.sleep>;
 // Default blockhash for buildV0Txn — getLatestBlockhash is spied per-test where needed.
 const FAKE_BLOCKHASH = 'GHtXQBsoZHVnNFa9YevAzFr17DJjgHXk3ycTKD5xD3Zi';
 
-// Re-wire the fluent chain on every test so `instruction.mockResolvedValueOnce(...)` interactions
-// don't bleed across tests. The fake programs themselves keep their `.programId` identity.
 beforeEach(() => {
   vi.clearAllMocks();
-  const transferChain = makeChain();
-  const sendMessageChain = makeChain();
-  fakeAssetManagerProgram.methods.transfer = vi.fn(() => transferChain);
-  fakeConnectionProgram.methods.sendMessage = vi.fn(() => sendMessageChain);
-  // Default: returning a real TransactionInstruction so `convertTransactionInstructionToRaw` works.
-  transferChain.instruction.mockResolvedValue(makeFakeInstruction(ASSET_MGR_PROGRAM_ID));
-  sendMessageChain.instruction.mockResolvedValue(makeFakeInstruction(CONNECTION_PROGRAM_ID));
-
-  // The fakes model only the anchor.Program members the SUT reads.
-  vi.spyOn(solanaUtils, 'getAssetManagerProgram').mockResolvedValue(fakeAssetManagerProgram as never);
-  vi.spyOn(solanaUtils, 'getConnectionProgram').mockResolvedValue(fakeConnectionProgram as never);
   sleepSpy = vi.spyOn(sharedUtils, 'sleep').mockResolvedValue(undefined);
   mockSolanaProvider = mockSolanaWalletProvider();
 });
@@ -186,9 +130,7 @@ describe('SolanaSpokeService.estimateGas', () => {
 
   it('returns unitsConsumed from a successful simulateTransaction', async () => {
     const data = await buildSerializedTx();
-    // simulateTransaction is invoked on a fresh Connection inside estimateGas (not on
-    // solanaSpoke.connection), so we spy on the Connection prototype.
-    const simulateSpy = vi.spyOn(Connection.prototype, 'simulateTransaction').mockResolvedValueOnce({
+    const simulateSpy = vi.spyOn(solanaSpoke.connection, 'simulateTransaction').mockResolvedValueOnce({
       context: { slot: 1 },
       value: { err: null, logs: [], unitsConsumed: 12_345, accounts: null, returnData: null },
     });
@@ -205,7 +147,7 @@ describe('SolanaSpokeService.estimateGas', () => {
   it('throws with JSON-encoded error when simulateTransaction returns value.err', async () => {
     const data = await buildSerializedTx();
     const simErr = { InstructionError: [0, 'Custom'] };
-    vi.spyOn(Connection.prototype, 'simulateTransaction').mockResolvedValueOnce({
+    vi.spyOn(solanaSpoke.connection, 'simulateTransaction').mockResolvedValueOnce({
       context: { slot: 1 },
       value: { err: simErr, logs: [], unitsConsumed: 0, accounts: null, returnData: null },
     });
@@ -250,37 +192,44 @@ describe('SolanaSpokeService.deposit', () => {
     expect(result.from).toBe(SRC_ADDR);
     expect(result.to).toBe(ASSET_MGR_PROGRAM_ID.toBase58());
     expect(result.value).toBe(1_000n);
-    expect(() => VersionedTransaction.deserialize(Buffer.from(result.data, 'base64'))).not.toThrow();
-    // Asset-manager and connection programs are fetched via the mocked utils helpers.
-    expect(solanaUtils.getAssetManagerProgram).toHaveBeenCalledWith(SRC_ADDR, solanaConfig.rpcUrl, SOL_ASSET_MGR);
-    expect(solanaUtils.getConnectionProgram).toHaveBeenCalledWith(SRC_ADDR, solanaConfig.rpcUrl, SOL_CONNECTION);
-    // The transfer method was called with (amountBN, recipientBytes, dataHashBytes).
-    expect(fakeAssetManagerProgram.methods.transfer).toHaveBeenCalledTimes(1);
-    const transferArgs = (fakeAssetManagerProgram.methods.transfer as ReturnType<typeof vi.fn>).mock.calls[0];
-    if (!transferArgs) throw new Error('transfer not called');
-    const [amountBN, recipientBuf, dataHashBuf] = transferArgs as [BN, Buffer, Buffer];
-    expect(amountBN.toString()).toBe('1000');
-    expect(Buffer.from(recipientBuf).toString('hex')).toBe(HUB_WALLET.slice(2));
-    // data defaults to a 32-byte keccak hash even when the caller passes '0x'.
-    expect(dataHashBuf.length).toBe(32);
 
-    // accountsStrict must be invoked with native vault accounts.
-    const transferChain = (fakeAssetManagerProgram.methods.transfer as ReturnType<typeof vi.fn>).mock.results[0]
-      ?.value as ReturnType<typeof makeChain>;
-    expect(transferChain.accountsStrict).toHaveBeenCalledTimes(1);
-    const accounts = (transferChain.accountsStrict as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
-    expect(accounts.tokenVaultAccount).toBeNull();
-    expect(accounts.signerTokenAccount).toBeNull();
-    expect(accounts.mint).toBeNull();
-    expect(accounts.nativeVaultAccount.toBase58()).toBe(
+    const { program, keys, data } = decodeCall(result.data);
+    expect(program).toBe(SOL_ASSET_MGR);
+    expect(keys).toEqual([
+      SRC_ADDR,
+      SystemProgram.programId.toBase58(),
+      AssetManagerPDA.config(ASSET_MGR_PROGRAM_ID).pda.toBase58(),
       AssetManagerPDA.vault_native(ASSET_MGR_PROGRAM_ID).pda.toBase58(),
-    );
-    expect(accounts.systemProgram.toBase58()).toBe(SystemProgram.programId.toBase58());
-    expect(accounts.connection.toBase58()).toBe(CONNECTION_PROGRAM_ID.toBase58());
-    // remainingAccounts must include the connection config PDA.
-    expect(transferChain.remainingAccounts).toHaveBeenCalledTimes(1);
-    const remaining = (transferChain.remainingAccounts as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
-    expect(remaining[0].pubkey.toBase58()).toBe(ConnectionConfigPDA.config(CONNECTION_PROGRAM_ID).pda.toBase58());
+      SOL_ASSET_MGR, // no token vault
+      SOL_ASSET_MGR, // no token account
+      AssetManagerPDA.authority(ASSET_MGR_PROGRAM_ID).pda.toBase58(),
+      SOL_ASSET_MGR, // no mint
+      SOL_CONNECTION,
+      TOKEN_PROGRAM_ID.toBase58(),
+      ConnectionConfigPDA.config(CONNECTION_PROGRAM_ID).pda.toBase58(),
+    ]);
+    // 8-byte tag, u64 amount, then the recipient and the 32-byte keccak hash of the data, each length-prefixed.
+    expect(data.readBigUInt64LE(8)).toBe(1_000n);
+    expect(data.subarray(20, 40).toString('hex')).toBe(HUB_WALLET.slice(2));
+    expect(data.subarray(44).toString('hex')).toBe(keccak256('0x').slice(2));
+  });
+
+  it('reads nothing from the chain but the blockhash, and the mint of a token', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const { id, method }: { id: string; method: string } = JSON.parse(String(init?.body));
+      const value = method === 'getLatestBlockhash' ? { blockhash: FAKE_BLOCKHASH, lastValidBlockHeight: 0 } : null;
+      return Response.json({ jsonrpc: '2.0', id, result: { context: { slot: 1 }, value } });
+    });
+    const methods = () => fetchSpy.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).method);
+    // Uses its own instance so `fetch` is read after the spy is in place.
+    const { spoke } = new Sodax();
+
+    await spoke.solana.deposit(depositParams<true>({ token: SOL_NATIVE, raw: true }));
+    expect(methods()).toEqual(['getLatestBlockhash']);
+
+    fetchSpy.mockClear();
+    await spoke.solana.deposit(depositParams<true>({ token: SOL_BNUSD, raw: true }));
+    expect(methods()).toEqual(['getAccountInfo', 'getLatestBlockhash']);
   });
 
   it('SPL path resolves a Token-2022 mint and threads it into the ATA + tokenProgram', async () => {
@@ -293,18 +242,18 @@ describe('SolanaSpokeService.deposit', () => {
       owner: TOKEN_2022_PROGRAM_ID,
     } as never);
 
-    await solanaSpoke.deposit(depositParams<true>({ token: SOL_BNUSD, raw: true }));
+    const { data } = await solanaSpoke.deposit(depositParams<true>({ token: SOL_BNUSD, raw: true }));
 
-    const transferChain = (fakeAssetManagerProgram.methods.transfer as ReturnType<typeof vi.fn>).mock.results[0]
-      ?.value as ReturnType<typeof makeChain>;
-    const accounts = (transferChain.accountsStrict as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
+    const { keys } = decodeCall(data);
     // The mint's program must flip both the tokenProgram account and the ATA derivation.
-    expect(accounts.tokenProgram.toBase58()).toBe(TOKEN_2022_PROGRAM_ID.toBase58());
-    const expectedAta = await SolanaSpokeService.getAssociatedTokenAddress(SOL_BNUSD, SRC_ADDR, TOKEN_2022_PROGRAM_ID);
-    expect(accounts.signerTokenAccount).toBe(expectedAta);
+    expect(keys[9]).toBe(TOKEN_2022_PROGRAM_ID.toBase58());
+    expect(keys[5]).toBe(
+      await SolanaSpokeService.getAssociatedTokenAddress(SOL_BNUSD, SRC_ADDR, TOKEN_2022_PROGRAM_ID),
+    );
     // The legacy-derived ATA differs, proving the program id actually changes the address.
-    const legacyAta = await SolanaSpokeService.getAssociatedTokenAddress(SOL_BNUSD, SRC_ADDR, TOKEN_PROGRAM_ID);
-    expect(accounts.signerTokenAccount).not.toBe(legacyAta);
+    expect(keys[5]).not.toBe(await SolanaSpokeService.getAssociatedTokenAddress(SOL_BNUSD, SRC_ADDR, TOKEN_PROGRAM_ID));
+    expect(keys[7]).toBe(SOL_BNUSD);
+    expect(keys[4]).toBe(AssetManagerPDA.vault_token(ASSET_MGR_PROGRAM_ID, new PublicKey(SOL_BNUSD)).pda.toBase58());
   });
 
   it('raw=false delegates to walletProvider.buildV0Txn and walletProvider.sendTransaction', async () => {
@@ -518,17 +467,19 @@ describe('SolanaSpokeService.sendMessage', () => {
     expect(result.from).toBe(SRC_ADDR);
     expect(result.to).toBe(CONNECTION_PROGRAM_ID.toBase58());
     expect(result.value).toBe(0n);
-    expect(typeof result.data).toBe('string');
-    const bytes = Buffer.from(result.data, 'base64');
-    expect(() => VersionedTransaction.deserialize(bytes)).not.toThrow();
 
+    const { program, keys, data } = decodeCall(result.data);
+    expect(program).toBe(SOL_CONNECTION);
+    expect(keys).toEqual([
+      SRC_ADDR,
+      SOL_CONNECTION, // no calling program
+      SystemProgram.programId.toBase58(),
+      ConnectionConfigPDA.config(CONNECTION_PROGRAM_ID).pda.toBase58(),
+    ]);
     expect(getIntentRelayChainId(SONIC)).toBe(146n);
-    const sendArgs = (fakeConnectionProgram.methods.sendMessage as ReturnType<typeof vi.fn>).mock.calls[0];
-    if (!sendArgs) throw new Error('sendMessage not called');
-    const [relayBN, dstAddrBuf, payloadHashBuf] = sendArgs as [BN, Buffer, Buffer];
-    expect(relayBN.toString()).toBe('146');
-    expect(Buffer.from(dstAddrBuf).toString('hex')).toBe(DST_ADDR.slice(2));
-    expect(payloadHashBuf.length).toBe(32);
+    expect(data.readBigUInt64LE(8)).toBe(146n);
+    expect(data.subarray(28, 48).toString('hex')).toBe(DST_ADDR.slice(2));
+    expect(data.subarray(52).toString('hex')).toBe(keccak256('0xdeadbeef').slice(2));
   });
 
   it('raw=false delegates to walletProvider.buildV0Txn and walletProvider.sendTransaction', async () => {

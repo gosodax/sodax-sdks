@@ -27,8 +27,8 @@ export type {
 // ─── Sui (@mysten/sui) ─────────────────────────────────────────────────────
 export type { Transaction, TransactionArgument } from '@mysten/sui/transactions';
 
-// ─── Solana (@solana/web3.js) ──────────────────────────────────────────────
-export type { Commitment, ConnectionConfig, SendOptions } from '@solana/web3.js';
+// ─── Solana (bundled @sodax/solana-sdk) ──────────────────────────────────────────
+export type { Commitment, ConnectionConfig, SendOptions } from '@sodax/solana-sdk';
 
 // ─── Injective ─────────────────────────────────────────────────────────────
 export type { Network, ChainId, EvmChainId } from '@sodax/injective-sdk';

@@ -117,7 +117,7 @@ export type EvmAdapterFields = {
 /** Opaque value returned by `privy()` from '@sodax/wallet-sdk-react/privy'. */
 export type PrivySource = { readonly kind: 'privy' };
 
-/** `@solana/wallet-adapter-react` provider settings. */
+/** Solana wallet connection settings. */
 export type SolanaAdapterFields = {
   /** Auto-connect previously connected Solana wallet on mount. @default true */
   autoConnect?: boolean;

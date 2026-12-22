@@ -19,7 +19,7 @@ It is intentionally framework-agnostic — Node ≥ 20.12, browser, edge runtime
 | Chain family | Provider class | Underlying chain SDK |
 |---|---|---|
 | EVM (14 chains)        | `EvmWalletProvider`       | `viem` |
-| Solana                 | `SolanaWalletProvider`    | `@solana/web3.js` |
+| Solana                 | `SolanaWalletProvider`    | `@solana/web3.js` code, bundled |
 | Sui                    | `SuiWalletProvider`       | `@mysten/sui` |
 | Bitcoin                | `BitcoinWalletProvider`   | `bitcoinjs-lib` (+ `ecpair`, `secp256k1`) |
 | Stellar                | `StellarWalletProvider`   | bundled `@sodax/stellar-sdk` (vendored slice of `@stellar/stellar-sdk` 17) |

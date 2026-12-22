@@ -2,6 +2,11 @@ import type { Base64String } from '../shared/shared.js';
 import type { ICoreWallet } from '../wallet/wallet.js';
 import type { VersionedTransactionResponse } from './solana-web3.js';
 
+export type {
+  Connection as SolanaWeb3Connection,
+  VersionedTransaction as SolanaWeb3VersionedTransaction,
+} from './solana-web3.js';
+
 export type SolanaEoaAddress = string;
 export type TransactionSignature = string;
 export type SolanaSerializedTransaction = Uint8Array;

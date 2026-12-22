@@ -16,7 +16,7 @@ const warnedShortIdentifiers = new Set<string>();
  * consumer to enumerate ids. For the same reason there is no `exact` mode —
  * ids are not a stable public contract (many come from upstream libs like
  * `@hot-labs/near-connect`, the Stellar wallets kit, wagmi EIP-6963,
- * `@solana/wallet-adapter-react`), and pinning to them would be fragile.
+ * Solana's Wallet Standard), and pinning to them would be fragile.
  *
  * When the target is a **specific connector** rather than a brand, prefer the
  * explicit path:

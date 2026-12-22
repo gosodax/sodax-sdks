@@ -1,13 +1,13 @@
 # Solana — `SolanaWalletProvider`
 
-Backed by `@solana/web3.js` and `@solana/wallet-adapter-base` interfaces.
+Bundles the `@solana/web3.js` and `@solana/spl-token` code it needs, so there is no Solana package to install. An app that installs `@solana/web3.js` itself gets its types on this class.
 
 | | |
 |---|---|
 | Class | `SolanaWalletProvider` |
 | Interface | `ISolanaWalletProvider` (from `@sodax/types`) |
 | Discriminant style | **Field presence** (no `type` field) |
-| Underlying SDK | `@solana/web3.js` |
+| Underlying SDK | `@solana/web3.js` code, bundled |
 
 ---
 
@@ -82,7 +82,7 @@ Default slice merging:
 | Field | Type | Notes |
 |---|---|---|
 | `chainType` | `'SOLANA'` (literal) | Discriminant. |
-| `connection` | `Connection` | The web3.js Connection, derived from `endpoint` + defaults. |
+| `connection` | `Connection` | Has the whole web3.js `Connection` API, derived from `endpoint` + defaults. Calls the provider does not make itself load a bundled web3.js file on first use. |
 
 `wallet` (Keypair or `WalletContextState`) is private — call provider methods instead.
 
@@ -91,7 +91,9 @@ Default slice merging:
 ## Gotchas
 
 - **`buildV0Txn` is the canonical path for building transactions.** It picks the keypair-vs-adapter signing path internally based on construction mode. Don't construct transactions yourself.
-- **`WalletContextState.signTransaction` is allowed to be `undefined`.** This mirrors `@solana/wallet-adapter-base` — the adapter may not implement signing for all flows. The provider throws at signing time if `signTransaction` is missing.
+- **`WalletContextState.signTransaction` is allowed to be `undefined`.** This mirrors Solana's wallet adapter, where a wallet may not implement signing. The provider throws at signing time if `signTransaction` is missing.
+- **Don't use `instanceof` across libraries.** Keys, transactions and `connection` from this provider work when passed to the app's own `@solana/web3.js`, but `x instanceof PublicKey` or `tx instanceof VersionedTransaction` is false. In a custom `signTransaction`, test `'version' in tx` instead.
+- **`privateKey` takes the secret key bytes, not a `Keypair`.** A web3.js `Keypair` passed as `wallet` is rejected; use `{ privateKey: keypair.secretKey, endpoint }`.
 - **`confirmCommitment` defaults to `'finalized'`.** Slow but safe. Lower (`'confirmed'`) for faster UX, with the usual finality caveats.
 - **`endpoint` is a required field.** There is no public-RPC fallback like EVM has.
 

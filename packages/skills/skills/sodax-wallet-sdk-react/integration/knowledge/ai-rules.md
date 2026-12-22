@@ -26,7 +26,7 @@ grep -l "wagmi\|@solana/wallet-adapter\|@mysten/dapp-kit-react" <user>/package.j
 
 **If React < 19**, stop and tell the user — this package requires React 19.
 
-**If wagmi / @solana/wallet-adapter / @mysten/dapp-kit-react are already direct dependencies**, stop and ask the user — this package mounts those internally; running both will cause duplicate provider context errors.
+**If wagmi / @mysten/dapp-kit-react are already direct dependencies**, stop and ask the user — this package mounts those internally; running both will cause duplicate provider context errors. **If the app uses `useWallet()` or `useConnection()` from `@solana/wallet-adapter-react`**, add `import '@sodax/wallet-sdk-react/solana-wallet-adapter';` before `SodaxWalletProvider` renders and remove the app's own Solana `WalletProvider`: the hooks then read the wallet that SODAX connected. See [`recipes/setup.md`](./recipes/setup.md#use-solanas-own-hooks).
 
 ### 2. Always start with `setup.md`
 

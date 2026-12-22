@@ -1,18 +1,20 @@
 import { Buffer } from 'buffer';
-import { getAssociatedTokenAddress } from '@solana/spl-token';
 import {
   type Commitment,
-  Connection,
   type ConnectionConfig,
-  Keypair,
+  createConnection,
+  createTransaction,
+  deserializeTransaction,
+  getAssociatedTokenAddress,
   PublicKey,
   type RpcResponseAndContext,
   type SendOptions,
+  type SolanaConnection,
+  type SolanaVersionedTransaction,
   type TokenAmount,
   TransactionInstruction,
-  TransactionMessage,
-  VersionedTransaction,
-} from '@solana/web3.js';
+} from '@sodax/solana-sdk';
+import { Keypair } from '@sodax/solana-sdk/wallet';
 import type {
   ISolanaWalletProvider,
   SolanaAccountMeta,
@@ -46,14 +48,14 @@ function isPrivateKeySolanaWalletConfig(
 function isBrowserExtensionSolanaWalletConfig(
   walletConfig: SolanaWalletConfig,
 ): walletConfig is BrowserExtensionSolanaWalletConfig {
-  return 'wallet' in walletConfig && !(walletConfig.wallet instanceof Keypair);
+  // A web3.js `Keypair` also has a `publicKey`, but is not a wallet; it belongs in `privateKey`.
+  return 'wallet' in walletConfig && !('secretKey' in walletConfig.wallet);
 }
 
 export class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefaults> implements ISolanaWalletProvider {
   public readonly chainType = 'SOLANA' as const;
-  public readonly connection: Connection;
+  public readonly connection: SolanaConnection;
   private readonly wallet: Keypair | WalletContextState;
-  private readonly isAdapterMode: boolean;
 
   constructor(walletConfig: SolanaWalletConfig) {
     super(walletConfig.defaults);
@@ -63,15 +65,13 @@ export class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefault
 
     if (isPrivateKeySolanaWalletConfig(walletConfig)) {
       this.wallet = Keypair.fromSecretKey(walletConfig.privateKey);
-      this.isAdapterMode = false;
-      this.connection = new Connection(walletConfig.endpoint, connectionConfig);
+      this.connection = createConnection(walletConfig.endpoint, connectionConfig);
       return;
     }
 
     if (isBrowserExtensionSolanaWalletConfig(walletConfig)) {
       this.wallet = walletConfig.wallet;
-      this.isAdapterMode = true;
-      this.connection = new Connection(walletConfig.endpoint, connectionConfig);
+      this.connection = createConnection(walletConfig.endpoint, connectionConfig);
       return;
     }
 
@@ -103,7 +103,7 @@ export class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefault
 
   public async signAndSendTransaction(params: SolanaRawTransaction): Promise<TransactionSignature> {
     const serializedTxBytes = Buffer.from(params.data, 'base64');
-    const versionedTx = VersionedTransaction.deserialize(serializedTxBytes);
+    const versionedTx = deserializeTransaction(serializedTxBytes);
     const signedTx = await this.signAndSerializeTransaction(versionedTx);
     return this.sendTransaction(signedTx);
   }
@@ -124,81 +124,52 @@ export class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefault
   }
 
   async buildV0Txn(rawInstructions: SolanaRawTransactionInstruction[]): Promise<SolanaSerializedTransaction> {
-    if (this.isAdapterMode) {
-      return this.buildV0TxnWithAdapter(rawInstructions);
-    }
-    return this.buildV0TxnWithKeypair(rawInstructions);
-  }
-
-  private async buildV0TxnWithAdapter(
-    rawInstructions: SolanaRawTransactionInstruction[],
-  ): Promise<SolanaSerializedTransaction> {
-    const adapterWallet = this.wallet as WalletContextState;
-
-    if (!adapterWallet.publicKey) {
+    const { publicKey } = this.wallet;
+    if (!publicKey) {
       throw new Error('Wallet public key is not initialized');
     }
-    if (!adapterWallet.signTransaction) {
+    if (!(this.wallet instanceof Keypair) && !this.wallet.signTransaction) {
       throw new Error('Wallet signTransaction is not initialized');
     }
 
     const instructions = this.buildTransactionInstruction(rawInstructions);
-    const latestBlockhash = await this.connection.getLatestBlockhash();
-    const messageV0 = new TransactionMessage({
-      payerKey: adapterWallet.publicKey,
-      recentBlockhash: latestBlockhash.blockhash,
-      instructions,
-    }).compileToV0Message();
-
-    const tx = await adapterWallet.signTransaction(new VersionedTransaction(messageV0));
-    return tx.serialize();
+    const { blockhash } = await this.connection.getLatestBlockhash();
+    return this.signAndSerializeTransaction(
+      createTransaction({ payerKey: publicKey, recentBlockhash: blockhash, instructions }),
+    );
   }
 
-  public async signTransaction(transaction: VersionedTransaction): Promise<VersionedTransaction> {
-    if (this.isAdapterMode) {
-      return this.signTransactionWithAdapter(transaction);
+  public async signTransaction(transaction: SolanaVersionedTransaction): Promise<SolanaVersionedTransaction> {
+    if (this.wallet instanceof Keypair) {
+      return this.signTransactionWithKeypair(transaction);
     }
-    return this.signTransactionWithKeypair(transaction);
+    return this.signTransactionWithAdapter(transaction);
   }
 
-  public async signAndSerializeTransaction(transaction: VersionedTransaction): Promise<SolanaSerializedTransaction> {
+  public async signAndSerializeTransaction(
+    transaction: SolanaVersionedTransaction,
+  ): Promise<SolanaSerializedTransaction> {
     const tx = await this.signTransaction(transaction);
     return tx.serialize();
   }
 
-  public async signTransactionWithAdapter(transaction: VersionedTransaction): Promise<VersionedTransaction> {
-    const adapterWallet = this.wallet as WalletContextState;
-    if (!adapterWallet.signTransaction) {
+  public async signTransactionWithAdapter(
+    transaction: SolanaVersionedTransaction,
+  ): Promise<SolanaVersionedTransaction> {
+    if (this.wallet instanceof Keypair || !this.wallet.signTransaction) {
       throw new Error('Wallet signTransaction is not initialized');
     }
-    return adapterWallet.signTransaction(transaction);
+    return this.wallet.signTransaction(transaction);
   }
 
-  public async signTransactionWithKeypair(transaction: VersionedTransaction): Promise<VersionedTransaction> {
-    if (this.isAdapterMode) {
+  public async signTransactionWithKeypair(
+    transaction: SolanaVersionedTransaction,
+  ): Promise<SolanaVersionedTransaction> {
+    if (!(this.wallet instanceof Keypair)) {
       throw new Error('Cannot sign transaction with keypair in adapter mode');
     }
-
-    const keypairWallet = this.wallet as Keypair;
-    transaction.sign([keypairWallet]);
+    transaction.sign([this.wallet]);
     return transaction;
-  }
-
-  private async buildV0TxnWithKeypair(
-    rawInstructions: SolanaRawTransactionInstruction[],
-  ): Promise<SolanaSerializedTransaction> {
-    const keypairWallet = this.wallet as Keypair;
-    const instructions = this.buildTransactionInstruction(rawInstructions);
-
-    const messageV0 = new TransactionMessage({
-      payerKey: keypairWallet.publicKey,
-      recentBlockhash: (await this.connection.getLatestBlockhash()).blockhash,
-      instructions,
-    }).compileToV0Message();
-
-    const tx = new VersionedTransaction(messageV0);
-    tx.sign([keypairWallet]);
-    return tx.serialize();
   }
 
   public getWalletBase58PublicKey(): SolanaBase58PublicKey {
@@ -216,7 +187,7 @@ export class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefault
     if (!this.wallet.publicKey) {
       throw new Error('Wallet public key is not initialized');
     }
-    return (await getAssociatedTokenAddress(new PublicKey(mint), this.wallet.publicKey, true)).toBase58();
+    return getAssociatedTokenAddress(new PublicKey(mint), this.wallet.publicKey).toBase58();
   }
 
   public async getBalance(publicKey: SolanaBase58PublicKey): Promise<number> {

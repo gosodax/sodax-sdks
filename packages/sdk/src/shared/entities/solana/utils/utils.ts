@@ -1,11 +1,16 @@
 import { Buffer } from 'buffer';
-import { PublicKey, type TransactionInstruction, Connection } from '@solana/web3.js';
+import { PublicKey, type PublicKeyLike } from '@sodax/solana-sdk';
 import type { Hex } from 'viem';
 import { ChainKeys, spokeChainConfig, type SolanaRawTransactionInstruction } from '@sodax/types';
-import { AnchorProvider, Program } from '@coral-xyz/anchor';
+import type { AnchorProvider, Program } from '@coral-xyz/anchor';
 import type { AssetManager } from '../types/asset_manager.js';
 import type { Connection as ConnectionContract } from '../types/connection.js';
+
+// The helpers below load Anchor on their first call. The SDK's own flows don't use them.
+const loadAnchor = () => import('@sodax/solana-sdk/anchor');
+
 export async function getProvider(base58PublicKey: string, rpcUrl: string): Promise<AnchorProvider> {
+  const { AnchorProvider, Connection, PublicKey } = await loadAnchor();
   const wallet = {
     publicKey: new PublicKey(base58PublicKey),
     signTransaction: () => Promise.reject(),
@@ -17,6 +22,7 @@ export async function getProvider(base58PublicKey: string, rpcUrl: string): Prom
 
 export async function getAssetManagerIdl(assetManager: string, provider: AnchorProvider) {
   try {
+    const { Program, PublicKey } = await loadAnchor();
     const idl = await Program.fetchIdl(new PublicKey(assetManager), provider);
 
     if (!idl) {
@@ -32,6 +38,7 @@ export async function getAssetManagerIdl(assetManager: string, provider: AnchorP
 
 export async function getConnectionIdl(connection: string, provider: AnchorProvider) {
   try {
+    const { Program, PublicKey } = await loadAnchor();
     const idl = await Program.fetchIdl(new PublicKey(connection), provider);
 
     if (!idl) {
@@ -53,6 +60,8 @@ export async function getAssetManagerProgram(
   const provider = await getProvider(base58PublicKey, rpcUrl);
   const idl = await getAssetManagerIdl(assetManager, provider);
 
+  const { Program } = await loadAnchor();
+
   return new Program(idl, provider) as unknown as Program<AssetManager>;
 }
 
@@ -64,10 +73,12 @@ export async function getConnectionProgram(
   const provider = await getProvider(base58PublicKey, rpcUrl);
   const idl = await getConnectionIdl(connection, provider);
 
+  const { Program } = await loadAnchor();
+
   return new Program(idl, provider) as unknown as Program<ConnectionContract>;
 }
 
-export function getSolanaAddressBytes(address: PublicKey): Hex {
+export function getSolanaAddressBytes(address: PublicKeyLike): Hex {
   return `0x${Buffer.from(address.toBytes()).toString('hex')}` as Hex;
 }
 
@@ -76,16 +87,17 @@ export function hexToSolanaAddress(hex: Hex): PublicKey {
   return new PublicKey(Buffer.from(hexWithoutPrefix, 'hex'));
 }
 
-export function isSolanaNativeToken(address: PublicKey): boolean {
-  if (address.equals(new PublicKey(spokeChainConfig[ChainKeys.SOLANA_MAINNET].nativeToken))) {
-    return true;
-  }
-  return false;
+export function isSolanaNativeToken(address: PublicKeyLike): boolean {
+  return address.toBase58() === spokeChainConfig[ChainKeys.SOLANA_MAINNET].nativeToken;
 }
 
-export function convertTransactionInstructionToRaw(
-  instruction: TransactionInstruction,
-): SolanaRawTransactionInstruction {
+type Instruction = {
+  keys: { pubkey: PublicKeyLike; isSigner: boolean; isWritable: boolean }[];
+  programId: PublicKeyLike;
+  data: Uint8Array;
+};
+
+export function convertTransactionInstructionToRaw(instruction: Instruction): SolanaRawTransactionInstruction {
   return {
     keys: instruction.keys.map(key => ({
       pubkey: key.pubkey.toBase58(),

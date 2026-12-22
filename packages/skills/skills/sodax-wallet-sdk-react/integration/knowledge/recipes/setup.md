@@ -77,11 +77,23 @@ For wagmi cookie hydration in App Router, also see [`recipes/ssr-setup.md`](../.
 | Slot | React adapter mounted? | Notes |
 |---|---|---|
 | `EVM` | ✅ wagmi | One connection across every configured EVM chain. WalletConnect opt-in via `EVM.walletConnect.projectId`. |
-| `SOLANA` | ✅ `@solana/wallet-adapter-react` | `autoConnect` defaults to `true`. |
+| `SOLANA` | ✅ bundled Wallet Standard adapter | `autoConnect` defaults to `true`. |
 | `SUI` | ✅ `@mysten/dapp-kit-react` | `network` defaults to `'mainnet'`. |
 | `BITCOIN` / `STELLAR` / `INJECTIVE` / `NEAR` / `STACKS` / `TRON` | ❌ no React adapter | Service auto-registered at mount. Connector list shipped per chain. |
 
 For chain key constants and per-chain entry shapes, see [`../reference/chain-support.md`](../reference/chain-support.md).
+
+---
+
+## Use Solana's own hooks
+
+Only when the app, or a component library it uses, calls `useWallet()` or `useConnection()` from `@solana/wallet-adapter-react`. Keep that package installed and add one import in the providers file:
+
+```tsx
+import '@sodax/wallet-sdk-react/solana-wallet-adapter';
+```
+
+Those hooks then return the wallet and connection SODAX uses, anywhere inside `SodaxWalletProvider`. Do not mount a second Solana `WalletProvider`. Apps that only use SODAX hooks skip this and install no `@solana/*` package.
 
 ---
 

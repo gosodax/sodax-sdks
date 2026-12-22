@@ -165,7 +165,9 @@ For each `@sodax/*` package that imported the upstream code:
 - Dist check: grep every consumer `dist` (`.mjs`, `.cjs`, `.d.ts`) for the upstream package names
   and `@sodax/<name>-sdk`; expect none, and expect the public types inlined. `apps/node-cjs` still loads.
   Each consumer's build also runs `scripts/check-dist-node-globals.mjs`, which fails on any
-  unguarded Node-global read in its `dist`, bundled vendor code included.
+  unguarded Node-global read in its `dist`, bundled vendor code included. If the declarations need the
+  upstream types, make upstream an optional peer: `scripts/check-dist-optional-peers.mjs` then fails on any
+  runtime import of it.
 - Browser check: `pnpm --filter ./apps/demo e2e` (no spend: a throwaway key, no transaction) must
   pass on every slimming pull request; it is not one of the live checks batched for later.
 - Measure after with the §2 method, and run `pnpm --filter @sodax/sdk size:check` with the

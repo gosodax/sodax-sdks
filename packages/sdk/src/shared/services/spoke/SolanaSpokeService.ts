@@ -1,27 +1,22 @@
 import { Buffer } from 'buffer';
 import {
+  ComputeBudgetProgram,
+  createConnection,
+  createTransaction,
+  deserializeTransaction,
+  getAssociatedTokenAddress,
+  PublicKey,
+  type PublicKeyLike,
+  type SolanaConnection,
   TOKEN_2022_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
-  getAssociatedTokenAddressSync,
-  unpackAccount,
-} from '@solana/spl-token';
-import {
-  ComputeBudgetProgram,
-  Connection,
-  PublicKey,
-  SystemProgram,
   TransactionInstruction,
-  TransactionMessage,
-  VersionedTransaction,
-} from '@solana/web3.js';
+  unpackTokenAmount,
+} from '@sodax/solana-sdk';
 import { keccak256 } from 'viem';
-import { AssetManagerPDA, ConnectionConfigPDA } from '../../entities/solana/pda/pda.js';
-import {
-  convertTransactionInstructionToRaw,
-  getAssetManagerProgram,
-  getConnectionProgram,
-  isSolanaNativeToken,
-} from '../../entities/solana/utils/utils.js';
+import { sendMessageInstruction, transferInstruction } from '../../entities/solana/instructions.js';
+import { AssetManagerPDA } from '../../entities/solana/pda/pda.js';
+import { convertTransactionInstructionToRaw, isSolanaNativeToken } from '../../entities/solana/utils/utils.js';
 import type {
   DepositParams,
   EstimateGasParams,
@@ -51,33 +46,30 @@ import {
   type TxReturnType,
   type Result,
 } from '@sodax/types';
-import BN from 'bn.js';
-import { getAssociatedTokenAddress } from '@solana/spl-token';
+
+/** web3.js also types version 1, which `maxSupportedTransactionVersion: 0` makes the RPC refuse. */
+const isSupportedReceipt = (tx: { version?: string | number }): tx is SolanaRawTransactionReceipt => tx.version !== 1;
 
 export class SolanaSpokeService {
   private readonly config: ConfigService;
-  private readonly rpcUrl: string;
-  public readonly connection: Connection;
+  public readonly connection: SolanaConnection;
   private readonly pollingIntervalMs: number;
   private readonly maxTimeoutMs: number;
 
   public constructor(config: ConfigService) {
     this.config = config;
     const chainConfig = config.getChainConfig(ChainKeys.SOLANA_MAINNET);
-    this.rpcUrl = chainConfig.rpcUrl;
-    this.connection = new Connection(this.rpcUrl, 'confirmed');
+    this.connection = createConnection(chainConfig.rpcUrl, 'confirmed');
     this.pollingIntervalMs = chainConfig.pollingConfig.pollingIntervalMs;
     this.maxTimeoutMs = chainConfig.pollingConfig.maxTimeoutMs;
   }
 
   /** Returns the compute units consumed. */
   public async estimateGas(params: EstimateGasParams<SolanaChainKey>): Promise<SolanaGasEstimate> {
-    const connection = new Connection(this.rpcUrl, 'confirmed');
-
     const serializedTxBytes = Buffer.from(params.tx.data, 'base64');
-    const versionedTx = VersionedTransaction.deserialize(serializedTxBytes);
+    const versionedTx = deserializeTransaction(serializedTxBytes);
 
-    const { value } = await connection.simulateTransaction(versionedTx);
+    const { value } = await this.connection.simulateTransaction(versionedTx);
 
     if (value.err) {
       throw new Error(`Failed to simulate transaction: ${JSON.stringify(value.err, null, 2)}`);
@@ -90,76 +82,20 @@ export class SolanaSpokeService {
   public async deposit<R extends boolean = false>(
     params: DepositParams<SolanaChainKey, R>,
   ): Promise<TxReturnType<SolanaChainKey, R>> {
-    const token = new PublicKey(params.token);
-    const recipient = params.to;
-    const amount = params.amount.toString();
-    const data = keccak256(params.data);
-
-    let depositInstruction: TransactionInstruction;
-    const amountBN = new BN(amount);
-    const chainConfig = this.config.getChainConfig(params.srcChainKey);
-    const { rpcUrl, addresses } = chainConfig;
+    const mint = new PublicKey(params.token);
+    const { addresses } = this.config.getChainConfig(params.srcChainKey);
+    const assetManager = new PublicKey(addresses.assetManager);
     const walletAddress = params.srcAddress;
-    const walletPublicKey = new PublicKey(walletAddress);
 
-    const assetManagerProgram = await getAssetManagerProgram(walletAddress, rpcUrl, addresses.assetManager);
-    const connectionProgram = await getConnectionProgram(walletAddress, rpcUrl, addresses.connection);
-
-    if (isSolanaNativeToken(token)) {
-      depositInstruction = await assetManagerProgram.methods
-        .transfer(amountBN, Buffer.from(recipient.slice(2), 'hex'), Buffer.from(data.slice(2), 'hex'))
-        .accountsStrict({
-          signer: walletPublicKey,
-          systemProgram: SystemProgram.programId,
-          config: AssetManagerPDA.config(assetManagerProgram.programId).pda,
-          nativeVaultAccount: AssetManagerPDA.vault_native(assetManagerProgram.programId).pda,
-          tokenVaultAccount: null,
-          signerTokenAccount: null,
-          authority: AssetManagerPDA.authority(assetManagerProgram.programId).pda,
-          mint: null,
-          connection: connectionProgram.programId,
-          tokenProgram: TOKEN_PROGRAM_ID,
-        })
-        .remainingAccounts([
-          {
-            pubkey: ConnectionConfigPDA.config(connectionProgram.programId).pda,
-            isSigner: false,
-            isWritable: true,
-          },
-        ])
-        .instruction();
-    } else {
-      // The ATA derivation and `tokenProgram` account must match the mint's owning program (SPL Token vs Token-2022,
-      // e.g. xStock tokens like CRCLx).
-      const tokenProgramId = await SolanaSpokeService.getMintTokenProgramId(this.connection, token);
-      const signerTokenAccount = await SolanaSpokeService.getAssociatedTokenAddress(
-        token.toBase58(),
-        walletAddress,
-        tokenProgramId,
-      );
-      depositInstruction = await assetManagerProgram.methods
-        .transfer(amountBN, Buffer.from(recipient.slice(2), 'hex'), Buffer.from(data.slice(2), 'hex'))
-        .accountsStrict({
-          signer: walletPublicKey,
-          systemProgram: SystemProgram.programId,
-          config: AssetManagerPDA.config(assetManagerProgram.programId).pda,
-          nativeVaultAccount: null,
-          tokenVaultAccount: AssetManagerPDA.vault_token(assetManagerProgram.programId, token).pda,
-          signerTokenAccount: signerTokenAccount,
-          authority: AssetManagerPDA.authority(assetManagerProgram.programId).pda,
-          mint: token,
-          connection: connectionProgram.programId,
-          tokenProgram: tokenProgramId,
-        })
-        .remainingAccounts([
-          {
-            pubkey: ConnectionConfigPDA.config(connectionProgram.programId).pda,
-            isSigner: false,
-            isWritable: true,
-          },
-        ])
-        .instruction();
-    }
+    const depositInstruction = transferInstruction({
+      assetManager,
+      connection: new PublicKey(addresses.connection),
+      signer: new PublicKey(walletAddress),
+      amount: params.amount,
+      to: Buffer.from(params.to.slice(2), 'hex'),
+      data: Buffer.from(keccak256(params.data).slice(2), 'hex'),
+      token: isSolanaNativeToken(mint) ? undefined : await this.getTransferToken(mint, walletAddress),
+    });
 
     const modifyComputeUnits = ComputeBudgetProgram.setComputeUnitLimit({
       units: 1_400_000,
@@ -178,9 +114,9 @@ export class SolanaSpokeService {
     if (params.raw === true) {
       const unsignedTx = await this.buildV0Txn(walletAddress, rawInstructions);
       return {
-        from: walletPublicKey.toBase58(),
-        to: assetManagerProgram.programId.toBase58(),
-        value: BigInt(amountBN.toString()),
+        from: walletAddress,
+        to: assetManager.toBase58(),
+        value: params.amount,
         data: Buffer.from(unsignedTx).toString('base64'),
       } satisfies TxReturnType<SolanaChainKey, true> as TxReturnType<SolanaChainKey, R>;
     }
@@ -189,6 +125,13 @@ export class SolanaSpokeService {
     return params.walletProvider.sendTransaction(signedTx) satisfies Promise<
       TxReturnType<SolanaChainKey, false>
     > as Promise<TxReturnType<SolanaChainKey, R>>;
+  }
+
+  /** The user's token account and the `tokenProgram` must match the mint's owner: SPL Token or Token-2022 (xStocks). */
+  private async getTransferToken(mint: PublicKey, walletAddress: SolanaBase58PublicKey) {
+    const programId = await SolanaSpokeService.getMintTokenProgramId(this.connection, mint);
+    const signerAccount = getAssociatedTokenAddress(mint, new PublicKey(walletAddress), programId);
+    return { mint, programId, signerAccount };
   }
 
   public async getDeposit(params: GetDepositParams<SolanaChainKey>): Promise<bigint> {
@@ -220,7 +163,7 @@ export class SolanaSpokeService {
 
     const candidates = [TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID].map(programId => ({
       programId,
-      ata: getAssociatedTokenAddressSync(mint, owner, true, programId),
+      ata: getAssociatedTokenAddress(mint, owner, programId),
     }));
 
     const accounts = await this.connection.getMultipleAccountsInfo(candidates.map(c => c.ata));
@@ -231,7 +174,7 @@ export class SolanaSpokeService {
       const info = accounts[i];
       if (!info) continue;
       try {
-        balance += unpackAccount(candidate.ata, info, candidate.programId).amount;
+        balance += unpackTokenAmount(info, candidate.programId);
       } catch {
         // Not a token account for this program — ignore it.
       }
@@ -242,9 +185,7 @@ export class SolanaSpokeService {
   public async getWalletBalances(params: GetBalancesParams<SolanaChainKey>): Promise<WalletBalanceMap> {
     const { srcChainKey, srcAddress, tokens } = params;
     const collector = createBalanceCollector({ logger: this.config.logger, chainKey: srcChainKey });
-    await settleWalletBalances(collector, tokens, token =>
-      this.getWalletBalance({ srcChainKey, srcAddress, token }),
-    );
+    await settleWalletBalances(collector, tokens, token => this.getWalletBalance({ srcChainKey, srcAddress, token }));
     return collector.finish();
   }
 
@@ -252,27 +193,17 @@ export class SolanaSpokeService {
     params: SendMessageParams<SolanaChainKey, Raw>,
   ): Promise<TxReturnType<SolanaChainKey, Raw>> {
     const dstRelayChainId = getIntentRelayChainId(params.dstChainKey);
-    const payload = keccak256(params.payload);
-    const chainConfig = this.config.getChainConfig(params.srcChainKey);
-    const { rpcUrl, addresses } = chainConfig;
+    const { addresses } = this.config.getChainConfig(params.srcChainKey);
+    const connection = new PublicKey(addresses.connection);
     const walletAddress = params.srcAddress;
-    const walletPublicKey = new PublicKey(walletAddress);
 
-    const connectionProgram = await getConnectionProgram(params.srcAddress, rpcUrl, addresses.connection);
-
-    const sendMessageInstruction = await connectionProgram.methods
-      .sendMessage(
-        new BN(dstRelayChainId.toString()),
-        Buffer.from(params.dstAddress.slice(2), 'hex'),
-        Buffer.from(payload.slice(2), 'hex'),
-      )
-      .accountsStrict({
-        signer: walletPublicKey,
-        dapp: null,
-        config: ConnectionConfigPDA.config(connectionProgram.programId).pda,
-        systemProgram: SystemProgram.programId,
-      })
-      .instruction();
+    const messageInstruction = sendMessageInstruction({
+      connection,
+      signer: new PublicKey(walletAddress),
+      dstChainId: BigInt(dstRelayChainId),
+      dstAddress: Buffer.from(params.dstAddress.slice(2), 'hex'),
+      payload: Buffer.from(keccak256(params.payload).slice(2), 'hex'),
+    });
 
     const modifyComputeUnits = ComputeBudgetProgram.setComputeUnitLimit({
       units: 1000000,
@@ -285,14 +216,14 @@ export class SolanaSpokeService {
     const rawInstructions = [
       convertTransactionInstructionToRaw(modifyComputeUnits),
       convertTransactionInstructionToRaw(addPriorityFee),
-      convertTransactionInstructionToRaw(sendMessageInstruction),
+      convertTransactionInstructionToRaw(messageInstruction),
     ];
 
     if (params.raw === true) {
       const unsignedTx = await this.buildV0Txn(walletAddress, rawInstructions);
       return {
-        from: walletPublicKey.toBase58(),
-        to: connectionProgram.programId.toBase58(),
+        from: walletAddress,
+        to: connection.toBase58(),
         value: 0n,
         data: Buffer.from(unsignedTx).toString('base64'),
       } satisfies TxReturnType<SolanaChainKey, true> as TxReturnType<SolanaChainKey, Raw>;
@@ -309,17 +240,13 @@ export class SolanaSpokeService {
     from: SolanaBase58PublicKey,
     rawInstructions: SolanaRawTransactionInstruction[],
   ): Promise<SolanaSerializedTransaction> {
-    const instructions = SolanaSpokeService.buildTransactionInstruction(rawInstructions);
-
-    const messageV0 = new TransactionMessage({
+    const { blockhash } = await this.connection.getLatestBlockhash();
+    const transaction = createTransaction({
       payerKey: new PublicKey(from),
-      recentBlockhash: (await this.connection.getLatestBlockhash()).blockhash,
-      instructions,
-    }).compileToV0Message();
-
-    const tx = new VersionedTransaction(messageV0);
-
-    return tx.serialize();
+      recentBlockhash: blockhash,
+      instructions: SolanaSpokeService.buildTransactionInstruction(rawInstructions),
+    });
+    return transaction.serialize();
   }
 
   public async waitForTransactionReceipt(
@@ -334,11 +261,11 @@ export class SolanaSpokeService {
           commitment: 'confirmed',
           maxSupportedTransactionVersion: 0,
         });
-        if (tx) {
+        if (tx && isSupportedReceipt(tx)) {
           if (tx.meta?.err) {
             return { ok: true, value: { status: 'failure', error: new Error(JSON.stringify(tx.meta.err)) } };
           }
-          return { ok: true, value: { status: 'success', receipt: tx satisfies SolanaRawTransactionReceipt } };
+          return { ok: true, value: { status: 'success', receipt: tx } };
         }
       } catch {
         // ignore transient RPC errors and keep polling
@@ -355,35 +282,29 @@ export class SolanaSpokeService {
     };
   }
 
-  public static async getBalance(connection: Connection, publicKey: SolanaBase58PublicKey): Promise<number> {
+  public static async getBalance(connection: SolanaConnection, publicKey: SolanaBase58PublicKey): Promise<number> {
     return await connection.getBalance(new PublicKey(publicKey));
   }
 
   public static async getTokenAccountBalance(
-    connection: Connection,
+    connection: SolanaConnection,
     publicKey: SolanaBase58PublicKey,
   ): Promise<SolanaRpcResponseAndContext<SolanaTokenAmount>> {
     return await connection.getTokenAccountBalance(new PublicKey(publicKey));
   }
 
   /** Legacy SPL Token vs Token-2022; falls back to legacy SPL Token when the mint account can't be read. */
-  public static async getMintTokenProgramId(connection: Connection, mint: PublicKey): Promise<PublicKey> {
-    const mintAccountInfo = await connection.getAccountInfo(mint);
+  public static async getMintTokenProgramId(connection: SolanaConnection, mint: PublicKeyLike): Promise<PublicKey> {
+    const mintAccountInfo = await connection.getAccountInfo(new PublicKey(mint));
     return mintAccountInfo?.owner.equals(TOKEN_2022_PROGRAM_ID) ? TOKEN_2022_PROGRAM_ID : TOKEN_PROGRAM_ID;
   }
 
   public static async getAssociatedTokenAddress(
     mint: SolanaBase58PublicKey,
     walletAddress: SolanaBase58PublicKey,
-    tokenProgramId: PublicKey = TOKEN_PROGRAM_ID,
+    tokenProgramId: PublicKeyLike = TOKEN_PROGRAM_ID,
   ): Promise<SolanaBase58PublicKey> {
-    const ata = await getAssociatedTokenAddress(
-      new PublicKey(mint),
-      new PublicKey(walletAddress),
-      true,
-      tokenProgramId,
-    );
-    return ata.toBase58();
+    return getAssociatedTokenAddress(new PublicKey(mint), new PublicKey(walletAddress), tokenProgramId).toBase58();
   }
 
   public static buildTransactionInstruction(

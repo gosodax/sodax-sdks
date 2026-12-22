@@ -109,8 +109,8 @@ If a cross-cutting type genuinely needs to be available from the barrel (typing 
 [`tsup.config.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/tsup.config.ts) declares one entry per public boundary:
 
 ```typescript
-// 'src/index.ts' plus every src/xchains/<chain>/index.ts(x), listed from the directory.
-const mainEntries = ['src/index.ts', ...chainEntries];
+// The two fixed entries plus every src/xchains/<chain>/index.ts(x), listed from the directory.
+const mainEntries = ['src/index.ts', 'src/solana-wallet-adapter/index.tsx', ...chainEntries];
 
 export default defineConfig({
   entry: [...mainEntries, 'src/privy/index.ts'],
@@ -153,12 +153,17 @@ Two fields work together to support modern bundlers and legacy `moduleResolution
     "./privy": {
       "types": "./dist/privy/index.d.ts",
       "import": "./dist/privy/index.mjs"
+    },
+    "./solana-wallet-adapter": {
+      "types": "./dist/solana-wallet-adapter/index.d.ts",
+      "import": "./dist/solana-wallet-adapter/index.mjs"
     }
   },
   "typesVersions": {
     "*": {
       "xchains/*": ["./dist/xchains/*/index.d.ts"],
-      "privy": ["./dist/privy/index.d.ts"]
+      "privy": ["./dist/privy/index.d.ts"],
+      "solana-wallet-adapter": ["./dist/solana-wallet-adapter/index.d.ts"]
     }
   }
 }
@@ -170,12 +175,13 @@ Two fields work together to support modern bundlers and legacy `moduleResolution
 | `exports['./xchains/*']` | Same | Wildcard maps `@sodax/wallet-sdk-react/xchains/<chain>` to the matching `dist/xchains/<chain>/index.mjs` |
 | `typesVersions['xchains/*']` | TypeScript with `moduleResolution: "node"` (legacy) | Fallback for TS configs that don't honor the `exports` field's `types` condition |
 | `exports['./privy']` | Same | The opt-in Privy email login (`privy()` for `EVM.privy`). The only entry that imports `@privy-io/react-auth`, an optional peer — see [`WALLET_PRIVY.md`](./WALLET_PRIVY.md) |
+| `exports['./solana-wallet-adapter']` | Same | A side-effect import that makes `@solana/wallet-adapter-react` hooks work inside `SodaxWalletProvider`. The only entry that imports that package, an optional peer — see [`CONFIGURE_PROVIDER.md`](./CONFIGURE_PROVIDER.md#using-solanas-own-hooks). Listed in `sideEffects`, so bundlers keep it |
 
 Modern projects with `"moduleResolution": "bundler"` or `"node16"` only need `exports`. `typesVersions` ensures sub-path types resolve for older configs that still see `@sodax/wallet-sdk-react/xchains/bitcoin` as a path traversal.
 
 If a consumer reports "Cannot find module" for sub-paths in TypeScript, check their `tsconfig.json` `moduleResolution` setting first.
 
-`./privy` is guarded after every build by `scripts/check-privy-isolation.mjs`: no emitted file outside `dist/privy/` may import `@privy-io/*`. With `splitting: true`, a single value import of Privy from a module the main entry also reaches would land in a shared chunk and break every partner who has not installed Privy — keep Privy imports inside `src/privy/`, and `import type` anywhere else.
+`./privy` is guarded after every build by `scripts/check-privy-isolation.mjs`: no emitted file outside `dist/privy/` may import `@privy-io/*`. With `splitting: true`, a single value import of Privy from a module the main entry also reaches would land in a shared chunk and break every partner who has not installed Privy — keep Privy imports inside `src/privy/`, and `import type` anywhere else. `scripts/check-dist-optional-peers.mjs` applies the same rule to every optional peer, `@solana/web3.js` and `@solana/wallet-adapter-react` included, but lets declarations reference them.
 
 ---
 

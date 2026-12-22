@@ -40,5 +40,7 @@ This package contains modified copies of the following third-party software.
      and signMessage.
    - Kept the Freighter module id "freighter" after the upstream rename to
      "varial", so stored connections still reconnect.
+   - Replaced @hot-wallet/sdk with src/hot-wallet.ts, written by SODAX
+     contributors from the requests HOT Wallet exchanges.
    - Replaced @std/encoding with a btoa-based base64 encoder.
    - Edits inside a vendored file are marked with a `// SODAX:` comment.

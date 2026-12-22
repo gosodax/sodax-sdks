@@ -12,6 +12,36 @@ v3 no longer installs `@ton/core`, `@ton/crypto`, `@ton/ton` or `@tonconnect/sdk
 - `tonAddressHash`, `parseTonComment` and `parseJettonNotificationMemo` take the bundled types. Pass `tonAddressHash` the address string instead of a `@ton/core` `Address`; the two parse helpers only take cells from SODAX's own helpers.
 - A TonConnect wallet refusal is still rethrown as is from `TonSpokeService.deposit`. It is now recognised by the error's TonConnect `info` text instead of `instanceof` `@tonconnect/sdk`'s `UserRejectsError`.
 
+## Solana dependencies replaced
+
+v3 no longer installs `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-*` or `@coral-xyz/anchor`. The Solana code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. Transactions encode byte for byte as before, and swaps, balances, wallet connections and signing need no change.
+
+**One line to add:** if your app, or a component library it uses, calls `useWallet()` or `useConnection()` from `@solana/wallet-adapter-react` inside `SodaxWalletProvider`, add this before the provider renders. Without it those hooks no longer see the wallet SODAX connected.
+
+```ts
+import '@sodax/wallet-sdk-react/solana-wallet-adapter';
+```
+
+| If your code | What to do |
+| --- | --- |
+| Imports `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-react` or `@coral-xyz/anchor` without listing it in your own `package.json` | Add it to your own dependencies: `@solana/web3.js` 1.98 or later, `@solana/wallet-adapter-react` 0.15.35 or later, `@coral-xyz/anchor` 0.30.1 |
+| Checks SODAX values with `instanceof PublicKey`, `instanceof VersionedTransaction` or `instanceof Connection` | The check is now false. Test the shape instead, for example `'version' in tx` in a custom `signTransaction` |
+| Uses SODAX's Solana types without installing `@solana/web3.js` | Keep `skipLibCheck: true`, the default in most project templates. SODAX declarations then fall back to bundled copies of the web3.js types |
+
+### What stays the same
+
+- `sodax.spoke.solana.connection` and `SolanaWalletProvider.connection` keep every web3.js `Connection` method, subscriptions included, and its types when you install `@solana/web3.js`. The calls SODAX makes are built in; the first other call loads a bundled copy of web3.js as a separate file.
+- Public keys, instructions and transactions can be passed between SODAX and your own web3.js in both directions.
+- `getProvider`, `getAssetManagerIdl`, `getConnectionIdl`, `getAssetManagerProgram` and `getConnectionProgram` still return Anchor objects. Anchor loads when you first call one.
+
+### Behaviour changes
+
+- SODAX no longer downloads the program IDL before each deposit or message, which saves one or two RPC requests per transaction.
+- `confirmTransaction` with a blockhash strategy polls over HTTP until the blockhash expires instead of opening a WebSocket, so RPC endpoints without WebSocket support work. Calls that pass an `abortSignal` or only a signature still go to web3.js.
+- Solana wallets are discovered through the Wallet Standard only. The mobile adapter that Android browsers used to add was never offered as a SODAX connector.
+- `WalletError` from the Solana wallet layer is one class. Its `name` is still the wallet-adapter name, such as `WalletNotConnectedError`, so compare `error.name` instead of using `instanceof`.
+- The npm packages themselves are larger, because they carry the load-on-demand files. What an app installs in total, and what its users download on page load, are both smaller.
+
 ## ICON support removed
 
 The ICON blockchain has been retired, so v3 drops it from every package.

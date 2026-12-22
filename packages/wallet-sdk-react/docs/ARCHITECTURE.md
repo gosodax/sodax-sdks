@@ -158,7 +158,7 @@ See [`ADDING_A_NEW_CHAIN.md`](https://github.com/gosodax/sodax-sdks/blob/main/pa
 
 | Property | Provider-managed (EVM/Solana/Sui) | Non-provider (Bitcoin/Injective/Stellar/NEAR/Stacks/Tron) |
 |----------|-----------------------------------|-----------------------------------------------------------------|
-| Native SDK | wagmi / @solana/wallet-adapter / @mysten/dapp-kit-react | sats-connect / bundled Injective wallet strategy / etc. |
+| Native SDK | wagmi / bundled Solana wallet adapter / @mysten/dapp-kit-react | sats-connect / bundled Injective wallet strategy / etc. |
 | React provider needed | Yes | No |
 | Connection-state writer | `<Hydrator>` component | Store side-effect inside `setXConnection()` |
 | `ChainActions.connect/disconnect` | Triggers native SDK; only EVM writes state directly (clears the connection + sets the `userDisconnected` flag on disconnect) | `createDefaultActions` reads store, calls connector, writes state |
@@ -258,7 +258,7 @@ Persist restores `xConnections` from `localStorage` blind to the current `enable
 
 ### Provider-managed reconnect
 
-Wagmi/wallet-adapter/dapp-kit have their **own** persistence layers — they store the last connector id and can auto-reconnect when their native provider mounts. Solana and Sui rely entirely on that: `SolanaProvider` / `SuiProvider` pass `autoConnect` (default `true`) down to the native provider, and their Hydrators are pure observers of the resulting `'connected'` status.
+Wagmi, the bundled Solana wallet adapter and dapp-kit have their **own** persistence layers — they store the last connector id and can auto-reconnect when their native provider mounts. Solana and Sui rely entirely on that: `SolanaProvider` / `SuiProvider` pass `autoConnect` (default `true`) down to the native provider, and their Hydrators are pure observers of the resulting `'connected'` status.
 
 EVM is different. `reconnectOnMount` defaults to `false` (`EVM_DEFAULT_RECONNECT_ON_MOUNT`), so wagmi's own `Hydrate.onMount()` reconnect usually doesn't fire — and it only runs once regardless. `EvmHydrator` drives reconnect from **our** persisted state instead: once persist hydration completes, whenever wagmi reports `'disconnected'` while the store holds an `xConnections.EVM` entry and no `userDisconnected.EVM` flag, it calls wagmi's `useReconnect().reconnect()`. That effect also re-fires as new connectors announce (wagmi's mipd appends them post-mount, e.g. Hana), so a late-announcing wallet still gets an attempt. EVM auto-reconnect is therefore gated by our persisted `xConnections` / `userDisconnected`, not by `reconnectOnMount`.
 
@@ -272,7 +272,7 @@ Non-provider chains (Injective, Stellar) have no auto-reconnect — `reconnectXx
 
 ## Store-first hooks
 
-Every public hook in `src/hooks/` reads from `useXWalletStore` — **none** call native SDK hooks (`useAccount` from wagmi, `useWallet` from `@solana/wallet-adapter-react`) directly. This is by design:
+Every public hook in `src/hooks/` reads from `useXWalletStore` — **none** call native SDK hooks (`useAccount` from wagmi, `useSolanaWallet` from the bundled Solana adapter) directly. This is by design:
 
 - **Consistent shape** across chains. `useXAccount({ xChainType: 'EVM' })` and `useXAccount({ xChainType: 'SOLANA' })` return the same `XAccount` shape.
 - **Decoupling from native SDKs** — swapping wagmi v3 for v4 is a Hydrator-internal change; consumer code doesn't break.

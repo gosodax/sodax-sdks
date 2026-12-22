@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["test/**/*.test.{ts,tsx}", "src/on-demand/*.ts", "scripts/*.mjs"],
+  "project": ["src/**/*.ts", "test/**/*.{ts,tsx}"],
+  "ignoreBinaries": ["biome"],
+  "ignoreExportsUsedInFile": true,
+  "rules": {
+    "enumMembers": "off"
+  },
+  "ignoreDependencies": ["@sodax/types", "buffer"]
+}

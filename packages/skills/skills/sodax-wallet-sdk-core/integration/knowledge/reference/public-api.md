@@ -70,7 +70,7 @@ Full list:
 | `isBrowserExtensionEvmWalletConfig` | EVM | Predicate for narrowing `EvmWalletConfig`. |
 | `EvmSendTransactionPolicy` | EVM | Per-call options shape for `sendTransaction`. |
 | `EvmWaitForTransactionReceiptPolicy` | EVM | Per-call options shape for `waitForTransactionReceipt`. |
-| `WalletContextState` | Solana | Subset of `@solana/wallet-adapter-react` context — used by browser-extension config. |
+| `WalletContextState` | Solana | Structural type with `publicKey` and `signTransaction`; the `useWallet()` result of `@solana/wallet-adapter-react` satisfies it — used by browser-extension config. |
 | `SuiSignAndExecutePolicy` | Sui | Per-call options for `signAndExecuteTxn`. |
 | `SuiGetCoinsPolicy` | Sui | Per-call options for `getCoins`. |
 | `BitcoinNetwork` | Bitcoin | `'TESTNET' \| 'MAINNET'` |
@@ -96,7 +96,7 @@ Type-only (selected examples):
 ```ts
 import type {
   WalletClient, PublicClient, TransactionReceipt,   // from viem
-  Commitment, ConnectionConfig, SendOptions,         // from @solana/web3.js
+  Commitment, ConnectionConfig, SendOptions,         // Solana (structural)
   Network, ChainId, EvmChainId, MsgBroadcaster,      // Injective (bundled SDK types)
   ClarityValue, PostConditionModeName,               // from @stacks/transactions
   StacksNetwork, StacksProvider,                     // from @stacks/network, @stacks/connect

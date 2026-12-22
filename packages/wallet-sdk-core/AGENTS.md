@@ -23,7 +23,7 @@ src/
     │   ├── EvmWalletProvider.test.ts
     │   ├── types.ts
     │   └── index.ts
-    ├── solana/                       # Solana (@solana/web3.js)
+    ├── solana/                       # Solana (bundled @sodax/solana-sdk)
     ├── sui/                          # Sui (@mysten/sui)
     ├── injective/                    # Injective (bundled @sodax/injective-sdk)
     ├── stellar/                      # Stellar (bundled @sodax/stellar-sdk)

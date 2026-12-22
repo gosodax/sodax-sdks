@@ -69,7 +69,7 @@ export abstract class XConnector implements IXConnector {
 }
 ```
 
-The `isInstalled = true` default is correct for **provider-managed chains** (EVM via EIP-6963, Solana via wallet-adapter discovery, Sui via dapp-kit) — if the connector exists in the store, the underlying extension was found by the native SDK.
+The `isInstalled = true` default is correct for **provider-managed chains** (EVM via EIP-6963, Solana via the Wallet Standard, Sui via dapp-kit) — if the connector exists in the store, the underlying extension was found by the native SDK.
 
 Browser-extension chains (Bitcoin, Stacks, Tron) override `isInstalled` with a `window.unisat` / `window.LeatherProvider` / `window.tron` probe, plus an `installUrl` to point users to the wallet's install page. Tron also counts a wallet found by the TIP-6963 discovery that runs once per page, and `connect()` runs discovery again before falling back to the same globals.
 
@@ -118,7 +118,7 @@ None of these are re-exported from the barrel, not even as types — `import typ
 | Chain | Connector class(es) | Discovery | Native SDK |
 |-------|---------------------|-----------|------------|
 | EVM | `EvmXConnector` | EIP-6963 + wagmi connectors | `wagmi` + `viem` |
-| Solana | `SolanaXConnector` | `@solana/wallet-adapter-react` | `@solana/web3.js` |
+| Solana | `SolanaXConnector` | Wallet Standard (`useSolanaWallet` from `@sodax/solana-sdk/react`) | `@sodax/solana-sdk` (bundled slice of `@solana/web3.js` and the wallet adapter) |
 | Sui | `SuiXConnector` | `@mysten/dapp-kit-react` | `@mysten/sui` |
 | Stellar | `StellarWalletsKitXConnector` | async — `walletsKit.getSupportedWallets()` | `@sodax/stellar-sdk/wallet` (bundled slice of `@creit.tech/stellar-wallets-kit`) |
 | Injective | `InjectiveXConnector` × 3 (MetaMask, Keplr, Leap) | wallet-base wallet types | Injective TS SDK code, bundled |
@@ -141,7 +141,7 @@ Connectors land in the store via three discovery patterns:
 
 **Async discovery** — Stellar's connectors come from `walletsKit.getSupportedWallets()` which probes for installed Stellar wallets at runtime. Implemented via `chainRegistry.STELLAR.discoverConnectors`, called as a side-effect during init.
 
-**Native SDK adapter** — EVM, Solana, Sui delegate to wagmi / wallet-adapter / dapp-kit. The adapter discovers wallets via EIP-6963 announcements (EVM) or vendor-specific extension protocols, and the chain's Hydrator reads the discovered list and writes it to the store.
+**Native SDK adapter** — EVM, Solana, Sui delegate to wagmi / the bundled Solana wallet adapter / dapp-kit. The adapter discovers wallets via EIP-6963 announcements (EVM) or the Wallet Standard (Solana, Sui), and the chain's Hydrator reads the discovered list and writes it to the store.
 
 Once in the store, all three patterns surface uniformly through `useXConnectors({ xChainType })` — consumers can't tell them apart.
 
@@ -215,7 +215,7 @@ const config: SodaxWalletConfig = {
 
 The `connectors` field is read only for chain types whose [`chainRegistry.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts) entry is `providerManaged: false`. For those it **replaces** the registry defaults for that chain, so include the SDK's defaults in the array if you want them alongside your custom one.
 
-EVM, Solana and Sui are provider-managed and ignore the field: `createChainServices` skips the override branch for them, and each chain's Hydrator overwrites the store's connector list from wagmi / wallet-adapter / dapp-kit, so a connector passed there never reaches `useXConnectors`. Register an EVM wallet through wagmi instead — the `walletConnect` slot field, a custom wagmi connector, or `privy` for Privy email login ([`WALLET_PRIVY.md`](./WALLET_PRIVY.md)). A connector's `isAuthorized()` decides whether wagmi restores it on reload: it must never throw (wagmi does not catch it) and must answer quickly without waiting on a slow SDK.
+EVM, Solana and Sui are provider-managed and ignore the field: `createChainServices` skips the override branch for them, and each chain's Hydrator overwrites the store's connector list from wagmi / the Solana wallet adapter / dapp-kit, so a connector passed there never reaches `useXConnectors`. Register an EVM wallet through wagmi instead — the `walletConnect` slot field, a custom wagmi connector, or `privy` for Privy email login ([`WALLET_PRIVY.md`](./WALLET_PRIVY.md)). A connector's `isAuthorized()` decides whether wagmi restores it on reload: it must never throw (wagmi does not catch it) and must answer quickly without waiting on a slow SDK.
 
 Bitcoin adds a second class gate: `useBitcoinXConnectors`, the registry's `signMessage`, and its wallet-provider lookup all narrow with `instanceof BitcoinXConnector`, so a Bitcoin connector must extend that subclass. Once that gate passes, `chainRegistry` resolves the connector's `IBitcoinWalletProvider` — `getWalletProvider()`, falling back to `recreateWalletProvider(xAccount)` — picks the signing scheme by address type, and runs the `hasSignBip322` / `hasSignEcdsa` boolean checks against **that provider**. A custom connector therefore has to return a provider implementing `signBip322Message` and `signEcdsaMessage`; defining them on the connector itself is never consulted.
 

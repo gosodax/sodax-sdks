@@ -61,9 +61,12 @@ catalog:
   "@scure/bip32": "^1.6.2"
   "@scure/bip39": "^1.5.4"
   "eventemitter3": "^5.0.1"
-  "@solana/spl-token": "0.4.9"
-  "@solana/wallet-adapter-base": "0.9.26"
-  "@solana/web3.js": "1.98.0"
+  "@solana/spl-token": "0.4.15"
+  "@solana/wallet-adapter-base": "0.9.28"
+  "@solana/wallet-adapter-react": "0.15.40"
+  # Bundled into the load-on-demand files of the private @sodax/solana-sdk; published packages only use their types.
+  "@coral-xyz/anchor": "0.30.1"
+  "@solana/web3.js": "1.99.0"
   "@stacks/transactions": "7.3.1"
   "@stacks/network": "7.3.1"
   "@stacks/connect": "8.2.6"
@@ -116,6 +119,8 @@ overrides:
   # Clears CVE-2026-63376 (__proto__ path desync) in toml <4.1.2; via @coral-xyz/anchor.
   # Held on 4.x: 5.0.0 throws on integers outside the safe range.
   toml: "^4.1.2"
+  # One web3.js copy inside the load-on-demand files of @sodax/solana-sdk.
+  "@coral-xyz/anchor>@solana/web3.js": "1.99.0"
   # Clears shell-quote GHSA-pqg4-j6r4-53mv (quote() command injection); via react-native > react-devtools-core (^1.6.1).
   shell-quote: "^1.11.0"
   # Force every transitive `@tanstack/react-query` to the catalog version.
