@@ -114,7 +114,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@solana/web3.js": "^1.98.0"
+    "@solana/web3.js": "*"
   },
   "peerDependenciesMeta": {
     "@solana/web3.js": {

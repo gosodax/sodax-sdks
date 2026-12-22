@@ -5,14 +5,14 @@ Private workspace package (`"private": true`, never published): the subset of [`
 ## How it ships
 
 - `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react` list it as a `workspace:*` **devDependency**, bundle it with tsup `noExternal`, and inline its declarations by mapping it to `src/` in `dts.compilerOptions.paths`. A consumer dist must never import `@sodax/solana-sdk`.
-- Its runtime dependencies must be declared by each consumer that bundles code reaching them. `@solana/web3.js` and `@coral-xyz/anchor` are the exception: consumers declare them, and `@solana/wallet-adapter-react`, as **optional peers**, because only their types appear in the declarations.
+- Its runtime dependencies must be declared by each consumer that bundles code reaching them. `@solana/web3.js` and `@coral-xyz/anchor` are the exception: consumers declare them, and `@solana/wallet-adapter-react`, as **optional peers**, because only their types appear in the declarations. Keep those peer ranges at `*`: npm refuses to install next to any other version, optional or not.
 - Entries: `.` (keys, transactions, tokens, RPC), `./wallet` (`Keypair`), `./react` (`useSolanaWallet`) and `./anchor`.
 
 ## Full upstream API, loaded on demand
 
 - `src/on-demand/` holds the only runtime imports of web3.js and Anchor. `scripts/bundle-on-demand.mjs` inlines both into `dist/on-demand/`, and consumers need tsup `splitting: true` so these files stay out of their main file.
 - `createConnection` (`src/connection.ts`) serves the calls SODAX makes itself and forwards every other `Connection` method to web3.js. `test/interop.test.ts` fails when web3.js gains a method that is not listed there.
-- web3.js classes have private members, so TypeScript never accepts ours in their place. Return them through a type guard as the `InstalledOr` types in `src/web3-types.ts`; never type a public value as one of our own classes when v2 typed it as web3.js's.
+- web3.js classes have private members, so TypeScript never accepts ours in their place. Return them through a type guard as the `InstalledWeb3Or` types in `src/web3-types.ts`, which fall back to a copy when the app has no web3.js or has version 3, a different library; never type a public value as one of our own classes when v2 typed it as web3.js's.
 - `src/on-demand/rpc-websockets.ts` replaces the LGPL-licensed `rpc-websockets` that web3.js imports. Check the license of anything new that lands in `dist/on-demand/` and list it in `NOTICE`.
 
 ## Rules

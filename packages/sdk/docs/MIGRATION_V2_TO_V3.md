@@ -24,14 +24,15 @@ import '@sodax/wallet-sdk-react/solana-wallet-adapter';
 
 | If your code | What to do |
 | --- | --- |
-| Imports `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-react` or `@coral-xyz/anchor` without listing it in your own `package.json` | Add it to your own dependencies: `@solana/web3.js` 1.98 or later, `@solana/wallet-adapter-react` 0.15.35 or later, `@coral-xyz/anchor` 0.30.1 |
+| Imports `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-react` or `@coral-xyz/anchor` without listing it in your own `package.json` | Add the versions v2 installed: `@solana/web3.js@^1.98.0`, `@solana/spl-token@^0.4.9`, `@solana/wallet-adapter-react@^0.15.35`, `@coral-xyz/anchor@^0.30.1`. Name the version, because `npm install @solana/web3.js` now installs 3.x, a different library |
+| Already lists one of these packages | Nothing. Keep your version: SODAX accepts any, and never uses your copy at runtime except for the added import line above |
 | Checks SODAX values with `instanceof PublicKey`, `instanceof VersionedTransaction` or `instanceof Connection` | The check is now false. Test the shape instead, for example `'version' in tx` in a custom `signTransaction` |
 | Uses SODAX's Solana types without installing `@solana/web3.js` | Keep `skipLibCheck: true`, the default in most project templates. SODAX declarations then fall back to bundled copies of the web3.js types |
 
 ### What stays the same
 
-- `sodax.spoke.solana.connection` and `SolanaWalletProvider.connection` keep every web3.js `Connection` method, subscriptions included, and its types when you install `@solana/web3.js`. The calls SODAX makes are built in; the first other call loads a bundled copy of web3.js as a separate file.
-- Public keys, instructions and transactions can be passed between SODAX and your own web3.js in both directions.
+- `sodax.spoke.solana.connection` and `SolanaWalletProvider.connection` keep every web3.js `Connection` method, subscriptions included, and its types when you install `@solana/web3.js` 1.x. The calls SODAX makes are built in; the first other call loads a bundled copy of web3.js as a separate file.
+- Public keys, instructions and transactions can be passed between SODAX and your own web3.js 1.x in both directions. As in v2, web3.js 3.x objects don't mix with them: go through strings and bytes, for example `new PublicKey(key.toBase58())`.
 - `getProvider`, `getAssetManagerIdl`, `getConnectionIdl`, `getAssetManagerProgram` and `getConnectionProgram` still return Anchor objects. Anchor loads when you first call one.
 
 ### Behaviour changes

@@ -4,7 +4,7 @@ import type { Agent as HttpsAgent } from 'node:https';
 import type { ConnectionConfig as Web3ConnectionConfig } from '@solana/web3.js';
 import type { LoadedAddresses, VersionedMessage } from '../core/message.js';
 import type { PublicKey } from '../core/public-key.js';
-import type { InstalledOr } from '../web3-types.js';
+import type { InstalledWeb3Or } from '../web3-types.js';
 
 export type Commitment =
   | 'processed'
@@ -39,8 +39,8 @@ type OwnConnectionConfig = {
   confirmTransactionInitialTimeout?: number;
 };
 
-/** web3.js's own `ConnectionConfig` type where the app installs web3.js, whose Node types may differ from ours. */
-export type ConnectionConfig = InstalledOr<OwnConnectionConfig, Web3ConnectionConfig>;
+/** web3.js's own `ConnectionConfig` type where the app installs web3.js 1.x, whose Node types may differ from ours. */
+export type ConnectionConfig = InstalledWeb3Or<OwnConnectionConfig, Web3ConnectionConfig>;
 
 export type SendOptions = {
   skipPreflight?: boolean;
