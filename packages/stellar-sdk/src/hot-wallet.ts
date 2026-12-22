@@ -5,6 +5,7 @@ import { base58, base64, hex } from '@scure/base';
 const PROXY_URL = 'https://h4n.app';
 const TELEGRAM_APP_URL = 'https://t.me/herewalletbot/app';
 const WIDGET_URL = 'https://hot-labs.org/hot-widget/index.html';
+const WIDGET_ORIGIN = new URL(WIDGET_URL).origin;
 const POLL_INTERVAL_MS = 3000;
 
 /** The pages that embed an app inside HOT Wallet and answer its requests through `postMessage`. */
@@ -57,8 +58,10 @@ export const requestIdOf = (query: string): string =>
 function requestFromParent(parentOrigin: string, method: string, request: object): Promise<unknown> {
   const id = uuid();
   return new Promise((resolve, reject) => {
-    const onMessage = ({ data, origin }: MessageEvent<unknown>) => {
-      if (origin !== parentOrigin || !isHotResponse(data) || property(data, 'id') !== id) return;
+    const onMessage = (event: MessageEvent<unknown>) => {
+      if (event.origin !== parentOrigin) return;
+      const { data } = event;
+      if (!isHotResponse(data) || property(data, 'id') !== id) return;
       window.removeEventListener('message', onMessage);
       if (data.success) resolve(data.payload);
       else reject(new RequestFailed(data.payload));
@@ -107,8 +110,9 @@ function openWidget(url: string): () => void {
   iframe.style.cssText = 'width:375px;height:560px;border:1px solid #2c3034;border-radius:16px;background:#1d1f20';
   overlay.append(iframe);
 
-  const onMessage = ({ data, source }: MessageEvent<unknown>) => {
-    if (source === iframe.contentWindow && data === 'hot-close') close();
+  const onMessage = (event: MessageEvent<unknown>) => {
+    if (event.origin !== WIDGET_ORIGIN) return;
+    if (event.source === iframe.contentWindow && event.data === 'hot-close') close();
   };
   const close = () => {
     window.removeEventListener('message', onMessage);

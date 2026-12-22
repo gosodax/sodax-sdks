@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  window.dispatchEvent(new MessageEvent('message', { data: 'hot-close' }));
+  document.querySelector('iframe')?.parentElement?.click();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -98,8 +98,8 @@ describe('through the proxy', () => {
   });
 
   it('closes the widget when the user clicks outside it or it asks to close', async () => {
-    const postClose = (source: Window | null | undefined) =>
-      window.dispatchEvent(new MessageEvent('message', { data: 'hot-close', source: source ?? null }));
+    const postClose = (source: Window | null | undefined, origin = 'https://hot-labs.org') =>
+      window.dispatchEvent(new MessageEvent('message', { data: 'hot-close', source: source ?? null, origin }));
     for (const close of [
       () => document.querySelector('iframe')?.parentElement?.click(),
       () => postClose(document.querySelector('iframe')?.contentWindow),
@@ -109,6 +109,7 @@ describe('through the proxy', () => {
       await vi.advanceTimersByTimeAsync(0);
       expect(document.querySelectorAll('iframe')).toHaveLength(1);
       postClose(null);
+      postClose(document.querySelector('iframe')?.contentWindow, 'https://evil.example');
       expect(document.querySelectorAll('iframe')).toHaveLength(1);
       close();
       expect(document.querySelector('iframe')).toBeNull();
