@@ -196,6 +196,59 @@ describe('useSwapLifecycle', () => {
     });
   });
 
+  describe('when several users share the source tx', () => {
+    const OWN_HUB_TX = `0x${'a'.repeat(64)}`;
+    const OTHER_HUB_TX = `0x${'b'.repeat(64)}`;
+    const swap = {
+      status: 'success',
+      data: {
+        intentDeliveryInfo: { srcChainKey: ChainKeys.BASE_MAINNET, srcTxHash: '0xsrc', dstTxHash: OWN_HUB_TX },
+      },
+      variables: { params: PARAMS },
+    };
+    const bySourceTx = (status: string, dstIntentTxHash?: string) => ({
+      ok: true,
+      value: { source: 'backend', data: { status, result: dstIntentTxHash && { dstIntentTxHash, fillTxHash: '0xb' } } },
+    });
+    const byOwnHubTx = (status: number) => ({
+      ok: true,
+      value: { source: 'solver', dstTxHash: OWN_HUB_TX, data: { status, fill_tx_hash: '0xa' } },
+    });
+    const ownRead = { params: { srcChainKey: ChainKeys.SONIC_MAINNET, srcTxHash: OWN_HUB_TX } };
+    const noRead = { params: { srcChainKey: undefined, srcTxHash: undefined } };
+    const answer = (source: unknown, own?: unknown) => {
+      stub({ swap });
+      statusHook.mockImplementation(({ params }: { params: { srcTxHash?: string } }) => ({
+        data: params.srcTxHash === '0xsrc' ? source : params.srcTxHash === OWN_HUB_TX ? own : undefined,
+      }));
+    };
+
+    it.each(['solved', 'failed'])("does not take another user's %s for this swap", status => {
+      answer(bySourceTx(status, OTHER_HUB_TX));
+      expect(run().state.kind).toBe('pending');
+      expect(statusHook).toHaveBeenCalledWith(ownRead);
+    });
+
+    it('settles, or fails, on the status of its own hub tx', () => {
+      answer(bySourceTx('failed', OTHER_HUB_TX), byOwnHubTx(3));
+      const settled = run();
+      expect(settled.state).toMatchObject({ kind: 'settled', fillTxHash: '0xa' });
+      expect(settled.status.data).toEqual(byOwnHubTx(3));
+
+      answer(bySourceTx('solved', OTHER_HUB_TX), byOwnHubTx(4));
+      expect(run().state.kind).toBe('failed');
+    });
+
+    it.each([
+      ['its own hub tx', bySourceTx('solved', OWN_HUB_TX.toUpperCase().replace('0X', '0x')), 'settled'],
+      ['no hub tx yet', bySourceTx('relaying'), 'pending'],
+    ])('keeps the source tx status when it names %s', (_, source, kind) => {
+      answer(source);
+      expect(run().state.kind).toBe(kind);
+      expect(statusHook).toHaveBeenLastCalledWith(noRead);
+    });
+  });
+
   it('switches chain when the source wallet is on the wrong network', async () => {
     stub();
     const switchChain = vi.fn();
