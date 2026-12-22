@@ -128,13 +128,12 @@ for dir in "${ALL_SKILL_DIRS[@]}"; do
   # unquoted plain scalar. The vercel-labs/skills CLI uses strict YAML 1.2;
   # a description like `9 chain types: EVM` parses there as a sub-mapping
   # and the whole skill gets silently skipped at install time. Wrap each
-  # description in single quotes (see packages/skills/CLAUDE.md).
+  # description in single quotes, doubling any apostrophe inside.
   #
   # Enforce `name:` matching the directory layout — the vercel-labs/skills CLI
   # uses the frontmatter `name` as the install target name. A mismatch causes
   # routing confusion (AGENTS.md references the directory name but the agent
-  # loads the frontmatter name). The rule is documented in packages/skills/
-  # CLAUDE.md "Editing rules".
+  # loads the frontmatter name).
   #
   # Top-level skill (skills/<broad>/):
   #   expected_name = <broad-basename>      (e.g. "sodax-sdk")
@@ -158,6 +157,7 @@ for dir in "${ALL_SKILL_DIRS[@]}"; do
     const doc = parse(m[1]);
     if (!doc || typeof doc.name !== "string" || typeof doc.description !== "string") { process.exit(3); }
     if (doc.name !== expected) { process.stderr.write("name=" + doc.name); process.exit(4); }
+    if (doc.license !== "MIT" || typeof doc.metadata?.version !== "string" || doc.metadata.author !== "sodax") { process.exit(5); }
   ' "$skill_md" "$expected_name" 2>/tmp/check-skills.frontmatter-err.$$ || rc=$?
   case "$rc" in
     0) ;;
@@ -166,6 +166,7 @@ for dir in "${ALL_SKILL_DIRS[@]}"; do
       actual=$(cat /tmp/check-skills.frontmatter-err.$$ 2>/dev/null | sed 's/^name=//')
       err "SKILL.md frontmatter 'name: $actual' does not match directory basename '$expected_name': $skill_md"
       ;;
+    5) err "SKILL.md frontmatter needs 'license: MIT' and metadata with a quoted 'version' and 'author: sodax': $skill_md" ;;
     *) err "SKILL.md frontmatter check failed (rc=$rc): $skill_md" ;;
   esac
   rm -f /tmp/check-skills.frontmatter-err.$$
@@ -276,8 +277,7 @@ shopt -u nullglob
 #     migration-v1-to-v2/, so there is no actual collision.
 
 # -----------------------------------------------------------------------------
-# 6. Cross-SDK-package reference prohibition (packages/skills/CLAUDE.md
-#    "Editing rules"). A skill MUST NOT link to (or cite a GitHub URL into) a
+# 6. Cross-SDK-package reference prohibition. A skill MUST NOT link to (or cite a GitHub URL into) a
 #    skill belonging to a different SDK package family. Family is the broad
 #    skill name (e.g. "sdk" for sodax-sdk and all granular skills nested under
 #    it). Intra-family links are allowed: broad ↔ granular, granular ↔

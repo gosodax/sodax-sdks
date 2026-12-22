@@ -1,4 +1,4 @@
-// Every hook taking a per-request `apiConfig` must send it as `x-api-key`, beating the instance key; add a row per new hook.
+// Every hook taking a per-request `apiConfig` must send it as `x-api-key`, beating the instance key.
 // Post-request validation rejections are tolerated: the outgoing request is the subject.
 
 import { ChainKeys, Sodax, type RequestOverrideConfig } from '@sodax/sdk';
@@ -801,6 +801,11 @@ const rowFor = (hook: string): Row => {
 beforeEach(() => {
   fetchMock.mockClear();
   captured = undefined;
+});
+
+it('has a row for every wire-client hook', () => {
+  const hooks = [swapsApi, bridgeApi, leverageYieldApi].flatMap(Object.keys).filter(name => name.startsWith('use'));
+  expect(ROWS.map(({ hook }) => hook)).toEqual(expect.arrayContaining(hooks));
 });
 
 describe('apiConfig.apiKey reaches the wire (hook-level key beats the instance key)', () => {

@@ -1,34 +1,10 @@
 # packages/stellar-sdk
 
-Private workspace package (`@sodax/stellar-sdk`, never published) holding the slice of `@stellar/stellar-sdk` and `@creit.tech/stellar-wallets-kit` that SODAX uses. The `upstream` field in [`package.json`](package.json) records the versions and commits it was copied from; [`NOTICE`](NOTICE) lists every modification.
+Private, never published: the slice of `@stellar/stellar-sdk` and `@creit.tech/stellar-wallets-kit` that SODAX uses, inlined into `sdk`, `wallet-sdk-core` and `wallet-sdk-react`. `upstream` in `package.json` records the source versions and commits.
 
-**Not part of the public Sodax API.** `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react` list it as a dev dependency and inline it at build time: tsup `noExternal` bundles the code and `dts.resolve` inlines the types. Its own runtime dependencies must therefore also be dependencies of each consumer that bundles it.
-
-## Layout
-
-```
-src/
-├── index.ts, horizon.ts, rpc.ts, xdr.ts   → "@sodax/stellar-sdk"         (the only names consumers may import)
-├── wallet.ts                              → "@sodax/stellar-sdk/wallet"  (StellarWalletsKit, allowAllModules)
-└── vendor/
-    ├── stellar-sdk/            Apache-2.0 copy, per-file imports, no barrels
-    └── stellar-wallets-kit/    MIT copy, slimmed modules + kit.ts
-```
-
-`wallet.d.ts` at the package root exists because tsup's declaration bundler ignores `exports` subpaths.
-
-## Rules
-
-- Add a name to `src/*.ts` before using it from a consumer; never deep-import `vendor/`.
-- Copy a missing upstream file from the version in `upstream`, keep per-file `.js` imports, and record the change in `NOTICE`. Mark a deliberate edit inside a vendored file with a `// SODAX:` comment.
-- `src/vendor/**` is excluded from Biome so upstream diffs stay readable; `pnpm checkTs` and `pnpm check:knip` still cover it, and knip keeps unused files and exports out.
-- Behaviour must match the Stellar SDK SODAX shipped before: [`test/parity.test.ts`](test/parity.test.ts) rebuilds the transactions in [`test/fixtures/stellar-sdk-15.1.0.json`](test/fixtures/stellar-sdk-15.1.0.json) byte for byte. When upgrading upstream, re-run it, and regenerate the fixtures with [`scripts/capture-fixtures.cjs`](scripts/capture-fixtures.cjs) only when an encoding change is intended.
-
-## Commands
-
-```bash
-pnpm build        # tsc to dist/, needed before consumers build
-pnpm test         # parity tests
-pnpm checkTs
-pnpm check:knip
-```
+- Consumers must declare the runtime dependencies of the code they bundle, and need this package built first.
+- Consumers import only names exported from `src/*.ts`, never `src/vendor/`. Add a name there before using it.
+- Copy a missing file from the recorded upstream version with per-file `.js` imports, record it in `NOTICE`, and mark a deliberate edit inside a vendored file with a `// SODAX:` comment.
+- `src/vendor/**` is outside Biome so upstream diffs stay readable. Do not reformat it.
+- `test/parity.test.ts` rebuilds transactions byte for byte. Regenerate its fixtures with `scripts/capture-fixtures.cjs` only when an encoding change is intended.
+- Keep `wallet.d.ts` at the package root: tsup's declaration bundler ignores `exports` subpaths.
