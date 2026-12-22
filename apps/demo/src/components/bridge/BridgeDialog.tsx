@@ -12,6 +12,7 @@ import { PayoutMinimumNotice } from '@/components/shared/PayoutMinimumNotice';
 import { WarningNotice } from '@/components/shared/WarningNotice';
 import {
   ACCOUNT_UPGRADE_DECLINED,
+  findIndeterminateOutcomeError,
   isSodaxError,
   useBridgeApprovalStrategy,
   useBridgeWithApproval,
@@ -52,6 +53,8 @@ interface BridgeDialogProps {
   /** A batch the wallet took but never confirmed. Owned by the manager, which outlives this dialog. */
   heldBatch: HeldBridgeBatch | null;
   onBatchHeld: (batch: HeldBridgeBatch | null) => void;
+  mayHaveSent: boolean;
+  onMayHaveSent: (mayHaveSent: boolean) => void;
 }
 
 export function BridgeDialog({
@@ -65,6 +68,8 @@ export function BridgeDialog({
   toChainKey,
   heldBatch,
   onBatchHeld,
+  mayHaveSent,
+  onMayHaveSent,
 }: BridgeDialogProps) {
   const [isFromBtcReady, setIsFromBtcReady] = useState(false);
   const [isToBtcReady, setIsToBtcReady] = useState(false);
@@ -149,6 +154,7 @@ export function BridgeDialog({
       } else if (context?.reason === ACCOUNT_UPGRADE_DECLINED) {
         setUpgradeDeclined(true);
       } else {
+        onMayHaveSent(findIndeterminateOutcomeError(error) !== undefined);
         setBridgeError(formatMutationFailureMessage(error, 'Bridge failed'));
       }
       return;
@@ -222,6 +228,7 @@ export function BridgeDialog({
   const isBridgeDisabled =
     isBridging ||
     heldBatch !== null ||
+    mayHaveSent ||
     isBelowDestinationUnit ||
     (order.srcChainKey === ChainKeys.BITCOIN_MAINNET && !isFromBtcReady) ||
     (toChainKey === ChainKeys.BITCOIN_MAINNET && !isToBtcReady) ||
@@ -330,6 +337,15 @@ export function BridgeDialog({
             </button>
             {' · '}
             <button type="button" className="underline" onClick={() => onBatchHeld(null)}>
+              I checked — start over
+            </button>
+          </div>
+        )}
+
+        {mayHaveSent && (
+          <div className="text-amber-600 text-sm">
+            The bridge may have been sent. Check your wallet on the block explorer before bridging again.{' '}
+            <button type="button" className="underline" onClick={() => onMayHaveSent(false)}>
               I checked — start over
             </button>
           </div>

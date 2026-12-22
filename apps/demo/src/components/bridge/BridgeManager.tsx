@@ -132,6 +132,8 @@ export function BridgeManager() {
   // A batch the wallet took but never confirmed may still land. Held here, not in the dialog, because the
   // dialog unmounts with the source wallet; only a recheck that settles it or the user's "start over" releases it.
   const [heldBatch, setHeldBatch] = useState<HeldBridgeBatch | null>(null);
+  // Same rule for a send whose outcome is unknown; it has no batch to recheck.
+  const [mayHaveSent, setMayHaveSent] = useState(false);
 
   const handleOpenDialog = () => {
     if (!fromToken || !toToken || !fromAccount.address || !toAccount.address) return;
@@ -313,6 +315,8 @@ export function BridgeManager() {
           toChainKey={toChainKey}
           heldBatch={heldBatch}
           onBatchHeld={setHeldBatch}
+          mayHaveSent={mayHaveSent}
+          onMayHaveSent={setMayHaveSent}
         />
       )}
     </>

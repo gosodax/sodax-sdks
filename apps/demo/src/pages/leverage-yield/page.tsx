@@ -35,6 +35,7 @@ import {
   useLeverageYieldShareBalances,
   ACCOUNT_UPGRADE_DECLINED,
   ChainKeys,
+  findIndeterminateOutcomeError,
   isBitcoinChainKey,
   isSodaxError,
   type ApprovalStrategy,
@@ -261,6 +262,8 @@ export default function LeverageYieldPage() {
   // A batch the wallet took but never confirmed may still land, so nothing is deposited again until it is
   // rechecked or the user starts over — a new review or a form change does not clear it.
   const [heldBatch, setHeldBatch] = useState<HeldBatch | null>(null);
+  // A send whose outcome is unknown may still land too, but has no batch to recheck.
+  const [mayHaveSent, setMayHaveSent] = useState(false);
   // Batches are EVM-only; the source chain may have changed since this one was sent.
   const evmWalletProvider = useWalletProvider({ xChainType: 'EVM' });
 
@@ -428,6 +431,7 @@ export default function LeverageYieldPage() {
     if (!intentOrderPayload || !sourceWalletProvider) return;
     // A held deposit batch may still land, so a second deposit could duplicate it.
     if (heldBatch && !intentOrderPayload.hubWalletSwap) return;
+    if (mayHaveSent) return;
     setActionError(null);
     setUpgradeDeclined(false);
 
@@ -449,7 +453,10 @@ export default function LeverageYieldPage() {
       const context = isSodaxError(e) ? e.context : undefined;
       if (batch) setHeldBatch({ ...batch, payload: intentOrderPayload, summary });
       else if (context?.reason === ACCOUNT_UPGRADE_DECLINED) setUpgradeDeclined(true);
-      else setActionError(`Swap failed: ${e instanceof Error ? e.message : String(e)}`);
+      else {
+        setMayHaveSent(findIndeterminateOutcomeError(e) !== undefined);
+        setActionError(`Swap failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
     }
   };
 
@@ -869,7 +876,7 @@ export default function LeverageYieldPage() {
                 <Button
                   onClick={() => void handleSwap()}
                   // A withdraw (a hub-wallet swap) never batches, so a held deposit does not block it.
-                  disabled={isSwapping || (heldBatch !== null && !intentOrderPayload.hubWalletSwap)}
+                  disabled={isSwapping || mayHaveSent || (heldBatch !== null && !intentOrderPayload.hubWalletSwap)}
                   className="w-full"
                 >
                   {isSwapping ? 'Swapping…' : tab === 'deposit' ? depositLabel(approvalStrategy) : 'Withdraw'}
@@ -891,6 +898,14 @@ export default function LeverageYieldPage() {
                   </button>
                   {' · '}
                   <button type="button" className="underline" onClick={() => setHeldBatch(null)}>
+                    I checked — start over
+                  </button>
+                </div>
+              )}
+              {mayHaveSent && (
+                <div className="text-sm text-amber-600">
+                  This may have been sent. Check your wallet on the block explorer before sending again.{' '}
+                  <button type="button" className="underline" onClick={() => setMayHaveSent(false)}>
                     I checked — start over
                   </button>
                 </div>
