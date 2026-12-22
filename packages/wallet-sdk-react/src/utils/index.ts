@@ -8,21 +8,19 @@ export {
   type WalletDefaultsByKey,
 } from './walletRpcConfig.js';
 
-export const isNativeToken = (xToken: XToken): boolean => {
-  const nativeAddresses = [
-    'cx0000000000000000000000000000000000000000',
-    '0x0000000000000000000000000000000000000000',
-    'inj',
-    '0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI',
-    'hx0000000000000000000000000000000000000000',
-    '11111111111111111111111111111111', // solana
-    'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA', // stellar
-    'ST000000000000000000002AMW42H.nativetoken', // stacks
-    '0:0', // bitcoin
-  ];
-
-  return nativeAddresses.includes(xToken.address);
+const nativeTokenAddresses = {
+  iconContract: 'cx0000000000000000000000000000000000000000',
+  iconAccount: 'hx0000000000000000000000000000000000000000',
+  evm: '0x0000000000000000000000000000000000000000',
+  injective: 'inj',
+  sui: '0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI',
+  solana: '11111111111111111111111111111111',
+  stellar: 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA',
+  stacks: 'ST000000000000000000002AMW42H.nativetoken',
+  bitcoin: '0:0',
 };
+
+export const isNativeToken = (xToken: XToken): boolean => Object.values(nativeTokenAddresses).includes(xToken.address);
 
 export const getWagmiChainId = (xChainId: SpokeChainKey): number => {
   const chainId = baseChainInfo[xChainId].chainId;

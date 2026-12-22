@@ -11,6 +11,7 @@ import { concat, encodeAbiParameters, keccak256, toHex, type Hex } from 'viem';
 import { IndeterminateOutcomeError, isIndeterminateOutcomeError } from '../../../errors/IndeterminateOutcomeError.js';
 import { pollUntil } from '../../utils/pollUntil.js';
 import { resolveTimeoutMs } from '../../utils/resolveTimeoutMs.js';
+import { retry } from '../../utils/shared-utils.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 import { RELAY_ERROR_CODES } from '../intentRelay/IntentRelayApiService.js';
 
@@ -256,6 +257,14 @@ export async function notify(
     };
   }
   return res;
+}
+
+/** `retry` reacts to a throw while `notify` reports failure in its Result, so rethrow it. */
+export async function retryNotify(send: () => Promise<Result<NotifyResponse>>): Promise<void> {
+  await retry(async () => {
+    const res = await send();
+    if (!res.ok) throw res.error;
+  });
 }
 
 /** `${chainId}-${txHash}-${logIndex}`. The hash is used verbatim and must match {@link notify}'s. */

@@ -1229,33 +1229,22 @@ export class StakingService {
   }
 
   /** Mirrors the contract: max penalty before `minUnstakingPeriod`, linear decay to 0 at `unstakingPeriod`. */
-  private calculatePenalty(startTime: bigint, config: StakingConfig): { penalty: bigint; penaltyPercentage: number } {
+  private calculatePenaltyPercent(startTime: bigint, config: StakingConfig): bigint {
     const currentTime = BigInt(Math.floor(Date.now() / 1000));
     const timeElapsed = currentTime - startTime;
 
     if (timeElapsed < config.minUnstakingPeriod) {
-      return {
-        penalty: config.maxPenalty, // penalty stored as 0-100 percent; divided by 100 at usage sites
-        penaltyPercentage: Number(config.maxPenalty),
-      };
+      return config.maxPenalty;
     }
 
     if (timeElapsed >= config.unstakingPeriod) {
-      return {
-        penalty: 0n,
-        penaltyPercentage: 0,
-      };
+      return 0n;
     }
 
     const timeInReductionPeriod = timeElapsed - config.minUnstakingPeriod;
     const totalReductionPeriod = config.unstakingPeriod - config.minUnstakingPeriod;
 
-    const penalty = (config.maxPenalty * (totalReductionPeriod - timeInReductionPeriod)) / totalReductionPeriod;
-
-    return {
-      penalty, // penalty stored as 0-100 percent; divided by 100 at usage sites
-      penaltyPercentage: Number(penalty),
-    };
+    return (config.maxPenalty * (totalReductionPeriod - timeInReductionPeriod)) / totalReductionPeriod;
   }
 
   /** Annotates each request with `penalty` (SODA withheld), `penaltyPercentage` (0–100) and net `claimableAmount`. */
@@ -1278,14 +1267,14 @@ export class StakingService {
       const config = configResult.value;
       const requestsWithPenalty: UnstakeRequestWithPenalty[] = unstakingResult.value.userUnstakeSodaRequests.map(
         userInfo => {
-          const penaltyInfo = this.calculatePenalty(userInfo.request.startTime, config);
-          const penaltyAmount = (userInfo.request.amount * penaltyInfo.penalty) / 100n; // penalty is 0-100 percent
+          const penaltyPercent = this.calculatePenaltyPercent(userInfo.request.startTime, config);
+          const penaltyAmount = (userInfo.request.amount * penaltyPercent) / 100n;
           const claimableAmount = userInfo.request.amount - penaltyAmount;
 
           return {
             ...userInfo,
             penalty: penaltyAmount,
-            penaltyPercentage: penaltyInfo.penaltyPercentage,
+            penaltyPercentage: Number(penaltyPercent),
             claimableAmount,
           };
         },

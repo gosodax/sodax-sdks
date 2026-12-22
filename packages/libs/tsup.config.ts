@@ -4,29 +4,13 @@ import { defineConfig, type Options } from 'tsup';
 type EsbuildPlugin = NonNullable<Options['esbuildPlugins']>[number];
 
 /**
- * esbuild plugin that stubs packages causing Turbopack build failures (#1070).
- *
- * 1. @stacks/connect transitive deps — bundling @stacks/connect pulls in:
- *    - @reown/appkit → node-fetch → Node builtins (stream, http) that crash SSR.
- *      SODAX only uses browser extension wallets (Leather, Xverse), not WalletConnect.
- *    - @stacks/connect-ui — UI wallet picker not used by SODAX (we have our own).
- *      Requires noop stubs because @stacks/connect imports named exports from it.
- *      SODAX passes provider directly via request({ provider }, ...), bypassing connect-ui.
- *    - cross-fetch — dynamic require() crashes Turbopack SSR.
- *
- *    Drift in @stacks/connect-ui named imports is caught at build time by
- *    scripts/verify-stacks-connect-ui-stub.mjs before tsup runs.
+ * Stubs unused `@stacks/connect` dependencies that break Turbopack SSR (#1070). SODAX calls browser wallets directly,
+ * so it needs neither WalletConnect (`@reown/appkit`) nor the connect-ui picker.
  */
 const stubUnusedPackages: EsbuildPlugin = {
   name: 'stub-unused-packages',
   setup(build) {
-    const stubbed = [
-      // @stacks/connect transitive deps
-      '@reown/appkit',
-      '@reown/appkit-universal-connector',
-      '@stacks/connect-ui',
-      'cross-fetch',
-    ];
+    const stubbed = ['@reown/appkit', '@reown/appkit-universal-connector', '@stacks/connect-ui', 'cross-fetch'];
     for (const pkg of stubbed) {
       // Anchor the tail so `wallet-ledger` doesn't also catch a future `wallet-ledger-legacy`.
       const escaped = pkg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -36,9 +20,7 @@ const stubUnusedPackages: EsbuildPlugin = {
       }));
     }
     build.onLoad({ filter: /.*/, namespace: 'stub' }, args => {
-      // @stacks/connect-ui: @stacks/connect imports named exports from this package.
-      // SODAX doesn't use connect-ui — we pass provider directly via request({ provider }, ...).
-      // These noop stubs satisfy the imports without pulling in the UI dependency.
+      // @stacks/connect imports these names; `verify-stacks-connect-ui-stub.mjs` fails the build when the list drifts.
       if (args.path === '@stacks/connect-ui') {
         return {
           contents: `
@@ -69,46 +51,30 @@ export default defineConfig(options => ({
   },
   format: ['esm', 'cjs'],
   outDir: 'dist',
-  // Code-split shared chunks across subpath entries — without this, every
-  // subpath bundle inlines its own copy of @stacks/transactions, which means
-  // consumers loading both `stacks/core` and `stacks/connect` ship two copies
-  // of e.g. `serializeCV` and end up with distinct module instances. Splitting
-  // is ESM-only in esbuild; CJS still duplicates (acceptable: most consumers
-  // are ESM, and CJS is for Node-only interop tests).
+  // Without splitting, each ESM subpath inlines its own @stacks/transactions, giving consumers two module instances.
+  // esbuild cannot split CJS.
   splitting: true,
-  // esbuild emits null `sourcesContent` for some inlined dep files, so vitest
-  // warns "missing source files" on every downstream test run. Maps aren't
-  // shipped anyway (see `files` in package.json), and the barrels are tiny.
+  // esbuild emits null `sourcesContent` for some inlined files, which makes downstream vitest runs warn.
   sourcemap: false,
   dts: true,
   clean: true,
   target: 'es2023',
   treeshake: true,
   external: [
-    // Node builtins — `platform: 'browser'` doesn't auto-externalize these when
-    // source code imports them. Reached transitively (e.g. @stacks/connect →
-    // node-fetch → stream/http,
-    // form-data → path/fs, debug → tty). Use the live builtinModules list +
-    // their `node:`-prefixed forms so any future builtin pulled in by an
-    // upgrade is externalized automatically.
+    // `platform: 'browser'` does not externalize Node builtins, which bundled dependencies reach transitively.
     ...builtinModules,
     ...builtinModules.map(m => `node:${m}`),
     'node-fetch',
   ],
-  // TODO(#1070): Bundle problem packages to work around Turbopack issues.
-  // Revert each entry when its upstream cycle / UMD / dynamic-import pattern is fixed.
+  // TODO(#1070): drop each entry once its upstream Turbopack issue is fixed.
   noExternal: ['@stacks/transactions', '@stacks/network', '@stacks/connect'],
   esbuildPlugins: [stubUnusedPackages],
   esbuildOptions(options) {
-    // Use browser resolution so packages with a "browser" field (axios, etc.)
-    // pick the XHR adapter instead of the Node http/http2 adapter. This both
-    // prevents Turbopack crashes on Node-builtin imports in the client bundle
-    // and dramatically shrinks bundle size.
+    // Picks the XHR adapter of packages with a "browser" field; the Node one crashes Turbopack client builds.
     options.platform = 'browser';
     options.mainFields = ['browser', 'module', 'main'];
     options.conditions = ['browser', 'import'];
-    // Preserve bundled deps' license headers as separate `*.LEGAL.txt` files.
-    // Required by MIT (@stacks/*) when redistributing inlined source.
+    // MIT requires shipping the license headers of inlined @stacks/* source; this writes them to `*.LEGAL.txt`.
     options.legalComments = 'external';
   },
   outExtension({ format }) {

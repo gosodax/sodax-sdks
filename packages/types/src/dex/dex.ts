@@ -38,13 +38,15 @@ export const concentratedLiquidityConfig = {
   defaultBitmap: 16383n,
 } as const satisfies ConcentratedLiquidityConfig;
 
+const DYNAMIC_FEE = 0x800000;
+
 export const dexPools = {
   AETH_BNUSD: {
     currency0: '0x3E102c7D9b46c92aBcd4c2e1C70f362B47a201A6', // AsodaETH
     currency1: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131', // bnUSD
-    hooks: '0x598448d8f8553b9c6f27E52a92E2cCf27cDEF229', // defaultHook
-    poolManager: '0xA3256ab552A271A16AcDfdB521B32ef82d481F43', // clPoolManager
-    fee: 8388608, // DYNAMIC_FEE
+    hooks: concentratedLiquidityConfig.defaultHook,
+    poolManager: concentratedLiquidityConfig.clPoolManager,
+    fee: DYNAMIC_FEE,
     parameters: {
       tickSpacing: 10,
       hooksRegistration: {
@@ -69,9 +71,9 @@ export const dexPools = {
   BTC_BNUSD: {
     currency0: '0x8aDe79C255761971f4057253712b916AB2494275', // sodaBTC
     currency1: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131', // bnUSD
-    hooks: '0x598448d8f8553b9c6f27E52a92E2cCf27cDEF229', // defaultHook
-    poolManager: '0xA3256ab552A271A16AcDfdB521B32ef82d481F43', // clPoolManager
-    fee: 8388608, // DYNAMIC_FEE
+    hooks: concentratedLiquidityConfig.defaultHook,
+    poolManager: concentratedLiquidityConfig.clPoolManager,
+    fee: DYNAMIC_FEE,
     parameters: {
       tickSpacing: 10,
       hooksRegistration: {
@@ -96,9 +98,9 @@ export const dexPools = {
   ASODA_BNUSD: {
     currency0: '0xac8540fee419c7ceb985889EaBa1e84B42a53e8a', // sodaSODA
     currency1: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131', // bnUSD
-    hooks: '0x598448d8f8553b9c6f27E52a92E2cCf27cDEF229', // defaultHook
-    poolManager: '0xA3256ab552A271A16AcDfdB521B32ef82d481F43', // clPoolManager
-    fee: 8388608, // DYNAMIC_FEE
+    hooks: concentratedLiquidityConfig.defaultHook,
+    poolManager: concentratedLiquidityConfig.clPoolManager,
+    fee: DYNAMIC_FEE,
     parameters: {
       tickSpacing: 10,
       hooksRegistration: {
@@ -123,9 +125,9 @@ export const dexPools = {
   ASODA_XSODA: {
     currency0: '0xac8540fee419c7ceb985889EaBa1e84B42a53e8a', // sodaSODA
     currency1: '0xADC6561Cc8FC31767B4917CCc97F510D411378d9', // xSODA
-    hooks: '0x598448d8f8553b9c6f27E52a92E2cCf27cDEF229', // defaultHook
-    poolManager: '0xA3256ab552A271A16AcDfdB521B32ef82d481F43', // clPoolManager
-    fee: 8388608, // DYNAMIC_FEE
+    hooks: concentratedLiquidityConfig.defaultHook,
+    poolManager: concentratedLiquidityConfig.clPoolManager,
+    fee: DYNAMIC_FEE,
     parameters: {
       tickSpacing: 10,
       hooksRegistration: {
@@ -150,7 +152,7 @@ export const dexPools = {
 
 export type DexOptions = {};
 
-export type DexConfig = Prettify<DexDefaultConfig & DexOptions>; // future proofing for new dex optional configs
+export type DexConfig = Prettify<DexDefaultConfig & DexOptions>;
 
 export type DexDefaultConfig = {
   concentratedLiquidityConfig: ConcentratedLiquidityConfig;

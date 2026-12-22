@@ -1,10 +1,6 @@
 /**
- * Tests for the MPC relay's settlement waits.
- *
- * The status ladders are the relay's, not ours: a deposit runs
- * `pending → submitted → attested → minted → swept` and a withdrawal
- * `submitted → burned → attested → released | failed`. What matters here is which rungs the waits
- * treat as terminal — reading one rung too narrowly turns a settled transfer into a timeout.
+ * Deposits run `pending → submitted → attested → minted → swept`; withdrawals run `submitted → burned → attested →
+ * released | failed`.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +8,7 @@ import { ChainKeys, type HttpUrl } from '@sodax/types';
 import { IndeterminateOutcomeError, isIndeterminateOutcomeError } from '../../../errors/IndeterminateOutcomeError.js';
 import { mapRelayFailure } from '../../../errors/relay-error-mapping.js';
 import {
+  retryNotify,
   submitWithdraw,
   getWithdrawal,
   type SubmitWithdrawRequest,
@@ -45,6 +42,32 @@ async function runToTimeout<T>(wait: () => Promise<T>, timeoutMs: number): Promi
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('retryNotify', () => {
+  const failure = new Error('relay down');
+
+  it('retries a failed Result until the relay accepts the notification', async () => {
+    vi.useFakeTimers();
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: failure })
+      .mockResolvedValueOnce({ ok: true, value: { accepted: true } });
+    const pending = retryNotify(send);
+    await vi.runAllTimersAsync();
+    await expect(pending).resolves.toBeUndefined();
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('throws the last error once the retries run out', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const send = vi.fn().mockResolvedValue({ ok: false, error: failure });
+    const rejected = expect(retryNotify(send)).rejects.toBe(failure);
+    await vi.runAllTimersAsync();
+    await rejected;
+    expect(send).toHaveBeenCalledTimes(3);
+  });
 });
 
 describe('submitWithdraw', () => {
