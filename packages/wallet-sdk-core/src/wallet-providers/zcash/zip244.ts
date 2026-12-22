@@ -1,10 +1,6 @@
 /**
- * Transparent-only Zcash v5 transactions: serialization and the ZIP-244 signature digest.
- *
- * The digest is written here rather than taken from a library because `@bitgo/utxo-lib` computes it wrong
- * (value and scriptCode swapped in `txin_sig_digest`, and `hash_type`, `amounts` and `scriptpubkeys` missing
- * from `transparent_sig_digest`), producing signatures the network rejects. It is tested against a real,
- * network-accepted mainnet transaction. Spec: https://zips.z.cash/zip-0244
+ * Transparent Zcash v5 serialization and ZIP-244 digest (https://zips.z.cash/zip-0244). Written here because
+ * `@bitgo/utxo-lib` computes a digest the network rejects.
  */
 import { blake2b } from '@noble/hashes/blake2b';
 import { concatBytes, hexToBytes } from 'viem';

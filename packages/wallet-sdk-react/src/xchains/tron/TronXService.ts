@@ -9,8 +9,8 @@ const TRON_NATIVE_TOKEN_ADDRESS = '0x0000000000000000000000000000000000000000';
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 /**
- * Tron address → 41-prefixed hex (21 bytes). Accepts a valid base58check address (25 bytes, `0x41` version,
- * matching checksum) or that same 21-byte hex, with or without `0x`; anything else throws.
+ * Tron address → 41-prefixed hex (21 bytes). Accepts valid base58check or that same hex, with or without `0x`; throws
+ * otherwise.
  */
 function tronToHex(addr: string): string {
   const hex = addr.startsWith('0x') ? addr.slice(2) : addr;
@@ -65,13 +65,11 @@ export class TronXService extends XService {
   override async getBalance(address: string | undefined, xToken: XToken): Promise<bigint> {
     if (!address) return 0n;
     try {
-      // Native TRX
       if (xToken.symbol === 'TRX' || xToken.address.toLowerCase() === TRON_NATIVE_TOKEN_ADDRESS) {
         const res = await this.post('/wallet/getaccount', { address, visible: true });
         const data = (await res.json()) as { balance?: number };
         return BigInt(data.balance ?? 0);
       }
-      // TRC-20 balanceOf(address)
       const ownerHex = tronToHex(address);
       const param = ownerHex.replace(/^41/, '').padStart(64, '0');
       const res = await this.post('/wallet/triggerconstantcontract', {

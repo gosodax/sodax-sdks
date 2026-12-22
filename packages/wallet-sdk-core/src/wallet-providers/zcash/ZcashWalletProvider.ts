@@ -43,9 +43,8 @@ function base58CheckEncode(body: Uint8Array): string {
 }
 
 /**
- * The digest `zcash-cli signmessage` signs for scheme 6: `sha256d(len ‖ "Zcash Signed Message:\n" ‖ len ‖
- * "0x<hash>")`. It signs the 66-character hex TEXT of the hash, not its 32 bytes — signing the bytes recovers
- * a valid but wrong key and the contract rejects the withdrawal.
+ * The digest `zcash-cli signmessage` signs (scheme 6). It covers the 66-character hex text of the hash: signing its 32
+ * bytes recovers a valid but wrong key.
  */
 export function zcashSignedMessageDigest(hash: `0x${string}`): Uint8Array {
   const magic = stringToBytes('Zcash Signed Message:\n');
@@ -75,10 +74,8 @@ function toDer(compact: Uint8Array): Uint8Array {
 const push = (data: Uint8Array): Uint8Array => concatBytes([new Uint8Array([data.length]), data]);
 
 /**
- * Zcash transparent wallet provider. Two modes:
- *   - private key: a secp256k1 key signing locally — ZIP-244 per input for transactions, `signmessage` for
- *     scheme-6 withdraw authorizations.
- *   - browser extension: a wallet sends payments and signs messages, through {@link ZcashWalletLike}.
+ * Transparent Zcash provider: a secp256k1 key signing locally (ZIP-244 transactions, scheme-6 messages), or a browser
+ * wallet through {@link ZcashWalletLike}.
  */
 export class ZcashWalletProvider extends BaseWalletProvider<ZcashWalletDefaults> implements IZcashWalletProvider {
   public readonly chainType = 'ZCASH' as const;
@@ -113,16 +110,13 @@ export class ZcashWalletProvider extends BaseWalletProvider<ZcashWalletDefaults>
     return base58CheckEncode(concatBytes([MAINNET_P2PKH_PREFIX, hash160]));
   }
 
-  /**
-   * Browser-wallet mode: the wallet builds, signs and broadcasts the payment. A raw key signs transactions the
-   * sdk builds instead, so this is only available with a wallet.
-   */
+  /** Browser-wallet mode only: the wallet builds, signs and broadcasts the payment. */
   public get sendTransfer(): ((params: ZcashTransferParams) => Promise<string>) | undefined {
     const wallet = this.wallet;
     return wallet ? params => wallet.sendTransfer(params) : undefined;
   }
 
-  /** Raw-key mode: sign every input of a transaction the sdk built. Undefined with a browser wallet. */
+  /** Raw-key mode only: signs every input of a transaction the sdk built. */
   public get signTransaction(): ((tx: ZcashUnsignedTransaction) => Promise<string>) | undefined {
     return this.wallet ? undefined : tx => this.signWithKey(tx);
   }
@@ -141,8 +135,8 @@ export class ZcashWalletProvider extends BaseWalletProvider<ZcashWalletDefaults>
   }
 
   /**
-   * Scheme 6: `signmessage` over the hex text of `hash`, as a 65-byte compact signature `header ‖ r ‖ s` with
-   * `header = 31 + recid` — 27 plus 4 marking a compressed key, which a transparent address always hashes.
+   * Scheme 6: `signmessage` over the hex text of `hash`, as `header ‖ r ‖ s` with `header = 31 + recid`, which marks a
+   * compressed key.
    */
   public async signMessage(hash: `0x${string}`): Promise<`0x${string}`> {
     if (this.wallet) return this.wallet.signMessage(`0x${hash.slice(2).toLowerCase()}`);

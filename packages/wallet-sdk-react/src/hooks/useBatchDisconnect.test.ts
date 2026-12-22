@@ -26,8 +26,6 @@ const connection = (chainType: ChainType, address: string, xConnectorId: string)
   xConnectorId,
 });
 
-// ─── resolveDisconnectTargets ───────────────────────────────────────────────
-
 describe('resolveDisconnectTargets', () => {
   it('returns every chain with an active address when connectors filter is undefined', () => {
     const connections = {
@@ -65,8 +63,6 @@ describe('resolveDisconnectTargets', () => {
     expect(resolveDisconnectTargets(['hana'], connections, connectorsByChain)).toEqual([]);
   });
 });
-
-// ─── runBatchDisconnect ─────────────────────────────────────────────────────
 
 describe('runBatchDisconnect', () => {
   it('disconnects every chain sequentially, in input order', async () => {

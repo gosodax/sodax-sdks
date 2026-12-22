@@ -1,27 +1,4 @@
-/**
- * Tests for SuiSpokeService — the single Sui spoke chain.
- *
- * Pattern: mirrors EvmSpokeService.test.ts (issue #109) but collapsed to a single chain. Sui has
- * one chain (`ChainKeys.SUI_MAINNET`), so there is no `describe.each` parametrisation, no per-chain
- * client cache, and no cross-chain independence section. The single-chain shape is closer to
- * `SonicSpokeService.test.ts`: one Sodax instance backs every test; `sodax.spoke.sui.transport`
- * methods are spied per-test; `vi.restoreAllMocks` in `afterEach` tears them down.
- *
- * Real config data is used wherever possible — every Move type string, package id, module name,
- * polling interval, and timeout is sourced from `spokeChainConfig[SUI_MAINNET]` rather than fake
- * constants. That catches a class of regressions where a hardcoded value happens to match a test
- * fixture but diverges from production config (wrong package, wrong module name, etc.). Only user
- * identities (`SRC_ADDR`, `HUB_WALLET`, `DST_ADDR`) and per-test scratch data (digests, mock
- * balances) are fabricated.
- *
- * `@mysten/sui` is NOT module-mocked: real `Transaction`, `bcs`, and `SuiGrpcClient` constructors
- * run. `tx.serialize()` is a local-only operation (no network). Only the `SuiTransport` methods the
- * SUT calls are spied per-test: getCoins, simulate, estimateGas, fetchLatestPackageId,
- * waitForTransaction. The `client.core` translation itself is covered by SuiGrpcTransport.test.ts.
- *
- * The asset manager package id is read from chain on every build, so a test that reaches a build
- * path stubs `fetchLatestPackageId` itself.
- */
+/** The package id is read from chain on every build, so any test that builds must stub `fetchLatestPackageId`. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bcs } from '@mysten/sui/bcs';
 import { Transaction } from '@mysten/sui/transactions';
@@ -41,13 +18,11 @@ import { Sodax } from '../../entities/Sodax.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
 import { expectOk } from '../../../test-utils/result.js';
 
-// --- fixtures -------------------------------------------------------------
-
 const sodax = new Sodax();
 const suiSpoke = sodax.spoke.sui;
 
 const SUI = ChainKeys.SUI_MAINNET;
-const SONIC = ChainKeys.SONIC_MAINNET; // sendMessage destination (hub chain)
+const SONIC = ChainKeys.SONIC_MAINNET;
 
 // REAL config — every consumer of these values in production reads from the same source.
 const suiConfig = spokeChainConfig[SUI];
@@ -64,7 +39,6 @@ const SUI_TIMEOUT_MS = suiConfig.pollingConfig.maxTimeoutMs;
 const { packageId: SUI_ASSET_MGR_PKG, moduleId: SUI_ASSET_MGR_MOD } = suiSpoke.splitAddress(SUI_ASSET_MGR);
 const { packageId: SUI_CONN_PKG, moduleId: SUI_CONN_MOD } = suiSpoke.splitAddress(SUI_CONNECTION);
 
-// Per-user / per-flow scratch — these have no config source.
 const SRC_ADDR = `0x${'11'.repeat(32)}` as Address; // valid 32-byte Sui address
 const HUB_WALLET: Address = '0x2222222222222222222222222222222222222222';
 const DST_ADDR: Address = '0x3333333333333333333333333333333333333333';
@@ -102,10 +76,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// =========================================================================
-// 1. constructor
-// =========================================================================
-
 describe('SuiSpokeService — constructor', () => {
   it('honors a `grpc_url` override, and a pre-gRPC `rpc_url` one so existing consumer config keeps working', () => {
     const grpc = new Sodax({ chains: { [SUI]: { grpc_url: 'https://my-grpc.example' } } });
@@ -115,10 +85,6 @@ describe('SuiSpokeService — constructor', () => {
     expect(legacy.spoke.sui.transport.endpoint).toBe('https://my-node.example');
   });
 });
-
-// =========================================================================
-// 3. getCoin — coin selection / merge / split branches
-// =========================================================================
 
 describe('SuiSpokeService.getCoin', () => {
   it('single coin with exact balance → tx.object (no merge, no split)', async () => {
@@ -166,10 +132,6 @@ describe('SuiSpokeService.getCoin', () => {
   });
 });
 
-// =========================================================================
-// 4. splitAddress — pure parsing, error branches
-// =========================================================================
-
 describe('SuiSpokeService.splitAddress', () => {
   it('throws on fewer or more than 3 segments', () => {
     expect(() => suiSpoke.splitAddress('pkg::module')).toThrow('Invalid package address');
@@ -183,10 +145,6 @@ describe('SuiSpokeService.splitAddress', () => {
   });
 });
 
-// =========================================================================
-// 5. getNativeCoin — split-from-gas path + undefined branch
-// =========================================================================
-
 describe('SuiSpokeService.getNativeCoin', () => {
   it('rejects when tx.splitCoins yields an undefined element (defensive branch)', async () => {
     const tx = new Transaction();
@@ -197,10 +155,6 @@ describe('SuiSpokeService.getNativeCoin', () => {
     await expect(suiSpoke.getNativeCoin(tx, 5_000n)).rejects.toThrow('[SuiIntentService.getNativeCoin] coin undefined');
   });
 });
-
-// =========================================================================
-// 6. encodeSimulationParams — UTF-8 (NOT BCS Address) encoding for Move strings
-// =========================================================================
 
 describe('SuiSpokeService.encodeSimulationParams', () => {
   it('returns UTF-8 hex encodings of the token and assetManager Move type strings', () => {
@@ -213,10 +167,6 @@ describe('SuiSpokeService.encodeSimulationParams', () => {
     expect(encodedSrcAddress).toBe(toHex(encoder.encode(SUI_ASSET_MGR)));
   });
 });
-
-// =========================================================================
-// 8. getAssetManagerAddress — read per call, overlapping reads shared
-// =========================================================================
 
 describe('SuiSpokeService.getAssetManagerAddress', () => {
   const UPGRADED_PKG = `0x${'9'.repeat(64)}`;
@@ -255,14 +205,8 @@ describe('SuiSpokeService.getAssetManagerAddress', () => {
   });
 });
 
-// =========================================================================
 // 9. fetchLatestAssetManagerPackageId — delegation
 // Object-shape guards and their messages live in SuiGrpcTransport.test.ts.
-// =========================================================================
-
-// =========================================================================
-// 11. deposit — native vs ERC20, raw vs walletProvider, default `data`
-// =========================================================================
 
 describe('SuiSpokeService.deposit', () => {
   const depositParams = <Raw extends boolean>(
@@ -297,10 +241,8 @@ describe('SuiSpokeService.deposit', () => {
     expect(result.from).toBe(SRC_ADDR);
     expect(result.to).toBe(expectedTransferTarget);
     expect(result.value).toBe(1_000n);
-    // `data` is the @mysten/sui Transaction JSON from `serialize()`. Pin the shape, not the exact
-    // value (serialization is not deterministic across @mysten/sui versions), and assert it
-    // round-trips through `Transaction.from()` — the consume path used for signing and gas
-    // estimation. This guards the "Unknown value 6 for enum TransactionKind" regression.
+    // Serialization differs across @mysten/sui versions, so this pins the `Transaction.from()` round trip. Guards
+    // "Unknown value 6 for enum TransactionKind".
     expect(typeof result.data).toBe('string');
     expect(result.data.length).toBeGreaterThan(0);
     expect(() => Transaction.from(result.data)).not.toThrow();
@@ -361,10 +303,6 @@ describe('SuiSpokeService.deposit', () => {
   });
 });
 
-// =========================================================================
-// 12. sendMessage — raw vs walletProvider, dstChainKey-driven relay id
-// =========================================================================
-
 describe('SuiSpokeService.sendMessage', () => {
   const sendMessageParams = <Raw extends boolean>(
     overrides: Partial<SendMessageParams<typeof SUI, Raw>>,
@@ -407,10 +345,6 @@ describe('SuiSpokeService.sendMessage', () => {
   });
 });
 
-// =========================================================================
-// 14. getDeposit — viewContract delegation + BCS U64 decode + malformed-result branches
-// =========================================================================
-
 describe('SuiSpokeService.getDeposit', () => {
   // `bcs.U64.serialize(N).toBytes()` produces the same on-wire bytes the SUT consumes via
   // `bcs.U64.parse(Uint8Array.from(val))` — avoids endianness drift.
@@ -436,7 +370,6 @@ describe('SuiSpokeService.getDeposit', () => {
       .mockResolvedValueOnce({})
       // Malformed on purpose: the guard exists for result shapes the declared type rules out.
       .mockResolvedValueOnce({ returnValues: ['not-an-array'] } as unknown as SuiExecutionResult)
-      // Malformed on purpose, as above.
       .mockResolvedValueOnce({ returnValues: [[undefined, '']] } as unknown as SuiExecutionResult);
 
     await expect(getDeposit()).rejects.toThrow('Failed to get Balance');
@@ -445,19 +378,13 @@ describe('SuiSpokeService.getDeposit', () => {
   });
 });
 
-// =========================================================================
-// 15. getWalletBalance / getWalletBalances — the USER's own coins
-// =========================================================================
-
 describe('SuiSpokeService.getWalletBalance', () => {
   // REAL config tokens — the coinType strings the SUT must map are exactly these.
   const SUI_TOKEN = suiConfig.supportedTokens.SUI;
   const USDC_TOKEN = suiConfig.supportedTokens.USDC;
   const LEGACY_BNUSD_TOKEN = suiConfig.supportedTokens.legacybnUSD;
 
-  // The coinType the Sui fullnode actually indexes for legacy bnUSD: the config package id carries
-  // a leading zero the on-chain type does not. Pinned as a literal, not derived from config, so a
-  // config-side address change surfaces here instead of silently following the SUT's stale remap.
+  // The config package id has a leading zero the on-chain type lacks. A literal, so a config change surfaces here.
   const LEGACY_BNUSD_ONCHAIN =
     '0x3917a812fe4a6d6bc779c5ab53f8a80ba741f8af04121193fc44e0f662e2ceb::balanced_dollar::BALANCED_DOLLAR';
 
@@ -537,10 +464,6 @@ describe('SuiSpokeService.getWalletBalances', () => {
     });
   });
 });
-
-// =========================================================================
-// 16. waitForTransactionReceipt — every result branch + polling defaults
-// =========================================================================
 
 describe('SuiSpokeService.waitForTransactionReceipt', () => {
   const wait = async () => expectOk(await suiSpoke.waitForTransactionReceipt({ chainKey: SUI, txHash: TX_DIGEST }));

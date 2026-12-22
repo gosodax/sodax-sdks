@@ -88,8 +88,6 @@ describe('encodeTrc20TransferParams', () => {
   });
 });
 
-// ---- withdrawal-auth helpers (KAT vectors from v2/common/tests/wallet-message.test.ts) ----
-
 describe('tronIdentityBytes / tronHashToBase58', () => {
   it('returns the 20-byte address hash, which tronHashToBase58 inverts as does the 41-prefixed hex', () => {
     const b58 = 'TYQvjFWzc2Cnt91LXnk7UJVii3JVfSm69d';

@@ -9,7 +9,6 @@ import { SUI_DEFAULT_AUTO_CONNECT, SUI_DEFAULT_GRPC_URLS, SUI_DEFAULT_NETWORK } 
 
 type SuiProviderProps = {
   children: ReactNode;
-  /** Sui type slot — adapter settings + nested chain entries. */
   config: SuiTypeConfig;
 };
 
@@ -17,8 +16,7 @@ export const SuiProvider = ({ children, config }: SuiProviderProps) => {
   const autoConnect = config.autoConnect ?? SUI_DEFAULT_AUTO_CONNECT;
   const network = config.network ?? SUI_DEFAULT_NETWORK;
   const suiChain = config.chains?.[ChainKeys.SUI_MAINNET];
-  // `rpcUrl` is the pre-gRPC name for the same endpoint. The entry type rejects both; this catches
-  // untyped callers, where silently picking one would send reads and signing to different nodes.
+  // The entry type rejects both; for untyped callers, picking one would split reads and signing across nodes.
   if (suiChain?.grpcUrl && suiChain?.rpcUrl) {
     throw new Error('[SuiProvider] chains.sui accepts `grpcUrl` or `rpcUrl`, not both');
   }
@@ -28,9 +26,7 @@ export const SuiProvider = ({ children, config }: SuiProviderProps) => {
     throw new Error(`[SuiProvider] no default gRPC endpoint for network "${network}" — pass chains.sui.grpcUrl`);
   }
 
-  // Mysten builds this once at module scope; we can't, because the endpoint comes from config.
-  // Safe to rebuild anyway: dApp Kit de-dupes its wallet registration at module level and defers
-  // every subscription to store mount, which is what lets it survive StrictMode's double render.
+  // Safe to rebuild: dApp Kit de-dupes wallet registration at module level and subscribes only on store mount.
   const dAppKit = useMemo(
     () =>
       createDAppKit({

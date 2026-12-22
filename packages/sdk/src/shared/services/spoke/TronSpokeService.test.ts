@@ -1,12 +1,4 @@
-/**
- * Tests for `TronSpokeService.deposit` / `getDeposit` / wallet balances — the places that branch on token kind.
- *
- * Tron deposits ride the MPC relay in memo mode: the SDK builds the transfer to the shared reserve
- * itself, splices in the 32-byte payload-hash memo, signs, broadcasts and notifies. Native TRX and a
- * TRC-20 differ only in how the unsigned transfer is built (`createtransaction` vs
- * `triggersmartcontract`), so what is worth pinning down is that the TRC-20 branch calls the right
- * endpoint with the right `transfer` args, and that everything downstream of the build is shared.
- */
+/** Native TRX and TRC-20 differ only in how the unsigned transfer is built; everything after that is shared. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -73,8 +65,8 @@ type Call = { path: string; body: Record<string, unknown> };
 let calls: Call[];
 
 /**
- * Stands in for TronGrid: records every call and answers each endpoint with its success shape. An override that is
- * a function is the whole reply: a `Response`, or a throw for a lost one.
+ * Answers each TronGrid endpoint with its success shape. A function override is the whole reply, so it can throw for a
+ * lost one.
  */
 function stubTronGrid(overrides: Record<string, unknown> = {}) {
   vi.stubGlobal(

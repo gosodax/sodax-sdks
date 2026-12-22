@@ -192,9 +192,8 @@ describe('XrpXService.getBalance — failure handling', () => {
   });
 });
 
-// The Robinhood stocks share ONE issuer, so their address is `<40-hex currency>:<issuer>` and the
-// currency must come from that address, not from the symbol (3-letter tickers would turn into a
-// standard currency) and not from the issuer alone (which cannot tell stocks apart).
+// These stocks share one issuer, so the currency must come from the `<40-hex currency>:<issuer>` address, not from the
+// symbol.
 describe('XrpXService.getBalance — tokens that share an issuer', () => {
   const STOCK_ISSUER = 'rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn';
   const asciiHex = (s: string) => Buffer.from(s, 'ascii').toString('hex').toUpperCase().padEnd(40, '0');

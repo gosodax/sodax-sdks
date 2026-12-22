@@ -1,28 +1,4 @@
-/**
- * Tests for InjectiveSpokeService — the single Injective spoke chain.
- *
- * Pattern: mirrors SuiSpokeService.test.ts (issue #109). Injective has one chain
- * (`ChainKeys.INJECTIVE_MAINNET`), so there is no `describe.each`. One service, built on the packaged
- * config without the full `Sodax` facade, backs every test; its `txClient` / `.chainGrpcWasmApi` methods
- * are spied per-test;
- * `vi.restoreAllMocks` in `afterEach` tears them down.
- *
- * Real config data is used wherever possible — every address, networkId, polling interval, and
- * timeout is sourced from `spokeChainConfig[INJECTIVE_MAINNET]`. Only user identities and tx
- * hashes are fabricated.
- *
- * Mocking strategy:
- *   - `sleep` (shared-utils.js) is module-mocked at its source via `vi.mock` + `vi.hoisted`
- *     (with `vi.importActual` for the rest) so polling-loop tests don't actually wait. This file
- *     must stay module-mocked anyway: `createTransaction` is an `@sodax/injective-sdk` export,
- *     whose namespace cannot be spied.
- *   - The deposit/sendMessage tests spy on the spoke service's own `getRawTransaction` per-test to
- *     avoid network I/O; the dedicated `getRawTransaction` block instead mocks `ChainRestAuthApi`,
- *     `BaseAccount`, and `createTransaction` from `@sodax/injective-sdk` to assert its
- *     account-fetch / fee / funds / accountNumber wiring directly.
- *   - `chainGrpcWasmApi.fetchSmartContractState` and `txClient.simulate`/`.fetchTx` are spied on
- *     the live instances.
- */
+/** Stays module-mocked: `createTransaction` is an `@sodax/injective-sdk` export, whose namespace cannot be spied. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ChainKeys,
@@ -34,8 +10,6 @@ import {
   type InjectiveRawTransaction,
 } from '@sodax/types';
 import { toBase64 } from '@sodax/injective-sdk';
-
-// --- hoisted mocks --------------------------------------------------------
 
 const mocks = vi.hoisted(() => ({
   sleep: vi.fn(),
@@ -79,8 +53,6 @@ import { ConfigService } from '../../config/ConfigService.js';
 import { InjectiveSpokeService } from './InjectiveSpokeService.js';
 import { expectOk } from '../../../test-utils/result.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
-
-// --- fixtures -------------------------------------------------------------
 
 // The service only reads `config`, so skip building every other service behind the `Sodax` facade.
 const config = new ConfigService({ api: new BackendApiService(sodaxConfig.api), config: sodaxConfig });
@@ -142,10 +114,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// =========================================================================
-// 2. estimateGas — txClient.simulate delegation
-// =========================================================================
-
 describe('InjectiveSpokeService.estimateGas', () => {
   it('simulates a TxRaw built from the signedDoc and returns {gasWanted, gasUsed}', async () => {
     vi.spyOn(injSpoke.txClient, 'simulate').mockResolvedValueOnce({
@@ -165,10 +133,6 @@ describe('InjectiveSpokeService.estimateGas', () => {
     });
   });
 });
-
-// =========================================================================
-// 2b. getRawTransaction — self-broadcastable raw tx (accountNumber, fee, funds)
-// =========================================================================
 
 describe('InjectiveSpokeService.getRawTransaction', () => {
   const GAS_USED = 500_000;
@@ -224,10 +188,6 @@ describe('InjectiveSpokeService.getRawTransaction', () => {
     ).rejects.toThrow(/pubKey for .* is missing/);
   });
 });
-
-// =========================================================================
-// 3. deposit — raw vs walletProvider, msg shape
-// =========================================================================
 
 describe('InjectiveSpokeService.deposit', () => {
   const depositParams = <Raw extends boolean>(
@@ -285,10 +245,6 @@ describe('InjectiveSpokeService.deposit', () => {
   });
 });
 
-// =========================================================================
-// 4. getDeposit — fetchSmartContractState + base64 query
-// =========================================================================
-
 describe('InjectiveSpokeService.getDeposit', () => {
   it('queries the asset manager with a base64({get_balance: {denom: token}}) message', async () => {
     const spy = vi
@@ -307,10 +263,6 @@ describe('InjectiveSpokeService.getDeposit', () => {
     expect(spy).toHaveBeenCalledWith(INJ_ASSET_MGR, toBase64({ get_balance: { denom: INJ_BNUSD } }));
   });
 });
-
-// =========================================================================
-// 4b. getWalletBalance / getWalletBalances — the USER's bank coins, matched by denom
-// =========================================================================
 
 describe('InjectiveSpokeService.getWalletBalance / getWalletBalances', () => {
   const INJ_TOKEN = injConfig.supportedTokens.INJ;
@@ -387,10 +339,6 @@ describe('InjectiveSpokeService.getWalletBalance / getWalletBalances', () => {
   });
 });
 
-// =========================================================================
-// 5. getState — fetchSmartContractState({get_state: {}})
-// =========================================================================
-
 describe('InjectiveSpokeService.getState', () => {
   it('queries the asset manager with a base64({get_state: {}}) message', async () => {
     const fakeState = { connection: INJ_CONNECTION, owner: 'inj1...' };
@@ -403,10 +351,6 @@ describe('InjectiveSpokeService.getState', () => {
     expect(spy).toHaveBeenCalledWith(INJ_ASSET_MGR, toBase64({ get_state: {} }));
   });
 });
-
-// =========================================================================
-// 6. sendMessage — raw vs walletProvider, dst-relay-id, connection contract target
-// =========================================================================
 
 describe('InjectiveSpokeService.sendMessage', () => {
   const sendMessageParams = <Raw extends boolean>(
@@ -455,10 +399,6 @@ describe('InjectiveSpokeService.sendMessage', () => {
   });
 });
 
-// =========================================================================
-// 7. Admin / receiveMessage smoke tests
-// =========================================================================
-
 describe('InjectiveSpokeService — admin methods', () => {
   it('receiveMessage / setRateLimit / setConnection / setOwner each call walletProvider.execute on the asset manager', async () => {
     (mockInjProvider.execute as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -490,10 +430,6 @@ describe('InjectiveSpokeService — admin methods', () => {
     }
   });
 });
-
-// =========================================================================
-// 8. waitForTransactionReceipt — every branch + polling defaults
-// =========================================================================
 
 describe('InjectiveSpokeService.waitForTransactionReceipt', () => {
   it('code!==0 → status:failure with code+rawLog in the error message', async () => {

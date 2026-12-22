@@ -1,15 +1,5 @@
 #!/usr/bin/env node
-/**
- * Verifies tsup stub for @stacks/connect-ui covers every named import that
- * @stacks/connect actually makes from it (#1070).
- *
- * If @stacks/connect upgrades and starts importing new named exports from
- * @stacks/connect-ui that our noop stub doesn't provide, the bundled output
- * would silently reference `undefined` and fail at runtime. This script
- * catches that at build time.
- *
- * Run as part of `pnpm build` (before tsup) in @sodax/libs.
- */
+/** Fails if @stacks/connect imports a name our @stacks/connect-ui stub lacks, which would be `undefined` at runtime. */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +19,6 @@ const STUB_EXPORTS = new Set([
 ]);
 
 function resolvePackageDir(pkgName) {
-  // Walk up from script dir looking for node_modules/<pkgName>
   let cur = __dirname;
   for (let i = 0; i < 10; i++) {
     const candidate = join(cur, 'node_modules', pkgName);
@@ -64,13 +53,8 @@ if (!existsSync(distDir)) {
   process.exit(0);
 }
 
-// Match: import { a, b as c } from '@stacks/connect-ui'
-// Also:   from "@stacks/connect-ui"
 const namedImportRe = /import\s*\{([^}]+)\}\s*from\s*["']@stacks\/connect-ui["']/g;
-// Match: import * as foo from '@stacks/connect-ui'
-// A namespace import needs the stub to ship a default + `__esModule` marker
-// for the bundler's runtime helper to treat the stub as a CJS-style module.
-// Our stub only emits named ES exports, so this would silently break.
+// The stub has only named exports, with no default or `__esModule` marker, so a namespace import would break silently.
 const namespaceImportRe = /import\s*\*\s*as\s*\w+\s*from\s*["']@stacks\/connect-ui["']/g;
 
 const missing = new Set();

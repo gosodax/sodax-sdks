@@ -116,7 +116,7 @@ export type CreateBridgeIntentParams<K extends SpokeChainKey = SpokeChainKey> = 
   amount: bigint;
   dstChainKey: SpokeChainKey;
   dstToken: string;
-  recipient: string; // non-encoded recipient address
+  recipient: string; // not encoded
 };
 
 /**
@@ -1234,34 +1234,11 @@ export class BridgeService {
   }
 
   /**
-   * Returns the maximum amount that can currently be bridged between two tokens, covering each
-   * vault step the hub runs for the transfer:
-   * - Deposit: runs unless the source is the vault token itself (e.g. sodaUSDT on Sonic). Constrained
-   *   by the vault's remaining deposit capacity for the source token (`DEPOSIT_LIMIT`), floored at 0
-   *   when the reserve already exceeds the cap.
-   * - Withdrawal: runs unless the destination is the vault token itself, so it also runs for a plain
-   *   Sonic token such as USDT. Constrained by the vault's reserve of the destination token
-   *   (`WITHDRAWAL_LIMIT`).
+   * The most that can currently be bridged: the lower of the vault's remaining deposit capacity for `from` and its
+   * reserve of `to`. Read the result's `decimals`, since its unit depends on the binding side.
    *
-   * When both steps run, the lower of the two is returned, normalised to a common unit for the
-   * comparison; `type` indicates which side is the binding constraint. When both ends share a hub
-   * asset (e.g. S → wS on Sonic) the deposit tops up the reserve the withdrawal draws from, so only
-   * the deposit limit applies. A `DEPOSIT_LIMIT` is in the source token's units and a
-   * `WITHDRAWAL_LIMIT` in the destination token's, so read `decimals` off the result rather than
-   * assuming the source token's.
-   *
-   * Returns `{ amount: 0n, type: 'DEPOSIT_LIMIT' }` when a deposit runs and the source token is not
-   * yet supported by the vault (`isSupported` is false).
-   *
-   * When no vault step runs, the result has `error.code === 'VALIDATION_FAILED'` and
-   * `error.context?.field === 'route'`. This covers a token without a Soda vault moving to or from
-   * its own hub asset on Sonic, or a vault token sent as itself. Treat this result as no vault cap
-   * on the route.
-   *
-   * @param from - Source `XToken` (chain key + address) to bridge from.
-   * @param to - Destination `XToken` (chain key + address) to bridge to.
-   * @returns `Result<BridgeLimit>` — `{ amount, decimals, type }` where `amount` is the maximum
-   *   bridgeable quantity in the token's native base units and `decimals` is its decimal precision.
+   * @returns `VALIDATION_FAILED` with `context.field === 'route'` means no vault step runs, so the route has no vault
+   * cap.
    */
   public async getBridgeableAmount(from: XToken, to: XToken): Promise<Result<BridgeLimit, BridgeLookupError>> {
     const baseCtx = { srcChainKey: from.chainKey, dstChainKey: to.chainKey };

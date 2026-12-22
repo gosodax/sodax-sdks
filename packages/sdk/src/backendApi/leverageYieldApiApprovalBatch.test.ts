@@ -173,24 +173,20 @@ const evmTx = (tx: RawTxReturnType): EvmRawTransaction => {
 };
 
 /**
- * The `submitTx` body with the wire `intent` (decimal strings), so it survives `JSON.stringify`, unlike the
- * bigint `IntentRequestV2` that `submitTx` takes; `submitDeposit` converts it.
+ * The `submitTx` body with decimal strings, so it survives `JSON.stringify`; `submitDeposit` converts it back to
+ * bigints.
  */
 type DepositSubmit = Omit<LeverageYieldSubmitTxRequestV2, 'intent'> & { intent: IntentResponseV2 };
 
 const submitDeposit = (submit: DepositSubmit) =>
   sodax.api.leverageYield.submitTx({ ...submit, intent: toIntentRequest(submit.intent) });
 
-/**
- * Persist this with the batch id before waiting on the batch: a resume after a reload needs `callCount`
- * for `confirmApprovalBatch` and the rest of the `submitTx` body.
- */
+/** Persist with the batch id before waiting, so a resume after a reload can finish. */
 type PendingDeposit = { callCount: number; submit: Omit<DepositSubmit, 'txHash'> };
 
 /**
- * Approves and sends the deposit; one signature when the source is an EVM spoke and the wallet can batch.
- * Returns the `submitTx` body unsent: the deposit is already out, so persist it, then submit it, and retry
- * only `submitTx` if that fails.
+ * One signature when an EVM wallet can batch. The deposit is already out when this returns: persist the body, and on
+ * failure retry only `submitTx`.
  */
 async function approveAndDeposit(
   walletProvider: IWalletProvider,

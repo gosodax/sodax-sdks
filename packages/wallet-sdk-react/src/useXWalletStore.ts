@@ -9,30 +9,25 @@ import type { SodaxWalletConfig } from './types/config.js';
 import { chainRegistry, createChainServices } from './chainRegistry.js';
 import { sanitizePersistedXWalletState } from './persistSanitize.js';
 
-/** Empty slot in `walletProviders` is normal before a wallet is connected. */
+/** The slot is empty until a wallet connects. */
 export type GetWalletProviderReturnType<K extends ChainType | undefined> = K extends ChainType
   ? GetWalletProviderType<K> | undefined
   : undefined;
 
-// ─── Store ───────────────────────────────────────────────────────────────────
-
 type XWalletStore = {
   xServices: Partial<Record<ChainType, XService>>;
-  /** Active wallet connections. Persisted to localStorage. */
+  /** Persisted to localStorage. */
   xConnections: Partial<Record<ChainType, XConnection>>;
   xConnectorsByChain: Partial<Record<ChainType, XConnector[]>>;
   enabledChains: ChainType[];
   chainActions: Partial<Record<ChainType, ChainActions>>;
-  /** Wallet providers from wallet-sdk-core. Read by useWalletProvider() hook. */
   walletProviders: Partial<Record<ChainType, IWalletProvider>>;
-  /**
-   * User-supplied `SodaxWalletConfig` (per-chain-type slots, each with adapter
-   * settings + nested chains map). Source of `defaults` for non-provider chain
-   * `createWalletProvider` callbacks. Provider-managed chains (EVM/Solana/Sui)
-   * read from `WalletConfigContext` directly via Hydrators.
-   */
+  /** Source of `defaults` for non-provider chains; Hydrators read `WalletConfigContext` instead. */
   walletConfig: SodaxWalletConfig | undefined;
-  /** Persisted user-disconnect intent. Hydrators suppress writes when set so ghost auto-reconnects don't override. Cleared by `<Chain>Actions.connect`. */
+  /**
+   * Persisted intent: stops Hydrators from restoring a wallet the user disconnected. Cleared by
+   * `<Chain>Actions.connect`.
+   */
   userDisconnected: Partial<Record<ChainType, boolean>>;
 
   setXConnection: (xChainType: ChainType, xConnection: XConnection) => void;
@@ -41,9 +36,7 @@ type XWalletStore = {
   registerChainActions: (xChainType: ChainType, actions: ChainActions) => void;
   getWalletProvider: <K extends ChainType | undefined>(xChainType: K) => GetWalletProviderReturnType<K>;
   setWalletProvider: (xChainType: ChainType, provider: IWalletProvider | undefined) => void;
-  /** Initialize all chain services from config. Called once by useInitChainServices. */
   initChainServices: (walletConfig: SodaxWalletConfig) => void;
-  /** Remove persisted connections for chains not in enabledChains. Called after persist hydration. */
   cleanupDisabledConnections: () => void;
   markUserDisconnected: (xChainType: ChainType) => void;
   clearUserDisconnected: (xChainType: ChainType) => void;
@@ -66,7 +59,7 @@ export const useXWalletStore = create<XWalletStore>()(
           set(state => {
             state.xConnections[xChainType] = xConnection;
           });
-          // Side-effect: recreate wallet provider for non-provider chains (Bitcoin, Stellar, etc.)
+          // Non-provider chains (Bitcoin, Stellar, …) have no Hydrator to rebuild their wallet provider.
           const factory = chainRegistry[xChainType]?.createWalletProvider;
           if (factory) {
             const service = get().xServices[xChainType];
@@ -116,15 +109,11 @@ export const useXWalletStore = create<XWalletStore>()(
           set(state => {
             state.xServices = result.xServices;
             state.enabledChains = result.enabledChains;
-            // Merge connectors and chainActions — provider-managed chains (EVM/Solana/Sui)
-            // hydrate these via their Hydrator/Actions components, which may run before
-            // or after this effect due to React's bottom-up effect ordering.
+            // Merge, not replace: Hydrator and Actions effects of provider-managed chains may have run first.
             Object.assign(state.xConnectorsByChain, result.xConnectorsByChain);
             Object.assign(state.chainActions, result.chainActions);
           });
-          // Set `walletConfig` outside the immer recipe — the deep-readonly viem
-          // types inside `EvmWalletDefaults.transport.rpcSchema` clash with immer's
-          // WritableDraft. We never mutate this field, so a plain replace is correct.
+          // Outside immer: its WritableDraft rejects viem's deep-readonly types, and this field is never mutated.
           set({ walletConfig });
         },
 
@@ -152,13 +141,9 @@ export const useXWalletStore = create<XWalletStore>()(
         },
       })),
       {
-        // key kept as 'xwagmi-store' for backward compat, existing users won't lose persisted connections on upgrade
+        // Kept from the xwagmi era: renaming it would drop existing users' persisted connections.
         name: 'xwagmi-store',
-        // Throw on SSR or when localStorage rejects writes (Safari strict
-        // private mode, disabled storage). `createJSONStorage` catches the
-        // throw, zustand short-circuits `.persist`, and downstream falls back
-        // via `usePersistHydrated`. `setItem` probe is required because modern
-        // Safari only throws on writes, not reads.
+        // Throwing makes zustand skip persistence (SSR, blocked storage). Probe a write: Safari only throws on writes.
         storage: createJSONStorage(() => {
           if (typeof window === 'undefined') throw new Error('no window');
           const probe = '__sodax_probe__';
@@ -170,8 +155,6 @@ export const useXWalletStore = create<XWalletStore>()(
           xConnections: state.xConnections,
           userDisconnected: state.userDisconnected,
         }),
-        // Untrusted localStorage: sanitize on every hydrate (drop malformed/unknown-chain entries).
-        // Schema-hardening/robustness only — see persistSanitize.ts.
         merge: (persisted, current) => ({ ...current, ...sanitizePersistedXWalletState(persisted) }),
       },
     ),

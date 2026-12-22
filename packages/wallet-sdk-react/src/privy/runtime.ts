@@ -40,9 +40,8 @@ export type PrivyRuntime = {
     what?: string,
   ): Promise<PrivySnapshot>;
   /**
-   * Opens Privy's login modal. Once it is on screen the wait is untimed; it settles when the user is
-   * authenticated (by any path) and Privy's modal has closed, when the modal closes without a sign-in, or
-   * on abort — and fails if no modal appears in time.
+   * Opens Privy's login modal and settles once the user is authenticated and the modal has closed, or it closes without
+   * a sign-in, or on abort. Only the modal appearing is timed.
    */
   login(signal?: AbortSignal): Promise<void>;
   logout(): Promise<void>;

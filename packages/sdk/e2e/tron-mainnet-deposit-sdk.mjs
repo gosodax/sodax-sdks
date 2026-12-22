@@ -1,25 +1,20 @@
 /**
- * MAINNET deposit smoke for the SDK Tron integration — REAL FUNDS.
+ * MAINNET deposit smoke, REAL FUNDS: drives `TronSpokeService.deposit` against the live MPC relay until `minted`. Build
+ * the sdk first.
  *
- * Drives the REAL TronSpokeService.deposit against the live MPC relay (memo mode) using a raw-key
- * ITronWalletProvider, then polls the relay to `minted`. Small amount only (default 3 TRX).
- *
- *   PRIVATE_KEY=<64-hex> node packages/sdk/e2e/tron-mainnet-deposit-sdk.mjs [--amount-trx 3] [--data 0x]
- *
- * Build the sdk first: `pnpm --filter=@sodax/sdk build`.
+ * @example PRIVATE_KEY=<64-hex> node packages/sdk/e2e/tron-mainnet-deposit-sdk.mjs [--amount-trx 3] [--data 0x]
  */
 import { createPublicClient, http, sha256 } from 'viem';
 import { privateKeyToAccount, sign } from 'viem/accounts';
 import { ChainKeys, Sodax, TronSpokeService } from '@sodax/sdk';
 
-// ---- live mainnet infra (matches spokeChainConfig[TRON_MAINNET] + CLAUDE.md) ----
+// live mainnet infra (matches spokeChainConfig[TRON_MAINNET] + CLAUDE.md)
 const RELAY = 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
 const NILE = 'https://api.trongrid.io';
 const RESERVE = 'TKEsLgfqRdC9PX88hvW1WWnMhH53qCMe92';
 const HUB_RPC = 'https://rpc.soniclabs.com';
 const W_TRX = '0x61cd7FFcf33E3F5EB8280b94bc5180bc617b1da9'; // wrapped TRX on the hub
 
-// ---- helpers ----
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const hexbuf = u => Buffer.from(u).toString('hex');
 const sha256d = b => sha256(sha256(b, 'bytes'), 'bytes');
@@ -48,7 +43,6 @@ const post = async (base, path, body) =>
     })
   ).json();
 
-// ---- args ----
 const PRIVATE_KEY = (process.env.PRIVATE_KEY ?? '').replace(/^0x/, '');
 const argv = process.argv.slice(2);
 const arg = (n, d) => {

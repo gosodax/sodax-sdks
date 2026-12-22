@@ -20,8 +20,7 @@ import type {
 
 const TRON_DEFAULT_RPC_URL = 'https://api.trongrid.io';
 const TRON_BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-// Scheme-1 withdraw-auth prefix. 66, not 32: `signMessageV2` UTF-8 encodes a string argument, so it
-// signs the hash's hex text. The bridge's `tron_signmessagev2_digest` matches this.
+// 66, not 32: `signMessageV2` signs the hash's hex text, which the bridge's `tron_signmessagev2_digest` matches.
 const TRON_MESSAGE_PREFIX = '\x19TRON Signed Message:\n66';
 /** How long to wait for the wallet to publish its account after it is asked for one. */
 const TRON_ACCOUNT_WAIT_MS = 2000;
@@ -80,8 +79,8 @@ function privateKeyToTronAddress(privateKey: `0x${string}`): string {
 }
 
 /**
- * Tron wallet provider, signing only — `TronSpokeService` builds the transfers and messages. Two modes:
- * a browser extension (TronLink prompts the user) or a private key signing locally.
+ * Tron provider, signing only: a browser extension (TronLink) or a private key. `TronSpokeService` builds the
+ * transactions.
  */
 export class TronWalletProvider extends BaseWalletProvider<TronWalletDefaults> implements ITronWalletProvider {
   public readonly chainType = 'TRON' as const;
@@ -127,8 +126,8 @@ export class TronWalletProvider extends BaseWalletProvider<TronWalletDefaults> i
   }
 
   /**
-   * The connected TronWeb. With none, as after a page reload or while the wallet is locked, asks the wallet
-   * for its account first: an authorized site gets it back without a prompt, a locked wallet asks to unlock.
+   * The connected TronWeb. If none is connected (page reload, locked wallet), asks the wallet for its account first; an
+   * authorized site is not prompted.
    */
   private async signer(): Promise<TronWebLike> {
     const connected = this.connectedTronWeb();
@@ -168,8 +167,7 @@ export class TronWalletProvider extends BaseWalletProvider<TronWalletDefaults> i
 
   public async signMessage(hash: `0x${string}`): Promise<`0x${string}`> {
     if (this.privateKey) {
-      // Scheme 1, matching TronLink's signMessageV2. `stringToBytes`, not `toBytes`: the latter
-      // hex-decodes back to 32 raw bytes, which is the wrong digest.
+      // `stringToBytes`, not `toBytes`, which would decode the hex to 32 raw bytes and give the wrong digest.
       const digest = keccak256(concat([toBytes(TRON_MESSAGE_PREFIX), stringToBytes(hash.toLowerCase())]));
       const s = await sign({ hash: digest, privateKey: this.privateKey });
       return `0x${s.r.slice(2)}${s.s.slice(2)}${Number(s.yParity).toString(16).padStart(2, '0')}`;
@@ -195,14 +193,14 @@ export class TronWalletProvider extends BaseWalletProvider<TronWalletDefaults> i
     throw new Error(`Tron tx ${txHash} not confirmed in time`);
   }
 
-  /** Broadcast an already-signed transaction. Returns the tx id. */
+  /** Returns the tx id. */
   public async sendTransaction(signedTx: TronSignedTransaction): Promise<string> {
     const res = (await this.rpc('/wallet/broadcasttransaction', signedTx)) as { result?: boolean; message?: string };
     if (!res?.result) throw new Error(`Tron broadcast failed: ${res?.message ?? 'unknown'}`);
     return signedTx.txID;
   }
 
-  /** Sign and broadcast an unsigned `TronRawTransaction` (e.g. from the Swaps API). Returns the tx id. */
+  /** Signs and broadcasts an unsigned transaction (e.g. from the Swaps API). Returns the tx id. */
   public async signAndSendTransaction(params: TronRawTransaction): Promise<string> {
     // Required by the type, but a raw tx parsed from JSON can lack it, and a browser wallet signs from it.
     if (!params.raw_data) throw new Error('[TronWalletProvider] the transaction carries no raw_data');

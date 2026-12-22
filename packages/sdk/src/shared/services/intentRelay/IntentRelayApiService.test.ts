@@ -1,25 +1,3 @@
-/**
- * Tests for the IntentRelayApiService — the HTTP relay client used to submit
- * cross-chain intents and poll for their on-chain delivery.
- *
- * Mirrors the SonicSpokeService.test.ts / BackendApiService.test.ts pattern:
- *   1. `global.fetch` is stubbed once per file via `stubFetch()`. Each `it`
- *      configures its own response with `mockFetch.mockResolvedValueOnce(...)`
- *      / `mockRejectedValueOnce(...)`. `postRequest`'s `retry` (submit / getPacket /
- *      getTransactionPackets) and the polling helper's deadline-aware retry are both
- *      exercised through real code — fetch is the boundary.
- *   2. `describe(function name)` per exported function; one `it` per branch.
- *      Branchy functions (`waitUntilIntentExecuted`, `relayTxAndWaitPacket`)
- *      get nested `happy paths` / `rejects on invalid inputs` / `error
- *      propagation` subgroups.
- *   3. The polling loop in `waitUntilIntentExecuted` uses `vi.useFakeTimers()`
- *      so the 2s `setTimeout` between polls and the wall-clock `Date.now()`
- *      timeout check fire instantly. Tests that exercise the loop drive it
- *      with `vi.advanceTimersByTimeAsync(...)`.
- *   4. The static `RelayChainIdMap` (BSC_MAINNET → 4n) is referenced through
- *      the real `getIntentRelayChainId` so a mutation in `relayTxAndWaitPacket`
- *      that drops the `.toString()` or swaps the chain key surfaces here.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainKeys, DEFAULT_RELAY_TX_TIMEOUT, type Hex, type HttpUrl, type Result } from '@sodax/types';
 import {
@@ -35,16 +13,7 @@ import {
 } from './IntentRelayApiService.js';
 import { abortingFetch, httpErrorResponse, okResponse, stubFetch } from '../../../test-utils/fetch.js';
 
-// --- fetch stub -----------------------------------------------------------
-//
-// `postRequest` wraps `fetch` in `retry(...)` and parses the body once outside the retry; the
-// polling path (`pollTransactionPackets`) adds a per-attempt `AbortSignal` + deadline. For a
-// successful response the first attempt resolves, so a one-shot `mockResolvedValueOnce` is enough.
-// Tests that exercise retry exhaustion or polling iterations switch to fake timers and advance
-// through the 2s back-off explicitly.
 const mockFetch = stubFetch();
-
-// --- fixtures -------------------------------------------------------------
 
 const API_URL = 'https://relay.example.com/v1' as HttpUrl;
 const SPOKE_TX_HASH = '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef';
@@ -89,10 +58,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
-
-// =========================================================================
-// submitTransaction — POST + invariants on chain_id / tx_hash
-// =========================================================================
 
 describe('submitTransaction', () => {
   const baseParams = { chain_id: CHAIN_ID, tx_hash: SPOKE_TX_HASH };
@@ -141,9 +106,7 @@ describe('submitTransaction', () => {
       expect(rejected.message).toBe('SUBMIT_TX_FAILED');
       expect((rejected.cause as Error).message).toBe(rejection.message);
 
-      // Persistent fetch rejection: retry() exhausts attempts and rethrows; postRequest's
-      // catch returns ok:false; submitTransaction now wraps as SUBMIT_TX_FAILED rather than
-      // propagating raw (so swap's mapper sees the canonical code, not relayCode: 'UNKNOWN').
+      // Must be wrapped as SUBMIT_TX_FAILED, so the swap mapper sees the canonical code instead of `UNKNOWN`.
       const networkError = new Error('socket hang up');
       mockFetch.mockRejectedValue(networkError);
 
@@ -171,10 +134,6 @@ describe('submitTransaction', () => {
     });
   });
 });
-
-// =========================================================================
-// getTransactionPackets — POST + invariants on chain_id / tx_hash
-// =========================================================================
 
 describe('getTransactionPackets', () => {
   const baseParams = { chain_id: CHAIN_ID, tx_hash: SPOKE_TX_HASH };
@@ -251,9 +210,7 @@ describe('getTransactionPackets', () => {
       expect(stalledResultError.name).toBe('AbortError');
     });
 
-    // A caller who mistypes a budget asked for a bound, so they get this module's own per-request
-    // one — not `DEFAULT_RELAY_TX_TIMEOUT`, which is sized for the packet wait loop and would buy
-    // three 15s attempts before the retry cap ended it.
+    // `DEFAULT_RELAY_TX_TIMEOUT` is sized for the packet wait and would allow three 15s attempts here.
     it('falls back to the per-request budget when the value is non-finite, and fails without a request when non-positive', async () => {
       vi.useFakeTimers();
       mockFetch.mockImplementation(abortingFetch);
@@ -276,10 +233,6 @@ describe('getTransactionPackets', () => {
     });
   });
 });
-
-// =========================================================================
-// Input invariants shared by submitTransaction / getTransactionPackets / getPacket
-// =========================================================================
 
 describe('relay request invariants', () => {
   it('submitTransaction, getTransactionPackets (bounded or not) and getPacket throw on an empty id before any request or budget is consumed', async () => {
@@ -356,10 +309,6 @@ describe('relay request invariants', () => {
   });
 });
 
-// =========================================================================
-// waitUntilIntentExecuted — polling loop, status filter, timeout, error swallow
-// =========================================================================
-
 describe('waitUntilIntentExecuted', () => {
   const baseInput = {
     intentRelayChainId: CHAIN_ID,
@@ -368,11 +317,8 @@ describe('waitUntilIntentExecuted', () => {
   };
 
   describe('non-finite caller timeout', () => {
-    // `payload.timeout ?? DEFAULT` catches only `undefined`, so a NaN used to reach
-    // `while (Date.now() - startTime < NaN)` — false on its first evaluation. The wait then returned
-    // RELAY_TIMEOUT within milliseconds, having polled zero times, on a tx already broadcast on-chain.
-    // This is the funnel every feature's relay wait passes through (money market, staking, migration,
-    // cancelIntent, and the swap/bridge fallbacks), so the guard belongs here rather than per caller.
+    // `??` does not catch NaN, which returned RELAY_TIMEOUT without a single poll on a broadcast tx. Every feature's
+    // relay wait passes through here.
     it('polls normally on a NaN or Infinity timeout instead of giving up instantly', async () => {
       for (const timeout of [Number.NaN, Number.POSITIVE_INFINITY]) {
         mockFetch.mockReset();
@@ -487,11 +433,8 @@ describe('waitUntilIntentExecuted', () => {
       expect(thrown.message).toBe('RELAY_POLLING_FAILED');
       expect(thrown.cause).toBe(boom);
 
-      // postRequest wraps fetch in `retry` (3 attempts, 2s back-off). After all
-      // attempts reject, `retry` rethrows, postRequest's catch returns
-      // `{ ok: false, error }`, and waitUntilIntentExecuted breaks the polling
-      // loop and surfaces RELAY_POLLING_FAILED so operators can distinguish
-      // "polling endpoint outage" from "packet never delivered" (RELAY_TIMEOUT).
+      // Lets operators tell a polling outage (RELAY_POLLING_FAILED) from a packet that was never delivered
+      // (RELAY_TIMEOUT).
       const networkError = new Error('network down');
       mockFetch.mockReset();
       mockFetch
@@ -509,10 +452,7 @@ describe('waitUntilIntentExecuted', () => {
     });
 
     it('continues polling on HTTP 404 ("packet not found") and returns the packet once it lands', async () => {
-      // The relayer returns HTTP 404 with `{success: false, message: "requested packet not found"}`
-      // while the spoke tx hasn't yet been indexed — exactly the condition we are polling to outlast.
-      // A 404 must NOT short-circuit the loop into RELAY_POLLING_FAILED; we must keep polling until
-      // either the packet appears or the wall-clock timeout fires.
+      // The relayer answers 404 until the spoke tx is indexed, which is exactly what polling must outlast.
       vi.useFakeTimers();
       const packet = buildPacket({ status: 'executed' });
       mockFetch
@@ -531,10 +471,7 @@ describe('waitUntilIntentExecuted', () => {
     });
 
     it('emits RELAY_TIMEOUT (not RELAY_POLLING_FAILED) when every poll returns HTTP 404 until the timeout fires', async () => {
-      // 404 spam alone is not a polling outage — it just means the packet was never indexed.
-      // After the timeout window, the post-loop branch must fall through to RELAY_TIMEOUT with
-      // no cause, NOT RELAY_POLLING_FAILED. This pins the "404 does not set lastPollingError"
-      // contract so a regression that re-classifies 404 as fatal would surface here.
+      // A 404 only means the packet was not indexed, so the wait must end as RELAY_TIMEOUT with no cause.
       vi.useFakeTimers();
       mockFetch.mockResolvedValue(
         relayHttpError(404, 'Not Found', '{"success":false,"message":"requested packet not found"}'),
@@ -554,9 +491,7 @@ describe('waitUntilIntentExecuted', () => {
     });
 
     it('emits RELAY_POLLING_FAILED with the 5xx cause when a 404 is followed by a real outage (5xx)', async () => {
-      // Confirms the 404-tolerance does not mask genuine outages: if 404 polling is followed
-      // by a 5xx, the 5xx still breaks the loop and is the recorded cause. Without this, a
-      // regression that swallowed all HTTP errors would silently mask relayer downtime.
+      // Tolerating 404s must not hide an outage: a later 5xx still stops the loop and becomes the cause.
       vi.useFakeTimers();
       mockFetch
         .mockResolvedValueOnce(
@@ -580,9 +515,7 @@ describe('waitUntilIntentExecuted', () => {
 
   describe('timeout', () => {
     it('returns ok:false RELAY_TIMEOUT immediately when timeout is 0 (loop body never enters)', async () => {
-      // `Date.now() - startTime < timeout` is `0 < 0` → false on first check.
-      // No fetch is issued; no setTimeout fires. This pins the strict-`<` boundary
-      // so a mutation to `<=` would surface (it'd attempt one poll first).
+      // The bound is strict (`0 < 0`), so nothing is fetched.
       const result = await waitUntilIntentExecuted({ ...baseInput, timeout: 0 });
 
       const error = errorOf(result);
@@ -616,9 +549,7 @@ describe('waitUntilIntentExecuted', () => {
     });
 
     it('outer try/catch: forwards a thrown Date.now() failure as ok:false (defensive path)', async () => {
-      // The inner try/catch wraps only the fetch — `Date.now()` and `setTimeout`
-      // sit in the outer try. This pins the outer catch so a mutation that
-      // removes it (or rethrows) would surface here.
+      // `Date.now()` sits outside the inner try, so this reaches the outer catch.
       const dateError = new Error('clock unavailable');
       vi.spyOn(Date, 'now').mockImplementationOnce(() => {
         throw dateError;
@@ -631,9 +562,6 @@ describe('waitUntilIntentExecuted', () => {
     });
   });
 
-  // Deadline-aware timeout (#4 sdk-intent-relay:H-2) + packet attribution cross-check
-  // (#3 sdk-intent-relay:H-1). The genuine-error → RELAY_POLLING_FAILED path and the
-  // valid-packet taxonomy are already covered by the suites above.
   describe('deadline budget & attribution hardening (#3 + #4)', () => {
     it('aborts a hung fetch at the per-request budget, then retries to success', async () => {
       vi.useFakeTimers();
@@ -722,10 +650,6 @@ describe('waitUntilIntentExecuted', () => {
   });
 });
 
-// =========================================================================
-// relayTxAndWaitPacket — orchestrates submitTransaction + waitUntilIntentExecuted
-// =========================================================================
-
 describe('relayTxAndWaitPacket', () => {
   describe('happy paths', () => {
     it('submits under the stringified relay chain id, then resolves with the executed packet', async () => {
@@ -774,9 +698,7 @@ describe('relayTxAndWaitPacket', () => {
       });
 
       mockFetch.mockReset();
-      // Bitcoin on-demand borrow/withdraw submit the signed payload (JSON object) under the literal
-      // "withdraw" tx_hash, but the relay tracks the packet under a derived id — so polling uses
-      // `pollTxHash` (od:<keccak256(payload_hex)>), not "withdraw".
+      // On-demand payloads are submitted under the literal "withdraw", but the relay tracks them under `pollTxHash`.
       const onDemandPayload = { payload_hex: '7b22737263', signature: 'aabbcc' };
       const btcPacket = buildPacket({ status: 'executed', src_tx_hash: 'od:deadbeef', src_chain_id: 627463 }); // Bitcoin → 627463n
       mockFetch
@@ -825,11 +747,7 @@ describe('relayTxAndWaitPacket', () => {
     });
 
     it('returns ok:false without any request for Solana without data (invariant) or an unknown chain key', async () => {
-      // Solana/Bitcoin source chains use a split-tx flow where the on-chain tx
-      // carries only a verification hash — the full instruction blob must be
-      // shipped via the off-chain `data` field. Omitting `data` for these
-      // chains trips an invariant inside `relayTxAndWaitPacket`; the outer
-      // try/catch turns it into ok:false with the raw Error.
+      // Split-tx chains put only a verification hash on chain, so the full instruction must travel in `data`.
       const result = await relayTxAndWaitPacket({
         srcTxHash: SPOKE_TX_HASH,
         chainKey: ChainKeys.SOLANA_MAINNET,

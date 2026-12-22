@@ -32,7 +32,7 @@ import type {
 } from '@sodax/types';
 import { isMpcRelayChainKey } from '@sodax/types';
 import type { IntentTxResult, TxHashPair } from '../shared/types/types.js';
-import { erc20Abi, maxUint160, maxUint48, parseEventLogs } from 'viem';
+import { erc20Abi, maxUint160, maxUint256, maxUint48, parseEventLogs } from 'viem';
 import {
   CLPoolManagerAbi,
   CLPositionManagerAbi,
@@ -54,6 +54,9 @@ import {
 import { invariant } from '../shared/utils/tiny-invariant.js';
 
 /** CL calls pay the hub wallet, and the SDK confirms an MPC-relay message only by a release to its source chain. */
+const NO_DEADLINE = maxUint256;
+const NO_HOOK_DATA: Hex = '0x';
+
 const MPC_RELAY_UNSUPPORTED_MESSAGE =
   'Concentrated liquidity does not support MPC-relay source chains yet; use a supported spoke or the hub';
 
@@ -94,7 +97,7 @@ export type ClSupplyAction<K extends SpokeChainKey, Raw extends boolean> = Spoke
 export type ClGetPoolDataParams = {
   token0: string;
   token1: string;
-  fee: bigint; // fee tier
+  fee: bigint;
 };
 
 export type ClWithdrawParams<K extends SpokeChainKey> = {
@@ -335,8 +338,8 @@ export class ClService {
         hubWallet,
         params.amount0Max,
         params.amount1Max,
-        BigInt(2) ** BigInt(256) - BigInt(1),
-        '0x',
+        NO_DEADLINE,
+        NO_HOOK_DATA,
       );
 
       const supplyCall: EvmContractCall = {
@@ -458,9 +461,9 @@ export class ClService {
         params.liquidity,
         params.amount0Max,
         params.amount1Max,
-        hubWallet, // recipient
-        '0x', // no hook data
-        BigInt(2) ** BigInt(256) - BigInt(1), // maxUint256 deadline
+        hubWallet,
+        NO_HOOK_DATA,
+        NO_DEADLINE,
       );
 
       const increaseCall: EvmContractCall = {
@@ -534,8 +537,8 @@ export class ClService {
         liquidity: params.liquidity,
         amount0Min: params.amount0Min,
         amount1Min: params.amount1Min,
-        hookData: '0x',
-        deadline: BigInt(2) ** BigInt(256) - BigInt(1),
+        hookData: NO_HOOK_DATA,
+        deadline: NO_DEADLINE,
       });
 
       const decreaseCall: EvmContractCall = {
@@ -861,8 +864,8 @@ export class ClService {
         liquidity: 0n,
         amount0Min: 0n,
         amount1Min: 0n,
-        hookData: '0x',
-        deadline: BigInt(2) ** BigInt(256) - BigInt(1),
+        hookData: NO_HOOK_DATA,
+        deadline: NO_DEADLINE,
       });
 
       const claimCall: EvmContractCall = {

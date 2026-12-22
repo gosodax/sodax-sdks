@@ -12,7 +12,7 @@ import { apiKeyHeader, mergeHeaders, type RequestContext, request } from './http
 import { rawTxSchemaForChainKey } from './rawTxSchemas.js';
 import * as s from './schemas.js';
 
-/** Endpoint paths. Path params are `encodeURIComponent`-escaped here so call sites stay drift-free. */
+/** Path params are escaped here, so call sites cannot forget it. */
 const PATHS = {
   tokens: '/bridge/tokens',
   tokensByChain: (chainKey: string) => `/bridge/tokens/${encodeURIComponent(chainKey)}`,
@@ -27,14 +27,8 @@ const PATHS = {
 } as const;
 
 /**
- * Minimal HTTP client for the SODAX backend Bridge API.
- *
- * One thin method per `IBridgeApiV2` endpoint. The bridge wire DTOs are fully string-typed, so
- * bodies go out as-is; every response is validated with a valibot schema (tx-bearing responses are
- * validated per source chain and transformed back to their domain shape). All failures surface as
- * a thrown `BridgeApiError`. `idempotent: true` marks the read/poll/pure-compute calls that may be
- * retried; mutating calls are not, except on an apiguard 503
- * (see `API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE`).
+ * HTTP client for the SODAX Bridge API, one method per endpoint. Responses are schema-validated and every failure
+ * throws a `BridgeApiError`; only `idempotent` calls are retried, except on an apiguard 503.
  */
 export class BridgeApi implements IBridgeApiV2 {
   private readonly ctx: RequestContext;
@@ -42,11 +36,9 @@ export class BridgeApi implements IBridgeApiV2 {
   constructor(config: BridgeApiConfig) {
     this.ctx = {
       baseUrl: config.baseUrl,
-      // Bind the global default so it works in browsers (where unbound fetch throws). A
-      // caller-provided fetch is used as-is — they own its binding.
+      // Browsers throw on an unbound global `fetch`; a caller-provided one is used as-is.
       fetchImpl: config.fetch ?? globalThis.fetch.bind(globalThis),
-      // The `apiKey` convenience option expands first so an explicit `x-api-key` header wins, in any
-      // casing — see `mergeHeaders`.
+      // `apiKey` comes first so an explicit `x-api-key` header wins, in any casing.
       defaultHeaders: mergeHeaders(apiKeyHeader(config.apiKey), config.headers),
       timeout: config.timeout,
     };

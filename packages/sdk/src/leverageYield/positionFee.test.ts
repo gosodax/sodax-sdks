@@ -25,9 +25,8 @@ describe('getEffectivePositionFee', () => {
   });
 
   it('refuses a fee the position cannot be created with', () => {
-    // `PositionConfig.feeBps` is a uint16 fixed at creation; a bad value is not mispriced once, it is
-    // wrong for the life of the position. `LeveragePosition.initialize` also reverts `InvalidAddress`
-    // unless `feeBps` and `feeReceiver` are both set or both empty, which would land after funds moved.
+    // `feeBps` is fixed for the life of the position, and the contract reverts after funds have moved unless fee and
+    // receiver are both set or both empty.
     const sodax = sodaxWith();
     const unexpressible = [
       ['a fractional fee', { address: FEE_RECEIVER, percentage: 0.5 }],
@@ -46,10 +45,7 @@ describe('getEffectivePositionFee', () => {
     }
   });
 
-  /**
-   * The documented position cap is 1%, not `FEE_PERCENTAGE_SCALE` — a fee is permanent here, so a
-   * mistaken 10% would be charged on every operation the position ever runs.
-   */
+  /** The cap is 1% because the fee is permanent: a mistaken 10% would be charged on every operation. */
   it('caps the leverageYield.partnerFee config at MAX_POSITION_FEE_BPS', () => {
     const resolve = (pct: number) =>
       new Sodax({

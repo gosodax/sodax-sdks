@@ -1,13 +1,8 @@
 /**
- * Live testnet smoke for the SDK Tron integration (Nile).
+ * Testnet (Nile) deposit smoke: drives `TronSpokeService.deposit` against the testnet MPC relay. Build the sdk first.
  *
- * Drives the REAL TronSpokeService.deposit against the testnet MPC relay + Nile, using a raw-key
- * ITronWalletProvider. Keeps the deposit tiny (default 1 TRX) — testnet TRX only.
- *
- *   RELAY_URL=<ingest api url> PRIVATE_KEY=<64-hex> \
- *     node packages/sdk/e2e/tron-testnet-deposit.mjs [--amount-trx 1] [--data 0x...]
- *
- * Build the sdk first (`pnpm --filter=@sodax/sdk build`) so the import below resolves.
+ * @example RELAY_URL=<ingest api url> PRIVATE_KEY=<64-hex> node packages/sdk/e2e/tron-testnet-deposit.mjs [--amount-trx
+ * 1] [--data 0x...]
  */
 import { createPublicClient, http, sha256 } from 'viem';
 import { privateKeyToAccount, sign } from 'viem/accounts';
@@ -33,7 +28,6 @@ const toB58 = bytes => {
 const privToTron = p =>
   toB58(Uint8Array.from([0x41, ...Buffer.from(privateKeyToAccount(`0x${p}`).address.slice(2), 'hex')]));
 
-// ---- args / env ----
 const RELAY_URL = process.env.RELAY_URL;
 const PRIVATE_KEY = (process.env.PRIVATE_KEY ?? '').replace(/^0x/, '');
 const argv = process.argv.slice(2);
@@ -49,7 +43,7 @@ if (!/^[0-9a-fA-F]{64}$/.test(PRIVATE_KEY)) throw new Error('set PRIVATE_KEY to 
 
 const sender = privToTron(PRIVATE_KEY);
 
-// ---- testnet Tron chain config (from v2/deploy/testnet/state.json) ----
+// testnet Tron chain config (from v2/deploy/testnet/state.json)
 const testnetTronConfig = {
   chain: {
     name: 'Tron Nile',

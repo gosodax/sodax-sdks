@@ -1,12 +1,4 @@
-/**
- * Tests for `XrpWalletProvider` — the two modes (raw key and GemWallet) and the scheme-3 details
- * that fail silently or unhelpfully if they drift.
- *
- * What is worth pinning down: the account is ed25519 (a secp256k1 XRPL account can deposit and then
- * never withdraw, so the provider must refuse it up front), `signMessage` produces a RAW signature
- * over the hash with no envelope, and the raw-key path autofills Sequence/Fee/LastLedgerSequence
- * from the node while the GemWallet path leaves them to the wallet.
- */
+/** The account must be ed25519: a secp256k1 one can deposit and then never withdraw. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isIndeterminateOutcomeError, type XrpUnsignedTransaction, type XrpUnsignedTrustSet } from '@sodax/types';

@@ -1,10 +1,6 @@
 /**
- * AssetService relay-data destination (DEX-M-1).
- *
- * executeWithdraw must report the hub wallet as the relay destination address, not the
- * spoke recipient. The address is the hub-chain destination of the off-chain payload the
- * relayer submits for split-tx chains (Solana/Bitcoin); it must match the `dstAddress` the
- * spoke sendMessage commits to (fromHubWallet), exactly as executeDeposit already does.
+ * The relay submits split-tx payloads to this address, so it must be the hub wallet the spoke `sendMessage` commits to,
+ * not the spoke recipient.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {

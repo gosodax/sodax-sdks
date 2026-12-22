@@ -1,11 +1,6 @@
 /**
- * Tests for `XrpSpokeService` — the places that branch on token kind or that encode something the
- * relay/ledger will reject if it drifts.
- *
- * XRPL deposits ride the MPC relay in memo mode, like Tron, but the ledger-side shapes are what
- * matter here: an IOU Payment carries a currency/issuer amount OBJECT scaled to whole units while
- * native XRP carries a drops STRING, the memo is bare uppercase hex, and submit reports preliminary verdicts. Withdrawals use auth scheme 3 (raw ed25519 + submitted public key), which is the
- * one structural difference from Tron's scheme 1.
+ * An IOU carries an amount object in whole units, native XRP a drops string; the memo is bare uppercase hex and
+ * withdrawals use scheme 3.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1159,9 +1154,8 @@ describe('XrpSpokeService — node request budget', () => {
 });
 
 /**
- * The Robinhood stocks all share ONE issuer, so an issuer-only address cannot name a single stock and the
- * service used to resolve every one of them to the first stock it found. Each stock now carries
- * `<40-hex currency>:<issuer>`; these pin that every path uses its OWN currency.
+ * The Robinhood stocks share one issuer, so the address is `<40-hex currency>:<issuer>`; resolving by issuer alone
+ * returned the first stock.
  */
 describe('XrpSpokeService — tokens that share one issuer (the Robinhood stocks)', () => {
   const STOCK_ISSUER = 'rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn';

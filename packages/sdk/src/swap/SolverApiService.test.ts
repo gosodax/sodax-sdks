@@ -1,15 +1,3 @@
-/**
- * Tests for SolverApiService — the stateless HTTP client for the SODAX solver API.
- *
- * Mirrors the pattern from EvmVaultTokenService.test.ts and SonicSpokeService.test.ts (PR #1241):
- *   1. Each public static method has a top-level `describe` covering every branch (invariant
- *      guards, happy path, !response.ok branch, fetch-throws catch branch, falsy-error catch).
- *   2. Wire-format is asserted against the real fetch URL/headers/body — a mutation that flips
- *      the endpoint path or HTTP method changes the observable call and fails the assertion.
- *   3. Collaborators reduce to a stubbed `fetch`, a stubbed `ConfigService`
- *      (`isValidOriginalAssetAddress` / `getSpokeTokenFromOriginalAssetAddress`), and a spy that makes
- *      `retry` a single pass so the postExecution failure path skips the real retry delays.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   SolverIntentErrorCode,
@@ -25,8 +13,6 @@ import { silentLogger } from '../shared/logger.js';
 import * as sharedUtils from '../shared/utils/shared-utils.js';
 import { abortingFetch, okResponse, stubFetch } from '../test-utils/fetch.js';
 import { SolverApiService } from './SolverApiService.js';
-
-// --- fixtures -------------------------------------------------------------
 
 const SOLVER_CONFIG: SolverConfig = {
   intentsContract: '0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef',
@@ -77,10 +63,6 @@ beforeEach(() => {
 
 // The solver reads a non-OK body with `json()`, which the shared `httpErrorResponse` does not model.
 const errorResponse = (body: unknown) => ({ ok: false, json: async () => body });
-
-// =========================================================================
-// getQuote — invariant guards + happy path + error branches
-// =========================================================================
 
 describe('SolverApiService.getQuote', () => {
   describe('invariant guards (thrown synchronously, no fetch)', () => {
@@ -175,10 +157,6 @@ describe('SolverApiService.getQuote', () => {
   });
 });
 
-// =========================================================================
-// postExecution — retry-wrapped fetch + happy path + error branches
-// =========================================================================
-
 describe('SolverApiService.postExecution', () => {
   const request: SolverExecutionRequest = { intent_tx_hash: INTENT_TX_HASH };
   const successBody = { answer: 'OK', intent_hash: INTENT_TX_HASH } as const;
@@ -215,10 +193,6 @@ describe('SolverApiService.postExecution', () => {
     });
   });
 });
-
-// =========================================================================
-// getStatus — invariant guard + happy path + error branches
-// =========================================================================
 
 describe('SolverApiService.getStatus', () => {
   const request: SolverIntentStatusRequest = { intent_tx_hash: INTENT_TX_HASH };
@@ -264,13 +238,7 @@ describe('SolverApiService.getStatus', () => {
   });
 });
 
-// =========================================================================
-// getStatus — optional request budget
-// =========================================================================
-//
-// `timeoutMs` is opt-in: every test above calls without it and asserts the unbounded behavior,
-// including the wire format, which carries no `signal`. These cover the bounded path — a status read
-// polled on a short interval must not be held open by a solver that never answers.
+// The tests above run without `timeoutMs` and assert that no `signal` is sent.
 
 describe('SolverApiService.getStatus with a timeout budget', () => {
   const request: SolverIntentStatusRequest = { intent_tx_hash: INTENT_TX_HASH };
@@ -346,13 +314,7 @@ describe('SolverApiService.getStatus with a timeout budget', () => {
   });
 });
 
-// =========================================================================
-// API key — the configured instance key (`new Sodax({ apiKey })`) rides every solver request.
-// =========================================================================
-//
-// The solver transport has no per-request override surface, so this config-level tier is the only
-// one. Every case asserts the whole header record: the key must be added to `Content-Type`, never
-// replace it, and an unset or empty key must send no `x-api-key` at all.
+// The key must be added to `Content-Type`, never replace it, and an empty key must send no header.
 
 describe('SolverApiService API key', () => {
   /** The shared double plus a configured key — the field `getQuote` reads for its `x-api-key`. */

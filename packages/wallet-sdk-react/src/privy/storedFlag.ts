@@ -1,7 +1,6 @@
 /**
- * A flag in localStorage that survives browser restarts (Privy connected, a sign-out still owed). It cannot
- * live in wagmi's storage: the SDK backs that with `cookieStorage`, whose cookies carry no expiry and die
- * when the browser quits. Every operation is total — storage can be missing (SSR) or throw (Safari private mode).
+ * A localStorage flag that survives browser restarts, unlike wagmi's `cookieStorage`, whose cookies have no expiry.
+ * Never throws: storage can be missing (SSR) or blocked (Safari private mode).
  */
 export function createStoredFlag(key: string) {
   return {

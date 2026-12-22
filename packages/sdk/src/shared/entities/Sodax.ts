@@ -21,22 +21,22 @@ import { SponsoringService } from '../../sponsoring/SponsoringService.js';
 export class Sodax {
   public readonly instanceConfig: SodaxConfig;
 
-  public readonly swaps: SwapService; // Solver service enabling intent based swaps
-  public readonly moneyMarket: MoneyMarketService; // Money Market service enabling cross-chain lending and borrowing
-  public readonly migration: MigrationService; // legacy ↔ new bnUSD migration
-  public readonly backendApi: BackendApiService; // backend API service enabling backend API endpoints
-  public readonly api: BackendApiService; // syntactic sugar for backend API service
-  public readonly bridge: BridgeService; // Bridge service enabling cross-chain transfers
-  public readonly staking: StakingService; // Staking service enabling SODA staking operations
-  public readonly partners: PartnerService; // Partner service enabling partner fee claim and other partner operations
-  public readonly recovery: RecoveryService; // Recovery service for withdrawing stuck hub-wallet assets back to a spoke chain
-  public readonly dex: DexService; // Dex service enabling DEX operations
+  public readonly swaps: SwapService;
+  public readonly moneyMarket: MoneyMarketService;
+  public readonly migration: MigrationService;
+  public readonly backendApi: BackendApiService;
+  public readonly api: BackendApiService; // alias of `backendApi`
+  public readonly bridge: BridgeService;
+  public readonly staking: StakingService;
+  public readonly partners: PartnerService;
+  public readonly recovery: RecoveryService; // withdraws assets stuck in a hub wallet
+  public readonly dex: DexService;
   public readonly sponsoring: SponsoringService;
-  public readonly leverageYield: LeverageYieldService; // Leverage-yield service: cross-chain deposits / withdrawals into ERC-4626 leverage vaults on Sonic
-  public readonly config: ConfigService; // Config service enabling configuration data fetching from the backend API or fallbacking to default values
+  public readonly leverageYield: LeverageYieldService; // ERC-4626 leverage vaults on the hub
+  public readonly config: ConfigService;
 
-  public readonly hubProvider: HubProvider; // hub provider for the hub chain (e.g. Sonic mainnet)
-  public readonly spoke: SpokeService; // spoke service enabling spoke chain operations
+  public readonly hubProvider: HubProvider;
+  public readonly spoke: SpokeService;
 
   constructor(options?: SodaxOptions) {
     // Client-side options are resolved once and handed to services so they survive the dynamic-config swap
@@ -64,7 +64,7 @@ export class Sodax {
       radfiSigner,
     });
 
-    this.hubProvider = new EvmHubProvider({ config: this.config }); // default to Sonic mainnet
+    this.hubProvider = new EvmHubProvider({ config: this.config });
     this.spoke = new SpokeService({ config: this.config, hubProvider: this.hubProvider });
     this.swaps = new SwapService({
       config: this.config,

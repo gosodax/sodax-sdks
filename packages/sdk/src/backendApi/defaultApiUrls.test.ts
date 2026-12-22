@@ -1,14 +1,6 @@
 /**
- * Regression guard for the packaged API URL defaults.
- *
- * These assert the FULL request URL of one route per backend service, built from `new Sodax()` with no
- * `api` config at all — the exact path a consumer takes who never configures a base URL.
- *
- * This test exists because the resolver-level unit tests could not catch the defect it guards: they
- * asserted the resolved config against `DEFAULT_BACKEND_API_ENDPOINT`, so when that constant carried the
- * backend data API's `/be` mount and the sibling clients inherited it, the assertions agreed with the bug and
- * `sodax.api.swaps.submitTx()` silently posted to `/v1/be/swaps/submit-tx`. A URL is what the gateway
- * routes on, so a URL is what this file pins.
+ * Pins full URLs from an unconfigured `new Sodax()`: resolver tests once agreed with a wrong default that posted swaps
+ * to `/v1/be/swaps/submit-tx`.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sodax } from '../shared/entities/Sodax.js';
@@ -70,9 +62,7 @@ describe('a legacy /be-suffixed baseURL still resolves every service', () => {
 });
 
 describe('a legacy /be-suffixed per-call baseURL override', () => {
-  // A per-call override means the same thing as a configured base URL — the gateway root — so the same
-  // legacy trim applies. Without it the data API double-mounts (`/be/be/...`) and the siblings nest under
-  // the data API's mount (`/be/swaps/...`), which is the original defect delivered through the override.
+  // A per-call override is a gateway root too, so the legacy `/be` trim must apply to it.
   const legacy = 'https://api.sodax.com/v1/be';
 
   it('resolves the data API to a single mount and does not nest any sibling client under it', async () => {
@@ -87,9 +77,8 @@ describe('a legacy /be-suffixed per-call baseURL override', () => {
   });
 
   it('is left exactly as given, for the data API and every sibling, when an explicit basePath opts the config out', async () => {
-    // The config-level trim stands down for an explicit `basePath`; the per-call path must agree, or a
-    // `/be` that is a real path segment for this deployment gets eaten out of the override. (PR review
-    // finding 1: the opt-out once never reached the sibling clients.)
+    // An explicit `basePath` turns the trim off; the per-call path must agree, or a real `/be` segment is removed from
+    // the override.
     const gw = new Sodax({
       api: { baseApiConfig: { baseURL: 'https://gw.example/be', basePath: '' } },
       logger: silentLogger,

@@ -1,10 +1,5 @@
 /**
- * Unit tests for the backend submit-tx attempt budget.
- *
- * It owns one formula — `min(remaining, serviceTimeout)`, floored at 0 — used by both the initial POST
- * and every status request. Clamping DOWN keeps a request inside the attempt; clamping UP to the service
- * timeout matters because `makeRequest` resolves `overrideConfig.timeout ?? config.timeout`, so an
- * override replaces the service value rather than lowering it.
+ * `makeRequest` lets an override replace the service timeout, so the attempt must clamp to the lower of the two itself.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,9 +54,7 @@ describe('SubmitTxAttempt.requestTimeout', () => {
 
     await vi.advanceTimersByTimeAsync(10_000);
 
-    // A 0 here would reach `makeRequest` as `setTimeout(abort, 0)` — a request sent only to be killed.
-    // `null` is unusable as a `RequestOverrideConfig.timeout`, so the compiler forces the caller to
-    // check the single computed value instead of re-deriving it after a separate guard.
+    // A 0 would arm an immediate abort; `null` is unusable as a timeout, so the compiler makes the caller check.
     expect(attempt.remaining()).toBe(0);
     expect(attempt.requestTimeout(SERVICE_TIMEOUT_MS)).toBeNull();
 
@@ -80,9 +73,8 @@ describe('resolveTimeoutMs', () => {
   });
 
   it('defaults when the caller timeout is omitted or non-finite', () => {
-    // `?? fallback` does NOT catch NaN / ±Infinity — only null/undefined. Left unresolved, NaN survives
-    // every Math.max/Math.min and lands in `while (elapsed < NaN)`, which is false immediately: an instant
-    // RELAY_TIMEOUT on a tx already broadcast. Infinity is the mirror case, a poll loop with no exit.
+    // `??` does not catch NaN or Infinity: NaN gives an instant RELAY_TIMEOUT on a broadcast tx, Infinity a poll loop
+    // with no exit.
     for (const value of [undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       expect(resolveTimeoutMs(value, FALLBACK)).toBe(FALLBACK);
     }

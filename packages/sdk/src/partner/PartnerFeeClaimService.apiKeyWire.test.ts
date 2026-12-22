@@ -1,9 +1,4 @@
-/**
- * Wire test for PartnerFeeClaimService.swap's solver notice: the configured backend API key must
- * ride the actual outgoing `/execute` fetch with `Content-Type` intact. Deliberately a separate
- * file from PartnerFeeClaimService.test.ts, which stubs `SolverApiService.postExecution` — the very
- * transport under test. Here the real solver client runs against a stubbed global fetch.
- */
+/** Separate from PartnerFeeClaimService.test.ts, which stubs `postExecution`, the transport under test here. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainKeys, type Address, type Hex } from '@sodax/types';
 import type { ConfigService } from '../shared/config/ConfigService.js';
@@ -22,8 +17,6 @@ const INTENT_TX_HASH = '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbe
 
 const mockFetch = stubFetch();
 
-// The minimal dependency set PartnerFeeClaimService.test.ts's makeService uses, plus the solver
-// endpoint config the un-mocked transport reads and the configured API key under test.
 function makeService(): PartnerFeeClaimService {
   const config = {
     solver: {
@@ -34,14 +27,14 @@ function makeService(): PartnerFeeClaimService {
     analytics: noopAnalytics,
     isValidIntentRelayChainId: () => true,
     apiKey: 'instance-key',
-  } as unknown as ConfigService; // deliberate partial: see comment above makeService
+  } as unknown as ConfigService; // partial: only what the claim and the real solver transport read
   const hubProvider = {
     publicClient: {
       readContract: vi.fn(),
       waitForTransactionReceipt: vi.fn(async () => ({ transactionHash: INTENT_TX_HASH })),
     },
     chainConfig: { chain: { key: ChainKeys.SONIC_MAINNET } },
-  } as unknown as HubProvider; // deliberate partial: see comment above makeService
+  } as unknown as HubProvider; // partial: only what the claim reads
   const spoke = {} as unknown as SpokeService; // unused on this path: createIntentAutoSwap is mocked
   return new PartnerFeeClaimService({ config, hubProvider, spoke });
 }

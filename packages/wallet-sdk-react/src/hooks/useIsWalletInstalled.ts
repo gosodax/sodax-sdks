@@ -3,65 +3,32 @@ import type { XConnector } from '@/core/XConnector.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 import { matchesConnectorIdentifier } from '@/utils/matchConnectorIdentifier.js';
 
-/**
- * Either `connectors`, `chainType`, or both. The union prevents an empty
- * `{}` at the type level — the hook must narrow at least one axis so the
- * return value has a meaningful interpretation (not "is any wallet installed
- * anywhere", which is rarely the intent).
- */
+/** A union, so `{}` is a type error: at least one filter is required. */
 export type UseIsWalletInstalledOptions =
   | {
-      /**
-       * Wallet brand identifiers (e.g. `'hana'`, `'phantom'`). Matched via
-       * case-insensitive substring against `connector.id` and `connector.name` —
-       * see {@link matchesConnectorIdentifier}. Returns `true` if ANY identifier
-       * matches an installed connector. Mirrors the `connectors` parameter of
-       * `useBatchConnect` / `useBatchDisconnect`.
-       */
+      /** Wallet brands (e.g. `'hana'`), matched as in {@link matchesConnectorIdentifier}; any match counts. */
       connectors: readonly string[];
       chainType?: ChainType;
     }
   | {
       connectors?: readonly string[];
-      /** Restrict the scan to a single chain. */
       chainType: ChainType;
     };
 
 /**
- * True when at least one connector across the configured chains is installed
- * AND matches the supplied filters. `connectors` and `chainType` AND together;
- * at least one of them must be supplied (enforced at the type level).
+ * True when an installed connector matches the filters; `connectors` and `chainType` combine with AND.
  *
  * @example
- * // Single wallet across every chain
- * const isHanaInstalled = useIsWalletInstalled({ connectors: ['hana'] });
- *
- * @example
- * // Any of these wallets
- * const hasMultiChainWallet = useIsWalletInstalled({ connectors: ['hana', 'okx', 'phantom'] });
- *
- * @example
- * // Any wallet on a specific chain
- * const hasBitcoin = useIsWalletInstalled({ chainType: 'BITCOIN' });
- *
- * @example
- * // AND — Hana specifically on EVM
- * const hanaOnEvm = useIsWalletInstalled({ connectors: ['hana'], chainType: 'EVM' });
+ * const hasHana = useIsWalletInstalled({ connectors: ['hana'] });
+ * const hasAnyBitcoinWallet = useIsWalletInstalled({ chainType: 'BITCOIN' });
+ * const hasHanaOnEvm = useIsWalletInstalled({ connectors: ['hana'], chainType: 'EVM' });
  */
 export function useIsWalletInstalled(options: UseIsWalletInstalledOptions): boolean {
   const xConnectorsByChain = useXWalletStore(s => s.xConnectorsByChain);
   return isAnyConnectorInstalled(options, xConnectorsByChain);
 }
 
-/**
- * Pure helper backing `useIsWalletInstalled`. Extracted for testability
- * without mounting React.
- *
- * Runtime safety: callers that bypass the compile-time union (e.g. an `as`
- * cast to `{}`) get `false` plus a dev-time warning instead of a thrown
- * error — a hook crashing the render tree over a type-level misuse is
- * worse than returning a conservative default.
- */
+/** Untyped callers passing no filter get `false` and a dev warning: throwing here would crash the render tree. */
 export function isAnyConnectorInstalled(
   options: UseIsWalletInstalledOptions,
   xConnectorsByChain: Partial<Record<ChainType, XConnector[]>>,
@@ -76,7 +43,6 @@ export function isAnyConnectorInstalled(
     return false;
   }
 
-  // Empty identifier list = explicit "match nothing".
   if (identifiers && identifiers.length === 0) return false;
 
   const chainsToScan = chainType ? [xConnectorsByChain[chainType]] : Object.values(xConnectorsByChain);

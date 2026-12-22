@@ -7,10 +7,7 @@ import {
   sizeLeverageBorrow,
 } from './positionSizing.js';
 
-/**
- * The sUSDS / USSD loop these were derived from: an 18-decimal collateral reserve at ~1.07 and an
- * 18-decimal debt reserve at ~1.00, in eMode 3 (ltv 91%, liquidation threshold 97%).
- */
+/** The sUSDS/USSD loop in eMode 3. */
 const RISK = { ltv: 0.91, liquidationThreshold: 0.97 };
 const COLLATERAL_PRICE = 1.07;
 const BORROW_PRICE = 1.0;
@@ -49,10 +46,7 @@ describe('sizeLeverageBorrow', () => {
     expect(sized.intentInput).toBe(parseUnits('3', 18));
   });
 
-  /**
-   * The regression a static review caught and every existing test missed: they all used 18-decimal
-   * inputs on both sides, so the decimal gap could not show up.
-   */
+  /** Regression: with 18 decimals on both sides the missing rescale could not show up. */
   it('rescales a non-18-decimal debt-side contribution into the borrow reserve units', () => {
     const sized = sizeLeverageBorrow(
       request({ side: 'debt', leverage: 3, deposit: parseUnits('100', 6), depositDecimals: 6 }),
@@ -109,9 +103,8 @@ describe('projectLeverageLeg', () => {
   });
 
   /**
-   * THE REGRESSION THAT MATTERS. A debt-side open at 11.03x with a ~1.2% haircut: oracle parity put
-   * the LTV at ~84% and it was really 92.06% against a 91% cap, so the borrow reverted with '36'
-   * after the solver had already filled.
+   * Regression: oracle parity put the LTV at ~84% when it was 92.06% against a 91% cap, so the borrow reverted after
+   * the solver had filled.
    */
   it('reports the real LTV on a debt-side open, and flags the AAVE 36 boundary parity misses', () => {
     const req = request({ side: 'debt', leverage: 11.03 });
@@ -134,9 +127,7 @@ describe('projectLeverageLeg', () => {
   });
 
   /**
-   * The branch the review flagged: past `f = 1 / ltv` each turn adds more borrowing power than debt,
-   * so there is no ceiling. This used to report `1` — "no leverage possible" — at the most favourable
-   * prices, and got there by a discontinuous drop from ~10^6.
+   * Past `f = 1 / ltv` each turn adds more borrowing power than debt, so there is no ceiling. This used to report `1`.
    */
   it('reports no ceiling once the fill is favourable enough to be self-financing', () => {
     const justUnder = projectLeverageLeg(request({ side: 'debt', leverage: 2 }), quoteAt(2, 1.09), RISK, 0);
@@ -155,12 +146,8 @@ describe('projectLeverageLeg', () => {
     expect(projection.usableMaxLeverage).toBe(1);
   });
 
-  // ─── Partner fee ────────────────────────────────────────────────────────────
-  //
-  // The fee is borrowed ON TOP of what the solver is paid (`LeveragePosition._feeFor` over the
-  // intent input, required by the hooks as `inputAmount + fee`), so it is debt against unchanged
-  // collateral. These pin that down, because projecting without it is an Aave '36' at a leverage the
-  // caller was told was safe.
+  // The fee is borrowed on top of the solver's amount, so ignoring it reverts with Aave '36' at a leverage reported as
+  // safe.
 
   it('charges the fee over the intent input, matching the contract formula', () => {
     const collateralSide = sizeLeverageBorrow(request({ leverage: 3, feeBps: 50 }));

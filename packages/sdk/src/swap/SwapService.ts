@@ -221,9 +221,8 @@ export type CancelIntentParams<K extends SpokeChainKey> = {
   srcChainKey: K;
   intent: Intent;
   /**
-   * Defaults to `intent.srcAddress` when that address owns the intent, else (non-raw) to the wallet provider's address.
-   * Only the owner can cancel, so pass the owner for a raw cancel of an intent with a `refundAddress`: the personal
-   * wallet for any raw Bitcoin cancel, the signer public key for a raw Stacks cancel.
+   * Defaults to `intent.srcAddress` when it owns the intent, else (non-raw) to the wallet's address. A raw cancel must
+   * pass the owner on Bitcoin (personal wallet), on Stacks (signer public key) and with a `refundAddress`.
    */
   srcAddress?: GetAddressType<K>;
   skipSimulation?: boolean;
@@ -302,9 +301,8 @@ function isCancelOwnerLookupError(error: unknown): error is SodaxError<'LOOKUP_F
 }
 
 /**
- * The Bitcoin TRADING-mode owner check reads the sender's trading wallet from Bound Exchange. Every failure is
- * `LOOKUP_FAILED` with Bound's HTTP status where there is one. No Bound reply, a 404 included, is taken as proof
- * that the sender has no trading wallet.
+ * Bound Exchange's trading-wallet read failed; its HTTP status is kept when there is one. No reply, not even a 404,
+ * proves that the sender has no trading wallet.
  */
 function cancelTradingWalletError(error: unknown, srcChainKey: SpokeChainKey): SodaxError<'LOOKUP_FAILED'> {
   return lookupFailed('swap', 'getTradingWallet', error, {
@@ -562,7 +560,7 @@ export class SwapService {
 
       // Defensive: a malformed upstream payload may lack `detail` despite the type.
       const detail = result.error?.detail ?? {
-        code: -999, // SolverIntentErrorCode.UNKNOWN
+        code: SolverIntentErrorCode.UNKNOWN,
         message: 'Solver returned malformed error response',
       };
       return {
@@ -640,9 +638,8 @@ export class SwapService {
   }
 
   /**
-   * Read-only: the approval path {@link swapWithApproval} would take. Only the source allowance decides it, since a
-   * recipient that cannot receive is not fixed by approving. `'ready'` EIP-5792 wallets need an account upgrade on
-   * first batch (`allowAccountUpgrade: false` treats them as unable to batch).
+   * Read-only: the approval path {@link swapWithApproval} would take, decided by the source allowance alone. `'ready'`
+   * wallets need an account upgrade on the first batch; `allowAccountUpgrade: false` rules them out.
    */
   public async getApprovalStrategy<K extends SpokeChainKey>(
     _params: SwapWithApprovalParams<K>,
@@ -1049,11 +1046,8 @@ export class SwapService {
   }
 
   /**
-   * Whether the swap is ready to sign, on both sides of the route: the source allowance (ERC-20 on the hub and EVM
-   * spokes) covers `inputAmount`, and both release recipients can receive their token — the refund on the source chain
-   * and the payout on the destination (a Stellar or XRPL trustline, a Hedera association, NEAR storage). `createIntent`
-   * runs the same check and refuses with the reason. Only the source allowance is fixed by {@link approve}; the
-   * approval path ({@link getApprovalStrategy}) looks at that part alone.
+   * Whether the swap is ready to sign: the source allowance covers `inputAmount`, and the refund and payout recipients
+   * can receive their tokens. {@link approve} fixes the allowance only; `createIntent` reruns this check.
    */
   public async isAllowanceValid<K extends SpokeChainKey>(
     _params: SwapActionParams<K, boolean>,
@@ -1070,9 +1064,8 @@ export class SwapService {
   }
 
   /**
-   * A `refundAddress` that encodes as the depositor's own address is the default refund, so it is dropped: integrators
-   * that always fill the field get the behaviour of omitting it. Bitcoin TRADING deposits from the trading address, so
-   * a personal-wallet refund address there is a real redirect and is kept.
+   * Drops a `refundAddress` that encodes as the depositor's own address, since that is the default. Bitcoin TRADING
+   * deposits from the trading address, so a personal-wallet refund there is a real redirect and is kept.
    */
   private withoutSelfRefund<K extends SpokeChainKey>(params: CreateIntentParams<K>): CreateIntentParams<K> {
     const { refundAddress, ...rest } = params;
@@ -1564,10 +1557,8 @@ export class SwapService {
   }
 
   /**
-   * Builds/broadcasts the cancel tx only; `cancelIntent` also relays and waits for the hub. A sender address that does
-   * not encode on the source chain is `VALIDATION_FAILED` before any read. A failed read in the owner check is
-   * `LOOKUP_FAILED` (`context.method`: `'getUserHubWalletAddress'`, or `'getTradingWallet'` for Bitcoin TRADING mode),
-   * not `INTENT_CREATION_FAILED`.
+   * Builds/broadcasts the cancel tx only; {@link cancelIntent} also relays it and waits for the hub. Fails with
+   * `VALIDATION_FAILED` for a malformed or non-owner sender, `LOOKUP_FAILED` when the owner check cannot read.
    */
   public async createCancelIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
@@ -1674,9 +1665,8 @@ export class SwapService {
   }
 
   /**
-   * Who sends the cancel: the intent's owner, whose hub wallet (`intent.creator`) runs it. Bitcoin TRADING intents
-   * store the trading address, so the personal wallet signs and re-derives it. An intent with a `refundAddress` is
-   * owned by its sender, so the cancel comes from `params.srcAddress` or the wallet provider.
+   * Who sends the cancel: the owner, whose hub wallet (`intent.creator`) runs it. Bitcoin TRADING intents store the
+   * trading address, so the personal wallet signs; with a `refundAddress` the owner is not on the intent.
    */
   private async resolveCancelSrcAddress<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
@@ -1793,9 +1783,8 @@ export class SwapService {
   }
 
   /**
-   * Only the read is `LOOKUP_FAILED`: a failed read says nothing about the caller. Every sender, and Bound's trading
-   * address, is checked before this point, so the encode here is a guard that should not fail; if it does, it stays
-   * outside the lookup and is reported as `INTENT_CREATION_FAILED`.
+   * Only the read is `LOOKUP_FAILED`. Every address was checked before this point, so an encode that still fails stays
+   * outside the lookup and surfaces as `INTENT_CREATION_FAILED`.
    */
   private async readCancelOwnerHubWallet(address: string, chainKey: SpokeChainKey): Promise<string> {
     encodeAddress(chainKey, address);
@@ -1913,10 +1902,11 @@ export class SwapService {
   }
 
   /**
-   * Waits for a solved intent's payout: relay packet, or (MPC-relay dst) submits and awaits the hub release,
-   * or (hub dst) confirms the fill tx. MPC-relay waits at least its settlement floor regardless of `timeout`.
-   * Pass `recipient` (the intent's `dstAddress`) so an MPC-relay fill paying several intents picks this one's release;
-   * a fill paying that recipient more than once is waited on in full.
+   * Waits for a solved intent's payout: its relay packet, its MPC-relay release (submitted here), or the fill tx on the
+   * hub.
+   *
+   * @param params - Pass `recipient` (the intent's `dstAddress`) so a fill paying several intents is matched to this
+   * one. An MPC-relay wait never drops below the chain's settlement floor, whatever `timeout` says.
    */
   public async waitForIntentDelivery({
     chainId,

@@ -6,16 +6,8 @@ import { useWalletProvider } from './useWalletProvider.js';
 import { useXConnectors } from './useXConnectors.js';
 
 /**
- * Guards the mount-order regression through the real hooks and the real store.
- *
- * `useInitChainServices` fills `enabledChains` from an effect, and React runs children before
- * parent effects — so every child of a correctly-configured `SodaxWalletProvider` observes
- * `enabledChains === []` on its first render. Warning there is not just noise: the one-shot is
- * keyed by chain type, so it consumes the warning a genuine misconfiguration would need.
- *
- * The hooks' one-shot sets are module-level and cannot be reset — re-importing through
- * `vi.resetModules()` re-runs the chain registry, whose Stellar kit registers a custom element
- * that a second registration rejects. So each case below claims its own chain type instead.
+ * Children render before the parent effect fills `enabledChains`, so warning then would use up the one-shot. That
+ * one-shot cannot be reset, so each case uses its own chain type.
  */
 let warn: MockInstance<typeof console.warn>;
 

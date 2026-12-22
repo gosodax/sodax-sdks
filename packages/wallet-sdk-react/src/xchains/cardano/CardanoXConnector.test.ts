@@ -3,10 +3,7 @@ import { CardanoXConnector } from './CardanoXConnector.js';
 import { CardanoXService } from './CardanoXService.js';
 import { readCardanoUtxo } from './cardano-utxo.js';
 
-/**
- * Lace injects `window.cardano.lace`, a CIP-30 wallet: `enable()` resolves to the API. These tests pin the CIP-30
- * calls and argument shapes the connector makes, and the checks on what Lace returns.
- */
+/** Lace injects a CIP-30 wallet at `window.cardano.lace`. */
 
 // The relay's vector key hash as a mainnet enterprise address, and the same key as a testnet address.
 const ADDRESS_HEX = '618b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb442419331569313';

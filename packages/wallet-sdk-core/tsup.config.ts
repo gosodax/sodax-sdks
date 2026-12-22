@@ -2,10 +2,10 @@ import { defineConfig } from 'tsup';
 
 export default defineConfig(options => ({
   entry: ['src/index.ts'],
-  format: ['esm', 'cjs'], // Dual format: ESM for web, CJS for Node (optionally ESM too)
+  format: ['esm', 'cjs'],
   outDir: 'dist',
-  splitting: false, // Flat output, easier for consumers
-  sourcemap: !process.env.CI, // On for local debug builds, off in CI (publish + ci.yml set CI=true)
+  splitting: false,
+  sourcemap: !process.env.CI, // Off in CI, which publishes.
   // The private @sodax/* slim packages: injective and ton map to source, stellar resolves from its build.
   dts: {
     resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//],
@@ -21,17 +21,17 @@ export default defineConfig(options => ({
   clean: true,
   target: 'es2023',
   treeshake: true,
-  external: [], // tsup still externalizes all dependencies by default; this is additive, not a replacement
-  // near-api-js is ESM-only (CJS compat); the private @sodax/* slim packages must ship inside the bundle.
+  external: [],
+  // near-api-js is ESM-only, so CJS needs it inlined; the private @sodax/* slim packages are never published.
   noExternal: ['near-api-js', '@sodax/types', '@sodax/injective-sdk', '@sodax/stellar-sdk', '@sodax/ton-sdk'],
   esbuildOptions(options) {
-    options.platform = 'neutral'; // Don't assume node/browser — supports both
+    options.platform = 'neutral'; // Supports both node and browser.
     options.mainFields = ['module', 'main'];
-    options.conditions = ['import']; // Required because near-api-js is ESM-only. Only affects bundled (noExternal) packages.
+    options.conditions = ['import']; // near-api-js is ESM-only. Affects bundled (noExternal) packages only.
   },
   outExtension({ format }) {
     return {
-      js: format === 'esm' ? '.mjs' : '.cjs', // Explicit extensions
+      js: format === 'esm' ? '.mjs' : '.cjs',
     };
   },
 }));

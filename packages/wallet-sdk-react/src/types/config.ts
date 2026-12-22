@@ -40,13 +40,6 @@ import type { State as WagmiState } from 'wagmi';
 import type { WalletConnectParameters } from 'wagmi/connectors';
 import type { IXConnector } from './interfaces.js';
 
-// ─── Per-chain entry types ──────────────────────────────────────────────────
-// Each chain key entry holds chain-specific data (rpcUrl, defaults, network
-// endpoints). Shape varies by chain — most chains share `{ rpcUrl, defaults }`,
-// while Stellar/Bitcoin/Injective extend their respective `*RpcConfig` and
-// Stacks accepts a network preset string.
-
-// Chains whose RPC config is a single URL string use `{ rpcUrl, defaults }`.
 type SimpleChainEntry<D> = {
   rpcUrl?: string;
   defaults?: D;
@@ -54,10 +47,7 @@ type SimpleChainEntry<D> = {
 
 export type EvmChainEntry = SimpleChainEntry<EvmWalletDefaults>;
 export type SolanaChainEntry = SimpleChainEntry<SolanaWalletDefaults>;
-/**
- * Sui speaks gRPC-web, not JSON-RPC — hence `grpcUrl` rather than the shared `rpcUrl`. The two names
- * are mutually exclusive; passing both is a configuration error, not a precedence question.
- */
+/** Sui speaks gRPC-web, not JSON-RPC, hence `grpcUrl`. The names are mutually exclusive: passing both is an error. */
 export type SuiChainEntry = { defaults?: SuiWalletDefaults } & (
   | { grpcUrl?: string; rpcUrl?: never }
   /** @deprecated Renamed to `grpcUrl`. */
@@ -70,46 +60,38 @@ export type TonChainEntry = SimpleChainEntry<TonWalletDefaults>;
 export type ZcashChainEntry = SimpleChainEntry<ZcashWalletDefaults>;
 export type CardanoChainEntry = SimpleChainEntry<CardanoWalletDefaults>;
 
-// Chains with multi-field RPC config (horizon+soroban, indexer+grpc)
-// extend the existing `*RpcConfig` from @sodax/types instead.
 export type StellarChainEntry = StellarRpcConfig & { defaults?: StellarWalletDefaults };
 export type BitcoinChainEntry = BitcoinRpcConfig & { defaults?: BitcoinWalletDefaults };
 export type InjectiveChainEntry = InjectiveRpcConfig & { defaults?: InjectiveWalletDefaults };
 
-// Stacks is the only chain whose SDK accepts two forms — preset name string
-// or full `StacksNetworkLike` object. Mirrors `RpcConfig[STACKS_MAINNET]` in
-// @sodax/types; we only extend the object branch with `defaults`.
+// Stacks also accepts a preset network name, mirroring `RpcConfig[STACKS_MAINNET]` in `@sodax/types`.
 export type StacksChainEntry = StacksNetworkName | (StacksNetworkLike & { defaults?: StacksWalletDefaults });
-
-// ─── Per-chain-type adapter fields ──────────────────────────────────────────
-// Settings that are wallet-adapter-instance-level (one React provider, one
-// value) — not per-chain. Live on the chain-type slot.
 
 /** Wagmi-config-level settings shared across all configured EVM chains. */
 export type EvmAdapterFields = {
   /** Attempt to reconnect previously connected wallets on mount. @default false */
   reconnectOnMount?: boolean;
   /**
-   * wagmi hydration-timing flag (not an "app is SSR" flag).
-   * `true` defers wagmi reconnect into `useEffect`; `false` runs it in render
-   * and triggers React's "setState during render" warning. Keep `true` unless
-   * you know you need otherwise. @default true
+   * When wagmi hydrates, not whether the app is SSR: `true` defers reconnect to an effect, `false` runs it in render
+   * and triggers React's "setState during render" warning.
+   *
+   * @default true
    */
   ssr?: boolean;
   /**
-   * Base key for wagmi's cookie storage (state cookie = `<persistKey>.store`). @default 'sodax'.
-   * SSR server and client must build from the same key, else the server reads the wrong cookie.
-   * The cookie is plaintext and unsigned; `persistKey` only namespaces it — it does not authenticate or encrypt it.
+   * Base key for wagmi's state cookie (`<persistKey>.store`); SSR server and client must use the same one. It only
+   * namespaces the cookie, which stays plaintext and unsigned.
+   *
+   * @default 'sodax'
    */
   persistKey?: string;
   /** Wagmi SSR hydration state — pass `tryCookieToInitialState()` to avoid disconnect flash on first load (Next.js only). */
   initialState?: WagmiState;
-  /** WalletConnect configuration. Adds a WalletConnect connector when provided. */
+  /** Adds a WalletConnect connector when provided. */
   walletConnect?: WalletConnectParameters;
   /**
-   * Opt-in Privy email login as an EVM wallet (connector id `privy`, "Email (Privy)"). Build it with
-   * `privy()` from '@sodax/wallet-sdk-react/privy', which needs `@privy-io/react-auth` installed.
-   * Omit it and no Privy code is loaded.
+   * Adds "Email (Privy)" login as an EVM wallet. Build it with `privy()` from '@sodax/wallet-sdk-react/privy', which
+   * needs `@privy-io/react-auth` installed; without it no Privy code is loaded.
    */
   privy?: PrivySource;
 };
@@ -123,7 +105,6 @@ export type SolanaAdapterFields = {
   autoConnect?: boolean;
 };
 
-/** TonConnect settings. */
 export type TonAdapterFields = {
   /** Public URL of the dApp's `tonconnect-manifest.json`. Required to connect a TON wallet. */
   manifestUrl?: string;
@@ -136,14 +117,9 @@ export type SuiAdapterFields = {
   network?: 'mainnet' | 'testnet';
 };
 
-// ─── Central chain registry ─────────────────────────────────────────────────
-// Single source of truth for per-chain-type data. Adding a new chain type =
-// add one entry here. `SodaxWalletConfig` and the per-key dispatchers below derive
-// automatically.
-
 /**
- * Per-chain-type metadata — the only place that needs editing when adding a
- * new chain type. Keys must match `ChainType`.
+ * The only place to edit when adding a chain type: every config type below derives from it. Keys must match
+ * `ChainType`.
  */
 export type ChainMeta = {
   EVM: { keys: EvmChainKey; entry: EvmChainEntry; defaults: EvmWalletDefaults; adapter: EvmAdapterFields };
@@ -166,26 +142,20 @@ export type ChainMeta = {
   CARDANO: { keys: CardanoChainKey; entry: CardanoChainEntry; defaults: CardanoWalletDefaults; adapter: {} };
 };
 
-// ─── Derived types — change `ChainMeta` and these update automatically ─────
-
 /** Resolves a `ChainKey` to its `ChainType` via the runtime `baseChainInfo` map. */
 export type ChainTypeOf<K extends ChainKey> = (typeof baseChainInfo)[K]['type'];
 
 /**
- * Flatten `A & B` into a single object type so TypeScript runs excess-property
- * checks against the merged shape. Intersection types skip EPC, which lets
- * unknown fields like `rpcUrl` slip into the EVM slot silently — flattening
- * forces the check to fire on object literals.
+ * Flattens `A & B`: TypeScript skips excess-property checks on intersections, so a stray `rpcUrl` in the EVM slot would
+ * pass.
  */
 type Merge<A, B> = { [K in keyof (A & B)]: (A & B)[K] };
 
-/** Per-chain-type slot shape — adapter fields + nested chain entries map. */
 export type ChainTypeConfig<T extends ChainType> = Merge<
   ChainMeta[T]['adapter'],
   {
-    /** Optional connector overrides. If omitted, uses defaults from chainRegistry. */
+    /** Overrides the `chainRegistry` defaults. */
     connectors?: IXConnector[];
-    /** Per-chain-key entries — chain-specific RPC + wallet provider defaults. */
     chains?: Partial<Record<ChainMeta[T]['keys'], ChainMeta[T]['entry']>>;
   }
 >;
@@ -193,10 +163,8 @@ export type ChainTypeConfig<T extends ChainType> = Merge<
 /** Per-chain-key entry shape — narrows by chain key via `baseChainInfo` lookup. */
 export type ChainEntry<K extends ChainKey = ChainKey> = ChainMeta[ChainTypeOf<K>]['entry'];
 
-/** Wallet provider defaults shape for a given chain key. */
 export type WalletDefaultsByKey<K extends ChainKey> = ChainMeta[ChainTypeOf<K>]['defaults'];
 
-// Per-chain-type aliases — kept for external typing convenience.
 export type EvmTypeConfig = ChainTypeConfig<'EVM'>;
 export type SolanaTypeConfig = ChainTypeConfig<'SOLANA'>;
 export type SuiTypeConfig = ChainTypeConfig<'SUI'>;

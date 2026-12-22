@@ -20,7 +20,6 @@ import {
   type WalletProviderSlot,
 } from '@sodax/types';
 import type { ConfigService } from '../../config/ConfigService.js';
-import { retry } from '../../utils/shared-utils.js';
 import type {
   DepositParams,
   EstimateGasParams,
@@ -47,7 +46,7 @@ import {
   type DepositRecord,
   type HubRelease,
   type MpcRelaySettlement,
-  type NotifyResponse,
+  retryNotify,
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../mpcRelay/MpcRelayApiService.js';
@@ -295,7 +294,7 @@ export class XrpSpokeService implements MpcRelaySettlement {
   /** Notify the relay of a submitted deposit with retries; a failure keeps the tx hash, the only handle to re-notify. */
   public async submitDeposit(txHash: string): Promise<Result<void>> {
     try {
-      await this.retryNotify(() => notify(this.relayApiUrl, this.chainId, toRelayTxHash(txHash)));
+      await retryNotify(() => notify(this.relayApiUrl, this.chainId, toRelayTxHash(txHash)));
       return { ok: true, value: undefined };
     } catch (error) {
       return {
@@ -305,14 +304,6 @@ export class XrpSpokeService implements MpcRelaySettlement {
         }),
       };
     }
-  }
-
-  /** `retry` reacts to a throw while `notify` reports failure in its Result, so rethrow it. */
-  private async retryNotify(send: () => Promise<Result<NotifyResponse>>): Promise<void> {
-    await retry(async () => {
-      const res = await send();
-      if (!res.ok) throw res.error;
-    });
   }
 
   /**
@@ -803,7 +794,7 @@ export class XrpSpokeService implements MpcRelaySettlement {
   public async submitHubRelease(release: HubRelease): Promise<Result<void>> {
     const { hubChainId, hubTxHash } = release;
     try {
-      await this.retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
+      await retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
       return { ok: true, value: undefined };
     } catch (error) {
       // The hub has already burned the tokens; the hash is what a retry has to re-notify.

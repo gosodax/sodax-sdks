@@ -1,24 +1,3 @@
-/**
- * Integration tests for the BridgeService `bridge()` orchestrator.
- *
- * Mirrors the fixture pattern established in MoneyMarketService.test.ts:
- *   - The statically imported intent-relay functions are spied on their module namespace and
- *     bound to standalone `vi.fn()`s, so each test can configure relay outcomes.
- *   - One real `Sodax` instance backs every test; instance methods we want to control
- *     (`sodax.bridge.createBridgeIntent`, `sodax.spoke.verifyTxHash`) are stubbed
- *     per-test with `vi.spyOn(...).mockResolvedValueOnce(...)`.
- *
- * Scope: the 4 wrap-paths in `bridge()` that the unit-level error-types and
- * relay-error-mapping tests don't cover end-to-end:
- *
- *   1. createBridgeIntent failure → propagated unchanged (subset narrowing).
- *   2. verifyTxHash failure → wrapped as `BRIDGE_VERIFY_FAILED` with cause + phase + chains.
- *   3. relayTxAndWaitPacket failure → routed through `mapRelayFailureToBridgeError` and
- *      surfaced as `BRIDGE_RELAY_TIMEOUT` (or peer codes) with cause + relayCode + chains.
- *   4. Out-of-union SodaxError thrown from createBridgeIntent → wrapped as `BRIDGE_FAILED`
- *      (the `isBridgeOrchestrationError` guard's else-branch).
- */
-
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
   AtomicityNotSupportedError,
@@ -79,9 +58,6 @@ const stubIntentRelay = (): void => {
 
 const sodax = new Sodax({ bridge: { useBackendSubmitTx: false } });
 
-// Local SpokeChainKey fixtures. Matches the relay-error-mapping.test.ts pattern: avoids
-// the `../../../types/src/...` deep import workaround so tests stay decoupled from the
-// chain-config layout in @sodax/types.
 const BSC = '0x38.bsc' satisfies SpokeChainKey;
 const ARBITRUM = '0xa4b1.arbitrum' satisfies SpokeChainKey;
 const SOLANA = 'solana' satisfies SpokeChainKey;
@@ -121,9 +97,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// =========================================================================
 // Bitcoin USER mode — createBridgeIntent invariants
-// =========================================================================
 
 const BTC = ChainKeys.BITCOIN_MAINNET;
 // Must be checksum-valid: encodeAddress rejects malformed Bitcoin recipients.
@@ -150,9 +124,7 @@ const btcBridgeInput = (): BridgeParams<typeof BTC, false> =>
 
 describe('BridgeService.getFee — global-fee fallback', () => {
   it('falls back to the global fee, charges a per-call partnerFee, and 0n when no fee is configured', () => {
-    // Regression: a global `fee` with no `bridge.partnerFee` must still be charged — the effective
-    // bridge fee is `bridge.partnerFee ?? fee` (via config.bridgePartnerFee), so a global-only fee
-    // is no longer silently dropped. `fee` is a typed SodaxOptions slot — no cast needed.
+    // Regression: a global `fee` with no `bridge.partnerFee` was silently dropped.
     const sodaxWithGlobalFee = new Sodax({
       fee: { address: '0x3333333333333333333333333333333333333333', percentage: 100 },
     });
@@ -227,15 +199,9 @@ describe('BridgeService.createBridgeIntent — Bitcoin USER mode', () => {
   });
 });
 
-// =========================================================================
-// BTC destination — post-fee dust check runs its fee math in hub units
-// =========================================================================
-
 describe('BridgeService.createBridgeIntent — BTC destination post-fee dust', () => {
-  // The partner fee is charged on the hub in 18-dp vault units (buildBridgeData), so the dust
-  // estimate must translate sats → hub units, take the fee there, and translate back. A fixed
-  // `PartnerFee.amount` is wei-denominated — treating it as sats either trips the
-  // fee<=inputAmount invariant (fee wei >> sats) or inflates the fee by 10^10.
+  // The fee is charged on the hub in 18-decimal units, so treating a fixed wei-denominated `amount` as sats would
+  // inflate it by 10^10.
   const btcDestInput = (
     amount: bigint,
     partnerFee?: { address: Address; percentage: number } | { address: Address; amount: bigint },
@@ -295,9 +261,7 @@ describe('BridgeService.createBridgeIntent — BTC destination post-fee dust', (
   });
 });
 
-// =========================================================================
 // Stacks raw source — srcPublicKey pre-flight guard (parity with SwapService.createIntent)
-// =========================================================================
 
 const STACKS = ChainKeys.STACKS_MAINNET;
 const STACKS_SRC_ADDR = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
@@ -318,13 +282,8 @@ const stacksRawBridgeInput = (extras?: { srcPublicKey?: string }): BridgeParams<
     },
   }) as BridgeParams<typeof STACKS, true>;
 
-// =========================================================================
-// buildBridgeData and the BTC-destination dust guard share ONE fee/decimal
-// pipeline (`computeBridgeAmounts`). These pin the basis that sharing relies
-// on, using REAL config tokens and the real encoder (no buildBridgeData mock),
-// so a change to the fee basis or a decimal translation fails here rather than
-// silently desynchronizing the guard from what the hub calls withdraw.
-// =========================================================================
+// Real tokens and the real encoder, so a fee-basis or decimal change cannot silently desynchronize the BTC dust guard
+// from what the hub withdraws.
 
 const realToken = (chainKey: SpokeChainKey, symbol: string) => {
   const token = sodax.config.findSupportedTokenBySymbol(chainKey, symbol);
@@ -438,9 +397,7 @@ describe('BridgeService.buildBridgeData — shared fee/decimal basis', () => {
       recipient: SAMPLE_DST,
     } as never;
 
-    // The fee basis is the amount AFTER the incoming vault translation, so 1% of 1 USDC is
-    // 1e16 hub-wei — not 1e4 spoke-base-units. A fixed fee of that exact size must therefore
-    // encode identically to the percentage that computes it.
+    // The fee applies after the incoming translation, so 1% of 1 USDC is 1e16 hub-wei, not 1e4 spoke units.
     const hubUnits = EvmVaultTokenService.translateIncomingDecimals(src.decimals, amount);
     const percentageFee = { address: FEE_ADDR, percentage: 100 } as const;
     const expectedFee = sodax.bridge.getFee(hubUnits, percentageFee);
@@ -475,20 +432,15 @@ describe('BridgeService.buildBridgeData — shared fee/decimal basis', () => {
       undefined,
     );
 
-    // 6 dp → 18 dp hub → 8 dp destination: 1e6 → 1e18 → 1e8. The destination transfer must carry the
-    // OUTGOING-translated value, which is exactly the `delivered` amount the BTC dust guard checks;
-    // encoding the untranslated hub amount would overpay by 10^10.
-    // (Hub units legitimately appear too — that is what the vault withdrawal is denominated in — so
-    // this asserts the translated value is present, which it never would be without the translation.)
+    // 6 → 18 → 8 decimals: the delivery must carry the outgoing-translated value; the untranslated hub amount would
+    // overpay by 10^10.
     const hubUnits = EvmVaultTokenService.translateIncomingDecimals(src.decimals, amount);
     const delivered = EvmVaultTokenService.translateOutgoingDecimals(dst.decimals, hubUnits);
     expect(delivered).toBe(100_000_000n);
     expect(data).toContain(delivered.toString(16).padStart(64, '0'));
   });
 
-  // Decode the `(address,uint256,bytes)[]` batch (see encodeContractCalls) and isolate the fee call —
-  // the ERC-20 `transfer` whose recipient is FEE_ADDR — so the assertions pin the fee call's own
-  // target rather than substring-matching a payload whose delivery call shares the same address.
+  // Decodes the batch to isolate the fee call, because the delivery call contains the same address.
   const decodeFeeCall = (data: `0x${string}`, feeAmount: bigint) => {
     const [calls] = decodeAbiParameters(parseAbiParameters('(address,uint256,bytes)[]'), data);
     const decoded = calls.map(([target, , cd]) => {
@@ -505,10 +457,7 @@ describe('BridgeService.buildBridgeData — shared fee/decimal basis', () => {
     return { feeTarget: feeCalls[0]?.target as string, targets: decoded.map(c => c.target as string) };
   };
 
-  // The fee-transfer target is the hub-side asset the wallet holds after step 1: the vault after a
-  // deposit, the hub asset itself when the source already IS a vault asset (no-deposit path). It was
-  // previously initialised from `params.srcToken` — a SPOKE-chain address, wrong on Sonic — kept
-  // correct only by the accident that every bridgeable token so far took the deposit branch.
+  // Regression: the fee target was once the spoke token address, which is wrong on the no-deposit path.
   it('targets the source hub asset — never the spoke token address — for the fee on the no-deposit path, EVM or not', () => {
     const src = realToken(ARBITRUM, 'ARB'); // hubAsset === vault → no-deposit branch
     expect(src.hubAsset.toLowerCase()).toBe(src.vault.toLowerCase());
@@ -617,14 +566,9 @@ describe('BridgeService.createBridgeIntent — Stacks raw srcPublicKey guard', (
   });
 });
 
-// =========================================================================
-// createBridgeIntent front-loaded validation invariants (parity with SwapService.createIntent)
-// =========================================================================
-
 describe('BridgeService.createBridgeIntent — validation invariants', () => {
   it('rejects a wallet provider of the wrong family and an unregistered spoke chain key up front as VALIDATION_FAILED', async () => {
-    // BSC is EVM; a Bitcoin provider (via cast, as a JS consumer might pass) must fail up front as
-    // VALIDATION_FAILED rather than routing to a wrong-chain deposit that fails deep as
+    // A provider for the wrong chain must fail up front as VALIDATION_FAILED, not deep in the deposit as
     // INTENT_CREATION_FAILED.
     const result = await sodax.bridge.createBridgeIntent({
       raw: false,
@@ -670,14 +614,7 @@ describe('BridgeService.createBridgeIntent — validation invariants', () => {
   });
 });
 
-// =========================================================================
-// Sonic-sourced "withdraw directly" — hub-asset token resolution
-// =========================================================================
-//
-// Partner fees are held on Sonic as hub assets (e.g. the BTC hub asset), which have no
-// spoke-token entry under the hub chain — their only XToken lives on the native spoke
-// (Bitcoin). createBridgeIntent must resolve those by hub-asset address so the withdraw goes
-// through instead of throwing `Unsupported spoke chain (sonic) token: <hub asset>`.
+// Partner fees sit on Sonic as hub assets with no spoke-token entry there, so they must resolve by hub-asset address.
 
 describe('BridgeService.createBridgeIntent — Sonic-sourced hub-asset resolution', () => {
   const SONIC = ChainKeys.SONIC_MAINNET;
@@ -791,21 +728,11 @@ describe('BridgeService.bridge — integration error-path coverage', () => {
   });
 });
 
-// =========================================================================
-// bridge — backend submit-tx flow (bridge.useBackendSubmitTx, default ON).
-// Mirrors SwapService.test.ts Batch 7, with bridge deltas: no intent / intent_hash,
-// success value is TxHashPair, fallback relays (no post-execution).
-// =========================================================================
-
 describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () => {
-  // A separate Sodax instance with backend submit-tx ON (the default). Per-test we stub createBridgeIntent +
-  // verifyTxHash on this instance and the backend bridge API it calls (submitTx / getSubmitTxStatus);
-  // the module-level `mocks.relayTxAndWaitPacket` covers the client-side fallback path.
+  // Backend submit-tx is ON by default, unlike in the shared instance.
   const sodaxBE = new Sodax({ logger: 'silent' });
 
-  // createBridgeIntent (broadcast) succeeds + on-chain verify succeeds, so bridge() reaches the
-  // submit/fallback branch. verifyTxHash is only consumed on the fallback path — returned so a test can
-  // assert whether it ran.
+  // `verifyTxHash` is used only on the fallback path; it is returned so tests can assert whether it ran.
   const stubCreatedAndVerified = () => {
     vi.spyOn(sodaxBE.bridge, 'createBridgeIntent').mockResolvedValueOnce({
       ok: true,
@@ -966,9 +893,8 @@ describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () =
     });
     mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
 
-    // `?? DEFAULT` does not catch NaN; unresolved it would skip the POST and hand the relay
-    // `Math.max(NaN, floor)` = NaN, which reads as an already-expired budget — RELAY_TIMEOUT in
-    // milliseconds on a deposit that is live on-chain.
+    // `??` does not catch NaN, which would read as an expired budget: RELAY_TIMEOUT within milliseconds on a live
+    // deposit.
     const result = await sodaxBE.bridge.bridge(bridgeInput(BSC, ARBITRUM, Number.NaN));
 
     expectOk(result);
@@ -1053,10 +979,8 @@ describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () =
   });
 });
 
-// =========================================================================
 // Sodax wiring — bridge.useBackendSubmitTx flows into BridgeService,
 // and sodax.api.bridge is reachable.
-// =========================================================================
 
 describe('Sodax bridge.useBackendSubmitTx wiring', () => {
   it('honours the deprecated swapsOptions / bridgeOptions, with the new keys taking precedence', () => {
@@ -1088,10 +1012,6 @@ describe('Sodax bridge.useBackendSubmitTx wiring', () => {
     expect(s.bridge.useBackendSubmitTx).toBe(false);
   });
 });
-
-// =========================================================================
-// buildApproveTxs — spender resolution, the only logic this layer owns
-// =========================================================================
 
 describe('BridgeService.buildApproveTxs', () => {
   const SONIC = ChainKeys.SONIC_MAINNET;

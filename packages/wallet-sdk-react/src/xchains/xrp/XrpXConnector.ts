@@ -11,14 +11,8 @@ const DETECT_ATTEMPTS = 5;
 const DETECT_RETRY_DELAY_MS = 500;
 
 /**
- * GemWallet connector for the XRP Ledger.
- *
- * Unlike TronLink, GemWallet is not usable as a bare injected object: it sets `window.gemWallet`
- * purely as a detection flag and all calls go through `@gemwallet/api`, which talks to the
- * extension over postMessage. So this wraps that API rather than reading a global.
- *
- * The registry's `createWalletProvider` reads {@link getGemWallet} to build a browser-mode
- * `XrpWalletProvider`.
+ * GemWallet connector for the XRP Ledger. `window.gemWallet` is only a detection flag, so every call goes through
+ * `@gemwallet/api`.
  */
 export class XrpXConnector extends XConnector {
   constructor() {
@@ -26,12 +20,8 @@ export class XrpXConnector extends XConnector {
   }
 
   /**
-   * Asks the extension whether it is there. Only `@gemwallet/api` sets the `window.gemWallet` flag that
-   * {@link isInstalled} reads, and only after this round-trip, so a fresh page reads as not installed until then.
-   *
-   * The extension's content script loads at document idle, so an app that starts earlier asks before anything
-   * listens and that question is lost. Asking again a few times covers it; an absent extension costs a few seconds
-   * of background polling.
+   * Asks the extension whether it is installed; its answer sets the flag {@link isInstalled} reads. Retries, because
+   * the content script loads at document idle and misses an earlier question.
    */
   public static async detect(): Promise<boolean> {
     if (typeof window === 'undefined') return false;
@@ -66,8 +56,7 @@ export class XrpXConnector extends XConnector {
   }
 
   public override get isInstalled(): boolean {
-    // Set by `@gemwallet/api` once {@link detect} hears from the extension; the registry runs it on start.
-    // The getter is sync and on the render path, so it reads that flag.
+    // Set by `@gemwallet/api` once {@link detect} hears from the extension.
     return typeof window !== 'undefined' && (window as unknown as { gemWallet?: boolean }).gemWallet === true;
   }
 
@@ -75,10 +64,7 @@ export class XrpXConnector extends XConnector {
     return GEMWALLET_INSTALL_URL;
   }
 
-  /**
-   * The GemWallet API adapted to the structural shape `XrpWalletProvider` expects, so that package
-   * needs no `@gemwallet/api` dependency of its own.
-   */
+  /** GemWallet's API in the structural shape `XrpWalletProvider` expects. */
   public getGemWallet(): GemWalletLike {
     return {
       getAddress: () => getAddress(),

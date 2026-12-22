@@ -1,18 +1,4 @@
-/**
- * Tests for the BridgeApiService HTTP client (backend Bridge API).
- *
- * Mirrors SwapsApiService.test.ts:
- *   1. A single module-scope `new Sodax()` backs every test — `sodax.api.bridge` is the
- *      service under test. `stubFetch()` intercepts every outbound call.
- *   2. Routes, retries and body serialization belong to `@sodax/bridge-api`'s own suite, and the per-service
- *      API-key / header precedence to BackendApiService.test.ts; this file pins the adapter's own
- *      mapping (error context, response-shape tagging, request-body normalization).
- *   3. Every method returns `Result<T>` — happy paths assert `{ ok: true, value }`,
- *      failures assert `{ ok: false }` with the expected error (a `BridgeApiError` on `cause`).
- *
- * Bridge-specific deltas covered: the submit-tx body carries the FULL `relayData { address, payload }`
- * envelope; the domain→wire mapper `toCreateBridgeIntentParamsV2` converts SDK names + bigint.
- */
+/** Covers the adapter's own mapping; routes, retries and serialization belong to the `@sodax/bridge-api` suite. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_API_BASE_URL, type BridgeSubmitTxRequestV2, type CreateBridgeIntentParamsV2 } from '@sodax/types';
 import { Sodax } from '../shared/entities/Sodax.js';
@@ -24,7 +10,6 @@ import { expectErr } from '../test-utils/result.js';
 
 const mockFetch = stubFetch();
 
-// --- fixtures -------------------------------------------------------------
 const sodax = new Sodax();
 const BASE = DEFAULT_API_BASE_URL;
 const TX_HASH = '0x46b053464f50836328b6158e1e33e5cf66c0e3ebe5004d30459b23acae5047a0';
@@ -54,10 +39,6 @@ beforeEach(() => {
   mockFetch.mockReset();
 });
 
-// =========================================================================
-// Happy paths — valibot validation succeeds, Result wraps the parsed body.
-// =========================================================================
-
 describe('BridgeApiService happy paths (validated responses)', () => {
   it('submitTx POSTs the FULL relayData envelope to /bridge/submit-tx and returns the insertion status', async () => {
     const body = { success: true, data: { status: 'inserted', message: 'Bridge transaction submitted successfully' } };
@@ -70,10 +51,6 @@ describe('BridgeApiService happy paths (validated responses)', () => {
     expect(sent.relayData).toEqual(sampleRelayData);
   });
 });
-
-// =========================================================================
-// Domain → wire mapper: toCreateBridgeIntentParamsV2.
-// =========================================================================
 
 describe('toCreateBridgeIntentParamsV2', () => {
   it('renames SDK-domain fields to swaps wire names, serializes the bigint amount, and omits unset extras', () => {
@@ -118,10 +95,6 @@ describe('toCreateBridgeIntentParamsV2', () => {
   });
 });
 
-// =========================================================================
-// valibot validation failures — malformed bodies resolve to ok:false.
-// =========================================================================
-
 describe('BridgeApiService response validation', () => {
   it('rejects getTokens when a token entry is missing required fields', async () => {
     mockFetch.mockResolvedValueOnce(okResponse({ '0xa4b1.arbitrum': [{ symbol: 'USDC' }] }));
@@ -138,9 +111,7 @@ describe('BridgeApiService response validation', () => {
   });
 
   it('does NOT tag a request-side VALIDATION_ERROR (stray bigint in the body) as invalid_response_shape', async () => {
-    // Simulates an untyped JS caller passing a runtime bigint in a wire DTO. rejectBigint throws
-    // before fetch; the failure is the caller's, so it must not be labeled a backend
-    // response-shape problem (`reason`/`issues` are reserved for response validation).
+    // An untyped JS caller passing a bigint is a caller error, so it must not be labelled as a response-shape problem.
     const badParams = { ...sampleCreateBridgeIntentParams, inputAmount: 1n } as unknown as CreateBridgeIntentParamsV2;
     const result = await sodax.api.bridge.checkAllowance(badParams);
     const err = expectErr(result, 'EXTERNAL_API_ERROR', { code: 'VALIDATION_ERROR' });
@@ -150,10 +121,8 @@ describe('BridgeApiService response validation', () => {
   });
 });
 
-// =========================================================================
 // Error propagation — HTTP, timeout, and network failures resolve to ok:false
 // with a canonical SodaxError whose `cause` is the underlying BridgeApiError.
-// =========================================================================
 
 describe('BridgeApiService error propagation', () => {
   it('lifts a 401 / 403 onto error.context so isAuthFailure recognizes it', async () => {

@@ -3,8 +3,6 @@ import { ChainKeys } from '@sodax/types';
 import { getEntryDefaults, getRpcUrl, resolveEvmDefaults } from './walletRpcConfig.js';
 import type { EvmChainEntry } from '@/types/config.js';
 
-// ─── getEntryDefaults ───────────────────────────────────────────────────────
-
 describe('getEntryDefaults', () => {
   it('returns defaults from an object entry', () => {
     const entry = {
@@ -24,8 +22,6 @@ describe('getEntryDefaults', () => {
   });
 });
 
-// ─── getRpcUrl ──────────────────────────────────────────────────────────────
-
 describe('getRpcUrl', () => {
   it('returns rpcUrl from object entry', () => {
     expect(getRpcUrl({ rpcUrl: 'https://arbitrum.drpc.org', defaults: {} })).toBe('https://arbitrum.drpc.org');
@@ -37,8 +33,6 @@ describe('getRpcUrl', () => {
     expect(getRpcUrl({ defaults: {} })).toBeUndefined();
   });
 });
-
-// ─── resolveEvmDefaults ─────────────────────────────────────────────────────
 
 describe('resolveEvmDefaults', () => {
   const arbDefaults = { waitForTransactionReceipt: { confirmations: 1, timeout: 60_000 } };

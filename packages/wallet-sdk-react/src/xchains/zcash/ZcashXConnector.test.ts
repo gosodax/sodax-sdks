@@ -2,10 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ZcashXConnector } from './ZcashXConnector.js';
 import { ZcashXService } from './ZcashXService.js';
 
-/**
- * Noir Wallet injects `window.noirwallet.zcash`, a `request({ method, params })` provider. These tests pin the
- * method names and parameter shapes of its API, and the checks on what it returns.
- */
+/** Noir Wallet injects a `request({ method, params })` provider at `window.noirwallet.zcash`. */
 
 const ADDRESS = 't1UYsZVJkLPeMjxEtACvSxfWuNmddpWfxzs';
 const TXID = 'ab'.repeat(32);

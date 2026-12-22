@@ -2,9 +2,6 @@ import { useEffect, useRef } from 'react';
 import { getWalletUniqueIdentifier, useDAppKit, useWallets } from '@mysten/dapp-kit-react';
 import { useXWalletStore } from '@/useXWalletStore.js';
 
-/**
- * Registers SUI ChainActions into the store.
- */
 export const SuiActions = () => {
   const dAppKit = useDAppKit();
   const suiWallets = useWallets();
@@ -36,7 +33,7 @@ export const SuiActions = () => {
       },
       disconnect: async () => {
         await dAppKitRef.current.disconnectWallet();
-        // SUI disconnection state is cleared by SuiHydrator (single writer for provider-managed chains)
+        // SuiHydrator clears the store: provider-managed chains have a single writer.
       },
       getConnectors: () => useXWalletStore.getState().xConnectorsByChain.SUI ?? [],
       getConnection: () => useXWalletStore.getState().xConnections.SUI,

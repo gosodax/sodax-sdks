@@ -3,9 +3,7 @@ import { defineConfig } from 'tsup';
 
 const isWatchMode = process.argv.includes('--watch');
 
-// Multi-entry: barrel + per-chain sub-paths (e.g. @sodax/wallet-sdk-react/xchains/bitcoin).
-// Adding a new chain? Create src/xchains/<chain>/index.ts — the listing picks it up automatically.
-// Listed rather than globbed because `dts.entry` below does not expand globs.
+// A new src/xchains/<chain>/index.ts is picked up here. Listed rather than globbed because `dts.entry` ignores globs.
 const mainEntries = [
   'src/index.ts',
   ...readdirSync('src/xchains').flatMap(chain =>

@@ -46,9 +46,8 @@ const NOT_HEDERA_HTS_TOKEN: HederaGateState = {
 };
 
 /**
- * Resolve the Hedera destination prerequisite for an HTS token: an existing association. A free automatic
- * association slot does not count, because the relay's delivery cannot pay for using it. HBAR and other
- * chains pass through. Unknown states fail closed.
+ * Resolves the HTS association a Hedera destination needs; HBAR and other chains pass through, unknown states fail
+ * closed. Free automatic slots do not count: the relay's delivery cannot pay for using one.
  */
 export function resolveHederaGate(chainKey: SpokeChainKey | undefined, inputs: HederaGateInputs): HederaGateState {
   const { readinessCheck, requiresAssociation } = inputs;
@@ -64,14 +63,14 @@ export function resolveHederaGate(chainKey: SpokeChainKey | undefined, inputs: H
 }
 
 /**
- * Moves an EVM wallet that can report and switch its chain onto Hedera, which sends the association.
- * `undefined` means there is nothing to switch (already on Hedera, or the wallet cannot switch), so the
- * association can be sent now. A refused or failed switch comes back as a failed `Result`.
+ * Moves an EVM wallet that can report and switch its chain onto Hedera, which sends the association. `undefined` means
+ * there is nothing to switch; a refused or failed switch is a failed `Result`.
  */
 export async function switchWalletToHedera(
   walletProvider: GetWalletProviderType<SpokeChainKey> | undefined,
 ): Promise<Result<void> | undefined> {
-  if (walletProvider?.chainType !== 'EVM' || !walletProvider.getChainId || !walletProvider.switchChain) return undefined;
+  if (walletProvider?.chainType !== 'EVM' || !walletProvider.getChainId || !walletProvider.switchChain)
+    return undefined;
   const hederaChainId = getEvmViemChain(ChainKeys.HEDERA_MAINNET).id;
   try {
     if ((await walletProvider.getChainId()) === hederaChainId) return undefined;

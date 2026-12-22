@@ -271,6 +271,8 @@ const VAULT_BITCOIN_UNSUPPORTED_MESSAGE =
 const MPC_RELAY_UNSUPPORTED_MESSAGE =
   'MPC-relay source chains are not supported for leverage yield yet; use a supported spoke or the hub';
 
+const WAD = 1_000_000_000_000_000_000n;
+
 const ANY_SOLVER_ADDRESS: Address = '0x0000000000000000000000000000000000000000';
 
 /** Trimmed from `maxWithdraw`: ERC-4626 `withdraw(maxWithdraw)` can round up to `balanceOf + 1` shares and revert. */
@@ -1529,7 +1531,7 @@ export class LeverageYieldService {
 
       // Defensive: a malformed upstream payload would otherwise throw a cryptic TypeError below.
       const detail = result.error?.detail ?? {
-        code: -999, // SolverIntentErrorCode.UNKNOWN
+        code: SolverIntentErrorCode.UNKNOWN,
         message: 'Solver returned malformed error response',
       };
       return {
@@ -1891,7 +1893,6 @@ export class LeverageYieldService {
       const borrowAprRay = borrowReserve.currentVariableBorrowRate;
 
       const BPS = 10_000n;
-      const WAD = 1_000_000_000_000_000_000n; // 1e18, explicit so TS infers `bigint`
       leverageYieldInvariant(targetLtvBps < BPS, `targetLTV (${targetLtvBps}) must be < 100% (10_000 bps)`, {
         method: 'getApr',
         field: 'targetLtvBps',
@@ -1954,7 +1955,6 @@ export class LeverageYieldService {
       const lsd = lsdResult.value;
       const effectiveSupplyAprRay = apr.supplyAprRay + lsd.aprRay;
       const spreadRay = effectiveSupplyAprRay - apr.borrowAprRay;
-      const WAD = 1_000_000_000_000_000_000n; // 1e18 — matches `leverageMultiplierWad`'s scale
       const effectiveNetAprRay = effectiveSupplyAprRay + (spreadRay * apr.leverageMultiplierWad) / WAD;
       return {
         ok: true,

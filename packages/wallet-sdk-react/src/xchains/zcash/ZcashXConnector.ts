@@ -16,11 +16,8 @@ const NOIR_INSTALL_URL = 'https://zknoir.com/';
 const ZEC_DECIMALS = 8;
 
 /**
- * Noir Wallet connector for Zcash (transparent ZEC).
- *
- * Noir cannot sign a transaction the sdk builds: it pays an address itself (`zcash_sendTransaction`) and signs
- * messages with the transparent address key (`zcash_signMessage`, the `signmessage` format withdrawals need). The
- * registry's `createWalletProvider` reads {@link getWallet} to build a browser-mode `ZcashWalletProvider`.
+ * Noir Wallet connector for transparent ZEC. Noir cannot sign a transaction the sdk builds: it sends payments itself
+ * and signs messages with the transparent key, in the `signmessage` format withdrawals need.
  */
 export class ZcashXConnector extends XConnector {
   constructor() {

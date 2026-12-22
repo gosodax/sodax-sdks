@@ -11,7 +11,6 @@ import {
 } from '@sodax/stellar-sdk';
 import type CustomSorobanServer from './CustomSorobanServer.js';
 
-// Can be used whenever you need an Address argument for a contract method
 export const accountToScVal = (account: string) => new Address(account).toScVal();
 
 /** Parse a Horizon amount string (7 decimal places, e.g. "198.8944970") to integer units (1 XLM = 10^7 stroops). */
@@ -23,9 +22,8 @@ export function parseStellarAmount(amount: string): bigint {
 }
 
 /**
- * Maps the Stellar Asset Contract id of each classic trustline to its balance. The contract's `balance()`
- * returns the raw trustline balance without subtracting selling liabilities, so this matches a simulated
- * read without any RPC call.
+ * Trustline balances keyed by Stellar Asset Contract id. Selling liabilities are not subtracted, which matches what the
+ * contract's own `balance()` returns.
  */
 export const getTrustlineBalances = (
   balanceLines: readonly Horizon.HorizonApi.BalanceLine[],

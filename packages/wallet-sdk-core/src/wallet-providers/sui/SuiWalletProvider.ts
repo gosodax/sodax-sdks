@@ -43,10 +43,7 @@ export function isPkSuiWallet(wallet: SuiWallet): wallet is PkSuiWallet {
   return 'keyPair' in wallet;
 }
 
-/**
- * `rpcUrl` is the pre-gRPC name for the same endpoint. The type union already rejects passing both,
- * so this only catches untyped callers — but it turns a silent wrong-endpoint into a clear error.
- */
+/** The type union already rejects passing both names; this turns an untyped caller's mistake into a clear error. */
 export function resolveSuiEndpoint(config: SuiEndpointConfig): string {
   const { grpcUrl, rpcUrl } = config;
   if (grpcUrl && rpcUrl) {
@@ -63,11 +60,7 @@ export function isBrowserExtensionSuiWallet(wallet: SuiWallet): wallet is Browse
   return 'signTransaction' in wallet;
 }
 
-/**
- * Bridge the deliberately-narrow SuiTransaction interface (which only guarantees `toJSON()`)
- * to a concrete Transaction instance. Returns the input directly when it's already a
- * Transaction; otherwise rebuilds via Transaction.from(json).
- */
+/** `SuiTransaction` only guarantees `toJSON()`, so anything but a real Transaction is rebuilt from its JSON. */
 async function toMystenTransaction(txn: SuiTransaction): Promise<Transaction> {
   if (txn instanceof Transaction) return txn;
   return Transaction.from(await txn.toJSON());
@@ -82,8 +75,7 @@ export class SuiWalletProvider extends BaseWalletProvider<SuiWalletDefaults> imp
     super(walletConfig.defaults);
 
     const endpoint = resolveSuiEndpoint(walletConfig);
-    // Only mainnet is supported. `network` is not derived from the endpoint because the client
-    // reads it for one thing only — the default Move Registry URL — which nothing here uses.
+    // Only mainnet is supported. The client reads `network` just for the Move Registry URL, which is unused here.
     this.client = new SuiGrpcClient({ network: 'mainnet', baseUrl: endpoint });
 
     if (isPrivateKeySuiWalletConfig(walletConfig)) {
@@ -149,8 +141,7 @@ export class SuiWalletProvider extends BaseWalletProvider<SuiWalletDefaults> imp
     });
 
     tx.setSenderIfNotSet(this.getSuiAddress());
-    // `checksEnabled: false` is what `devInspectTransactionBlock` did: it lets public non-entry
-    // Move functions be called with no gas coin.
+    // `checksEnabled: false` lets public non-entry Move functions run without a gas coin.
     const result = await this.client.core.simulateTransaction({
       transaction: tx,
       include: { commandResults: true },

@@ -1,9 +1,6 @@
 /**
- * Tests for `MonadSpokeService` — an EVM chain that settles through the MPC relay in ADDRESS mode.
- *
- * What differs from the memo-mode chains (Tron, XRP) and must not drift: the deposit pays a per-payload
- * derived address rather than the reserve, an ERC-20 deposit is keyed by its Transfer log index while a
- * native one is keyed at 0, and withdrawals are authorized by EIP-191 (scheme 0).
+ * Address mode: a deposit pays a per-payload derived address, keyed by its Transfer log index (0 for native);
+ * withdrawals use EIP-191 (scheme 0).
  */
 
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';

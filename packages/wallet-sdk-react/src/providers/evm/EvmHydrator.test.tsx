@@ -3,10 +3,6 @@ import { render, cleanup } from '@testing-library/react';
 import { ChainKeys } from '@sodax/types';
 import type { SodaxWalletConfig } from '@/types/config.js';
 
-// Stub every input EvmHydrator reads (wagmi hooks, core ctor, XService
-// singleton, store) so the only observable output the suite exercises is what
-// reaches `EvmWalletProvider(...)`.
-
 type WagmiStatus = 'connecting' | 'reconnecting' | 'connected' | 'disconnected';
 const wagmiState: {
   config: { _internal: 'fake-config' };
@@ -165,10 +161,8 @@ describe('EvmHydrator → EvmWalletProvider', () => {
     const fakeAddress = '0xabc' as const;
     const fakeConnector = { id: 'metamask' };
 
-    // Regression for PR #13: wagmi reports 'connected' when the active chain is outside
-    // wagmiConfig.chains (e.g. Injective EVM 1776), so useWalletClient() never resolves.
-    // xConnections.EVM must track intent regardless; walletProviders.EVM stays undefined
-    // until walletClient resolves so callers know to prompt switchChain before signing.
+    // wagmi reports 'connected' on a chain outside its config, where `walletClient` never resolves; the connection must
+    // be tracked anyway.
     it('calls setXConnection on connected even when walletClient is unresolved (intent tracking)', () => {
       wagmiState.walletClient = undefined;
       wagmiState.account = { address: fakeAddress, status: 'connected', connector: fakeConnector };

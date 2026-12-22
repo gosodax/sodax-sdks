@@ -34,19 +34,18 @@ type WagmiOptions = {
   reconnectOnMount?: boolean;
   ssr?: boolean;
   /**
-   * Base key for wagmi's cookie storage (state cookie = `<persistKey>.store`). @default 'sodax'.
-   * SSR server and client must build from the same key, else the server reads the wrong cookie.
+   * Base key for wagmi's state cookie (`<persistKey>.store`); SSR server and client must use the same one.
+   *
+   * @default 'sodax'
    */
   persistKey?: string;
 };
 
-// Hedera's JSON-RPC relay reports native HBAR in 18-decimal "weibar" via eth_getBalance,
-// but HBAR is configured with its canonical 8 decimals. Scale the raw balance down by 10^10
-// so it matches token.decimals. Mirrors `scaleNativeMsgValue` in the SDK's EvmSpokeService,
-// which scales outgoing msg.value up by the same factor.
+// Hedera's relay reports HBAR in 18-decimal weibar, but the token has 8 decimals. The inverse of `scaleNativeMsgValue`
+// in the SDK's EvmSpokeService.
 const HEDERA_NATIVE_BALANCE_SCALE = 10n ** 10n;
 
-// HyperEVM chain is not supported by viem, so we need to define it manually
+// Not in viem's chain list.
 export const hyper = /*#__PURE__*/ defineChain({
   id: 999,
   name: 'HyperEVM',
@@ -82,7 +81,7 @@ export const monad = /*#__PURE__*/ defineChain({
   contracts: { multicall3: { address: '0xcA11bde05977b3631167028862bE2a173976CA11' } },
 });
 
-// Robinhood Chain is not yet in viem/wagmi's bundled chain list, so define it manually
+// Not in viem's chain list.
 export const robinhoodChain = /*#__PURE__*/ defineChain({
   id: 4663,
   name: 'Robinhood Chain',
@@ -121,10 +120,7 @@ export const SODAX_EVM_CHAINS = [
   robinhoodChain,
 ] as const satisfies readonly [Chain, ...Chain[]];
 
-/**
- * RPC URL per chain id — the partner's `rpcUrl` override, else the chain default. Shared by the wagmi
- * transports and EVM wallet sources, so reads and a source's own sends hit the same endpoint.
- */
+/** RPC URL per chain id: the partner's override, else the chain default. Shared so reads and wallet sends agree. */
 export function resolveEvmRpcUrls(evmChains?: EvmTypeConfig['chains']): Record<number, string> {
   const urls: Record<number, string> = {};
   for (const chain of SODAX_EVM_CHAINS) {
@@ -142,12 +138,8 @@ export const createWagmiConfig = (
   return createConfig({
     chains: SODAX_EVM_CHAINS,
     connectors: options?.connectors ?? [],
-    // NOTE: wagmi's `ssr` is a hydration-timing flag, not an "is host app SSR"
-    // flag. `true` defers `Hydrate.onMount()` into `useEffect` (safe for both
-    // CSR and SSR); `false` runs it in render and trips React's "setState
-    // during render" warning on subscribers like `EvmHydrator`. Default to
-    // `true` so direct callers of `createWagmiConfig` stay safe — only pass
-    // `false` if you have a specific reason. See issue #129.
+    // When wagmi hydrates, not whether the app is SSR: `false` reconnects during render and trips React's "setState
+    // during render" warning (issue #129).
     ssr: options?.ssr ?? true,
     transports: {
       [mainnet.id]: http(rpcUrls[mainnet.id]),
@@ -174,9 +166,8 @@ export const createWagmiConfig = (
 };
 
 /**
- * Wraps wagmi's `cookieToInitialState` so a malformed cookie returns `undefined` instead of throwing
- * during SSR. NOT validation: a well-formed but attacker-controlled cookie still passes — the live
- * wallet is authoritative once a connection is established. Errors are swallowed (not logged).
+ * Returns `undefined` for a malformed cookie, where wagmi's `cookieToInitialState` would throw during SSR. Not
+ * validation: a well-formed forged cookie still passes.
  */
 export function tryCookieToInitialState(config: Config, cookie: string | null | undefined): State | undefined {
   try {
@@ -185,11 +176,6 @@ export function tryCookieToInitialState(config: Config, cookie: string | null | 
     return undefined;
   }
 }
-
-/**
- * Service class for handling EVM chain interactions.
- * Implements singleton pattern and provides methods for wallet/chain operations.
- */
 
 export class EvmXService extends XService {
   private static instance: EvmXService;
@@ -206,7 +192,6 @@ export class EvmXService extends XService {
     return EvmXService.instance;
   }
 
-  // get erc20 token balance in a chain (evm chain only)
   async _getTokenBalance(address: string | undefined, chainId: number, tokenAddress: string): Promise<bigint> {
     const publicClient = getPublicClient(this.wagmiConfig as Config, { chainId: chainId });
     if (!publicClient) throw new Error('Public client not found');
@@ -219,7 +204,6 @@ export class EvmXService extends XService {
     return balance || 0n;
   }
 
-  //get native balance of the chain (evm chain only)
   async _getChainBalance(address: string | undefined, chainId: number) {
     const balance = await getPublicClient(this.wagmiConfig as Config, { chainId: chainId })?.getBalance({
       address: address as Address,
@@ -275,7 +259,6 @@ export class EvmXService extends XService {
     if (!publicClient) throw new Error('Public client not found');
 
     if (viemChain?.contracts?.multicall3) {
-      //multicall supports
       const result = await publicClient.multicall({
         contracts: nonNativeXTokens.map(token => ({
           abi: erc20Abi,

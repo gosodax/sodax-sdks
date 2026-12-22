@@ -32,9 +32,8 @@ const HEDERA_MAX_TX_GAS = 15_000_000n;
 const hip719Abi = parseAbi(['function associate() returns (uint256)']);
 
 /**
- * Whether a Hedera account can receive an HTS token from a release, and if not, why. Only an existing
- * association counts: an automatic association during delivery, or creating the account, costs more gas
- * than the relay's delivery execution provides, so free or unlimited automatic slots do not make it ready.
+ * Whether a Hedera account can receive an HTS token from a release, and if not, why. Only an existing association
+ * counts: an automatic one costs more gas than the relay's delivery provides.
  */
 export type HederaDestinationReadiness =
   | { ready: true }
@@ -98,10 +97,10 @@ export class HederaSpokeService {
   }
 
   /**
-   * Whether `address` can receive `token` from a release, checked before the hub burns it. HBAR, and any
-   * listed token that is not an HTS token, are always ready. An HTS token is ready only for an account
-   * already associated with it, not frozen for it, and with KYC granted where the token requires it.
-   * Throws on a token outside the Hedera list or a failed mirror-node read.
+   * Whether `address` can receive `token` from a release, checked before the hub burns it: an HTS token needs an
+   * existing association, no freeze, and KYC where the token requires it.
+   *
+   * @throws On a token outside the Hedera list or a failed mirror-node read.
    */
   public async checkDestination(params: { address: string; token: string }): Promise<HederaDestinationReadiness> {
     const { address, token } = params;
@@ -126,13 +125,11 @@ export class HederaSpokeService {
   }
 
   /**
-   * Associate exactly `token` with `srcAddress` by calling HIP-719 `associate()` on the token's own
-   * address. The account pays the network fee in HBAR. `raw: true` returns the unsigned call.
+   * Associates `token` with `srcAddress` through HIP-719 `associate()`; resolves once mined and visible on the mirror
+   * node, or when the mirror-node wait runs out.
    *
-   * Otherwise the wallet sends it, and this resolves to its hash once it is mined and the mirror node
-   * shows the association (or the wait for the mirror node runs out). A reverted call is a plain failure.
-   * A call that was sent but whose receipt could not be read is an IndeterminateOutcomeError carrying the hash:
-   * check it before signing again, since each association costs a fee.
+   * @throws {IndeterminateOutcomeError} With the hash when the receipt could not be read. Check it before signing
+   * again: each association costs a fee.
    */
   public async requestAssociation<Raw extends boolean>(
     params: RequestHederaAssociationParams<Raw>,

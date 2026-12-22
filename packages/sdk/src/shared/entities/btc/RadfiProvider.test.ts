@@ -3,9 +3,7 @@ import { BOUND_API_HOST, BOUND_COMPANION_HOSTS, type RadfiConfig } from '@sodax/
 import { RadfiApiError, RadfiProvider } from './RadfiProvider.js';
 import { stubFetch } from '../../../test-utils/fetch.js';
 
-// Regression tests for issue #233: a non-JSON (HTML) Bound Exchange response must surface as a
-// typed RadfiApiError carrying the real HTTP status — NOT a raw `SyntaxError: Unexpected token '<'`.
-// This guards the BE "build raw intent" path so an SDK bump can't silently regress it.
+// Regression #233: an HTML response must surface as a `RadfiApiError` with the HTTP status, not a raw `SyntaxError`.
 
 const baseConfig: RadfiConfig = {
   apiUrl: BOUND_API_HOST,
@@ -199,9 +197,8 @@ describe('RadfiProvider — signer hook (x-api-signature, gh-831)', () => {
   });
 
   it('lets signer headers win over per-call headers — so a signer must not return Authorization', async () => {
-    // Pinning the documented precedence: `request()` spreads the signer LAST. That is what lets a
-    // signer set transport-level headers, but it also means a signer returning `Authorization` would
-    // silently replace the per-user bearer. Callers own that constraint; this test makes it visible.
+    // Signer headers are spread last, so a signer returning `Authorization` replaces the per-user bearer. Callers own
+    // that constraint.
     const signer = vi.fn().mockReturnValue({ 'x-api-signature': 'sig', Authorization: 'Bearer signer-wins' });
     fetchMock.mockResolvedValue(makeResponse(200, JSON.stringify({ data: { base64Psbt: 'x', txId: 'y' } })));
     const radfi = new RadfiProvider(baseConfig, { signer });

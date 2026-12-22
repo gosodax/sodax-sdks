@@ -2,8 +2,7 @@ import { XService } from '@/core/XService.js';
 import type { XToken } from '@sodax/types';
 import { isNativeToken } from '@/utils/index.js';
 
-// Hydrated by SuiHydrator from @mysten/dapp-kit-react hooks. Typed structurally so this file
-// carries no @mysten/sui import; `core.getBalance` is the only method called here.
+// Typed structurally so this file needs no @mysten/sui import.
 interface SuiClientLike {
   core: {
     getBalance(input: { owner: string; coinType: string }): Promise<{ balance: { balance: string } }>;
@@ -13,8 +12,7 @@ interface SuiClientLike {
 export class SuiXService extends XService {
   private static instance: SuiXService;
 
-  // Hydrated by SuiHydrator. Start undefined because wallet may not be connected yet.
-  // suiWallet/suiAccount are opaque — stored for consumers, not used by this class.
+  // Set by SuiHydrator; `suiWallet` and `suiAccount` are stored for consumers and unused here.
   public suiClient: SuiClientLike | undefined;
   public suiWallet: unknown;
   public suiAccount: unknown;
@@ -32,13 +30,13 @@ export class SuiXService extends XService {
 
   override async getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>> {
     if (!address || !this.suiClient) return {};
-    // Capture in local so the closure sees a narrowed (non-undefined) reference.
+    // A local keeps the non-undefined narrowing inside the closure.
     const client = this.suiClient;
     try {
       const balancePromises = xTokens.map(async xToken => {
         let coinType = isNativeToken(xToken) ? '0x2::sui::SUI' : xToken.address;
 
-        //  TODO: hard coded for getting legacy bnUSD balance
+        // TODO: hard coded for getting the legacy bnUSD balance.
         if (
           coinType ===
           '0x03917a812fe4a6d6bc779c5ab53f8a80ba741f8af04121193fc44e0f662e2ceb::balanced_dollar::BALANCED_DOLLAR'

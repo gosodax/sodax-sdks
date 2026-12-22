@@ -1,7 +1,6 @@
 /**
- * Lace's injected CIP-30 wallet (`window.cardano.lace`), read structurally so this package takes no Cardano wallet
- * dependency. Every transaction, address and signature crosses CIP-30 as hex CBOR / hex bytes; responses are
- * validated here rather than trusted.
+ * Lace's `window.cardano.lace` (CIP-30), read structurally to avoid a Cardano wallet dependency. Every value crosses as
+ * hex and is validated here, not trusted.
  */
 
 export interface Cip30DataSignature {

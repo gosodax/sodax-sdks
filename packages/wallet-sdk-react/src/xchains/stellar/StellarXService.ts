@@ -76,10 +76,8 @@ export class StellarXService extends XService {
   }
 
   /**
-   * Reads every balance from one Horizon account load: XLM and classic-asset tokens come from the account's
-   * balance lines, and only custom Soroban tokens are simulated. Rejects when a request fails, so a failed
-   * (e.g. rate-limited) request is never reported as a zero balance. An account never funded holds no XLM or
-   * classic asset, but a custom Soroban token can still credit its address, so those are still simulated.
+   * Reads XLM and classic assets from one Horizon account load and simulates only custom Soroban tokens, even for an
+   * unfunded account. Rejects when a request fails, so a failure never reads as a zero balance.
    */
   override async getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>> {
     if (!address) return {};

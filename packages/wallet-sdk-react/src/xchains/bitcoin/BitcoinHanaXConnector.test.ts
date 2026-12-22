@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Hoisted before the dynamic SUT import so the mock is in place when the module
-// first evaluates. The connector imports `AddressPurpose` / `MessageSigningProtocols`
-// statically and `request` via dynamic import — all resolve to this mock.
+// Declared before the dynamic import below, so the mock is in place when the connector loads.
 const request = vi.fn();
 
 vi.mock('sats-connect', () => ({

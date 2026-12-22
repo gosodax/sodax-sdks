@@ -196,6 +196,8 @@ export type MoneyMarketServiceConstructorParams = {
   hubProvider: HubProvider;
 };
 
+const VARIABLE_INTEREST_RATE_MODE = 2n;
+
 // Aave v3 `ReserveConfiguration` flags the pool checks before a borrow.
 const RESERVE_ACTIVE = 1n << 56n;
 const RESERVE_FROZEN = 1n << 57n;
@@ -1276,7 +1278,7 @@ export class MoneyMarketService {
         {
           asset: this.getBorrowReserve(vaultAddress),
           amount: translatedInAmount,
-          interestRateMode: 2n,
+          interestRateMode: VARIABLE_INTEREST_RATE_MODE,
           referralCode: 0,
           onBehalfOf: fromHubAddress,
         },
@@ -1463,7 +1465,12 @@ export class MoneyMarketService {
     calls.push(Erc20Service.encodeApprove(repayToken, lendingPool, translatedAmountIn));
     calls.push(
       MoneyMarketService.encodeRepay(
-        { asset: repayToken, amount: translatedAmountIn, interestRateMode: 2n, onBehalfOf: toHubAddress },
+        {
+          asset: repayToken,
+          amount: translatedAmountIn,
+          interestRateMode: VARIABLE_INTEREST_RATE_MODE,
+          onBehalfOf: toHubAddress,
+        },
         lendingPool,
       ),
     );

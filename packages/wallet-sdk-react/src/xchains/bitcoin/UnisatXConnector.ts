@@ -5,7 +5,6 @@ import type { BitcoinWalletDefaults } from '@sodax/wallet-sdk-core';
 import { WALLET_METADATA } from '@/constants.js';
 import { BitcoinXConnector } from './BitcoinXConnector.js';
 
-// Minimal Unisat window API types
 interface UnisatWallet {
   getAccounts(): Promise<string[]>;
   getPublicKey(): Promise<string>;
@@ -31,7 +30,7 @@ class UnisatWalletProvider implements IBitcoinWalletProvider {
     this.defaults = defaults;
   }
 
-  // Lazy resolve so the provider can be constructed before the extension finishes injecting `window.unisat` (post-refresh rehydrate path).
+  // Resolved lazily: after a page reload the provider is built before the extension injects `window.unisat`.
   private get unisat(): UnisatWallet {
     const u = window.unisat;
     if (!u) throw new Error('Unisat wallet not available');
@@ -43,7 +42,7 @@ class UnisatWalletProvider implements IBitcoinWalletProvider {
       const accounts = await this.unisat.getAccounts();
       if (accounts[0]) this.cachedAddress = accounts[0];
     } catch {
-      // wallet locked — fall through to cached address
+      // Wallet locked: fall through to the cached address.
     }
     return this.cachedAddress;
   }
@@ -59,10 +58,9 @@ class UnisatWalletProvider implements IBitcoinWalletProvider {
 
   async signTransaction(psbtBase64: string, finalize?: boolean): Promise<string> {
     const effectiveFinalize = finalize ?? this.defaults?.defaultFinalize ?? false;
-    // Convert base64 → hex for Unisat, then back
+    // Unisat takes and returns PSBTs as hex.
     const psbtHex = Buffer.from(psbtBase64, 'base64').toString('hex');
     const signedHex = await this.unisat.signPsbt(psbtHex, { autoFinalized: effectiveFinalize });
-    // Return as hex (BTCWalletProvider.signTransaction expects this)
     return signedHex;
   }
 

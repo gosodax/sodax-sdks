@@ -2,10 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { baseChainInfo, ChainKeys, EVM_CHAIN_KEYS } from '@sodax/types';
 import { createWagmiConfig, resolveEvmRpcUrls, SODAX_EVM_CHAINS, tryCookieToInitialState } from './EvmXService.js';
 
-// Verifies user-supplied `rpcUrl` from `SodaxWalletConfig.EVM.chains[K]` is
-// threaded into wagmi's http transport for the matching chain id. wagmi stores
-// the URL on `client.transport.url` (viem http transport), which is what every
-// downstream wallet client reads when issuing JSON-RPC calls.
+// wagmi exposes the URL as `client.transport.url`, which every wallet client reads.
 
 describe('createWagmiConfig — rpcUrl forwarding', () => {
   it('routes every EVM chain key override into the http transport of its own chain id', () => {

@@ -10,20 +10,8 @@ export type XSignMessageVariables = {
 };
 
 /**
- * React Query mutation that delegates message signing to the connected wallet via
- * `ChainActions.signMessage` — registered per chain by the `chainRegistry` (non-provider
- * chains) or by the `<Chain>Actions` component (provider-managed chains).
- *
- * The signature shape varies by chain: hex `\`0x${string}\`` for EVM and Tron, base64 `string` for
- * Stellar/Solana/Sui, etc. Branch on `xChainType` when consuming.
- *
- * **Bitcoin auto-selects** between BIP-322 (P2WPKH/P2TR) and ECDSA (P2SH/P2PKH) based
- * on the connected address type — same dispatch logic as the SDK's
- * `RadfiProvider.authenticateWithWallet`.
- *
- * **Returns `undefined`** when the chain doesn't implement `signMessage` — currently
- * NEAR and Stacks. A `console.warn`
- * accompanies each such call; there is no dedupe.
+ * Mutation that signs a message with the connected wallet. The signature format varies by chain (hex for EVM and Tron,
+ * base64 for Stellar, Solana and Sui); `undefined`, with a warning, for NEAR and Stacks, which do not sign.
  *
  * @see {@link https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/SIGN_MESSAGE.md | Sign Message}
  */

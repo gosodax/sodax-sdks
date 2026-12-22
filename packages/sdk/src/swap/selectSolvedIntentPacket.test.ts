@@ -5,10 +5,8 @@ import { decodePacketIntentTarget, selectSolvedIntentPacket } from './selectSolv
 
 const INTENTS_CONTRACT = '0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef' as Address;
 
-// Real `get_transaction_packets` response for fill tx
-// 0xf113095ccbadfefbf7bc8b62eb1c894d75ca485843b9bbd351c4a2f78b94ce61 — two packets sharing the
-// same src_tx_hash. The correct (user-facing IntentFilled delivery) packet is conn_sn 174635,
-// whose payload field[1] is the hub intents contract.
+// Real response for one fill tx: both packets share its hash, and only the delivery (conn_sn 174635) names the hub
+// intents contract.
 const WRONG_PACKET: PacketData = {
   src_chain_id: 146,
   src_tx_hash: '0xf113095ccbadfefbf7bc8b62eb1c894d75ca485843b9bbd351c4a2f78b94ce61',

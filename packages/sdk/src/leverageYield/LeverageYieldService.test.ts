@@ -1,20 +1,3 @@
-/**
- * Tests for LeverageYieldService.
- *
- * Two layers of coverage:
- *  - Pure / builder surface: the static vault registry, and the `deposit` / `withdraw`
- *    intent builders that produce a `LeverageYieldSwapPayload`.
- *  - Orchestration + reads (mocked collaborators): `createVaultIntent`'s three branches
- *    (hub-wallet sendMessage, Sonic-direct, EVM-spoke deposit), the `vaultSwap` lifecycle
- *    (verify → relay → notify-solver, plus error mapping), `approve` / `isAllowanceValid`,
- *    the steady-state APR math (`getApr` / `getEffectiveApr` / `getLsdApr`, including the
- *    inverted-spread case and the `targetLTV < 100%` basis-points invariant), and the
- *    `getMaxWithdrawForUser` dust-buffer clamp.
- *
- * Collaborators are stubbed with `vi.spyOn`: instance methods on the live `new Sodax()` graph, and
- * static / module-level collaborators through `spyOnStaticCollaborators`. No module is mocked.
- */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AtomicityNotSupportedError,
@@ -25,10 +8,8 @@ import {
   type Hex,
 } from 'viem';
 import { leverageYieldConfig, tronSupportedTokens, xrpSupportedTokens } from '@sodax/types';
-// Import the barrel by relative path, not as `@sodax/sdk`. A self-referential package import
-// resolves through `package.json#exports` into `dist/`, which makes this unit test depend on a
-// build artifact — it then fails to resolve whenever `dist/` is absent or half-written, and turbo
-// can cache that state. Every other test in this package imports `../index.js`; keep it that way.
+// Import the barrel by relative path: `@sodax/sdk` resolves into `dist/`, which would make this test depend on a build
+// artifact.
 import {
   ChainKeys,
   DEFAULT_BACKEND_API_TIMEOUT,
@@ -108,9 +89,7 @@ function spyOnStaticCollaborators(): void {
   vi.spyOn(Erc4626Service, 'previewRedeem').mockImplementation(mocks.erc4626PreviewRedeem);
 }
 
-// Pins the CLIENT-SIDE path for every test below that does not opt in explicitly — the shipped
-// default is the backend one. Same pattern as `SwapService.test.ts`; without it the client-side
-// assertions would be testing a path the SDK no longer takes by default.
+// Pins the client-side path; the shipped default is the backend one.
 const sodax = new Sodax({ leverageYield: { useBackendSubmitTx: false } });
 /** Nothing configured at all — what a consumer calling `new Sodax()` actually gets. */
 const sodaxDefaults = new Sodax();
@@ -193,11 +172,7 @@ type Refusal = {
   message?: string;
 };
 
-/**
- * Installs a `publicClient.readContract` dispatcher keyed on `functionName` (and, for the
- * two `getReserveData` reads in `getApr`, on `args[0]` = asset vs borrowToken). Only the
- * fields a given test exercises need to be supplied.
- */
+/** Dispatches `readContract` by `functionName`; `getReserveData` also by `args[0]` (asset or borrow token). */
 type ReadContractStub = {
   asset?: Address;
   borrowToken?: Address;
@@ -275,8 +250,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// ─── Registry lookups ─────────────────────────────────────────────────────
-
 describe('LeverageYieldService — registry', () => {
   it('lists the @sodax/types registry and looks vaults up by name or case-insensitive address', () => {
     const vaults = sodax.leverageYield.listVaults();
@@ -291,8 +264,6 @@ describe('LeverageYieldService — registry', () => {
     ).toBeUndefined();
   });
 });
-
-// ─── Swap-intent builders ─────────────────────────────────────────────────
 
 const depositParams = {
   vault: VAULT,
@@ -851,14 +822,7 @@ describe('LeverageYieldService.createVaultIntent', () => {
   });
 });
 
-// ─── Partner-fee precedence ───────────────────────────────────────────────
-
-/**
- * Vault intents are priced off the effective **leverage-yield** fee
- * (`leverageYield.partnerFee ?? fee`), never the swap fee. Regression cover for the period
- * when `createVaultIntent` read `config.swapPartnerFee`, which silently applied `swaps.partnerFee`
- * to vault flows and made `leverageYield.partnerFee` a no-op.
- */
+/** Regression: vault intents once used `swaps.partnerFee`, which made `leverageYield.partnerFee` a no-op. */
 describe('LeverageYieldService — partner-fee precedence', () => {
   // The EVM-spoke (deposit) and hub-wallet (withdraw) branches are driven end to end below.
   it('applies the leverage-yield fee, not swaps.partnerFee, on the Sonic-source branch', async () => {
@@ -881,8 +845,6 @@ describe('LeverageYieldService — partner-fee precedence', () => {
     expect(mocks.sonicCreateSwapIntent.mock.calls[0]?.[0].fee).toEqual(LY_FEE);
   });
 });
-
-// ─── getQuote — vault-fee-aware solver quote ──────────────────────────────
 
 describe('LeverageYieldService.getQuote', () => {
   const LY_FEE = { address: SAMPLE_USER, percentage: 100 } as const satisfies PartnerFee; // 1%
@@ -1088,11 +1050,7 @@ describe('LeverageYieldService.vaultSwap', () => {
 // ─── vaultSwap — backend submit-tx path (leverageYield.useBackendSubmitTx) ─
 
 describe('LeverageYieldService.vaultSwap — backend submit-tx (useBackendSubmitTx)', () => {
-  // A separate Sodax instance with the flag set ON explicitly. It matches the shipped default, but
-  // is spelled out so these tests keep testing the backend path even if the default moves again; the
-  // module-level `sodax` is the one pinned to the opt-out. Per test we stub createVaultIntent +
-  // verifyTxHash on this instance and the backend leverage-yield API it calls; the module-level
-  // `mocks.relayTxAndWaitPacket` covers the fallback.
+  // Set explicitly, so these tests keep covering the backend path if the default changes.
   const sodaxBE = new Sodax({ leverageYield: { useBackendSubmitTx: true }, logger: 'silent' });
 
   /** Deposit params on an EVM spoke, with the wallet-provider wrapper `vaultSwap` takes. */
@@ -1102,10 +1060,7 @@ describe('LeverageYieldService.vaultSwap — backend submit-tx (useBackendSubmit
     ...(timeout === undefined ? {} : { timeout }),
   });
 
-  /**
-   * createVaultIntent (broadcast) succeeds; `verifyTxHash` is only consumed on the fallback path, so
-   * it is returned for the tests that assert whether it ran at all.
-   */
+  /** `verifyTxHash` is used only on the fallback path; it is returned so tests can assert whether it ran. */
   const stubCreatedAndVerified = () => {
     const intent = makeIntent(ARBITRUM);
     vi.spyOn(sodaxBE.leverageYield, 'createVaultIntent').mockResolvedValueOnce({
@@ -1213,9 +1168,8 @@ describe('LeverageYieldService.vaultSwap — backend submit-tx (useBackendSubmit
     mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xFALLBACKDST' } });
     mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK', intent_hash: '0xfb' } });
 
-    // `?? DEFAULT` does not catch NaN; unresolved it would skip the POST and hand the relay
-    // `Math.max(NaN, floor)` = NaN, which reads as an already-expired budget — RELAY_TIMEOUT in
-    // milliseconds on an intent that is live on-chain.
+    // `??` does not catch NaN, which would read as an expired budget: RELAY_TIMEOUT within milliseconds on a live
+    // intent.
     expectOk(await sodaxBE.leverageYield.vaultSwap(vaultSwapInput(Number.NaN)));
     expect(submitSpy).toHaveBeenCalledOnce();
     expect(submitSpy.mock.calls[0]?.[1]).toEqual({ timeout: DEFAULT_BACKEND_API_TIMEOUT });
@@ -1294,11 +1248,7 @@ describe('LeverageYieldService.vaultSwap — backend submit-tx (useBackendSubmit
   });
 });
 
-// =========================================================================
-// Backend submit-tx call-through: extras.apiKey on the wire. Same 2-step flow as above, but the
-// real LeverageYieldApiService transport runs against a test-local global fetch stub, so the
-// `x-api-key` asserted is the header actually sent — not an argument recorded on a stubbed method.
-// =========================================================================
+// Runs the real API transport against a stubbed fetch, so the asserted `x-api-key` is the header actually sent.
 
 describe('LeverageYieldService.vaultSwap — backend submit-tx extras.apiKey on the wire (call-through)', () => {
   // Backend path spelled out rather than inherited, like `sodaxBE` above: these tests are about the
@@ -1375,9 +1325,7 @@ describe('LeverageYieldService.vaultSwap — backend submit-tx extras.apiKey on 
       .map(call => new Headers(call[1]?.headers).get('x-api-key'));
 
   it('sends extras.apiKey over the instance key on both legs, per action, falling back when omitted or empty', async () => {
-    // The case the option exists for: several keys through ONE instance, which used to mean one
-    // `Sodax` per key. The override is per call, so it must neither persist nor overwrite the
-    // instance key.
+    // Several keys through one instance: the per-call override must neither persist nor replace the instance key.
     await runKeyedVaultSwap({ apiKey: 'tenant-A' });
     await runKeyedVaultSwap({ apiKey: 'tenant-B' });
     await runKeyedVaultSwap();
@@ -1389,10 +1337,6 @@ describe('LeverageYieldService.vaultSwap — backend submit-tx extras.apiKey on 
     expect(keysSentTo('/v1/leverage-yield/submit-tx/status', 'GET')).toEqual(expected);
   });
 });
-
-// =========================================================================
-// getDetailedStatus — the source-tx status router (backend record | solver)
-// =========================================================================
 
 describe('LeverageYieldService.getDetailedStatus', () => {
   const sodaxDS = new Sodax({ logger: 'silent' });
@@ -1558,7 +1502,7 @@ describe('LeverageYieldService.getDetailedStatus', () => {
     expect(value).toMatchObject({ source: 'solver', data: { status: SolverIntentStatusCode.NOT_FOUND } });
   });
 
-  // ── reconciling a non-final solver answer ──────────────────────────────
+  // reconciling a non-final solver answer
 
   const journal = (open: boolean, events: unknown[]): IntentResponse => ({
     intentHash: '0xintent',
@@ -1647,9 +1591,8 @@ describe('LeverageYieldService.getDetailedStatus', () => {
   });
 
   it('leaves getIntentStatus unreconciled — one solver call, no durable-record lookup', async () => {
-    // The reconcile belongs to the polled read. Folding it in here would add a round trip to every
-    // NOT_FOUND and turn a NOT_FOUND behind an unreadable backend into an error for callers that
-    // already ship against this contract.
+    // The reconcile belongs to the polled read; adding it here could turn a NOT_FOUND into an error for existing
+    // callers.
     mocks.solverGetStatus.mockResolvedValueOnce({ ok: true, value: { status: SolverIntentStatusCode.NOT_FOUND } });
     const intentSpy = vi.spyOn(sodaxDS.api, 'getIntentByTxHash');
 
@@ -1666,8 +1609,6 @@ describe('LeverageYieldService.getDetailedStatus', () => {
     expectErr(await sodaxDS.leverageYield.getDetailedStatus(key), 'LOOKUP_FAILED');
   });
 });
-
-// ─── notifySolver — public manual-orchestration notify step ────────────────
 
 describe('LeverageYieldService.notifySolver', () => {
   it('maps a solver error to EXTERNAL_API_ERROR with its solverCode, or a synthetic one when malformed', async () => {
@@ -1849,14 +1790,9 @@ describe('LeverageYieldService reads', () => {
   });
 });
 
-// ─── Partner-fee precedence, end to end through both builders ─────────────
-
 /**
- * The precedence chain is `per-intent ?? leverageYield.partnerFee ?? global fee ?? none`, resolved
- * at a single point in `createVaultIntent`. These cases drive it through the **builders** —
- * `deposit()` and `withdraw()` — because that hop is what differs per flow: each must forward a
- * caller fee onto the payload and leave the key absent otherwise. Every case also sets
- * `swaps.partnerFee` to a distinct value it must never pick up.
+ * Driven through the builders because each must forward a caller fee. `swaps.partnerFee` is always set to a value that
+ * must never win.
  */
 describe('LeverageYieldService — partner-fee precedence end to end', () => {
   const PARAM = { address: SAMPLE_USER, percentage: 10 } as const satisfies PartnerFee;
@@ -1926,13 +1862,6 @@ describe('LeverageYieldService — partner-fee precedence end to end', () => {
   });
 });
 
-// ── Leverage positions ────────────────────────────────────────────────────────
-//
-// Positions are the unpooled counterpart to the vaults above. The deployed factory ships as a
-// packaged default, so the tests cover both halves of that: the default resolving with nothing
-// configured, and a blanked-out override still failing closed rather than reaching for a
-// placeholder.
-
 const POSITION = '0x1111111111111111111111111111111111111111' as Address;
 const POSITION_OWNER = '0x2222222222222222222222222222222222222222' as Address;
 const POSITION_FACTORY = '0x3333333333333333333333333333333333333333' as Address;
@@ -1950,10 +1879,7 @@ function sodaxWithFactory(): Sodax {
   return instance;
 }
 
-/**
- * The factory now ships in `leverageYieldConfig`, so "not configured" is only reachable by
- * overriding it with an empty value — which is exactly what a bad env var produces.
- */
+/** An empty override is what a bad env var produces. */
 function sodaxWithoutFactory(): Sodax {
   return new Sodax({ leverageYield: { positionFactory: '' as Address } });
 }
@@ -1986,9 +1912,8 @@ describe('LeverageYieldService — the funding spender per source chain', () => 
   const ARB_ASSET_MANAGER = sodax.config.getChainConfig(ARBITRUM).addresses.assetManager;
 
   /**
-   * The regression: the spoke asset manager was left to a default that only the allowance-read side
-   * has, so the approval was encoded with no spender at all and threw before reaching the wallet.
-   * Deliberately does NOT stub `spoke.approve` — the assertion is on what the ERC-20 layer receives.
+   * Regression: the approval was encoded without a spender. `spoke.approve` stays real so the assertion reaches the
+   * ERC-20 layer.
    */
   it('approves the spoke asset manager on an EVM spoke, all the way down to the ERC-20 call', async () => {
     mocks.erc20Approve.mockResolvedValueOnce('0xapproveTx');
@@ -2085,9 +2010,8 @@ describe('LeverageYieldService — the funding spender per source chain', () => 
 
 describe('LeverageYieldService.approvePositionFunding — waiting for the approve to land', () => {
   /**
-   * The whole point of this method over a bare `spoke.approve`. `spoke.verifyTxHash` returns
-   * `{ ok: true }` for EVM WITHOUT waiting, so relying on it left the caller's next allowance read
-   * seeing the pre-approval value — the live symptom was being asked to approve twice.
+   * `spoke.verifyTxHash` does not wait on EVM, so relying on it let the next allowance read return the old value and
+   * ask for a second approval.
    */
   it('approves the user hub wallet on the hub and waits on the EVM provider receipt, not on verifyTxHash', async () => {
     const approve = vi.spyOn(sodax.spoke, 'approve').mockResolvedValue({ ok: true, value: '0xapproveTx' } as never);
@@ -2390,7 +2314,7 @@ describe('LeverageYieldService — position transaction builders', () => {
     for (const tx of [add, dec, withdraw, cancel]) expect(tx.to).toBe(POSITION);
     // Distinct selectors — guards against wiring both leverage builders to the same function.
     expect(add.data.slice(0, 10)).not.toBe(dec.data.slice(0, 10));
-    expect(cancel.data.length).toBe(10); // no args
+    expect(cancel.data.length).toBe(10);
   });
 });
 
@@ -2433,12 +2357,7 @@ describe('LeverageYieldService — combined create + leverage', () => {
 /** The address a position will be created at — what funding is transferred to. */
 const PREDICTED_POSITION = '0x00000000000000000000000000000000000000ff' as Address;
 
-/**
- * Stubs the two factory reads the data builders make to resolve the predicted address.
- *
- * `ids` may be a queue, so a caller can advance `nextPositionIdFor` between builds; `predicted`
- * may be a function of the id, so each id maps to its own address.
- */
+/** `ids` may be a queue, so a caller can advance `nextPositionIdFor` between builds. */
 function stubFactoryPrediction(
   sodaxInstance: Sodax,
   ids: bigint | bigint[],
@@ -2481,10 +2400,7 @@ function decodeBatchCalls(payload: Hex): { address: Address; value: bigint; data
   return calls as { address: Address; value: bigint; data: Hex }[];
 }
 
-/**
- * The cap has to hold on every path that writes `PositionConfig.feeBps`, not just the one the fee
- * tests drive: a builder that skipped `resolvePositionFee` would bake a permanent fee above 1%.
- */
+/** The fee is permanent, so a builder that skipped `resolvePositionFee` could store one above the 1% cap. */
 describe('LeverageYieldService — MAX_POSITION_FEE_BPS on every create path', () => {
   const PARTNER = '0x9999999999999999999999999999999999999999' as Address;
   const FEE_ABI = parseAbi([
@@ -2582,11 +2498,8 @@ describe('LeverageYieldService — MAX_POSITION_FEE_BPS on every create path', (
   });
 });
 
-// ─── Positions from any chain: payload shape + transport ───────────────────────────────
-//
-// The payload is what the hub wallet executes, so these assert the sequence it encodes rather
-// than just that a call was made: getting the wrap or the approval wrong produces a batch that
-// looks fine and reverts on the hub, after the user has already paid for the deposit.
+// A wrong wrap or approval reverts on the hub after the user has paid for the deposit, so the encoded sequence itself
+// is asserted.
 
 describe('LeverageYieldService — opening a position from any chain', () => {
   const PREDICTED = PREDICTED_POSITION;
@@ -2633,8 +2546,8 @@ describe('LeverageYieldService — opening a position from any chain', () => {
   });
 
   /**
-   * The id is read per build, never cached: the owner's own concurrent open is the one thing that can
-   * advance it, and a cached prediction would fund an address the second position is not created at.
+   * A concurrent open advances the id, so a cached prediction would fund an address the second position is not created
+   * at.
    */
   it('re-reads the position id on every build, so a second open funds its own address', async () => {
     const configured = sodaxWithFactory();
@@ -2740,11 +2653,7 @@ describe('LeverageYieldService — opening a position from any chain', () => {
     expect(mocks.relayTxAndWaitPacket).toHaveBeenCalledTimes(1);
   });
 
-  /**
-   * Bitcoin reaches this path through the public types like any other spoke, and everything upstream
-   * of the deposit succeeds — so without this guard the first sign of trouble is a broadcast deposit
-   * funding a hub wallet the batch never names.
-   */
+  /** Without this guard a Bitcoin deposit is broadcast and funds a hub wallet the batch never names. */
   it('refuses a zero amount, or a Bitcoin or MPC-relay source, before any funds move', async () => {
     const configured = sodaxWithFactory();
     const deposit = vi.spyOn(configured.spoke, 'deposit');

@@ -1,20 +1,6 @@
 /**
- * Tests for mergeSodaxConfig — the config-aware layering used by both `new Sodax(...)` and
- * ConfigService.initialize().
- *
- * The contract: every field deep-merges, so a partial override keeps untouched siblings. Each
- * feature exposes an optional `partnerFee` override slot (`swaps` / `moneyMarket` / `bridge` /
- * `leverageYield`). These slots are `SodaxOptions`/feature-options fields, NOT part of
- * `SodaxDefaultConfig` or the backend dynamic config, so a `partnerFee` never travels on the wire
- * and the base config never carries one. Every override therefore lands on an empty slot, and a
- * complete `PartnerFee` is written wholesale — no partial-variant hybrid (`{address, amount, percentage}`)
- * can arise from merging two different variants, because there is no base variant to merge against.
- *
- * (The global `fee` is NOT part of SodaxConfig merging — it is a `SodaxOptions` client option held by
- * ConfigService, never merged here.)
- *
- * We keep calculateFeeAmount as an oracle on the fee-applied cases: it proves the merged config
- * charges exactly the user's intended fee, not just that the structural shape matches.
+ * `partnerFee` slots are never part of the base config, so an override lands on an empty slot and two fee variants
+ * cannot mix.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -104,11 +90,8 @@ describe('mergeSodaxConfig — per-feature partnerFee overrides', () => {
   });
 });
 
-// `api` is the `ApiConfig` union (`BaseApiConfig | CustomApiConfig`). mergeSodaxConfig must
-// produce an `api` value that the per-service resolvers reduce to the correct base/swaps
-// endpoints — for BOTH variants and partial overrides. The resolvers are the oracle here
-// (mirrors how the PartnerFee tests use calculateFeeAmount): they prove which values actually
-// reach BackendApiService (base) and SwapsApiService (swaps), independent of the merged shape.
+// The per-service resolvers are the oracle: they show which values actually reach each service, whatever the merged
+// shape.
 describe('mergeSodaxConfig — api ApiConfig union resolves correctly per service', () => {
   const D = DEFAULT_BACKEND_API_HEADERS;
   const DEFAULT_RESOLVED = {
@@ -139,10 +122,7 @@ describe('mergeSodaxConfig — api ApiConfig union resolves correctly per servic
   });
 });
 
-// Hub RPC failover fields (issue #225). The contract that matters: an `rpcUrls` array replaces
-// wholesale (ordered failover list — element-wise merge would be wrong), an absent `rpcUrls`
-// preserves whatever the base carries (backend payloads may omit it), and the single-endpoint
-// `rpcUrl` plus sibling hub fields survive a failover-only override.
+// `rpcUrls` is an ordered failover list, so an override replaces it wholesale; when absent, the base list is kept.
 describe('mergeSodaxConfig — hub RPC failover fields', () => {
   const A = 'https://a.example';
   const B = 'https://b.example';
@@ -153,7 +133,7 @@ describe('mergeSodaxConfig — hub RPC failover fields', () => {
     expect(mergeSodaxConfig(base, { hub: { rpcUrls: [B] } }).hub.rpcUrls).toEqual([B]);
 
     const merged = mergeSodaxConfig(base, { hub: { rpcUrl: 'https://primary.example' } });
-    expect(merged.hub.rpcUrl).toBe('https://primary.example'); // overridden
+    expect(merged.hub.rpcUrl).toBe('https://primary.example');
     expect(merged.hub.rpcUrls).toEqual([A, B]); // absent key preserves the array
   });
 

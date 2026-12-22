@@ -1,17 +1,3 @@
-/**
- * Tests for EvmAssetManagerService — the hub-chain asset-manager service.
- *
- * Mirrors the pattern from EvmVaultTokenService.test.ts (which itself mirrors PR #1241):
- *   1. Each public method has a top-level `describe` covering every branch the implementation
- *      forks on (asset-config found vs not found, transfer encoding, decimals translation, …).
- *   2. Calldata is asserted via real `encodeFunctionData` from viem — a mutation that swaps the
- *      function name or arg order would change the encoded bytes and fail the assertion.
- *   3. Collaborators reduce to a stubbed `publicClient` (`readContract`), a stubbed `ConfigService`
- *      (`getSpokeTokenFromOriginalAssetAddress`), and a stubbed `EvmHubProvider` shape (just the
- *      `chainConfig.addresses.assetManager` and `config` it accesses). No `vi.mock` is needed —
- *      the static helpers `Erc20Service` / `EvmVaultTokenService` / `encodeContractCalls` run for
- *      real so the encoded bytes are end-to-end verified.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type Address,
@@ -29,8 +15,6 @@ import type { ConfigService } from '../../config/ConfigService.js';
 import type { EvmHubProvider } from '../../entities/EvmHubProvider.js';
 import { EvmAssetManagerService } from './EvmAssetManagerService.js';
 import { EvmVaultTokenService } from './EvmVaultTokenService.js';
-
-// --- fixtures -------------------------------------------------------------
 
 const ASSET_MANAGER: Address = '0x1111111111111111111111111111111111111111';
 const TOKEN_ORIGINAL: Address = '0x2222222222222222222222222222222222222222';
@@ -80,10 +64,6 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-// =========================================================================
-// getAssetInfo (static) — readContract delegation + tuple→object mapping
-// =========================================================================
-
 describe('EvmAssetManagerService.getAssetInfo', () => {
   it('reads assetInfo(asset) and maps the [chainId, spokeAddress] tuple to AssetInfo', async () => {
     const chainId = 6n;
@@ -100,10 +80,6 @@ describe('EvmAssetManagerService.getAssetInfo', () => {
     });
   });
 });
-
-// =========================================================================
-// depositToData (static) — config lookup → approve+deposit+transfer pipeline
-// =========================================================================
 
 describe('EvmAssetManagerService.depositToData', () => {
   it('throws when getSpokeTokenFromOriginalAssetAddress returns undefined (asset not found)', () => {
@@ -180,10 +156,6 @@ describe('EvmAssetManagerService.depositToData', () => {
     }
   });
 });
-
-// =========================================================================
-// withdrawAssetData (static) — config lookup → single assetManager.transfer call
-// =========================================================================
 
 describe('EvmAssetManagerService.withdrawAssetData', () => {
   it('throws when hubProvider.config.getSpokeTokenFromOriginalAssetAddress returns undefined', () => {
