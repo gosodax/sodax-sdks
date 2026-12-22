@@ -28,7 +28,8 @@ Modifications by SODAX (src/core, src/rpc, src/adapter, src/token.ts):
   Every failure is a `WalletError` whose `name` is the upstream class name. `connect()` can run directly after
   `select()`, before React renders the selection.
 
-Bundled unmodified into dist/on-demand/, which loads only when called:
+Bundled into dist/on-demand/, which loads only when called. The code is unmodified, except that web3.js's
+`Transaction` also recognises the transactions of another web3.js copy (`Symbol.hasInstance`):
 - @solana/web3.js 1.99.0 (MIT) and @coral-xyz/anchor 0.30.1 ("MIT OR Apache-2.0", https://github.com/coral-xyz/anchor)
 - their dependencies: @coral-xyz/borsh and borsh (Apache-2.0); @noble/curves, @noble/hashes, @solana/buffer-layout,
   @solana/codecs-core, @solana/codecs-numbers, @solana/errors, base-x, bn.js, bs58, buffer-layout, camelcase,

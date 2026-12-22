@@ -86,6 +86,19 @@ it('reconnects and subscribes again after the connection drops', async () => {
   expect(onSlot).toHaveBeenLastCalledWith(slot(200));
 });
 
+it('logs a subscription that fails to start, and rejects when it is removed', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const connection = createConnection('https://rpc.example');
+  const noKey = JSON.parse('null');
+
+  const id = connection.onAccountChange(noKey, () => {});
+
+  await vi.waitFor(() =>
+    expect(logged).toHaveBeenCalledWith('Solana onAccountChange subscription failed', expect.any(TypeError)),
+  );
+  await expect(connection.removeAccountChangeListener(id)).rejects.toThrow(TypeError);
+});
+
 it('gives up after `max_reconnects`, stays closed after a normal close, and rejects failed calls', async () => {
   vi.useFakeTimers();
   const open = (url: string) => new WebSocket(url);

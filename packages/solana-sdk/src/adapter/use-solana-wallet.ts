@@ -57,8 +57,9 @@ export function useSolanaWallet({ autoConnect }: { autoConnect: boolean }): Sola
   const [publicKey, setPublicKey] = useState(adapter?.publicKey ?? null);
   const [connecting, setConnecting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
-  const isConnecting = useRef(false);
-  const isDisconnecting = useRef(false);
+  // The wallet each attempt is for, so a prompt left open by one wallet never holds back or deselects another.
+  const connectingTo = useRef<typeof adapter>(undefined);
+  const disconnectingFrom = useRef<typeof adapter>(undefined);
   const isUnloading = useRef(false);
   const hasUserSelected = useRef(false);
   const attemptedAutoConnect = useRef<typeof adapter>(undefined);
@@ -83,6 +84,18 @@ export function useSolanaWallet({ autoConnect }: { autoConnect: boolean }): Sola
     return error;
   }, []);
 
+  const endConnecting = useCallback((target: typeof adapter) => {
+    if (connectingTo.current !== target) return;
+    connectingTo.current = undefined;
+    setConnecting(false);
+  }, []);
+
+  const endDisconnecting = useCallback((target: typeof adapter) => {
+    if (disconnectingFrom.current !== target) return;
+    disconnectingFrom.current = undefined;
+    setDisconnecting(false);
+  }, []);
+
   useEffect(() => {
     if (!adapter) return;
     const onConnect = (key: PublicKey) => setPublicKey(key);
@@ -96,9 +109,12 @@ export function useSolanaWallet({ autoConnect }: { autoConnect: boolean }): Sola
     adapter.on('connect', onConnect).on('disconnect', onDisconnect).on('error', onError);
     return () => {
       adapter.off('connect', onConnect).off('disconnect', onDisconnect).off('error', onError);
-      if (!isUnloading.current) setPublicKey(null);
+      if (isUnloading.current) return;
+      setPublicKey(null);
+      endConnecting(adapter);
+      endDisconnecting(adapter);
     };
-  }, [adapter, report, setName]);
+  }, [adapter, endConnecting, endDisconnecting, report, setName]);
 
   const changeWallet = useCallback(
     (next: string | null) => {
@@ -121,52 +137,51 @@ export function useSolanaWallet({ autoConnect }: { autoConnect: boolean }): Sola
 
   /** Deselects the wallet when `start` fails, so the user can pick again. */
   const runConnect = useCallback(
-    async (start: () => Promise<void>) => {
-      isConnecting.current = true;
+    async (target: StandardWalletAdapter, start: () => Promise<void>) => {
+      connectingTo.current = target;
       setConnecting(true);
       try {
         await start();
       } catch (error) {
-        changeWallet(null);
+        if (selected.current === target) changeWallet(null);
         throw error;
       } finally {
-        isConnecting.current = false;
-        setConnecting(false);
+        endConnecting(target);
       }
     },
-    [changeWallet],
+    [changeWallet, endConnecting],
   );
 
   const connected = publicKey !== null;
   useEffect(() => {
     if (attemptedAutoConnect.current !== adapter) attemptedAutoConnect.current = undefined;
-    if (!autoConnect || !adapter || attemptedAutoConnect.current || connected || isConnecting.current) return;
+    if (!autoConnect || !adapter || attemptedAutoConnect.current || connected) return;
+    if (connectingTo.current === adapter) return;
     attemptedAutoConnect.current = adapter;
     // A wallet the user just picked may prompt; one remembered from an earlier visit must not.
-    runConnect(() => (hasUserSelected.current ? adapter.connect() : adapter.autoConnect())).catch(() => {
+    runConnect(adapter, () => (hasUserSelected.current ? adapter.connect() : adapter.autoConnect())).catch(() => {
       // Already reported through the adapter's `error` event
     });
   }, [autoConnect, adapter, connected, runConnect]);
 
   const connect = useCallback(async () => {
     const target = selected.current;
-    if (isConnecting.current || isDisconnecting.current || target?.connected) return;
     if (!target) throw report(new WalletError('WalletNotSelectedError'));
-    await runConnect(() => target.connect());
+    if (connectingTo.current === target || disconnectingFrom.current === target || target.connected) return;
+    await runConnect(target, () => target.connect());
   }, [report, runConnect]);
 
   const disconnect = useCallback(async () => {
     const target = selected.current;
-    if (isDisconnecting.current || !target) return;
-    isDisconnecting.current = true;
+    if (!target || disconnectingFrom.current === target) return;
+    disconnectingFrom.current = target;
     setDisconnecting(true);
     try {
       await target.disconnect();
     } finally {
-      isDisconnecting.current = false;
-      setDisconnecting(false);
+      endDisconnecting(target);
     }
-  }, []);
+  }, [endDisconnecting]);
 
   // The adapter gains and loses its signing methods as it connects, so `publicKey` recomputes them.
   const methods = useMemo(() => {

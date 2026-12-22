@@ -37,7 +37,8 @@ import '@sodax/wallet-sdk-react/solana-wallet-adapter';
 ### Behaviour changes
 
 - SODAX no longer downloads the program IDL before each deposit or message, which saves one or two RPC requests per transaction.
-- `confirmTransaction` with a blockhash strategy polls over HTTP until the blockhash expires instead of opening a WebSocket, so RPC endpoints without WebSocket support work. Calls that pass an `abortSignal` or only a signature still go to web3.js.
+- `confirmTransaction` with a blockhash strategy polls over HTTP until the blockhash expires instead of opening a WebSocket, so RPC endpoints without WebSocket support work. Calls that pass an `abortSignal` or only a signature still go to web3.js. A transaction that failed on-chain resolves with `value.err` set.
+- `SolanaWalletProvider.sendTransactionWithConfirmation` always rejects when the transaction failed on-chain. In v2 it returned the signature or rejected, depending on how quickly the transaction landed.
 - Solana wallets are discovered through the Wallet Standard only. The mobile adapter that Android browsers used to add was never offered as a SODAX connector.
 - `WalletError` from the Solana wallet layer is one class. Its `name` is still the wallet-adapter name, such as `WalletNotConnectedError`, so compare `error.name` instead of using `instanceof`.
 - The npm packages themselves are larger, because they carry the load-on-demand files. What an app installs in total, and what its users download on page load, are both smaller.

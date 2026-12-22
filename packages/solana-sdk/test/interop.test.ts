@@ -79,4 +79,26 @@ describe('createConnection', () => {
     const ours = createConnection('https://rpc.example');
     expect(publicMethods(ours).sort()).toEqual([...expected].filter(name => !internal.includes(name)).sort());
   });
+
+  it("simulates the app's own legacy transactions and messages", async () => {
+    const sent: string[] = [];
+    const latest = { blockhash, lastValidBlockHeight: 9 };
+    const fetch = async (_url: unknown, init?: { body?: unknown }) => {
+      const { id, method, params } = JSON.parse(String(init?.body));
+      if (method === 'simulateTransaction') sent.push(params[0]);
+      const value = method === 'simulateTransaction' ? { err: null, logs: ['ran'] } : latest;
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id, result: { context: { slot: 1 }, value } }));
+    };
+    const transaction = new web3.Transaction({ feePayer: other, ...latest });
+    transaction.add(web3.SystemProgram.transfer({ fromPubkey: other, toPubkey: other, lamports: 1 }));
+
+    const theirs = new web3.Connection('https://rpc.example', { fetch });
+    const ours = createConnection('https://rpc.example', { fetch });
+    for (const connection of [theirs, ours]) {
+      expect((await connection.simulateTransaction(transaction)).value.logs).toEqual(['ran']);
+      await connection.simulateTransaction(transaction.compileMessage());
+    }
+
+    expect(sent.slice(2)).toEqual(sent.slice(0, 2));
+  });
 });

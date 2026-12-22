@@ -23,7 +23,7 @@ const BUILT_IN: Record<string, (args: unknown[], connection: Connection) => bool
     const commitment = isObject(config) && 'commitment' in config ? config.commitment : undefined;
     return ['confirmed', 'finalized', undefined].some(level => level === (commitment ?? connection.commitment));
   },
-  simulateTransaction: args => takesOnlyTarget(args) && isObject(args[0]) && 'version' in args[0],
+  simulateTransaction: args => takesOnlyTarget(args) && isObject(args[0]) && 'message' in args[0],
   confirmTransaction: ([strategy]) =>
     isObject(strategy) && 'lastValidBlockHeight' in strategy && !('abortSignal' in strategy),
 };
@@ -156,7 +156,12 @@ class OnDemandConnection extends Connection {
     }
     for (const name of ON_DEMAND) define(name, (...args) => callWeb3(name, args));
     // web3.js returns subscription ids synchronously, so hand out our own and map them once it has loaded.
-    for (const name of SUBSCRIBE) define(name, (...args) => this.#subscriptions.push(callWeb3(name, args)) - 1);
+    const subscribe = (name: string, args: unknown[]): number => {
+      const subscription = callWeb3(name, args);
+      subscription.catch((error: unknown) => console.error(`Solana ${name} subscription failed`, error));
+      return this.#subscriptions.push(subscription) - 1;
+    };
+    for (const name of SUBSCRIBE) define(name, (...args) => subscribe(name, args));
     for (const name of UNSUBSCRIBE) {
       define(name, async id => callWeb3(name, [typeof id === 'number' ? await this.#subscriptions[id] : id]));
     }

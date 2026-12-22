@@ -157,6 +157,39 @@ describe('connecting', () => {
     expect(localStorage.getItem('walletName')).toBe('"Second"');
   });
 
+  it('connects another wallet while the first still waits for approval, and keeps it when the first is declined', async () => {
+    const first = register(createMockWallet({ name: 'First' }));
+    const second = register(createMockWallet({ name: 'Second', seed: 2 }));
+    let decline = (_reason: Error) => {};
+    first.calls.connect.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        decline = reject;
+      }),
+    );
+    const { state } = mount();
+    act(() => select(state, 'First'));
+    await waitFor(() => expect(state().connecting).toBe(true));
+
+    act(() => select(state, 'Second'));
+    await isConnectedTo(state, second.address);
+    expect(state().connecting).toBe(false);
+
+    await act(async () => decline(new Error('declined')));
+    expect(state().publicKey?.toBase58()).toBe(second.address);
+    expect(second.calls.disconnect).not.toHaveBeenCalled();
+    expect(localStorage.getItem('walletName')).toBe('"Second"');
+  });
+
+  it('stops showing a pending connection once the wallet is deselected', async () => {
+    const mock = register(createMockWallet());
+    mock.calls.connect.mockReturnValue(new Promise(() => {}));
+    const { state } = mount();
+    act(() => select(state, 'Mock'));
+    await waitFor(() => expect(state().connecting).toBe(true));
+    act(() => state().select(null));
+    expect(state()).toMatchObject({ connecting: false, wallet: null });
+  });
+
   it('disconnects and forgets the wallet', async () => {
     const { mock, state } = await mountConnected();
     await act(() => state().disconnect());

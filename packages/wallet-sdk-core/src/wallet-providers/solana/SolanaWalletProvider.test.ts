@@ -126,6 +126,17 @@ describe('SolanaWalletProvider', () => {
     expect(confirmTransaction).toHaveBeenNthCalledWith(2, strategy, 'processed');
   });
 
+  it('sendTransactionWithConfirmation returns the signature, or throws when the transaction failed', async () => {
+    const { provider, confirmTransaction } = withKeypair();
+    expect(await provider.sendTransactionWithConfirmation(RAW_TX)).toBe('sig-123');
+
+    const err = { InstructionError: [0, { Custom: 1 }] };
+    confirmTransaction.mockResolvedValue({ value: { err }, context: { slot: 1 } });
+    await expect(provider.sendTransactionWithConfirmation(RAW_TX)).rejects.toThrow(
+      'Transaction sig-123 failed: {"InstructionError":[0,{"Custom":1}]}',
+    );
+  });
+
   describe.each([
     ['private key', () => withKeypair()],
     ['browser wallet', () => withWallet({ publicKey: keypair.publicKey, signTransaction: signWithExtension })],

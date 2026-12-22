@@ -119,7 +119,8 @@ export class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefault
     const sendOptions = shallowMerge(this.defaults.sendOptions, sendOpts);
     const txHash = await this.connection.sendRawTransaction(rawTransaction, sendOptions);
     // Pass `commitment` through; `waitForConfirmation`'s default expr handles defaults+fallback.
-    await this.waitForConfirmation(txHash, commitment);
+    const { value } = await this.waitForConfirmation(txHash, commitment);
+    if (value.err) throw new Error(`Transaction ${txHash} failed: ${JSON.stringify(value.err)}`);
     return txHash;
   }
 
