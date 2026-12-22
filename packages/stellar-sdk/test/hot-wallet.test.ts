@@ -98,13 +98,17 @@ describe('through the proxy', () => {
   });
 
   it('closes the widget when the user clicks outside it or it asks to close', async () => {
+    const postClose = (source: Window | null | undefined) =>
+      window.dispatchEvent(new MessageEvent('message', { data: 'hot-close', source: source ?? null }));
     for (const close of [
       () => document.querySelector('iframe')?.parentElement?.click(),
-      () => window.dispatchEvent(new MessageEvent('message', { data: 'hot-close' })),
+      () => postClose(document.querySelector('iframe')?.contentWindow),
     ]) {
       fetchMock.mockResolvedValueOnce(new Response());
       void requestHotWallet('stellar:getAddress', {});
       await vi.advanceTimersByTimeAsync(0);
+      expect(document.querySelectorAll('iframe')).toHaveLength(1);
+      postClose(null);
       expect(document.querySelectorAll('iframe')).toHaveLength(1);
       close();
       expect(document.querySelector('iframe')).toBeNull();
@@ -121,24 +125,29 @@ it('uses the browser extension when there is one', async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it('asks the HOT app when this page runs inside it, and ignores messages for other requests', async () => {
+it('asks the HOT app when this page runs inside it, and ignores other requests and other origins', async () => {
+  const HOT_ORIGIN = 'https://my.herewallet.app';
   Object.defineProperty(window.location, 'ancestorOrigins', {
-    value: ['https://my.herewallet.app'],
+    value: [HOT_ORIGIN],
     configurable: true,
   });
   const post = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
 
   const address = wallet.getAddress();
-  const [message] = post.mock.calls[0] ?? [];
+  const [message, target] = post.mock.calls[0] ?? [];
+  expect(target).toBe(HOT_ORIGIN);
   expect(message).toEqual({
     $hot: true,
     method: 'stellar:getAddress',
     request: {},
     id: expect.stringMatching(UUID),
   });
-  const reply = (id: unknown, value: string) =>
-    window.dispatchEvent(new MessageEvent('message', { data: { id, success: true, payload: { address: value } } }));
+  const reply = (id: unknown, value: string, origin = HOT_ORIGIN) => {
+    const data = { id, success: true, payload: { address: value } };
+    window.dispatchEvent(new MessageEvent('message', { data, origin }));
+  };
   reply('another', 'GWRONG');
+  reply(message.id, 'GWRONG', 'https://evil.example');
   reply(message.id, 'GABC');
 
   expect(await address).toEqual({ address: 'GABC' });

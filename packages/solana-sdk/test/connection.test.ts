@@ -52,7 +52,7 @@ describe('load on demand', () => {
   });
 
   it('returns subscription ids synchronously and unsubscribes by them', async () => {
-    const connection = createConnection('https://rpc.example', { wsEndpoint: 'ws://127.0.0.1:1' });
+    const connection = createConnection('https://rpc.example', { wsEndpoint: 'wss://127.0.0.1:1' });
     const ids = [connection.onSlotChange(() => {}), connection.onRootChange(() => {})];
     expect(new Set(ids).size).toBe(2);
     await expect(connection.removeRootChangeListener(ids[1] ?? -1)).resolves.toBeUndefined();
@@ -68,7 +68,7 @@ describe('transport', () => {
   });
 
   it('rejects endpoints that are not HTTP', () => {
-    expect(() => createConnection('ws://rpc.example')).toThrow('Endpoint URL must start with `http:` or `https:`.');
+    expect(() => createConnection('ftp://rpc.example')).toThrow('Endpoint URL must start with `http:` or `https:`.');
   });
 
   it('retries HTTP 429 with a doubling delay, then succeeds', async () => {

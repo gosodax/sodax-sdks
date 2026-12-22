@@ -54,17 +54,17 @@ export const requestIdOf = (query: string): string =>
     .replaceAll('/', '_')
     .slice(0, 13);
 
-function requestFromParent(method: string, request: object): Promise<unknown> {
+function requestFromParent(parentOrigin: string, method: string, request: object): Promise<unknown> {
   const id = uuid();
   return new Promise((resolve, reject) => {
-    const onMessage = ({ data }: MessageEvent<unknown>) => {
-      if (!isHotResponse(data) || property(data, 'id') !== id) return;
+    const onMessage = ({ data, origin }: MessageEvent<unknown>) => {
+      if (origin !== parentOrigin || !isHotResponse(data) || property(data, 'id') !== id) return;
       window.removeEventListener('message', onMessage);
       if (data.success) resolve(data.payload);
       else reject(new RequestFailed(data.payload));
     };
     window.addEventListener('message', onMessage);
-    window.parent.postMessage({ $hot: true, method, request, id }, '*');
+    window.parent.postMessage({ $hot: true, method, request, id }, parentOrigin);
   });
 }
 
@@ -107,8 +107,8 @@ function openWidget(url: string): () => void {
   iframe.style.cssText = 'width:375px;height:560px;border:1px solid #2c3034;border-radius:16px;background:#1d1f20';
   overlay.append(iframe);
 
-  const onMessage = ({ data }: MessageEvent<unknown>) => {
-    if (data === 'hot-close') close();
+  const onMessage = ({ data, source }: MessageEvent<unknown>) => {
+    if (source === iframe.contentWindow && data === 'hot-close') close();
   };
   const close = () => {
     window.removeEventListener('message', onMessage);
@@ -138,8 +138,8 @@ export async function requestHotWallet(method: string, request: object): Promise
   const extension = property(window, 'hotExtension');
   if (isExtension(extension)) return extension.request(method, request);
   // Firefox has no `ancestorOrigins`
-  if (HOT_WALLET_ORIGINS.includes(window.location.ancestorOrigins?.[0] ?? ''))
-    return requestFromParent(method, request);
+  const parentOrigin = window.location.ancestorOrigins?.[0] ?? '';
+  if (HOT_WALLET_ORIGINS.includes(parentOrigin)) return requestFromParent(parentOrigin, method, request);
 
   const requestId = await postRequest(method, request);
   openHotWallet(requestId);

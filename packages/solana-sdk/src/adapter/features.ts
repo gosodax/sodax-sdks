@@ -82,7 +82,6 @@ export const isSolanaWallet = (wallet: Wallet): wallet is SolanaStandardWallet =
 
 /** Reads the cluster from the endpoint's name, and assumes mainnet when it says nothing. */
 export function chainOf(endpoint: string): `solana:${string}` {
-  if (endpoint.includes('https://api.mainnet-beta.solana.com')) return 'solana:mainnet';
   if (/\bdevnet\b/i.test(endpoint)) return 'solana:devnet';
   if (/\btestnet\b/i.test(endpoint)) return 'solana:testnet';
   if (/\blocalhost\b/i.test(endpoint) || /\b127\.0\.0\.1\b/.test(endpoint)) return 'solana:localnet';
