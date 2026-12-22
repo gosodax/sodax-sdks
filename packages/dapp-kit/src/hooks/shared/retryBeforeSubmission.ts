@@ -1,11 +1,10 @@
-import { ATOMIC_BATCH_UNCONFIRMED, isSodaxError } from '@sodax/sdk';
+import { ATOMIC_BATCH_UNCONFIRMED, findIndeterminateOutcomeError, isSodaxError } from '@sodax/sdk';
 import type { UseMutationOptions } from '@tanstack/react-query';
-import { hasIndeterminateOutcome } from '../../utils/indeterminateOutcome.js';
 
 /** A mutation may have moved funds. Only retry errors without an existing operation to resume. */
 export function retryBeforeSubmission<TError>(retry: UseMutationOptions<unknown, TError>['retry']) {
   return (failureCount: number, error: TError): boolean => {
-    if (hasIndeterminateOutcome(error)) return false;
+    if (findIndeterminateOutcomeError(error)) return false;
     if (isSodaxError(error)) {
       const { srcTxHash, hubTxHash, dstTxHash, trackingId, recovery, batchId, reason } = error.context ?? {};
       if (

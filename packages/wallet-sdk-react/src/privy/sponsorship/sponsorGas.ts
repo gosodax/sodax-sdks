@@ -1,6 +1,6 @@
-import { type EvmChainKey, getEvmChainKeyByChainId } from '@sodax/types';
-import { SODAX_EVM_CHAINS } from '@/xchains/evm/EvmXService.js';
+import type { EvmChainKey } from '@sodax/types';
 import { PRIVY_SPONSORABLE_CHAIN_KEYS } from '@/privy/constants.js';
+import { getWagmiChainId } from '@/utils/index.js';
 
 export type SponsorGas = true | readonly EvmChainKey[];
 
@@ -17,12 +17,7 @@ export function resolveSponsoredChainIds(
       warn(`privy(): sponsorGas '${String(key)}' is not a sponsorable chain and is ignored.`);
       continue;
     }
-    const id = SODAX_EVM_CHAINS.find(chain => getEvmChainKeyByChainId(chain.id) === key)?.id;
-    if (id === undefined) {
-      warn(`privy(): sponsorGas '${String(key)}' has no EVM chain in this SDK and is ignored.`);
-      continue;
-    }
-    ids.add(id);
+    ids.add(getWagmiChainId(key));
   }
   return ids;
 }

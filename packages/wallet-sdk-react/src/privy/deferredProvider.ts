@@ -15,10 +15,6 @@ export type DeferredProvider = Eip1193Like & {
   removeListener(event: string, listener: (...args: unknown[]) => void): void;
 };
 
-type DeferredProviderHandle = {
-  readonly provider: DeferredProvider;
-};
-
 /** The part of the connector's session the provider reads. */
 export type SessionView = {
   readonly address: Address;
@@ -59,8 +55,8 @@ function withRpcCode(error: unknown): unknown {
  * gets the connector's validated switch — Privy's own handler accepts any chain id. Detached requests
  * fail with 4900 and are never queued: a replay after a later login could sign as a different user.
  */
-export function createDeferredProvider(deps: DeferredProviderDeps): DeferredProviderHandle {
-  const provider: DeferredProvider = {
+export function createDeferredProvider(deps: DeferredProviderDeps): DeferredProvider {
+  return {
     async request(args) {
       const s = deps.current();
       if (!s) throw disconnected();
@@ -74,11 +70,10 @@ export function createDeferredProvider(deps: DeferredProviderDeps): DeferredProv
 
       const route = decideRoute(args, sponsorship.chainIds);
       if (typeof route !== 'function') return act(route, s, args);
-      let chainId: number;
       let live: SessionView;
       let decision: RouteDecision;
       try {
-        chainId = await readWalletChainId(deps, s);
+        const chainId = await readWalletChainId(deps, s);
         // Everything up to the forward or the sender's guard runs synchronously from here.
         live = liveSession(deps, s);
         decision = route(chainId);
@@ -109,25 +104,13 @@ export function createDeferredProvider(deps: DeferredProviderDeps): DeferredProv
         // The one place causes are made safe: every error of the sponsorship path leaves through here.
         throw withRpcCode(safeCause(error));
       }
-      // Pinned to the chain read: without a chainId Privy sends on its current chain, which may be sponsored by now.
-      if (decision.kind === 'forward' && SEND_METHODS.has(args.method)) {
-        return live.provider.request(withChainId(args, chainId));
-      }
       return act(decision, live, args);
     },
     // Privy's provider events are not forwarded: the connector reports chain and session changes itself.
     on() {},
     removeListener() {},
   };
-
-  return { provider };
 }
-
-const SEND_METHODS: ReadonlySet<string> = new Set([
-  'eth_sendTransaction',
-  'wallet_sendTransaction',
-  'wallet_sendCalls',
-]);
 
 /** A new request: `args` with `params[0].chainId` set to the chain read; routing refused any other requested chain. */
 function withChainId(args: RequestArguments, chainId: number): RequestArguments {
@@ -167,7 +150,8 @@ function act(
 ): unknown {
   switch (decision.kind) {
     case 'forward':
-      return session.provider.request(args);
+      // Pinned to the chain read: without a chainId Privy sends on its current chain, which may be sponsored by now.
+      return session.provider.request(decision.chainId === undefined ? args : withChainId(args, decision.chainId));
     case 'empty-capabilities':
       return {};
     case 'reject':

@@ -45,7 +45,7 @@ function setup({ sponsorship, chainId = SPONSORED }: { sponsorship?: Sponsorship
   let session: SessionView | undefined = first;
   const switchChain = vi.fn(async (_chainId: number): Promise<unknown> => undefined);
   const readChainId = vi.fn(async (): Promise<number> => chainId);
-  const { provider } = createDeferredProvider({ switchChain, current: () => session, readChainId, sponsorship });
+  const provider = createDeferredProvider({ switchChain, current: () => session, readChainId, sponsorship });
   return {
     provider,
     switchChain,
@@ -308,7 +308,7 @@ describe('createDeferredProvider', () => {
     const sponsorship = fakeSponsorship();
     const first = fakeSession();
     let session: SessionView | undefined = first;
-    const { provider } = createDeferredProvider({
+    const provider = createDeferredProvider({
       switchChain: async () => undefined,
       // The disconnect lands with the read's answer, before the request resumes.
       readChainId: async () => {

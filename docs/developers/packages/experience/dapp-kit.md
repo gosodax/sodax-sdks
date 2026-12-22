@@ -385,7 +385,7 @@ Every retrying `useSwapsApi*`, `useLeverageYieldApi*` and `useBridgeApi*` hook d
 
 ### Unknown outcomes are never retried
 
-A mutation hook never retries an error whose `cause` chain holds an `IndeterminateOutcomeError` from `@sodax/types`, however deep: the transaction may have gone out, and a retry could send it again. See [`retryBeforeSubmission()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/shared/retryBeforeSubmission.ts).
+A mutation hook never retries an error whose `cause` chain holds an `IndeterminateOutcomeError` from `@sodax/types`, however deep: the transaction may have gone out, and a retry could send it again. Check for it in your own UI with `findIndeterminateOutcomeError(error)`, and tell the user to look at the block explorer instead of offering a retry. See [`retryBeforeSubmission()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/shared/retryBeforeSubmission.ts).
 
 ### Utils
 

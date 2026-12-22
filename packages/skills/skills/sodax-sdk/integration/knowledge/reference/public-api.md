@@ -71,6 +71,8 @@ import {
   type SodaxErrorContext,
   type RelayCode,
   isSodaxError,
+  IndeterminateOutcomeError, // a send that may have gone out: never resend it blindly
+  findIndeterminateOutcomeError, // finds one in an error's `cause` chain
   isFeatureError,
   isCodeMember,
   sodaxInvariant,

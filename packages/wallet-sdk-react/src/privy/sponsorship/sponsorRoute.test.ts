@@ -29,9 +29,11 @@ describe('decideRoute', () => {
       { params: [] },
       { params: [null] },
       { params: [{ to: ADDR, chainId: null }] },
-    ])('with no chainId ($params) sponsors on a sponsored chain and forwards elsewhere', ({ params }) => {
+    ])('with no chainId ($params) sponsors on a sponsored chain and forwards elsewhere, pinned to the wallet chain', ({
+      params,
+    }) => {
       expect(decideOn({ method, params }, BASE)).toEqual({ kind: 'sponsor' });
-      expect(decideOn({ method, params }, SONIC)).toEqual({ kind: 'forward' });
+      expect(decideOn({ method, params }, SONIC)).toEqual({ kind: 'forward', chainId: SONIC });
     });
 
     it.each(['0x2105', BASE])('with chainId %s sponsors on that chain and rejects on another', chainId => {
@@ -73,7 +75,7 @@ describe('decideRoute', () => {
         name: 'an unsponsored batch on its chain',
         params: [{ chainId: '0x92' }],
         walletChainId: SONIC,
-        expected: { kind: 'forward' },
+        expected: { kind: 'forward', chainId: SONIC },
       },
       {
         name: 'an unsponsored-chain batch on a sponsored chain',
@@ -91,7 +93,7 @@ describe('decideRoute', () => {
         name: 'a batch with no chainId on an unsponsored chain',
         params: [{ calls: [] }],
         walletChainId: SONIC,
-        expected: { kind: 'forward' },
+        expected: { kind: 'forward', chainId: SONIC },
       },
     ])('decides $name', ({ params, walletChainId, expected }) => {
       expect(decideOn({ method, params }, walletChainId)).toEqual(expected);

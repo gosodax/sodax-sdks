@@ -12,8 +12,23 @@ import { isRecord } from '@/shared/guards.js';
 import { PrivySponsoredTransactionError } from './errors.js';
 import type { EmbeddedWallet, PrivyRuntime } from './runtime.js';
 
+// Codes Privy documents for a request it denies or cannot sign or broadcast ("API error codes", checked 2026-12-22).
+const REFUSAL_CODES: ReadonlySet<unknown> = new Set([
+  'transaction_broadcast_failure', // for example a call that reverts in Privy's simulation
+  'insufficient_funds', // the app's gas credits ran out, or the wallet cannot cover the value
+  'policy_violation',
+  'no_valid_user_session_keys',
+  'user_session_keys_expired',
+]);
+
+type PrivyBridgeProps = {
+  runtime: PrivyRuntime;
+  /** Unset means the Privy dashboard decides, so Privy's screens may be on. */
+  showWalletUIs?: boolean;
+};
+
 /** The only place Privy hooks run: mirrors Privy state into the runtime the connector reads. */
-export function PrivyBridge({ runtime }: { runtime: PrivyRuntime }) {
+export function PrivyBridge({ runtime, showWalletUIs }: PrivyBridgeProps) {
   const { ready, authenticated, user, error, logout, isModalOpen } = usePrivy();
   // Not `useWallets().ready`: it also waits on external-wallet connectors, which this config turns off.
   const { wallets } = useWallets();
@@ -62,10 +77,10 @@ export function PrivyBridge({ runtime }: { runtime: PrivyRuntime }) {
           );
           return result.hash;
         } catch (error) {
-          // Privy documents this code as never broadcast, e.g. a call that reverts in its simulation.
-          if (isRecord(error) && error.code === 'transaction_broadcast_failure') {
+          // Privy's screens offer a retry inside this one call, so with them on a refusal may follow a send that went out.
+          if (showWalletUIs === false && isRecord(error) && REFUSAL_CODES.has(error.code)) {
             throw new PrivySponsoredTransactionError(
-              'Privy did not broadcast the transaction; nothing was sent.',
+              `Privy did not broadcast the transaction (${error.code}); nothing was sent.`,
               undefined,
               error,
             );
@@ -75,7 +90,7 @@ export function PrivyBridge({ runtime }: { runtime: PrivyRuntime }) {
       },
     });
     return () => runtime.unmount();
-  }, [runtime]);
+  }, [runtime, showWalletUIs]);
 
   const wallet = pickEmbeddedWallet(wallets);
   const embedded = useMemo(() => (wallet ? toEmbeddedWallet(wallet) : undefined), [wallet]);

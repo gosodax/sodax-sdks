@@ -38,8 +38,8 @@ export async function runBackendSubmitTx<TBody, TQuery, TResult, TValue>({
   statusQuery: TQuery;
   terminalStatus: string;
   onExecuted: (result: TResult | undefined) => TValue | undefined;
-  /** Forwarded to `pollBackendSubmitTx`. */
-  isForeign?: (result: TResult) => boolean;
+  /** Forwarded to `pollBackendSubmitTx`. Required, so a caller that cannot tell passes `undefined` on purpose. */
+  isForeign: ((result: TResult) => boolean) | undefined;
   /** Deliberately excludes `timeout`/`baseURL`: the attempt budget owns the deadline. */
   overrideConfig?: Pick<RequestOverrideConfig, 'apiKey'>;
 }): Promise<BackendSubmitTxResult<TValue>> {

@@ -394,7 +394,7 @@ export function privyConnector({
       },
 
       async getProvider() {
-        return deferred.provider;
+        return deferred;
       },
 
       async isAuthorized() {

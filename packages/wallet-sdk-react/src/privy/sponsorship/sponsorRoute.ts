@@ -1,7 +1,8 @@
 import { isRecord } from '@/shared/guards.js';
 
 export type RouteDecision =
-  | { readonly kind: 'forward' }
+  /** `chainId`: the chain read, which a forwarded send is pinned to. */
+  | { readonly kind: 'forward'; readonly chainId?: number }
   | { readonly kind: 'sponsor' }
   | { readonly kind: 'empty-capabilities' }
   | { readonly kind: 'reject'; readonly message: string };
@@ -36,7 +37,7 @@ export function decideRoute(
           const what = batch ? 'batch' : 'transaction';
           return reject(`The ${what} is for chain ${requested}, but the wallet is on chain ${walletChainId}.`);
         }
-        if (!sponsoredChainIds.has(walletChainId)) return FORWARD;
+        if (!sponsoredChainIds.has(walletChainId)) return { kind: 'forward', chainId: walletChainId };
         return batch
           ? reject('Batched sends are not sponsored on this chain. Send each transaction on its own.')
           : SPONSOR;

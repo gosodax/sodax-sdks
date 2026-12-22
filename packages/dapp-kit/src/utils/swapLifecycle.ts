@@ -1,5 +1,6 @@
 import {
   ATOMIC_BATCH_UNCONFIRMED,
+  findIndeterminateOutcomeError,
   isSodaxError,
   type CreateIntentParams,
   type Hex,
@@ -8,7 +9,6 @@ import {
   type SwapStatusSummary,
   type SwapWithApprovalResponse,
 } from '@sodax/sdk';
-import { hasIndeterminateOutcome } from './indeterminateOutcome.js';
 import type { NearStorageGateState } from './nearStorageGate.js';
 import type { StellarGateState } from './stellarGate.js';
 import type { HederaGateState } from './hederaGate.js';
@@ -144,7 +144,7 @@ function toFinishedAttempt(mutation: SwapAttemptSource, attempted: CreateIntentP
       ? { phase: 'unconfirmed', batchId: context.batchId, callCount: context.callCount, error }
       : { phase: 'unconfirmed', batchId: context.batchId, error };
   }
-  if (hasIndeterminateOutcome(error)) return { phase: 'unknown', srcChainKey: attempted.srcChainKey, error };
+  if (findIndeterminateOutcomeError(error)) return { phase: 'unknown', srcChainKey: attempted.srcChainKey, error };
   return { phase: 'failed', error };
 }
 

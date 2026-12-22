@@ -25,7 +25,8 @@ export const SPONSORED_HEAD_READ_MS = 10_000;
 /**
  * The chains where `privy({ sponsorGas })` can pay gas for the Privy wallet: Privy's "App pays" chains that
  * SODAX settles through the intent relay, as of 2026-12-18. `sponsorGas: true` covers exactly these chains.
- * Enable each one you sponsor in the Privy dashboard.
+ * Enable each one you sponsor in the Privy dashboard. Adding a chain here changes what `true` sponsors, and sends on
+ * it end as unknown outcomes for apps that have not enabled it: call it out in the release notes.
  */
 export const PRIVY_SPONSORABLE_CHAIN_KEYS: readonly EvmChainKey[] = Object.freeze([
   ChainKeys.ARBITRUM_MAINNET,
@@ -38,6 +39,10 @@ export const PRIVY_SPONSORABLE_CHAIN_KEYS: readonly EvmChainKey[] = Object.freez
 ]);
 
 export const ENTRY_POINT_06: Address = '0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789';
-export const ENTRY_POINT_07: Address = '0x0000000071727de22e5e9d8baf0edac6f37da032';
-const ENTRY_POINT_08: Address = '0x4337084d9e255ff0702461cf8895ce9e3b5ff108';
-export const ENTRY_POINTS: readonly Address[] = [ENTRY_POINT_06, ENTRY_POINT_07, ENTRY_POINT_08];
+/** ERC-4337 EntryPoints, lower case: v0.6, v0.7, v0.8 and v0.9. */
+export const ENTRY_POINTS: readonly Address[] = [
+  ENTRY_POINT_06,
+  '0x0000000071727de22e5e9d8baf0edac6f37da032',
+  '0x4337084d9e255ff0702461cf8895ce9e3b5ff108',
+  '0x433709009b8330fda32311df1c2afa402ed8d009',
+];

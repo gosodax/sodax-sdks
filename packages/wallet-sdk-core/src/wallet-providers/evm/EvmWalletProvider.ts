@@ -1,7 +1,7 @@
 import {
   ChainKeys,
   IndeterminateOutcomeError,
-  isIndeterminateOutcomeError,
+  findIndeterminateOutcomeError,
   type EvmDepositRecovery,
   type EvmAtomicBatchSupport,
   type EvmBatchResult,
@@ -170,22 +170,6 @@ function isUnrecognizedChainError(error: unknown): boolean {
   return visit(error);
 }
 
-/**
- * Checks `error`, then follows its whole `cause` chain; returns the first IndeterminateOutcomeError.
- * No depth cap: a missed unknown outcome would be resent. The visited set stops cause loops.
- */
-function findIndeterminateOutcome(error: unknown): IndeterminateOutcomeError | undefined {
-  const seen = new Set<object>();
-  let current = error;
-  while (true) {
-    if (isIndeterminateOutcomeError(current)) return current;
-    if (current == null || typeof current !== 'object' || seen.has(current)) return undefined;
-    seen.add(current);
-    if (!('cause' in current)) return undefined;
-    current = current.cause;
-  }
-}
-
 function knownViemChain(chainId: number): Chain | undefined {
   return (
     [
@@ -288,7 +272,7 @@ export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> imp
         return await this.walletClient.sendTransaction(tx);
       } catch (cause) {
         // viem wraps every send error, so an indeterminate outcome from the wallet sits in the cause chain.
-        throw findIndeterminateOutcome(cause) ?? cause;
+        throw findIndeterminateOutcomeError(cause) ?? cause;
       }
     }
 

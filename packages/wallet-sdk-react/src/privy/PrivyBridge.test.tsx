@@ -157,10 +157,10 @@ describe('PrivyBridge', () => {
     };
 
     let rerender: ReturnType<typeof render>['rerender'];
-    const mount = (user: unknown) => {
+    const mount = (user: unknown, showWalletUIs?: boolean) => {
       privy.state.user = user;
       const runtime = createPrivyRuntime();
-      ({ rerender } = render(<PrivyBridge runtime={runtime} />));
+      ({ rerender } = render(<PrivyBridge runtime={runtime} showWalletUIs={showWalletUIs} />));
       return runtime;
     };
 
@@ -193,30 +193,44 @@ describe('PrivyBridge', () => {
       expect(privy.sendTransaction).toHaveBeenCalledWith(expect.anything(), { sponsor: true, address: from });
     });
 
-    it("passes Privy's rejection through as the same object", async () => {
-      const failure = new Error('Privy sponsored send failed');
+    it.each([
+      ['no code', new Error('Privy sponsored send failed')],
+      ['a code that is not a documented refusal', Object.assign(new Error('x'), { code: 'unknown_error' })],
+    ])("passes Privy's rejection with %s through as the same object", async (_case, failure) => {
       privy.sendTransaction.mockRejectedValueOnce(failure);
       const runtime = mount({ linkedAccounts: [teeAccount] });
 
       await expect(runtime.sendSponsoredTransaction(tx)).rejects.toBe(failure);
     });
 
-    it("turns Privy's never-broadcast failure into a nothing-sent error that keeps Privy's", async () => {
-      const failure = Object.assign(
-        new Error('Execution reverted with reason: ERC20: transfer amount exceeds balance.'),
-        {
-          code: 'transaction_broadcast_failure',
-        },
-      );
+    it.each([
+      'transaction_broadcast_failure',
+      'insufficient_funds',
+      'policy_violation',
+      'no_valid_user_session_keys',
+      'user_session_keys_expired',
+    ])("turns Privy's refusal %s into a nothing-sent error that names the code and keeps Privy's", async code => {
+      const failure = Object.assign(new Error('Refused by Privy'), { code });
       privy.sendTransaction.mockRejectedValueOnce(failure);
-      const runtime = mount({ linkedAccounts: [teeAccount] });
+      const runtime = mount({ linkedAccounts: [teeAccount] }, false);
 
       const error = await runtime.sendSponsoredTransaction(tx).catch((caught: unknown) => caught);
 
       expect(error).toBeInstanceOf(PrivySponsoredTransactionError);
-      expect(error).toHaveProperty('message', expect.stringContaining('Privy did not broadcast the transaction'));
+      expect(error).toHaveProperty(
+        'message',
+        `[wallet-sdk-react/privy] Privy did not broadcast the transaction (${code}); nothing was sent.`,
+      );
       expect(error).toHaveProperty('txHash', undefined);
       expect(error).toHaveProperty('cause', failure);
+    });
+
+    it.each([true, undefined])('does not call a refusal nothing-sent when showWalletUIs is %s', async showWalletUIs => {
+      const failure = Object.assign(new Error('Refused by Privy'), { code: 'transaction_broadcast_failure' });
+      privy.sendTransaction.mockRejectedValueOnce(failure);
+      const runtime = mount({ linkedAccounts: [teeAccount] }, showWalletUIs);
+
+      await expect(runtime.sendSponsoredTransaction(tx)).rejects.toBe(failure);
     });
 
     it.each([

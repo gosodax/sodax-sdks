@@ -23,7 +23,7 @@ export function createPrivySetup(
     return (
       <PrivyStartupGuard runtime={runtime} fallback={app}>
         <PrivyProvider appId={options.appId} clientId={options.clientId} config={config}>
-          <PrivyBridge runtime={runtime} />
+          <PrivyBridge runtime={runtime} showWalletUIs={options.showWalletUIs} />
           {app}
         </PrivyProvider>
       </PrivyStartupGuard>

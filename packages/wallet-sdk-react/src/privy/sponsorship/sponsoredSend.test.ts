@@ -15,7 +15,6 @@ import {
   pad,
   parseAbi,
   toEventSelector,
-  toFunctionSelector,
   toHex,
   zeroAddress,
   zeroHash,
@@ -53,6 +52,7 @@ const BENEFICIARY = getAddress('0x000000000000000000000000000000000000bede');
 const EP06 = entryPoint06Address.toLowerCase();
 const EP07 = entryPoint07Address.toLowerCase();
 const EP08 = entryPoint08Address.toLowerCase();
+const EP09 = '0x433709009b8330fda32311df1c2afa402ed8d009';
 const TOPIC = toEventSelector('UserOperationEvent(bytes32,address,address,uint256,bool,uint256,uint256)');
 const HEAD = 100n;
 const NONCE = 7n;
@@ -85,50 +85,6 @@ const executeBatchAbi = parseAbi(['function executeBatch((address target, uint25
 
 function executeCall({ to, value, data }: Call): Hex {
   return encodeFunctionData({ abi: executeAbi, args: [to, value, data] });
-}
-
-const EXECUTE_USER_OP_SELECTOR = toFunctionSelector(
-  'function executeUserOp((address sender, uint256 nonce, bytes initCode, bytes callData, bytes32 accountGasLimits, uint256 preVerificationGas, bytes32 gasFees, bytes paymasterAndData, bytes signature) userOp, bytes32 userOpHash)',
-);
-
-/** EntryPoint v0.7+ `executeUserOp` prefix: its selector, then the call the account makes to itself. */
-function executeUserOpPrefixed(inner: Hex): Hex {
-  return concat([EXECUTE_USER_OP_SELECTOR, inner]);
-}
-
-/** Safe 4337 module `executeUserOp(to, value, data, operation)`. */
-function safeCall({ to, value, data }: Call, operation = 0): Hex {
-  return encodeFunctionData({
-    abi: parseAbi(['function executeUserOp(address to, uint256 value, bytes data, uint8 operation)']),
-    args: [to, value, data, operation],
-  });
-}
-
-/** Kernel v2 `execute(to, value, data, operation)`. */
-function kernelCall({ to, value, data }: Call, operation = 0): Hex {
-  return encodeFunctionData({
-    abi: parseAbi(['function execute(address to, uint256 value, bytes data, uint8 operation)']),
-    args: [to, value, data, operation],
-  });
-}
-
-/** SimpleAccount v0.7 `executeBatch(address[], uint256[], bytes[])`, or Biconomy v2's `executeBatch_y6U`. */
-function arraysBatch(calls: readonly Call[], values = calls.map(call => call.value), biconomy = false): Hex {
-  const signature = biconomy
-    ? 'function executeBatch_y6U(address[] dest, uint256[] value, bytes[] func)'
-    : 'function executeBatch(address[] dest, uint256[] value, bytes[] func)';
-  return encodeFunctionData({
-    abi: parseAbi([signature]),
-    args: [calls.map(call => call.to), values, calls.map(call => call.data)],
-  });
-}
-
-/** Biconomy v2 `execute_ncC(dest, value, func)`. */
-function biconomyCall({ to, value, data }: Call): Hex {
-  return encodeFunctionData({
-    abi: parseAbi(['function execute_ncC(address dest, uint256 value, bytes func)']),
-    args: [to, value, data],
-  });
 }
 
 function toStruct({ to, value, data }: Call) {
@@ -841,16 +797,7 @@ describe('SponsoredSender.send', () => {
       expect(reads.getTransactionReceipt).toHaveBeenCalledOnce();
     });
 
-    it('decodes the account layouts by their known selectors', () => {
-      expect(EXECUTE_USER_OP_SELECTOR).toBe('0x8dd7712f');
-      expect(safeCall(THIS_CALL).slice(0, 10)).toBe('0x7bb37428');
-      expect(kernelCall(THIS_CALL).slice(0, 10)).toBe('0x51945447');
-      expect(arraysBatch([THIS_CALL]).slice(0, 10)).toBe('0x47e1da2a');
-      expect(biconomyCall(THIS_CALL).slice(0, 10)).toBe('0x0000189a');
-      expect(arraysBatch([THIS_CALL], undefined, true).slice(0, 10)).toBe('0x00004680');
-    });
-
-    it.each([EP06, EP07, EP08])('accepts an event from entry point %s', async entryPoint => {
+    it.each([EP06, EP07, EP08, EP09])('accepts an event from entry point %s', async entryPoint => {
       const { reads, sender } = setup();
       reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ address: entryPoint })]));
       reads.getTransaction.mockResolvedValue(mined(walletBundle(THIS_CALL, entryPoint), entryPoint));
@@ -905,27 +852,8 @@ describe('SponsoredSender.send', () => {
       { name: 'v0.6 handleOps', callData: executeCall(THIS_CALL), entryPoint: EP06 },
       { name: 'v0.7 handleOps', callData: executeCall(THIS_CALL), entryPoint: EP07 },
       { name: 'v0.8 handleOps', callData: executeCall(THIS_CALL), entryPoint: EP08 },
+      { name: 'v0.9 handleOps', callData: executeCall(THIS_CALL), entryPoint: EP09 },
       { name: 'mixed case', callData: executeCall(THIS_CALL), tx: mixedCaseTx, address: entryPoint07Address },
-      {
-        name: 'the v0.7 executeUserOp prefix',
-        callData: executeUserOpPrefixed(executeCall(THIS_CALL)),
-        entryPoint: EP07,
-      },
-      {
-        name: 'the v0.8 executeUserOp prefix',
-        callData: executeUserOpPrefixed(packedSingle(THIS_CALL)),
-        entryPoint: EP08,
-      },
-      { name: 'a Safe 4337 module executeUserOp call', callData: safeCall(THIS_CALL) },
-      { name: 'a Kernel v2 execute call', callData: kernelCall(THIS_CALL) },
-      { name: 'an executeBatch of arrays', callData: arraysBatch([OTHER_CALL, THIS_CALL]) },
-      { name: 'an executeBatch of arrays with no values', callData: arraysBatch([OTHER_CALL, THIS_CALL], []) },
-      { name: 'a Biconomy v2 execute_ncC', callData: biconomyCall(THIS_CALL) },
-      { name: 'a Biconomy v2 executeBatch_y6U', callData: arraysBatch([OTHER_CALL, THIS_CALL], undefined, true) },
-      {
-        name: 'a Biconomy v2 executeBatch_y6U with no values',
-        callData: arraysBatch([THIS_CALL], [], true),
-      },
     ])('matches $name', async ({ callData, tx = TX, entryPoint = EP07, address = entryPoint }) => {
       const { reads, sender } = setup();
       reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ address })]));
@@ -946,25 +874,7 @@ describe('SponsoredSender.send', () => {
       expect(await settle(sender.send(TX))).toBe(HASH_A);
     });
 
-    const fullCall = executeCall(THIS_CALL);
-    it.each<{ name: string; input: Hex; tx?: SponsoredTransaction; entryPoint?: string }>([
-      { name: 'an input that is not handleOps', input: fullCall },
-      {
-        name: "no op with the wallet's sender and the event's nonce",
-        input: bundleInput({ ops: [{ sender: WALLET, nonce: NONCE + 1n, callData: fullCall }] }),
-      },
-      {
-        name: 'the call only at an odd hex offset',
-        input: bundleInput({
-          ops: [{ sender: WALLET, nonce: NONCE, callData: `0x0${packedSingle(THIS_CALL).slice(2)}0` }],
-        }),
-      },
-      {
-        name: 'a callData cut inside the data',
-        input: bundleInput({
-          ops: [{ sender: WALLET, nonce: NONCE, callData: `0x${fullCall.slice(2, -2 * 40)}` }],
-        }),
-      },
+    it.each<{ name: string; input: Hex; tx?: SponsoredTransaction }>([
       {
         name: 'a native send against an approve naming the recipient',
         input: walletBundle({ to: TOKEN, value: 0n, data: approve(RECIPIENT, 5n) }),
@@ -1018,7 +928,6 @@ describe('SponsoredSender.send', () => {
         name: 'a call to another contract whose arguments describe the call',
         input: walletBundle({ to: SPENDER, value: 0n, data: queueCall(THIS_CALL) }),
       },
-      { name: 'an op callData that is not an execution of the wallet', input: walletBundleOf(queueCall(THIS_CALL)) },
       { name: 'the same target and value with other data', input: walletBundle(OTHER_CALL) },
       {
         name: 'an ERC-7579 single call in try mode',
@@ -1030,62 +939,92 @@ describe('SponsoredSender.send', () => {
       },
       { name: 'an ERC-7579 delegatecall', input: walletBundleOf(packedSingle(THIS_CALL, mode7579('0xff'))) },
       { name: 'an ERC-7579 static call', input: walletBundleOf(packedSingle(THIS_CALL, mode7579('0xfe'))) },
-      { name: 'a Safe 4337 module delegatecall', input: walletBundleOf(safeCall(THIS_CALL, 1)) },
-      { name: 'a Kernel v2 delegatecall', input: walletBundleOf(kernelCall(THIS_CALL, 1)) },
+    ])('does not match $name', async ({ input, tx = TX }) => {
+      const { reads, sender } = setup();
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
+      reads.getTransaction.mockResolvedValue(mined(input));
+      expectNoOperation(await failure(sender.send(tx)));
+    });
+
+    const fullCall = executeCall(THIS_CALL);
+    const unreadable: { name: string; input: Hex; to?: string | null }[] = [
+      { name: 'a transaction sent to another contract', input: walletBundle(), to: TOKEN },
+      { name: 'a transaction sent to another entry point', input: walletBundle(), to: EP06 },
+      { name: 'a transaction sent to no address', input: walletBundle(), to: null },
+      { name: 'an input that is not handleOps', input: fullCall },
       {
-        name: 'an executeBatch of arrays with fewer values than targets',
-        input: walletBundleOf(arraysBatch([OTHER_CALL, THIS_CALL], [0n])),
+        name: "no op with the wallet's sender and the event's nonce",
+        input: bundleInput({ ops: [{ sender: WALLET, nonce: NONCE + 1n, callData: fullCall }] }),
       },
-      {
-        name: 'an executeBatch of arrays with more data than targets',
-        input: walletBundleOf(
-          encodeFunctionData({
-            abi: parseAbi(['function executeBatch(address[] dest, uint256[] value, bytes[] func)']),
-            args: [[THIS_CALL.to], [], [THIS_CALL.data, OTHER_CALL.data]],
-          }),
-        ),
-      },
-      {
-        name: 'a Biconomy v2 executeBatch_y6U with fewer values than targets',
-        input: walletBundleOf(arraysBatch([OTHER_CALL, THIS_CALL], [0n], true)),
-      },
-      {
-        name: 'a native send of value against an executeBatch of arrays with no values',
-        input: walletBundleOf(arraysBatch([{ to: RECIPIENT, value: 5n, data: '0x' }], [])),
-        tx: native,
-      },
-      {
-        name: 'the executeUserOp prefix on v0.6',
-        input: bundleInput({
-          ops: [{ sender: WALLET, nonce: NONCE, callData: executeUserOpPrefixed(executeCall(THIS_CALL)) }],
-          entryPoint: EP06,
-        }),
-        entryPoint: EP06,
-      },
-      {
-        name: 'the executeUserOp prefix twice',
-        input: walletBundleOf(executeUserOpPrefixed(executeUserOpPrefixed(executeCall(THIS_CALL)))),
-      },
+      { name: 'an account layout this SDK does not know', input: walletBundleOf(queueCall(THIS_CALL)) },
+      { name: 'a callData cut inside the data', input: walletBundleOf(`0x${fullCall.slice(2, -2 * 40)}`) },
       {
         name: 'an ERC-7579 single call shorter than a target and a value',
         input: walletBundleOf(encodeFunctionData({ abi: execute7579Abi, args: [mode7579('0x00'), TOKEN] })),
       },
-    ])('does not match $name', async ({ input, tx = TX, entryPoint = EP07 }) => {
+    ];
+
+    it.each(unreadable)("takes the wallet's only op, and its outcome, when its calls cannot be read: $name", async ({
+      input,
+      to,
+    }) => {
       const { reads, sender } = setup();
-      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ address: entryPoint })]));
-      reads.getTransaction.mockResolvedValue(mined(input, entryPoint));
-      expectNoOperation(await failure(sender.send(tx)));
+      reads.getTransaction.mockResolvedValue(mined(input, to));
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog({ sender: OTHER_USER }), eventLog()]));
+      expect(await settle(sender.send(TX))).toBe(HASH_A);
+
+      reads.getTransactionReceipt.mockResolvedValue(
+        receipt([eventLog({ success: false, userOpHash: opHashOf(NONCE + 1n) })]),
+      );
+      const error = await failure(sender.send(TX));
+      expect(error).toBeInstanceOf(PrivySponsoredTransactionError);
+      expect(error).toHaveProperty('txHash', HASH_A);
     });
 
-    it.each<{ name: string; to: string | null }>([
-      { name: 'another contract', to: TOKEN },
-      { name: 'another entry point', to: EP06 },
-      { name: 'no address (null)', to: null },
-    ])('ends when the transaction was sent to $name', async ({ to }) => {
+    it('refuses an op it cannot read when the wallet has another new op in the transaction', async () => {
+      const { reads, sender } = setup();
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog(), eventLog({ nonce: NONCE + 1n })]));
+      const bundle = (first: Hex, second: Hex) =>
+        mined(
+          bundleInput({
+            ops: [
+              { sender: WALLET, nonce: NONCE, callData: first },
+              { sender: WALLET, nonce: NONCE + 1n, callData: second },
+            ],
+          }),
+        );
+      for (const other of [queueCall(THIS_CALL), executeCall(OTHER_CALL)]) {
+        reads.getTransaction.mockResolvedValue(bundle(queueCall(THIS_CALL), other));
+        expectNoOperation(await failure(sender.send(TX)));
+      }
+
+      // A wrapper's calldata may describe calls it never makes, so it cannot tell the two apart.
+      reads.getTransaction.mockResolvedValue({ ...bundle(fullCall, executeCall(OTHER_CALL)), to: TOKEN });
+      expectNoOperation(await failure(sender.send(TX)));
+
+      // The one whose call can be read and matches is this send's.
+      reads.getTransaction.mockResolvedValue(bundle(queueCall(THIS_CALL), fullCall));
+      expect(await settle(sender.send(TX))).toBe(HASH_A);
+    });
+
+    it('does not settle a second send on an op it could not read', async () => {
       const { reads, sender } = setup();
       reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
-      reads.getTransaction.mockResolvedValue(mined(walletBundle(), to));
+      reads.getTransaction.mockResolvedValue(mined(walletBundleOf(queueCall(THIS_CALL))));
+      expect(await settle(sender.send(TX))).toBe(HASH_A);
       expectNoOperation(await failure(sender.send(TX)));
+    });
+
+    it('takes an op it cannot read when the only other op of the wallet was settled before', async () => {
+      const { reads, sender } = setup();
+      reads.getTransaction.mockResolvedValue(mined(walletBundleOf(queueCall(THIS_CALL))));
+      reads.getTransactionReceipt.mockResolvedValue(receipt([eventLog()]));
+      expect(await settle(sender.send(TX))).toBe(HASH_A);
+
+      reads.getTransactionReceipt.mockResolvedValue(
+        receipt([eventLog(), eventLog({ nonce: NONCE + 1n, userOpHash: opHashOf(NONCE + 1n) })]),
+      );
+      expect(await settle(sender.send(TX))).toBe(HASH_A);
     });
   });
 

@@ -6,17 +6,16 @@ import {
   UserRejectedRequestError,
   decodeEventLog,
   decodeFunctionData,
-  getAbiItem,
   getAddress,
   hexToBigInt,
   isAddress,
   isAddressEqual,
   isHash,
+  parseAbiItem,
   toEventSelector,
   zeroAddress,
 } from 'viem';
-import { entryPoint06Abi, entryPoint07Abi, entryPoint08Abi } from 'viem/account-abstraction';
-import { ENTRY_POINT_06, ENTRY_POINT_07, ENTRY_POINTS, SPONSORED_HEAD_READ_MS } from '@/privy/constants.js';
+import { ENTRY_POINT_06, ENTRY_POINTS, SPONSORED_HEAD_READ_MS } from '@/privy/constants.js';
 import { PrivySponsoredTransactionError, PrivyUnavailableError } from '@/privy/errors.js';
 import { isRecord } from '@/shared/guards.js';
 import { withDeadline } from '@/shared/withDeadline.js';
@@ -53,8 +52,17 @@ type MinedTransaction = { readonly to: Address | null; readonly input: Hex };
 /** runtime.sendSponsoredTransaction. Resolves to what Privy returns: the hash of the bundle's transaction. */
 export type SponsoredSendFn = (tx: SponsoredTransaction) => Promise<string>;
 
-// Taken from viem's v0.7 ABI; v0.6 and v0.8 share the topic.
-const USER_OPERATION_EVENT = getAbiItem({ abi: entryPoint07Abi, name: 'UserOperationEvent' });
+// Every EntryPoint version emits this event. Written out: viem's full EntryPoint ABIs would double the Privy bundle.
+const USER_OPERATION_EVENT = parseAbiItem(
+  'event UserOperationEvent(bytes32 indexed userOpHash, address indexed sender, address indexed paymaster, uint256 nonce, bool success, uint256 actualGasCost, uint256 actualGasUsed)',
+);
+const HANDLE_OPS_06 = parseAbiItem(
+  'function handleOps((address sender, uint256 nonce, bytes initCode, bytes callData, uint256 callGasLimit, uint256 verificationGasLimit, uint256 preVerificationGas, uint256 maxFeePerGas, uint256 maxPriorityFeePerGas, bytes paymasterAndData, bytes signature)[] ops, address beneficiary)',
+);
+// From v0.7 on.
+const HANDLE_OPS = parseAbiItem(
+  'function handleOps((address sender, uint256 nonce, bytes initCode, bytes callData, bytes32 accountGasLimits, uint256 preVerificationGas, bytes32 gasFees, bytes paymasterAndData, bytes signature)[] ops, address beneficiary)',
+);
 const USER_OPERATION_EVENT_TOPIC = toEventSelector(USER_OPERATION_EVENT);
 
 const HEX_BYTES = /^0x([0-9a-fA-F]{2})*$/;
@@ -133,58 +141,33 @@ function findOperations(logs: readonly unknown[], sender: Address, hash: Hash): 
     if (!Array.isArray(topics) || !topics.every(isHexBytes)) continue;
     if (topics[0]?.toLowerCase() !== USER_OPERATION_EVENT_TOPIC || !isHexBytes(data)) continue;
 
-    let args: {
-      userOpHash: Hash;
-      sender: Address;
-      paymaster: Address;
-      nonce: bigint;
-      success: boolean;
-      actualGasCost: bigint;
-    };
     try {
-      ({ args } = decodeEventLog({
+      const { args } = decodeEventLog({
         abi: [USER_OPERATION_EVENT],
         data,
         topics: [USER_OPERATION_EVENT_TOPIC, ...topics.slice(1)],
         strict: true,
-      }));
+      });
+      if (isAddressEqual(args.sender, sender)) operations.push({ ...args, entryPoint });
     } catch {
-      continue;
+      // Not a decodable UserOperationEvent.
     }
-    if (!isAddressEqual(args.sender, sender)) continue;
-    operations.push({
-      userOpHash: args.userOpHash,
-      entryPoint,
-      nonce: args.nonce,
-      success: args.success,
-      paymaster: args.paymaster,
-      actualGasCost: args.actualGasCost,
-    });
   }
   return operations;
 }
 
-/** The user operations in a `handleOps` call to `entryPoint`; none when `input` is not one. */
-function decodeHandleOps(
-  entryPoint: Address,
-  input: Hex,
-): readonly { sender: Address; nonce: bigint; callData: Hex }[] {
-  const abi =
-    entryPoint === ENTRY_POINT_06 ? entryPoint06Abi : entryPoint === ENTRY_POINT_07 ? entryPoint07Abi : entryPoint08Abi;
+/** The top-level calls of the wallet's own op in the transaction; undefined when they cannot be read. */
+function opCalls(event: Operation, { to, input }: MinedTransaction, from: Address): readonly Execution[] | undefined {
+  // Only the EntryPoint runs this input: a wrapper's calldata may describe a handleOps it never makes.
+  if (to?.toLowerCase() !== event.entryPoint) return undefined;
   try {
-    const call = decodeFunctionData({ abi, data: input });
-    return call.functionName === 'handleOps' ? call.args[0] : [];
+    const abi = [event.entryPoint === ENTRY_POINT_06 ? HANDLE_OPS_06 : HANDLE_OPS];
+    const [ops] = decodeFunctionData({ abi, data: input }).args;
+    const op = ops.find(candidate => isAddressEqual(candidate.sender, from) && candidate.nonce === event.nonce);
+    return op && topLevelCalls(op.callData);
   } catch {
-    return [];
+    return undefined;
   }
-}
-
-/** The top-level calls of the wallet's own op in the bundle; none when the bundle has no such op. */
-function opCalls(event: Operation, input: Hex, from: Address): readonly Execution[] {
-  const op = decodeHandleOps(event.entryPoint, input).find(
-    candidate => isAddressEqual(candidate.sender, from) && candidate.nonce === event.nonce,
-  );
-  return op ? topLevelCalls(event.entryPoint, op.callData) : [];
 }
 
 function isThisCall(call: Execution, tx: SponsoredTransaction): boolean {
@@ -195,17 +178,9 @@ function isThisCall(call: Execution, tx: SponsoredTransaction): boolean {
   );
 }
 
-type Settled<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown };
-
-/**
- * Runs `read`, giving up after `ms` (clamped at 0, since Node warns on a negative timeout).
- * A rejection or timeout is `{ ok: false }`; a late rejection is swallowed.
- */
-function settleWithin<T>(read: () => Promise<T>, ms: number): Promise<Settled<T>> {
-  return withDeadline(new Promise<T>(start => start(read())), Math.max(ms, 0), () => new Error('Timed out')).then(
-    (value): Settled<T> => ({ ok: true, value }),
-    (error: unknown): Settled<T> => ({ ok: false, error }),
-  );
+/** Runs `read`, rejecting after `ms` (clamped at 0, since Node warns on a negative timeout). */
+function readWithin<T>(read: () => Promise<T>, ms: number): Promise<T> {
+  return withDeadline(new Promise<T>(start => start(read())), Math.max(ms, 0), () => new Error('Timed out'));
 }
 
 function sleep(ms: number): Promise<void> {
@@ -277,21 +252,19 @@ export class SponsoredSender {
 
   /**
    * Resolves to Privy's transaction hash once its receipt, mined after the send began, shows a successful
-   * UserOperationEvent of the wallet whose op carries this send's call. An op is claimed in the step that decides, so
-   * two sends in flight never settle on one op. `guard` runs right before Privy is called; if it throws, nothing is
+   * UserOperationEvent of the wallet whose op is this send's (see `claim`). An op is claimed in the step that decides,
+   * so two sends in flight never settle on one op. `guard` runs right before Privy is called; if it throws, nothing is
    * sent and its error is rethrown as is.
    */
   async send(tx: SponsoredTransaction, guard?: () => void): Promise<Hash> {
     const reads = this.reads(tx.chainId);
-    const head = await settleWithin(() => reads.getBlockNumber(), SPONSORED_HEAD_READ_MS);
-    if (!head.ok) {
+    const head = await readWithin(() => reads.getBlockNumber(), SPONSORED_HEAD_READ_MS).catch((error: unknown) => {
       throw new PrivySponsoredTransactionError(
         'Could not read the chain before sending; nothing was sent.',
         undefined,
-        head.error,
+        error,
       );
-    }
-    const fromBlock = head.value + 1n;
+    });
 
     // Outside the try below: a refusal here means nothing was sent.
     guard?.();
@@ -309,22 +282,18 @@ export class SponsoredSender {
     }
     const hash = result;
     const deadline = Date.now() + SPONSORED_RECEIPT_MS;
-    let mined: MinedTransaction | undefined;
+    const poll = <T>(read: () => Promise<T>) => readWithin(read, deadline - Date.now()).catch(() => undefined);
 
     while (Date.now() < deadline) {
-      const read = await settleWithin(() => reads.getTransactionReceipt(hash), deadline - Date.now());
-      const receipt = read.ok ? readReceipt(read.value) : undefined;
+      const receipt = readReceipt(await poll(() => reads.getTransactionReceipt(hash)));
       if (receipt) {
-        if (receipt.block < fromBlock) {
+        if (receipt.block <= head) {
           throw new IndeterminateOutcomeError(
             'The sponsored send returned the hash of an earlier transaction. Check the wallet on the block explorer before sending again.',
             { cause: new Error(`Privy returned ${hash}`) },
           );
         }
-        if (!mined) {
-          const transaction = await settleWithin(() => reads.getTransaction(hash), deadline - Date.now());
-          if (transaction.ok) mined = transaction.value;
-        }
+        const mined = await poll(() => reads.getTransaction(hash));
         if (mined) return this.claim(tx, hash, receipt.logs, mined);
       }
       const left = deadline - Date.now();
@@ -338,16 +307,18 @@ export class SponsoredSender {
     );
   }
 
-  /** Settles on the one op in the transaction that is the wallet's, carries this call and was not settled before. */
+  /**
+   * Settles on the wallet's one op in the transaction that carries this call and was not settled before. Privy's
+   * server picks the account, so its layout can change without an SDK release: an op that cannot be read counts
+   * when it is the wallet's only new one, since Privy named this transaction for this send. Its outcome is then the
+   * event's alone: an account that swallows a failed inner call would show as a success.
+   */
   private claim(tx: SponsoredTransaction, hash: Hash, logs: readonly unknown[], mined: MinedTransaction): Hash {
-    const candidates = findOperations(logs, tx.from, hash).filter(
-      event =>
-        // Sent to the EntryPoint itself, so a wrapper whose calldata is a fake handleOps does not pass.
-        mined.to?.toLowerCase() === event.entryPoint &&
-        !this.settled.has(settledKey(tx.chainId, event)) &&
-        opCalls(event, mined.input, tx.from).some(call => isThisCall(call, tx)),
-    );
-    const [operation, ...others] = candidates;
+    const fresh = findOperations(logs, tx.from, hash).filter(op => !this.settled.has(settledKey(tx.chainId, op)));
+    const [operation, ...others] = fresh.filter(op => {
+      const calls = opCalls(op, mined, tx.from);
+      return calls ? calls.some(call => isThisCall(call, tx)) : fresh.length === 1;
+    });
     if (!operation) {
       throw new IndeterminateOutcomeError(
         "The sponsored transaction does not show this send's operation. Check the wallet on the block explorer before sending again.",

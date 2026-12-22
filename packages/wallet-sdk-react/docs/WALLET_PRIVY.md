@@ -344,14 +344,64 @@ chain's fiat price).
 `sponsorGas` names the chains where your app pays gas for the Privy wallet. Every transaction the wallet
 sends on a listed chain is sponsored, including transactions your own code sends through it.
 
+1. Turn it on in the [Privy dashboard](#privy-dashboard).
+2. Add the chain to your config:
+
+   ```tsx
+   'use client'; // Next.js App Router
+
+   import { ChainKeys } from '@sodax/types';
+   import type { SodaxWalletConfig } from '@sodax/wallet-sdk-react';
+   import { privy } from '@sodax/wallet-sdk-react/privy';
+
+   export const walletConfig: SodaxWalletConfig = {
+     EVM: {
+       chains: { [ChainKeys.BASE_MAINNET]: { rpcUrl: 'https://your-base-rpc.example' } },
+       privy: privy({
+         appId: process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? '',
+         sponsorGas: [ChainKeys.BASE_MAINNET],
+         defaultChain: ChainKeys.BASE_MAINNET,
+         showWalletUIs: false,
+       }),
+     },
+   };
+   ```
+
+3. Handle the one outcome that needs care, a send that may have gone out:
+
+   ```ts
+   import { findIndeterminateOutcomeError, isSodaxError, isUserRejectedError } from '@sodax/dapp-kit';
+
+   function sendErrorMessage(error: unknown): string | undefined {
+     if (isUserRejectedError(error)) return undefined; // the user cancelled
+     if (findIndeterminateOutcomeError(error)) {
+       return 'This may have been sent. Check your wallet on the block explorer before trying again.';
+     }
+     // The deposit was broadcast: track `error.context.srcTxHash` instead of sending again.
+     if (isSodaxError(error) && error.context?.srcTxHash) {
+       return 'This was sent but is not finished yet. Check its status before trying again.';
+     }
+     return 'The transaction failed.';
+   }
+   ```
+
+   With `@sodax/sdk` only, a cancel is `isSodaxError(error) && error.code === 'USER_REJECTED'`. For a
+   transaction your own code sends through the wallet, it is an error with code 4001.
+
+   `useSwapLifecycle` does this for swaps: such a swap stays `pending`, not `failed`, until you call `reset()`.
+
+Swaps, bridges and the other SDK calls stay the same. The rest of this section is the detail:
+
 - `sponsorGas: [ChainKeys.BASE_MAINNET]` sponsors the chains you list.
 - `sponsorGas: true` sponsors every chain in `PRIVY_SPONSORABLE_CHAIN_KEYS`, the SDK's list of sponsorable
-  chains.
+  chains. A later SDK version can add chains to that list, and a send on a chain you have not enabled in the
+  Privy dashboard ends as an unknown outcome. List the chains yourself, or check the list when you upgrade.
 - Leaving it out, or an empty array, sponsors nothing. The wallet behaves as before.
 - Set `defaultChain` to a sponsored chain as well. The wallet starts there after every reload.
 - Prefer `showWalletUIs: false`, with your own review and status screens ([Options](#options)). With
   Privy's screens on, a sponsored send returns only after the user closes Privy's success screen, and if
-  Privy cannot read the transaction's receipt, its screen offers a retry that sends the transaction again.
+  Privy cannot read the transaction's receipt, its screen offers a retry that sends the transaction again. So
+  with those screens on, or `showWalletUIs` unset, a refusal by Privy is reported as an unknown outcome.
 
 ### Privy dashboard
 
@@ -363,9 +413,9 @@ On [Privy's gas sponsorship setup](https://docs.privy.io/wallets/gas-and-asset-m
    `PRIVY_SPONSORABLE_CHAIN_KEYS`.
 4. Turn on "Allow transactions from the client".
 
-A setup mistake here, such as a chain that is not selected, may not be reported as a refusal: unless Privy
-marks its rejection as never broadcast, it reaches your code as an unknown outcome
-(`IndeterminateOutcomeError`, below). Check the dashboard before sending again.
+If your first sponsored send ends as an unknown outcome (`IndeterminateOutcomeError`, below), check these four
+settings first: Privy documents no error code for a chain that is not selected, so the SDK cannot tell it from a
+send that went out. Privy's own message is in the error's `cause`.
 
 `PRIVY_SPONSORABLE_CHAIN_KEYS` is exported from `@sodax/wallet-sdk-react/privy`.
 
@@ -383,14 +433,20 @@ Privy sponsors them. On every chain that is not sponsored, the wallet still need
 `PrivySponsoredTransactionError` comes from `@sodax/wallet-sdk-react/privy` and carries `txHash` when there
 is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
 
-- The user cancels in Privy's screen: the same user-rejection error as without sponsorship.
+- The user cancels in Privy's screen: the same user-rejection error as without sponsorship. If that screen was
+  already showing an error of Privy's, closing it can end as an unknown outcome instead.
 - A sponsored send fails: `PrivySponsoredTransactionError`, with `txHash` when the operation reached the
   chain. It is never resent as a transaction the user pays for.
 - The transaction ran but was not sponsored, so the wallet paid the gas: the send resolves with its hash,
   and the SDK logs a console warning.
-- Privy refuses to broadcast, for example when the call reverts in Privy's simulation (Privy's code
-  `transaction_broadcast_failure`): `PrivySponsoredTransactionError`, nothing sent. Privy's error, with its
-  reason, is the `cause`.
+- Privy refuses to broadcast, with `showWalletUIs: false`: `PrivySponsoredTransactionError`, nothing sent. The
+  message names Privy's [error code](https://docs.privy.io/basics/troubleshooting/error-handling/api-errors),
+  and Privy's error, with its reason, is the `cause`. With any other `showWalletUIs` it is an unknown outcome
+  with the same `cause`, since Privy's screen can retry a send.
+  - `transaction_broadcast_failure`: for example, the call reverts in Privy's simulation.
+  - `insufficient_funds`: your app's gas credits ran out, or the wallet cannot cover the value it sends.
+  - `policy_violation`: a policy on the wallet blocks the transaction.
+  - `no_valid_user_session_keys`, `user_session_keys_expired`: the user has to log in again.
 - The wallet is not a TEE wallet: `PrivySponsoredTransactionError` before anything is sent. Turn on TEE
   execution in the dashboard; existing non-TEE wallets follow Privy's
   [TEE wallet migration guide](https://docs.privy.io/recipes/tee-wallet-migration-guide).
@@ -410,11 +466,15 @@ is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
     sponsored chain.
   - If Privy's bundler replaces the transaction after Privy returned its hash, that hash never gets a
     receipt, so the send ends this way while the replacement may still land.
+  - A deposit that did land is not submitted for you. Finish it with its hash, as after a
+    [page closed too early](#sessions-reloads-and-disconnect).
 - Another sponsored send from the wallet on the chain is still pending: `IndeterminateOutcomeError` with
   no hash, its `cause` a `PrivySponsoredTransactionError`. This request sent nothing, but the other send
   may still land, so check the explorer before you send again. Being an unknown outcome, dapp-kit's
   mutation `retry` does not repeat it.
-- Find these errors by walking the `cause` chain, not with a top-level `instanceof`. Refusals and failures
+- These errors arrive wrapped, so a top-level `instanceof` misses them. `findIndeterminateOutcomeError(error)`,
+  exported by `@sodax/types`, `@sodax/sdk` and `@sodax/dapp-kit`, finds the unknown outcome in the `cause`
+  chain. Refusals and failures
   that `@sodax/wallet-sdk-react` raises on a sponsored send carry code -32003, so they arrive wrapped
   first in viem's `TransactionRejectedRpcError`, then in `@sodax/sdk`'s error. A user cancel keeps code 4001 and a
   disconnect keeps 4900 (`ProviderDisconnectedError`).
@@ -436,15 +496,20 @@ is one. `IndeterminateOutcomeError` comes from `@sodax/types`.
   that needs its allowance reset to 0 first (as USDT does) adds one more transaction.
 - A sponsored send resolves once the transaction is on chain, not at broadcast. The SDK reads the receipt
   of the transaction hash Privy returns through the chain's RPC, and resolves when the receipt holds this
-  send's operation, matched by its call, so other operations of the same wallet do not confuse it. That
+  send's operation, matched by its call, so other operations of the same wallet do not confuse it. If Privy
+  moves the wallet to an account format the SDK cannot read, the send still resolves when the transaction
+  holds one new operation of the wallet. That
   RPC is the one you set for the chain in `EVM.chains` (or the chain default). It must serve that chain:
   an RPC of another network makes every sponsored send on the chain fail before anything is sent, and so
   does an RPC that does not return the latest block within 10 seconds.
 - One transaction can hold several users' operations, so two users can get the same hash. For a swap, a
   bridge or a leverage-yield deposit or withdraw, the SDK checks the result against the user's own deposit
   data. If the backend's answer includes the relay packet and it is another user's, the SDK finishes the
-  action through the relay. A status lookup by source hash alone, such as `getDetailedStatus`, has no such
-  check and can show another user's result. Keep the page open until the action finishes, and use the result it returns.
+  action through the relay. `useSwapLifecycle` then follows that result; after a timeout it has none, and reads
+  the status by source hash. A status lookup by source hash alone,
+  such as `getDetailedStatus`, has no such check and can show another user's result: read the status with the
+  hub hash the action returned (`intentDeliveryInfo.dstTxHash`, with `srcChainKey: ChainKeys.SONIC_MAINNET`).
+  Keep the page open until the action finishes.
 - One sponsored send at a time per wallet and chain: a send on a chain where another sponsored send from
   the wallet is still pending sends nothing and ends as an unknown outcome (above). The limit holds when
   Privy replaces the wallet object and when wagmi reconnects a wallet that is still connected; a disconnect

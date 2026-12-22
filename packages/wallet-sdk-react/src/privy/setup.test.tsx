@@ -1,17 +1,22 @@
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { sonic } from 'viem/chains';
 import { type Config, createConfig, createStorage, http, noopStorage } from 'wagmi';
 import { connect } from 'wagmi/actions';
 import { resolveEvmRpcUrls } from '@/xchains/evm/EvmXService.js';
+import { PrivyBridge } from './PrivyBridge.js';
 import { privyConnector } from './privyConnector.js';
 import { createPrivySetup } from './setup.js';
 
+const privyProvider = vi.hoisted(() => vi.fn<(props: { children?: ReactNode }) => ReactNode>());
+const rejectStart = () => {
+  throw new Error('Embedded wallet is only available over HTTPS');
+};
+
 // PrivyProvider throwing during render is how Privy 3.40 rejects a plain-http origin or a malformed app id.
 vi.mock('@privy-io/react-auth', () => ({
-  PrivyProvider: () => {
-    throw new Error('Embedded wallet is only available over HTTPS');
-  },
+  PrivyProvider: privyProvider,
   usePrivy: vi.fn(),
   useWallets: vi.fn(),
   useCreateWallet: vi.fn(),
@@ -25,6 +30,8 @@ vi.mock('./privyConnector.js', async importOriginal => {
   return { ...actual, privyConnector: vi.fn(actual.privyConnector) };
 });
 
+vi.mock('./PrivyBridge.js', () => ({ PrivyBridge: vi.fn(() => null) }));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -32,6 +39,7 @@ afterEach(() => {
 
 describe('createPrivySetup', () => {
   it('keeps the app rendering when Privy cannot start, and fails "Email (Privy)" with the cause', async () => {
+    privyProvider.mockImplementation(rejectStart);
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let config: Config | undefined;
     const setup = createPrivySetup({ appId: 'app' }, sonic.id, {
@@ -80,6 +88,15 @@ describe('createPrivySetup', () => {
       createPrivySetup({ appId: 'app' }, sonic.id, ctx, new Set());
 
       expect(connectorOptions()).not.toHaveProperty('sponsorship');
+    });
+
+    it.each([false, true, undefined])('tells the bridge that showWalletUIs is %s', showWalletUIs => {
+      privyProvider.mockImplementation(({ children }) => children);
+      const { Host } = createPrivySetup({ appId: 'app', showWalletUIs }, sonic.id, ctx);
+
+      render(<Host />);
+
+      expect(vi.mocked(PrivyBridge).mock.lastCall?.[0]).toMatchObject({ showWalletUIs });
     });
   });
 });

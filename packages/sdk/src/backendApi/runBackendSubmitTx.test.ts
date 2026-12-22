@@ -78,6 +78,7 @@ const run = (api: ReturnType<typeof fakeApi>, timeoutMs = 120_000) =>
     statusQuery: { txHash: '0xspokeTx' },
     terminalStatus: 'executed',
     onExecuted: (result: TestResult | undefined) => result?.dstIntentTxHash,
+    isForeign: undefined,
   });
 
 beforeEach(() => {
@@ -116,6 +117,7 @@ describe('runBackendSubmitTx — happy path', () => {
       statusQuery: { txHash: '0xspokeTx' },
       terminalStatus: 'executed',
       onExecuted: (result: TestResult | undefined) => result?.dstIntentTxHash,
+      isForeign: undefined,
       overrideConfig: { apiKey: 'per-action-key' },
     });
     await vi.advanceTimersByTimeAsync(2_000);
