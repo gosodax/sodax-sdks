@@ -172,6 +172,26 @@ describe('confirmTransaction', () => {
     });
   });
 
+  it('does not call a transaction expired while its status is unknown', async () => {
+    let calls = 0;
+    const recovers = () => {
+      calls += 1;
+      if (calls < 4) throw new Error('offline');
+      return statuses('confirmed')();
+    };
+    const landed = confirm({ getSignatureStatuses: recovers, getBlockHeight: 101 }, 'confirmed');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await landed.result).toEqual({ context, value: { err: null } });
+
+    const offline = () => {
+      throw new Error('offline');
+    };
+    const unknown = confirm({ getSignatureStatuses: offline, getBlockHeight: 101 }, 'confirmed');
+    const rejection = expect(unknown.result).rejects.toThrow('offline');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await rejection;
+  });
+
   it('keeps polling through RPC failures', async () => {
     let calls = 0;
     const flaky = () => {

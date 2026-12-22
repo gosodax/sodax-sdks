@@ -32,6 +32,7 @@ const MAX_RATE_LIMIT_RETRIES = 4;
 const FIRST_RETRY_DELAY_MS = 500;
 const CONFIRMATION_POLL_MS = 1000;
 const POLLS_PER_EXPIRY_CHECK = 5;
+const MAX_UNANSWERED_EXPIRY_CHECKS = 6;
 const SIGNATURE_LENGTH = 64;
 
 type RpcError = { code?: unknown; message: string; data?: unknown };
@@ -178,14 +179,19 @@ export class Connection {
     commitment: Commitment | undefined = this.commitment,
   ): Promise<RpcResponseAndContext<SignatureResult>> {
     assertSignature(signature);
+    let unanswered = 0;
     for (let poll = 0; ; poll++) {
       const isExpired =
         poll % POLLS_PER_EXPIRY_CHECK === 0 && (await this.#getBlockHeight(commitment)) > lastValidBlockHeight;
       const status = await this.#getSignatureStatus(signature);
-      if (status?.value && hasReached(status.value, commitment)) {
-        return { context: status.context, value: { err: status.value.err } };
+      if (status instanceof Error) {
+        // Not knowing the status is not proof of expiry: the transaction may have landed.
+        if (isExpired && ++unanswered === MAX_UNANSWERED_EXPIRY_CHECKS) throw status;
+      } else {
+        const { context, value } = status;
+        if (value && hasReached(value, commitment)) return { context, value: { err: value.err } };
+        if (isExpired) throw new TransactionExpiredBlockheightExceededError(signature);
       }
-      if (isExpired) throw new TransactionExpiredBlockheightExceededError(signature);
       await sleep(CONFIRMATION_POLL_MS);
     }
   }
@@ -200,14 +206,14 @@ export class Connection {
     }
   }
 
-  async #getSignatureStatus(signature: string): Promise<RpcResponseAndContext<SignatureStatus | null> | undefined> {
+  async #getSignatureStatus(signature: string): Promise<RpcResponseAndContext<SignatureStatus | null> | Error> {
     try {
       const guard = withContext(isArrayOf(isNullable(isSignatureStatus)));
       const response = await this.#call('getSignatureStatuses', [[signature]], guard);
       const { context, value } = unwrap(response, 'failed to get signature status');
       return { context, value: value[0] ?? null };
-    } catch {
-      return undefined;
+    } catch (error) {
+      return error instanceof Error ? error : new Error(describe(error));
     }
   }
 
