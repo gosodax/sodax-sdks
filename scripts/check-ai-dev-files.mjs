@@ -83,6 +83,8 @@ function checkVolatile(path, content) {
   }
 }
 
+const MAX_PACKAGE_GUIDE_BYTES = 6_000;
+
 for (const path of agentFiles) {
   if (!exists(path)) continue;
   const content = read(path);
@@ -90,6 +92,12 @@ for (const path of agentFiles) {
   const maxLines = path === 'AGENTS.md' ? 150 : 220;
   if (lineCount > maxLines) {
     fail(`${path} is ${lineCount} lines; keep agent guidance under ${maxLines} lines`);
+  }
+  const bytes = Buffer.byteLength(content);
+  if (path.startsWith('packages/') && bytes > MAX_PACKAGE_GUIDE_BYTES) {
+    fail(
+      `${path} is ${bytes} bytes; keep it under ${MAX_PACKAGE_GUIDE_BYTES}. Leave out what the code, a type, a lint or a test already says, and put procedures in a skill`,
+    );
   }
   checkVolatile(path, content);
 }

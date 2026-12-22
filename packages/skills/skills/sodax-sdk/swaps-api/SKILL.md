@@ -1,6 +1,10 @@
 ---
 name: sodax-sdk-swaps-api
 description: 'Granular skill for the @sodax/sdk v2 Swaps API client — `sodax.api.swaps` (class SwapsApiService), a typed HTTP client for the backend Swaps API (`/swaps/*`, 21 endpoints: quote, deadline, allowance/approve, create-intent, intent submit/status/cancel/hash/packet/extra-data, limit orders, gas estimate, partner/solver fees, submit-tx + status). Every method returns Promise<Result<T>>, never throws, and validates the response. Use when the task calls the swaps backend directly (e.g. "get a swap quote from the Sodax backend", "sodax.api.swaps", "submit swap tx", "createIntent via the backend API", "poll submit-tx status", "swaps API v2", "point swaps at a custom endpoint", "approve and send the swap in one signature"), or must swap tokens the installed SDK does not bundle ("unsupported token_src", "backend token list without upgrading the SDK"). For the higher-level swap orchestrator, which accepts only bundled tokens, use the `swap` skill instead. Skill links into the parent sodax-sdk knowledge tree.'
+license: MIT
+metadata:
+  version: '0.0.1'
+  author: sodax
 ---
 
 # Swaps API (Core SDK granular skill)

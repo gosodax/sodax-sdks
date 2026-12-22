@@ -9,7 +9,28 @@
     "rules": {
       "style": {
         "noUselessElse": "off",
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@tanstack/react-query": {
+                "importNames": ["useMutation"],
+                "message": "Use useSafeMutation from hooks/shared: it adds mutateAsyncSafe and stops retries once funds may have moved."
+              }
+            },
+            "patterns": [
+              {
+                "group": ["@sodax/wallet-sdk-react", "@sodax/wallet-sdk-react/**"],
+                "message": "Wallet objects are passed in by consumers through hook params or mutation vars."
+              },
+              {
+                "group": ["@sodax/wallet-sdk-core", "@sodax/wallet-sdk-core/**"],
+                "message": "Wallet objects are passed in by consumers through hook params or mutation vars."
+              }
+            ]
+          }
+        }
       },
       "suspicious": {
         "noExplicitAny": "off",
@@ -23,5 +44,31 @@
       }
     },
     "includes": ["**", "!**/tsup.config.ts"]
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/hooks/shared/useSafeMutation.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@sodax/wallet-sdk-react", "@sodax/wallet-sdk-react/**"],
+                    "message": "Wallet objects are passed in by consumers through hook params or mutation vars."
+                  },
+                  {
+                    "group": ["@sodax/wallet-sdk-core", "@sodax/wallet-sdk-core/**"],
+                    "message": "Wallet objects are passed in by consumers through hook params or mutation vars."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
