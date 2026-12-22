@@ -19,6 +19,7 @@ export default defineConfig({
   ],
   test: {
     include: ['test/**/*.test.{ts,tsx}'],
+    testTimeout: 30_000, // the first test to load web3.js also transforms it, which takes over 5s on a busy CI runner
     server: { deps: { inline: [/@solana\/web3\.js/] } },
   },
 });
