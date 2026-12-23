@@ -11,7 +11,7 @@ import { bitsForUint } from '../../utils/bitsForNumber.js';
 import { crc32c } from '../../utils/crc32c.js';
 import { BitBuilder } from '../BitBuilder.js';
 import { BitReader } from '../BitReader.js';
-import { BitString } from '../BitString.js';
+import { BitString, emptyBits } from '../BitString.js';
 import { Cell } from '../Cell.js';
 import { bitsToPaddedBuffer } from '../utils/paddedBits.js';
 import { getBitsDescriptor, getRefsDescriptor } from './descriptor.js';
@@ -51,7 +51,7 @@ function readCell(reader: BitReader, sizeBytes: number): { bits: BitString; refs
   reader.skip(hashesSize * 8);
   reader.skip(depthSize * 8);
 
-  let bits = BitString.EMPTY;
+  let bits = emptyBits();
   if (dataBytesize > 0) {
     if (paddingAdded) {
       bits = reader.loadPaddedBits(dataBytesize * 8);

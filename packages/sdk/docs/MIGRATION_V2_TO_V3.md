@@ -12,6 +12,10 @@ v3 no longer installs `@ton/core`, `@ton/crypto`, `@ton/ton` or `@tonconnect/sdk
 - `tonAddressHash`, `parseTonComment` and `parseJettonNotificationMemo` take the bundled types. Pass `tonAddressHash` the address string instead of a `@ton/core` `Address`; the two parse helpers only take cells from SODAX's own helpers.
 - A TonConnect wallet refusal is still rethrown as is from `TonSpokeService.deposit`. It is now recognised by the error's TonConnect `info` text instead of `instanceof` `@tonconnect/sdk`'s `UserRejectsError`.
 
+### `@sodax/wallet-sdk-react`
+
+- The TON code loads on the first TON balance read. If it cannot be loaded, for example because the network dropped, `getBalance` and `getBalances` reject. A failed RPC read still returns `0n`, as in v2. `useXBalances` turns the rejection into its error state; add a `catch` where you call the service yourself.
+
 ## Solana dependencies replaced
 
 v3 no longer installs `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-*` or `@coral-xyz/anchor`. The Solana code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. Transactions encode byte for byte as before, and swaps, balances, wallet connections and signing need no change.

@@ -9,10 +9,13 @@
 import { Buffer } from 'buffer';
 import { subBuffer } from '../utils/subBuffer.js';
 
+/** No bits; a function, not a constant, so it runs nothing when the module loads. */
+export function emptyBits(): BitString {
+  return new BitString(Buffer.alloc(0), 0, 0);
+}
+
 /** An immutable, big-endian view of `length` bits of a buffer starting at bit `offset`. */
 export class BitString {
-  static readonly EMPTY = new BitString(Buffer.alloc(0), 0, 0);
-
   private readonly _offset: number;
   private readonly _length: number;
   private readonly _data: Buffer;
@@ -51,7 +54,7 @@ export class BitString {
       throw new Error(`Offset(${offset}) < 0 is out of bounds`);
     }
     if (length === 0) {
-      return BitString.EMPTY;
+      return emptyBits();
     }
     if (offset + length > this._length) {
       throw new Error(`Offset ${offset} + Length ${length} > ${this._length} is out of bounds`);
