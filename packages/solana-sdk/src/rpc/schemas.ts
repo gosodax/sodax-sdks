@@ -24,16 +24,19 @@ import type {
   TransactionResponse,
 } from './types.js';
 
-const isTransactionError: Guard<TransactionError | null> = isNullable(isEither(isObjectOf<object>({}), isString));
+// Marked pure, nested calls wrapped in one function, so bundlers can drop the guards an app doesn't use.
+const isTransactionError: Guard<TransactionError | null> = /* @__PURE__ */ (() =>
+  isNullable(isEither(isObjectOf<object>({}), isString)))();
 
-export const isTokenAmount = isObjectOf<TokenAmount>({
-  amount: isString,
-  uiAmount: isNullable(isNumber),
-  decimals: isNumber,
-  uiAmountString: isOptional(isString),
-});
+export const isTokenAmount = /* @__PURE__ */ (() =>
+  isObjectOf<TokenAmount>({
+    amount: isString,
+    uiAmount: isNullable(isNumber),
+    decimals: isNumber,
+    uiAmountString: isOptional(isString),
+  }))();
 
-export const isLatestBlockhash = isObjectOf<BlockhashWithExpiryBlockHeight>({
+export const isLatestBlockhash = /* @__PURE__ */ isObjectOf<BlockhashWithExpiryBlockHeight>({
   blockhash: isString,
   lastValidBlockHeight: isNumber,
 });
@@ -43,13 +46,14 @@ const isBase64Data = (value: unknown): value is [string, 'base64'] =>
 
 type AccountInfoJson = Omit<AccountInfo, 'owner' | 'data'> & { owner: string; data: [string, 'base64'] };
 
-export const isAccountInfo = isObjectOf<AccountInfoJson>({
-  executable: isBoolean,
-  owner: isString,
-  lamports: isNumber,
-  data: isBase64Data,
-  rentEpoch: isOptional(isNumber),
-});
+export const isAccountInfo = /* @__PURE__ */ (() =>
+  isObjectOf<AccountInfoJson>({
+    executable: isBoolean,
+    owner: isString,
+    lamports: isNumber,
+    data: isBase64Data,
+    rentEpoch: isOptional(isNumber),
+  }))();
 
 export const toAccountInfo = (json: AccountInfoJson): AccountInfo => ({
   ...json,
@@ -62,16 +66,18 @@ export type SignatureStatus = {
   confirmationStatus?: 'processed' | 'confirmed' | 'finalized';
 };
 
-export const isSignatureStatus = isObjectOf<SignatureStatus>({
-  err: isTransactionError,
-  confirmationStatus: isOptional(isLiteral('processed', 'confirmed', 'finalized')),
-});
+export const isSignatureStatus = /* @__PURE__ */ (() =>
+  isObjectOf<SignatureStatus>({
+    err: isTransactionError,
+    confirmationStatus: isOptional(isLiteral('processed', 'confirmed', 'finalized')),
+  }))();
 
-export const isSimulatedTransaction = isObjectOf<SimulatedTransaction>({
-  err: isTransactionError,
-  logs: isNullable(isArrayOf(isString)),
-  unitsConsumed: isOptional(isNumber),
-});
+export const isSimulatedTransaction = /* @__PURE__ */ (() =>
+  isObjectOf<SimulatedTransaction>({
+    err: isTransactionError,
+    logs: isNullable(isArrayOf(isString)),
+    unitsConsumed: isOptional(isNumber),
+  }))();
 
 type AddressTableLookupJson = { accountKey: string; writableIndexes: number[]; readonlyIndexes: number[] };
 
@@ -92,82 +98,87 @@ type TransactionResponseJson = Omit<TransactionResponse, 'transaction' | 'meta'>
   meta: TransactionMetaJson | null;
 };
 
-const isCompiledInstruction = isObjectOf<MessageJson['instructions'][number]>({
-  programIdIndex: isNumber,
-  accounts: isArrayOf(isNumber),
-  data: isString,
-});
+const isCompiledInstruction = /* @__PURE__ */ (() =>
+  isObjectOf<MessageJson['instructions'][number]>({
+    programIdIndex: isNumber,
+    accounts: isArrayOf(isNumber),
+    data: isString,
+  }))();
 
-const isMessage = isObjectOf<MessageJson>({
-  accountKeys: isArrayOf(isString),
-  header: isObjectOf<MessageHeader>({
-    numRequiredSignatures: isNumber,
-    numReadonlySignedAccounts: isNumber,
-    numReadonlyUnsignedAccounts: isNumber,
-  }),
-  instructions: isArrayOf(isCompiledInstruction),
-  recentBlockhash: isString,
-  addressTableLookups: isOptional(
-    isArrayOf(
-      isObjectOf<AddressTableLookupJson>({
-        accountKey: isString,
-        writableIndexes: isArrayOf(isNumber),
-        readonlyIndexes: isArrayOf(isNumber),
-      }),
+const isMessage = /* @__PURE__ */ (() =>
+  isObjectOf<MessageJson>({
+    accountKeys: isArrayOf(isString),
+    header: isObjectOf<MessageHeader>({
+      numRequiredSignatures: isNumber,
+      numReadonlySignedAccounts: isNumber,
+      numReadonlyUnsignedAccounts: isNumber,
+    }),
+    instructions: isArrayOf(isCompiledInstruction),
+    recentBlockhash: isString,
+    addressTableLookups: isOptional(
+      isArrayOf(
+        isObjectOf<AddressTableLookupJson>({
+          accountKey: isString,
+          writableIndexes: isArrayOf(isNumber),
+          readonlyIndexes: isArrayOf(isNumber),
+        }),
+      ),
     ),
-  ),
-});
+  }))();
 
 type TokenBalance = NonNullable<TransactionMeta['preTokenBalances']>[number];
 
-const isTokenBalances = isOptional(
-  isNullable(
-    isArrayOf(
-      isObjectOf<TokenBalance>({
-        accountIndex: isNumber,
-        mint: isString,
-        owner: isOptional(isString),
-        programId: isOptional(isString),
-        uiTokenAmount: isTokenAmount,
-      }),
+const isTokenBalances = /* @__PURE__ */ (() =>
+  isOptional(
+    isNullable(
+      isArrayOf(
+        isObjectOf<TokenBalance>({
+          accountIndex: isNumber,
+          mint: isString,
+          owner: isOptional(isString),
+          programId: isOptional(isString),
+          uiTokenAmount: isTokenAmount,
+        }),
+      ),
     ),
-  ),
-);
+  ))();
 
 type InnerInstruction = NonNullable<TransactionMeta['innerInstructions']>[number];
 
-const isTransactionMeta = isObjectOf<TransactionMetaJson>({
-  err: isTransactionError,
-  fee: isNumber,
-  innerInstructions: isOptional(
-    isNullable(
-      isArrayOf(isObjectOf<InnerInstruction>({ index: isNumber, instructions: isArrayOf(isCompiledInstruction) })),
+const isTransactionMeta = /* @__PURE__ */ (() =>
+  isObjectOf<TransactionMetaJson>({
+    err: isTransactionError,
+    fee: isNumber,
+    innerInstructions: isOptional(
+      isNullable(
+        isArrayOf(isObjectOf<InnerInstruction>({ index: isNumber, instructions: isArrayOf(isCompiledInstruction) })),
+      ),
     ),
-  ),
-  preBalances: isArrayOf(isNumber),
-  postBalances: isArrayOf(isNumber),
-  logMessages: isOptional(isNullable(isArrayOf(isString))),
-  preTokenBalances: isTokenBalances,
-  postTokenBalances: isTokenBalances,
-  loadedAddresses: isOptional(
-    isObjectOf<{ writable: string[]; readonly: string[] }>({
-      writable: isArrayOf(isString),
-      readonly: isArrayOf(isString),
-    }),
-  ),
-  computeUnitsConsumed: isOptional(isNumber),
-});
+    preBalances: isArrayOf(isNumber),
+    postBalances: isArrayOf(isNumber),
+    logMessages: isOptional(isNullable(isArrayOf(isString))),
+    preTokenBalances: isTokenBalances,
+    postTokenBalances: isTokenBalances,
+    loadedAddresses: isOptional(
+      isObjectOf<{ writable: string[]; readonly: string[] }>({
+        writable: isArrayOf(isString),
+        readonly: isArrayOf(isString),
+      }),
+    ),
+    computeUnitsConsumed: isOptional(isNumber),
+  }))();
 
-export const isTransactionResponse = isObjectOf<TransactionResponseJson>({
-  slot: isNumber,
-  transaction: isObjectOf<TransactionResponseJson['transaction']>({
-    message: isMessage,
-    signatures: isArrayOf(isString),
-  }),
-  meta: isNullable(isTransactionMeta),
-  blockTime: isOptional(isNullable(isNumber)),
-  version: isOptional(isLiteral('legacy', 0)),
-});
+export const isTransactionResponse = /* @__PURE__ */ (() =>
+  isObjectOf<TransactionResponseJson>({
+    slot: isNumber,
+    transaction: isObjectOf<TransactionResponseJson['transaction']>({
+      message: isMessage,
+      signatures: isArrayOf(isString),
+    }),
+    meta: isNullable(isTransactionMeta),
+    blockTime: isOptional(isNullable(isNumber)),
+    version: isOptional(isLiteral('legacy', 0)),
+  }))();
 
 const toKeys = (addresses: string[]): PublicKey[] => addresses.map(address => new PublicKey(address));
 
