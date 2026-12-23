@@ -33,7 +33,7 @@ export interface GemWalletLike {
   getNetwork?: () => Promise<{ result?: { chain?: string; network?: string } } | undefined>;
 }
 
-/** Raw-key mode: signing happens locally via `xrpl`, for headless flows and tests. */
+/** Raw-key mode: signing happens locally, for headless flows and tests. */
 export type PrivateKeyXrpWalletConfig = {
   /**
    * Ed25519 family seed (`sEd…`), or its 16 bytes of entropy as hex; any other length is refused. Secp256k1 is refused

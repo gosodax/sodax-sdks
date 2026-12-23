@@ -1,0 +1,23 @@
+@sodax/xrp-sdk
+
+This package contains code modified from these packages of https://github.com/XRPLF/xrpl.js, commit d19d2a0:
+- xrpl 6.0.0: checking, signing and hashing a transaction. ISC; see LICENSE.
+- ripple-keypairs 4.0.0: ed25519 keys. ISC; see LICENSE.
+- ripple-binary-codec 3.0.0: the binary format of a transaction. ISC; see LICENSE.
+- ripple-address-codec 6.0.0: seeds, addresses and X-addresses. Its package.json declares ISC and its LICENSE file is
+  Apache-2.0, so this package follows both; see LICENSE and LICENSE-APACHE. Copyright 2020 Ripple Labs Inc.
+
+Copyright notices of the ISC packages are in LICENSE.
+
+Modifications by SODAX:
+- Kept only what SODAX uses: ed25519 accounts from a family seed or its entropy, and signing a Payment or a TrustSet
+  with one key. The field table holds the fields the ledger accepts on those two transaction types. Decoding,
+  multisigning, secp256k1 signing, the other transaction types and the network client are gone.
+- Curve operations and hashes come from @noble/curves and @noble/hashes in place of @xrplf/isomorphic.
+- The bignumber.js settings are left alone; upstream changes them for every user of the shared copy.
+- Transactions that xrpl 4 signs and xrpl 6 refuses are still signed: one whose account is not the signing key's, as
+  with a regular key, and a Payment with the flag 0x00080000.
+- Flags must be a number. xrpl 6 also takes an object of flag names, which xrpl 4 refused when encoding.
+- A number field given as text that is not a number is refused, where upstream writes 0.
+- A new key pair is not tested with a trial signature, and a wallet does not expose its private key as a property.
+- Some error messages are clearer; those of xrpl 4 are kept where it names the field.
