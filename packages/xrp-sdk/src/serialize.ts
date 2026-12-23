@@ -5,58 +5,67 @@ import { isRecord, isString } from './guards.js';
 import { encodePathSet } from './path-set.js';
 import { encodeAccountId, encodeBlob, encodeHash, encodeUInt32 } from './primitives.js';
 
-type Encode = (value: unknown) => Uint8Array;
-type Field = { type: number; id: number; encode: Encode; hasLength?: boolean; isSigned?: false };
-
 const TRANSACTION_TYPES = { Payment: 0, TrustSet: 20 };
 
 export const isTransactionType = (value: unknown): value is keyof typeof TRANSACTION_TYPES =>
   isString(value) && Object.hasOwn(TRANSACTION_TYPES, value);
 
-const OBJECT_END = Uint8Array.of(0xe1);
-const ARRAY_END = Uint8Array.of(0xf1);
+const OBJECT_END = /* @__PURE__ */ Uint8Array.of(0xe1);
+const ARRAY_END = /* @__PURE__ */ Uint8Array.of(0xf1);
 
-const uint32 = (id: number): Field => ({ type: 2, id, encode: encodeUInt32 });
-const hash256 = (id: number): Field => ({ type: 5, id, encode: value => encodeHash(value, 32) });
-const amount = (id: number): Field => ({ type: 6, id, encode: encodeAmount });
-const blob = (id: number): Field => ({ type: 7, id, encode: encodeBlob, hasLength: true });
-const account = (id: number): Field => ({ type: 8, id, encode: encodeAccountId, hasLength: true });
+/** The fields the ledger accepts on a Payment or a TrustSet, as the type and number its binary format gives them. */
+const FIELDS = {
+  TransactionType: { type: 1, id: 2 },
+  NetworkID: { type: 2, id: 1 },
+  Flags: { type: 2, id: 2 },
+  SourceTag: { type: 2, id: 3 },
+  Sequence: { type: 2, id: 4 },
+  DestinationTag: { type: 2, id: 14 },
+  QualityIn: { type: 2, id: 20 },
+  QualityOut: { type: 2, id: 21 },
+  LastLedgerSequence: { type: 2, id: 27 },
+  OperationLimit: { type: 2, id: 29 },
+  TicketSequence: { type: 2, id: 41 },
+  PreviousTxnID: { type: 5, id: 5 },
+  AccountTxnID: { type: 5, id: 9 },
+  InvoiceID: { type: 5, id: 17 },
+  DomainID: { type: 5, id: 34 },
+  Amount: { type: 6, id: 1 },
+  LimitAmount: { type: 6, id: 3 },
+  Fee: { type: 6, id: 8 },
+  SendMax: { type: 6, id: 9 },
+  DeliverMin: { type: 6, id: 10 },
+  SigningPubKey: { type: 7, id: 3 },
+  TxnSignature: { type: 7, id: 4 },
+  MemoType: { type: 7, id: 12 },
+  MemoData: { type: 7, id: 13 },
+  MemoFormat: { type: 7, id: 14 },
+  Account: { type: 8, id: 1 },
+  Destination: { type: 8, id: 3 },
+  Delegate: { type: 8, id: 12 },
+  Memo: { type: 14, id: 10 },
+  Memos: { type: 15, id: 9 },
+  Paths: { type: 18, id: 1 },
+  CredentialIDs: { type: 19, id: 5 },
+} as const;
 
-/** The fields the ledger accepts on a Payment or a TrustSet, with the numbers its binary format gives them. */
-export const FIELDS: ReadonlyMap<string, Field> = new Map<string, Field>([
-  ['TransactionType', { type: 1, id: 2, encode: encodeTransactionType }],
-  ['NetworkID', uint32(1)],
-  ['Flags', uint32(2)],
-  ['SourceTag', uint32(3)],
-  ['Sequence', uint32(4)],
-  ['DestinationTag', uint32(14)],
-  ['QualityIn', uint32(20)],
-  ['QualityOut', uint32(21)],
-  ['LastLedgerSequence', uint32(27)],
-  ['OperationLimit', uint32(29)],
-  ['TicketSequence', uint32(41)],
-  ['PreviousTxnID', hash256(5)],
-  ['AccountTxnID', hash256(9)],
-  ['InvoiceID', hash256(17)],
-  ['DomainID', hash256(34)],
-  ['Amount', amount(1)],
-  ['LimitAmount', amount(3)],
-  ['Fee', amount(8)],
-  ['SendMax', amount(9)],
-  ['DeliverMin', amount(10)],
-  ['SigningPubKey', blob(3)],
-  ['TxnSignature', { ...blob(4), isSigned: false }],
-  ['MemoType', blob(12)],
-  ['MemoData', blob(13)],
-  ['MemoFormat', blob(14)],
-  ['Account', account(1)],
-  ['Destination', account(3)],
-  ['Delegate', account(12)],
-  ['Memo', { type: 14, id: 10, encode: value => concatBytes(encodeFields(value), OBJECT_END) }],
-  ['Memos', { type: 15, id: 9, encode: encodeMemos }],
-  ['Paths', { type: 18, id: 1, encode: encodePathSet }],
-  ['CredentialIDs', { type: 19, id: 5, encode: encodeHashes, hasLength: true }],
-]);
+type Field = (typeof FIELDS)[keyof typeof FIELDS];
+type TypeEncoder = { encode: (value: unknown) => Uint8Array; hasLength?: boolean };
+
+const ENCODERS: Record<Field['type'], TypeEncoder> = {
+  1: { encode: encodeTransactionType },
+  2: { encode: encodeUInt32 },
+  5: { encode: value => encodeHash(value, 32) },
+  6: { encode: encodeAmount },
+  7: { encode: encodeBlob, hasLength: true },
+  8: { encode: encodeAccountId, hasLength: true },
+  14: { encode: value => concatBytes(encodeFields(value), OBJECT_END) },
+  15: { encode: encodeMemos },
+  18: { encode: encodePathSet },
+  19: { encode: encodeHashes, hasLength: true },
+};
+
+const isFieldName = (name: string): name is keyof typeof FIELDS => Object.hasOwn(FIELDS, name);
 
 function encodeTransactionType(value: unknown): Uint8Array {
   if (!isTransactionType(value)) throw new Error('Cannot construct TransactionType from given value');
@@ -95,11 +104,9 @@ function encodeLength(length: number): Uint8Array {
 
 /** Finds a field. Lower-case names, such as the `hash` a node adds, are not ledger fields and are skipped. */
 function findField(name: string): Field | undefined {
-  const field = FIELDS.get(name);
-  if (!field && name.charAt(0) !== name.charAt(0).toLowerCase()) {
-    throw new Error(`Field ${name} is not defined in the definitions`);
-  }
-  return field;
+  if (isFieldName(name)) return FIELDS[name];
+  if (name.charAt(0) === name.charAt(0).toLowerCase()) return undefined;
+  throw new Error(`Field ${name} is not defined in the definitions`);
 }
 
 function encodeFields(object: unknown, forSigning = false): Uint8Array {
@@ -107,12 +114,14 @@ function encodeFields(object: unknown, forSigning = false): Uint8Array {
   const parts = Object.entries(object)
     .flatMap(([name, value]) => {
       const field = findField(name);
-      return field && value !== undefined && !(forSigning && field.isSigned === false) ? [{ field, value }] : [];
+      const isLeftOut = value === undefined || (forSigning && name === 'TxnSignature');
+      return field && !isLeftOut ? [{ field, value }] : [];
     })
     .sort((a, b) => a.field.type - b.field.type || a.field.id - b.field.id)
     .flatMap(({ field, value }) => {
-      const bytes = field.encode(value);
-      return [encodeHeader(field), ...(field.hasLength ? [encodeLength(bytes.length)] : []), bytes];
+      const { encode, hasLength } = ENCODERS[field.type];
+      const bytes = encode(value);
+      return [encodeHeader(field), ...(hasLength ? [encodeLength(bytes.length)] : []), bytes];
     });
   return concatBytes(...parts);
 }

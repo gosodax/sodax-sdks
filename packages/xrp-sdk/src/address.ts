@@ -3,10 +3,10 @@ import { concatBytes } from '@noble/hashes/utils';
 import { base58xrp } from '@scure/base';
 import { bytesToHex } from './bytes.js';
 
-const ACCOUNT_ID_PREFIX = Uint8Array.of(0x00);
-const ED25519_SEED_PREFIX = Uint8Array.of(0x01, 0xe1, 0x4b);
-const SECP256K1_SEED_PREFIX = Uint8Array.of(0x21);
-const X_ADDRESS_PREFIXES = [Uint8Array.of(0x05, 0x44), Uint8Array.of(0x04, 0x93)]; // Mainnet, testnet
+const ACCOUNT_ID_PREFIX = /* @__PURE__ */ Uint8Array.of(0x00);
+const ED25519_SEED_PREFIX = /* @__PURE__ */ Uint8Array.of(0x01, 0xe1, 0x4b);
+const SECP256K1_SEED_PREFIX = /* @__PURE__ */ Uint8Array.of(0x21);
+const X_ADDRESS_PREFIXES = [/* @__PURE__ */ Uint8Array.of(0x05, 0x44), /* @__PURE__ */ Uint8Array.of(0x04, 0x93)]; // Mainnet, testnet
 
 const ACCOUNT_ID_LENGTH = 20;
 const SEED_LENGTH = 16;

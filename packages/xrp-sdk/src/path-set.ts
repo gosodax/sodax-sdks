@@ -3,8 +3,8 @@ import { bytesToHex } from './bytes.js';
 import { isFilledArray, isRecord, isString } from './guards.js';
 import { encodeAccountId, encodeCurrency, encodeHash } from './primitives.js';
 
-const PATH_SEPARATOR = Uint8Array.of(0xff);
-const PATH_SET_END = Uint8Array.of(0x00);
+const PATH_SEPARATOR = /* @__PURE__ */ Uint8Array.of(0xff);
+const PATH_SET_END = /* @__PURE__ */ Uint8Array.of(0x00);
 
 const ACCOUNT = 0x01;
 const CURRENCY = 0x10;

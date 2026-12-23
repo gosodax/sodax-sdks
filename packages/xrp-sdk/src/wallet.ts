@@ -8,9 +8,9 @@ import { bytesToHex, sha512Half } from './bytes.js';
 import { serializeTransaction } from './serialize.js';
 import { validate } from './validate.js';
 
-const ED25519_PREFIX = Uint8Array.of(0xed);
-const SIGNING_PREFIX = Uint8Array.of(0x53, 0x54, 0x58, 0x00); // "STX"
-const TRANSACTION_ID_PREFIX = Uint8Array.of(0x54, 0x58, 0x4e, 0x00); // "TXN"
+const ED25519_PREFIX = /* @__PURE__ */ Uint8Array.of(0xed);
+const SIGNING_PREFIX = /* @__PURE__ */ Uint8Array.of(0x53, 0x54, 0x58, 0x00); // "STX"
+const TRANSACTION_ID_PREFIX = /* @__PURE__ */ Uint8Array.of(0x54, 0x58, 0x4e, 0x00); // "TXN"
 
 /** An ed25519 XRP Ledger account that signs locally. Byte strings are upper-case hex. */
 export class Wallet {

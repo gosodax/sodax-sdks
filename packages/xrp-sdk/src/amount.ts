@@ -10,8 +10,8 @@ const MIN_XRP = '1e-6';
 const MAX_DROPS = '1e17';
 const MAX_MPT = '9223372036854775807';
 
-const NOT_XRP = 1n << 63n;
-const POSITIVE = 1n << 62n;
+const NOT_XRP = 0x8000000000000000n;
+const POSITIVE = 0x4000000000000000n;
 const MPT_POSITIVE = 0x60;
 
 type IssuedAmount = { currency: string; issuer: string; value: string };
