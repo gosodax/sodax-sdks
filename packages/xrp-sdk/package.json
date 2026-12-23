@@ -1,0 +1,59 @@
+{
+  "name": "@sodax/xrp-sdk",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Private SODAX workspace package: the XRP Ledger account and transaction-signing code SODAX uses, on the @noble and @scure libraries it already ships. Bundled into @sodax/wallet-sdk-core; never published.",
+  "upstream": {
+    "xrpl": {
+      "repository": "https://github.com/XRPLF/xrpl.js",
+      "version": "6.0.0",
+      "commit": "d19d2a0dfbee165918e64f533cc73c8586a242d9"
+    },
+    "ripple-keypairs": {
+      "repository": "https://github.com/XRPLF/xrpl.js",
+      "version": "4.0.0",
+      "commit": "d19d2a0dfbee165918e64f533cc73c8586a242d9"
+    },
+    "ripple-binary-codec": {
+      "repository": "https://github.com/XRPLF/xrpl.js",
+      "version": "3.0.0",
+      "commit": "d19d2a0dfbee165918e64f533cc73c8586a242d9"
+    },
+    "ripple-address-codec": {
+      "repository": "https://github.com/XRPLF/xrpl.js",
+      "version": "6.0.0",
+      "commit": "d19d2a0dfbee165918e64f533cc73c8586a242d9"
+    }
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "checkTs": "tsc --noEmit && tsc -p tsconfig.check.json",
+    "test": "vitest run",
+    "pretty": "biome format . --write",
+    "lint": "biome lint . --write",
+    "check:knip": "knip",
+    "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
+  },
+  "dependencies": {
+    "@noble/curves": "catalog:",
+    "@noble/hashes": "catalog:",
+    "@scure/base": "catalog:",
+    "bignumber.js": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "esbuild": "^0.28.0",
+    "knip": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "license": "ISC AND Apache-2.0"
+}
