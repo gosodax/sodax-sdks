@@ -6,12 +6,12 @@ import {
   hexToNumber,
   keccak256,
   pad,
-  parseAbiParameters,
   sliceHex,
   trim,
   zeroAddress,
 } from 'viem';
 import { invariant } from '../core/invariant.js';
+import { POOL_KEY_COMPONENTS } from './abis.js';
 import { HOOKS_REGISTRATION_KEYS } from './constants.js';
 import type { BinPoolParameter, CLPoolParameter, EncodedPoolKey, HooksRegistration, PoolKey } from './types.js';
 
@@ -88,13 +88,6 @@ export const getPoolId = ({
 }: PoolKey): Hex => {
   const poolParameter = encodePoolParameters(parameters);
   return keccak256(
-    encodeAbiParameters(parseAbiParameters('address, address, address, address, uint24, bytes32'), [
-      currency0,
-      currency1,
-      hooks,
-      poolManager,
-      fee,
-      poolParameter,
-    ]),
+    encodeAbiParameters(POOL_KEY_COMPONENTS, [currency0, currency1, hooks, poolManager, fee, poolParameter]),
   );
 };

@@ -6,15 +6,15 @@ function mulShift(val: bigint, mulBy: string): bigint {
   return (val * BigInt(mulBy)) >> 128n;
 }
 
-const Q32 = 2n ** 32n;
+const Q32 = 0x100000000n;
 
 const MIN_TICK = -887272;
-const MAX_TICK = -MIN_TICK;
+const MAX_TICK = 887272;
 const MIN_SQRT_RATIO = 4295128739n;
 const MAX_SQRT_RATIO = 1461446703485210103287273052203988822378723970342n;
 
 /** The sqrt ratio as a Q64.96 for `tick`, i.e. sqrt(1.0001)^tick. */
-function getSqrtRatioAtTick(tick: number): bigint {
+export function getSqrtRatioAtTick(tick: number): bigint {
   invariant(tick >= MIN_TICK && tick <= MAX_TICK && Number.isInteger(tick), 'TICK');
   const absTick = tick < 0 ? tick * -1 : tick;
 
@@ -49,7 +49,7 @@ function getSqrtRatioAtTick(tick: number): bigint {
 }
 
 /** The greatest tick whose sqrt ratio is at most `sqrtRatioX96`. */
-function getTickAtSqrtRatio(sqrtRatioX96: bigint): number {
+export function getTickAtSqrtRatio(sqrtRatioX96: bigint): number {
   invariant(sqrtRatioX96 >= MIN_SQRT_RATIO && sqrtRatioX96 < MAX_SQRT_RATIO, 'SQRT_RATIO');
 
   const sqrtRatioX128 = sqrtRatioX96 << 32n;
@@ -72,17 +72,3 @@ function getTickAtSqrtRatio(sqrtRatioX96: bigint): number {
   if (tickLow === tickHigh) return tickLow;
   return getSqrtRatioAtTick(tickHigh) <= sqrtRatioX96 ? tickHigh : tickLow;
 }
-
-/** Tick math from upstream v3-sdk `TickMath`. */
-export const TickMath = {
-  /** The minimum tick that can be used on any pool. */
-  MIN_TICK,
-  /** The maximum tick that can be used on any pool. */
-  MAX_TICK,
-  /** The sqrt ratio at the minimum tick. */
-  MIN_SQRT_RATIO,
-  /** The sqrt ratio at the maximum tick. */
-  MAX_SQRT_RATIO,
-  getSqrtRatioAtTick,
-  getTickAtSqrtRatio,
-} as const;
