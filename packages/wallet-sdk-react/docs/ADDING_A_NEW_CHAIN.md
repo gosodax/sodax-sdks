@@ -57,7 +57,7 @@ Add the chain's identity and types to `packages/types/src/`:
    ```typescript
    export type AptosChainKey = typeof ChainKeys.APTOS_MAINNET;
    ```
-4. **Chain info entry** in [`packages/types/src/chains/chains.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts) (`baseChainInfo`):
+4. **Chain info entry** in `packages/types/src/chains/chain-info.ts` (`baseChainInfo`):
    ```typescript
    [ChainKeys.APTOS_MAINNET]: { type: 'APTOS', chainId: '0x1' /* or numeric */, displayName: 'Aptos' }
    ```

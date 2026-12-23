@@ -6,7 +6,8 @@ Use it as the template shape for a new non-EVM family; confirm each file in `src
 
 ## `@sodax/types`
 - `chains/chain-keys.ts` — `STACKS_MAINNET: 'stacks'`.
-- `chains/chains.ts` — a `baseChainInfo` entry `{ name: 'Stacks', key, type: 'STACKS', chainId, mainnet, explorer }` + a `spokeChainConfig[STACKS_MAINNET]` entry.
+- `chains/chain-info.ts` — a `baseChainInfo` entry `{ name: 'Stacks', key, type: 'STACKS', chainId, mainnet, explorer }`.
+- `chains/chains.ts` — a `spokeChainConfig[STACKS_MAINNET]` entry.
 - `chains/tokens.ts` — `stacksSupportedTokens`; opt-in via `swap/swap.ts` / `moneyMarket/moneyMarket.ts` (use the `add-token` skill).
 - `stacks/stacks.ts` — Stacks types + raw receipt types + the `IStacksWalletProvider` interface (extends `WalletAddressProvider`).
 - `wallet/providers.ts` — `IStacksWalletProvider` added to the provider union.

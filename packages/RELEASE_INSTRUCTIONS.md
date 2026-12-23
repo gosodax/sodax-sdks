@@ -103,6 +103,11 @@ number that would collide with another release.
 Pushing the tag `@sodax/<pkg>@<version>` runs the same workflow for that one package, with the same
 checks. Prefer the unified `@sdks@*` flow for normal releases so packages stay version-aligned.
 
+**Check its `@sodax/*` dependencies first.** The package loads them from npm at the versions it names,
+`@sodax/types` included, while the workflow tests it against the source in this repository. If one of
+them has changed since that version was published, use the unified flow instead: the release can pass
+every check and still fail to load.
+
 **A release never moves `latest` backwards.** The workflow refuses a stable version lower than the
 package's current `latest` on npm (for example `@sodax/sdk@2.1.1` while `latest` is `2.2.0`) before
 anything is published, naming the package, the version and the current `latest`. A stable backport to

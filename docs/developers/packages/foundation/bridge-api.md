@@ -11,7 +11,7 @@ Minimal, type-safe HTTP client for the SODAX backend **Bridge API**.
   transforms each chain-specific unsigned `tx` back to its domain shape
   (decimal-string → `bigint`, Injective index-object bytes → `Uint8Array`).
 - Zero dependency on `@sodax/sdk`, viem, or wallet providers — only
-  `@sodax/types` (types) and `valibot`.
+  `@sodax/types` (types and chain info) and `valibot`.
 
 It is the single source of the bridge wire client: `@sodax/sdk`'s `BridgeApiService`
 (`sodax.api.bridge`) is a thin adapter over this package, adding the SDK's

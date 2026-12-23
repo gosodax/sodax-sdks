@@ -52,7 +52,7 @@ A new non-EVM chain follows §2; it is **not** a copy of an existing one. Ask wh
 
 ## 1. EVM chain (smaller — but NOT zero-code)
 Reuses the shared `EvmSpokeService` (no new spoke service), but you MUST also update the **hardcoded viem-chain maps** — miss them and the chain compiles yet has no runtime route / wallet:
-- **types:** chain key (`chain-keys.ts`); `baseChainInfo` (`type: 'EVM'`) + `spokeChainConfig` (`chains.ts`); tokens (via `add-token`).
+- **types:** chain key (`chain-keys.ts`); `baseChainInfo` (`type: 'EVM'`, `chain-info.ts`) + `spokeChainConfig` (`chains.ts`); tokens (via `add-token`).
 - **sdk:** add a `case` to `getEvmViemChain` in `shared/utils/constant-utils.ts` (returns the viem `Chain`).
 - **wallet-sdk-core:** add a `case` to `getEvmViemChain` in `wallet-providers/evm/EvmWalletProvider.ts`.
 - **wallet-sdk-react:** add the chain to **both** the `chains` array AND the `transports` map in `createWagmiConfig` (`xchains/evm/EvmXService.ts`); add a `<Chain>ChainEntry` in `types/config.ts`.
@@ -62,7 +62,8 @@ Reuses the shared `EvmSpokeService` (no new spoke service), but you MUST also up
 Template: read a recent same-shape chain end-to-end (`Stacks`, `Near`, `Sui`, …). Touch points:
 - **types (deepest layer):**
   - `chains/chain-keys.ts`: chain key (+ a `ChainTypeArr` member for a NEW family).
-  - `chains/chains.ts`: `baseChainInfo` (`type`, explorer) + `spokeChainConfig` (addresses / RPC).
+  - `chains/chain-info.ts`: `baseChainInfo` (`type`, explorer), relay id, chain key type and lists.
+  - `chains/chains.ts`: `spokeChainConfig` (addresses / RPC).
   - `<chain>/<chain>.ts` (+ extras, e.g. `near/near-api-js.ts`): chain types, raw tx/receipt types, and the `I<Chain>WalletProvider` interface (extends `WalletAddressProvider`).
   - `wallet/providers.ts`: add `I<Chain>WalletProvider` to the provider union.
   - **`common/common.ts` — the easiest-to-miss for a NEW family:** add a branch to **every** per-family conditional type (`GetChainType`, `GetAddressType`, `GetTokenAddressType`, `GetWalletProviderType`, `TxReturnType`, the estimate-gas return types); `checkTs` enumerates every gap. Estimate-gas has two shapes (decimal string vs structured object) — confirm which your family uses in `common.ts`.
@@ -81,7 +82,7 @@ Template: read a recent same-shape chain end-to-end (`Stacks`, `Near`, `Sui`, �
 
 ## 2b. MPC-relay chain (Tron-like) — §2 plus a different settlement
 The hub reaches the chain through the MPC relay, not the intent relay. Template: Tron (`TronSpokeService`, `shared/services/mpcRelay/`). On top of §2:
-- **types:** an entry in `MpcRelayChainMap` (`chains/chains.ts`: relay chain id + withdraw scheme), keeping the `RelayChainIdMap` entry (hub wallet derivation and the intent `srcChain` / `dstChain` still read it); a chain config extending `MpcRelayChainConfig` (`mpcRelayApiEndpoint`, `addresses.reserve`); and a `MpcRelayPayoutMinimums` entry with a floor for every token the chain lists, sized to the solver's fee cap (its JSDoc says why): a missing chain fails the typecheck, a missing token fails the `@sodax/types` tests, and the guarded SDK payout entry points refuse it.
+- **types:** an entry in `MpcRelayChainMap` (`chains/chains.ts`: relay chain id + withdraw scheme), keeping the `RelayChainIdMap` entry (`chains/chain-info.ts`; hub wallet derivation and the intent `srcChain` / `dstChain` still read it); a chain config extending `MpcRelayChainConfig` (`mpcRelayApiEndpoint`, `addresses.reserve`); and a `MpcRelayPayoutMinimums` entry with a floor for every token the chain lists, sized to the solver's fee cap (its JSDoc says why): a missing chain fails the typecheck, a missing token fails the `@sodax/types` tests, and the guarded SDK payout entry points refuse it.
 - **sdk:** the spoke service implements `MpcRelaySettlement`; add its case to `SpokeService.getMpcRelaySettlement`. The MPC leg goes through `SpokeService.settle` / `settleHubRelease` behind an `isMpcRelayChainKey` branch, and a path neither can serve must refuse the chain before signing. Joining `MpcRelayChainMap` flips every such branch (refusals, backend-submit bypass, delivery): run `rg -n isMpcRelayChainKey packages/sdk/src` and check each fits the chain. Status readers use `SpokeService.getMpcRelayDeposit` / `getHubRelease` where intent-relay chains read the delivered packet.
 - **Addresses:** encode an address that receives funds with `encodeRecipient`; `encodeAddress` is the identity form (hub wallet derivation, signing). `encodeRecipient` branches on chain type (`shared/utils/shared-utils.ts`): add a branch if the chain's release decodes `to` differently.
 

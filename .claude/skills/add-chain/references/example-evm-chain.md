@@ -6,7 +6,8 @@ viem-chain maps** must get an entry, or the chain compiles yet has no runtime ro
 
 ## `@sodax/types`
 - `chains/chain-keys.ts` — the chain key (e.g. `KAIA_MAINNET: 'kaia'`). **No** new `ChainTypeArr` member — `type: 'EVM'` reuses the existing EVM family.
-- `chains/chains.ts` — a `baseChainInfo` entry with `type: 'EVM'` + a `spokeChainConfig` entry (addresses / RPC).
+- `chains/chain-info.ts` — a `baseChainInfo` entry with `type: 'EVM'`.
+- `chains/chains.ts` — a `spokeChainConfig` entry (addresses / RPC).
 - `chains/tokens.ts` + `swap.ts`/`moneyMarket.ts` — the chain's tokens (via the `add-token` skill).
 - **No** `<chain>/<chain>.ts`, no `wallet/providers.ts` change, no `common.ts` conditional branches — the EVM type already covers all of these.
 

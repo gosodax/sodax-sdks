@@ -27,7 +27,7 @@ export default defineConfig(options => ({
   target: 'es2023',
   treeshake: true,
   external: [], // tsup still externalizes all dependencies by default; this is additive, not a replacement
-  // near-api-js is ESM-only (CJS compat); the private @sodax/* slim packages must ship inside the bundle.
+  // near-api-js and @sodax/types are ESM-only (CJS compat); the private @sodax/* slim packages must ship inside the bundle.
   noExternal: [
     'near-api-js',
     '@sodax/types',
@@ -38,7 +38,9 @@ export default defineConfig(options => ({
     '@sodax/stellar-sdk',
     '@sodax/ton-sdk',
   ],
-  esbuildOptions(options) {
+  esbuildOptions(options, { format }) {
+    // ESM output imports `@sodax/types`, so an app with several SODAX packages ships its token tables once.
+    if (format === 'esm') options.external = ['@sodax/types'];
     options.platform = 'neutral'; // Don't assume node/browser — supports both
     options.mainFields = ['module', 'main'];
     options.conditions = ['import']; // Required because near-api-js is ESM-only. Only affects bundled (noExternal) packages.
