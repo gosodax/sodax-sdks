@@ -6,6 +6,9 @@ Private workspace package, never published and never installed directly. It hold
 `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react` bundle it at build time, so
 applications get it through those packages.
 
+Importing it costs nothing until something is used: the build marks everything that runs on import as pure, and
+`test/tree-shaking.test.ts` bundles each entry to check.
+
 - What was copied and changed: [`NOTICE`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/NOTICE)
 - Upstream versions and commits: the `upstream` field of [`package.json`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/package.json)
 - Working on it: [`AGENTS.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/AGENTS.md)
