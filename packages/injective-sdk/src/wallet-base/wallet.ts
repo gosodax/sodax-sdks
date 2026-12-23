@@ -4,44 +4,38 @@ import { Wallet } from './enums.js';
 export type EIP712WrapperVersion = 'v2' | 'v3';
 
 const evmWallets: readonly Wallet[] = [
-  Wallet.Magic,
-  Wallet.Rabby,
-  Wallet.Privy,
-  Wallet.BitGet,
-  Wallet.Ledger,
-  Wallet.Phantom,
-  Wallet.Rainbow,
-  Wallet.Turnkey,
-  Wallet.Metamask,
-  Wallet.KeplrEvm,
-  Wallet.OkxWallet,
-  Wallet.PrivateKey,
-  Wallet.TrezorBip32,
-  Wallet.TrezorBip44,
-  Wallet.TrustWallet,
-  Wallet.LedgerLegacy,
-  Wallet.WalletConnect,
-  Wallet.CosmostationEth,
+  'magic',
+  'rabby',
+  'privy',
+  'BitGet',
+  'ledger',
+  'phantom',
+  'rainbow',
+  'turnkey',
+  'metamask',
+  'keplr-evm',
+  'okx-wallet',
+  'private-key',
+  'trezor-bip32',
+  'trezor-bip44',
+  'trust-wallet',
+  'ledger-legacy',
+  'wallet-connect',
+  'cosmostation-eth',
 ];
 
 const evmBrowserWallets: readonly Wallet[] = [
-  Wallet.Rabby,
-  Wallet.BitGet,
-  Wallet.Phantom,
-  Wallet.Rainbow,
-  Wallet.Metamask,
-  Wallet.KeplrEvm,
-  Wallet.OkxWallet,
-  Wallet.TrustWallet,
+  'rabby',
+  'BitGet',
+  'phantom',
+  'rainbow',
+  'metamask',
+  'keplr-evm',
+  'okx-wallet',
+  'trust-wallet',
 ];
 
-const cosmosBrowserWallets: readonly Wallet[] = [
-  Wallet.Leap,
-  Wallet.Keplr,
-  Wallet.Ninji,
-  Wallet.OWallet,
-  Wallet.Cosmostation,
-];
+const cosmosBrowserWallets: readonly Wallet[] = ['leap', 'keplr', 'ninji', 'owallet', 'cosmostation'];
 
 export const isEvmWallet = (wallet: Wallet): boolean => evmWallets.includes(wallet);
 

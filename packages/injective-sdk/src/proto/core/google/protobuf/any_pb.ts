@@ -7,7 +7,7 @@ export interface Any {
   value: Uint8Array;
 }
 
-export const Any: MessageType<Any> = new MessageType<Any>('google.protobuf.Any', [
+export const Any: MessageType<Any> = /* @__PURE__ */ new MessageType<Any>('google.protobuf.Any', [
   {
     no: 1,
     name: 'type_url',

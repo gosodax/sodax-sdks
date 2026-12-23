@@ -8,7 +8,10 @@ export interface EthAccount {
   codeHash: Uint8Array;
 }
 
-export const EthAccount: MessageType<EthAccount> = new MessageType<EthAccount>('injective.types.v1beta1.EthAccount', [
-  { no: 1, name: 'base_account', kind: 'message', T: () => BaseAccount },
-  { no: 2, name: 'code_hash', kind: 'scalar', T: 12 },
-]);
+export const EthAccount: MessageType<EthAccount> = /* @__PURE__ */ new MessageType<EthAccount>(
+  'injective.types.v1beta1.EthAccount',
+  [
+    { no: 1, name: 'base_account', kind: 'message', T: () => BaseAccount },
+    { no: 2, name: 'code_hash', kind: 'scalar', T: 12 },
+  ],
+);

@@ -24,7 +24,6 @@ import { recoverTypedSignaturePubKey } from '../../utils/transaction.js';
 import { BaseGrpcConsumer } from '../base/BaseGrpcConsumer.js';
 
 const DEFAULT_BRIDGE_FEE_DENOM = 'inj';
-const DEFAULT_BRIDGE_FEE_PRICE = DEFAULT_GAS_PRICE.toString();
 
 interface FeeArgs {
   estimateGas?: boolean;
@@ -42,7 +41,7 @@ const createFee = ({
   estimateGas = true,
   gasLimit = DEFAULT_GAS_LIMIT,
   feeDenom = DEFAULT_BRIDGE_FEE_DENOM,
-  feePrice = DEFAULT_BRIDGE_FEE_PRICE,
+  feePrice = DEFAULT_GAS_PRICE.toString(),
 }: FeeArgs): CosmosTxFee => {
   const fee = CosmosTxFee.create({ price: [CosmosCoin.create({ denom: feeDenom, amount: feePrice })] });
 
