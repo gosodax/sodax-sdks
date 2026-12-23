@@ -26,8 +26,8 @@ interface CosmosBrowserWallet {
 }
 
 const cosmosWalletGlobals: Partial<Record<Wallet, string>> = {
-  [Wallet.Keplr]: 'keplr',
-  [Wallet.Leap]: 'leap',
+  keplr: 'keplr',
+  leap: 'leap',
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;

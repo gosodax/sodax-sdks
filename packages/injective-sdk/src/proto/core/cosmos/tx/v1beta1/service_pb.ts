@@ -5,19 +5,16 @@ import { ServiceType } from '@protobuf-ts/runtime-rpc';
 import { GasInfo, Result, TxResponse } from '../../base/abci/v1beta1/abci_pb.js';
 import { Tx } from './tx_pb.js';
 
-export enum BroadcastMode {
-  UNSPECIFIED = 0,
-  BLOCK = 1,
-  SYNC = 2,
-  ASYNC = 3,
-}
+export const BroadcastMode = { UNSPECIFIED: 0, BLOCK: 1, SYNC: 2, ASYNC: 3 } as const;
+
+export type BroadcastMode = (typeof BroadcastMode)[keyof typeof BroadcastMode];
 
 export interface BroadcastTxRequest {
   txBytes: Uint8Array;
   mode: BroadcastMode;
 }
 
-export const BroadcastTxRequest: MessageType<BroadcastTxRequest> = new MessageType<BroadcastTxRequest>(
+export const BroadcastTxRequest: MessageType<BroadcastTxRequest> = /* @__PURE__ */ new MessageType<BroadcastTxRequest>(
   'cosmos.tx.v1beta1.BroadcastTxRequest',
   [
     {
@@ -39,29 +36,32 @@ export interface BroadcastTxResponse {
   txResponse?: TxResponse;
 }
 
-export const BroadcastTxResponse: MessageType<BroadcastTxResponse> = new MessageType<BroadcastTxResponse>(
-  'cosmos.tx.v1beta1.BroadcastTxResponse',
-  [{ no: 1, name: 'tx_response', kind: 'message', T: () => TxResponse }],
-);
+export const BroadcastTxResponse: MessageType<BroadcastTxResponse> =
+  /* @__PURE__ */ new MessageType<BroadcastTxResponse>('cosmos.tx.v1beta1.BroadcastTxResponse', [
+    { no: 1, name: 'tx_response', kind: 'message', T: () => TxResponse },
+  ]);
 
 export interface GetTxRequest {
   hash: string;
 }
 
-export const GetTxRequest: MessageType<GetTxRequest> = new MessageType<GetTxRequest>('cosmos.tx.v1beta1.GetTxRequest', [
-  {
-    no: 1,
-    name: 'hash',
-    kind: 'scalar',
-    T: 9,
-  },
-]);
+export const GetTxRequest: MessageType<GetTxRequest> = /* @__PURE__ */ new MessageType<GetTxRequest>(
+  'cosmos.tx.v1beta1.GetTxRequest',
+  [
+    {
+      no: 1,
+      name: 'hash',
+      kind: 'scalar',
+      T: 9,
+    },
+  ],
+);
 
 export interface GetTxResponse {
   txResponse?: TxResponse;
 }
 
-export const GetTxResponse: MessageType<GetTxResponse> = new MessageType<GetTxResponse>(
+export const GetTxResponse: MessageType<GetTxResponse> = /* @__PURE__ */ new MessageType<GetTxResponse>(
   'cosmos.tx.v1beta1.GetTxResponse',
   [{ no: 2, name: 'tx_response', kind: 'message', T: () => TxResponse }],
 );
@@ -71,7 +71,7 @@ export interface SimulateRequest {
   txBytes: Uint8Array;
 }
 
-export const SimulateRequest: MessageType<SimulateRequest> = new MessageType<SimulateRequest>(
+export const SimulateRequest: MessageType<SimulateRequest> = /* @__PURE__ */ new MessageType<SimulateRequest>(
   'cosmos.tx.v1beta1.SimulateRequest',
   [
     { no: 1, name: 'tx', kind: 'message', T: () => Tx },
@@ -89,7 +89,7 @@ export interface SimulateResponse {
   result?: Result;
 }
 
-export const SimulateResponse: MessageType<SimulateResponse> = new MessageType<SimulateResponse>(
+export const SimulateResponse: MessageType<SimulateResponse> = /* @__PURE__ */ new MessageType<SimulateResponse>(
   'cosmos.tx.v1beta1.SimulateResponse',
   [
     { no: 1, name: 'gas_info', kind: 'message', T: () => GasInfo },
@@ -97,7 +97,7 @@ export const SimulateResponse: MessageType<SimulateResponse> = new MessageType<S
   ],
 );
 
-export const Service: ServiceType = new ServiceType('cosmos.tx.v1beta1.Service', [
+export const Service: ServiceType = /* @__PURE__ */ new ServiceType('cosmos.tx.v1beta1.Service', [
   { name: 'Simulate', I: SimulateRequest, O: SimulateResponse },
   { name: 'GetTx', I: GetTxRequest, O: GetTxResponse },
   { name: 'BroadcastTx', I: BroadcastTxRequest, O: BroadcastTxResponse },

@@ -3,15 +3,15 @@ import { SignDoc } from '../proto/core/cosmos/tx/v1beta1/tx_pb.js';
 import type { DirectSignResponse } from '../sdk-ts/core/tx/tx.js';
 import { uint8ArrayToBase64 } from '../sdk-ts/utils/encoding.js';
 import type { ChainId } from '../ts-types/index.js';
-import { Wallet, WalletDeviceType } from '../wallet-base/enums.js';
+import { type Wallet, WalletDeviceType } from '../wallet-base/enums.js';
 import type { ConcreteWalletStrategy, CosmosTransactionToSign } from '../wallet-base/types.js';
 import { CosmosWallet } from './wallet.js';
 
-const supportedWallets: readonly Wallet[] = [Wallet.Keplr, Wallet.Leap];
+const supportedWallets: readonly Wallet[] = ['keplr', 'leap'];
 
 const keystoreChangeEvents: Partial<Record<Wallet, string>> = {
-  [Wallet.Keplr]: 'keplr_keystorechange',
-  [Wallet.Leap]: 'leap_keystorechange',
+  keplr: 'keplr_keystorechange',
+  leap: 'leap_keystorechange',
 };
 
 const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e));

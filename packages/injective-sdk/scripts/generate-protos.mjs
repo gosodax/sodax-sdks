@@ -7,6 +7,7 @@
 //
 // Messages are emitted as reflection-based `MessageType`s (the same field metadata the generated
 // classes carry, without their hand-unrolled binary readers/writers); the parity test proves the bytes match.
+// Constructors are marked pure and enums are const objects, so bundlers can drop the unused ones.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -253,7 +254,11 @@ for (const [fileKey, names] of [...wanted].sort(([a], [b]) => a.localeCompare(b)
   const ordered = [...names].sort((a, b) => a.localeCompare(b));
   for (const name of ordered) {
     if (info.enums.has(name)) {
-      lines.push(print(info.enums.get(name), info.dts).replace(/^export declare enum/, 'export enum'));
+      const members = info.enums.get(name).members.map(m => `${m.name.text}: ${m.initializer.getText()}`);
+      lines.push(
+        `export const ${name} = { ${members.join(', ')} } as const;`,
+        `export type ${name} = (typeof ${name})[keyof typeof ${name}];`,
+      );
       continue;
     }
     const msg = info.messages.get(name);
@@ -285,7 +290,7 @@ for (const [fileKey, names] of [...wanted].sort(([a], [b]) => a.localeCompare(b)
     );
     lines.push(members.length ? print(trimmed, info.dts) : `export type ${name} = {};`);
     lines.push(
-      `export const ${name}: MessageType<${name}> = new MessageType<${name}>('${msg.typeName}', ${print(withoutOptions(msg.fields), msg.js)});`,
+      `export const ${name}: MessageType<${name}> = /* @__PURE__ */ new MessageType<${name}>('${msg.typeName}', ${print(withoutOptions(msg.fields), msg.js)});`,
     );
   }
 
@@ -296,7 +301,7 @@ for (const [fileKey, names] of [...wanted].sort(([a], [b]) => a.localeCompare(b)
     );
     runtime.add('ServiceType');
     lines.push(
-      `export const ${service}: ServiceType = new ServiceType('${svc.typeName}', [${kept.map(el => print(withoutOptions(el), el.getSourceFile())).join(', ')}]);`,
+      `export const ${service}: ServiceType = /* @__PURE__ */ new ServiceType('${svc.typeName}', [${kept.map(el => print(withoutOptions(el), el.getSourceFile())).join(', ')}]);`,
     );
   }
 

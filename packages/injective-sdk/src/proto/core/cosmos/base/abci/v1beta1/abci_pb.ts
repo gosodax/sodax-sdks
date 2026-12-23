@@ -10,7 +10,7 @@ export interface ABCIMessageLog {
   events: StringEvent[];
 }
 
-export const ABCIMessageLog: MessageType<ABCIMessageLog> = new MessageType<ABCIMessageLog>(
+export const ABCIMessageLog: MessageType<ABCIMessageLog> = /* @__PURE__ */ new MessageType<ABCIMessageLog>(
   'cosmos.base.abci.v1beta1.ABCIMessageLog',
   [
     { no: 1, name: 'msg_index', kind: 'scalar', T: 13 },
@@ -29,42 +29,48 @@ export interface Attribute {
   value: string;
 }
 
-export const Attribute: MessageType<Attribute> = new MessageType<Attribute>('cosmos.base.abci.v1beta1.Attribute', [
-  {
-    no: 1,
-    name: 'key',
-    kind: 'scalar',
-    T: 9,
-  },
-  {
-    no: 2,
-    name: 'value',
-    kind: 'scalar',
-    T: 9,
-  },
-]);
+export const Attribute: MessageType<Attribute> = /* @__PURE__ */ new MessageType<Attribute>(
+  'cosmos.base.abci.v1beta1.Attribute',
+  [
+    {
+      no: 1,
+      name: 'key',
+      kind: 'scalar',
+      T: 9,
+    },
+    {
+      no: 2,
+      name: 'value',
+      kind: 'scalar',
+      T: 9,
+    },
+  ],
+);
 
 export interface GasInfo {
   gasWanted: bigint;
   gasUsed: bigint;
 }
 
-export const GasInfo: MessageType<GasInfo> = new MessageType<GasInfo>('cosmos.base.abci.v1beta1.GasInfo', [
-  {
-    no: 1,
-    name: 'gas_wanted',
-    kind: 'scalar',
-    T: 4,
-    L: 0,
-  },
-  {
-    no: 2,
-    name: 'gas_used',
-    kind: 'scalar',
-    T: 4,
-    L: 0,
-  },
-]);
+export const GasInfo: MessageType<GasInfo> = /* @__PURE__ */ new MessageType<GasInfo>(
+  'cosmos.base.abci.v1beta1.GasInfo',
+  [
+    {
+      no: 1,
+      name: 'gas_wanted',
+      kind: 'scalar',
+      T: 4,
+      L: 0,
+    },
+    {
+      no: 2,
+      name: 'gas_used',
+      kind: 'scalar',
+      T: 4,
+      L: 0,
+    },
+  ],
+);
 
 export interface Result {
   data: Uint8Array;
@@ -73,7 +79,7 @@ export interface Result {
   msgResponses: Any[];
 }
 
-export const Result: MessageType<Result> = new MessageType<Result>('cosmos.base.abci.v1beta1.Result', [
+export const Result: MessageType<Result> = /* @__PURE__ */ new MessageType<Result>('cosmos.base.abci.v1beta1.Result', [
   {
     no: 1,
     name: 'data',
@@ -95,7 +101,7 @@ export interface StringEvent {
   attributes: Attribute[];
 }
 
-export const StringEvent: MessageType<StringEvent> = new MessageType<StringEvent>(
+export const StringEvent: MessageType<StringEvent> = /* @__PURE__ */ new MessageType<StringEvent>(
   'cosmos.base.abci.v1beta1.StringEvent',
   [
     {
@@ -124,66 +130,69 @@ export interface TxResponse {
   events: Event[];
 }
 
-export const TxResponse: MessageType<TxResponse> = new MessageType<TxResponse>('cosmos.base.abci.v1beta1.TxResponse', [
-  {
-    no: 1,
-    name: 'height',
-    kind: 'scalar',
-    T: 3,
-    L: 0,
-  },
-  { no: 2, name: 'txhash', kind: 'scalar', T: 9 },
-  {
-    no: 3,
-    name: 'codespace',
-    kind: 'scalar',
-    T: 9,
-  },
-  {
-    no: 4,
-    name: 'code',
-    kind: 'scalar',
-    T: 13,
-  },
-  {
-    no: 5,
-    name: 'data',
-    kind: 'scalar',
-    T: 9,
-  },
-  {
-    no: 6,
-    name: 'raw_log',
-    kind: 'scalar',
-    T: 9,
-  },
-  { no: 7, name: 'logs', kind: 'message', repeat: 2, T: () => ABCIMessageLog },
-  {
-    no: 8,
-    name: 'info',
-    kind: 'scalar',
-    T: 9,
-  },
-  {
-    no: 9,
-    name: 'gas_wanted',
-    kind: 'scalar',
-    T: 3,
-    L: 0,
-  },
-  {
-    no: 10,
-    name: 'gas_used',
-    kind: 'scalar',
-    T: 3,
-    L: 0,
-  },
-  { no: 11, name: 'tx', kind: 'message', T: () => Any },
-  {
-    no: 12,
-    name: 'timestamp',
-    kind: 'scalar',
-    T: 9,
-  },
-  { no: 13, name: 'events', kind: 'message', repeat: 2, T: () => Event },
-]);
+export const TxResponse: MessageType<TxResponse> = /* @__PURE__ */ new MessageType<TxResponse>(
+  'cosmos.base.abci.v1beta1.TxResponse',
+  [
+    {
+      no: 1,
+      name: 'height',
+      kind: 'scalar',
+      T: 3,
+      L: 0,
+    },
+    { no: 2, name: 'txhash', kind: 'scalar', T: 9 },
+    {
+      no: 3,
+      name: 'codespace',
+      kind: 'scalar',
+      T: 9,
+    },
+    {
+      no: 4,
+      name: 'code',
+      kind: 'scalar',
+      T: 13,
+    },
+    {
+      no: 5,
+      name: 'data',
+      kind: 'scalar',
+      T: 9,
+    },
+    {
+      no: 6,
+      name: 'raw_log',
+      kind: 'scalar',
+      T: 9,
+    },
+    { no: 7, name: 'logs', kind: 'message', repeat: 2, T: () => ABCIMessageLog },
+    {
+      no: 8,
+      name: 'info',
+      kind: 'scalar',
+      T: 9,
+    },
+    {
+      no: 9,
+      name: 'gas_wanted',
+      kind: 'scalar',
+      T: 3,
+      L: 0,
+    },
+    {
+      no: 10,
+      name: 'gas_used',
+      kind: 'scalar',
+      T: 3,
+      L: 0,
+    },
+    { no: 11, name: 'tx', kind: 'message', T: () => Any },
+    {
+      no: 12,
+      name: 'timestamp',
+      kind: 'scalar',
+      T: 9,
+    },
+    { no: 13, name: 'events', kind: 'message', repeat: 2, T: () => Event },
+  ],
+);

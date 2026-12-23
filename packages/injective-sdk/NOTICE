@@ -23,3 +23,5 @@ Modifications by SODAX:
   used, without per-module error-message maps.
 - Made WalletStrategy.loadStrategy synchronous: strategies are imported
   statically and created on demand, without lazy dynamic-import loading.
+- Emitted protobuf enums as const objects and marked message and service
+  constructors as pure, so bundlers can drop the unused ones.

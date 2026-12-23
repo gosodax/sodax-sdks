@@ -7,7 +7,7 @@ export interface Event {
   attributes: EventAttribute[];
 }
 
-export const Event: MessageType<Event> = new MessageType<Event>('cometbft.abci.v1.Event', [
+export const Event: MessageType<Event> = /* @__PURE__ */ new MessageType<Event>('cometbft.abci.v1.Event', [
   {
     no: 1,
     name: 'type',
@@ -23,7 +23,7 @@ export interface EventAttribute {
   index: boolean;
 }
 
-export const EventAttribute: MessageType<EventAttribute> = new MessageType<EventAttribute>(
+export const EventAttribute: MessageType<EventAttribute> = /* @__PURE__ */ new MessageType<EventAttribute>(
   'cometbft.abci.v1.EventAttribute',
   [
     {
