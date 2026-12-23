@@ -3,7 +3,7 @@ import { assertLength, ByteReader, concatBytes, decodeBase58, encodeBase58, enco
 import type { TransactionInstruction } from './instruction.js';
 import { PublicKey, type PublicKeyLike } from './public-key.js';
 
-const PACKET_DATA_SIZE = 1280 - 40 - 8;
+const PACKET_DATA_SIZE = 1232; // IPv6 MTU of 1280 bytes, less its headers
 const LEGACY_MESSAGE_BUFFER_SIZE = 2048;
 const VERSION_PREFIX_MASK = 0x7f;
 const VERSION_0_PREFIX = 0x80;
