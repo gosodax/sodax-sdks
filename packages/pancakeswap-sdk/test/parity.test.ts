@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Address, type Hex, isAddress, isHex } from 'viem';
 import { Fraction } from '../src/core/fraction.js';
+import { Rounding } from '../src/core/constants.js';
 import type { NumberFormat } from '../src/core/format.js';
 import { Token } from '../src/core/token.js';
 import {
@@ -9,13 +10,15 @@ import {
   encodeCLPositionManagerIncreaseLiquidityCalldata,
   encodeCLPositionManagerMintCalldata,
   getPoolId,
+  getSqrtRatioAtTick,
+  getTickAtSqrtRatio,
+  getToken0Amount,
+  getToken1Amount,
   maxLiquidityForAmount0Precise,
   maxLiquidityForAmount1,
   maxLiquidityForAmounts,
-  PositionMath,
   type Price,
   sqrtRatioX96ToPrice,
-  TickMath,
   tickToPrice,
 } from '../src/index.js';
 import type { BinPoolParameter, CLPoolParameter, EncodedPoolKey, PoolKey } from '../src/infinity/types.js';
@@ -41,6 +44,12 @@ const hex = (value: string): Hex => {
 const num = (value: unknown): number => {
   if (typeof value !== 'number') throw new Error(`fixture value is not a number: ${String(value)}`);
   return value;
+};
+
+const roundingMode = (value: unknown): Rounding => {
+  const mode = Object.values(Rounding).find(known => known === value);
+  if (mode === undefined) throw new Error(`fixture value is not a rounding mode: ${String(value)}`);
+  return mode;
 };
 
 const str = (value: unknown): string => {
@@ -121,20 +130,20 @@ describe(`parity with ${Object.entries(fixtures.upstream)
     for (const { numerator, denominator, significant, fixed } of fixtures.fractions) {
       const fraction = new Fraction(numerator, denominator);
       for (const [digits, rounding, formatIndex, expected] of significant) {
-        expect(fraction.toSignificant(num(digits), formats[num(formatIndex)], num(rounding))).toBe(expected);
+        expect(fraction.toSignificant(num(digits), formats[num(formatIndex)], roundingMode(rounding))).toBe(expected);
       }
       for (const [places, rounding, formatIndex, expected] of fixed) {
-        expect(fraction.toFixed(num(places), formats[num(formatIndex)], num(rounding))).toBe(expected);
+        expect(fraction.toFixed(num(places), formats[num(formatIndex)], roundingMode(rounding))).toBe(expected);
       }
     }
   });
 
   it('computes the same tick math', () => {
     for (const { tick, sqrtRatioX96 } of fixtures.tickMath) {
-      expect(TickMath.getSqrtRatioAtTick(tick).toString()).toBe(sqrtRatioX96);
+      expect(getSqrtRatioAtTick(tick).toString()).toBe(sqrtRatioX96);
     }
     for (const { sqrtRatioX96, tick } of fixtures.tickAtSqrtRatio) {
-      expect(TickMath.getTickAtSqrtRatio(BigInt(sqrtRatioX96))).toBe(tick);
+      expect(getTickAtSqrtRatio(BigInt(sqrtRatioX96))).toBe(tick);
     }
   });
 
@@ -154,12 +163,8 @@ describe(`parity with ${Object.entries(fixtures.upstream)
     for (const f of fixtures.positions) {
       const sqrt = BigInt(f.sqrtRatioX96);
       const liquidity = BigInt(f.liquidity);
-      expect(PositionMath.getToken0Amount(f.tickCurrent, f.tickLower, f.tickUpper, sqrt, liquidity).toString()).toBe(
-        f.token0,
-      );
-      expect(PositionMath.getToken1Amount(f.tickCurrent, f.tickLower, f.tickUpper, sqrt, liquidity).toString()).toBe(
-        f.token1,
-      );
+      expect(getToken0Amount(f.tickCurrent, f.tickLower, f.tickUpper, sqrt, liquidity).toString()).toBe(f.token0);
+      expect(getToken1Amount(f.tickCurrent, f.tickLower, f.tickUpper, sqrt, liquidity).toString()).toBe(f.token1);
     }
   });
 
