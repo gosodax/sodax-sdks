@@ -53,6 +53,7 @@
     "@sodax/types": "workspace:*",
     "@types/node": "catalog:",
     "ecpair": "^2.1.0",
+    "esbuild": "^0.28.0",
     "knip": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

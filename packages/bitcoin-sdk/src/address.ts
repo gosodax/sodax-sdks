@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2';
 import { bech32, bech32m, createBase58check } from '@scure/base';
 
-const base58check = createBase58check(sha256);
+const base58check = /* @__PURE__ */ createBase58check(sha256);
 
 const HASH160_LENGTH = 20;
 
