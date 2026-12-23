@@ -52,6 +52,17 @@ v3 no longer installs `ecpair`, `bip322-js`, `secp256k1` or `@bitcoinerlab/secp2
 
 One fix comes with it: `BitcoinWalletProvider.signBip322Message` with a private key works again for SegWit, nested SegWit and Taproot addresses. In v2 it failed with `Need a Utxo input item for input #0` on installs that resolved `bitcoinjs-lib` 6.1.10.
 
+## XRP Ledger dependencies replaced
+
+XRP Ledger code needs no change. v3 no longer installs `xrpl` or `ripple-keypairs`: the part SODAX uses now ships inside `@sodax/wallet-sdk-core`. `XrpWalletProvider` with a private key gives the same address and public key, and signs messages and transactions to the same bytes as in v2. GemWallet is not affected.
+
+| If your code | What to do |
+| --- | --- |
+| Imports `xrpl` or `ripple-keypairs` without listing it in your own `package.json` | Add the version v2 installed: `xrpl@^4.2.0`, `ripple-keypairs@^2.0.0` |
+| Signs a transaction type other than `Payment` and `TrustSet` through a private-key `XrpWalletProvider`, which its types never allowed | Sign it with `Wallet` from `xrpl`. SODAX now refuses it |
+
+One side effect goes away. In v2 installs with `ripple-binary-codec` older than 2.8, loading SODAX could also set `bignumber.js` to print numbers without an exponent, in your own code and in the money market USD strings. v3 leaves that setting alone, as newer v2 installs already do, so `new BigNumber('1e21').toString()` is `'1e+21'`. Use `toFixed()` where you need plain digits, for example before `BigInt()`.
+
 ## ICON support removed
 
 The ICON blockchain has been retired, so v3 drops it from every package.

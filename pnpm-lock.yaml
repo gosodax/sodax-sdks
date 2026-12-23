@@ -1363,18 +1363,12 @@ importers:
       near-api-js:
         specifier: 'catalog:'
         version: 7.2.0
-      ripple-keypairs:
-        specifier: ^2.0.0
-        version: 2.0.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
       uint8array-extras:
         specifier: ^1.5.0
         version: 1.6.0
       viem:
         specifier: 'catalog:'
         version: 2.29.2(bufferutil@4.1.0)(typescript@5.5.4)(utf-8-validate@5.0.10)(zod@3.25.76)
-      xrpl:
-        specifier: ^4.2.0
-        version: 4.6.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
@@ -1394,6 +1388,9 @@ importers:
       '@sodax/ton-sdk':
         specifier: workspace:*
         version: link:../ton-sdk
+      '@sodax/xrp-sdk':
+        specifier: workspace:*
+        version: link:../xrp-sdk
       '@solana/wallet-adapter-base':
         specifier: 'catalog:'
         version: 0.9.28(@solana/web3.js@1.99.0(bufferutil@4.1.0)(typescript@5.5.4)(utf-8-validate@5.0.10))
@@ -1409,6 +1406,9 @@ importers:
       knip:
         specifier: 'catalog:'
         version: 5.88.1(@types/node@22.18.1)(typescript@5.5.4)
+      ripple-keypairs:
+        specifier: ^2.0.0
+        version: 2.0.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
       tsup:
         specifier: 'catalog:'
         version: 8.5.0(patch_hash=11bdcdae173940df4f832113f6e797cfc1ce65599d77767bc405fab51ab9e7b9)(jiti@2.7.0)(postcss@8.5.28)(tsx@4.22.3)(typescript@5.5.4)(yaml@2.9.0)
@@ -1418,6 +1418,9 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 4.1.11(@types/node@22.18.1)(@vitest/coverage-v8@4.1.11)(happy-dom@20.9.0(bufferutil@4.1.0)(utf-8-validate@5.0.10))(vite@7.3.6(@types/node@22.18.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.50.0)(tsx@4.22.3)(yaml@2.9.0))
+      xrpl:
+        specifier: ^4.2.0
+        version: 4.6.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
 
   packages/wallet-sdk-react:
     dependencies:
@@ -1593,6 +1596,37 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 4.1.11(@types/node@25.9.1)(@vitest/coverage-v8@4.1.11)(happy-dom@20.9.0(bufferutil@4.1.0)(utf-8-validate@5.0.10))(vite@7.3.6(@types/node@25.9.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.50.0)(tsx@4.22.3)(yaml@2.9.0))
+
+  packages/xrp-sdk:
+    dependencies:
+      '@noble/curves':
+        specifier: 'catalog:'
+        version: 1.9.7
+      '@noble/hashes':
+        specifier: 'catalog:'
+        version: 1.8.0
+      '@scure/base':
+        specifier: 'catalog:'
+        version: 1.2.6
+      bignumber.js:
+        specifier: 'catalog:'
+        version: 9.3.1
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.18.1
+      esbuild:
+        specifier: ^0.28.0
+        version: 0.28.0
+      knip:
+        specifier: 'catalog:'
+        version: 5.88.1(@types/node@22.18.1)(typescript@5.5.4)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.5.4
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@types/node@22.18.1)(@vitest/coverage-v8@4.1.11)(happy-dom@20.9.0(bufferutil@4.1.0)(utf-8-validate@6.0.6))(vite@7.3.6(@types/node@22.18.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.50.0)(tsx@4.22.3)(yaml@2.9.0))
 
 packages:
 
