@@ -1261,6 +1261,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.18.1
+      esbuild:
+        specifier: ^0.28.0
+        version: 0.28.0
       knip:
         specifier: 'catalog:'
         version: 5.88.1(@types/node@22.18.1)(typescript@5.5.4)

@@ -9,7 +9,7 @@
 import { Buffer } from 'buffer';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { BitReader } from './BitReader.js';
-import { BitString } from './BitString.js';
+import { type BitString, emptyBits } from './BitString.js';
 import { getRepr } from './cell/descriptor.js';
 import { deserializeBoc, serializeBoc } from './cell/serialization.js';
 import { Slice } from './Slice.js';
@@ -19,8 +19,6 @@ import { Slice } from './Slice.js';
  * updates, libraries) are not supported; upstream's level-mask machinery reduces to level 0 without them.
  */
 export class Cell {
-  static readonly EMPTY = new Cell();
-
   static fromBoc(src: Buffer): Cell[] {
     return deserializeBoc(src);
   }
@@ -31,7 +29,7 @@ export class Cell {
   private readonly _depth: number;
 
   constructor(opts?: { bits?: BitString; refs?: Cell[] }) {
-    const bits = opts?.bits ?? BitString.EMPTY;
+    const bits = opts?.bits ?? emptyBits();
     const refs = opts?.refs ? [...opts.refs] : [];
     if (refs.length > 4) {
       throw new Error('Invalid number of references');

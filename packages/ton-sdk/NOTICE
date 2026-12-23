@@ -19,6 +19,10 @@ Modifications:
   v2 calls a transfer makes. Dictionaries, tuples, other wallets and contracts,
   the HTTP v4 client and mnemonic tooling are removed, as are unused methods of
   the kept classes.
+- Nothing runs when a module loads, so unused code drops out of an app's bundle:
+  the shared BitString.EMPTY and Cell.EMPTY are gone, and SendMode is a plain
+  object holding only the flags SODAX sends with. storeInline() replaces
+  Builder.storeBits(), storeSlice() and storeBuilder(), next to its only callers.
 - Cells are ordinary only. Parsing a BoC that holds an exotic cell throws; the
   level-mask and higher-hash logic for exotic cells is removed.
 - Builder/Slice/messages store and read only standard internal addresses
