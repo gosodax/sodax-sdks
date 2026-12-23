@@ -46,6 +46,7 @@ The package includes wallet provider implementations for:
 - TON ✅
 - Zcash (transparent) ✅
 - Cardano (CIP-30 wallets) ✅
+- XRP Ledger ✅
 
 ## Public API surface
 
@@ -60,7 +61,7 @@ Internal utilities (e.g. `shallowMerge` in `src/utils/merge.ts`) are **not** exp
 
 All providers support two modes, but **the union discriminant depends on the provider**:
 
-- **Field presence (no `type` field in config)**: EVM, Solana, Sui, Near, Stacks, Injective, Tron, TON, Zcash
+- **Field presence (no `type` field in config)**: EVM, Solana, Sui, Near, Stacks, Injective, Tron, TON, Zcash, XRP Ledger
 - **Single mode**: Cardano (`wallet` only; there is no private-key mode)
 - **Explicit uppercase `type` field**: Bitcoin, Stellar (`'PRIVATE_KEY' | 'BROWSER_EXTENSION'`)
 
@@ -314,6 +315,21 @@ authorized with. `cardanoAddressFromRawHex` turns the raw address hex CIP-30 ret
 
 ```ts
 const ada = new CardanoWalletProvider({ wallet: laceAdapter });
+```
+
+### XRP Ledger
+
+The XRP Ledger discriminates by field presence: `privateKey` (an ed25519 `sEd…` family seed, or its 16 bytes of entropy
+as hex; the provider signs locally), or `gemWallet` (a GemWallet adapter that signs and submits). Secp256k1 accounts are
+refused because they could deposit but never withdraw. See
+[`xrp/types.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-core/src/wallet-providers/xrp/types.ts).
+
+The seed, address and signing code ships inside this package, so you do not install `xrpl` or `ripple-keypairs`. A
+private key signs the two transaction types SODAX uses: `signTransaction` takes a Payment and `signTrustSet` a TrustSet.
+
+```ts
+const xrpPk = new XrpWalletProvider({ privateKey: process.env.XRP_SEED! });
+const xrpBrowser = new XrpWalletProvider({ gemWallet: gemWalletAdapter });
 ```
 
 ## Defaults and merge semantics

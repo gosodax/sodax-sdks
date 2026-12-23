@@ -24,6 +24,7 @@
     "uint8array-extras",
     "bignumber.js",
     "@sodax/ton-sdk",
+    "@sodax/xrp-sdk",
     "buffer"
   ],
   "ignoreExportsUsedInFile": true
