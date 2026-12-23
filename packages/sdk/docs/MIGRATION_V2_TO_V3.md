@@ -50,9 +50,11 @@ import '@sodax/wallet-sdk-react/solana-wallet-adapter';
 
 ## Bitcoin dependencies slimmed
 
-Bitcoin code needs no change. Addresses, PSBTs, transactions and message signatures are the same as in v2, and SODAX still uses the `bitcoinjs-lib` 6 your app shares with it, so you can pass a `Psbt` in either direction. SODAX now loads `bitcoinjs-lib` the first time it builds or signs a Bitcoin transaction, and `sats-connect` the first time a user picks Xverse or Hana, instead of when the page loads.
+Code that uses Bitcoin through SODAX needs no change. Addresses, PSBTs, transactions and message signatures are the same as in v2, and SODAX still uses the `bitcoinjs-lib` 6 your app shares with it, so you can pass a `Psbt` in either direction. SODAX now loads `bitcoinjs-lib` the first time it builds or signs a Bitcoin transaction, and `sats-connect` the first time a user picks Xverse or Hana, instead of when the page loads.
 
 v3 no longer installs `ecpair`, `bip322-js`, `secp256k1` or `@bitcoinerlab/secp256k1`. If your code imports one of them without listing it in your own `package.json`, add the version v2 installed: `ecpair@^2.0.1`, `bip322-js@^3.0.0`, `secp256k1@^5.0.1`, `@bitcoinerlab/secp256k1@^1.2.0`. Key pairs from `ecpair` 2 still work with `BitcoinWalletProvider.getPayment`.
+
+One case needs a line of code. In v2, importing any SODAX package that includes Bitcoin called `initEccLib` on the `bitcoinjs-lib` your app shares with it. In v3 that happens only when your bundle includes `Sodax`, `BitcoinSpokeService` or `BitcoinWalletProvider`. If your app uses none of them (for example only `EvmWalletProvider`, or only `SodaxWalletProvider`) and builds Taproot addresses or transactions with `bitcoinjs-lib` itself, call `initEccLib` in your own code.
 
 One fix comes with it: `BitcoinWalletProvider.signBip322Message` with a private key works again for SegWit, nested SegWit and Taproot addresses. In v2 it failed with `Need a Utxo input item for input #0` on installs that resolved `bitcoinjs-lib` 6.1.10.
 

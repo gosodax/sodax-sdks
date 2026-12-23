@@ -5,6 +5,7 @@ Private workspace package, never published. It holds the Bitcoin code `@sodax/sd
 - `KeyPair`, with the interface of `ecpair` 2
 - `p2pkh`, `p2sh`, `p2wpkh`, `p2tr`, `decodeBech32Address` and `decodeBase58CheckAddress`
 - `signBip322Message`, `signEcdsa` and `signEcdsaRecoverable`
+- `networks`, the networks of `bitcoinjs-lib`; using them also sets up its curve library
 - `ecc`, the curve operations `bitcoinjs-lib` asks `initEccLib` for
 
 Transactions and PSBTs still come from `bitcoinjs-lib`, which SODAX loads the first time it builds or signs one.
