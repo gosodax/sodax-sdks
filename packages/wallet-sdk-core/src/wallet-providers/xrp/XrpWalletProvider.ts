@@ -1,6 +1,3 @@
-import { Buffer } from 'buffer';
-import { deriveKeypair, generateSeed, sign } from 'ripple-keypairs';
-import { Wallet } from 'xrpl';
 import {
   IndeterminateOutcomeError,
   type IXrpWalletProvider,
@@ -10,6 +7,7 @@ import {
   type XrpUnsignedTransaction,
   type XrpUnsignedTrustSet,
 } from '@sodax/types';
+import { decodeSeed, hexToBytes, Wallet } from '@sodax/xrp-sdk';
 import { BaseWalletProvider } from '../BaseWalletProvider.js';
 import type {
   GemWalletLike,
@@ -38,33 +36,27 @@ export function isGemWalletXrpWalletConfig(config: XrpWalletConfig): config is G
  * would sign for an unexpected account. Errors never contain the secret.
  */
 function walletFromSecret(secret: string): Wallet {
-  let wallet: Wallet;
   if (secret.startsWith('s')) {
-    let keypair: { publicKey: string; privateKey: string };
+    let seed: ReturnType<typeof decodeSeed>;
     try {
-      // Not `Wallet.fromSeed`: it derives ed25519 whatever the seed encodes, i.e. another account.
-      keypair = deriveKeypair(secret);
+      seed = decodeSeed(secret);
     } catch {
       // The decoder's own message quotes the offending character of the seed.
       throw new Error('XRPL privateKey is not a valid family seed');
     }
-    wallet = new Wallet(keypair.publicKey, keypair.privateKey);
-  } else {
-    const hex = secret.replace(/^0x/i, '');
-    if (!/^[0-9a-fA-F]{32}$/.test(hex)) {
-      throw new Error(
-        `XRPL privateKey must be a family seed (s…) or 16 bytes of seed entropy as hex, got ${hex.length} hex characters — a 32-byte value used to be read as its first 16 bytes, so pass those to keep the same account`,
-      );
+    // Scheme 3 verifies only ed25519, so a secp256k1 account could deposit and then never withdraw.
+    if (seed.type !== 'ed25519') {
+      throw new Error('XRPL privateKey is a secp256k1 seed; withdrawals need an ed25519 (sEd…) account');
     }
-    // Node cannot detect xrpl's CommonJS `ECDSA` as a named ESM export, so importing it fails at load.
-    const keypair = deriveKeypair(generateSeed({ entropy: Buffer.from(hex, 'hex'), algorithm: 'ed25519' }));
-    wallet = new Wallet(keypair.publicKey, keypair.privateKey);
+    return new Wallet(seed.entropy);
   }
-  // Scheme 3 verifies only ed25519, so a secp256k1 account could deposit and then never withdraw.
-  if (!wallet.publicKey.toUpperCase().startsWith('ED')) {
-    throw new Error('XRPL privateKey is a secp256k1 seed; withdrawals need an ed25519 (sEd…) account');
+  const hex = secret.replace(/^0x/i, '');
+  if (!/^[0-9a-fA-F]{32}$/.test(hex)) {
+    throw new Error(
+      `XRPL privateKey must be a family seed (s…) or 16 bytes of seed entropy as hex, got ${hex.length} hex characters — a 32-byte value used to be read as its first 16 bytes, so pass those to keep the same account`,
+    );
   }
-  return wallet;
+  return new Wallet(hexToBytes(hex));
 }
 
 /**
@@ -95,7 +87,7 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
   }
 
   public async getWalletAddress(): Promise<string> {
-    if (this.wallet) return this.wallet.classicAddress;
+    if (this.wallet) return this.wallet.address;
     if (this.browserAddress) return this.browserAddress;
     const res = await this.gemWallet?.getAddress();
     const address = res?.result?.address;
@@ -122,7 +114,7 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
   public async signMessage(hash: `0x${string}`): Promise<`0x${string}`> {
     const hex = hash.replace(/^0x/, '').toUpperCase();
     if (this.wallet) {
-      return `0x${sign(hex, this.wallet.privateKey).toLowerCase()}`;
+      return `0x${this.wallet.sign(hexToBytes(hex)).toLowerCase()}`;
     }
     // `isHex`: sign the 32 decoded bytes, not the 64-character string.
     const res = await this.gemWallet?.signMessage(hex, true);
@@ -137,9 +129,7 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
    */
   public async signTransaction(tx: XrpUnsignedTransaction): Promise<XrpSignedTransaction> {
     if (this.wallet) {
-      const autofilled = await this.autofill(tx);
-      const signed = this.wallet.sign(autofilled);
-      return { tx_blob: signed.tx_blob, hash: signed.hash };
+      return this.wallet.signTransaction(await this.autofill(tx));
     }
     await this.assertGemWalletOnMainnet();
     // GemWallet submits as well as signs, so there is no blob to return, only the hash.
@@ -171,8 +161,7 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
    */
   public async signTrustSet(tx: XrpUnsignedTrustSet): Promise<XrpSignedTransaction> {
     if (this.wallet) {
-      const signed = this.wallet.sign(await this.autofill(tx));
-      return { tx_blob: signed.tx_blob, hash: signed.hash };
+      return this.wallet.signTransaction(await this.autofill(tx));
     }
     const gemWallet = this.gemWallet;
     if (!gemWallet?.submitTrustSet) {

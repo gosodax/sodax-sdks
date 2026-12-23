@@ -6,6 +6,7 @@ import { generateSeed } from 'ripple-keypairs';
 import { decode } from 'xrpl';
 import { XrpWalletProvider, isGemWalletXrpWalletConfig, isPrivateKeyXrpWalletConfig } from './XrpWalletProvider.js';
 import type { GemWalletLike } from './types.js';
+import v2Outputs from './v2-outputs.fixture.json';
 
 // 16 bytes of seed entropy — the provider derives a deterministic ed25519 account from this.
 const PRIVATE_KEY = `0x${'11'.repeat(16)}`;
@@ -491,5 +492,25 @@ describe('XrpWalletProvider.waitForTransactionReceipt', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('XrpWalletProvider matches the published v2', () => {
+  it('gives the same account and signs messages and transactions to the same bytes', async () => {
+    stubRippled();
+    const provider = rawKeyProvider();
+    const Account = await provider.getWalletAddress();
+    const deposit = { ...payment, Account };
+    const Amount = { currency: 'USD', issuer: trustSet.LimitAmount.issuer, value: '12.50' };
+
+    expect({
+      source: v2Outputs.source,
+      address: Account,
+      publicKey: await provider.getPublicKey(),
+      messageSignature: await provider.signMessage(HASH),
+      payment: await provider.signTransaction({ ...deposit, Destination: GEM_ADDRESS }),
+      tokenPayment: await provider.signTransaction({ ...deposit, Destination: GEM_ADDRESS, Amount }),
+      trustSet: await provider.signTrustSet({ ...trustSet, Account }),
+    }).toEqual(v2Outputs);
   });
 });
