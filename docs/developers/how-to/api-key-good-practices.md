@@ -170,7 +170,7 @@ A forwarder that attaches your organisation's key and accepts anything from anyo
 Sometimes there is no backend — a prototype, a static demo, a hackathon build. Shipping a key in the bundle is then a trade-off you can make knowingly, as long as you treat the key as public:
 
 - **Give that app its own key**, separate from your server's, so rotating it touches nothing else. Every portal key carries the same scopes; there is no narrower "browser" key.
-- **Expect to rotate it.** Anyone can copy it and send traffic that is attributed to your organisation and counts against your limits. Once [enforcement](/developers/how-to/api-keys#why-you-need-one) is switched on, the copied key also passes the checks your own traffic relies on.
+- **Expect to rotate it.** Anyone can copy it and send traffic that is attributed to your organisation and counts against your limits.
 - **Nothing else changes.** Users still sign every transaction with their own wallets; the key gives nobody access to funds.
 
 Move it behind a server before you depend on the traffic being yours.

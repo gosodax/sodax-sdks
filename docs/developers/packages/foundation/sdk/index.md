@@ -73,43 +73,13 @@ How to setup local development
 
 ### Functional Modules inside the SDK
 
-<a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/swaps" class="button secondary" data-icon="rotate">Swaps (Solver)</a> -  Cross-chain intent-based swaps
+Module support changes as networks are added, so it is not listed here. The live lists are [Supported networks](https://docs.sodax.com/developers/deployments/swaps-compatible-assets#supported-networks), [Supported swap tokens](https://docs.sodax.com/developers/deployments/swaps-compatible-assets#supported-swap-tokens) and the [money market assets](https://docs.sodax.com/money-market), all read from the backend config API (`GET https://api.sodax.com/v2/be/config/all`). In code, `sodax.swaps.getSupportedSwapTokens()` and `sodax.config.getSupportedSpokeChains()` return the swap tokens and networks bundled with your installed SDK version ([Where supported tokens come from](https://docs.sodax.com/developers/how-to/configure_sdk#where-supported-tokens-come-from)). Each module page below covers its own limits.
 
-* EVM (Sonic, Ethereum, Arbitrum, Avalanche, Base, BSC, Optimism, Polygon, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood) ✅
-* Sui ✅
-* Stellar ✅
-* ICON ✅
-* Solana ✅
-* Injective ✅
-* NEAR ✅
-* Stacks ✅
-* Bitcoin ✅
+<a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/swaps" class="button secondary" data-icon="rotate">Swaps (Solver)</a> -  Cross-chain intent-based swaps
 
 <a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/money_market" class="button secondary" data-icon="sack-dollar">Lend / Borrow (Money Market)</a>- Cross-chain lending and borrowing
 
-* EVM (Sonic, Ethereum, Arbitrum, Avalanche, Base, BSC, Optimism, Polygon, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood) ✅
-* Sui ✅
-* Stellar ✅
-* ICON ✅ (bnUSD only)
-* Solana ✅
-* Injective ✅
-* NEAR ✅
-* Stacks ✅
-* Bitcoin ✅ (BTC only)
-* Tron ✅ (TRX and USDT)
-
 <a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/bridge" class="button secondary" data-icon="bridge-suspension">Bridge</a>- Cross-chain token bridging
-
-* EVM (Sonic, Ethereum, Arbitrum, Avalanche, Base, BSC, Optimism, Polygon, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood) ✅
-* Sui ✅
-* Stellar ✅
-* ICON ✅
-* Solana ✅
-* Injective ✅
-* NEAR ✅
-* Stacks ✅
-* Bitcoin ✅
-* Tron ✅
 
 <a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/migration" class="button secondary" data-icon="truck">Migration</a>- Token migration (ICX, bnUSD, BALN)
 
@@ -122,14 +92,6 @@ How to setup local development
 <a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/leverage_yield_apr" class="button secondary" data-icon="percent">Leverage Yield APR</a>- Steady-state APR for those vaults
 
 <a href="https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/staking" class="button secondary" data-icon="seedling">Staking</a>- SODA token staking
-
-* EVM (Sonic, Ethereum, Arbitrum, Avalanche, Base, BSC, Optimism, Polygon, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood) ✅
-* Sui ✅
-* Stellar ✅
-* Solana ✅
-* Injective ✅
-* NEAR ✅
-* Stacks ✅
 
 ### Tooling Modules inside the SDK
 

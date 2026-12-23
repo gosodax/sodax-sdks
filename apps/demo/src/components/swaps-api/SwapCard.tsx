@@ -112,6 +112,9 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   const [isApproving, setIsApproving] = useState(false);
   const [isSwapping, setIsSwapping] = useState(false);
   const [deliveryHookEnabled, setDeliveryHookEnabled] = useState(false);
+  const [refundAddress, setRefundAddress] = useState('');
+  // Demo-only: asks for twice the quote so no solver fills.
+  const [forceNoFill, setForceNoFill] = useState(false);
   const [isSourceBitcoinReady, setIsSourceBitcoinReady] = useState(false);
   const [isDestBitcoinReady, setIsDestBitcoinReady] = useState(false);
 
@@ -245,12 +248,13 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
   // Minimum output (raw units, decimal string) after slippage.
   const minOutputAmount = useMemo(() => {
-    return quote?.quotedAmount
-      ? new BigNumber(quote.quotedAmount)
-          .multipliedBy(new BigNumber(100).minus(new BigNumber(slippage)))
-          .div(100)
-          .toFixed(0)
-      : undefined;
+    if (!quote?.quotedAmount) return undefined;
+    // Mid-edit input ("", "-") is NaN, and BigInt("NaN") throws during render.
+    const amount = new BigNumber(quote.quotedAmount)
+      .multipliedBy(new BigNumber(100).minus(new BigNumber(slippage)))
+      .div(100)
+      .integerValue(BigNumber.ROUND_DOWN);
+    return amount.isFinite() && amount.gte(0) ? amount.toFixed(0) : undefined;
   }, [quote, slippage]);
 
   /**
@@ -313,14 +317,16 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       dstAddress = tradingAddress;
     }
 
+    // A refund test gets an hour, so a slow relay still leaves time to cancel.
+    const offsetSeconds = refundAddress.trim() || forceNoFill ? 3600 : 300;
     // Deadline anchored to the hub clock, fetched fresh as the intent is built. The client already
     // retries this idempotent call within its own timeout budget, so a failure here is terminal.
     const deadline = await swapsApi
-      .getDeadline({ offsetSeconds: 300 })
+      .getDeadline({ offsetSeconds })
       .then(response => response.deadline)
       .catch(error => {
         console.warn('Hub deadline unavailable, falling back to client clock:', error);
-        return String(Math.floor(Date.now() / 1000) + 300);
+        return String(Math.floor(Date.now() / 1000) + offsetSeconds);
       });
 
     // Source-chain swap extras the Swaps API only needs for specific chain families:
@@ -340,10 +346,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       inputToken: src.token.address,
       outputToken: dst.token.address,
       inputAmount: parseUnits(debouncedAmount, src.token.decimals).toString(),
-      minOutputAmount,
+      minOutputAmount: forceNoFill ? (BigInt(quote.quotedAmount) * 2n).toString() : minOutputAmount,
       deadline,
       allowPartialFill: false,
       srcAddress: sourceAccount.address,
+      ...(refundAddress.trim() ? { refundAddress: refundAddress.trim() } : {}),
       dstAddress,
       srcPublicKey,
       bound,
@@ -368,6 +375,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       intentParams?.inputToken,
       intentParams?.inputAmount,
       intentParams?.srcAddress,
+      intentParams?.refundAddress,
     ],
     queryFn: () => (intentParams ? swapsApi.checkAllowance(intentParams) : undefined),
     enabled: !!intentParams,
@@ -500,6 +508,9 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           // Status polling keys on this, so it must be the chain the tx actually went to.
           srcChainKey: intentParams.srcChainKey,
           createdAt: Date.now(),
+          intent,
+          // The API wants the signer public key, not the address, as a Stacks cancel's owner.
+          owner: isStacksChainKey(snapshotChainKey) ? intentParams.srcPublicKey : snapshotAddress,
           summary: buildOrderSummary(
             src,
             dst,
@@ -697,6 +708,17 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           />
         )}
 
+        <div className="grow">
+          <Label htmlFor="swaps-api-refund-address">Refund address (optional)</Label>
+          <Input
+            id="swaps-api-refund-address"
+            type="text"
+            value={refundAddress}
+            onChange={e => setRefundAddress(e.target.value)}
+            placeholder={`${src.chain} address for a cancelled or expired swap's refund`}
+          />
+        </div>
+
         <PartnerFeeFields draft={feeDraft} unsetBehavior="charge no fee" />
       </CardContent>
       <CardFooter className="flex flex-col space-y-4">
@@ -718,10 +740,27 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           <div className="flex justify-between items-center gap-2">
             <span>Minimum Output Amount</span>
             <span className="text-right">
-              {minOutputAmount ? formatUnits(BigInt(minOutputAmount), dst.token?.decimals ?? 0) : '0'}{' '}
+              {forceNoFill && quote?.quotedAmount
+                ? formatUnits(BigInt(quote.quotedAmount) * 2n, dst.token?.decimals ?? 0)
+                : minOutputAmount
+                  ? formatUnits(BigInt(minOutputAmount), dst.token?.decimals ?? 0)
+                  : '0'}{' '}
               {dst.token?.symbol}
             </span>
           </div>
+        </div>
+
+        <div className="flex items-center gap-2 w-full">
+          <label htmlFor="swaps-api-force-no-fill-toggle" className="text-sm font-medium cursor-pointer">
+            Don't fill (test refund): asks for twice the quote, so the swap can only be cancelled or expire
+          </label>
+          <input
+            id="swaps-api-force-no-fill-toggle"
+            type="checkbox"
+            checked={forceNoFill}
+            onChange={e => setForceNoFill(e.target.checked)}
+            className="h-4 w-4 cursor-pointer"
+          />
         </div>
 
         {availableHookKind && (
@@ -779,6 +818,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
                 <div>deadline: {new Date(Number(intentParams?.deadline) * 1000).toLocaleString()}</div>
                 <div>allowPartialFill: {intentParams?.allowPartialFill.toString()}</div>
                 <div>srcAddress: {intentParams?.srcAddress}</div>
+                {intentParams?.refundAddress && <div>refundAddress: {intentParams.refundAddress}</div>}
                 <div>dstAddress: {intentParams?.dstAddress}</div>
                 <div>
                   minOutputAmount: {formatUnits(BigInt(intentParams?.minOutputAmount ?? '0'), dst.token?.decimals ?? 0)}

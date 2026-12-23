@@ -30,10 +30,11 @@ Canary: `https://canary-api.sodax.com/v1/leverage-yield`.
 
 OpenAPI: [interactive](https://api.sodax.com/v1/leverage-yield/docs) · [JSON](https://api.sodax.com/v1/leverage-yield/docs-json).
 
-Same conventions as Swaps: **decimal strings**, unauthenticated reads, rate-limited writes on `submit-tx`.
+Same conventions as Swaps: **decimal strings**, your [API key](/developers/how-to/api-keys) in the `x-api-key` header on every route, rate-limited writes on `submit-tx`.
 
 ```bash
-curl -s 'https://api.sodax.com/v1/leverage-yield/vaults'
+curl -s 'https://api.sodax.com/v1/leverage-yield/vaults' \
+  -H "x-api-key: $SODAX_API_KEY"
 ```
 
 ---
@@ -161,7 +162,8 @@ Vault fees use the **leverage-yield** fee path (`leverageYield.partnerFee` / per
 ## Example: list vaults
 
 ```bash
-curl -s 'https://api.sodax.com/v1/leverage-yield/vaults' | jq '.[].name'
+curl -s 'https://api.sodax.com/v1/leverage-yield/vaults' \
+  -H "x-api-key: $SODAX_API_KEY" | jq '.[].name'
 # lsodaWEETH
 # lsodaWSTETH
 # lsodaJITOSOL

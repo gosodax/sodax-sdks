@@ -152,6 +152,15 @@ Optional on the type, but no default: the backend does not fill it in, and
 create-intent. `checkAllowance` / `approve` inherit the field but ignore it.
 The Bridge API is different: omitted `partnerFee` falls back to `bridgePartnerFee`.
 
+## `refundAddress` and cancel `owner`
+
+`refundAddress` (on `createIntent`, `checkAllowance`, `approve`, and `getQuote` with `includeTxData`)
+redirects the refund of a cancelled or expired intent. It needs a non-zero `deadline`, and limit orders
+refuse it. The intent stores it as `intent.srcAddress`, so `cancelIntent` must pass the depositor as `owner`.
+`owner` is the address on EVM and most chains, the personal wallet on Bitcoin, and the signer
+public key (not the address) on Stacks. A Bitcoin TRADING-mode cancel needs `owner` too, refund
+address or not: its `intent.srcAddress` is the trading wallet.
+
 ## API key
 
 The backend guards `POST /swaps/*` routes with an `x-api-key` header check (keys come from the partner

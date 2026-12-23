@@ -179,7 +179,11 @@ export class SwapsApi implements ISwapsApiV2 {
       method: 'POST',
       path: PATHS.intentsCancel,
       endpoint: 'cancelIntent',
-      body: { srcChainKey: body.srcChainKey, intent: serializeIntentRequest(body.intent) },
+      body: {
+        srcChainKey: body.srcChainKey,
+        intent: serializeIntentRequest(body.intent),
+        ...(body.owner !== undefined ? { owner: body.owner } : {}),
+      },
       parse: raw => v.parse(s.makeCancelIntentResponseSchema(txSchema), raw),
     });
   }

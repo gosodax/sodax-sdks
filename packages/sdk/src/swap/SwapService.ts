@@ -1,6 +1,7 @@
 import { SOLVED_PAYOUT_HEADROOM_FACTOR } from '../shared/utils/solved-payout.js';
 import { pollUntil } from '../shared/utils/pollUntil.js';
-import { isHex } from 'viem';
+import { isAddress, isHex } from 'viem';
+import { getAddressFromPublicKey } from '@sodax/libs/stacks/core';
 import { invariant } from '../shared/utils/tiny-invariant.js';
 import {
   submitTransaction,
@@ -44,7 +45,9 @@ import {
   assertProductionSwapRoute,
   isMpcRelayChainKeyType,
   RELAY_FALLBACK_FLOOR_MS,
+  encodeAddress,
 } from '../shared/index.js';
+import { RadfiApiError } from '../shared/entities/btc/RadfiProvider.js';
 import { readIntentJournalOutcome, resolveDeliveredHubTxHash } from '../backendApi/detailedStatusRouting.js';
 import { SolverApiService } from './SolverApiService.js';
 import { EvmSolverService } from './EvmSolverService.js';
@@ -158,6 +161,7 @@ import {
   BITCOIN_DUST_SATS,
   type DepositReturnType,
   type SendMessageReturnType,
+  getChainType,
 } from '@sodax/types';
 
 export type GetIntentSubmitTxExtraDataParams = { txHash: Hash } | { intent: Intent };
@@ -216,7 +220,11 @@ export type LimitOrderActionParams<K extends SpokeChainKey, Raw extends boolean 
 export type CancelIntentParams<K extends SpokeChainKey> = {
   srcChainKey: K;
   intent: Intent;
-  /** Defaults to `intent.srcAddress`. Bitcoin TRADING mode cancels from the personal wallet, so raw cancels must pass it. */
+  /**
+   * Defaults to `intent.srcAddress` when that address owns the intent, else (non-raw) to the wallet provider's address.
+   * Only the owner can cancel, so pass the owner for a raw cancel of an intent with a `refundAddress`: the personal
+   * wallet for any raw Bitcoin cancel, the signer public key for a raw Stacks cancel.
+   */
   srcAddress?: GetAddressType<K>;
   skipSimulation?: boolean;
   timeout?: number;
@@ -251,7 +259,26 @@ const DETAILED_STATUS_SOLVER_TIMEOUT_MS = 5_000;
 /** Why a swap cannot be signed yet; `field` names the failing side (allowance, refund or payout recipient). */
 type SwapReadiness =
   | { ready: true }
-  | { ready: false; field: 'inputAmount' | 'srcAddress' | 'dstAddress'; reason: string; message: string };
+  | {
+      ready: false;
+      field: 'inputAmount' | 'srcAddress' | 'refundAddress' | 'dstAddress';
+      reason: string;
+      message: string;
+    };
+
+const REFUND_NEEDS_DEADLINE =
+  'refundAddress needs a deadline: only the intent owner can cancel, and SODAX refunds the refund address only once the deadline passes (limit orders cannot take one)';
+
+/** Encodes as a source-chain recipient; EVM is checked here because `encodeAddress` passes it through unchecked. */
+function isValidRefundAddress(chainKey: SpokeChainKey, address: string): boolean {
+  if (getChainType(chainKey) === 'EVM' && (!isAddress(address) || /^0x0{40}$/i.test(address))) return false;
+  try {
+    encodeRecipient(chainKey, address);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
   if (settled.status === 'rejected') throw settled.reason;
@@ -261,6 +288,45 @@ const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
 /** How long `swapWithApproval` waits for RPC reads to reflect an approval its receipt already confirmed. */
 const APPROVAL_VISIBLE_TIMEOUT_MS = 15_000;
 const APPROVAL_VISIBLE_POLL_MS = 500;
+
+const CANCEL_OWNER_LOOKUP_METHODS: ReadonlySet<unknown> = new Set(['getUserHubWalletAddress', 'getTradingWallet']);
+
+/** A failed read in the cancel owner check: passed through by `createCancelIntent` instead of re-wrapped. */
+function isCancelOwnerLookupError(error: unknown): error is SodaxError<'LOOKUP_FAILED'> {
+  return (
+    isSodaxError(error) &&
+    error.code === 'LOOKUP_FAILED' &&
+    error.context?.action === 'cancelIntent' &&
+    CANCEL_OWNER_LOOKUP_METHODS.has(error.context?.method)
+  );
+}
+
+/**
+ * The Bitcoin TRADING-mode owner check reads the sender's trading wallet from Bound Exchange. Every failure is
+ * `LOOKUP_FAILED` with Bound's HTTP status where there is one. No Bound reply, a 404 included, is taken as proof
+ * that the sender has no trading wallet.
+ */
+function cancelTradingWalletError(error: unknown, srcChainKey: SpokeChainKey): SodaxError<'LOOKUP_FAILED'> {
+  return lookupFailed('swap', 'getTradingWallet', error, {
+    srcChainKey,
+    action: 'cancelIntent',
+    ...(error instanceof RadfiApiError && { status: error.status }),
+  });
+}
+
+/** A cancel sender that does not encode on the source chain: the caller's input, refused before any read. */
+function invalidCancelSender(
+  srcChainKey: SpokeChainKey,
+  field: 'srcAddress' | 'intent.srcAddress',
+  address: string,
+  cause: unknown,
+): SodaxError<'VALIDATION_FAILED'> {
+  return new SodaxError('VALIDATION_FAILED', `Invalid ${field} for ${srcChainKey}: ${address}`, {
+    feature: 'swap',
+    cause,
+    context: { srcChainKey, field, action: 'cancelIntent' },
+  });
+}
 
 /** Intent-based swaps: spoke intent relayed to the Sonic hub, filled by the solver on the destination chain. */
 export class SwapService {
@@ -993,29 +1059,67 @@ export class SwapService {
     _params: SwapActionParams<K, boolean>,
   ): Promise<Result<boolean>> {
     try {
-      const readiness = await this.checkSwapReadiness(_params.params, { sourceAllowance: true });
+      const readiness = await this.checkSwapReadiness(_params.params, {
+        sourceAllowance: true,
+        partnerFee: _params.extras?.partnerFee ?? this.partnerFee,
+      });
       return { ok: true, value: readiness.ready };
     } catch (error) {
       return { ok: false, error };
     }
   }
 
-  /** {@link isAllowanceValid} with the failing side and reason; throws on a failed read. */
+  /**
+   * A `refundAddress` that encodes as the depositor's own address is the default refund, so it is dropped: integrators
+   * that always fill the field get the behaviour of omitting it. Bitcoin TRADING deposits from the trading address, so
+   * a personal-wallet refund address there is a real redirect and is kept.
+   */
+  private withoutSelfRefund<K extends SpokeChainKey>(params: CreateIntentParams<K>): CreateIntentParams<K> {
+    const { refundAddress, ...rest } = params;
+    if (refundAddress === undefined) return params;
+    if (isBitcoinChainKeyType(params.srcChainKey) && this.spoke.bitcoin.walletMode === 'TRADING') return params;
+    try {
+      const same =
+        encodeRecipient(params.srcChainKey, refundAddress).toLowerCase() ===
+        encodeRecipient(params.srcChainKey, params.srcAddress).toLowerCase();
+      return same ? rest : params;
+    } catch {
+      return params; // An address that does not encode is left for the refundAddress validation to refuse.
+    }
+  }
+
+  /** {@link isAllowanceValid} with the failing side and reason; throws on an invalid or deadline-less refundAddress, or a failed read. */
   private async checkSwapReadiness<K extends SpokeChainKey>(
-    params: CreateIntentParams<K>,
-    { sourceAllowance }: { sourceAllowance: boolean },
+    _swapParams: CreateIntentParams<K>,
+    { sourceAllowance, partnerFee }: { sourceAllowance: boolean; partnerFee: PartnerFee | undefined },
   ): Promise<SwapReadiness> {
+    const params = this.withoutSelfRefund(_swapParams);
+    if (params.refundAddress !== undefined) {
+      swapInvariant(
+        isValidRefundAddress(params.srcChainKey, params.refundAddress),
+        `Invalid refundAddress for ${params.srcChainKey}: ${params.refundAddress}`,
+        { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey, field: 'refundAddress' },
+      );
+      swapInvariant(params.deadline > 0n, REFUND_NEEDS_DEADLINE, {
+        srcChainKey: params.srcChainKey,
+        dstChainKey: params.dstChainKey,
+        field: 'refundAddress',
+      });
+    }
     const inputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.srcChainKey, params.inputToken);
     const outputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.dstChainKey, params.outputToken);
+    const refundField = params.refundAddress === undefined ? 'srcAddress' : 'refundAddress';
     const [allowance, refund, payout] = await Promise.allSettled([
       sourceAllowance ? this.isSourceAllowanceValid(params) : true,
       inputToken &&
         this.spoke.checkReleaseRecipient({
           chainKey: params.srcChainKey,
-          recipient: encodeRecipient(params.srcChainKey, params.srcAddress),
+          recipient: encodeRecipient(params.srcChainKey, params.refundAddress ?? params.srcAddress),
           token: inputToken.address,
-          // The deposit takes more off this line than a refund puts back, so it needs no room beyond today's.
-          amount: 0n,
+          // A refund to the depositor fits the room its deposit frees; a separate refund address needs room for all of
+          // it, which is the input less the partner fee (an XRPL account the refund activates gets only that).
+          amount:
+            refundField === 'srcAddress' ? 0n : params.inputAmount - calculateFeeAmount(params.inputAmount, partnerFee),
         }),
       outputToken &&
         this.spoke.checkReleaseRecipient({
@@ -1038,7 +1142,7 @@ export class SwapService {
     }
     settledValue(allowance);
     const refundReadiness = settledValue(refund);
-    if (refundReadiness && !refundReadiness.ready) return { ...refundReadiness, field: 'srcAddress' };
+    if (refundReadiness && !refundReadiness.ready) return { ...refundReadiness, field: refundField };
     const payoutReadiness = settledValue(payout);
     if (payoutReadiness && !payoutReadiness.ready) return { ...payoutReadiness, field: 'dstAddress' };
     return { ready: true };
@@ -1204,7 +1308,8 @@ export class SwapService {
   public async createIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: SwapActionParams<K, Raw>,
   ): Promise<Result<CreateIntentResult<K, Raw>, SwapCreateIntentError>> {
-    const { params, skipSimulation, extras } = _params;
+    const { skipSimulation, extras } = _params;
+    const params = this.withoutSelfRefund(_params.params);
     const partnerFee = extras?.partnerFee ?? this.partnerFee;
     const baseCtx = { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey };
 
@@ -1234,6 +1339,9 @@ export class SwapService {
         `Invalid spoke chain (params.dstChain): ${params.dstChainKey}`,
         { ...baseCtx, field: 'dstChainKey' },
       );
+      if (params.refundAddress !== undefined) {
+        swapInvariant(params.deadline > 0n, REFUND_NEEDS_DEADLINE, { ...baseCtx, field: 'refundAddress' });
+      }
       // Native BTC (address '0:0', in sats) must clear the dust limit on both source and destination;
       // resolve to token descriptors rather than comparing the address against 'BTC'.
       const inputTokenInfo = this.config.getSpokeTokenFromOriginalAssetAddress(params.srcChainKey, params.inputToken);
@@ -1290,7 +1398,7 @@ export class SwapService {
         }
       }
       // Raw callers sign after approving; `swapWithApproval` builds its raw intent before the approval lands.
-      const readiness = await this.checkSwapReadiness(params, { sourceAllowance: _params.raw !== true });
+      const readiness = await this.checkSwapReadiness(params, { sourceAllowance: _params.raw !== true, partnerFee });
       if (!readiness.ready) {
         swapInvariant(false, readiness.message, { ...baseCtx, field: readiness.field, reason: readiness.reason });
       }
@@ -1330,6 +1438,7 @@ export class SwapService {
           solverConfig: this.solver,
           fee: partnerFee,
           hubProvider: this.hubProvider,
+          refundAddress: params.refundAddress,
         } as const;
 
         const [txResult, intent, feeAmount, data] = await SonicSpokeService.createSwapIntent(
@@ -1352,10 +1461,11 @@ export class SwapService {
         };
       }
 
+      // The builder writes srcAddress only into intent.srcAddress (the refund recipient); the deposit below keeps the sender.
       const [data, intent, feeAmount] = EvmSolverService.constructCreateIntentData(
         {
           ...params,
-          srcAddress: walletAddress,
+          srcAddress: params.refundAddress ?? walletAddress,
         },
         creatorHubWalletAddress,
         this.config,
@@ -1453,7 +1563,12 @@ export class SwapService {
     return this.cancelIntent(params);
   }
 
-  /** Builds/broadcasts the cancel tx only; `cancelIntent` also relays and waits for the hub. */
+  /**
+   * Builds/broadcasts the cancel tx only; `cancelIntent` also relays and waits for the hub. A sender address that does
+   * not encode on the source chain is `VALIDATION_FAILED` before any read. A failed read in the owner check is
+   * `LOOKUP_FAILED` (`context.method`: `'getUserHubWalletAddress'`, or `'getTradingWallet'` for Bitcoin TRADING mode),
+   * not `INTENT_CREATION_FAILED`.
+   */
   public async createCancelIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>>> {
@@ -1510,7 +1625,7 @@ export class SwapService {
         value: txResult.value satisfies SendMessageReturnType<K, boolean> as TxReturnType<K, Raw>,
       };
     } catch (error) {
-      if (isSwapCreateIntentError(error)) return { ok: false, error };
+      if (isSwapCreateIntentError(error) || isCancelOwnerLookupError(error)) return { ok: false, error };
       return { ok: false, error: intentCreationFailed('swap', error) };
     }
   }
@@ -1559,14 +1674,16 @@ export class SwapService {
   }
 
   /**
-   * Bitcoin TRADING intents store the trading address, but the spoke layer needs the personal wallet to
-   * re-derive it and pick the signing scheme; every other chain uses the intent's address.
+   * Who sends the cancel: the intent's owner, whose hub wallet (`intent.creator`) runs it. Bitcoin TRADING intents
+   * store the trading address, so the personal wallet signs and re-derives it. An intent with a `refundAddress` is
+   * owned by its sender, so the cancel comes from `params.srcAddress` or the wallet provider.
    */
   private async resolveCancelSrcAddress<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<GetAddressType<K>> {
     const { params } = _params;
-    if (params.srcAddress !== undefined) return params.srcAddress;
+
+    if (params.srcAddress !== undefined) return this.requireIntentOwner(params.srcAddress, _params);
 
     if (isBitcoinChainKeyType(params.srcChainKey) && this.spoke.bitcoin.walletMode === 'TRADING') {
       const walletProvider = _params.walletProvider;
@@ -1574,10 +1691,119 @@ export class SwapService {
         walletProvider !== undefined && isBitcoinWalletProviderType(walletProvider),
         'Bitcoin TRADING-mode cancel needs the personal wallet address: pass params.srcAddress for raw: true',
       );
-      return (await walletProvider.getWalletAddress()) as GetAddressType<K>;
+      return this.requireIntentOwner((await walletProvider.getWalletAddress()) as GetAddressType<K>, _params);
     }
 
-    return reverseEncodeAddress(params.srcChainKey, params.intent.srcAddress) as GetAddressType<K>;
+    let intentSrcAddress: GetAddressType<K>;
+    try {
+      intentSrcAddress = reverseEncodeAddress(params.srcChainKey, params.intent.srcAddress) as GetAddressType<K>;
+    } catch (error) {
+      throw invalidCancelSender(params.srcChainKey, 'intent.srcAddress', params.intent.srcAddress, error);
+    }
+    this.assertCancelSenderEncodes(params.srcChainKey, intentSrcAddress, 'intent.srcAddress');
+    // The wallet becomes the sender when the intent's source address is not the owner (a refund address). Which one
+    // it is takes a hub read, so the wallet's address is read and checked first: no sender is checked after a read.
+    const walletAddress =
+      _params.walletProvider !== undefined
+        ? ((await _params.walletProvider.getWalletAddress()) as GetAddressType<K>)
+        : undefined;
+    if (walletAddress !== undefined) this.assertCancelSenderEncodes(params.srcChainKey, walletAddress, 'srcAddress');
+    if (await this.isIntentOwner(intentSrcAddress, params.srcChainKey, params.intent)) return intentSrcAddress;
+
+    swapInvariant(
+      walletAddress !== undefined,
+      'This intent refunds to an address that does not own it: pass the owner as params.srcAddress for raw: true',
+      { srcChainKey: params.srcChainKey, field: 'srcAddress' },
+    );
+    return this.requireIntentOwner(walletAddress, _params);
+  }
+
+  /**
+   * The cancel is delivered to `intent.creator`, which runs only its owner's messages. A non-owner's own hub wallet is
+   * often not deployed, and delivery to it runs nothing, so expired intents are left to SODAX's canceller instead.
+   */
+  private async requireIntentOwner<K extends SpokeChainKey, Raw extends boolean>(
+    srcAddress: GetAddressType<K>,
+    _params: CancelIntentActionParams<K, Raw>,
+  ): Promise<GetAddressType<K>> {
+    const { params } = _params;
+    // Before any read, Bound's included. A raw Stacks `srcAddress` is a public key, checked where it is converted.
+    if (!(isStacksChainKeyType(params.srcChainKey) && _params.raw)) {
+      this.assertCancelSenderEncodes(params.srcChainKey, srcAddress, 'srcAddress');
+    }
+    const identity = await this.cancelHubWalletIdentity(srcAddress, _params);
+    const hubWallet = await this.readCancelOwnerHubWallet(identity, params.srcChainKey);
+    swapInvariant(
+      hubWallet.toLowerCase() === params.intent.creator.toLowerCase(),
+      'Only the intent owner can cancel it, and this address does not own the intent. Once an intent with a deadline expires, SODAX cancels it and refunds its refund address',
+      { srcChainKey: params.srcChainKey, field: 'srcAddress' },
+    );
+    return srcAddress;
+  }
+
+  /**
+   * The address the sender's hub wallet derives from, as `createIntent` derives the depositor's: Bitcoin's effective
+   * (TRADING-mode) wallet, and for a raw Stacks cancel the mainnet address of the signer public key in `srcAddress`.
+   */
+  private async cancelHubWalletIdentity<K extends SpokeChainKey, Raw extends boolean>(
+    srcAddress: GetAddressType<K>,
+    { params, raw }: CancelIntentActionParams<K, Raw>,
+  ): Promise<string> {
+    if (isBitcoinChainKeyType(params.srcChainKey)) {
+      try {
+        const effective = await this.spoke.bitcoin.getEffectiveWalletAddress(srcAddress);
+        // A 2xx Bound reply without a usable trading address is a failed read too, not the caller's input.
+        encodeAddress(params.srcChainKey, effective);
+        return effective;
+      } catch (error) {
+        throw cancelTradingWalletError(error, params.srcChainKey);
+      }
+    }
+    if (!isStacksChainKeyType(params.srcChainKey) || !raw) return srcAddress;
+    try {
+      return getAddressFromPublicKey(srcAddress, 'mainnet');
+    } catch (error) {
+      throw new SodaxError(
+        'VALIDATION_FAILED',
+        'A raw Stacks cancel takes the signer public key as params.srcAddress',
+        {
+          feature: 'swap',
+          cause: error,
+          context: { srcChainKey: params.srcChainKey, field: 'srcAddress', action: 'cancelIntent' },
+        },
+      );
+    }
+  }
+
+  private async isIntentOwner(address: string, chainKey: SpokeChainKey, intent: Intent): Promise<boolean> {
+    const hubWallet = await this.readCancelOwnerHubWallet(address, chainKey);
+    return hubWallet.toLowerCase() === intent.creator.toLowerCase();
+  }
+
+  private assertCancelSenderEncodes(
+    chainKey: SpokeChainKey,
+    address: string,
+    field: 'srcAddress' | 'intent.srcAddress',
+  ): void {
+    try {
+      encodeAddress(chainKey, address);
+    } catch (error) {
+      throw invalidCancelSender(chainKey, field, address, error);
+    }
+  }
+
+  /**
+   * Only the read is `LOOKUP_FAILED`: a failed read says nothing about the caller. Every sender, and Bound's trading
+   * address, is checked before this point, so the encode here is a guard that should not fail; if it does, it stays
+   * outside the lookup and is reported as `INTENT_CREATION_FAILED`.
+   */
+  private async readCancelOwnerHubWallet(address: string, chainKey: SpokeChainKey): Promise<string> {
+    encodeAddress(chainKey, address);
+    try {
+      return await this.hubProvider.getUserHubWalletAddress(address, chainKey);
+    } catch (error) {
+      throw lookupFailed('swap', 'getUserHubWalletAddress', error, { srcChainKey: chainKey, action: 'cancelIntent' });
+    }
   }
 
   /**
