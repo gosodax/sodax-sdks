@@ -21,6 +21,7 @@ Private workspace package (`"private": true`, never published): the subset of [`
 - `test/scenarios.ts` and `test/rpc-scenarios.ts` run the same inputs through upstream and this package. `scripts/capture-fixtures.mjs` records upstream's results in `test/fixtures/upstream.json`, and `test/parity.test.ts` compares. A parity failure is a bug here, not a fixture to update.
 - Our keys, instructions and transactions must work inside the app's own web3.js, and the other way around (`test/interop.test.ts`).
 - Import `Buffer` from `'buffer'`; never use the global.
+- Run nothing on import: bundlers keep such code in every app, because this package ships inside one file per SDK. Mark a top-level call `/* @__PURE__ */`, wrapping nested calls in one function, or move it into the function that needs it. `test/tree-shaking.test.ts` fails otherwise.
 - Keep `react` on the version `packages/wallet-sdk-react` tests with: two copies break its hook tests.
 
 ## Commands

@@ -1,5 +1,5 @@
-import { sign } from '@noble/ed25519';
 import { assertLength, ByteReader, concatBytes, encodeLength } from './bytes.js';
+import { sign } from './ed25519.js';
 import type { VersionedTransaction as Web3VersionedTransaction } from '@solana/web3.js';
 import type { SolanaVersionedTransaction } from '../web3-types.js';
 import {

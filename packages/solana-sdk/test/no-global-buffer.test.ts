@@ -1,4 +1,3 @@
-import { getPublicKey } from '@noble/ed25519';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe('without a global Buffer', () => {
@@ -21,6 +20,7 @@ describe('without a global Buffer', () => {
       deserializeTransaction,
     } = await import('../src/index.js');
     const { Keypair } = await import('../src/wallet.js');
+    const { getPublicKey } = await import('../src/core/ed25519.js');
 
     const seed = new Uint8Array(32).fill(1);
     const payer = Keypair.fromSecretKey(Uint8Array.from([...seed, ...getPublicKey(seed)]));
