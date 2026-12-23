@@ -8,7 +8,7 @@ export default defineConfig(options => ({
   splitting: true, // Keeps the Solana code that loads on demand out of the main file
   plugins: [requireInCjs()],
   sourcemap: !process.env.CI, // Off in CI, which publishes.
-  // The private @sodax/* slim packages: bitcoin, injective, solana and ton map to source, stellar resolves from its build.
+  // The private @sodax/* slim packages: bitcoin, injective, solana, ton and xrp map to source, stellar resolves from its build.
   dts: {
     resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//],
     compilerOptions: {
@@ -20,6 +20,7 @@ export default defineConfig(options => ({
         '@sodax/solana-sdk/wallet': ['../solana-sdk/src/wallet.ts'],
         '@sodax/ton-sdk': ['../ton-sdk/src/index.ts'],
         '@sodax/ton-sdk/wallet': ['../ton-sdk/src/wallet.ts'],
+        '@sodax/xrp-sdk': ['../xrp-sdk/src/index.ts'],
       },
     },
   },
@@ -36,6 +37,7 @@ export default defineConfig(options => ({
     /^@sodax\/solana-sdk(\/|$)/,
     '@sodax/stellar-sdk',
     '@sodax/ton-sdk',
+    '@sodax/xrp-sdk',
   ],
   esbuildOptions(options) {
     options.platform = 'neutral'; // Supports both node and browser.
