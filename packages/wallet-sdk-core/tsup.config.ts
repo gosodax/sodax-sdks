@@ -1,15 +1,25 @@
+import { readdirSync } from 'node:fs';
 import { defineConfig } from 'tsup';
 import { requireInCjs } from '../../scripts/tsup-require-in-cjs.mjs';
 
+const PROVIDERS = 'src/wallet-providers';
+
+const chains = readdirSync(PROVIDERS, { withFileTypes: true }).filter(entry => entry.isDirectory());
+
 export default defineConfig(options => ({
-  entry: ['src/index.ts'],
+  // One internal file per chain, so an app that imports one wallet does not bundle the others. Only `index` is public.
+  entry: {
+    index: 'src/index.ts',
+    ...Object.fromEntries(chains.map(({ name }) => [`chains/${name}`, `${PROVIDERS}/${name}/index.ts`])),
+  },
   format: ['esm', 'cjs'],
   outDir: 'dist',
-  splitting: true, // Keeps the Solana code that loads on demand out of the main file
+  splitting: true,
   plugins: [requireInCjs()],
   sourcemap: !process.env.CI, // Off in CI, which publishes.
-  // The private @sodax/* slim packages: bitcoin, injective, solana and ton map to source, stellar resolves from its build.
+  // The private @sodax/* slim packages: bitcoin, injective, solana, ton and xrp map to source, stellar resolves from its build.
   dts: {
+    entry: 'src/index.ts',
     resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//],
     compilerOptions: {
       rootDir: '..',
@@ -20,6 +30,7 @@ export default defineConfig(options => ({
         '@sodax/solana-sdk/wallet': ['../solana-sdk/src/wallet.ts'],
         '@sodax/ton-sdk': ['../ton-sdk/src/index.ts'],
         '@sodax/ton-sdk/wallet': ['../ton-sdk/src/wallet.ts'],
+        '@sodax/xrp-sdk': ['../xrp-sdk/src/index.ts'],
       },
     },
   },
@@ -36,6 +47,7 @@ export default defineConfig(options => ({
     /^@sodax\/solana-sdk(\/|$)/,
     '@sodax/stellar-sdk',
     '@sodax/ton-sdk',
+    '@sodax/xrp-sdk',
   ],
   esbuildOptions(options) {
     options.platform = 'neutral'; // Supports both node and browser.

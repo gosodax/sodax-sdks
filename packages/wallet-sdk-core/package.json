@@ -53,7 +53,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node verify-dist-load.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs",
+    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node verify-dist-load.mjs && node verify-dist-split.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs",
     "test": "vitest run --exclude ./src/tests/e2e",
     "test:e2e": "vitest run --passWithNoTests ./src/tests/e2e",
     "coverage": "vitest run --coverage",
@@ -88,10 +88,8 @@
     "buffer": "^6.0.3",
     "feaxios": "^0.0.23",
     "near-api-js": "catalog:",
-    "ripple-keypairs": "^2.0.0",
     "uint8array-extras": "^1.5.0",
-    "viem": "catalog:",
-    "xrpl": "^4.2.0"
+    "viem": "catalog:"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
@@ -100,14 +98,17 @@
     "@sodax/solana-sdk": "workspace:*",
     "@sodax/stellar-sdk": "workspace:*",
     "@sodax/ton-sdk": "workspace:*",
+    "@sodax/xrp-sdk": "workspace:*",
     "@solana/wallet-adapter-base": "catalog:",
     "@solana/web3.js": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "knip": "catalog:",
+    "ripple-keypairs": "^2.0.0",
     "tsup": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "xrpl": "^4.2.0"
   },
   "peerDependencies": {
     "@solana/web3.js": "*"

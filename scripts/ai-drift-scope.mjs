@@ -35,6 +35,7 @@ export const NO_SKILL_PACKAGES = new Set([
   'packages/solana-sdk',
   'packages/stellar-sdk',
   'packages/ton-sdk',
+  'packages/xrp-sdk',
 ]);
 
 // Source directory whose children name a feature the knowledge tree documents one file per.
