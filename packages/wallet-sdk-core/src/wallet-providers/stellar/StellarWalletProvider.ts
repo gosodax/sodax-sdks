@@ -1,5 +1,7 @@
 import type { IStellarWalletProvider, StellarRawTransaction, StellarRawTransactionReceipt, XDR } from '@sodax/types';
-import { Networks, Horizon, Transaction, TransactionBuilder, Keypair, rpc } from '@sodax/stellar-sdk';
+import { Networks, Transaction, TransactionBuilder, Keypair } from '@sodax/stellar-sdk';
+import * as Horizon from '@sodax/stellar-sdk/horizon';
+import * as rpc from '@sodax/stellar-sdk/rpc';
 import { BaseWalletProvider } from '../BaseWalletProvider.js';
 import type {
   BrowserExtensionStellarWalletConfig,
@@ -20,11 +22,6 @@ const STELLAR_HORIZON_URLS: { [key in StellarNetwork]: string } = {
 const STELLAR_SOROBAN_URLS: { [key in StellarNetwork]: string } = {
   TESTNET: 'https://soroban-testnet.stellar.org',
   PUBLIC: 'https://rpc.ankr.com/stellar_soroban',
-};
-
-const STELLAR_NETWORK_PASSPHRASES: { [key in StellarNetwork]: string } = {
-  TESTNET: Networks.TESTNET,
-  PUBLIC: Networks.PUBLIC,
 };
 
 const DEFAULT_POLL_INTERVAL = 2000;
@@ -94,7 +91,7 @@ export class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefau
       throw new StellarWalletError(`Invalid network: ${config.network}`, 'INVALID_NETWORK');
     }
 
-    this.networkPassphrase = this.defaults.networkPassphrase ?? STELLAR_NETWORK_PASSPHRASES[config.network];
+    this.networkPassphrase = this.defaults.networkPassphrase ?? Networks[config.network];
     this.server = new Horizon.Server(config.rpcUrl ?? STELLAR_HORIZON_URLS[config.network]);
     this.sorobanServer = new rpc.Server(config.sorobanRpcUrl ?? STELLAR_SOROBAN_URLS[config.network], {
       allowHttp: true,

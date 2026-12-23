@@ -23,6 +23,8 @@ yarn add @sodax/wallet-sdk-core
 
 In the browser, SODAX code reads no Node-only globals: it imports `Buffer` from the [`buffer`](https://www.npmjs.com/package/buffer) package. Some dependencies (for example `bitcoinjs-lib`, which loads the first time a Bitcoin transaction is signed) still expect a global `Buffer` when they load, so keep a Node polyfill in your bundler, such as `vite-plugin-node-polyfills` for Vite.
 
+The Stellar code inside this package reaches your app only if you import `StellarWalletProvider`: bundlers that tree-shake drop it otherwise.
+
 ## Features
 
 - **Multi-chain Support**: Wallet provider implementations for multiple blockchain networks

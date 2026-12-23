@@ -8,4 +8,7 @@ Private, never published: the slice of `@stellar/stellar-sdk` and `@creit.tech/s
 - `src/hot-wallet.ts` is our own HOT Wallet client: `@hot-wallet/sdk` declares no license and installs `@solana/web3.js`. Exchange messages only with the origins it lists.
 - `src/vendor/**` is outside Biome so upstream diffs stay readable. Do not reformat it.
 - `test/parity.test.ts` rebuilds transactions byte for byte. Regenerate its fixtures with `scripts/capture-fixtures.cjs` only when an encoding change is intended.
-- Keep `wallet.d.ts` at the package root: tsup's declaration bundler ignores `exports` subpaths.
+- Keep one `<subpath>.d.ts` per `exports` subpath at the package root: tsup's declaration bundler ignores `exports`.
+- Importing the package must cost nothing until something is used. `pnpm build` marks static fields, top-level constants and enums as pure (`scripts/annotate-pure.mjs`); a top-level statement that only has a side effect, such as `MAP.set(…)`, still needs a `// SODAX:` edit. `test/tree-shaking.test.ts` fails otherwise.
+- Import `Horizon`, `rpc` and `xdr` as `import * as rpc from '@sodax/stellar-sdk/rpc'`. A namespace re-exported from `src/index.ts` would be bundled whole.
+- Extend `rpc.BaseServer`, not `rpc.Server`, in a class that has its own `sendTransaction`.

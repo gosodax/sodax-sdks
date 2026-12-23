@@ -58,7 +58,7 @@ interface JsonOverride {
   fromJson(json: JsonValue): unknown;
 }
 
-const OVERRIDES = new Map<string, JsonOverride>();
+const OVERRIDES = createOverrides();
 
 export function walkToJson(wire: unknown, schema: XdrType<unknown>): JsonValue {
   // The override lookup runs before the AnySchema cast: overrides also cover
@@ -483,6 +483,10 @@ function signedPayloadFromStrkey(json: string): SignedPayloadWire {
   };
 }
 
+// SODAX: upstream fills OVERRIDES in top-level statements, which bundlers cannot drop when unused.
+function createOverrides(): Map<string, JsonOverride> {
+const OVERRIDES = new Map<string, JsonOverride>();
+
 OVERRIDES.set("PublicKey", {
   toJson(wire) {
     const w = wire as { type: number; ed25519: Uint8Array };
@@ -885,6 +889,9 @@ OVERRIDES.set("Uint256Parts", {
     return bigIntTo256Parts(value, false);
   },
 });
+
+return OVERRIDES;
+}
 
 function roundUp4(n: number): number {
   return n + ((4 - (n % 4)) % 4);

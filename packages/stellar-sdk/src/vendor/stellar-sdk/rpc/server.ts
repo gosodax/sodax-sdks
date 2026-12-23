@@ -9,10 +9,8 @@ import { createHttpClient } from "./axios.js";
 import * as jsonrpc from "./jsonrpc.js";
 import { Api } from "./api.js";
 import {
-  parseRawSendTransaction,
   parseRawSimulation,
   parseRawLedgerEntries,
-  parseTransactionInfo,
 } from "./parsers.js";
 import type { Config } from "../config.js";
 import { assertSecureUrl } from "../utils/url.js";
@@ -79,7 +77,7 @@ export type SleepStrategy = (iter: number) => number;
 
 
 
-// SODAX: kept only the methods SODAX calls; the other RPC methods are removed.
+// SODAX: kept only the methods SODAX calls; `sendTransaction` moved to submit_server.ts so a subclass that replaces it does not bundle every operation result type.
 /**
  * Handles the network connection to a Soroban RPC instance, exposing an
  * interface for requests to that instance.
@@ -271,70 +269,6 @@ export class RpcServer {
   }
 
 
-  /**
-   * Fetch the details of a submitted transaction.
-   *
-   * After submitting a transaction, clients should poll this to tell when the
-   * transaction has completed.
-   *
-   * @param hash - Hex-encoded hash of the transaction to check
-   * @returns The status, result, and
-   *    other details about the transaction
-   *
-   * @see
-   * {@link https://developers.stellar.org/docs/data/rpc/api-reference/methods/getTransaction | getTransaction docs}
-   *
-   * @example
-   * ```ts
-   * const transactionHash = "c4515e3bdc0897f21cc5dbec8c82cf0a936d4741cb74a8e158eb51b9fb00411a";
-   * server.getTransaction(transactionHash).then((tx) => {
-   *   console.log("status:", tx.status);
-   *   console.log("envelopeXdr:", tx.envelopeXdr);
-   *   console.log("resultMetaXdr:", tx.resultMetaXdr);
-   *   console.log("resultXdr:", tx.resultXdr);
-   * });
-   * ```
-   */
-
-  public async getTransaction(
-    hash: string,
-  ): Promise<Api.GetTransactionResponse> {
-    return this._getTransaction(hash).then((raw) => {
-      const foundInfo: Omit<
-        Api.GetSuccessfulTransactionResponse,
-        keyof Api.GetMissingTransactionResponse
-      > = {} as any;
-
-      if (raw.status !== Api.GetTransactionStatus.NOT_FOUND) {
-        Object.assign(foundInfo, parseTransactionInfo(raw));
-      }
-
-      const result: Api.GetTransactionResponse = {
-        status: raw.status,
-        txHash: hash,
-        latestLedger: raw.latestLedger,
-        latestLedgerCloseTime: raw.latestLedgerCloseTime,
-        oldestLedger: raw.oldestLedger,
-        oldestLedgerCloseTime: raw.oldestLedgerCloseTime,
-        ...foundInfo,
-      };
-
-      return result;
-    });
-  }
-
-  public async _getTransaction(
-    hash: string,
-  ): Promise<Api.RawGetTransactionResponse> {
-    return jsonrpc.postObject(
-      this.httpClient,
-      this.serverURL.toString(),
-      "getTransaction",
-      {
-        hash,
-      },
-    );
-  }
 
 
 
@@ -473,71 +407,6 @@ export class RpcServer {
   }
 
 
-  /**
-   * Submit a real transaction to the Stellar network.
-   *
-   * Unlike Horizon, RPC does not wait for transaction completion. It
-   * simply validates the transaction and enqueues it. Clients should call
-   * {@link rpc.Server.getTransaction} to learn about transaction
-   * success/failure.
-   *
-   * @param transaction - to submit
-   * @returns the
-   *    transaction id, status, and any error if available
-   *
-   * @see {@link https://developers.stellar.org/docs/learn/fundamentals/stellar-data-structures/operations-and-transactions | transaction docs}
-   * @see {@link https://developers.stellar.org/docs/data/rpc/api-reference/methods/sendTransaction | sendTransaction docs}
-   *
-   * @example
-   * ```ts
-   * const contractId = 'CA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAXE';
-   * const contract = new StellarSdk.Contract(contractId);
-   *
-   * // Your max inclusion fee per operation. BASE_FEE is the network minimum
-   * // and gets outbid when the network is busy.
-   * const fee = "<your max inclusion fee per operation, in stroops>";
-   * const transaction = new StellarSdk.TransactionBuilder(account, { fee })
-   *   // Uncomment the following line to build transactions for the live network. Be
-   *   // sure to also change the horizon hostname.
-   *   //.setNetworkPassphrase(StellarSdk.Networks.PUBLIC)
-   *   .setNetworkPassphrase(StellarSdk.Networks.FUTURENET)
-   *   .setTimeout(30) // valid for the next 30s
-   *   // Add an operation to call increment() on the contract
-   *   .addOperation(contract.call("increment"))
-   *   .build();
-   *
-   * // Sign this transaction with the secret key
-   * // NOTE: signing is transaction is network specific. Test network transactions
-   * // won't work in the public network. To switch networks, use the Network object
-   * // as explained above (look for StellarSdk.Network).
-   * const sourceKeypair = StellarSdk.Keypair.fromSecret(sourceSecretKey);
-   * transaction.sign(sourceKeypair);
-   *
-   * server.sendTransaction(transaction).then((result) => {
-   *   console.log("hash:", result.hash);
-   *   console.log("status:", result.status);
-   *   console.log("errorResultXdr:", result.errorResultXdr);
-   * });
-   * ```
-   */
-  public async sendTransaction(
-    transaction: Transaction | FeeBumpTransaction,
-  ): Promise<Api.SendTransactionResponse> {
-    return this._sendTransaction(transaction).then(parseRawSendTransaction);
-  }
-
-  public async _sendTransaction(
-    transaction: Transaction | FeeBumpTransaction,
-  ): Promise<Api.RawSendTransactionResponse> {
-    return jsonrpc.postObject(
-      this.httpClient,
-      this.serverURL.toString(),
-      "sendTransaction",
-      {
-        transaction: transaction.toXdr(),
-      },
-    );
-  }
 
 
 

@@ -1,18 +1,12 @@
 
 import { SorobanDataBuilder } from "../base/sorobandata_builder.js";
 import { Api } from "./api.js";
-import { ContractEvent } from "../xdr/generated/contract-event.js";
 import { DiagnosticEvent } from "../xdr/generated/diagnostic-event.js";
 import { LedgerEntry } from "../xdr/generated/ledger-entry.js";
 import { LedgerEntryData } from "../xdr/generated/ledger-entry-data.js";
 import { LedgerKey } from "../xdr/generated/ledger-key.js";
 import { ScVal } from "../xdr/generated/sc-val.js";
 import { SorobanAuthorizationEntry } from "../xdr/generated/soroban-authorization-entry.js";
-import { TransactionEnvelope } from "../xdr/generated/transaction-envelope.js";
-import { TransactionEvent } from "../xdr/generated/transaction-event.js";
-import { TransactionMeta } from "../xdr/generated/transaction-meta.js";
-import { TransactionMetaV3 } from "../xdr/generated/transaction-meta-v3.js";
-import { TransactionMetaV4 } from "../xdr/generated/transaction-meta-v4.js";
 import { TransactionResult } from "../xdr/generated/transaction-result.js";
 
 // SODAX: kept only the parsers the trimmed RpcServer uses.
@@ -46,46 +40,6 @@ export function parseRawSendTransaction(
   return { ...raw } as Api.BaseSendTransactionResponse;
 }
 
-export function parseTransactionInfo(
-  raw: Api.RawTransactionInfo | Api.RawGetTransactionResponse,
-): Omit<Api.TransactionInfo, "status" | "txHash"> {
-  const meta = TransactionMeta.fromXdr(raw.resultMetaXdr!, "base64");
-  const info: Omit<Api.TransactionInfo, "status" | "txHash"> = {
-    ledger: raw.ledger!,
-    createdAt: raw.createdAt!,
-    applicationOrder: raw.applicationOrder!,
-    feeBump: raw.feeBump!,
-    envelopeXdr: TransactionEnvelope.fromXdr(raw.envelopeXdr!, "base64"),
-    resultXdr: TransactionResult.fromXdr(raw.resultXdr!, "base64"),
-    resultMetaXdr: meta,
-    events: {
-      contractEventsXdr: (raw.events?.contractEventsXdr ?? []).map((lst) =>
-        lst.map((e) => ContractEvent.fromXdr(e, "base64")),
-      ),
-      transactionEventsXdr: (raw.events?.transactionEventsXdr ?? []).map((e) =>
-        TransactionEvent.fromXdr(e, "base64"),
-      ),
-    },
-  };
-
-  switch (meta.type) {
-    case "v3":
-    case "v4": {
-      const metaV = meta.value as TransactionMetaV3 | TransactionMetaV4;
-      if (metaV.sorobanMeta !== null) {
-        info.returnValue = metaV.sorobanMeta.returnValue ?? undefined;
-      }
-    }
-  }
-
-  if (raw.diagnosticEventsXdr) {
-    info.diagnosticEventsXdr = raw.diagnosticEventsXdr.map((e) =>
-      DiagnosticEvent.fromXdr(e, "base64"),
-    );
-  }
-
-  return info;
-}
 
 
 

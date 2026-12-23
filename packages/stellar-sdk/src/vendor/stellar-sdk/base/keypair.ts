@@ -1,5 +1,4 @@
-import * as ed from "@noble/ed25519";
-import { sha512 } from "@noble/hashes/sha2.js";
+import { ed } from "./ed25519.js";
 import {
   areUint8ArraysEqual,
   concatUint8Arrays,
@@ -18,8 +17,6 @@ import { MuxedAccountMed25519 } from "../xdr/generated/muxed-account-med25519.js
 import { PublicKey } from "../xdr/generated/public-key.js";
 import { Signature } from "../xdr/generated/signature.js";
 import { Uint64 } from "../xdr/index.js";
-
-ed.hashes.sha512 = sha512;
 
 // SEP-53: fixed prefix prepended to a message before hashing and signing.
 const MESSAGE_PREFIX = stringToUint8Array("Stellar Signed Message:\n");

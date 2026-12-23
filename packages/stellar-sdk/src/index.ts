@@ -1,6 +1,7 @@
 /**
  * The Stellar code SODAX uses, taken from `@stellar/stellar-sdk` (see NOTICE for the upstream release).
  * Only symbols a SODAX package calls are exported; add one here, not a new barrel, when a caller needs it.
+ * `Horizon`, `rpc` and `xdr` are subpaths: bundlers keep every member of a namespace re-exported from here.
  */
 export { Account } from './vendor/stellar-sdk/base/account.js';
 export { Address } from './vendor/stellar-sdk/base/address.js';
@@ -19,6 +20,3 @@ export { StrKey } from './vendor/stellar-sdk/base/strkey.js';
 export { Transaction } from './vendor/stellar-sdk/base/transaction.js';
 export { BASE_FEE, TimeoutInfinite, TransactionBuilder } from './vendor/stellar-sdk/base/transaction_builder.js';
 export { NotFoundError } from './vendor/stellar-sdk/errors/not_found.js';
-export * as Horizon from './horizon.js';
-export * as rpc from './rpc.js';
-export * as xdr from './xdr.js';

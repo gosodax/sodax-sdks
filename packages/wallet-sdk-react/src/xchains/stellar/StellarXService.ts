@@ -1,6 +1,7 @@
 import { XService } from '@/core/XService.js';
 import { StellarWalletsKit, WalletNetwork, allowAllModules } from '@sodax/stellar-sdk/wallet';
 import * as StellarSdk from '@sodax/stellar-sdk';
+import * as Horizon from '@sodax/stellar-sdk/horizon';
 import CustomSorobanServer from './CustomSorobanServer.js';
 import { getTokenBalance, getTrustlineBalances, parseStellarAmount } from './utils.js';
 import { ChainKeys, spokeChainConfig, type XToken } from '@sodax/types';
@@ -22,9 +23,9 @@ const TRUSTLINE_ASSET_ISSUERS: ReadonlyMap<string, string> = new Map(
 const ISSUER_BALANCE = 2n ** 63n - 1n;
 
 /** Spendable XLM in stroops: the native balance minus the account's minimum balance. */
-function getAvailableXlmStroops(stellarAccount: StellarSdk.Horizon.AccountResponse): bigint {
+function getAvailableXlmStroops(stellarAccount: Horizon.AccountResponse): bigint {
   const xlmBalance = stellarAccount.balances.find(
-    (balance): balance is StellarSdk.Horizon.HorizonApi.BalanceLineNative => balance.asset_type === 'native',
+    (balance): balance is Horizon.HorizonApi.BalanceLineNative => balance.asset_type === 'native',
   );
   if (!xlmBalance) return BigInt(0);
 
@@ -46,7 +47,7 @@ export class StellarXService extends XService {
   private static instance: StellarXService;
 
   public walletsKit: StellarWalletsKit;
-  public server: StellarSdk.Horizon.Server;
+  public server: Horizon.Server;
   public sorobanServer: CustomSorobanServer;
 
   private constructor(horizonRpcUrl?: string, sorobanRpcUrl?: string) {
@@ -57,7 +58,7 @@ export class StellarXService extends XService {
       modules: allowAllModules(),
     });
 
-    this.server = new StellarSdk.Horizon.Server(horizonRpcUrl ?? STELLAR_DEFAULT_HORIZON_RPC_URL, { allowHttp: true });
+    this.server = new Horizon.Server(horizonRpcUrl ?? STELLAR_DEFAULT_HORIZON_RPC_URL, { allowHttp: true });
     this.sorobanServer = new CustomSorobanServer(sorobanRpcUrl ?? STELLAR_DEFAULT_SOROBAN_RPC_URL, {});
   }
 
@@ -66,7 +67,7 @@ export class StellarXService extends XService {
       StellarXService.instance = new StellarXService(horizonRpcUrl, sorobanRpcUrl);
     } else {
       if (horizonRpcUrl) {
-        StellarXService.instance.server = new StellarSdk.Horizon.Server(horizonRpcUrl, { allowHttp: true });
+        StellarXService.instance.server = new Horizon.Server(horizonRpcUrl, { allowHttp: true });
       }
       if (sorobanRpcUrl) {
         StellarXService.instance.sorobanServer = new CustomSorobanServer(sorobanRpcUrl, {});
@@ -82,7 +83,7 @@ export class StellarXService extends XService {
   override async getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>> {
     if (!address) return {};
 
-    let stellarAccount: StellarSdk.Horizon.AccountResponse | undefined;
+    let stellarAccount: Horizon.AccountResponse | undefined;
     try {
       stellarAccount = await this.server.loadAccount(address);
     } catch (error) {

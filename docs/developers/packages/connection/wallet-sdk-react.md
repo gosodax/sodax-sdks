@@ -135,6 +135,8 @@ The first TON balance read loads the TON address and cell code. If that load fai
 
 Stellar balance reads load the account from Horizon once per `getBalances` call. XLM and every token that wraps a classic asset are read from that response, and a classic asset without a trustline reads as zero without any request (its own issuer reads the maximum, as the asset contract reports). Only custom Soroban tokens are read by simulating `balance()`, one request each. If the account load or a simulation request fails, `getBalances` and `getBalance` reject instead of reporting zero balances. An account that has never been funded reads as zero for XLM and classic assets, while custom Soroban tokens are still simulated, since they can credit an address that has no account.
 
+`SodaxWalletProvider` registers every chain, so it loads the Stellar code up front. Classes imported from another chain's sub-path, such as `@sodax/wallet-sdk-react/xchains/near`, do not bring it in.
+
 ## AI agent docs
 
 AI-readable docs for `@sodax/wallet-sdk-react` (and the other `@sodax/*` packages) are shipped via [`@sodax/skills`](https://github.com/gosodax/sodax-sdks/tree/main/packages/skills) — a separate npm package bundling Claude-Code SKILL.md files and a long-form knowledge tree.

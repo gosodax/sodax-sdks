@@ -2,15 +2,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChainKeys, spokeChainConfig, type StellarAssetTrustline, type XToken } from '@sodax/types';
 import {
   Asset,
-  Horizon,
   Keypair,
   Networks,
   NotFoundError,
   SorobanDataBuilder,
   StrKey,
   nativeToScVal,
-  type rpc,
 } from '@sodax/stellar-sdk';
+import * as Horizon from '@sodax/stellar-sdk/horizon';
+import type * as rpc from '@sodax/stellar-sdk/rpc';
 import { StellarXService } from './StellarXService.js';
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';

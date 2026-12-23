@@ -1,7 +1,5 @@
-import * as ed from "@noble/ed25519";
-import { sha512 } from "@noble/hashes/sha2.js";
+import { ed } from "./ed25519.js";
 
-ed.hashes.sha512 = sha512;
 /**
  * Derives an Ed25519 public key from a secret key.
  *

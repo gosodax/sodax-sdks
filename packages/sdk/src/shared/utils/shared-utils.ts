@@ -40,7 +40,8 @@ import {
 } from '../services/spoke/cardano-utils.js';
 import { bcs } from '@mysten/sui/bcs';
 import { PublicKey } from '@sodax/solana-sdk';
-import { Address as StellarAddress, xdr } from '@sodax/stellar-sdk';
+import { Address as StellarAddress } from '@sodax/stellar-sdk';
+import * as xdr from '@sodax/stellar-sdk/xdr';
 import { Cl, cvToString, deserializeCV, serializeCV } from '@sodax/libs/stacks/core';
 
 /** Native BTC is the only transfer denominated in satoshis (subject to `BITCOIN_DUST_SATS`); BTC-family tokens are 8-decimal. */
