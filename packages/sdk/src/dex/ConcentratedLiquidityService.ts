@@ -41,13 +41,15 @@ import {
   encodeCLPositionManagerIncreaseLiquidityCalldata,
   encodeCLPositionManagerMintCalldata,
   getPoolId,
+  getSqrtRatioAtTick,
+  getTickAtSqrtRatio,
+  getToken0Amount,
+  getToken1Amount,
   maxLiquidityForAmount0Precise,
   maxLiquidityForAmount1,
   maxLiquidityForAmounts,
-  PositionMath,
   Price,
   sqrtRatioX96ToPrice,
-  TickMath,
   Token,
   tickToPrice,
 } from '@sodax/pancakeswap-sdk';
@@ -1218,14 +1220,14 @@ export class ClService {
       if (!poolDataResult.ok) return poolDataResult;
       const poolData = poolDataResult.value;
 
-      const tokenAmount0 = PositionMath.getToken0Amount(
+      const tokenAmount0 = getToken0Amount(
         poolData.currentTick,
         tickLower,
         tickUpper,
         poolData.sqrtPriceX96,
         liquidity,
       );
-      const tokenAmount1 = PositionMath.getToken1Amount(
+      const tokenAmount1 = getToken1Amount(
         poolData.currentTick,
         tickLower,
         tickUpper,
@@ -1341,9 +1343,9 @@ export class ClService {
     tickUpper: bigint,
     currentTick: bigint,
   ): bigint {
-    const sqrtRatioX96Lower = TickMath.getSqrtRatioAtTick(Number(tickLower));
-    const sqrtRatioX96Upper = TickMath.getSqrtRatioAtTick(Number(tickUpper));
-    const sqrtRatioX96Current = TickMath.getSqrtRatioAtTick(Number(currentTick));
+    const sqrtRatioX96Lower = getSqrtRatioAtTick(Number(tickLower));
+    const sqrtRatioX96Upper = getSqrtRatioAtTick(Number(tickUpper));
+    const sqrtRatioX96Current = getSqrtRatioAtTick(Number(currentTick));
     if (amount0 === 0n) {
       return maxLiquidityForAmount0Precise(sqrtRatioX96Lower, sqrtRatioX96Upper, amount0);
     }
@@ -1363,8 +1365,8 @@ export class ClService {
   ): bigint {
     if (amount0 === 0n) return 0n;
 
-    const sqrtRatioX96Lower = TickMath.getSqrtRatioAtTick(Number(tickLower));
-    const sqrtRatioX96Upper = TickMath.getSqrtRatioAtTick(Number(tickUpper));
+    const sqrtRatioX96Lower = getSqrtRatioAtTick(Number(tickLower));
+    const sqrtRatioX96Upper = getSqrtRatioAtTick(Number(tickUpper));
 
     // Max uint128 for amount1 so only amount0 constrains the liquidity.
     const liquidity = maxLiquidityForAmounts(
@@ -1376,13 +1378,7 @@ export class ClService {
       true,
     );
 
-    const amount1 = PositionMath.getToken1Amount(
-      Number(currentTick),
-      Number(tickLower),
-      Number(tickUpper),
-      sqrtPriceX96,
-      liquidity,
-    );
+    const amount1 = getToken1Amount(Number(currentTick), Number(tickLower), Number(tickUpper), sqrtPriceX96, liquidity);
 
     return amount1;
   }
@@ -1397,8 +1393,8 @@ export class ClService {
   ): bigint {
     if (amount1 === 0n) return 0n;
 
-    const sqrtRatioX96Lower = TickMath.getSqrtRatioAtTick(Number(tickLower));
-    const sqrtRatioX96Upper = TickMath.getSqrtRatioAtTick(Number(tickUpper));
+    const sqrtRatioX96Lower = getSqrtRatioAtTick(Number(tickLower));
+    const sqrtRatioX96Upper = getSqrtRatioAtTick(Number(tickUpper));
 
     // Max uint128 for amount0 so only amount1 constrains the liquidity.
     const liquidity = maxLiquidityForAmounts(
@@ -1410,13 +1406,7 @@ export class ClService {
       true,
     );
 
-    const amount0 = PositionMath.getToken0Amount(
-      Number(currentTick),
-      Number(tickLower),
-      Number(tickUpper),
-      sqrtPriceX96,
-      liquidity,
-    );
+    const amount0 = getToken0Amount(Number(currentTick), Number(tickLower), Number(tickUpper), sqrtPriceX96, liquidity);
 
     return amount0;
   }
@@ -1433,14 +1423,14 @@ export class ClService {
     sqrtPriceX96: bigint,
     slippagePercent: number,
   ): { amount0Max: bigint; amount1Max: bigint } {
-    const amount0AtCurrent = PositionMath.getToken0Amount(
+    const amount0AtCurrent = getToken0Amount(
       Number(currentTick),
       Number(tickLower),
       Number(tickUpper),
       sqrtPriceX96,
       liquidity,
     );
-    const amount1AtCurrent = PositionMath.getToken1Amount(
+    const amount1AtCurrent = getToken1Amount(
       Number(currentTick),
       Number(tickLower),
       Number(tickUpper),
@@ -1459,10 +1449,10 @@ export class ClService {
     const sqrtPriceX96Up = ClService.sqrtBigInt(
       (sqrtPriceX96Squared * (SLIPPAGE_SCALE + slippageScaled)) / SLIPPAGE_SCALE,
     );
-    const tickDown = TickMath.getTickAtSqrtRatio(sqrtPriceX96Down);
-    const tickUp = TickMath.getTickAtSqrtRatio(sqrtPriceX96Up);
+    const tickDown = getTickAtSqrtRatio(sqrtPriceX96Down);
+    const tickUp = getTickAtSqrtRatio(sqrtPriceX96Up);
 
-    const amount0AtPriceDrop = PositionMath.getToken0Amount(
+    const amount0AtPriceDrop = getToken0Amount(
       tickDown,
       Number(tickLower),
       Number(tickUpper),
@@ -1470,13 +1460,7 @@ export class ClService {
       liquidity,
     );
 
-    const amount1AtPriceRise = PositionMath.getToken1Amount(
-      tickUp,
-      Number(tickLower),
-      Number(tickUpper),
-      sqrtPriceX96Up,
-      liquidity,
-    );
+    const amount1AtPriceRise = getToken1Amount(tickUp, Number(tickLower), Number(tickUpper), sqrtPriceX96Up, liquidity);
 
     const amount0Max = amount0AtPriceDrop > amount0AtCurrent ? amount0AtPriceDrop : amount0AtCurrent;
     const amount1Max = amount1AtPriceRise > amount1AtCurrent ? amount1AtPriceRise : amount1AtCurrent;
