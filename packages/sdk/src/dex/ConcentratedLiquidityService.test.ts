@@ -1,6 +1,12 @@
 /** Stays module-mocked: the ESM namespaces of pancakeswap's encoders and viem cannot be spied. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PositionMath, TickMath, Token } from '@sodax/pancakeswap-sdk';
+import {
+  getSqrtRatioAtTick,
+  getTickAtSqrtRatio,
+  getToken0Amount,
+  getToken1Amount,
+  Token,
+} from '@sodax/pancakeswap-sdk';
 import { ChainKeys, type Address, type PoolKey, type SpokeChainKey } from '@sodax/types';
 import type { PublicClient, TransactionReceipt } from 'viem';
 import { Sodax } from '../shared/entities/Sodax.js';
@@ -58,7 +64,7 @@ vi.mock('viem', async () => {
 const sodax = new Sodax();
 const cl = sodax.dex.clService;
 
-const sqrtPriceAtTick = (tick: number): bigint => BigInt(TickMath.getSqrtRatioAtTick(tick).toString());
+const sqrtPriceAtTick = (tick: number): bigint => BigInt(getSqrtRatioAtTick(tick).toString());
 
 const ZERO_ADDRESS: Address = '0x0000000000000000000000000000000000000000';
 const SRC_ADDRESS: Address = '0x1111111111111111111111111111111111111111';
@@ -687,8 +693,8 @@ describe('ClService.calculateMaxAmountsForSlippage', () => {
     ClService.calculateMaxAmountsForSlippage(liquidity, tickLower, tickUpper, currentTick, sqrtPriceX96, slippage);
 
   it('returns the current amounts at zero slippage, never less for a positive one, and grows strictly with the percent', () => {
-    const current0 = PositionMath.getToken0Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
-    const current1 = PositionMath.getToken1Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
+    const current0 = getToken0Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
+    const current1 = getToken1Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
 
     const exact = maxAmounts(0);
     expect(exact.amount0Max).toBe(current0);
@@ -711,13 +717,13 @@ describe('ClService.calculateMaxAmountsForSlippage', () => {
   it('puts the whole position in one token at a range boundary or outside the range', () => {
     // At the lower boundary the position is entirely token0; at the upper, entirely token1.
     const atLower = sqrtPriceAtTick(Number(tickLower));
-    expect(PositionMath.getToken1Amount(Number(tickLower), -1000, 1000, atLower, liquidity)).toBe(0n);
+    expect(getToken1Amount(Number(tickLower), -1000, 1000, atLower, liquidity)).toBe(0n);
     expect(
       ClService.calculateMaxAmountsForSlippage(liquidity, tickLower, tickUpper, tickLower, atLower, 1).amount0Max,
     ).toBeGreaterThan(0n);
 
     const atUpper = sqrtPriceAtTick(Number(tickUpper));
-    expect(PositionMath.getToken0Amount(Number(tickUpper), -1000, 1000, atUpper, liquidity)).toBe(0n);
+    expect(getToken0Amount(Number(tickUpper), -1000, 1000, atUpper, liquidity)).toBe(0n);
     expect(
       ClService.calculateMaxAmountsForSlippage(liquidity, tickLower, tickUpper, tickUpper, atUpper, 1).amount1Max,
     ).toBeGreaterThan(0n);
@@ -778,25 +784,25 @@ describe('ClService.calculateMaxAmountsForSlippage', () => {
 
     const sqrtPriceX96Down = bigIntSqrt((sqrtPriceSquared * (SLIPPAGE_SCALE - slippageScaled)) / SLIPPAGE_SCALE);
     const sqrtPriceX96Up = bigIntSqrt((sqrtPriceSquared * (SLIPPAGE_SCALE + slippageScaled)) / SLIPPAGE_SCALE);
-    const tickDown = TickMath.getTickAtSqrtRatio(sqrtPriceX96Down);
-    const tickUp = TickMath.getTickAtSqrtRatio(sqrtPriceX96Up);
+    const tickDown = getTickAtSqrtRatio(sqrtPriceX96Down);
+    const tickUp = getTickAtSqrtRatio(sqrtPriceX96Up);
 
-    const expectedAmount0AtDrop = PositionMath.getToken0Amount(
+    const expectedAmount0AtDrop = getToken0Amount(
       tickDown,
       Number(tickLower),
       Number(tickUpper),
       sqrtPriceX96Down,
       liquidity,
     );
-    const expectedAmount1AtRise = PositionMath.getToken1Amount(
+    const expectedAmount1AtRise = getToken1Amount(
       tickUp,
       Number(tickLower),
       Number(tickUpper),
       sqrtPriceX96Up,
       liquidity,
     );
-    const current0 = PositionMath.getToken0Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
-    const current1 = PositionMath.getToken1Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
+    const current0 = getToken0Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
+    const current1 = getToken1Amount(0, -1000, 1000, sqrtPriceX96, liquidity);
 
     const result = maxAmounts(slippagePercent);
 

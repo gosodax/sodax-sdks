@@ -27,3 +27,6 @@ Modifications by SODAX:
   into the caller's pool key.
 - decodePoolKey handles CL pools only, and the decrease-liquidity encoder drops
   the unused native-wrap path.
+- TickMath and PositionMath are plain functions and Rounding is not an enum, so
+  bundlers drop what an app does not use. The action ABI parameters are written
+  out instead of parsed from strings when the module loads.
