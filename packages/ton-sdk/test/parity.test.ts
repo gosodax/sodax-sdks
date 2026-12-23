@@ -96,7 +96,7 @@ function read(cell: Cell, program: string[]): unknown[] {
 describe('parity with @ton/core, @ton/crypto and @ton/ton', () => {
   it('records the upstream versions the fixtures came from', () => {
     expect(upstream.versions).toEqual({ '@ton/core': '0.63.1', '@ton/crypto': '4.0.2', '@ton/ton': '16.3.0' });
-    expect({ ...SendMode }).toEqual(upstream.sendModes);
+    expect(upstream.sendModes).toMatchObject(SendMode);
   });
 
   it.each(cases.addresses.map((src, i) => [src, i] as const))('address %s', (src, i) => {

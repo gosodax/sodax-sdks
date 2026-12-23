@@ -13,7 +13,14 @@ import { beginCell } from '../boc/Builder.js';
 import { Cell } from '../boc/Cell.js';
 import type { TonClient } from '../client/TonClient.js';
 import { sign } from '../crypto/ed25519.js';
-import { external, type MessageRelaxed, SendMode, storeMessage, storeMessageRelaxed } from '../types/Message.js';
+import {
+  external,
+  type MessageRelaxed,
+  SendMode,
+  storeInline,
+  storeMessage,
+  storeMessageRelaxed,
+} from '../types/Message.js';
 import type { Maybe } from '../utils/maybe.js';
 
 const WALLET_V4R2_CODE =
@@ -23,7 +30,7 @@ export type WalletV4TransferArgs = {
   seqno: number;
   secretKey: Buffer;
   messages: MessageRelaxed[];
-  sendMode?: Maybe<SendMode>;
+  sendMode?: Maybe<number>;
   /** Unix time the transfer stops being valid. Default: 60 seconds from now. */
   timeout?: Maybe<number>;
 };
@@ -76,8 +83,10 @@ export class WalletContractV4 {
       signingMessage.storeUint(args.sendMode ?? SendMode.NONE, 8);
       signingMessage.storeRef(beginCell().store(storeMessageRelaxed(m)));
     }
-    const signature = sign(signingMessage.endCell().hash(), args.secretKey);
-    return beginCell().storeBuffer(signature).storeBuilder(signingMessage).endCell();
+    const unsigned = signingMessage.endCell();
+    const signed = beginCell().storeBuffer(sign(unsigned.hash(), args.secretKey));
+    storeInline(signed, unsigned);
+    return signed.endCell();
   }
 
   /** The BoC of the external message carrying a transfer; it includes the StateInit when `deploy` is set. */
