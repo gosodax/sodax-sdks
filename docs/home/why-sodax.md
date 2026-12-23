@@ -30,7 +30,7 @@ SODAX is a modular execution system. Start with the [HTTP API](/developers/http-
 
 ### Ecosystem reach
 
-Every figure below refreshes from the public backend config API (`api.sodax.com/v2/be/config/all`):
+Every figure below refreshes from the public backend config API (`api.sodax.com/v2/be/config/all`). Some networks are left out of these docs; the API response has the full list:
 
 * **Networks:** <span data-sodax-config="count" data-metric="networks">20+</span> spanning EVM and non-EVM — <span data-sodax-config="chain-names">see the [live network list](/developers/deployments/swaps-compatible-assets#supported-networks)</span>.
 * **Money market:** <span data-sodax-config="count" data-metric="reserve-assets">40+</span> reserve assets available for lending and borrowing across networks.

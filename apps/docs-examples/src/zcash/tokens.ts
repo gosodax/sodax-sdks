@@ -18,8 +18,8 @@ const bySymbol = <T extends { symbol: string }>(tokens: readonly T[], symbol: st
   return token;
 };
 
-const zec = bySymbol(swapTokens, 'ZEC');
+const zec = bySymbol(sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.ZCASH_MAINNET), 'ZEC');
 const usdcArb = bySymbol(sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.ARBITRUM_MAINNET), 'USDC');
 // #endregion find-tokens
 
-console.log(mmTokens, zec, usdcArb);
+console.log(swapTokens, mmTokens, zec, usdcArb);

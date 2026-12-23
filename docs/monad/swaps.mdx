@@ -4,7 +4,7 @@ description: "Intent-based cross-network swaps from a Monad perspective: one tra
 icon: rotate
 ---
 
-SODAX swaps are intents, not bridges. Your user sends one transfer on Monad that funds the intent, and the intent declares what they want on the destination network. Solvers fill it; the SODAX MPC relay carries the deposit from Monad to the hub (Sonic), and the solver delivers on the destination. If nothing fills, the intent is refunded after its deadline.
+SODAX swaps are intents, not bridges. Your user sends one transfer on Monad that funds the intent, and the intent declares what they want on the destination network. Solvers fill it; the SODAX MPC relay carries the deposit from Monad to the hub (Sonic), and the solver delivers on the destination. If nothing fills, the intent expires and you settle its refund; see [Refund after expiry](#refund-after-expiry).
 
 From your side it is one SDK call. From your user's side it is one wallet prompt.
 
@@ -61,8 +61,8 @@ Prefer `swap()`. It sends the deposit on Monad, waits for the MPC relay to settl
 
 Three rules apply to every intent from Monad:
 
-- **A deadline is required.** It is what refunds an unfilled intent, and `createIntent` refuses an intent from Monad without one before anything is sent.
-- **No cancellation.** `cancelIntent` refuses an intent from Monad, so the refund comes after the deadline. Limit orders, which have no deadline, are refused from Monad too.
+- **A deadline is required.** It is what makes an unfilled intent refundable, and `createIntent` refuses an intent from Monad without one before anything is sent.
+- **No cancellation.** `cancelIntent` refuses an intent from Monad, so a refund is only possible after the deadline; see [Refund after expiry](#refund-after-expiry). Limit orders, which have no deadline, are refused from Monad too.
 - **No partial fills.** `createIntent` refuses `allowPartialFill: true` on a swap to or from Monad.
 
 Track progress with `getDetailedStatus` and the source transaction hash. Orchestrating manually with `createIntent`? Settle the deposit with `sodax.spoke.settle` instead of the intent relay; see the [Intent Relay API](/developers/packages/foundation/sdk/tooling-modules/intent_relay_api) page.
@@ -123,6 +123,53 @@ export async function resumeSwap(sodax: Sodax, source: 'monad' | 'zcash', srcTxH
 ```
 
 After the solver is notified, poll `getDetailedStatus` with the original source hash. Never send a second deposit for the same swap. The full recovery steps, with the error codes that lead here, are in [Swaps: error handling](/developers/packages/foundation/sdk/functional-modules/swaps).
+
+## Refund after expiry
+
+SODAX cancels an unfilled intent on the hub once its deadline has passed. The refund then reaches your user as a separate payout on Monad, which the MPC relay makes once it is notified of that cancel. Do not count on the notification having happened: settle the refund yourself with `sodax.spoke.settleHubRelease`, passing the `txHash` of the intent record's `intent-cancelled` event:
+
+{/* example: mpc-relay/refund.ts#refund */}
+```typescript
+import type { Sodax } from '@sodax/sdk';
+
+// The record types its events as unknown, so narrow the cancel before reading its hash.
+const isCancelEvent = (event: unknown): event is { txHash: string } =>
+  typeof event === 'object' &&
+  event !== null &&
+  'eventType' in event &&
+  event.eventType === 'intent-cancelled' &&
+  'txHash' in event &&
+  typeof event.txHash === 'string';
+
+/** Settles the refund of an expired swap and returns its payout hash, or undefined while no cancel is recorded. */
+export async function settleRefund(
+  sodax: Sodax,
+  source: 'monad' | 'zcash',
+  srcTxHash: string,
+): Promise<string | undefined> {
+  // The hub mint of the original deposit is the transaction the intent record is keyed by.
+  const deposit = await sodax.spoke[source].waitForDeposit(srcTxHash);
+  if (!deposit.ok) throw new Error('Deposit not settled: check the cause', { cause: deposit.error });
+
+  const hubMintHash = deposit.value.txs.hubMint?.hash;
+  if (!hubMintHash) throw new Error('Deposit record has no hub mint hash yet');
+
+  const record = await sodax.api.getIntentByTxHash(hubMintHash);
+  if (!record.ok) throw new Error('Intent record unavailable: retry', { cause: record.error });
+
+  // SODAX cancels an expired intent on the hub. Until that is recorded, there is no refund to settle.
+  const cancel = record.value.events.find(isCancelEvent);
+  if (!cancel) return undefined;
+
+  // Notifies the relay of the cancel and waits for the payout on the source network.
+  const refund = await sodax.spoke.settleHubRelease(cancel.txHash, source);
+  if (!refund.ok)
+    throw new Error('Refund not settled: check the cause, then call again', { cause: refund.error.cause });
+  return refund.value.dstChainTxHash;
+}
+```
+
+`undefined` means no cancel is recorded, so check that the swap was not filled and try again later. How a cancelled intent reads in `getDetailedStatus` is in [The solver answer is reconciled](/developers/packages/foundation/sdk/functional-modules/swaps#the-solver-answer-is-reconciled).
 
 ## Error handling
 

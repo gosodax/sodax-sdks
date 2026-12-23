@@ -97,7 +97,7 @@ const quoteResult = await sodax.swaps.getQuote({
 if (!quoteResult.ok) throw new Error('Quote failed');
 const { quoted_amount } = quoteResult.value;
 
-// An intent from Monad needs a deadline: it is the only way an unfilled intent is refunded
+// An intent from Monad needs a deadline: an unfilled intent can only be refunded after it
 const deadlineResult = await sodax.swaps.getSwapDeadline(3600n); // one hour from now; must outlast relay settlement plus the fill
 if (!deadlineResult.ok) throw new Error('Deadline lookup failed');
 
@@ -146,7 +146,7 @@ if (status.ok) console.log(summarizeSwapStatus(status.value).state); // 'pending
 A few things to know on Monad:
 
 - **No approval step.** The deposit is a plain transfer to a relay deposit address, for MON and ERC-20 tokens alike, so there is no allowance to set.
-- **The deadline is required.** An intent from Monad cannot be cancelled, so the deadline is what refunds it if no solver fills it. `allowPartialFill` must be `false`.
+- **The deadline is required.** An intent from Monad cannot be cancelled, so the deadline is what makes it refundable if no solver fills it; see [Refund after expiry](/monad/swaps#refund-after-expiry). `allowPartialFill` must be `false`.
 - **Amounts follow `token.decimals`.** Always build amounts from the token's own `decimals`.
 - **Expect minutes.** The relay settles each Monad leg on the hub before the solver can fill, so allow for that in your status polling.
 

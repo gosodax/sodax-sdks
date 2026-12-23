@@ -141,7 +141,7 @@ describe('Monad deposit guards', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("refuses a deposit address the relay did not derive for the user's hub wallet, before the wallet is asked", async () => {
+  it('refuses a relay response that names another hub wallet, before the wallet is asked', async () => {
     mockNetwork(143);
     const walletProvider = new EvmWalletProvider({ privateKey, chainId: ChainKeys.MONAD_MAINNET, rpcUrl });
     const send = vi.spyOn(walletProvider, 'sendTransaction');

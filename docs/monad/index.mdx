@@ -21,7 +21,7 @@ To your users' wallets, Monad is an EVM network: the same `EvmWalletProvider`, t
 
 - **A deposit is a plain transfer.** Starting a swap, a supply, or a repay sends MON, or an ERC-20 `transfer`, to a deposit address the relay derives for that one deposit. There is no approval step, and the recipient in the wallet prompt is an address the user has not seen before.
 - **Borrow and withdraw are signed messages.** Acting from Monad, the user signs a message with their EVM wallet instead of sending a Monad transaction.
-- **Swaps from Monad need a deadline and cannot be cancelled.** An unfilled intent is refunded after its deadline passes. Partial fills are not supported to or from Monad.
+- **Swaps from Monad need a deadline and cannot be cancelled.** An unfilled intent expires at its deadline, and its refund is then a separate payout to settle; see [Refund after expiry](/monad/swaps#refund-after-expiry). Partial fills are not supported to or from Monad.
 - **Settlement takes minutes, not seconds.** Each leg through the MPC relay waits for the relay to settle on the hub, so give these flows a longer status budget than an intent-relay network.
 
 ## What you can build

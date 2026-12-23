@@ -10,11 +10,11 @@ No. SODAX has no contracts on Monad at all: it connects Monad to the hub through
 
 #### How does a swap from Monad actually settle?
 
-Your user sends one transfer on Monad, MON or an ERC-20 token, to a deposit address the MPC relay derives for that deposit. The relay settles the deposit on the hub network (Sonic), a solver fills the intent on the destination network, and the output lands at the recipient address there. If no solver fills it, the intent is refunded after its deadline. See [Swaps on Monad](/monad/swaps).
+Your user sends one transfer on Monad, MON or an ERC-20 token, to a deposit address the MPC relay derives for that deposit. The relay settles the deposit on the hub network (Sonic), a solver fills the intent on the destination network, and the output lands at the recipient address there. If no solver fills it, the intent expires at its deadline and you then settle its refund; see [Refund after expiry](/monad/swaps#refund-after-expiry).
 
 #### Why does the wallet prompt show an address I don't recognize?
 
-That is the deposit address. The MPC relay derives one for each deposit, so it differs from swap to swap. Before it asks the wallet to send, the SDK checks that the relay derived the address for the user's own hub wallet.
+That is the deposit address. The MPC relay derives one for each deposit, so it differs from swap to swap. Before it asks the wallet to send, the SDK checks that the relay's response names the user's own hub wallet.
 
 #### Which assets are supported on Monad?
 
@@ -28,7 +28,7 @@ No. There is no SODAX contract on Monad to approve: the deposit is a direct tran
 
 #### Can my users cancel a swap from Monad?
 
-No. An intent from Monad cannot be cancelled, so `createIntent` requires a deadline for it, and the refund arrives after that deadline. For the same reason, limit orders (intents without a deadline) are not available from Monad.
+No. An intent from Monad cannot be cancelled, so `createIntent` requires a deadline for it, and the refund can be settled after it; see [Refund after expiry](/monad/swaps#refund-after-expiry). For the same reason, limit orders (intents without a deadline) are not available from Monad.
 
 #### What does the user sign to borrow or withdraw?
 

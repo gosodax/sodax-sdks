@@ -10,7 +10,7 @@ No. There are no SODAX contracts on Zcash. Deposits and withdrawals settle throu
 
 #### How does a swap from Zcash actually settle?
 
-Your user pays ZEC to a transparent deposit address the relay derives for that one intent. Once the payment confirms, the relay credits it on the hub network (Sonic), a solver fills the intent on the destination network, and the output lands at the recipient address there. Swaps into Zcash are paid as transparent ZEC to the recipient's `t1…` address by a relay release. An intent from Zcash cannot be cancelled; if nothing fills it, it is refunded after its deadline. See [Swaps on Zcash](/zcash/swaps).
+Your user pays ZEC to a transparent deposit address the relay derives for that one intent. Once the payment confirms, the relay credits it on the hub network (Sonic), a solver fills the intent on the destination network, and the output lands at the recipient address there. Swaps into Zcash are paid as transparent ZEC to the recipient's `t1…` address by a relay release. An intent from Zcash cannot be cancelled; if nothing fills it, it expires at its deadline and you then settle its refund; see [Refund after expiry](/zcash/swaps#refund-after-expiry).
 
 #### Which assets are supported on Zcash?
 

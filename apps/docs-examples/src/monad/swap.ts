@@ -21,7 +21,7 @@ if (!quoteResult.ok) throw new Error('Quote failed');
 const { quoted_amount } = quoteResult.value;
 // #endregion quote
 
-// An intent from Monad needs a deadline: it is the only way an unfilled intent is refunded
+// An intent from Monad needs a deadline: an unfilled intent can only be refunded after it
 const deadlineResult = await sodax.swaps.getSwapDeadline(3600n); // one hour from now; must outlast relay settlement plus the fill
 if (!deadlineResult.ok) throw new Error('Deadline lookup failed');
 

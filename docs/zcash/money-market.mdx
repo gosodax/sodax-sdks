@@ -38,7 +38,9 @@ const supplyResult = await sodax.moneyMarket.supply({
 if (!supplyResult.ok) {
   // With a srcTxHash the ZEC was already sent: wait for that deposit, never supply again.
   const srcTxHash = supplyResult.error.context?.srcTxHash;
-  if (srcTxHash) await sodax.spoke.zcash.waitForDeposit(srcTxHash);
+  if (!srcTxHash) throw new Error(`Supply failed: ${supplyResult.error.code}`);
+  const deposit = await sodax.spoke.zcash.waitForDeposit(srcTxHash);
+  if (!deposit.ok) throw new Error('Deposit not settled yet: wait again with the same hash', { cause: deposit.error });
 }
 ```
 
