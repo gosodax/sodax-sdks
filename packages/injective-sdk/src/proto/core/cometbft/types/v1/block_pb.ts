@@ -7,6 +7,6 @@ export interface Block {
   header?: Header;
 }
 
-export const Block: MessageType<Block> = new MessageType<Block>('cometbft.types.v1.Block', [
+export const Block: MessageType<Block> = /* @__PURE__ */ new MessageType<Block>('cometbft.types.v1.Block', [
   { no: 1, name: 'header', kind: 'message', T: () => Header },
 ]);

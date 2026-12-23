@@ -6,20 +6,24 @@ export interface Block {
   header?: Header;
 }
 
-export const Block: MessageType<Block> = new MessageType<Block>('cosmos.base.tendermint.v1beta1.Block', [
-  { no: 1, name: 'header', kind: 'message', T: () => Header },
-]);
+export const Block: MessageType<Block> = /* @__PURE__ */ new MessageType<Block>(
+  'cosmos.base.tendermint.v1beta1.Block',
+  [{ no: 1, name: 'header', kind: 'message', T: () => Header }],
+);
 
 export interface Header {
   height: bigint;
 }
 
-export const Header: MessageType<Header> = new MessageType<Header>('cosmos.base.tendermint.v1beta1.Header', [
-  {
-    no: 3,
-    name: 'height',
-    kind: 'scalar',
-    T: 3,
-    L: 0,
-  },
-]);
+export const Header: MessageType<Header> = /* @__PURE__ */ new MessageType<Header>(
+  'cosmos.base.tendermint.v1beta1.Header',
+  [
+    {
+      no: 3,
+      name: 'height',
+      kind: 'scalar',
+      T: 3,
+      L: 0,
+    },
+  ],
+);

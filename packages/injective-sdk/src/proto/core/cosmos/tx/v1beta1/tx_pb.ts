@@ -12,7 +12,7 @@ export interface AuthInfo {
   tip?: Tip;
 }
 
-export const AuthInfo: MessageType<AuthInfo> = new MessageType<AuthInfo>('cosmos.tx.v1beta1.AuthInfo', [
+export const AuthInfo: MessageType<AuthInfo> = /* @__PURE__ */ new MessageType<AuthInfo>('cosmos.tx.v1beta1.AuthInfo', [
   { no: 1, name: 'signer_infos', kind: 'message', repeat: 2, T: () => SignerInfo },
   { no: 2, name: 'fee', kind: 'message', T: () => Fee },
   { no: 3, name: 'tip', kind: 'message', T: () => Tip },
@@ -25,7 +25,7 @@ export interface Fee {
   granter: string;
 }
 
-export const Fee: MessageType<Fee> = new MessageType<Fee>('cosmos.tx.v1beta1.Fee', [
+export const Fee: MessageType<Fee> = /* @__PURE__ */ new MessageType<Fee>('cosmos.tx.v1beta1.Fee', [
   { no: 1, name: 'amount', kind: 'message', repeat: 2, T: () => Coin },
   {
     no: 2,
@@ -53,7 +53,7 @@ export interface ModeInfo {
       };
 }
 
-export const ModeInfo: MessageType<ModeInfo> = new MessageType<ModeInfo>('cosmos.tx.v1beta1.ModeInfo', [
+export const ModeInfo: MessageType<ModeInfo> = /* @__PURE__ */ new MessageType<ModeInfo>('cosmos.tx.v1beta1.ModeInfo', [
   { no: 1, name: 'single', kind: 'message', oneof: 'sum', T: () => ModeInfo_Single },
   { no: 2, name: 'multi', kind: 'message', oneof: 'sum', T: () => ModeInfo_Multi },
 ]);
@@ -63,7 +63,7 @@ export interface ModeInfo_Multi {
   modeInfos: ModeInfo[];
 }
 
-export const ModeInfo_Multi: MessageType<ModeInfo_Multi> = new MessageType<ModeInfo_Multi>(
+export const ModeInfo_Multi: MessageType<ModeInfo_Multi> = /* @__PURE__ */ new MessageType<ModeInfo_Multi>(
   'cosmos.tx.v1beta1.ModeInfo.Multi',
   [
     { no: 1, name: 'bitarray', kind: 'message', T: () => CompactBitArray },
@@ -75,7 +75,7 @@ export interface ModeInfo_Single {
   mode: SignMode;
 }
 
-export const ModeInfo_Single: MessageType<ModeInfo_Single> = new MessageType<ModeInfo_Single>(
+export const ModeInfo_Single: MessageType<ModeInfo_Single> = /* @__PURE__ */ new MessageType<ModeInfo_Single>(
   'cosmos.tx.v1beta1.ModeInfo.Single',
   [{ no: 1, name: 'mode', kind: 'enum', T: () => ['cosmos.tx.signing.v1beta1.SignMode', SignMode, 'SIGN_MODE_'] }],
 );
@@ -87,7 +87,7 @@ export interface SignDoc {
   accountNumber: bigint;
 }
 
-export const SignDoc: MessageType<SignDoc> = new MessageType<SignDoc>('cosmos.tx.v1beta1.SignDoc', [
+export const SignDoc: MessageType<SignDoc> = /* @__PURE__ */ new MessageType<SignDoc>('cosmos.tx.v1beta1.SignDoc', [
   {
     no: 1,
     name: 'body_bytes',
@@ -121,24 +121,27 @@ export interface SignerInfo {
   sequence: bigint;
 }
 
-export const SignerInfo: MessageType<SignerInfo> = new MessageType<SignerInfo>('cosmos.tx.v1beta1.SignerInfo', [
-  { no: 1, name: 'public_key', kind: 'message', T: () => Any },
-  { no: 2, name: 'mode_info', kind: 'message', T: () => ModeInfo },
-  {
-    no: 3,
-    name: 'sequence',
-    kind: 'scalar',
-    T: 4,
-    L: 0,
-  },
-]);
+export const SignerInfo: MessageType<SignerInfo> = /* @__PURE__ */ new MessageType<SignerInfo>(
+  'cosmos.tx.v1beta1.SignerInfo',
+  [
+    { no: 1, name: 'public_key', kind: 'message', T: () => Any },
+    { no: 2, name: 'mode_info', kind: 'message', T: () => ModeInfo },
+    {
+      no: 3,
+      name: 'sequence',
+      kind: 'scalar',
+      T: 4,
+      L: 0,
+    },
+  ],
+);
 
 export interface Tip {
   amount: Coin[];
   tipper: string;
 }
 
-export const Tip: MessageType<Tip> = new MessageType<Tip>('cosmos.tx.v1beta1.Tip', [
+export const Tip: MessageType<Tip> = /* @__PURE__ */ new MessageType<Tip>('cosmos.tx.v1beta1.Tip', [
   { no: 1, name: 'amount', kind: 'message', repeat: 2, T: () => Coin },
   { no: 2, name: 'tipper', kind: 'scalar', T: 9 },
 ]);
@@ -149,7 +152,7 @@ export interface Tx {
   signatures: Uint8Array[];
 }
 
-export const Tx: MessageType<Tx> = new MessageType<Tx>('cosmos.tx.v1beta1.Tx', [
+export const Tx: MessageType<Tx> = /* @__PURE__ */ new MessageType<Tx>('cosmos.tx.v1beta1.Tx', [
   { no: 1, name: 'body', kind: 'message', T: () => TxBody },
   { no: 2, name: 'auth_info', kind: 'message', T: () => AuthInfo },
   {
@@ -169,7 +172,7 @@ export interface TxBody {
   nonCriticalExtensionOptions: Any[];
 }
 
-export const TxBody: MessageType<TxBody> = new MessageType<TxBody>('cosmos.tx.v1beta1.TxBody', [
+export const TxBody: MessageType<TxBody> = /* @__PURE__ */ new MessageType<TxBody>('cosmos.tx.v1beta1.TxBody', [
   { no: 1, name: 'messages', kind: 'message', repeat: 2, T: () => Any },
   {
     no: 2,
@@ -194,7 +197,7 @@ export interface TxRaw {
   signatures: Uint8Array[];
 }
 
-export const TxRaw: MessageType<TxRaw> = new MessageType<TxRaw>('cosmos.tx.v1beta1.TxRaw', [
+export const TxRaw: MessageType<TxRaw> = /* @__PURE__ */ new MessageType<TxRaw>('cosmos.tx.v1beta1.TxRaw', [
   {
     no: 1,
     name: 'body_bytes',

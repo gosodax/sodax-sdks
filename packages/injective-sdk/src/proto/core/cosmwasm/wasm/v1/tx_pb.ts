@@ -10,7 +10,7 @@ export interface MsgExecuteContract {
   funds: Coin[];
 }
 
-export const MsgExecuteContract: MessageType<MsgExecuteContract> = new MessageType<MsgExecuteContract>(
+export const MsgExecuteContract: MessageType<MsgExecuteContract> = /* @__PURE__ */ new MessageType<MsgExecuteContract>(
   'cosmwasm.wasm.v1.MsgExecuteContract',
   [
     { no: 1, name: 'sender', kind: 'scalar', T: 9 },

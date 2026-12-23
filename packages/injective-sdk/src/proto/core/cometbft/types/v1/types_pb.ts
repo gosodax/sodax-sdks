@@ -6,7 +6,7 @@ export interface Header {
   height: bigint;
 }
 
-export const Header: MessageType<Header> = new MessageType<Header>('cometbft.types.v1.Header', [
+export const Header: MessageType<Header> = /* @__PURE__ */ new MessageType<Header>('cometbft.types.v1.Header', [
   {
     no: 3,
     name: 'height',

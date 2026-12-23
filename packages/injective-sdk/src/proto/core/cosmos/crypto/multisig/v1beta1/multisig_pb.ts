@@ -7,7 +7,7 @@ export interface CompactBitArray {
   elems: Uint8Array;
 }
 
-export const CompactBitArray: MessageType<CompactBitArray> = new MessageType<CompactBitArray>(
+export const CompactBitArray: MessageType<CompactBitArray> = /* @__PURE__ */ new MessageType<CompactBitArray>(
   'cosmos.crypto.multisig.v1beta1.CompactBitArray',
   [
     {
