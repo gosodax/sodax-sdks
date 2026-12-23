@@ -65,6 +65,12 @@ XRP Ledger code needs no change. v3 no longer installs `xrpl` or `ripple-keypair
 
 One side effect goes away. In v2 installs with `ripple-binary-codec` older than 2.8, loading SODAX could also set `bignumber.js` to print numbers without an exponent, in your own code and in the money market USD strings. v3 leaves that setting alone, as newer v2 installs already do, so `new BigNumber('1e21').toString()` is `'1e+21'`. Use `toFixed()` where you need plain digits, for example before `BigInt()`.
 
+## Wallet providers bundle one chain at a time
+
+Imports from `@sodax/wallet-sdk-core` do not change. An app that imports one wallet provider now bundles the code of that chain only; in v2 most of the other chains came along.
+
+One side effect goes with it. In v2, importing any wallet provider also gave `bitcoinjs-lib` the curve library it needs for Taproot. v3 does so when your app uses `BitcoinWalletProvider` or `Sodax` from `@sodax/sdk`. If your own code builds Taproot payments with `bitcoinjs-lib` and your app uses neither, call `initEccLib` from `bitcoinjs-lib` yourself.
+
 ## ICON support removed
 
 The ICON blockchain has been retired, so v3 drops it from every package.
