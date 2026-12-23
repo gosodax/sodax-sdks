@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createConnection } from '../src/index.js';
 import { CommonClient } from '../src/on-demand/rpc-websockets.js';
 
@@ -45,6 +45,10 @@ const slot = (value: number) => ({ parent: value - 1, root: value - 32, slot: va
 const notifySlot = (value: number) =>
   socket().receive({ jsonrpc: '2.0', method: 'slotNotification', params: { subscription: 77, result: slot(value) } });
 
+// Loading web3.js on a busy machine can outlast the one second `vi.waitFor` allows.
+beforeAll(async () => {
+  await import('../src/on-demand/web3.js');
+}, 30_000);
 beforeEach(() => {
   FakeSocket.opened = [];
   FakeSocket.refuses = false;
