@@ -10,14 +10,15 @@ import {
   type Int256PartsWire,
 } from "../generated/int256-parts.js";
 
-const [MIN, MAX] = intRange(true, 256);
+// SODAX: upstream destructures into MIN and MAX, which bundlers cannot drop when unused.
+const RANGE = intRange(true, 256);
 
 export class Int256 extends BigIntValue {
   static readonly signed = true;
   static readonly bits = 256 as const;
 
-  static readonly MIN_VALUE = MIN;
-  static readonly MAX_VALUE = MAX;
+  static readonly MIN_VALUE = RANGE[0];
+  static readonly MAX_VALUE = RANGE[1];
 
   static readonly schema = Int256Parts.schema;
 

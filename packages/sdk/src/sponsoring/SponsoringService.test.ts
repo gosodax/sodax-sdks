@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { type FeeBumpTransaction, type Horizon, Keypair, Networks, TransactionBuilder } from '@sodax/stellar-sdk';
+import { type FeeBumpTransaction, Keypair, Networks, TransactionBuilder } from '@sodax/stellar-sdk';
+import type * as Horizon from '@sodax/stellar-sdk/horizon';
 import type { AnalyticsEvent, IStellarWalletProvider, StellarSponsorConfig } from '@sodax/types';
 import { Sodax } from '../shared/entities/Sodax.js';
 import * as sharedUtils from '../shared/utils/shared-utils.js';

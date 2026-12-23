@@ -10,14 +10,15 @@ import {
   type Uint128PartsWire,
 } from "../generated/uint128-parts.js";
 
-const [MIN, MAX] = intRange(false, 128);
+// SODAX: upstream destructures into MIN and MAX, which bundlers cannot drop when unused.
+const RANGE = intRange(false, 128);
 
 export class Uint128 extends BigIntValue {
   static readonly signed = false;
   static readonly bits = 128 as const;
 
-  static readonly MIN_VALUE = MIN;
-  static readonly MAX_VALUE = MAX;
+  static readonly MIN_VALUE = RANGE[0];
+  static readonly MAX_VALUE = RANGE[1];
 
   static readonly schema = Uint128Parts.schema;
 

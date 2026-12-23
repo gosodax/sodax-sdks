@@ -7,21 +7,23 @@ const sorobanSendTransaction = vi.fn();
 const fromXDR = vi.fn().mockReturnValue({ kind: 'parsed-tx' });
 const sorobanServerUrls: string[] = [];
 
+vi.mock('@sodax/stellar-sdk/horizon', () => ({
+  Server: class {
+    public readonly transactions = transactions;
+  },
+}));
+
+vi.mock('@sodax/stellar-sdk/rpc', () => ({
+  Server: class {
+    public readonly sendTransaction = sorobanSendTransaction;
+    constructor(url: string) {
+      sorobanServerUrls.push(url);
+    }
+  },
+}));
+
 vi.mock('@sodax/stellar-sdk', () => ({
   Networks: { TESTNET: 'TESTNET_PASS', PUBLIC: 'PUBLIC_PASS' },
-  Horizon: {
-    Server: class {
-      public readonly transactions = transactions;
-    },
-  },
-  rpc: {
-    Server: class {
-      public readonly sendTransaction = sorobanSendTransaction;
-      constructor(url: string) {
-        sorobanServerUrls.push(url);
-      }
-    },
-  },
   Transaction: class {
     sign() {}
     toXDR() {

@@ -16,7 +16,6 @@ import { CustomSorobanServer } from '../../entities/stellar/CustomSorobanServer.
 import { parseToStroops, sleep } from '../../utils/shared-utils.js';
 import { isHorizonNotFound } from '../../utils/stellar-utils.js';
 import {
-  rpc,
   Asset,
   Contract,
   Address,
@@ -24,15 +23,16 @@ import {
   nativeToScVal,
   TimeoutInfinite,
   scValToBigInt,
-  Horizon,
   Account,
   Operation,
   MuxedAccount,
   StrKey,
-  type xdr,
   type Transaction,
   TransactionBuilder,
 } from '@sodax/stellar-sdk';
+import * as Horizon from '@sodax/stellar-sdk/horizon';
+import * as rpc from '@sodax/stellar-sdk/rpc';
+import type * as xdr from '@sodax/stellar-sdk/xdr';
 import {
   ChainKeys,
   getIntentRelayChainId,

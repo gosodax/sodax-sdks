@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/index.ts", "src/wallet.ts", "test/**/*.test.ts", "scripts/*.cjs"],
-  "project": ["src/**/*.ts", "test/**/*.ts", "scripts/*.cjs"],
+  "entry": ["src/index.ts", "src/{horizon,rpc,wallet,xdr}.ts", "test/**/*.test.ts", "scripts/*.{cjs,mjs}"],
+  "project": ["src/**/*.ts", "test/**/*.ts", "scripts/*.{cjs,mjs}"],
   "ignoreBinaries": ["biome"],
   "ignoreExportsUsedInFile": true,
   "rules": {

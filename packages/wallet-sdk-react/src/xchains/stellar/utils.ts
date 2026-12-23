@@ -2,13 +2,13 @@ import {
   Address,
   Asset,
   Contract,
-  type Horizon,
-  rpc,
   TimeoutInfinite,
   type Transaction,
   type TransactionBuilder,
   scValToBigInt,
 } from '@sodax/stellar-sdk';
+import type * as Horizon from '@sodax/stellar-sdk/horizon';
+import * as rpc from '@sodax/stellar-sdk/rpc';
 import type CustomSorobanServer from './CustomSorobanServer.js';
 
 export const accountToScVal = (account: string) => new Address(account).toScVal();

@@ -1,6 +1,7 @@
-import { type FeeBumpTransaction, rpc, type Transaction } from '@sodax/stellar-sdk';
+import type { FeeBumpTransaction, Transaction } from '@sodax/stellar-sdk';
+import * as rpc from '@sodax/stellar-sdk/rpc';
 
-export class CustomSorobanServer extends rpc.Server {
+export class CustomSorobanServer extends rpc.BaseServer {
   private customHeaders: Record<string, string>;
 
   constructor(serverUrl: string, customHeaders: Record<string, string>) {
@@ -57,7 +58,7 @@ export class CustomSorobanServer extends rpc.Server {
     return response.json().then(json => rpc.parseRawSimulation(json.result));
   }
 
-  override async sendTransaction(tx: Transaction | FeeBumpTransaction): Promise<rpc.Api.SendTransactionResponse> {
+  async sendTransaction(tx: Transaction | FeeBumpTransaction): Promise<rpc.Api.SendTransactionResponse> {
     const requestOptions = {
       method: 'POST',
       headers: {
@@ -81,7 +82,7 @@ export class CustomSorobanServer extends rpc.Server {
     return response.json().then(json => json.result);
   }
 
-  override async getTransaction(hash: string): Promise<rpc.Api.GetTransactionResponse> {
+  async getTransaction(hash: string): Promise<rpc.Api.GetTransactionResponse> {
     const requestOptions = {
       method: 'POST',
       headers: {

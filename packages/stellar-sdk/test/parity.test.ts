@@ -21,11 +21,11 @@ import {
   type Transaction,
   TransactionBuilder,
   nativeToScVal,
-  rpc,
   scValToBigInt,
   verify,
-  xdr,
 } from '../src/index.js';
+import * as rpc from '../src/rpc.js';
+import * as xdr from '../src/xdr.js';
 
 type Arg = { kind: 'address' | 'nativeAddress' | 'u128' | 'bytes'; value: string };
 type InvokeCase = { name: string; contract: string; method: string; args: Arg[] };

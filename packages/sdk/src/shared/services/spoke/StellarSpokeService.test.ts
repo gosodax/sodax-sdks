@@ -14,10 +14,10 @@ import {
   type Transaction,
   TransactionBuilder,
   nativeToScVal,
-  type rpc,
   scValToBigInt,
-  type xdr as stellarXdr,
 } from '@sodax/stellar-sdk';
+import type * as rpc from '@sodax/stellar-sdk/rpc';
+import type * as stellarXdr from '@sodax/stellar-sdk/xdr';
 import { ChainKeys, spokeChainConfig, type Hex, type IStellarWalletProvider } from '@sodax/types';
 import { Sodax } from '../../entities/Sodax.js';
 import * as sharedUtils from '../../utils/shared-utils.js';

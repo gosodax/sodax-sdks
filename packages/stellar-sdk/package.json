@@ -28,16 +28,31 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./horizon": {
+      "types": "./dist/horizon.d.ts",
+      "import": "./dist/horizon.js",
+      "default": "./dist/horizon.js"
+    },
+    "./rpc": {
+      "types": "./dist/rpc.d.ts",
+      "import": "./dist/rpc.js",
+      "default": "./dist/rpc.js"
+    },
     "./wallet": {
       "types": "./dist/wallet.d.ts",
       "import": "./dist/wallet.js",
       "default": "./dist/wallet.js"
     },
+    "./xdr": {
+      "types": "./dist/xdr.d.ts",
+      "import": "./dist/xdr.js",
+      "default": "./dist/xdr.js"
+    },
     "./package.json": "./package.json"
   },
   "sideEffects": false,
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/annotate-dist.mjs",
     "dev": "tsc -p tsconfig.build.json --watch",
     "test": "vitest run",
     "checkTs": "tsc --noEmit && tsc -p tsconfig.check.json",
@@ -63,6 +78,7 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "happy-dom": "^20.8.9",
+    "esbuild": "^0.28.0",
     "knip": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
