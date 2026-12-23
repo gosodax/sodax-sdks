@@ -1,0 +1,12 @@
+# @sodax/bitcoin-sdk
+
+Private workspace package, never published. It holds the Bitcoin code `@sodax/sdk` and `@sodax/wallet-sdk-core` need as soon as they load or for every wallet, and those packages bundle it. If you use them you never install or import it.
+
+- `KeyPair`, with the interface of `ecpair` 2
+- `p2pkh`, `p2sh`, `p2wpkh`, `p2tr`, `decodeBech32Address` and `decodeBase58CheckAddress`
+- `signBip322Message`, `signEcdsa` and `signEcdsaRecoverable`
+- `ecc`, the curve operations `bitcoinjs-lib` asks `initEccLib` for
+
+Transactions and PSBTs still come from `bitcoinjs-lib`, which SODAX loads the first time it builds or signs one.
+
+Upstream versions and commits are in `package.json` under `upstream`; what changed from upstream is in [NOTICE](https://github.com/gosodax/sodax-sdks/blob/main/packages/bitcoin-sdk/NOTICE). Parity tests compare its output with fixtures captured from the upstream packages. Contributor notes are in [AGENTS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/bitcoin-sdk/AGENTS.md).

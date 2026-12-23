@@ -1,24 +1,33 @@
 import { Buffer } from 'buffer';
+import {
+  ecc,
+  type ECPairInterface,
+  KeyPair,
+  p2pkh,
+  p2sh,
+  p2tr,
+  p2wpkh,
+  signBip322Message,
+  signEcdsaRecoverable,
+  taggedHash,
+} from '@sodax/bitcoin-sdk';
 import { detectBitcoinAddressType, type BtcAddressType, type IBitcoinWalletProvider } from '@sodax/types';
-import * as bitcoin from 'bitcoinjs-lib';
-import type { ECPairInterface } from 'ecpair';
-import * as ecc from '@bitcoinerlab/secp256k1';
-import { ECPairFactory } from 'ecpair';
+import type { networks, Payment } from 'bitcoinjs-lib';
+import { initEccLib } from 'bitcoinjs-lib/src/ecc_lib.js';
+import { bitcoin, testnet } from 'bitcoinjs-lib/src/networks.js';
 import { keccak256 } from 'viem';
-import secp256k1 from 'secp256k1';
-import * as bip322 from 'bip322-js';
 import { BaseWalletProvider } from '../BaseWalletProvider.js';
 import type {
+  BitcoinBrowserWallet,
   BitcoinNetwork,
   BitcoinPkWallet,
-  BitcoinWallet,
   BitcoinWalletConfig,
   BitcoinWalletDefaults,
   PrivateKeyBitcoinWalletConfig,
 } from './types.js';
 
-bitcoin.initEccLib(ecc);
-const ECPair = ECPairFactory(ecc);
+// Apps that share this bitcoinjs-lib copy rely on it being set up. Its self-check needs a global Buffer.
+initEccLib(ecc, { DANGER_DO_NOT_VERIFY_ECCLIB: true });
 
 const DEFAULT_ADDRESS_TYPE: BtcAddressType = 'P2WPKH';
 const DEFAULT_FINALIZE = true;
@@ -34,19 +43,21 @@ function isPkConfig(config: BitcoinWalletConfig): config is PrivateKeyBitcoinWal
   return config.type === 'PRIVATE_KEY';
 }
 
-function isPkWallet(wallet: BitcoinWallet): wallet is BitcoinPkWallet {
+type PkWallet = BitcoinPkWallet & { keyPair: KeyPair };
+
+function isPkWallet(wallet: PkWallet | BitcoinBrowserWallet): wallet is PkWallet {
   return wallet.type === 'PRIVATE_KEY';
 }
 
-const NETWORKS: Record<BitcoinNetwork, bitcoin.networks.Network> = {
-  TESTNET: bitcoin.networks.testnet,
-  MAINNET: bitcoin.networks.bitcoin,
+const NETWORKS: Record<BitcoinNetwork, networks.Network> = {
+  TESTNET: testnet,
+  MAINNET: bitcoin,
 };
 
 export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefaults> implements IBitcoinWalletProvider {
   public readonly chainType = 'BITCOIN' as const;
-  private readonly wallet: BitcoinWallet;
-  private readonly network: bitcoin.networks.Network;
+  private readonly wallet: PkWallet | BitcoinBrowserWallet;
+  private readonly network: networks.Network;
 
   constructor(config: BitcoinWalletConfig) {
     super(config.defaults);
@@ -54,7 +65,7 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
 
     if (isPkConfig(config)) {
       const keyHex = config.privateKey.startsWith('0x') ? config.privateKey.slice(2) : config.privateKey;
-      const keyPair = ECPair.fromPrivateKey(Buffer.from(keyHex, 'hex'), { network: this.network });
+      const keyPair = new KeyPair(Buffer.from(keyHex, 'hex'), this.network);
 
       this.wallet = {
         type: 'PRIVATE_KEY',
@@ -94,7 +105,7 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
   async getPublicKey(): Promise<string> {
     if (isPkWallet(this.wallet)) {
       if (this.wallet.addressType === 'P2TR') {
-        return this.wallet.keyPair.publicKey.slice(1, 33).toString('hex');
+        return this.wallet.keyPair.xOnlyPublicKey.toString('hex');
       }
       return this.wallet.keyPair.publicKey.toString('hex');
     }
@@ -114,11 +125,11 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
 
   private async doSignTransaction(psbtBase64: string, finalize: boolean): Promise<string> {
     if (isPkWallet(this.wallet)) {
-      const psbt = bitcoin.Psbt.fromBase64(psbtBase64, { network: this.network });
+      const { Psbt } = await import('bitcoinjs-lib');
+      const psbt = Psbt.fromBase64(psbtBase64, { network: this.network });
 
       if (this.wallet.addressType === 'P2TR' && finalize) {
-        const xOnlyPubkey = this.wallet.keyPair.publicKey.slice(1, 33);
-        const tweakedKey = this.wallet.keyPair.tweak(bitcoin.crypto.taggedHash('TapTweak', xOnlyPubkey));
+        const tweakedKey = this.wallet.keyPair.tweak(taggedHash('TapTweak', this.wallet.keyPair.xOnlyPublicKey));
         psbt.signAllInputs(tweakedKey);
       } else {
         psbt.signAllInputs(this.wallet.keyPair);
@@ -134,47 +145,39 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
     if (!finalize) {
       return signedPsbt;
     }
-    const psbt = bitcoin.Psbt.fromHex(signedPsbt, { network: this.network });
+    const { Psbt } = await import('bitcoinjs-lib');
+    const psbt = Psbt.fromHex(signedPsbt, { network: this.network });
     return psbt.extractTransaction().toHex();
   }
 
   /** ECDSA over keccak256(message), as cross-chain withdrawals require. Not Bitcoin's standard double-SHA256. */
   async signEcdsaMessage(message: string): Promise<string> {
     if (isPkWallet(this.wallet)) {
-      const privateKey = this.wallet.keyPair.privateKey;
-      if (!privateKey) {
-        throw new BitcoinWalletError('Private key not available');
-      }
       const hash = Buffer.from(keccak256(Buffer.from(message)).slice(2), 'hex');
-      const { signature, recid } = secp256k1.ecdsaSign(hash, Uint8Array.from(privateKey));
-      return Buffer.concat([Buffer.from(signature), Buffer.from([recid])]).toString('hex');
+      const { signature, recovery } = signEcdsaRecoverable(hash, this.wallet.keyPair.privateKey);
+      return Buffer.from([...signature, recovery]).toString('hex');
     }
     return this.wallet.walletsKit.signEcdsaMessage(message);
   }
 
   async signBip322Message(message: string): Promise<string> {
     if (isPkWallet(this.wallet)) {
-      const privateKey = this.wallet.keyPair.privateKey;
-      if (!privateKey) {
-        throw new BitcoinWalletError('Private key not available');
-      }
-      const signature = bip322.Signer.sign(this.wallet.keyPair.toWIF(), await this.getWalletAddress(), message);
-      return signature;
+      return signBip322Message(this.wallet.keyPair, this.wallet.addressType, message);
     }
     return this.wallet.walletsKit.signBip322Message(message);
   }
 
-  public getPayment(keyPair: ECPairInterface, addressType: BtcAddressType): bitcoin.Payment {
+  public getPayment(keyPair: ECPairInterface, addressType: BtcAddressType): Payment {
     switch (addressType) {
       case 'P2PKH':
-        return bitcoin.payments.p2pkh({
+        return p2pkh({
           pubkey: keyPair.publicKey,
           network: this.network,
         });
 
       case 'P2SH':
-        return bitcoin.payments.p2sh({
-          redeem: bitcoin.payments.p2wpkh({
+        return p2sh({
+          redeem: p2wpkh({
             pubkey: keyPair.publicKey,
             network: this.network,
           }),
@@ -182,13 +185,13 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
         });
 
       case 'P2WPKH':
-        return bitcoin.payments.p2wpkh({
+        return p2wpkh({
           pubkey: keyPair.publicKey,
           network: this.network,
         });
 
       case 'P2TR':
-        return bitcoin.payments.p2tr({
+        return p2tr({
           internalPubkey: keyPair.publicKey.slice(1, 33),
           network: this.network,
         });

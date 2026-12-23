@@ -53,13 +53,13 @@ Run-time deps each provider pulls in. See [`../recipes/library-exports.md`](../r
 | `EvmWalletProvider`       | `viem` |
 | `SolanaWalletProvider`    | None to install: the Solana code is bundled |
 | `SuiWalletProvider`       | `@mysten/sui` |
-| `BitcoinWalletProvider`   | `bitcoinjs-lib`, `ecpair`, `secp256k1`, `@bitcoinerlab/secp256k1`, `bip322-js` |
+| `BitcoinWalletProvider`   | `bitcoinjs-lib` |
 | `StellarWalletProvider`   | bundled `@sodax/stellar-sdk` (vendored slice of `@stellar/stellar-sdk` 17) |
 | `InjectiveWalletProvider` | Injective TS SDK code, bundled into `@sodax/wallet-sdk-core` (no extra install) |
 | `NearWalletProvider`      | `near-api-js`, `@hot-labs/near-connect` |
 | `StacksWalletProvider`    | `@stacks/transactions`, `@stacks/connect`, `@stacks/network` |
 | `TronWalletProvider`      | `viem` (no Tron SDK: TronWeb is typed structurally) |
-| `ZcashWalletProvider`     | `viem`, `@noble/hashes`, `@bitcoinerlab/secp256k1` (browser mode wraps a structurally typed wallet such as Noir) |
+| `ZcashWalletProvider`     | `viem`, `@noble/hashes`, `@noble/curves` (browser mode wraps a structurally typed wallet such as Noir) |
 
 ---
 

@@ -31,6 +31,7 @@ export const NO_SKILL_PACKAGES = new Set([
   'packages/libs',
   'packages/injective-sdk',
   'packages/pancakeswap-sdk',
+  'packages/bitcoin-sdk',
   'packages/solana-sdk',
   'packages/stellar-sdk',
   'packages/ton-sdk',

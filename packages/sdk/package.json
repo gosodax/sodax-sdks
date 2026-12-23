@@ -80,9 +80,9 @@
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
   },
   "dependencies": {
-    "@bitcoinerlab/secp256k1": "^1.2.0",
     "@exodus/bytes": "^1.15.1",
     "@mysten/sui": "catalog:",
+    "@noble/curves": "catalog:",
     "@noble/ed25519": "^3.1.0",
     "@noble/hashes": "^1.8.0",
     "@protobuf-ts/grpcweb-transport": "catalog:",
@@ -107,6 +107,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@coral-xyz/anchor": "catalog:",
+    "@sodax/bitcoin-sdk": "workspace:*",
     "@sodax/injective-sdk": "workspace:*",
     "@sodax/pancakeswap-sdk": "workspace:*",
     "@sodax/solana-sdk": "workspace:*",

@@ -1,0 +1,1853 @@
+{
+  "upstream": [
+    ["bitcoinjs-lib@6.1.7", "ecpair@2.1.0", "bip322-js@3.0.0", "@bitcoinerlab/secp256k1@1.2.0", "secp256k1@5.0.1"],
+    ["bitcoinjs-lib@6.1.10", "ecpair@2.1.0", "bip322-js@4.0.1", "@bitcoinerlab/secp256k1@1.2.0", "secp256k1@5.0.1"]
+  ],
+  "results": {
+    "bitcoin key 0: key pair": {
+      "publicKey": "0220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+      "wifHash": "33f23e1d746233fcb1f1ab0478bdbad71a7ce4770038bbcc7463efc418843a5d",
+      "tweakedPublicKey": "02ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b",
+      "signature": "b04c16e3b7458b9521eb64be7e6233f84228509689792cb28064341093cafce83695ef9599904f4d26d719aab08575fb27f4a4252ce5b20843d59f8f99e63b0e",
+      "lowR": "754155bf99de6dca1dff361403f9f157cb44ce98d3a5c02bbb31c9f76d329cbf373a569caeb27679baab7c41cd54b4b3ecf2705b476ca76c4b02374dc103babe",
+      "schnorr": "a8f927e2d1311a3157ea384af8dd9e7722ed805edc4c1ef6763d1df9a77405042b49c9b6ef38af7d9f8b0cee5372bdf18c5606dceecc6c0142a2db0541a3886a",
+      "recoverable": {
+        "signature": "b04c16e3b7458b9521eb64be7e6233f84228509689792cb28064341093cafce83695ef9599904f4d26d719aab08575fb27f4a4252ce5b20843d59f8f99e63b0e",
+        "recovery": 1
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "bitcoin key 0: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "1GyAM7ZxPgTGBTGgDa6GGPQFYPf4F4RXFd",
+        "hash": "af28fba06142473b18e027c965309311a23722d5",
+        "output": "76a914af28fba06142473b18e027c965309311a23722d588ac",
+        "pubkey": "0220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAUL+Ayd8wjaufHyyjGSmJeqp4YBKtEetsGpHdb5w9dcAAAAAAAD/////ApBfAQAAAAAAGXapFK8o+6BhQkc7GOAnyWUwkxGiNyLViKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRSvKPugYUJHOxjgJ8llMJMRojci1YisAAAAACICAiDJ1jDZOFQX72U6sbE+XevFqLaJO6srsFCtpkErHU3GRzBEAiBloHdlGsmBxkGRoCUJoCPXsPsucyPdKgfNTL363FISQwIgTVtxqcShmZhjrfoKvgwWQceA+K7ih+Rk9kBDEFM22jQBAAAA",
+        "transaction": "020000000142fe03277cc236ae7c7cb28c64a625eaa9e1804ab447adb06a4775be70f5d700000000006a473044022065a077651ac981c64191a02509a023d7b0fb2e7323dd2a07cd4cbdfadc52124302204d5b71a9c4a1999863adfa0abe0c1641c780f8aee287e464f64043105336da3401210220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6ffffffff02905f0100000000001976a914af28fba06142473b18e027c965309311a23722d588ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "H6D1YIRmliPlEO2fIFx5zMEkpf6reO2u1Kjqd4nD0+8LTnoMLfkwsE6ha6wSFeInfWT5WZIGXXAGVZxhmp2kEe4="
+    },
+    "bitcoin key 0: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "3F6ufoesmopamXHQTkMtK5NYYMSQypNRzU",
+        "hash": "931e65c930171d448d262b714127c1e34d42e1a7",
+        "output": "a914931e65c930171d448d262b714127c1e34d42e1a787",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "bc",
+            "bip32": { "public": 76067358, "private": 76066276 },
+            "pubKeyHash": 0,
+            "scriptHash": 5,
+            "wif": 128
+          },
+          "address": "bc1q4u50hgrpgfrnkx8qylyk2vynzx3rwgk4s9cq72",
+          "hash": "af28fba06142473b18e027c965309311a23722d5",
+          "output": "0014af28fba06142473b18e027c965309311a23722d5",
+          "pubkey": "0220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAQvnR2bq/b4KXZpBABTKTgDQXpc/5Rkd/qIgSreGstscAAAAAAD/////ApBfAQAAAAAAF6kUkx5lyTAXHUSNJitxQSfB401C4aeHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUkx5lyTAXHUSNJitxQSfB401C4aeHIgICIMnWMNk4VBfvZTqxsT5d68Wotok7qyuwUK2mQSsdTcZIMEUCIQCyzSSWDzdAK7D1I1h8Wxb/osZ/0tMkyWk3+pUi6CJXMAIgNxPq+yx/7gYaZgCmVccDY103vVCkdcfDYyfEC7KrIMEBAQQWABSvKPugYUJHOxjgJ8llMJMRojci1QAAAA==",
+        "transaction": "020000000001010be74766eafdbe0a5d9a410014ca4e00d05e973fe5191dfea2204ab786b2db1c0000000017160014af28fba06142473b18e027c965309311a23722d5ffffffff02905f01000000000017a914931e65c930171d448d262b714127c1e34d42e1a7870000000000000000086a5c05736f64617802483045022100b2cd24960f37402bb0f523587c5b16ffa2c67fd2d324c96937fa9522e822573002203713eafb2c7fee061a6600a655c703635d37bd50a475c7c36327c40bb2ab20c101210220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc600000000"
+      },
+      "message": "AkgwRQIhAN3aP28J91RR/Tjr2zZvsJ+L6F6+9vgI7AzL/pxsPHbuAiBZSFPK1ZsbIRxNTYKnX9YZFMoUfYACGQzw/92HnnP+dgEhAiDJ1jDZOFQX72U6sbE+XevFqLaJO6srsFCtpkErHU3G"
+    },
+    "bitcoin key 0: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1q4u50hgrpgfrnkx8qylyk2vynzx3rwgk4s9cq72",
+        "hash": "af28fba06142473b18e027c965309311a23722d5",
+        "output": "0014af28fba06142473b18e027c965309311a23722d5",
+        "pubkey": "0220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAYVeCDi0CmLU6FsxB6LxVEqlRfBTCD8ozrHhLdDGC81OAAAAAAD/////ApBfAQAAAAAAFgAUryj7oGFCRzsY4CfJZTCTEaI3ItUAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABSvKPugYUJHOxjgJ8llMJMRojci1SICAiDJ1jDZOFQX72U6sbE+XevFqLaJO6srsFCtpkErHU3GSDBFAiEAgSbwCfxEnaB2cWZ91p5SPiUQ1oJNii2cDusSGMKWe2YCIB7YkkKO7n0UtBE0kwj3sXj62f+fQv4I5z+SR/xmlZGWAQAAAA==",
+        "transaction": "02000000000101855e0838b40a62d4e85b3107a2f1544aa545f053083f28ceb1e12dd0c60bcd4e0000000000ffffffff02905f010000000000160014af28fba06142473b18e027c965309311a23722d50000000000000000086a5c05736f646178024830450221008126f009fc449da07671667dd69e523e2510d6824d8a2d9c0eeb1218c2967b6602201ed892428eee7d14b411349308f7b178fad9ff9f42fe08e73f9247fc6695919601210220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc600000000"
+      },
+      "message": "AkgwRQIhAM70Vf8EV0n7cF0dRXO9XuRObbS7LG3kpI8toS9lGtWNAiBwiXlpGEVucJPFMgcQc7YXxWL1z4eOaCdB8x1IFuPHEwEhAiDJ1jDZOFQX72U6sbE+XevFqLaJO6srsFCtpkErHU3G"
+    },
+    "bitcoin key 0: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1p46pdsxeyagsxygx8wk2eanyle6wp7lqnjvf45hzcum4q28wnazds6vxnfu",
+        "output": "5120ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b",
+        "pubkey": "ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b",
+        "internalPubkey": "20c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAVllFh+MGU8lzWebF9PfPPRd04ZrRYVU+DkAZkoX7UaGAAAAAAD/////ApBfAQAAAAAAIlEgroLYGyTqIGIgx3WVnsyfzpwffBOTE1pcWObqBR3T6JsAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSCugtgbJOogYiDHdZWezJ/OnB98E5MTWlxY5uoFHdPomwETQL6NBcrNeDkY4/kQ8VKO1wKug07oz06lOLG43guVtBNIh667JhfFrcC/ckWWNeWKkLr5g3ytjaj11o3VAAWnd7QBFyAgydYw2ThUF+9lOrGxPl3rxai2iTurK7BQraZBKx1NxgAAAA==",
+        "transaction": "020000000001015965161f8c194f25cd679b17d3df3cf45dd3866b458554f83900664a17ed46860000000000ffffffff02905f010000000000225120ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b0000000000000000086a5c05736f6461780140be8d05cacd783918e3f910f1528ed702ae834ee8cf4ea538b1b8de0b95b4134887aebb2617c5adc0bf72459635e58a90baf9837cad8da8f5d68dd50005a777b400000000"
+      },
+      "message": "AUHO/e5zXI7Nv9eZZ+/USdhLzTFdH178mak4MoK3ATIkmUYAPr4ZVGwd4LnIzBsFB86lY/MpOkQbkwK6Y2ffwdctAQ=="
+    },
+    "bitcoin key 1: key pair": {
+      "publicKey": "02dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+      "wifHash": "a7a40cd78b4180866453dfb4c48f99d0a8ab80d59563e2d6e2b64e170c1cf7b6",
+      "tweakedPublicKey": "039d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b",
+      "signature": "1bec28506f7c69f5d7854a655c957c4320342cb7b6487b1c6b277442eeb499aa51ec180b8ddf9b6e8da56b1f9e298cba1e8855484e5c7177f93b14162cd87e23",
+      "lowR": "1bec28506f7c69f5d7854a655c957c4320342cb7b6487b1c6b277442eeb499aa51ec180b8ddf9b6e8da56b1f9e298cba1e8855484e5c7177f93b14162cd87e23",
+      "schnorr": "5eb3cf59ac5c17e638891a520019708b84833bf77b2fcc0579c9238634bc1b50ffd1048d62ebc22b8e14ff1cc6e6f6347428a80edcf7762b686998eeebea8c53",
+      "recoverable": {
+        "signature": "1bec28506f7c69f5d7854a655c957c4320342cb7b6487b1c6b277442eeb499aa51ec180b8ddf9b6e8da56b1f9e298cba1e8855484e5c7177f93b14162cd87e23",
+        "recovery": 0
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "bitcoin key 1: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "1Bb92kER9nad2iyUpVWSX8X5UVx8DQ53mg",
+        "hash": "74261a8d8b613c2cf0c143190e54caef84959c35",
+        "output": "76a91474261a8d8b613c2cf0c143190e54caef84959c3588ac",
+        "pubkey": "02dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAae769RyaXJPWqKBOF9KzbAFNd6Ss6GZR73ql5mpDJhHAAAAAAD/////ApBfAQAAAAAAGXapFHQmGo2LYTws8MFDGQ5Uyu+ElZw1iKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRR0JhqNi2E8LPDBQxkOVMrvhJWcNYisAAAAACICAtzzhWSVtZgm5AE7zWb+XlTOlVVJlVqO9YIGsyfGz+AeRzBEAiBWvKrFugM0eOs8W+IsIHpl1zv0EKmRSTlUvfUi3+L2DQIgGL/zXc/7sfeScLQykLFV2XEVfzyjSy4HL2iKlcYPvXYBAAAA",
+        "transaction": "0200000001a7bbebd47269724f5aa281385f4acdb00535de92b3a19947bdea9799a90c9847000000006a473044022056bcaac5ba033478eb3c5be22c207a65d73bf410a991493954bdf522dfe2f60d022018bff35dcffbb1f79270b43290b155d971157f3ca34b2e072f688a95c60fbd76012102dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01effffffff02905f0100000000001976a91474261a8d8b613c2cf0c143190e54caef84959c3588ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "IA362B1wYpE2aBrraF2Tf6IQzkmpUrqbcW5qg//JXYb/Ve0aM2gKDqfSajBMcObV3zWWH83e4hJzQQamwLedkHQ="
+    },
+    "bitcoin key 1: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "3Bs6WoyB8sTjWJ6hW4GBN9UbQXTP5HGmRa",
+        "hash": "6f993fea52568021f78f2688ac8f6b79396ddab7",
+        "output": "a9146f993fea52568021f78f2688ac8f6b79396ddab787",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "bc",
+            "bip32": { "public": 76067358, "private": 76066276 },
+            "pubKeyHash": 0,
+            "scriptHash": 5,
+            "wif": 128
+          },
+          "address": "bc1qwsnp4rvtvy7zeuxpgvvsu4x2a7zft8p4j7r8s0",
+          "hash": "74261a8d8b613c2cf0c143190e54caef84959c35",
+          "output": "001474261a8d8b613c2cf0c143190e54caef84959c35",
+          "pubkey": "02dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAbpTmcr1Rag8phWZZzdj0UOLHbnM1NdnNv0HW/4xgCHGAAAAAAD/////ApBfAQAAAAAAF6kUb5k/6lJWgCH3jyaIrI9reTlt2reHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUb5k/6lJWgCH3jyaIrI9reTlt2reHIgIC3POFZJW1mCbkATvNZv5eVM6VVUmVWo71ggazJ8bP4B5IMEUCIQDYGwXesrOsSAeeFBdkvXaXKpa0PvI7mcJgSsa4g0Ye9gIgQ7IJcamdOPPCq7NM/cLADLw7O5oWEmb9dyuO9H3Zc30BAQQWABR0JhqNi2E8LPDBQxkOVMrvhJWcNQAAAA==",
+        "transaction": "02000000000101ba5399caf545a83ca61599673763d1438b1db9ccd4d76736fd075bfe318021c6000000001716001474261a8d8b613c2cf0c143190e54caef84959c35ffffffff02905f01000000000017a9146f993fea52568021f78f2688ac8f6b79396ddab7870000000000000000086a5c05736f64617802483045022100d81b05deb2b3ac48079e141764bd76972a96b43ef23b99c2604ac6b883461ef6022043b20971a99d38f3c2abb34cfdc2c00cbc3b3b9a161266fd772b8ef47dd9737d012102dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e00000000"
+      },
+      "message": "AkgwRQIhALkZLf1enVbD/6vLFGI9xr1FG4D4v2ncRpLwWOrz1MjpAiB32yKJoUtgk664IMc8oHWnhy6lhGFxcnqA0uSj8YUTAwEhAtzzhWSVtZgm5AE7zWb+XlTOlVVJlVqO9YIGsyfGz+Ae"
+    },
+    "bitcoin key 1: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1qwsnp4rvtvy7zeuxpgvvsu4x2a7zft8p4j7r8s0",
+        "hash": "74261a8d8b613c2cf0c143190e54caef84959c35",
+        "output": "001474261a8d8b613c2cf0c143190e54caef84959c35",
+        "pubkey": "02dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAZ6mG1wn+j1UvpaKr1O+1CGIYXsisoJTA0KsZZ2ANYKbAAAAAAD/////ApBfAQAAAAAAFgAUdCYajYthPCzwwUMZDlTK74SVnDUAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABR0JhqNi2E8LPDBQxkOVMrvhJWcNSICAtzzhWSVtZgm5AE7zWb+XlTOlVVJlVqO9YIGsyfGz+AeRzBEAiB1Qp+fMnht+5oMYUR1MfAadxUj9RFjuxVQVqUxapXvhQIgBZyg+J0mJ2kQ3QnX/JzmSxFkBBKfWD9LSE9xaveWhPwBAAAA",
+        "transaction": "020000000001019ea61b5c27fa3d54be968aaf53bed42188617b22b282530342ac659d8035829b0000000000ffffffff02905f01000000000016001474261a8d8b613c2cf0c143190e54caef84959c350000000000000000086a5c05736f64617802473044022075429f9f32786dfb9a0c61447531f01a771523f51163bb155056a5316a95ef850220059ca0f89d26276910dd09d7fc9ce64b116404129f583f4b484f716af79684fc012102dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e00000000"
+      },
+      "message": "AkgwRQIhAL0Kw9AIXllXphCOJusa1lVByP96B6MX75sTylzXPDkIAiAteCzQE0t55AP5aJ1uHZH5ENQsVql+szXZlMI3oX1rVAEhAtzzhWSVtZgm5AE7zWb+XlTOlVVJlVqO9YIGsyfGz+Ae"
+    },
+    "bitcoin key 1: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1pn4hz4czt4u7986cdjf5td3yc23kmc86p5qkz79fmwtcc7jr3e3ds6ktv0x",
+        "output": "51209d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b",
+        "pubkey": "9d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b",
+        "internalPubkey": "dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAfzbqSX8EMGzUGaQVLXUROkGQngeXUkoNLGPChvUvPX/AAAAAAD/////ApBfAQAAAAAAIlEgnW4q4EuvPFPrDZJotsSYVG28H0GgLC8VO3Lxj0hxzFsAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSCdbirgS688U+sNkmi2xJhUbbwfQaAsLxU7cvGPSHHMWwETQBDJ5CgPxDmGhQn7zBRsmc/0K8vlKIL50NRXl7Kpz+K4ET5/QTFGc7ueiZsdwWXnF1SNifn5tKEDPBpM/ACU8jQBFyDc84VklbWYJuQBO81m/l5UzpVVSZVajvWCBrMnxs/gHgAAAA==",
+        "transaction": "02000000000101fcdba925fc10c1b350669054b5d444e90642781e5d492834b18f0a1bd4bcf5ff0000000000ffffffff02905f0100000000002251209d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b0000000000000000086a5c05736f646178014010c9e4280fc439868509fbcc146c99cff42bcbe52882f9d0d45797b2a9cfe2b8113e7f41314673bb9e899b1dc165e717548d89f9f9b4a1033c1a4cfc0094f23400000000"
+      },
+      "message": "AUHcOSVu2vFWfNmV5ufhTsu9CYSY923EGGRzEBKUpg4pD5lDWq1/PIgZ1gtpFaJAlRQohIFT507EB4Y0N8XyjJMXAQ=="
+    },
+    "bitcoin key 2: key pair": {
+      "publicKey": "02232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+      "wifHash": "6affab7423d2373e81da9bc63c63fb1d2f475b9e153109da262e79a5c125c5d3",
+      "tweakedPublicKey": "028359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef3936",
+      "signature": "43cda239766c0dd2c73b79c5a1c16204c57aa80b480d3af210efdf36a4cc50ac005a32fd357e167f34a01f0a35c87cfd0252d52761fa4d5fbb05aa5249d15936",
+      "lowR": "43cda239766c0dd2c73b79c5a1c16204c57aa80b480d3af210efdf36a4cc50ac005a32fd357e167f34a01f0a35c87cfd0252d52761fa4d5fbb05aa5249d15936",
+      "schnorr": "05e0687b20acf6ec214aa46130e3cd466de80e07af30edc2a90fa098a69b89527d29f8652566a6a6e2320b092bd2ef803de5006cdd69cbc9a69291847dce5a4f",
+      "recoverable": {
+        "signature": "43cda239766c0dd2c73b79c5a1c16204c57aa80b480d3af210efdf36a4cc50ac005a32fd357e167f34a01f0a35c87cfd0252d52761fa4d5fbb05aa5249d15936",
+        "recovery": 1
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "bitcoin key 2: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "1zrj3LiF1pEHdnW21ConJgQSH2HvBtB1t",
+        "hash": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+        "output": "76a9140af137d054fd4fbdc2ac6eb5a672559c542e6bd188ac",
+        "pubkey": "02232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAemQyi95udQ2hnV7SvlSoVc15OoPNr8aMTMO+1aOEwuiAAAAAAD/////ApBfAQAAAAAAGXapFArxN9BU/U+9wqxutaZyVZxULmvRiKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRQK8TfQVP1PvcKsbrWmclWcVC5r0YisAAAAACICAiMsZp3oB4Qog5esFVpPEMCQFna/KUnk4lmTF9B+mkSESDBFAiEAsYBAdXHPJ5qaZgfjfg9xYnEk3XojpMEmhBWf8LjV3aECIHVejLh/a18P8A6MugT9rKNXdbVeuCn+Q4kAasXCfLNAAQAAAA==",
+        "transaction": "0200000001e990ca2f79b9d43686757b4af952a15735e4ea0f36bf1a31330efb568e130ba2000000006b483045022100b180407571cf279a9a6607e37e0f71627124dd7a23a4c12684159ff0b8d5dda10220755e8cb87f6b5f0ff00e8cba04fdaca35775b55eb829fe4389006ac5c27cb340012102232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484ffffffff02905f0100000000001976a9140af137d054fd4fbdc2ac6eb5a672559c542e6bd188ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "Hzw93z9dZexclFIZQjG5qzjf2tP+mwGQW9a0SnBXxm1VCJ0vSGIAwKDnN4p+VNNv9gWqkkm4OvASyU6dedASQ1A="
+    },
+    "bitcoin key 2: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "36usnwLT6xtFpCZkwwoSHvN9bD1Xa6DKRL",
+        "hash": "39473fb724798ff13a4914196c5bb63d1f5ffa98",
+        "output": "a91439473fb724798ff13a4914196c5bb63d1f5ffa9887",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "bc",
+            "bip32": { "public": 76067358, "private": 76066276 },
+            "pubKeyHash": 0,
+            "scriptHash": 5,
+            "wif": 128
+          },
+          "address": "bc1qptcn05z5l48mms4vd666vuj4n32zu6737hmyca",
+          "hash": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+          "output": "00140af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+          "pubkey": "02232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAARSRmmTyIL7jzoBKHbM2t3M10yw8NEAE6KGXOU7DrIQ2AAAAAAD/////ApBfAQAAAAAAF6kUOUc/tyR5j/E6SRQZbFu2PR9f+piHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUOUc/tyR5j/E6SRQZbFu2PR9f+piHIgICIyxmnegHhCiDl6wVWk8QwJAWdr8pSeTiWZMX0H6aRIRIMEUCIQCFMvaAa4FU7YLwFoE0uHs2qIF7f/kB5w9dgg+PnuWlTgIgbkUVhAWyOSuab6CqbtkzXBhSRhDwc4lzWPTbWPWz2ewBAQQWABQK8TfQVP1PvcKsbrWmclWcVC5r0QAAAA==",
+        "transaction": "0200000000010114919a64f220bee3ce804a1db336b77335d32c3c344004e8a197394ec3ac843600000000171600140af137d054fd4fbdc2ac6eb5a672559c542e6bd1ffffffff02905f01000000000017a91439473fb724798ff13a4914196c5bb63d1f5ffa98870000000000000000086a5c05736f646178024830450221008532f6806b8154ed82f0168134b87b36a8817b7ff901e70f5d820f8f9ee5a54e02206e45158405b2392b9a6fa0aa6ed9335c18524610f073897358f4db58f5b3d9ec012102232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a448400000000"
+      },
+      "message": "AkgwRQIhAPT9RWI1hAEzp30rWWFvnzieaVLVaiZHXg93Oywuh/PBAiBW6ErFQksQvkwaUWkfgO4/5Qy6FnJBRD2Q2aiISiTYWAEhAiMsZp3oB4Qog5esFVpPEMCQFna/KUnk4lmTF9B+mkSE"
+    },
+    "bitcoin key 2: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1qptcn05z5l48mms4vd666vuj4n32zu6737hmyca",
+        "hash": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+        "output": "00140af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+        "pubkey": "02232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAfPggkGJs2MLgHQt6B9sIj1RjPaQC6LqegH6hEHr90FaAAAAAAD/////ApBfAQAAAAAAFgAUCvE30FT9T73CrG61pnJVnFQua9EAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABQK8TfQVP1PvcKsbrWmclWcVC5r0SICAiMsZp3oB4Qog5esFVpPEMCQFna/KUnk4lmTF9B+mkSESDBFAiEArwE+jh63weKo2jNav4c3ZcVc8IlLOJBiPYSIZ5l9U9QCIHcTCKoTTY3eYWIilhIcz+Ubs269DxAZqLEAGsXEFD3cAQAAAA==",
+        "transaction": "02000000000101f3e0824189b3630b80742de81f6c223d518cf6900ba2ea7a01fa8441ebf7415a0000000000ffffffff02905f0100000000001600140af137d054fd4fbdc2ac6eb5a672559c542e6bd10000000000000000086a5c05736f64617802483045022100af013e8e1eb7c1e2a8da335abf873765c55cf0894b3890623d848867997d53d40220771308aa134d8dde61622296121ccfe51bb36ebd0f1019a8b1001ac5c4143ddc012102232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a448400000000"
+      },
+      "message": "AkcwRAIgG2hm0VpBXteDGYi5d0r6kAjl149cL/hz8qB2Bqme/oICIE1quPTeEoDYYPJ+4+TXTptgqWb0Q47bxqq42ixbBFadASECIyxmnegHhCiDl6wVWk8QwJAWdr8pSeTiWZMX0H6aRIQ="
+    },
+    "bitcoin key 2: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1psdv74r96z9u9c2husx099p07gd0g7ngynqy7hpkfh659efh08ymqmvqwnw",
+        "output": "51208359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef3936",
+        "pubkey": "8359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef3936",
+        "internalPubkey": "232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAWgvthYPPrSA6XnsBVDQcRXHfrTJUfeHviCN1vNfwIUOAAAAAAD/////ApBfAQAAAAAAIlEgg1nqjLoReFwq/IGeUoX+Q16PTQSYCeuGyb6oXKbvOTYAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSCDWeqMuhF4XCr8gZ5Shf5DXo9NBJgJ64bJvqhcpu85NgETQDdZW7iar9KfDoeYtziPABlSJE/fRGyvKX3IfZPkegcbjMTDmtZXsAiPN2e3JW0OaIrcLlG13+0aFiLMod0rhqoBFyAjLGad6AeEKIOXrBVaTxDAkBZ2vylJ5OJZkxfQfppEhAAAAA==",
+        "transaction": "02000000000101682fb6160f3eb480e979ec0550d07115c77eb4c951f787be208dd6f35fc0850e0000000000ffffffff02905f0100000000002251208359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef39360000000000000000086a5c05736f646178014037595bb89aafd29f0e8798b7388f001952244fdf446caf297dc87d93e47a071b8cc4c39ad657b0088f3767b7256d0e688adc2e51b5dfed1a1622cca1dd2b86aa00000000"
+      },
+      "message": "AUHs9+UTpLOs0v2vLMvXpx8bBx+dH0cApow2K6s0seZGW3UNUjtnWvu4yGFAtFGjICpjfSuHREjsTV8uj6X4S89IAQ=="
+    },
+    "bitcoin key 3: key pair": {
+      "publicKey": "0236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+      "wifHash": "c2de149fa03a5f19861d2d1c4381b3860a22f96d423ee84800ffd5ac6f5f1b38",
+      "tweakedPublicKey": "027e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f7",
+      "signature": "812e752fa8a67be9bb8272b104ffbecb28b1a234f20095526d3be5797d8c3ff707ac0b9eee64226564248321a5437e644adce307710eaf8c5c8fbc72a8d5e54e",
+      "lowR": "1d2a1a345e2c28b808e7768602172f6def841bcacc702b570f70addf6a99ab506ccf3b9ed6702f3d9af596cbef3da8bb0ffed2df0acdd876726462531bc742cf",
+      "schnorr": "39964ac876cda5fbf6a498efca71a0d31f89edd6aab7a245106f7377a1d90958f61cfd61eb860582a537c03476fbb0bbafad2c7e6443f93919a7b2ffca466cf1",
+      "recoverable": {
+        "signature": "812e752fa8a67be9bb8272b104ffbecb28b1a234f20095526d3be5797d8c3ff707ac0b9eee64226564248321a5437e644adce307710eaf8c5c8fbc72a8d5e54e",
+        "recovery": 0
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "bitcoin key 3: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "1CxLWsKYeSpXMvRvdnXGE3hxr5PrYzArmV",
+        "hash": "83208d41e620dfe9548c18268b715e4e69f078c6",
+        "output": "76a91483208d41e620dfe9548c18268b715e4e69f078c688ac",
+        "pubkey": "0236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAARHxWIZskee6FJ3U2shKFjWdwiytt7qAbwymvw6lLsLZAAAAAAD/////ApBfAQAAAAAAGXapFIMgjUHmIN/pVIwYJotxXk5p8HjGiKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRSDII1B5iDf6VSMGCaLcV5OafB4xoisAAAAACICAjaXm9aFCOGA6nrKl5ICNh1ihFguf8YZfIFLxQNUixKzRzBEAiBvAPTHb1wt8Xj+QwwIxqu54YOlcISlO8oJaQpEt/prDQIgBdnFyQ7JHMDhjbmOeNCj8eKV7hP8Mc7X/3V6f8/TYhoBAAAA",
+        "transaction": "020000000111f158866c91e7ba149dd4dac84a16359dc22cadb7ba806f0ca6bf0ea52ec2d9000000006a47304402206f00f4c76f5c2df178fe430c08c6abb9e183a57084a53bca09690a44b7fa6b0d022005d9c5c90ec91cc0e18db98e78d0a3f1e295ee13fc31ced7ff757a7fcfd3621a01210236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3ffffffff02905f0100000000001976a91483208d41e620dfe9548c18268b715e4e69f078c688ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "H+RiOpj47V2f1xDwjS2VA0aRYGToQmJHwJ8FKQQQZaEEZ5UJBWFVURZZv/1w8+fisEhwy0ZtmqY0Gq2RvIQuVdA="
+    },
+    "bitcoin key 3: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "38PYyRody1qNAq8VhFoxpcYbSykUoWfWyc",
+        "hash": "497b4feb9ed2dbff4110dd79e3a103219606fc86",
+        "output": "a914497b4feb9ed2dbff4110dd79e3a103219606fc8687",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "bc",
+            "bip32": { "public": 76067358, "private": 76066276 },
+            "pubKeyHash": 0,
+            "scriptHash": 5,
+            "wif": 128
+          },
+          "address": "bc1qsvsg6s0xyr07j4yvrqngku27fe5lq7xxhes4cm",
+          "hash": "83208d41e620dfe9548c18268b715e4e69f078c6",
+          "output": "001483208d41e620dfe9548c18268b715e4e69f078c6",
+          "pubkey": "0236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAdNqrP0L5vySRTXSBhSb++vfiW7f/iSCV2Nk2WzmlHZhAAAAAAD/////ApBfAQAAAAAAF6kUSXtP657S2/9BEN1546EDIZYG/IaHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUSXtP657S2/9BEN1546EDIZYG/IaHIgICNpeb1oUI4YDqesqXkgI2HWKEWC5/xhl8gUvFA1SLErNHMEQCIG+u/5/mssM/BPniiK/QyFpi784f3YIRjofmstpykbxOAiAmz1MiJxl3Q5pwDFK4lofs613V0vm80GZ/IYSuT2f0RgEBBBYAFIMgjUHmIN/pVIwYJotxXk5p8HjGAAAA",
+        "transaction": "02000000000101d36aacfd0be6fc924535d206149bfbebdf896edffe2482576364d96ce6947661000000001716001483208d41e620dfe9548c18268b715e4e69f078c6ffffffff02905f01000000000017a914497b4feb9ed2dbff4110dd79e3a103219606fc86870000000000000000086a5c05736f6461780247304402206faeff9fe6b2c33f04f9e288afd0c85a62efce1fdd82118e87e6b2da7291bc4e022026cf5322271977439a700c52b89687eceb5dd5d2f9bcd0667f2184ae4f67f44601210236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b300000000"
+      },
+      "message": "AkcwRAIgRe+LScfU+UlC2/spHK8+77YWPPXh6dza1UbNU4RZs2sCIFjvOj33MvykPz1sd5z3LeWb1RrbhPkz0uBjMK/aYlTiASECNpeb1oUI4YDqesqXkgI2HWKEWC5/xhl8gUvFA1SLErM="
+    },
+    "bitcoin key 3: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1qsvsg6s0xyr07j4yvrqngku27fe5lq7xxhes4cm",
+        "hash": "83208d41e620dfe9548c18268b715e4e69f078c6",
+        "output": "001483208d41e620dfe9548c18268b715e4e69f078c6",
+        "pubkey": "0236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAARWH9BdISqrfJOa6JRNRk/U8NxGRjHkKb3f+IpYyt7rNAAAAAAD/////ApBfAQAAAAAAFgAUgyCNQeYg3+lUjBgmi3FeTmnweMYAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABSDII1B5iDf6VSMGCaLcV5OafB4xiICAjaXm9aFCOGA6nrKl5ICNh1ihFguf8YZfIFLxQNUixKzSDBFAiEA17752IoKlMpa3601zAbCVp/PD+y/Mg2m9GfkKe9sZAsCIC1heYpnTR9UtRU8FEwR5R86EKg57OrmnFt2uNq3/YY7AQAAAA==",
+        "transaction": "020000000001011587f417484aaadf24e6ba25135193f53c3711918c790a6f77fe229632b7bacd0000000000ffffffff02905f01000000000016001483208d41e620dfe9548c18268b715e4e69f078c60000000000000000086a5c05736f64617802483045022100d7bef9d88a0a94ca5adfad35cc06c2569fcf0fecbf320da6f467e429ef6c640b02202d61798a674d1f54b5153c144c11e51f3a10a839eceae69c5b76b8dab7fd863b01210236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b300000000"
+      },
+      "message": "AkcwRAIgLXS+nVgdciO0FxrJXW2VetBmhmxL3kZGSyOm8Y31EukCIAGPkfdtaWxXC5mQHZ8+xX6I8yLa8FX6Wg7EzRUZo96nASECNpeb1oUI4YDqesqXkgI2HWKEWC5/xhl8gUvFA1SLErM="
+    },
+    "bitcoin key 3: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1p0e4ymwj24e020hzx0zn3c46wml2dxc8xxala0azy8uskh06pvtmsrf9j7q",
+        "output": "51207e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f7",
+        "pubkey": "7e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f7",
+        "internalPubkey": "36979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAapddCGK4NbR+4tMBVjWm2kSFUCdRzBTvGdHTNDQ1znaAAAAAAD/////ApBfAQAAAAAAIlEgfmpNukquXqfcRninHFdO39TTYOY3f9f0RD8ha79BYvcAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSB+ak26Sq5ep9xGeKccV07f1NNg5jd/1/REPyFrv0Fi9wETQHGYRAMpcBiQc2EGdUGB9t+8R3bgo67xSP0ohy+fXDrVPcGiD/QApi/q/kfCgZjykMlxNC0CIZIvYCClXN3+1bwBFyA2l5vWhQjhgOp6ypeSAjYdYoRYLn/GGXyBS8UDVIsSswAAAA==",
+        "transaction": "02000000000101aa5d74218ae0d6d1fb8b4c0558d69b691215409d473053bc67474cd0d0d739da0000000000ffffffff02905f0100000000002251207e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f70000000000000000086a5c05736f64617801407198440329701890736106754181f6dfbc4776e0a3aef148fd28872f9f5c3ad53dc1a20ff400a62feafe47c28198f290c971342d0221922f6020a55cddfed5bc00000000"
+      },
+      "message": "AUHDO/rOtYZLlXhibk6AV7nak8zZf3N6yFDwMaRvM0gnhzSWH4RzHRQGpRcQO5loBQ1oLJbErLHfRBceIfZm5rpQAQ=="
+    },
+    "bitcoin key 4: key pair": {
+      "publicKey": "036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+      "wifHash": "5a09dbe14e505c1bdf24d304878bb723831444dff827aa4b5240a4fd5ac0b419",
+      "tweakedPublicKey": "0399aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c465481",
+      "signature": "07a14c71a9daa1d86feeb5bb6de719e6aafcf63f859df0300dbba1d328709b477cac6734445b70cc1663e2ebf30fc33c20b05d10248113e3fd95b9661c7e2e02",
+      "lowR": "07a14c71a9daa1d86feeb5bb6de719e6aafcf63f859df0300dbba1d328709b477cac6734445b70cc1663e2ebf30fc33c20b05d10248113e3fd95b9661c7e2e02",
+      "schnorr": "f965955df0776881365056477f67db76a4de2f1c2402ab141f5eead1bf62f892c2bd5809f42ee3847c9222a97db78ad19bbd696a97f314f3a7e6eeaf2d0eb06b",
+      "recoverable": {
+        "signature": "07a14c71a9daa1d86feeb5bb6de719e6aafcf63f859df0300dbba1d328709b477cac6734445b70cc1663e2ebf30fc33c20b05d10248113e3fd95b9661c7e2e02",
+        "recovery": 0
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "bitcoin key 4: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "1MgbqWBMe8qPFFANqPCEaGwZMtkPCXSyma",
+        "hash": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+        "output": "76a914e2dfd16a75e4d67ce0e5ebea8f5099659404ea4988ac",
+        "pubkey": "036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAejMNOTsoLFspvUojDojFHL3WRAjm6OwVRp6zwYCEYBIAAAAAAD/////ApBfAQAAAAAAGXapFOLf0Wp15NZ84OXr6o9QmWWUBOpJiKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRTi39FqdeTWfODl6+qPUJlllATqSYisAAAAACICA23KqfnFoiD8BoUDLF1SqeQ8BlQYb62GbK+VvdTtny1fSDBFAiEAtq5kkpyIw447YyWx0mK78YRL1+lzyOV73imZqSr1gl0CIDWjg5ob4w7A434d2ree9XAh8AE3XffWEu/Mbm05uWGRAQAAAA==",
+        "transaction": "0200000001e8cc34e4eca0b16ca6f5288c3a231472f75910239ba3b0551a7acf0602118048000000006b483045022100b6ae64929c88c38e3b6325b1d262bbf1844bd7e973c8e57bde2999a92af5825d022035a3839a1be30ec0e37e1ddab79ef57021f001375df7d612efcc6e6d39b961910121036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5fffffffff02905f0100000000001976a914e2dfd16a75e4d67ce0e5ebea8f5099659404ea4988ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "INlk46LrH+Oi3yCZSaCUklLdGOzEjF2PWmABRm6UVDIzKqleAroy5QOApAKopeaiQ2BkF/W0DrCBf4cLizMkxNo="
+    },
+    "bitcoin key 4: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "37QwASSNyaBMWDb1t3L7AqHtC2L6AHM7ZS",
+        "hash": "3ec62021c9b8eee552c5b047195feac427364286",
+        "output": "a9143ec62021c9b8eee552c5b047195feac42736428687",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "bc",
+            "bip32": { "public": 76067358, "private": 76066276 },
+            "pubKeyHash": 0,
+            "scriptHash": 5,
+            "wif": 128
+          },
+          "address": "bc1qut0az6n4unt8ec89a04g75yevk2qf6jfryaj8c",
+          "hash": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+          "output": "0014e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+          "pubkey": "036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAYE5T4K/qbHGvfggaHGYRM2BLcqXS0ili0svIVkyu4xjAAAAAAD/////ApBfAQAAAAAAF6kUPsYgIcm47uVSxbBHGV/qxCc2QoaHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUPsYgIcm47uVSxbBHGV/qxCc2QoaHIgIDbcqp+cWiIPwGhQMsXVKp5DwGVBhvrYZsr5W91O2fLV9HMEQCIEn3w9RYJ5BmxBRg9ojkM/9+ZfYafCiU7/XcERIBiACVAiAf5KlZsQMHoLp+2/1hVK/HGpfdIOn+eu7F2d9BJyvutQEBBBYAFOLf0Wp15NZ84OXr6o9QmWWUBOpJAAAA",
+        "transaction": "0200000000010181394f82bfa9b1c6bdf82068719844cd812dca974b48a58b4b2f215932bb8c630000000017160014e2dfd16a75e4d67ce0e5ebea8f5099659404ea49ffffffff02905f01000000000017a9143ec62021c9b8eee552c5b047195feac427364286870000000000000000086a5c05736f64617802473044022049f7c3d458279066c41460f688e433ff7e65f61a7c2894eff5dc11120188009502201fe4a959b10307a0ba7edbfd6154afc71a97dd20e9fe7aeec5d9df41272beeb50121036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f00000000"
+      },
+      "message": "AkcwRAIgakHPPuRig6nRAQU7uLalSMmUSh4q6mlvvCuSa0I/bh4CIDWq7Ov3ArVEmLZhjyUn3Bcma8FfP6PwwOBuBYjmNjTQASEDbcqp+cWiIPwGhQMsXVKp5DwGVBhvrYZsr5W91O2fLV8="
+    },
+    "bitcoin key 4: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1qut0az6n4unt8ec89a04g75yevk2qf6jfryaj8c",
+        "hash": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+        "output": "0014e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+        "pubkey": "036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAWbcsO7NCPmHrtV7+LAiexgLM7mhuEE9hIZAVSiN9pq2AAAAAAD/////ApBfAQAAAAAAFgAU4t/RanXk1nzg5evqj1CZZZQE6kkAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABTi39FqdeTWfODl6+qPUJlllATqSSICA23KqfnFoiD8BoUDLF1SqeQ8BlQYb62GbK+VvdTtny1fSDBFAiEAswtPWyrxaUYlvw5XljAAHwlrJzUKiSLR7riYQfC5eF8CIAXgaS0qTBe4treOs8sapNbLV9MSqSuWhFhszIdMUXBwAQAAAA==",
+        "transaction": "0200000000010166dcb0eecd08f987aed57bf8b0227b180b33b9a1b8413d84864055288df69ab60000000000ffffffff02905f010000000000160014e2dfd16a75e4d67ce0e5ebea8f5099659404ea490000000000000000086a5c05736f64617802483045022100b30b4f5b2af1694625bf0e579630001f096b27350a8922d1eeb89841f0b9785f022005e0692d2a4c17b8b6b78eb3cb1aa4d6cb57d312a92b9684586ccc874c5170700121036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f00000000"
+      },
+      "message": "AkgwRQIhALuKbScWvCI4uFRj7A2jDf4IIxpph8S2599cigTv3fH3AiB1WM61Z8WcNSUitF5Mr0pKgxAv0PvhGr31Fl/fYzUO4gEhA23KqfnFoiD8BoUDLF1SqeQ8BlQYb62GbK+VvdTtny1f"
+    },
+    "bitcoin key 4: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1pnx4dx46s8zuhha5l58d6ef4whh6yx66dkjwvkkkyynhfy0zx2jqs20tu4t",
+        "output": "512099aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c465481",
+        "pubkey": "99aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c465481",
+        "internalPubkey": "6dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAWggaosanE4QRsLFalph/SuYh2WBPa5Nj516a/6p5UlpAAAAAAD/////ApBfAQAAAAAAIlEgmarTV1A4uXv2n6HbrKauvfRDa020nMtaxCTukjxGVIEAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSCZqtNXUDi5e/afoduspq699ENrTbScy1rEJO6SPEZUgQETQL8YdRUrQ290XPI+rl+18j153Rj1G6UxzgXD4b0au+M88ju2VKulj4+fKnItdctMGRNi4ZIzghHRVALjCQ2tP+QBFyBtyqn5xaIg/AaFAyxdUqnkPAZUGG+thmyvlb3U7Z8tXwAAAA==",
+        "transaction": "0200000000010168206a8b1a9c4e1046c2c56a5a61fd2b988765813dae4d8f9d7a6bfea9e549690000000000ffffffff02905f01000000000022512099aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c4654810000000000000000086a5c05736f6461780140bf1875152b436f745cf23eae5fb5f23d79dd18f51ba531ce05c3e1bd1abbe33cf23bb654aba58f8f9f2a722d75cb4c191362e192338211d15402e3090dad3fe400000000"
+      },
+      "message": "AUF7FSyXwUsQ1c6OZc1cc8jjSlHW0yNUQLpJoN1vZYBFxD0E/2z0V32XuneBefXp3XoVUckYqbZMgmy8ebTOj0yzAQ=="
+    },
+    "bitcoin key 5: key pair": {
+      "publicKey": "036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+      "wifHash": "4eb23c09955016a1f25f4457a3f1d179c89175bf9fa548427ebe0a13df772def",
+      "tweakedPublicKey": "02439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce",
+      "signature": "13979ef609e1a0c17da4bdcdc173e21a72c95fbfe3fff878e7895a49430df0037f78617486774b7bd55304197d96b7c5e4333cca145d803cc9506c3d48d17fef",
+      "lowR": "13979ef609e1a0c17da4bdcdc173e21a72c95fbfe3fff878e7895a49430df0037f78617486774b7bd55304197d96b7c5e4333cca145d803cc9506c3d48d17fef",
+      "schnorr": "fdaf265aa1c7b3dd2a0a1775de88f1d731313e6efeb23ff2a3a17a8eb63c73c957113354251b249068421fd140b334cdd423056e810e42e84ab3a38deb2d6a2e",
+      "recoverable": {
+        "signature": "13979ef609e1a0c17da4bdcdc173e21a72c95fbfe3fff878e7895a49430df0037f78617486774b7bd55304197d96b7c5e4333cca145d803cc9506c3d48d17fef",
+        "recovery": 0
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "bitcoin key 5: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "13qnShnduMFwEw6WNPj9C249u1hvJfJLFu",
+        "hash": "1f2a26da8b472da15257ace0c452f951fecca1ba",
+        "output": "76a9141f2a26da8b472da15257ace0c452f951fecca1ba88ac",
+        "pubkey": "036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAeDAYRqEF+usufaxoYRdMxg+VkVJtUZ5rXyCfk/pvaF1AAAAAAD/////ApBfAQAAAAAAGXapFB8qJtqLRy2hUles4MRS+VH+zKG6iKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRQfKibai0ctoVJXrODEUvlR/syhuoisAAAAACICA216G8LTllJr21N038TvXX9iv7fHNxt0Fn0N20f6tZvGRzBEAiBXuQtBy9ijd5Ze/wr3hFbY1QTr4C3xfhHU9/nLyfGevQIgXTfoAfIk3FK/nBlPdK6jGCuiH0XX5f1LboMz6AXVFA0BAAAA",
+        "transaction": "0200000001e0c0611a8417ebacb9f6b1a1845d33183e564549b54679ad7c827e4fe9bda175000000006a473044022057b90b41cbd8a377965eff0af78456d8d504ebe02df17e11d4f7f9cbc9f19ebd02205d37e801f224dc52bf9c194f74aea3182ba21f45d7e5fd4b6e8333e805d5140d0121036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6ffffffff02905f0100000000001976a9141f2a26da8b472da15257ace0c452f951fecca1ba88ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "H85e/d4CXWr27kU9VYgagKsVD5p04e0d2CItLT4zl2jALtUI4AyJxmG+4COqjcJN6WFSSKJ5s9iirDmQoUq5QJY="
+    },
+    "bitcoin key 5: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "3FMAyT7wtTFMt7RoMbhFn3ETQd1GFgXeCN",
+        "hash": "95d0ff1447e9edff8242a17c3b355406217fb2ed",
+        "output": "a91495d0ff1447e9edff8242a17c3b355406217fb2ed87",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "bc",
+            "bip32": { "public": 76067358, "private": 76066276 },
+            "pubKeyHash": 0,
+            "scriptHash": 5,
+            "wif": 128
+          },
+          "address": "bc1qru4zdk5tguk6z5jh4nsvg5he28lvegd63j7put",
+          "hash": "1f2a26da8b472da15257ace0c452f951fecca1ba",
+          "output": "00141f2a26da8b472da15257ace0c452f951fecca1ba",
+          "pubkey": "036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAVYfTuk1uLvqj0SLDNMUzQbU6psGCV1oJApZwAT8LVkWAAAAAAD/////ApBfAQAAAAAAF6kUldD/FEfp7f+CQqF8OzVUBiF/su2HAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUldD/FEfp7f+CQqF8OzVUBiF/su2HIgIDbXobwtOWUmvbU3TfxO9df2K/t8c3G3QWfQ3bR/q1m8ZIMEUCIQCab27T9EVRxr4tJXG/oSWSEvYbcQW4Tqc3xQ1yTPGjewIgSoWiUZZcInjRAT8EuZPB5PdR8xsXara5/ueRsarDifUBAQQWABQfKibai0ctoVJXrODEUvlR/syhugAAAA==",
+        "transaction": "02000000000101561f4ee935b8bbea8f448b0cd314cd06d4ea9b06095d68240a59c004fc2d591600000000171600141f2a26da8b472da15257ace0c452f951fecca1baffffffff02905f01000000000017a91495d0ff1447e9edff8242a17c3b355406217fb2ed870000000000000000086a5c05736f646178024830450221009a6f6ed3f44551c6be2d2571bfa1259212f61b7105b84ea737c50d724cf1a37b02204a85a251965c2278d1013f04b993c1e4f751f31b176ab6b9fee791b1aac389f50121036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc600000000"
+      },
+      "message": "AkcwRAIgbKwAEY4kVuVBZLykMTKShVqf+H6CcZFGXmB92dQL7iICIHUerTy3HKsouNQqnjm7J5HRtpxmTqZXF/qR7MRWXOTpASEDbXobwtOWUmvbU3TfxO9df2K/t8c3G3QWfQ3bR/q1m8Y="
+    },
+    "bitcoin key 5: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1qru4zdk5tguk6z5jh4nsvg5he28lvegd63j7put",
+        "hash": "1f2a26da8b472da15257ace0c452f951fecca1ba",
+        "output": "00141f2a26da8b472da15257ace0c452f951fecca1ba",
+        "pubkey": "036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAbQChs+ocWXdMmfQvj+FtYUSdwG8QGQpIP+yEoBfMRDuAAAAAAD/////ApBfAQAAAAAAFgAUHyom2otHLaFSV6zgxFL5Uf7MoboAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABQfKibai0ctoVJXrODEUvlR/syhuiICA216G8LTllJr21N038TvXX9iv7fHNxt0Fn0N20f6tZvGRzBEAiA9OYlSUtxxgRXnvXZA0323+9Uz0ugI47JpqcnRJXOvOAIgNwQ7DeMn1qBNdBBk11CPhdnedND8OXD1HhVJOglApbsBAAAA",
+        "transaction": "02000000000101b40286cfa87165dd3267d0be3f85b585127701bc40642920ffb212805f3110ee0000000000ffffffff02905f0100000000001600141f2a26da8b472da15257ace0c452f951fecca1ba0000000000000000086a5c05736f6461780247304402203d39895252dc718115e7bd7640d37db7fbd533d2e808e3b269a9c9d12573af38022037043b0de327d6a04d741064d7508f85d9de74d0fc3970f51e15493a0940a5bb0121036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc600000000"
+      },
+      "message": "AkgwRQIhANVJrnvqA7w0BgXE4Eyu+hNEhkwqXe3xLNgMoKg3rsD0AiAfJ7z+OJ0e0b9EPLzkj3IzmNpxX3eAncNB/4rhB8vzlgEhA216G8LTllJr21N038TvXX9iv7fHNxt0Fn0N20f6tZvG"
+    },
+    "bitcoin key 5: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "bc",
+          "bip32": { "public": 76067358, "private": 76066276 },
+          "pubKeyHash": 0,
+          "scriptHash": 5,
+          "wif": 128
+        },
+        "address": "bc1pgwvktggkv5dkezvwzmdv7uxddky7mhnd6ahn8jnwh49md5wwz88qc03nue",
+        "output": "5120439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce",
+        "pubkey": "439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce",
+        "internalPubkey": "6d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAdCWOOPddOSKspVRUHJdiwIEoKdTLU3gLdHU28NQ2PbzAAAAAAD/////ApBfAQAAAAAAIlEgQ5lloRZlG2yJjhbaz3DNbYnt3m3XbzPKbr1LttHOEc4AAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSBDmWWhFmUbbImOFtrPcM1tie3ebddvM8puvUu20c4RzgETQOv9sbNzJcXanhkTFNGOnNZxoIx+y5jSxSHrD5I2+tFTupcqDJWxJxn1WkQ8NWsvhzbI+4K1wXSaPw4Jn8qlhmEBFyBtehvC05ZSa9tTdN/E711/Yr+3xzcbdBZ9DdtH+rWbxgAAAA==",
+        "transaction": "02000000000101d09638e3dd74e48ab2955150725d8b0204a0a7532d4de02dd1d4dbc350d8f6f30000000000ffffffff02905f010000000000225120439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce0000000000000000086a5c05736f6461780140ebfdb1b37325c5da9e191314d18e9cd671a08c7ecb98d2c521eb0f9236fad153ba972a0c95b12719f55a443c356b2f8736c8fb82b5c1749a3f0e099fcaa5866100000000"
+      },
+      "message": "AUGemw+Y/pGSC0K5JZO+zGvmNnDaKBu9fKK11DNzUNAHfYAXcvFdY8Cps7fWzQG1W+pF7otUpL1bpUHxw3xeCg/0AQ=="
+    },
+    "testnet key 0: key pair": {
+      "publicKey": "0220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+      "wifHash": "bb50bb7f8b46462bc689d96f4f7fbac55a17a5dcca15e903c0a6c319d532be8a",
+      "tweakedPublicKey": "02ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b",
+      "signature": "b04c16e3b7458b9521eb64be7e6233f84228509689792cb28064341093cafce83695ef9599904f4d26d719aab08575fb27f4a4252ce5b20843d59f8f99e63b0e",
+      "lowR": "754155bf99de6dca1dff361403f9f157cb44ce98d3a5c02bbb31c9f76d329cbf373a569caeb27679baab7c41cd54b4b3ecf2705b476ca76c4b02374dc103babe",
+      "schnorr": "a8f927e2d1311a3157ea384af8dd9e7722ed805edc4c1ef6763d1df9a77405042b49c9b6ef38af7d9f8b0cee5372bdf18c5606dceecc6c0142a2db0541a3886a",
+      "recoverable": {
+        "signature": "b04c16e3b7458b9521eb64be7e6233f84228509689792cb28064341093cafce83695ef9599904f4d26d719aab08575fb27f4a4252ce5b20843d59f8f99e63b0e",
+        "recovery": 1
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "testnet key 0: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "mwV7eAewChtWxZkHw94e6JcaQPFm8e93Za",
+        "hash": "af28fba06142473b18e027c965309311a23722d5",
+        "output": "76a914af28fba06142473b18e027c965309311a23722d588ac",
+        "pubkey": "0220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAUL+Ayd8wjaufHyyjGSmJeqp4YBKtEetsGpHdb5w9dcAAAAAAAD/////ApBfAQAAAAAAGXapFK8o+6BhQkc7GOAnyWUwkxGiNyLViKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRSvKPugYUJHOxjgJ8llMJMRojci1YisAAAAACICAiDJ1jDZOFQX72U6sbE+XevFqLaJO6srsFCtpkErHU3GRzBEAiBloHdlGsmBxkGRoCUJoCPXsPsucyPdKgfNTL363FISQwIgTVtxqcShmZhjrfoKvgwWQceA+K7ih+Rk9kBDEFM22jQBAAAA",
+        "transaction": "020000000142fe03277cc236ae7c7cb28c64a625eaa9e1804ab447adb06a4775be70f5d700000000006a473044022065a077651ac981c64191a02509a023d7b0fb2e7323dd2a07cd4cbdfadc52124302204d5b71a9c4a1999863adfa0abe0c1641c780f8aee287e464f64043105336da3401210220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6ffffffff02905f0100000000001976a914af28fba06142473b18e027c965309311a23722d588ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "H6D1YIRmliPlEO2fIFx5zMEkpf6reO2u1Kjqd4nD0+8LTnoMLfkwsE6ha6wSFeInfWT5WZIGXXAGVZxhmp2kEe4="
+    },
+    "testnet key 0: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "2N6f7jYauPGKvyJux8sykw2Mokhean7J1Es",
+        "hash": "931e65c930171d448d262b714127c1e34d42e1a7",
+        "output": "a914931e65c930171d448d262b714127c1e34d42e1a787",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "tb",
+            "bip32": { "public": 70617039, "private": 70615956 },
+            "pubKeyHash": 111,
+            "scriptHash": 196,
+            "wif": 239
+          },
+          "address": "tb1q4u50hgrpgfrnkx8qylyk2vynzx3rwgk46rrn9e",
+          "hash": "af28fba06142473b18e027c965309311a23722d5",
+          "output": "0014af28fba06142473b18e027c965309311a23722d5",
+          "pubkey": "0220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAQvnR2bq/b4KXZpBABTKTgDQXpc/5Rkd/qIgSreGstscAAAAAAD/////ApBfAQAAAAAAF6kUkx5lyTAXHUSNJitxQSfB401C4aeHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUkx5lyTAXHUSNJitxQSfB401C4aeHIgICIMnWMNk4VBfvZTqxsT5d68Wotok7qyuwUK2mQSsdTcZIMEUCIQCyzSSWDzdAK7D1I1h8Wxb/osZ/0tMkyWk3+pUi6CJXMAIgNxPq+yx/7gYaZgCmVccDY103vVCkdcfDYyfEC7KrIMEBAQQWABSvKPugYUJHOxjgJ8llMJMRojci1QAAAA==",
+        "transaction": "020000000001010be74766eafdbe0a5d9a410014ca4e00d05e973fe5191dfea2204ab786b2db1c0000000017160014af28fba06142473b18e027c965309311a23722d5ffffffff02905f01000000000017a914931e65c930171d448d262b714127c1e34d42e1a7870000000000000000086a5c05736f64617802483045022100b2cd24960f37402bb0f523587c5b16ffa2c67fd2d324c96937fa9522e822573002203713eafb2c7fee061a6600a655c703635d37bd50a475c7c36327c40bb2ab20c101210220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc600000000"
+      },
+      "message": "AkgwRQIhAN3aP28J91RR/Tjr2zZvsJ+L6F6+9vgI7AzL/pxsPHbuAiBZSFPK1ZsbIRxNTYKnX9YZFMoUfYACGQzw/92HnnP+dgEhAiDJ1jDZOFQX72U6sbE+XevFqLaJO6srsFCtpkErHU3G"
+    },
+    "testnet key 0: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1q4u50hgrpgfrnkx8qylyk2vynzx3rwgk46rrn9e",
+        "hash": "af28fba06142473b18e027c965309311a23722d5",
+        "output": "0014af28fba06142473b18e027c965309311a23722d5",
+        "pubkey": "0220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAYVeCDi0CmLU6FsxB6LxVEqlRfBTCD8ozrHhLdDGC81OAAAAAAD/////ApBfAQAAAAAAFgAUryj7oGFCRzsY4CfJZTCTEaI3ItUAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABSvKPugYUJHOxjgJ8llMJMRojci1SICAiDJ1jDZOFQX72U6sbE+XevFqLaJO6srsFCtpkErHU3GSDBFAiEAgSbwCfxEnaB2cWZ91p5SPiUQ1oJNii2cDusSGMKWe2YCIB7YkkKO7n0UtBE0kwj3sXj62f+fQv4I5z+SR/xmlZGWAQAAAA==",
+        "transaction": "02000000000101855e0838b40a62d4e85b3107a2f1544aa545f053083f28ceb1e12dd0c60bcd4e0000000000ffffffff02905f010000000000160014af28fba06142473b18e027c965309311a23722d50000000000000000086a5c05736f646178024830450221008126f009fc449da07671667dd69e523e2510d6824d8a2d9c0eeb1218c2967b6602201ed892428eee7d14b411349308f7b178fad9ff9f42fe08e73f9247fc6695919601210220c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc600000000"
+      },
+      "message": "AkgwRQIhAM70Vf8EV0n7cF0dRXO9XuRObbS7LG3kpI8toS9lGtWNAiBwiXlpGEVucJPFMgcQc7YXxWL1z4eOaCdB8x1IFuPHEwEhAiDJ1jDZOFQX72U6sbE+XevFqLaJO6srsFCtpkErHU3G"
+    },
+    "testnet key 0: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1p46pdsxeyagsxygx8wk2eanyle6wp7lqnjvf45hzcum4q28wnazdsdysunn",
+        "output": "5120ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b",
+        "pubkey": "ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b",
+        "internalPubkey": "20c9d630d9385417ef653ab1b13e5debc5a8b6893bab2bb050ada6412b1d4dc6",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAVllFh+MGU8lzWebF9PfPPRd04ZrRYVU+DkAZkoX7UaGAAAAAAD/////ApBfAQAAAAAAIlEgroLYGyTqIGIgx3WVnsyfzpwffBOTE1pcWObqBR3T6JsAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSCugtgbJOogYiDHdZWezJ/OnB98E5MTWlxY5uoFHdPomwETQL6NBcrNeDkY4/kQ8VKO1wKug07oz06lOLG43guVtBNIh667JhfFrcC/ckWWNeWKkLr5g3ytjaj11o3VAAWnd7QBFyAgydYw2ThUF+9lOrGxPl3rxai2iTurK7BQraZBKx1NxgAAAA==",
+        "transaction": "020000000001015965161f8c194f25cd679b17d3df3cf45dd3866b458554f83900664a17ed46860000000000ffffffff02905f010000000000225120ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b0000000000000000086a5c05736f6461780140be8d05cacd783918e3f910f1528ed702ae834ee8cf4ea538b1b8de0b95b4134887aebb2617c5adc0bf72459635e58a90baf9837cad8da8f5d68dd50005a777b400000000"
+      },
+      "message": "AUHO/e5zXI7Nv9eZZ+/USdhLzTFdH178mak4MoK3ATIkmUYAPr4ZVGwd4LnIzBsFB86lY/MpOkQbkwK6Y2ffwdctAQ=="
+    },
+    "testnet key 1: key pair": {
+      "publicKey": "02dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+      "wifHash": "26a188ed015d5f16b588540400021f1b37b000bb85e5489d672aed1c733a2bff",
+      "tweakedPublicKey": "039d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b",
+      "signature": "1bec28506f7c69f5d7854a655c957c4320342cb7b6487b1c6b277442eeb499aa51ec180b8ddf9b6e8da56b1f9e298cba1e8855484e5c7177f93b14162cd87e23",
+      "lowR": "1bec28506f7c69f5d7854a655c957c4320342cb7b6487b1c6b277442eeb499aa51ec180b8ddf9b6e8da56b1f9e298cba1e8855484e5c7177f93b14162cd87e23",
+      "schnorr": "5eb3cf59ac5c17e638891a520019708b84833bf77b2fcc0579c9238634bc1b50ffd1048d62ebc22b8e14ff1cc6e6f6347428a80edcf7762b686998eeebea8c53",
+      "recoverable": {
+        "signature": "1bec28506f7c69f5d7854a655c957c4320342cb7b6487b1c6b277442eeb499aa51ec180b8ddf9b6e8da56b1f9e298cba1e8855484e5c7177f93b14162cd87e23",
+        "recovery": 0
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "testnet key 1: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "mr76KoKPxp1soqT6Y4UpM3jQLVYq7E7dfs",
+        "hash": "74261a8d8b613c2cf0c143190e54caef84959c35",
+        "output": "76a91474261a8d8b613c2cf0c143190e54caef84959c3588ac",
+        "pubkey": "02dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAae769RyaXJPWqKBOF9KzbAFNd6Ss6GZR73ql5mpDJhHAAAAAAD/////ApBfAQAAAAAAGXapFHQmGo2LYTws8MFDGQ5Uyu+ElZw1iKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRR0JhqNi2E8LPDBQxkOVMrvhJWcNYisAAAAACICAtzzhWSVtZgm5AE7zWb+XlTOlVVJlVqO9YIGsyfGz+AeRzBEAiBWvKrFugM0eOs8W+IsIHpl1zv0EKmRSTlUvfUi3+L2DQIgGL/zXc/7sfeScLQykLFV2XEVfzyjSy4HL2iKlcYPvXYBAAAA",
+        "transaction": "0200000001a7bbebd47269724f5aa281385f4acdb00535de92b3a19947bdea9799a90c9847000000006a473044022056bcaac5ba033478eb3c5be22c207a65d73bf410a991493954bdf522dfe2f60d022018bff35dcffbb1f79270b43290b155d971157f3ca34b2e072f688a95c60fbd76012102dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01effffffff02905f0100000000001976a91474261a8d8b613c2cf0c143190e54caef84959c3588ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "IA362B1wYpE2aBrraF2Tf6IQzkmpUrqbcW5qg//JXYb/Ve0aM2gKDqfSajBMcObV3zWWH83e4hJzQQamwLedkHQ="
+    },
+    "testnet key 1: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "2N3RJaYuCkKy5i5jFBBt3z6TrcsfYr74PVc",
+        "hash": "6f993fea52568021f78f2688ac8f6b79396ddab7",
+        "output": "a9146f993fea52568021f78f2688ac8f6b79396ddab787",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "tb",
+            "bip32": { "public": 70617039, "private": 70615956 },
+            "pubKeyHash": 111,
+            "scriptHash": 196,
+            "wif": 239
+          },
+          "address": "tb1qwsnp4rvtvy7zeuxpgvvsu4x2a7zft8p4ccc5tu",
+          "hash": "74261a8d8b613c2cf0c143190e54caef84959c35",
+          "output": "001474261a8d8b613c2cf0c143190e54caef84959c35",
+          "pubkey": "02dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAbpTmcr1Rag8phWZZzdj0UOLHbnM1NdnNv0HW/4xgCHGAAAAAAD/////ApBfAQAAAAAAF6kUb5k/6lJWgCH3jyaIrI9reTlt2reHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUb5k/6lJWgCH3jyaIrI9reTlt2reHIgIC3POFZJW1mCbkATvNZv5eVM6VVUmVWo71ggazJ8bP4B5IMEUCIQDYGwXesrOsSAeeFBdkvXaXKpa0PvI7mcJgSsa4g0Ye9gIgQ7IJcamdOPPCq7NM/cLADLw7O5oWEmb9dyuO9H3Zc30BAQQWABR0JhqNi2E8LPDBQxkOVMrvhJWcNQAAAA==",
+        "transaction": "02000000000101ba5399caf545a83ca61599673763d1438b1db9ccd4d76736fd075bfe318021c6000000001716001474261a8d8b613c2cf0c143190e54caef84959c35ffffffff02905f01000000000017a9146f993fea52568021f78f2688ac8f6b79396ddab7870000000000000000086a5c05736f64617802483045022100d81b05deb2b3ac48079e141764bd76972a96b43ef23b99c2604ac6b883461ef6022043b20971a99d38f3c2abb34cfdc2c00cbc3b3b9a161266fd772b8ef47dd9737d012102dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e00000000"
+      },
+      "message": "AkgwRQIhALkZLf1enVbD/6vLFGI9xr1FG4D4v2ncRpLwWOrz1MjpAiB32yKJoUtgk664IMc8oHWnhy6lhGFxcnqA0uSj8YUTAwEhAtzzhWSVtZgm5AE7zWb+XlTOlVVJlVqO9YIGsyfGz+Ae"
+    },
+    "testnet key 1: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1qwsnp4rvtvy7zeuxpgvvsu4x2a7zft8p4ccc5tu",
+        "hash": "74261a8d8b613c2cf0c143190e54caef84959c35",
+        "output": "001474261a8d8b613c2cf0c143190e54caef84959c35",
+        "pubkey": "02dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAZ6mG1wn+j1UvpaKr1O+1CGIYXsisoJTA0KsZZ2ANYKbAAAAAAD/////ApBfAQAAAAAAFgAUdCYajYthPCzwwUMZDlTK74SVnDUAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABR0JhqNi2E8LPDBQxkOVMrvhJWcNSICAtzzhWSVtZgm5AE7zWb+XlTOlVVJlVqO9YIGsyfGz+AeRzBEAiB1Qp+fMnht+5oMYUR1MfAadxUj9RFjuxVQVqUxapXvhQIgBZyg+J0mJ2kQ3QnX/JzmSxFkBBKfWD9LSE9xaveWhPwBAAAA",
+        "transaction": "020000000001019ea61b5c27fa3d54be968aaf53bed42188617b22b282530342ac659d8035829b0000000000ffffffff02905f01000000000016001474261a8d8b613c2cf0c143190e54caef84959c350000000000000000086a5c05736f64617802473044022075429f9f32786dfb9a0c61447531f01a771523f51163bb155056a5316a95ef850220059ca0f89d26276910dd09d7fc9ce64b116404129f583f4b484f716af79684fc012102dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e00000000"
+      },
+      "message": "AkgwRQIhAL0Kw9AIXllXphCOJusa1lVByP96B6MX75sTylzXPDkIAiAteCzQE0t55AP5aJ1uHZH5ENQsVql+szXZlMI3oX1rVAEhAtzzhWSVtZgm5AE7zWb+XlTOlVVJlVqO9YIGsyfGz+Ae"
+    },
+    "testnet key 1: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1pn4hz4czt4u7986cdjf5td3yc23kmc86p5qkz79fmwtcc7jr3e3dsd7ar4f",
+        "output": "51209d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b",
+        "pubkey": "9d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b",
+        "internalPubkey": "dcf3856495b59826e4013bcd66fe5e54ce955549955a8ef58206b327c6cfe01e",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAfzbqSX8EMGzUGaQVLXUROkGQngeXUkoNLGPChvUvPX/AAAAAAD/////ApBfAQAAAAAAIlEgnW4q4EuvPFPrDZJotsSYVG28H0GgLC8VO3Lxj0hxzFsAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSCdbirgS688U+sNkmi2xJhUbbwfQaAsLxU7cvGPSHHMWwETQBDJ5CgPxDmGhQn7zBRsmc/0K8vlKIL50NRXl7Kpz+K4ET5/QTFGc7ueiZsdwWXnF1SNifn5tKEDPBpM/ACU8jQBFyDc84VklbWYJuQBO81m/l5UzpVVSZVajvWCBrMnxs/gHgAAAA==",
+        "transaction": "02000000000101fcdba925fc10c1b350669054b5d444e90642781e5d492834b18f0a1bd4bcf5ff0000000000ffffffff02905f0100000000002251209d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b0000000000000000086a5c05736f646178014010c9e4280fc439868509fbcc146c99cff42bcbe52882f9d0d45797b2a9cfe2b8113e7f41314673bb9e899b1dc165e717548d89f9f9b4a1033c1a4cfc0094f23400000000"
+      },
+      "message": "AUHcOSVu2vFWfNmV5ufhTsu9CYSY923EGGRzEBKUpg4pD5lDWq1/PIgZ1gtpFaJAlRQohIFT507EB4Y0N8XyjJMXAQ=="
+    },
+    "testnet key 2: key pair": {
+      "publicKey": "02232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+      "wifHash": "6a034c9a65fc7d2f768fe96c1b9b79c07e66aedc947da6d6f6e66cf5108d44a4",
+      "tweakedPublicKey": "028359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef3936",
+      "signature": "43cda239766c0dd2c73b79c5a1c16204c57aa80b480d3af210efdf36a4cc50ac005a32fd357e167f34a01f0a35c87cfd0252d52761fa4d5fbb05aa5249d15936",
+      "lowR": "43cda239766c0dd2c73b79c5a1c16204c57aa80b480d3af210efdf36a4cc50ac005a32fd357e167f34a01f0a35c87cfd0252d52761fa4d5fbb05aa5249d15936",
+      "schnorr": "05e0687b20acf6ec214aa46130e3cd466de80e07af30edc2a90fa098a69b89527d29f8652566a6a6e2320b092bd2ef803de5006cdd69cbc9a69291847dce5a4f",
+      "recoverable": {
+        "signature": "43cda239766c0dd2c73b79c5a1c16204c57aa80b480d3af210efdf36a4cc50ac005a32fd357e167f34a01f0a35c87cfd0252d52761fa4d5fbb05aa5249d15936",
+        "recovery": 1
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "testnet key 2: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "mgWp26Rh43FV4kG7jaBBcDtjJGczpPXWst",
+        "hash": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+        "output": "76a9140af137d054fd4fbdc2ac6eb5a672559c542e6bd188ac",
+        "pubkey": "02232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAemQyi95udQ2hnV7SvlSoVc15OoPNr8aMTMO+1aOEwuiAAAAAAD/////ApBfAQAAAAAAGXapFArxN9BU/U+9wqxutaZyVZxULmvRiKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRQK8TfQVP1PvcKsbrWmclWcVC5r0YisAAAAACICAiMsZp3oB4Qog5esFVpPEMCQFna/KUnk4lmTF9B+mkSESDBFAiEAsYBAdXHPJ5qaZgfjfg9xYnEk3XojpMEmhBWf8LjV3aECIHVejLh/a18P8A6MugT9rKNXdbVeuCn+Q4kAasXCfLNAAQAAAA==",
+        "transaction": "0200000001e990ca2f79b9d43686757b4af952a15735e4ea0f36bf1a31330efb568e130ba2000000006b483045022100b180407571cf279a9a6607e37e0f71627124dd7a23a4c12684159ff0b8d5dda10220755e8cb87f6b5f0ff00e8cba04fdaca35775b55eb829fe4389006ac5c27cb340012102232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484ffffffff02905f0100000000001976a9140af137d054fd4fbdc2ac6eb5a672559c542e6bd188ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "Hzw93z9dZexclFIZQjG5qzjf2tP+mwGQW9a0SnBXxm1VCJ0vSGIAwKDnN4p+VNNv9gWqkkm4OvASyU6dedASQ1A="
+    },
+    "testnet key 2: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "2MxU5rgGUiRPc1zCJd5RJusMQoZDhMt8TFc",
+        "hash": "39473fb724798ff13a4914196c5bb63d1f5ffa98",
+        "output": "a91439473fb724798ff13a4914196c5bb63d1f5ffa9887",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "tb",
+            "bip32": { "public": 70617039, "private": 70615956 },
+            "pubKeyHash": 111,
+            "scriptHash": 196,
+            "wif": 239
+          },
+          "address": "tb1qptcn05z5l48mms4vd666vuj4n32zu67353qhrw",
+          "hash": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+          "output": "00140af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+          "pubkey": "02232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAARSRmmTyIL7jzoBKHbM2t3M10yw8NEAE6KGXOU7DrIQ2AAAAAAD/////ApBfAQAAAAAAF6kUOUc/tyR5j/E6SRQZbFu2PR9f+piHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUOUc/tyR5j/E6SRQZbFu2PR9f+piHIgICIyxmnegHhCiDl6wVWk8QwJAWdr8pSeTiWZMX0H6aRIRIMEUCIQCFMvaAa4FU7YLwFoE0uHs2qIF7f/kB5w9dgg+PnuWlTgIgbkUVhAWyOSuab6CqbtkzXBhSRhDwc4lzWPTbWPWz2ewBAQQWABQK8TfQVP1PvcKsbrWmclWcVC5r0QAAAA==",
+        "transaction": "0200000000010114919a64f220bee3ce804a1db336b77335d32c3c344004e8a197394ec3ac843600000000171600140af137d054fd4fbdc2ac6eb5a672559c542e6bd1ffffffff02905f01000000000017a91439473fb724798ff13a4914196c5bb63d1f5ffa98870000000000000000086a5c05736f646178024830450221008532f6806b8154ed82f0168134b87b36a8817b7ff901e70f5d820f8f9ee5a54e02206e45158405b2392b9a6fa0aa6ed9335c18524610f073897358f4db58f5b3d9ec012102232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a448400000000"
+      },
+      "message": "AkgwRQIhAPT9RWI1hAEzp30rWWFvnzieaVLVaiZHXg93Oywuh/PBAiBW6ErFQksQvkwaUWkfgO4/5Qy6FnJBRD2Q2aiISiTYWAEhAiMsZp3oB4Qog5esFVpPEMCQFna/KUnk4lmTF9B+mkSE"
+    },
+    "testnet key 2: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1qptcn05z5l48mms4vd666vuj4n32zu67353qhrw",
+        "hash": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+        "output": "00140af137d054fd4fbdc2ac6eb5a672559c542e6bd1",
+        "pubkey": "02232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAfPggkGJs2MLgHQt6B9sIj1RjPaQC6LqegH6hEHr90FaAAAAAAD/////ApBfAQAAAAAAFgAUCvE30FT9T73CrG61pnJVnFQua9EAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABQK8TfQVP1PvcKsbrWmclWcVC5r0SICAiMsZp3oB4Qog5esFVpPEMCQFna/KUnk4lmTF9B+mkSESDBFAiEArwE+jh63weKo2jNav4c3ZcVc8IlLOJBiPYSIZ5l9U9QCIHcTCKoTTY3eYWIilhIcz+Ubs269DxAZqLEAGsXEFD3cAQAAAA==",
+        "transaction": "02000000000101f3e0824189b3630b80742de81f6c223d518cf6900ba2ea7a01fa8441ebf7415a0000000000ffffffff02905f0100000000001600140af137d054fd4fbdc2ac6eb5a672559c542e6bd10000000000000000086a5c05736f64617802483045022100af013e8e1eb7c1e2a8da335abf873765c55cf0894b3890623d848867997d53d40220771308aa134d8dde61622296121ccfe51bb36ebd0f1019a8b1001ac5c4143ddc012102232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a448400000000"
+      },
+      "message": "AkcwRAIgG2hm0VpBXteDGYi5d0r6kAjl149cL/hz8qB2Bqme/oICIE1quPTeEoDYYPJ+4+TXTptgqWb0Q47bxqq42ixbBFadASECIyxmnegHhCiDl6wVWk8QwJAWdr8pSeTiWZMX0H6aRIQ="
+    },
+    "testnet key 2: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1psdv74r96z9u9c2husx099p07gd0g7ngynqy7hpkfh659efh08ymqvykpfp",
+        "output": "51208359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef3936",
+        "pubkey": "8359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef3936",
+        "internalPubkey": "232c669de80784288397ac155a4f10c0901676bf2949e4e2599317d07e9a4484",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAWgvthYPPrSA6XnsBVDQcRXHfrTJUfeHviCN1vNfwIUOAAAAAAD/////ApBfAQAAAAAAIlEgg1nqjLoReFwq/IGeUoX+Q16PTQSYCeuGyb6oXKbvOTYAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSCDWeqMuhF4XCr8gZ5Shf5DXo9NBJgJ64bJvqhcpu85NgETQDdZW7iar9KfDoeYtziPABlSJE/fRGyvKX3IfZPkegcbjMTDmtZXsAiPN2e3JW0OaIrcLlG13+0aFiLMod0rhqoBFyAjLGad6AeEKIOXrBVaTxDAkBZ2vylJ5OJZkxfQfppEhAAAAA==",
+        "transaction": "02000000000101682fb6160f3eb480e979ec0550d07115c77eb4c951f787be208dd6f35fc0850e0000000000ffffffff02905f0100000000002251208359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef39360000000000000000086a5c05736f646178014037595bb89aafd29f0e8798b7388f001952244fdf446caf297dc87d93e47a071b8cc4c39ad657b0088f3767b7256d0e688adc2e51b5dfed1a1622cca1dd2b86aa00000000"
+      },
+      "message": "AUHs9+UTpLOs0v2vLMvXpx8bBx+dH0cApow2K6s0seZGW3UNUjtnWvu4yGFAtFGjICpjfSuHREjsTV8uj6X4S89IAQ=="
+    },
+    "testnet key 3: key pair": {
+      "publicKey": "0236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+      "wifHash": "ea9f2988ff695bf4c3ec7dfbed98ce1768fbc3aa25255257ece29f29465f8dbb",
+      "tweakedPublicKey": "027e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f7",
+      "signature": "812e752fa8a67be9bb8272b104ffbecb28b1a234f20095526d3be5797d8c3ff707ac0b9eee64226564248321a5437e644adce307710eaf8c5c8fbc72a8d5e54e",
+      "lowR": "1d2a1a345e2c28b808e7768602172f6def841bcacc702b570f70addf6a99ab506ccf3b9ed6702f3d9af596cbef3da8bb0ffed2df0acdd876726462531bc742cf",
+      "schnorr": "39964ac876cda5fbf6a498efca71a0d31f89edd6aab7a245106f7377a1d90958f61cfd61eb860582a537c03476fbb0bbafad2c7e6443f93919a7b2ffca466cf1",
+      "recoverable": {
+        "signature": "812e752fa8a67be9bb8272b104ffbecb28b1a234f20095526d3be5797d8c3ff707ac0b9eee64226564248321a5437e644adce307710eaf8c5c8fbc72a8d5e54e",
+        "recovery": 0
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "testnet key 3: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "msUHovQXTUFn92uYMMVe3xvHi4zZWUAsQL",
+        "hash": "83208d41e620dfe9548c18268b715e4e69f078c6",
+        "output": "76a91483208d41e620dfe9548c18268b715e4e69f078c688ac",
+        "pubkey": "0236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAARHxWIZskee6FJ3U2shKFjWdwiytt7qAbwymvw6lLsLZAAAAAAD/////ApBfAQAAAAAAGXapFIMgjUHmIN/pVIwYJotxXk5p8HjGiKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRSDII1B5iDf6VSMGCaLcV5OafB4xoisAAAAACICAjaXm9aFCOGA6nrKl5ICNh1ihFguf8YZfIFLxQNUixKzRzBEAiBvAPTHb1wt8Xj+QwwIxqu54YOlcISlO8oJaQpEt/prDQIgBdnFyQ7JHMDhjbmOeNCj8eKV7hP8Mc7X/3V6f8/TYhoBAAAA",
+        "transaction": "020000000111f158866c91e7ba149dd4dac84a16359dc22cadb7ba806f0ca6bf0ea52ec2d9000000006a47304402206f00f4c76f5c2df178fe430c08c6abb9e183a57084a53bca09690a44b7fa6b0d022005d9c5c90ec91cc0e18db98e78d0a3f1e295ee13fc31ced7ff757a7fcfd3621a01210236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3ffffffff02905f0100000000001976a91483208d41e620dfe9548c18268b715e4e69f078c688ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "H+RiOpj47V2f1xDwjS2VA0aRYGToQmJHwJ8FKQQQZaEEZ5UJBWFVURZZv/1w8+fisEhwy0ZtmqY0Gq2RvIQuVdA="
+    },
+    "testnet key 3: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "2Mywm3AjfaULiNcm3NPRqSZXrfKxeWWjhaL",
+        "hash": "497b4feb9ed2dbff4110dd79e3a103219606fc86",
+        "output": "a914497b4feb9ed2dbff4110dd79e3a103219606fc8687",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "tb",
+            "bip32": { "public": 70617039, "private": 70615956 },
+            "pubKeyHash": 111,
+            "scriptHash": 196,
+            "wif": 239
+          },
+          "address": "tb1qsvsg6s0xyr07j4yvrqngku27fe5lq7xxaltxrg",
+          "hash": "83208d41e620dfe9548c18268b715e4e69f078c6",
+          "output": "001483208d41e620dfe9548c18268b715e4e69f078c6",
+          "pubkey": "0236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAdNqrP0L5vySRTXSBhSb++vfiW7f/iSCV2Nk2WzmlHZhAAAAAAD/////ApBfAQAAAAAAF6kUSXtP657S2/9BEN1546EDIZYG/IaHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUSXtP657S2/9BEN1546EDIZYG/IaHIgICNpeb1oUI4YDqesqXkgI2HWKEWC5/xhl8gUvFA1SLErNHMEQCIG+u/5/mssM/BPniiK/QyFpi784f3YIRjofmstpykbxOAiAmz1MiJxl3Q5pwDFK4lofs613V0vm80GZ/IYSuT2f0RgEBBBYAFIMgjUHmIN/pVIwYJotxXk5p8HjGAAAA",
+        "transaction": "02000000000101d36aacfd0be6fc924535d206149bfbebdf896edffe2482576364d96ce6947661000000001716001483208d41e620dfe9548c18268b715e4e69f078c6ffffffff02905f01000000000017a914497b4feb9ed2dbff4110dd79e3a103219606fc86870000000000000000086a5c05736f6461780247304402206faeff9fe6b2c33f04f9e288afd0c85a62efce1fdd82118e87e6b2da7291bc4e022026cf5322271977439a700c52b89687eceb5dd5d2f9bcd0667f2184ae4f67f44601210236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b300000000"
+      },
+      "message": "AkcwRAIgRe+LScfU+UlC2/spHK8+77YWPPXh6dza1UbNU4RZs2sCIFjvOj33MvykPz1sd5z3LeWb1RrbhPkz0uBjMK/aYlTiASECNpeb1oUI4YDqesqXkgI2HWKEWC5/xhl8gUvFA1SLErM="
+    },
+    "testnet key 3: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1qsvsg6s0xyr07j4yvrqngku27fe5lq7xxaltxrg",
+        "hash": "83208d41e620dfe9548c18268b715e4e69f078c6",
+        "output": "001483208d41e620dfe9548c18268b715e4e69f078c6",
+        "pubkey": "0236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAARWH9BdISqrfJOa6JRNRk/U8NxGRjHkKb3f+IpYyt7rNAAAAAAD/////ApBfAQAAAAAAFgAUgyCNQeYg3+lUjBgmi3FeTmnweMYAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABSDII1B5iDf6VSMGCaLcV5OafB4xiICAjaXm9aFCOGA6nrKl5ICNh1ihFguf8YZfIFLxQNUixKzSDBFAiEA17752IoKlMpa3601zAbCVp/PD+y/Mg2m9GfkKe9sZAsCIC1heYpnTR9UtRU8FEwR5R86EKg57OrmnFt2uNq3/YY7AQAAAA==",
+        "transaction": "020000000001011587f417484aaadf24e6ba25135193f53c3711918c790a6f77fe229632b7bacd0000000000ffffffff02905f01000000000016001483208d41e620dfe9548c18268b715e4e69f078c60000000000000000086a5c05736f64617802483045022100d7bef9d88a0a94ca5adfad35cc06c2569fcf0fecbf320da6f467e429ef6c640b02202d61798a674d1f54b5153c144c11e51f3a10a839eceae69c5b76b8dab7fd863b01210236979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b300000000"
+      },
+      "message": "AkcwRAIgLXS+nVgdciO0FxrJXW2VetBmhmxL3kZGSyOm8Y31EukCIAGPkfdtaWxXC5mQHZ8+xX6I8yLa8FX6Wg7EzRUZo96nASECNpeb1oUI4YDqesqXkgI2HWKEWC5/xhl8gUvFA1SLErM="
+    },
+    "testnet key 3: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1p0e4ymwj24e020hzx0zn3c46wml2dxc8xxala0azy8uskh06pvtms5pnay0",
+        "output": "51207e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f7",
+        "pubkey": "7e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f7",
+        "internalPubkey": "36979bd68508e180ea7aca979202361d6284582e7fc6197c814bc503548b12b3",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAapddCGK4NbR+4tMBVjWm2kSFUCdRzBTvGdHTNDQ1znaAAAAAAD/////ApBfAQAAAAAAIlEgfmpNukquXqfcRninHFdO39TTYOY3f9f0RD8ha79BYvcAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSB+ak26Sq5ep9xGeKccV07f1NNg5jd/1/REPyFrv0Fi9wETQHGYRAMpcBiQc2EGdUGB9t+8R3bgo67xSP0ohy+fXDrVPcGiD/QApi/q/kfCgZjykMlxNC0CIZIvYCClXN3+1bwBFyA2l5vWhQjhgOp6ypeSAjYdYoRYLn/GGXyBS8UDVIsSswAAAA==",
+        "transaction": "02000000000101aa5d74218ae0d6d1fb8b4c0558d69b691215409d473053bc67474cd0d0d739da0000000000ffffffff02905f0100000000002251207e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f70000000000000000086a5c05736f64617801407198440329701890736106754181f6dfbc4776e0a3aef148fd28872f9f5c3ad53dc1a20ff400a62feafe47c28198f290c971342d0221922f6020a55cddfed5bc00000000"
+      },
+      "message": "AUHDO/rOtYZLlXhibk6AV7nak8zZf3N6yFDwMaRvM0gnhzSWH4RzHRQGpRcQO5loBQ1oLJbErLHfRBceIfZm5rpQAQ=="
+    },
+    "testnet key 4: key pair": {
+      "publicKey": "036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+      "wifHash": "7848c19ffd39dc8a6b682775562d1007ece28b54769650df350c3e00f34fd410",
+      "tweakedPublicKey": "0399aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c465481",
+      "signature": "07a14c71a9daa1d86feeb5bb6de719e6aafcf63f859df0300dbba1d328709b477cac6734445b70cc1663e2ebf30fc33c20b05d10248113e3fd95b9661c7e2e02",
+      "lowR": "07a14c71a9daa1d86feeb5bb6de719e6aafcf63f859df0300dbba1d328709b477cac6734445b70cc1663e2ebf30fc33c20b05d10248113e3fd95b9661c7e2e02",
+      "schnorr": "f965955df0776881365056477f67db76a4de2f1c2402ab141f5eead1bf62f892c2bd5809f42ee3847c9222a97db78ad19bbd696a97f314f3a7e6eeaf2d0eb06b",
+      "recoverable": {
+        "signature": "07a14c71a9daa1d86feeb5bb6de719e6aafcf63f859df0300dbba1d328709b477cac6734445b70cc1663e2ebf30fc33c20b05d10248113e3fd95b9661c7e2e02",
+        "recovery": 0
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "testnet key 4: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "n2CZ8ZGLTAGe2MdzYxAcQC9tDtM69hoz9i",
+        "hash": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+        "output": "76a914e2dfd16a75e4d67ce0e5ebea8f5099659404ea4988ac",
+        "pubkey": "036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAejMNOTsoLFspvUojDojFHL3WRAjm6OwVRp6zwYCEYBIAAAAAAD/////ApBfAQAAAAAAGXapFOLf0Wp15NZ84OXr6o9QmWWUBOpJiKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRTi39FqdeTWfODl6+qPUJlllATqSYisAAAAACICA23KqfnFoiD8BoUDLF1SqeQ8BlQYb62GbK+VvdTtny1fSDBFAiEAtq5kkpyIw447YyWx0mK78YRL1+lzyOV73imZqSr1gl0CIDWjg5ob4w7A434d2ree9XAh8AE3XffWEu/Mbm05uWGRAQAAAA==",
+        "transaction": "0200000001e8cc34e4eca0b16ca6f5288c3a231472f75910239ba3b0551a7acf0602118048000000006b483045022100b6ae64929c88c38e3b6325b1d262bbf1844bd7e973c8e57bde2999a92af5825d022035a3839a1be30ec0e37e1ddab79ef57021f001375df7d612efcc6e6d39b961910121036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5fffffffff02905f0100000000001976a914e2dfd16a75e4d67ce0e5ebea8f5099659404ea4988ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "INlk46LrH+Oi3yCZSaCUklLdGOzEjF2PWmABRm6UVDIzKqleAroy5QOApAKopeaiQ2BkF/W0DrCBf4cLizMkxNo="
+    },
+    "testnet key 4: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "2Mxy9EBNQb2ghi1DZZAwynnH9QNYFxTjbtQ",
+        "hash": "3ec62021c9b8eee552c5b047195feac427364286",
+        "output": "a9143ec62021c9b8eee552c5b047195feac42736428687",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "tb",
+            "bip32": { "public": 70617039, "private": 70615956 },
+            "pubKeyHash": 111,
+            "scriptHash": 196,
+            "wif": 239
+          },
+          "address": "tb1qut0az6n4unt8ec89a04g75yevk2qf6jffzxput",
+          "hash": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+          "output": "0014e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+          "pubkey": "036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAYE5T4K/qbHGvfggaHGYRM2BLcqXS0ili0svIVkyu4xjAAAAAAD/////ApBfAQAAAAAAF6kUPsYgIcm47uVSxbBHGV/qxCc2QoaHAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUPsYgIcm47uVSxbBHGV/qxCc2QoaHIgIDbcqp+cWiIPwGhQMsXVKp5DwGVBhvrYZsr5W91O2fLV9HMEQCIEn3w9RYJ5BmxBRg9ojkM/9+ZfYafCiU7/XcERIBiACVAiAf5KlZsQMHoLp+2/1hVK/HGpfdIOn+eu7F2d9BJyvutQEBBBYAFOLf0Wp15NZ84OXr6o9QmWWUBOpJAAAA",
+        "transaction": "0200000000010181394f82bfa9b1c6bdf82068719844cd812dca974b48a58b4b2f215932bb8c630000000017160014e2dfd16a75e4d67ce0e5ebea8f5099659404ea49ffffffff02905f01000000000017a9143ec62021c9b8eee552c5b047195feac427364286870000000000000000086a5c05736f64617802473044022049f7c3d458279066c41460f688e433ff7e65f61a7c2894eff5dc11120188009502201fe4a959b10307a0ba7edbfd6154afc71a97dd20e9fe7aeec5d9df41272beeb50121036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f00000000"
+      },
+      "message": "AkcwRAIgakHPPuRig6nRAQU7uLalSMmUSh4q6mlvvCuSa0I/bh4CIDWq7Ov3ArVEmLZhjyUn3Bcma8FfP6PwwOBuBYjmNjTQASEDbcqp+cWiIPwGhQMsXVKp5DwGVBhvrYZsr5W91O2fLV8="
+    },
+    "testnet key 4: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1qut0az6n4unt8ec89a04g75yevk2qf6jffzxput",
+        "hash": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+        "output": "0014e2dfd16a75e4d67ce0e5ebea8f5099659404ea49",
+        "pubkey": "036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAWbcsO7NCPmHrtV7+LAiexgLM7mhuEE9hIZAVSiN9pq2AAAAAAD/////ApBfAQAAAAAAFgAU4t/RanXk1nzg5evqj1CZZZQE6kkAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABTi39FqdeTWfODl6+qPUJlllATqSSICA23KqfnFoiD8BoUDLF1SqeQ8BlQYb62GbK+VvdTtny1fSDBFAiEAswtPWyrxaUYlvw5XljAAHwlrJzUKiSLR7riYQfC5eF8CIAXgaS0qTBe4treOs8sapNbLV9MSqSuWhFhszIdMUXBwAQAAAA==",
+        "transaction": "0200000000010166dcb0eecd08f987aed57bf8b0227b180b33b9a1b8413d84864055288df69ab60000000000ffffffff02905f010000000000160014e2dfd16a75e4d67ce0e5ebea8f5099659404ea490000000000000000086a5c05736f64617802483045022100b30b4f5b2af1694625bf0e579630001f096b27350a8922d1eeb89841f0b9785f022005e0692d2a4c17b8b6b78eb3cb1aa4d6cb57d312a92b9684586ccc874c5170700121036dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f00000000"
+      },
+      "message": "AkgwRQIhALuKbScWvCI4uFRj7A2jDf4IIxpph8S2599cigTv3fH3AiB1WM61Z8WcNSUitF5Mr0pKgxAv0PvhGr31Fl/fYzUO4gEhA23KqfnFoiD8BoUDLF1SqeQ8BlQYb62GbK+VvdTtny1f"
+    },
+    "testnet key 4: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1pnx4dx46s8zuhha5l58d6ef4whh6yx66dkjwvkkkyynhfy0zx2jqsa8an0y",
+        "output": "512099aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c465481",
+        "pubkey": "99aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c465481",
+        "internalPubkey": "6dcaa9f9c5a220fc0685032c5d52a9e43c0654186fad866caf95bdd4ed9f2d5f",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAWggaosanE4QRsLFalph/SuYh2WBPa5Nj516a/6p5UlpAAAAAAD/////ApBfAQAAAAAAIlEgmarTV1A4uXv2n6HbrKauvfRDa020nMtaxCTukjxGVIEAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSCZqtNXUDi5e/afoduspq699ENrTbScy1rEJO6SPEZUgQETQL8YdRUrQ290XPI+rl+18j153Rj1G6UxzgXD4b0au+M88ju2VKulj4+fKnItdctMGRNi4ZIzghHRVALjCQ2tP+QBFyBtyqn5xaIg/AaFAyxdUqnkPAZUGG+thmyvlb3U7Z8tXwAAAA==",
+        "transaction": "0200000000010168206a8b1a9c4e1046c2c56a5a61fd2b988765813dae4d8f9d7a6bfea9e549690000000000ffffffff02905f01000000000022512099aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c4654810000000000000000086a5c05736f6461780140bf1875152b436f745cf23eae5fb5f23d79dd18f51ba531ce05c3e1bd1abbe33cf23bb654aba58f8f9f2a722d75cb4c191362e192338211d15402e3090dad3fe400000000"
+      },
+      "message": "AUF7FSyXwUsQ1c6OZc1cc8jjSlHW0yNUQLpJoN1vZYBFxD0E/2z0V32XuneBefXp3XoVUckYqbZMgmy8ebTOj0yzAQ=="
+    },
+    "testnet key 5: key pair": {
+      "publicKey": "036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+      "wifHash": "272c1af6d84f32dfc4fbb0bf36db397fb8953bc4036e1dfe7677521bbe793aa5",
+      "tweakedPublicKey": "02439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce",
+      "signature": "13979ef609e1a0c17da4bdcdc173e21a72c95fbfe3fff878e7895a49430df0037f78617486774b7bd55304197d96b7c5e4333cca145d803cc9506c3d48d17fef",
+      "lowR": "13979ef609e1a0c17da4bdcdc173e21a72c95fbfe3fff878e7895a49430df0037f78617486774b7bd55304197d96b7c5e4333cca145d803cc9506c3d48d17fef",
+      "schnorr": "fdaf265aa1c7b3dd2a0a1775de88f1d731313e6efeb23ff2a3a17a8eb63c73c957113354251b249068421fd140b334cdd423056e810e42e84ab3a38deb2d6a2e",
+      "recoverable": {
+        "signature": "13979ef609e1a0c17da4bdcdc173e21a72c95fbfe3fff878e7895a49430df0037f78617486774b7bd55304197d96b7c5e4333cca145d803cc9506c3d48d17fef",
+        "recovery": 0
+      },
+      "verify": [true, false, false],
+      "verifySchnorr": [false, true]
+    },
+    "testnet key 5: P2PKH": {
+      "payment": {
+        "name": "p2pkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "miMjjksciNhC23a85xhX1wGUm1JdF5k6z3",
+        "hash": "1f2a26da8b472da15257ace0c452f951fecca1ba",
+        "output": "76a9141f2a26da8b472da15257ace0c452f951fecca1ba88ac",
+        "pubkey": "036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGYCAAAAAeDAYRqEF+usufaxoYRdMxg+VkVJtUZ5rXyCfk/pvaF1AAAAAAD/////ApBfAQAAAAAAGXapFB8qJtqLRy2hUles4MRS+VH+zKG6iKwAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQBVAQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAA/////wGghgEAAAAAABl2qRQfKibai0ctoVJXrODEUvlR/syhuoisAAAAACICA216G8LTllJr21N038TvXX9iv7fHNxt0Fn0N20f6tZvGRzBEAiBXuQtBy9ijd5Ze/wr3hFbY1QTr4C3xfhHU9/nLyfGevQIgXTfoAfIk3FK/nBlPdK6jGCuiH0XX5f1LboMz6AXVFA0BAAAA",
+        "transaction": "0200000001e0c0611a8417ebacb9f6b1a1845d33183e564549b54679ad7c827e4fe9bda175000000006a473044022057b90b41cbd8a377965eff0af78456d8d504ebe02df17e11d4f7f9cbc9f19ebd02205d37e801f224dc52bf9c194f74aea3182ba21f45d7e5fd4b6e8333e805d5140d0121036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6ffffffff02905f0100000000001976a9141f2a26da8b472da15257ace0c452f951fecca1ba88ac0000000000000000086a5c05736f64617800000000"
+      },
+      "message": "H85e/d4CXWr27kU9VYgagKsVD5p04e0d2CItLT4zl2jALtUI4AyJxmG+4COqjcJN6WFSSKJ5s9iirDmQoUq5QJY="
+    },
+    "testnet key 5: P2SH": {
+      "payment": {
+        "name": "p2sh-p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "2N6uP3C3yVuki5u4M2jK8PzDicyDS1C4Trc",
+        "hash": "95d0ff1447e9edff8242a17c3b355406217fb2ed",
+        "output": "a91495d0ff1447e9edff8242a17c3b355406217fb2ed87",
+        "redeem": {
+          "name": "p2wpkh",
+          "network": {
+            "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+            "bech32": "tb",
+            "bip32": { "public": 70617039, "private": 70615956 },
+            "pubKeyHash": 111,
+            "scriptHash": 196,
+            "wif": 239
+          },
+          "address": "tb1qru4zdk5tguk6z5jh4nsvg5he28lvegd6m59j8c",
+          "hash": "1f2a26da8b472da15257ace0c452f951fecca1ba",
+          "output": "00141f2a26da8b472da15257ace0c452f951fecca1ba",
+          "pubkey": "036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+          "unset": true
+        },
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGQCAAAAAVYfTuk1uLvqj0SLDNMUzQbU6psGCV1oJApZwAT8LVkWAAAAAAD/////ApBfAQAAAAAAF6kUldD/FEfp7f+CQqF8OzVUBiF/su2HAAAAAAAAAAAIalwFc29kYXgAAAAAAAEBIKCGAQAAAAAAF6kUldD/FEfp7f+CQqF8OzVUBiF/su2HIgIDbXobwtOWUmvbU3TfxO9df2K/t8c3G3QWfQ3bR/q1m8ZIMEUCIQCab27T9EVRxr4tJXG/oSWSEvYbcQW4Tqc3xQ1yTPGjewIgSoWiUZZcInjRAT8EuZPB5PdR8xsXara5/ueRsarDifUBAQQWABQfKibai0ctoVJXrODEUvlR/syhugAAAA==",
+        "transaction": "02000000000101561f4ee935b8bbea8f448b0cd314cd06d4ea9b06095d68240a59c004fc2d591600000000171600141f2a26da8b472da15257ace0c452f951fecca1baffffffff02905f01000000000017a91495d0ff1447e9edff8242a17c3b355406217fb2ed870000000000000000086a5c05736f646178024830450221009a6f6ed3f44551c6be2d2571bfa1259212f61b7105b84ea737c50d724cf1a37b02204a85a251965c2278d1013f04b993c1e4f751f31b176ab6b9fee791b1aac389f50121036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc600000000"
+      },
+      "message": "AkcwRAIgbKwAEY4kVuVBZLykMTKShVqf+H6CcZFGXmB92dQL7iICIHUerTy3HKsouNQqnjm7J5HRtpxmTqZXF/qR7MRWXOTpASEDbXobwtOWUmvbU3TfxO9df2K/t8c3G3QWfQ3bR/q1m8Y="
+    },
+    "testnet key 5: P2WPKH": {
+      "payment": {
+        "name": "p2wpkh",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1qru4zdk5tguk6z5jh4nsvg5he28lvegd6m59j8c",
+        "hash": "1f2a26da8b472da15257ace0c452f951fecca1ba",
+        "output": "00141f2a26da8b472da15257ace0c452f951fecca1ba",
+        "pubkey": "036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAGMCAAAAAbQChs+ocWXdMmfQvj+FtYUSdwG8QGQpIP+yEoBfMRDuAAAAAAD/////ApBfAQAAAAAAFgAUHyom2otHLaFSV6zgxFL5Uf7MoboAAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEfoIYBAAAAAAAWABQfKibai0ctoVJXrODEUvlR/syhuiICA216G8LTllJr21N038TvXX9iv7fHNxt0Fn0N20f6tZvGRzBEAiA9OYlSUtxxgRXnvXZA0323+9Uz0ugI47JpqcnRJXOvOAIgNwQ7DeMn1qBNdBBk11CPhdnedND8OXD1HhVJOglApbsBAAAA",
+        "transaction": "02000000000101b40286cfa87165dd3267d0be3f85b585127701bc40642920ffb212805f3110ee0000000000ffffffff02905f0100000000001600141f2a26da8b472da15257ace0c452f951fecca1ba0000000000000000086a5c05736f6461780247304402203d39895252dc718115e7bd7640d37db7fbd533d2e808e3b269a9c9d12573af38022037043b0de327d6a04d741064d7508f85d9de74d0fc3970f51e15493a0940a5bb0121036d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc600000000"
+      },
+      "message": "AkgwRQIhANVJrnvqA7w0BgXE4Eyu+hNEhkwqXe3xLNgMoKg3rsD0AiAfJ7z+OJ0e0b9EPLzkj3IzmNpxX3eAncNB/4rhB8vzlgEhA216G8LTllJr21N038TvXX9iv7fHNxt0Fn0N20f6tZvG"
+    },
+    "testnet key 5: P2TR": {
+      "payment": {
+        "name": "p2tr",
+        "network": {
+          "messagePrefix": "\u0018Bitcoin Signed Message:\n",
+          "bech32": "tb",
+          "bip32": { "public": 70617039, "private": 70615956 },
+          "pubKeyHash": 111,
+          "scriptHash": 196,
+          "wif": 239
+        },
+        "address": "tb1pgwvktggkv5dkezvwzmdv7uxddky7mhnd6ahn8jnwh49md5wwz88q088uxk",
+        "output": "5120439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce",
+        "pubkey": "439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce",
+        "internalPubkey": "6d7a1bc2d396526bdb5374dfc4ef5d7f62bfb7c7371b74167d0ddb47fab59bc6",
+        "redeemVersion": 192,
+        "unset": true
+      },
+      "psbt": {
+        "signed": "cHNidP8BAG8CAAAAAdCWOOPddOSKspVRUHJdiwIEoKdTLU3gLdHU28NQ2PbzAAAAAAD/////ApBfAQAAAAAAIlEgQ5lloRZlG2yJjhbaz3DNbYnt3m3XbzPKbr1LttHOEc4AAAAAAAAAAAhqXAVzb2RheAAAAAAAAQEroIYBAAAAAAAiUSBDmWWhFmUbbImOFtrPcM1tie3ebddvM8puvUu20c4RzgETQOv9sbNzJcXanhkTFNGOnNZxoIx+y5jSxSHrD5I2+tFTupcqDJWxJxn1WkQ8NWsvhzbI+4K1wXSaPw4Jn8qlhmEBFyBtehvC05ZSa9tTdN/E711/Yr+3xzcbdBZ9DdtH+rWbxgAAAA==",
+        "transaction": "02000000000101d09638e3dd74e48ab2955150725d8b0204a0a7532d4de02dd1d4dbc350d8f6f30000000000ffffffff02905f010000000000225120439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce0000000000000000086a5c05736f6461780140ebfdb1b37325c5da9e191314d18e9cd671a08c7ecb98d2c521eb0f9236fad153ba972a0c95b12719f55a443c356b2f8736c8fb82b5c1749a3f0e099fcaa5866100000000"
+      },
+      "message": "AUGemw+Y/pGSC0K5JZO+zGvmNnDaKBu9fKK11DNzUNAHfYAXcvFdY8Cps7fWzQG1W+pF7otUpL1bpUHxw3xeCg/0AQ=="
+    },
+    "messages: P2PKH": [
+      "H3i1Qi0wBjYLQTexT0ZKHE7HGek7eM6x57dCljcOvQMTa1kfyf6OJNN5G/6BfGekc+NsOhxLGkr8JV5YLl6E8PY=",
+      "H5wGmTm/2JMm/q0wTj+uILXqd9VDnJQv8bjEMnn/M0CMFCFu7hLsk/dfi3OlNXSIXVubyIOoynOq2frMk7dq0Sg=",
+      "Hw7S9mpsam0A7i/n6AkJ+NPacu5k+M+Ta+8fx/Sk+CzqUgIWFq3Fu6FWOY70Q/H8h9CYXm5vSwRngzNX/h14oIY=",
+      "H+Ufw51bbpymlqd0xuTSYuSpL0tOMvpKu91+JQOHGlZMTm9gQ9bQSMuUxCUCxNOXhlHBxl1UnsQpsOLH2eXh8PE=",
+      "Hz+Dpa801jt6PefdoLrd0vd3notS/MIT7BiOg70DS24Jdo8N0j7xZfIhWqkzr51eREKuYCi2XowYQzVdH7iW7xg=",
+      "IEKycpJbwWf+9brnEW71SQomxXJQ1SjxZob9b5Y39YXGBqpDf65N54FnysEggX0wGfmQ4GeGyK5WHpCOg/YMAg0="
+    ],
+    "messages: P2SH": [
+      "AkgwRQIhAMnwALoehpkFwzyGxSmPCJh10l+b8TONVvr2T4ufc77kAiBeYcjniOE7uB0Xi7oVqO3k/5HEDBI8f9fqdO7N9q7D0gEhAjmeEj+bSKEqjC+ZhwGNsR1Oj8039JLPnQSvkDr457vA",
+      "AkgwRQIhALNq+uXbEIdrqizcnmcCtEN1sHI1ZicOrHif5DH4A/wTAiB2Uq9sZ7N3LM+3eCl60LJJvkomH10X3L8alBfvDfUH1AEhAjmeEj+bSKEqjC+ZhwGNsR1Oj8039JLPnQSvkDr457vA",
+      "AkgwRQIhAJRBar6UjgklswuaN27zGhrezIcXRVsh6exRfVEXHep0AiBH4uDTsFZsRJ2HWCl/RRC9Yr3h/eCyaKJkvE2ZnCjlVQEhAjmeEj+bSKEqjC+ZhwGNsR1Oj8039JLPnQSvkDr457vA",
+      "AkcwRAIgQer5popPZq/MJ5VtuBxwIVH97DN3Q+5zEJ3LucSYK54CIDCipBQJ0Iifpy2oX/vG+opuPb+/tm3DEebSMpmn8TBZASECOZ4SP5tIoSqML5mHAY2xHU6PzTf0ks+dBK+QOvjnu8A=",
+      "AkcwRAIgYuRFUi1WQY7NztGpL1RoZPNxImbFBSjXzBjuZxTJjgkCIGJum2pxN/0q7ghWIasVBtqDeNsQDeJk9vWhDNOzhRmiASECOZ4SP5tIoSqML5mHAY2xHU6PzTf0ks+dBK+QOvjnu8A=",
+      "AkcwRAIgYgaz8w6noUjnMn1zigspxYkR2T2pZdTqChGq3krUtjYCIEw/2PPg6dkW9aQ3isG/FdDmiMmEKXbA8ASAYA4njlzHASECOZ4SP5tIoSqML5mHAY2xHU6PzTf0ks+dBK+QOvjnu8A="
+    ],
+    "messages: P2WPKH": [
+      "AkcwRAIgQKvch6lERn2Y7FU9WFjk9fdfW7FE0Vj/i+mGnYt26XECIFek+JZKF0YwCoPvKMU8IxK5w3Sk2dsJJ/RZ8g9+tdgZASECOZ4SP5tIoSqML5mHAY2xHU6PzTf0ks+dBK+QOvjnu8A=",
+      "AkgwRQIhAOxpbEyjNOeFKNGJG5zlR6VB2yIzWe3vzofnGEPEwp5nAiAplTy6uKcfkMCL4e1eDFj0arlvOOteSQw+xdebjxCVDwEhAjmeEj+bSKEqjC+ZhwGNsR1Oj8039JLPnQSvkDr457vA",
+      "AkgwRQIhAKSzdMf/Ehcqv/mbqU1qCPkitG7PXootszQo8JwvgmoZAiBqEU/xJDnS5FSdghayyuF1dbm+doV+Kh0xQDErz4e89gEhAjmeEj+bSKEqjC+ZhwGNsR1Oj8039JLPnQSvkDr457vA",
+      "AkgwRQIhAIUUh+o3MxnEsCY7irN/BAPU+mr8w/kpokg5jVC88XPdAiBsfiiHem0yPsA3+/eMoaf1mKKcsqFY91EbHqlEmSE08gEhAjmeEj+bSKEqjC+ZhwGNsR1Oj8039JLPnQSvkDr457vA",
+      "AkgwRQIhAPfPqpfiLsEZD5IJfAD/lletiH+i1GcaOVyIL7nalns7AiAgQ/abNNPc2xIebeHr94N6jMCQvKv3WG2/M7RpYovlfgEhAjmeEj+bSKEqjC+ZhwGNsR1Oj8039JLPnQSvkDr457vA",
+      "AkgwRQIhANMS/HipXyGnYAT8oo8SLwpfrWlhS4brv2xpNi4AM79tAiBqMR3vwzUZPjAuJhTSDrQyuhVS+vIK0hsN+cabMrk05wEhAjmeEj+bSKEqjC+ZhwGNsR1Oj8039JLPnQSvkDr457vA"
+    ],
+    "messages: P2TR": [
+      "AUGPUnwYI10mVnSDsvG32QE3K2QgEW3267q4JjPyXsByIPuRfQ4NlBxETMPSP1EoX6L75EZ47Ka7LU5Ug77MfD51AQ==",
+      "AUFWBK1xZP0hv/Sp2VucehKOGMiLtGFOytXgNSsgS2N14qlzFIDBIH7LTXwAaVXJPU7abUCWne6vVUATdFeu18rrAQ==",
+      "AUFHRf9oYHBKvzyAQAjuGdfaZUkturbpa6/sBaPj/4vZ3LpdC/8BlAeiW5fxNwB/sXKZ3UZIz23Y5x6fIm9BY7AoAQ==",
+      "AUFwZ7/9LxsYwYP8Xrv9/o6V7N+EHDNZvzc6E98yDZ4JiQ/OwEufXV44LBCkBegEiZZh64bUHgSeL88Q0tcx0OqjAQ==",
+      "AUEh9zTrtKU0vUo54kxuhA3E5fpC0tYt4A0s8it8EetNmGHU/85MQjP97sUGi1SRKl02RGe2ALOQrSqBUBDtP48RAQ==",
+      "AUEmG695W55EZLFHkAvvJTTQDNCr5ZmrpRm5NDMaFq7FbQJS1JUHcbfDzHRJboSYk4Jy0VK3lif/BfLjxWtthpnoAQ=="
+    ],
+    "addresses": [
+      [
+        "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        "invalid",
+        { "version": 0, "hash": "62e907b15cbf27d5425399ebf6f0fb50ebb88f18" }
+      ],
+      [
+        "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+        "invalid",
+        { "version": 5, "hash": "b472a266d0bd89c13706a4132ccfb16f7c3b9fcb" }
+      ],
+      [
+        "mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn",
+        "invalid",
+        { "version": 111, "hash": "243f1394f44554f4ce3fd68649c19adc483ce924" }
+      ],
+      [
+        "2MzQwSSnBHWHqSAqtTVQ6v47XtaisrJa1Vc",
+        "invalid",
+        { "version": 196, "hash": "4e9f39ca4688ff102128ea4ccda34105324305b0" }
+      ],
+      [
+        "BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4",
+        { "prefix": "bc", "version": 0, "data": "751e76e8199196d454941c45d1b3a323f1433bd6" },
+        "invalid"
+      ],
+      [
+        "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3",
+        { "prefix": "bc", "version": 0, "data": "1863143c14c5166804bd19203356da136c985678cd4d27a1b8c6329604903262" },
+        "invalid"
+      ],
+      [
+        "tb1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3q0sl5k7",
+        { "prefix": "tb", "version": 0, "data": "1863143c14c5166804bd19203356da136c985678cd4d27a1b8c6329604903262" },
+        "invalid"
+      ],
+      [
+        "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0",
+        { "prefix": "bc", "version": 1, "data": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798" },
+        "invalid"
+      ],
+      ["bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kemeawh", "invalid", "invalid"],
+      ["bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqh2y7hd", "invalid", "invalid"],
+      ["bc1qW508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "invalid", "invalid"],
+      ["bc1gmk9yu", "invalid", "invalid"],
+      ["cosmos1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5lzv7xu", "invalid", "invalid"],
+      ["0x0000000000000000000000000000000000000000", "invalid", "invalid"],
+      ["1", "invalid", "invalid"],
+      ["bc1", "invalid", "invalid"],
+      ["", "invalid", "invalid"],
+      [
+        "1GyAM7ZxPgTGBTGgDa6GGPQFYPf4F4RXFd",
+        "invalid",
+        { "version": 0, "hash": "af28fba06142473b18e027c965309311a23722d5" }
+      ],
+      ["1GyAM7ZxPgqGBTGgDa6GGPQFYPf4F4RXFd", "invalid", "invalid"],
+      [
+        "3F6ufoesmopamXHQTkMtK5NYYMSQypNRzU",
+        "invalid",
+        { "version": 5, "hash": "931e65c930171d448d262b714127c1e34d42e1a7" }
+      ],
+      ["3F6ufoesmoqamXHQTkMtK5NYYMSQypNRzU", "invalid", "invalid"],
+      [
+        "bc1q4u50hgrpgfrnkx8qylyk2vynzx3rwgk4s9cq72",
+        { "prefix": "bc", "version": 0, "data": "af28fba06142473b18e027c965309311a23722d5" },
+        "invalid"
+      ],
+      ["bc1q4u50hgqpgfrnkx8qylyk2vynzx3rwgk4s9cq72", "invalid", "invalid"],
+      [
+        "bc1p46pdsxeyagsxygx8wk2eanyle6wp7lqnjvf45hzcum4q28wnazds6vxnfu",
+        { "prefix": "bc", "version": 1, "data": "ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b" },
+        "invalid"
+      ],
+      ["bc1p46pdsxqyagsxygx8wk2eanyle6wp7lqnjvf45hzcum4q28wnazds6vxnfu", "invalid", "invalid"],
+      [
+        "1Bb92kER9nad2iyUpVWSX8X5UVx8DQ53mg",
+        "invalid",
+        { "version": 0, "hash": "74261a8d8b613c2cf0c143190e54caef84959c35" }
+      ],
+      ["1Bb92kER9naq2iyUpVWSX8X5UVx8DQ53mg", "invalid", "invalid"],
+      [
+        "3Bs6WoyB8sTjWJ6hW4GBN9UbQXTP5HGmRa",
+        "invalid",
+        { "version": 5, "hash": "6f993fea52568021f78f2688ac8f6b79396ddab7" }
+      ],
+      ["3Bs6WoyB8sTqWJ6hW4GBN9UbQXTP5HGmRa", "invalid", "invalid"],
+      [
+        "bc1qwsnp4rvtvy7zeuxpgvvsu4x2a7zft8p4j7r8s0",
+        { "prefix": "bc", "version": 0, "data": "74261a8d8b613c2cf0c143190e54caef84959c35" },
+        "invalid"
+      ],
+      ["bc1qwsnp4rvqvy7zeuxpgvvsu4x2a7zft8p4j7r8s0", "invalid", "invalid"],
+      [
+        "bc1pn4hz4czt4u7986cdjf5td3yc23kmc86p5qkz79fmwtcc7jr3e3ds6ktv0x",
+        { "prefix": "bc", "version": 1, "data": "9d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b" },
+        "invalid"
+      ],
+      ["bc1pn4hz4czq4u7986cdjf5td3yc23kmc86p5qkz79fmwtcc7jr3e3ds6ktv0x", "invalid", "invalid"],
+      [
+        "1zrj3LiF1pEHdnW21ConJgQSH2HvBtB1t",
+        "invalid",
+        { "version": 0, "hash": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1" }
+      ],
+      ["1zrj3LiF1pEHqnW21ConJgQSH2HvBtB1t", "invalid", "invalid"],
+      [
+        "36usnwLT6xtFpCZkwwoSHvN9bD1Xa6DKRL",
+        "invalid",
+        { "version": 5, "hash": "39473fb724798ff13a4914196c5bb63d1f5ffa98" }
+      ],
+      ["36usnwLT6xtFqCZkwwoSHvN9bD1Xa6DKRL", "invalid", "invalid"],
+      [
+        "bc1qptcn05z5l48mms4vd666vuj4n32zu6737hmyca",
+        { "prefix": "bc", "version": 0, "data": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1" },
+        "invalid"
+      ],
+      ["bc1qptcn05z5q48mms4vd666vuj4n32zu6737hmyca", "invalid", "invalid"],
+      [
+        "bc1psdv74r96z9u9c2husx099p07gd0g7ngynqy7hpkfh659efh08ymqmvqwnw",
+        { "prefix": "bc", "version": 1, "data": "8359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef3936" },
+        "invalid"
+      ],
+      ["bc1psdv74r96q9u9c2husx099p07gd0g7ngynqy7hpkfh659efh08ymqmvqwnw", "invalid", "invalid"],
+      [
+        "1CxLWsKYeSpXMvRvdnXGE3hxr5PrYzArmV",
+        "invalid",
+        { "version": 0, "hash": "83208d41e620dfe9548c18268b715e4e69f078c6" }
+      ],
+      ["1CxLWsKYeSpXMqRvdnXGE3hxr5PrYzArmV", "invalid", "invalid"],
+      [
+        "38PYyRody1qNAq8VhFoxpcYbSykUoWfWyc",
+        "invalid",
+        { "version": 5, "hash": "497b4feb9ed2dbff4110dd79e3a103219606fc86" }
+      ],
+      ["38PYyRody1qNAp8VhFoxpcYbSykUoWfWyc", "invalid", "invalid"],
+      [
+        "bc1qsvsg6s0xyr07j4yvrqngku27fe5lq7xxhes4cm",
+        { "prefix": "bc", "version": 0, "data": "83208d41e620dfe9548c18268b715e4e69f078c6" },
+        "invalid"
+      ],
+      ["bc1qsvsg6s0xyq07j4yvrqngku27fe5lq7xxhes4cm", "invalid", "invalid"],
+      [
+        "bc1p0e4ymwj24e020hzx0zn3c46wml2dxc8xxala0azy8uskh06pvtmsrf9j7q",
+        { "prefix": "bc", "version": 1, "data": "7e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f7" },
+        "invalid"
+      ],
+      ["bc1p0e4ymwj24q020hzx0zn3c46wml2dxc8xxala0azy8uskh06pvtmsrf9j7q", "invalid", "invalid"],
+      [
+        "1MgbqWBMe8qPFFANqPCEaGwZMtkPCXSyma",
+        "invalid",
+        { "version": 0, "hash": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49" }
+      ],
+      ["1MgbqWBMe8qPFFqNqPCEaGwZMtkPCXSyma", "invalid", "invalid"],
+      [
+        "37QwASSNyaBMWDb1t3L7AqHtC2L6AHM7ZS",
+        "invalid",
+        { "version": 5, "hash": "3ec62021c9b8eee552c5b047195feac427364286" }
+      ],
+      ["37QwASSNyaBMWDq1t3L7AqHtC2L6AHM7ZS", "invalid", "invalid"],
+      [
+        "bc1qut0az6n4unt8ec89a04g75yevk2qf6jfryaj8c",
+        { "prefix": "bc", "version": 0, "data": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49" },
+        "invalid"
+      ],
+      ["bc1qut0az6n4unq8ec89a04g75yevk2qf6jfryaj8c", "invalid", "invalid"],
+      [
+        "bc1pnx4dx46s8zuhha5l58d6ef4whh6yx66dkjwvkkkyynhfy0zx2jqs20tu4t",
+        { "prefix": "bc", "version": 1, "data": "99aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c465481" },
+        "invalid"
+      ],
+      ["bc1pnx4dx46s8zqhha5l58d6ef4whh6yx66dkjwvkkkyynhfy0zx2jqs20tu4t", "invalid", "invalid"],
+      [
+        "13qnShnduMFwEw6WNPj9C249u1hvJfJLFu",
+        "invalid",
+        { "version": 0, "hash": "1f2a26da8b472da15257ace0c452f951fecca1ba" }
+      ],
+      ["13qnShnduMFwEw6qNPj9C249u1hvJfJLFu", "invalid", "invalid"],
+      [
+        "3FMAyT7wtTFMt7RoMbhFn3ETQd1GFgXeCN",
+        "invalid",
+        { "version": 5, "hash": "95d0ff1447e9edff8242a17c3b355406217fb2ed" }
+      ],
+      ["3FMAyT7wtTFMt7RqMbhFn3ETQd1GFgXeCN", "invalid", "invalid"],
+      [
+        "bc1qru4zdk5tguk6z5jh4nsvg5he28lvegd63j7put",
+        { "prefix": "bc", "version": 0, "data": "1f2a26da8b472da15257ace0c452f951fecca1ba" },
+        "invalid"
+      ],
+      ["bc1qru4zdk5tgukqz5jh4nsvg5he28lvegd63j7put", "invalid", "invalid"],
+      [
+        "bc1pgwvktggkv5dkezvwzmdv7uxddky7mhnd6ahn8jnwh49md5wwz88qc03nue",
+        { "prefix": "bc", "version": 1, "data": "439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce" },
+        "invalid"
+      ],
+      ["bc1pgwvktggkv5dqezvwzmdv7uxddky7mhnd6ahn8jnwh49md5wwz88qc03nue", "invalid", "invalid"],
+      [
+        "mwV7eAewChtWxZkHw94e6JcaQPFm8e93Za",
+        "invalid",
+        { "version": 111, "hash": "af28fba06142473b18e027c965309311a23722d5" }
+      ],
+      ["mwV7eAewChqWxZkHw94e6JcaQPFm8e93Za", "invalid", "invalid"],
+      [
+        "2N6f7jYauPGKvyJux8sykw2Mokhean7J1Es",
+        "invalid",
+        { "version": 196, "hash": "931e65c930171d448d262b714127c1e34d42e1a7" }
+      ],
+      ["2N6f7jYauPqKvyJux8sykw2Mokhean7J1Es", "invalid", "invalid"],
+      [
+        "tb1q4u50hgrpgfrnkx8qylyk2vynzx3rwgk46rrn9e",
+        { "prefix": "tb", "version": 0, "data": "af28fba06142473b18e027c965309311a23722d5" },
+        "invalid"
+      ],
+      ["tb1q4u50hgqpgfrnkx8qylyk2vynzx3rwgk46rrn9e", "invalid", "invalid"],
+      [
+        "tb1p46pdsxeyagsxygx8wk2eanyle6wp7lqnjvf45hzcum4q28wnazdsdysunn",
+        { "prefix": "tb", "version": 1, "data": "ae82d81b24ea206220c775959ecc9fce9c1f7c1393135a5c58e6ea051dd3e89b" },
+        "invalid"
+      ],
+      ["tb1p46pdsxqyagsxygx8wk2eanyle6wp7lqnjvf45hzcum4q28wnazdsdysunn", "invalid", "invalid"],
+      [
+        "mr76KoKPxp1soqT6Y4UpM3jQLVYq7E7dfs",
+        "invalid",
+        { "version": 111, "hash": "74261a8d8b613c2cf0c143190e54caef84959c35" }
+      ],
+      ["mr76KoKPxp1qoqT6Y4UpM3jQLVYq7E7dfs", "invalid", "invalid"],
+      [
+        "2N3RJaYuCkKy5i5jFBBt3z6TrcsfYr74PVc",
+        "invalid",
+        { "version": 196, "hash": "6f993fea52568021f78f2688ac8f6b79396ddab7" }
+      ],
+      ["2N3RJaYuCkKq5i5jFBBt3z6TrcsfYr74PVc", "invalid", "invalid"],
+      [
+        "tb1qwsnp4rvtvy7zeuxpgvvsu4x2a7zft8p4ccc5tu",
+        { "prefix": "tb", "version": 0, "data": "74261a8d8b613c2cf0c143190e54caef84959c35" },
+        "invalid"
+      ],
+      ["tb1qwsnp4rvqvy7zeuxpgvvsu4x2a7zft8p4ccc5tu", "invalid", "invalid"],
+      [
+        "tb1pn4hz4czt4u7986cdjf5td3yc23kmc86p5qkz79fmwtcc7jr3e3dsd7ar4f",
+        { "prefix": "tb", "version": 1, "data": "9d6e2ae04baf3c53eb0d9268b6c498546dbc1f41a02c2f153b72f18f4871cc5b" },
+        "invalid"
+      ],
+      ["tb1pn4hz4czq4u7986cdjf5td3yc23kmc86p5qkz79fmwtcc7jr3e3dsd7ar4f", "invalid", "invalid"],
+      [
+        "mgWp26Rh43FV4kG7jaBBcDtjJGczpPXWst",
+        "invalid",
+        { "version": 111, "hash": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1" }
+      ],
+      ["mgWp26Rh43FVqkG7jaBBcDtjJGczpPXWst", "invalid", "invalid"],
+      [
+        "2MxU5rgGUiRPc1zCJd5RJusMQoZDhMt8TFc",
+        "invalid",
+        { "version": 196, "hash": "39473fb724798ff13a4914196c5bb63d1f5ffa98" }
+      ],
+      ["2MxU5rgGUiRPq1zCJd5RJusMQoZDhMt8TFc", "invalid", "invalid"],
+      [
+        "tb1qptcn05z5l48mms4vd666vuj4n32zu67353qhrw",
+        { "prefix": "tb", "version": 0, "data": "0af137d054fd4fbdc2ac6eb5a672559c542e6bd1" },
+        "invalid"
+      ],
+      ["tb1qptcn05z5q48mms4vd666vuj4n32zu67353qhrw", "invalid", "invalid"],
+      [
+        "tb1psdv74r96z9u9c2husx099p07gd0g7ngynqy7hpkfh659efh08ymqvykpfp",
+        { "prefix": "tb", "version": 1, "data": "8359ea8cba11785c2afc819e5285fe435e8f4d049809eb86c9bea85ca6ef3936" },
+        "invalid"
+      ],
+      ["tb1psdv74r96q9u9c2husx099p07gd0g7ngynqy7hpkfh659efh08ymqvykpfp", "invalid", "invalid"],
+      [
+        "msUHovQXTUFn92uYMMVe3xvHi4zZWUAsQL",
+        "invalid",
+        { "version": 111, "hash": "83208d41e620dfe9548c18268b715e4e69f078c6" }
+      ],
+      ["msUHovQXTUFn9quYMMVe3xvHi4zZWUAsQL", "invalid", "invalid"],
+      [
+        "2Mywm3AjfaULiNcm3NPRqSZXrfKxeWWjhaL",
+        "invalid",
+        { "version": 196, "hash": "497b4feb9ed2dbff4110dd79e3a103219606fc86" }
+      ],
+      ["2Mywm3AjfaULiqcm3NPRqSZXrfKxeWWjhaL", "invalid", "invalid"],
+      [
+        "tb1qsvsg6s0xyr07j4yvrqngku27fe5lq7xxaltxrg",
+        { "prefix": "tb", "version": 0, "data": "83208d41e620dfe9548c18268b715e4e69f078c6" },
+        "invalid"
+      ],
+      ["tb1qsvsg6s0xyq07j4yvrqngku27fe5lq7xxaltxrg", "invalid", "invalid"],
+      [
+        "tb1p0e4ymwj24e020hzx0zn3c46wml2dxc8xxala0azy8uskh06pvtms5pnay0",
+        { "prefix": "tb", "version": 1, "data": "7e6a4dba4aae5ea7dc4678a71c574edfd4d360e6377fd7f4443f216bbf4162f7" },
+        "invalid"
+      ],
+      ["tb1p0e4ymwj24q020hzx0zn3c46wml2dxc8xxala0azy8uskh06pvtms5pnay0", "invalid", "invalid"],
+      [
+        "n2CZ8ZGLTAGe2MdzYxAcQC9tDtM69hoz9i",
+        "invalid",
+        { "version": 111, "hash": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49" }
+      ],
+      ["n2CZ8ZGLTAGe2MqzYxAcQC9tDtM69hoz9i", "invalid", "invalid"],
+      [
+        "2Mxy9EBNQb2ghi1DZZAwynnH9QNYFxTjbtQ",
+        "invalid",
+        { "version": 196, "hash": "3ec62021c9b8eee552c5b047195feac427364286" }
+      ],
+      ["2Mxy9EBNQb2ghiqDZZAwynnH9QNYFxTjbtQ", "invalid", "invalid"],
+      [
+        "tb1qut0az6n4unt8ec89a04g75yevk2qf6jffzxput",
+        { "prefix": "tb", "version": 0, "data": "e2dfd16a75e4d67ce0e5ebea8f5099659404ea49" },
+        "invalid"
+      ],
+      ["tb1qut0az6n4unq8ec89a04g75yevk2qf6jffzxput", "invalid", "invalid"],
+      [
+        "tb1pnx4dx46s8zuhha5l58d6ef4whh6yx66dkjwvkkkyynhfy0zx2jqsa8an0y",
+        { "prefix": "tb", "version": 1, "data": "99aad3575038b97bf69fa1dbaca6aebdf4436b4db49ccb5ac424ee923c465481" },
+        "invalid"
+      ],
+      ["tb1pnx4dx46s8zqhha5l58d6ef4whh6yx66dkjwvkkkyynhfy0zx2jqsa8an0y", "invalid", "invalid"],
+      [
+        "miMjjksciNhC23a85xhX1wGUm1JdF5k6z3",
+        "invalid",
+        { "version": 111, "hash": "1f2a26da8b472da15257ace0c452f951fecca1ba" }
+      ],
+      ["miMjjksciNhC23aq5xhX1wGUm1JdF5k6z3", "invalid", "invalid"],
+      [
+        "2N6uP3C3yVuki5u4M2jK8PzDicyDS1C4Trc",
+        "invalid",
+        { "version": 196, "hash": "95d0ff1447e9edff8242a17c3b355406217fb2ed" }
+      ],
+      ["2N6uP3C3yVuki5uqM2jK8PzDicyDS1C4Trc", "invalid", "invalid"],
+      [
+        "tb1qru4zdk5tguk6z5jh4nsvg5he28lvegd6m59j8c",
+        { "prefix": "tb", "version": 0, "data": "1f2a26da8b472da15257ace0c452f951fecca1ba" },
+        "invalid"
+      ],
+      ["tb1qru4zdk5tgukqz5jh4nsvg5he28lvegd6m59j8c", "invalid", "invalid"],
+      [
+        "tb1pgwvktggkv5dkezvwzmdv7uxddky7mhnd6ahn8jnwh49md5wwz88q088uxk",
+        { "prefix": "tb", "version": 1, "data": "439965a116651b6c898e16dacf70cd6d89edde6dd76f33ca6ebd4bb6d1ce11ce" },
+        "invalid"
+      ],
+      ["tb1pgwvktggkv5dqezvwzmdv7uxddky7mhnd6ahn8jnwh49md5wwz88q088uxk", "invalid", "invalid"]
+    ],
+    "invalid input": {
+      "zeroKey": { "error": "Private key not in range [1, n)" },
+      "keyAboveOrder": { "error": "Private key not in range [1, n)" },
+      "shortKey": { "error": "Expected Buffer(Length: 32), got Buffer(Length: 31)" },
+      "longKey": { "error": "Expected Buffer(Length: 32), got Buffer(Length: 33)" },
+      "isXOnlyPoint": [true, false, false, false, false],
+      "tweakNotAPoint": { "error": "Expected Point" },
+      "tweakTooLarge": { "error": "Expected Tweak" },
+      "tweakZero": "399e123f9b48a12a8c2f9987018db11d4e8fcd37f492cf9d04af903af8e7bbc0"
+    }
+  }
+}

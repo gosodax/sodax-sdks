@@ -1,5 +1,8 @@
 import { Buffer } from 'buffer';
-import { initEccLib, networks, Transaction, Psbt, payments, opcodes, script } from 'bitcoinjs-lib';
+import { ecc } from '@sodax/bitcoin-sdk';
+import type { networks, Psbt } from 'bitcoinjs-lib';
+import { initEccLib } from 'bitcoinjs-lib/src/ecc_lib.js';
+import { bitcoin, testnet } from 'bitcoinjs-lib/src/networks.js';
 import type {
   BitcoinChainKey,
   BitcoinRawTransaction,
@@ -18,7 +21,6 @@ import {
   isNativeToken,
   usesBip322MessageSigning,
 } from '@sodax/types';
-import * as ecc from '@bitcoinerlab/secp256k1';
 import { keccak256, stringToBytes } from 'viem';
 import type { OnDemandRelayData } from '../../types/types.js';
 import type {
@@ -46,7 +48,8 @@ import {
 } from '../../entities/btc/btc-utils.js';
 export type { BtcPayload, WalletMode } from '../../entities/btc/btc-utils.js';
 
-initEccLib(ecc);
+// Apps that share this bitcoinjs-lib copy rely on it being set up. Its self-check needs a global Buffer.
+initEccLib(ecc, { DANGER_DO_NOT_VERIFY_ECCLIB: true });
 
 export type BitcoinUTXO = {
   txid: string;
@@ -98,7 +101,7 @@ export class BitcoinSpokeService {
   }
 
   public getBtcNetwork(chainId: BitcoinChainKey): networks.Network {
-    return this.config.getChainConfig(chainId).network === 'MAINNET' ? networks.bitcoin : networks.testnet;
+    return this.config.getChainConfig(chainId).network === 'MAINNET' ? bitcoin : testnet;
   }
 
   public async getBalance(tokenAddress: string, walletAddress: string): Promise<bigint> {
@@ -130,6 +133,7 @@ export class BitcoinSpokeService {
   }
 
   public async fetchScriptPubKey(utxo: BitcoinUTXO): Promise<string> {
+    const { Transaction } = await import('bitcoinjs-lib');
     const txHex = await this.fetchRawTransaction(utxo.txid);
     const tx = Transaction.fromHex(txHex);
     const out = tx.outs[utxo.vout];
@@ -224,6 +228,7 @@ export class BitcoinSpokeService {
     feeRate?: number,
     opReturnOutputVbytes?: number,
   ): Promise<Psbt> {
+    const { payments, Psbt } = await import('bitcoinjs-lib');
     const psbt = new Psbt({ network: this.getBtcNetwork(chainId) });
     const effectiveFeeRate = feeRate ?? (await this.getFeeRateEstimate());
     const walletAddress = await walletProvider.getWalletAddress();
@@ -483,6 +488,7 @@ export class BitcoinSpokeService {
     const isNativeBtc = isNativeBitcoinToken(chainConfig, token);
 
     if (isNativeBtc) {
+      const { opcodes, script } = await import('bitcoinjs-lib');
       const OP_RETURN = opcodes.OP_RETURN;
       const OP_12 = opcodes.OP_12;
       if (OP_RETURN === undefined || OP_12 === undefined) {
@@ -616,6 +622,7 @@ export class BitcoinSpokeService {
 
     // finalize=false so every wallet type returns a signed PSBT; finalization happens here.
     const signedRaw = await walletProvider.signTransaction(psbtBase64, false);
+    const { Psbt } = await import('bitcoinjs-lib');
     // Unisat/OKX return hex, Xverse/private-key return base64 — normalize before parsing
     const signedPsbt = Psbt.fromBase64(normalizePsbtToBase64(signedRaw));
 

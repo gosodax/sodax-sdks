@@ -1,0 +1,61 @@
+{
+  "name": "@sodax/bitcoin-sdk",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Private SODAX workspace package: the Bitcoin address, key and message-signing code SODAX uses, on the @noble and @scure libraries it already ships. Bundled into @sodax/sdk and @sodax/wallet-sdk-core; never published.",
+  "upstream": {
+    "bitcoinjs-lib": {
+      "repository": "https://github.com/bitcoinjs/bitcoinjs-lib",
+      "version": "6.1.10",
+      "commit": "91800d465c79e8069db728191beb548528691a4e"
+    },
+    "ecpair": {
+      "repository": "https://github.com/bitcoinjs/ecpair",
+      "version": "2.1.0",
+      "commit": "d122cbf63a8ef820427086dd61353a64d6823c9a"
+    },
+    "bip322-js": {
+      "repository": "https://github.com/ACken2/bip322-js",
+      "version": "4.0.1",
+      "commit": "a282b695992c9ec1abc1f3ab4f81a1a0125a3535"
+    },
+    "bitcoinjs-message": {
+      "repository": "https://github.com/bitcoinjs/bitcoinjs-message",
+      "version": "2.2.0",
+      "commit": "18cac97047b7480b751d10efc7ec4dee4a7f37de"
+    }
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "checkTs": "tsc --noEmit && tsc -p tsconfig.check.json",
+    "test": "vitest run",
+    "pretty": "biome format . --write",
+    "lint": "biome lint . --write",
+    "check:knip": "knip",
+    "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
+  },
+  "dependencies": {
+    "@noble/curves": "catalog:",
+    "@noble/hashes": "catalog:",
+    "@scure/base": "catalog:",
+    "bitcoinjs-lib": "^6.1.5",
+    "buffer": "^6.0.3"
+  },
+  "devDependencies": {
+    "@sodax/types": "workspace:*",
+    "@types/node": "catalog:",
+    "ecpair": "^2.1.0",
+    "knip": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "license": "MIT"
+}

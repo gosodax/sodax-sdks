@@ -1,4 +1,4 @@
-import * as ecc from '@bitcoinerlab/secp256k1';
+import { derivePublicKey, signEcdsa } from '@sodax/bitcoin-sdk';
 import { bytesToHex, concatBytes, hexToBytes, ripemd160, sha256, stringToBytes } from 'viem';
 import { sign } from 'viem/accounts';
 import type { IZcashWalletProvider, ZcashTransferParams, ZcashUnsignedTransaction } from '@sodax/types';
@@ -89,10 +89,8 @@ export class ZcashWalletProvider extends BaseWalletProvider<ZcashWalletDefaults>
     if (isPrivateKeyZcashWalletConfig(config)) {
       const key = config.privateKey.replace(/^0x/i, '');
       if (!/^[0-9a-fA-F]{64}$/.test(key)) throw new Error('Zcash private key must be 32 bytes of hex');
-      const publicKey = ecc.pointFromScalar(hexToBytes(`0x${key}`), true);
-      if (!publicKey) throw new Error('Zcash private key is not a valid secp256k1 scalar');
+      this.publicKey = derivePublicKey(hexToBytes(`0x${key}`));
       this.privateKey = `0x${key.toLowerCase()}`;
-      this.publicKey = publicKey;
       return;
     }
     if (isBrowserExtensionZcashWalletConfig(config)) {
@@ -127,7 +125,7 @@ export class ZcashWalletProvider extends BaseWalletProvider<ZcashWalletDefaults>
     const key = hexToBytes(this.privateKey);
     const publicKey = this.publicKey;
     const inputs = tx.inputs.map((input, index) => {
-      const signature = ecc.sign(zip244SignatureDigest(tx, index), key);
+      const signature = signEcdsa(zip244SignatureDigest(tx, index), key);
       const der = concatBytes([toDer(signature), new Uint8Array([SIGHASH_ALL])]);
       return { ...input, scriptSig: bytesToHex(concatBytes([push(der), push(publicKey)])).slice(2) };
     });

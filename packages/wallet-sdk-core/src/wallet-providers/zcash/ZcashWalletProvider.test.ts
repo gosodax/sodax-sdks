@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import * as ecc from '@bitcoinerlab/secp256k1';
+import { secp256k1 } from '@noble/curves/secp256k1';
 import { ripemd160, sha256 } from 'viem';
 import type { ZcashUnsignedTransaction } from '@sodax/types';
 import { ZcashWalletProvider, zcashSignedMessageDigest } from './ZcashWalletProvider.js';
@@ -9,7 +9,7 @@ import type { ZcashWalletLike } from './types.js';
 const PK = '4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318';
 const HASH = `0x${'ab'.repeat(32)}` as const;
 const provider = () => new ZcashWalletProvider({ privateKey: `0x${PK}` });
-const publicKey = Buffer.from(ecc.pointFromScalar(Buffer.from(PK, 'hex'), true) as Uint8Array);
+const publicKey = Buffer.from(secp256k1.getPublicKey(PK, true));
 const hash160 = Buffer.from(ripemd160(sha256(publicKey, 'bytes'), 'bytes'));
 
 /** A DER signature as its 64-byte compact `r ‖ s` form. */
@@ -46,8 +46,10 @@ describe('ZcashWalletProvider.signMessage — scheme 6', () => {
     const header = signature[0] as number;
     // 31 + recid: 27, plus 4 marking a compressed key.
     expect([31, 32]).toContain(header);
-    const recovered = ecc.recover(zcashSignedMessageDigest(HASH), signature.subarray(1), (header - 31) as 0 | 1, true);
-    expect(recovered && Buffer.from(ripemd160(sha256(recovered, 'bytes'), 'bytes'))).toEqual(hash160);
+    const recovered = secp256k1.Signature.fromCompact(signature.subarray(1))
+      .addRecoveryBit(header - 31)
+      .recoverPublicKey(zcashSignedMessageDigest(HASH));
+    expect(Buffer.from(recovered.toRawBytes(true))).toEqual(publicKey);
   });
 });
 
@@ -84,7 +86,7 @@ describe('ZcashWalletProvider.signTransaction', () => {
       const der = script.subarray(1, sigLength); // without the trailing SIGHASH_ALL byte
       expect(script[sigLength]).toBe(0x01);
       expect(script.subarray(2 + sigLength)).toEqual(publicKey);
-      expect(ecc.verify(zip244SignatureDigest(tx, i), publicKey, derToCompact(der))).toBe(true);
+      expect(secp256k1.verify(derToCompact(der), zip244SignatureDigest(tx, i), publicKey)).toBe(true);
     }
   });
 });

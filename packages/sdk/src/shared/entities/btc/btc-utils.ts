@@ -1,6 +1,6 @@
 import { Buffer } from 'buffer';
 import type { BtcAddressType } from '@sodax/types';
-import { address as bitcoinjsAddress } from 'bitcoinjs-lib';
+import { decodeBase58CheckAddress, decodeBech32Address } from '@sodax/bitcoin-sdk';
 
 export type WalletMode = 'USER' | 'TRADING';
 
@@ -78,19 +78,19 @@ export function encodeBtcPayloadToBytes(payload: BtcPayload): string {
 }
 
 /**
- * Testnet forms are accepted: the network is config-driven and this pure utility can't see it. Decodes via
- * fromBech32/fromBase58Check (payments.p2tr would need initEccLib); prefix checks keep other bech32 chains out.
+ * Testnet forms are accepted: the network is config-driven and this pure utility can't see it. Prefix checks keep
+ * other bech32 chains out.
  */
 export function isValidBitcoinAddress(address: string): boolean {
   try {
-    const { prefix, version, data } = bitcoinjsAddress.fromBech32(address);
+    const { prefix, version, data } = decodeBech32Address(address);
     if (prefix !== 'bc' && prefix !== 'tb') return false;
     return (version === 0 && (data.length === 20 || data.length === 32)) || (version === 1 && data.length === 32);
   } catch {
     // not bech32: fall through to Base58Check
   }
   try {
-    const { version } = bitcoinjsAddress.fromBase58Check(address);
+    const { version } = decodeBase58CheckAddress(address);
     // 0/5 mainnet P2PKH/P2SH, 111/196 their testnet counterparts
     return version === 0 || version === 5 || version === 111 || version === 196;
   } catch {
@@ -104,7 +104,7 @@ export function isValidBitcoinAddress(address: string): boolean {
  */
 export function canonicalizeBitcoinAddress(address: string): string {
   try {
-    bitcoinjsAddress.fromBech32(address);
+    decodeBech32Address(address);
     return address.toLowerCase();
   } catch {
     return address;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as ecc from '@bitcoinerlab/secp256k1';
+import { secp256k1 } from '@noble/curves/secp256k1';
 import { serializeZcashV5, zip244SignatureDigest, type Zip244Transaction } from './zip244.js';
 
 /** Mainnet tx 3b12e264…364d: if the digest is right, the signature the network accepted verifies against it. */
@@ -72,7 +72,7 @@ describe('ZIP-244 against a network-accepted mainnet transaction', () => {
 
     const digest = zip244SignatureDigest(unsigned, 0);
 
-    expect(ecc.verify(digest, pubkey, derToCompact(derWithType.subarray(0, -1)))).toBe(true);
+    expect(secp256k1.verify(derToCompact(derWithType.subarray(0, -1)), digest, pubkey)).toBe(true);
   });
 
   it('does not verify when an output changes, since SIGHASH_ALL commits to every output', () => {
@@ -83,8 +83,8 @@ describe('ZIP-244 against a network-accepted mainnet transaction', () => {
     if (!first) throw new Error('fixture has no outputs');
     const tampered = { ...tx, outputs: [{ ...first, value: 1n }, ...rest] };
 
-    expect(ecc.verify(zip244SignatureDigest(tampered, 0), pubkey, derToCompact(derWithType.subarray(0, -1)))).toBe(
-      false,
-    );
+    expect(
+      secp256k1.verify(derToCompact(derWithType.subarray(0, -1)), zip244SignatureDigest(tampered, 0), pubkey),
+    ).toBe(false);
   });
 });

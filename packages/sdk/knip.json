@@ -9,6 +9,8 @@
     "@sodax/libs",
     "@sodax/swaps-api",
     "@sodax/bridge-api",
+    "@noble/curves",
+    "@sodax/bitcoin-sdk",
     "@sodax/injective-sdk",
     "@protobuf-ts/grpcweb-transport",
     "@protobuf-ts/runtime",

@@ -1,17 +1,20 @@
 import { defineConfig } from 'tsup';
+import { requireInCjs } from '../../scripts/tsup-require-in-cjs.mjs';
 
 export default defineConfig(options => ({
   entry: ['src/index.ts'],
   format: ['esm', 'cjs'],
   outDir: 'dist',
   splitting: true, // Keeps the Solana code that loads on demand out of the main file
+  plugins: [requireInCjs()],
   sourcemap: !process.env.CI, // Off in CI, which publishes.
-  // The private @sodax/* slim packages: injective, solana and ton map to source, stellar resolves from its build.
+  // The private @sodax/* slim packages: bitcoin, injective, solana and ton map to source, stellar resolves from its build.
   dts: {
     resolve: [/^@sodax\/stellar-sdk(\/|$)/, /^\.\.?\//],
     compilerOptions: {
       rootDir: '..',
       paths: {
+        '@sodax/bitcoin-sdk': ['../bitcoin-sdk/src/index.ts'],
         '@sodax/injective-sdk': ['../injective-sdk/src/index.ts'],
         '@sodax/solana-sdk': ['../solana-sdk/src/index.ts'],
         '@sodax/solana-sdk/wallet': ['../solana-sdk/src/wallet.ts'],
@@ -28,6 +31,7 @@ export default defineConfig(options => ({
   noExternal: [
     'near-api-js',
     '@sodax/types',
+    '@sodax/bitcoin-sdk',
     '@sodax/injective-sdk',
     /^@sodax\/solana-sdk(\/|$)/,
     '@sodax/stellar-sdk',

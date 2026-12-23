@@ -1,13 +1,13 @@
 # Bitcoin — `BitcoinWalletProvider`
 
-Backed by `bitcoinjs-lib` (PSBT signing), `ecpair`, and `@bitcoinerlab/secp256k1`.
+Backed by `bitcoinjs-lib`, which loads the first time a PSBT is signed. Keys, addresses and message signing are built in.
 
 | | |
 |---|---|
 | Class | `BitcoinWalletProvider` |
 | Interface | `IBitcoinWalletProvider` (from `@sodax/types`) |
 | Discriminant style | **Explicit uppercase `type`** (`'PRIVATE_KEY' \| 'BROWSER_EXTENSION'`) |
-| Underlying SDK | `bitcoinjs-lib`, `ecpair`, `bip322-js` |
+| Underlying SDK | `bitcoinjs-lib` |
 
 ---
 
