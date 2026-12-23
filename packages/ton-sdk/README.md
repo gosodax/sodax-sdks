@@ -5,6 +5,8 @@ Private workspace package, never published. It holds the parts of ton-org's `@to
 - `@sodax/ton-sdk`: `Address`, `Cell`, `beginCell`, BoC parse and serialize, `contractAddress`.
 - `@sodax/ton-sdk/wallet`: ed25519 keys and signing, internal messages and `SendMode`, wallet-v4R2 transfers, and a toncenter v2 client.
 
+Nothing runs when it loads, so an app carries only the parts it uses, also after a published package ships it inside one file. `test/tree-shaking.test.ts` checks this.
+
 It imports `Buffer` from the `buffer` package instead of reading a global, so the packages that bundle it load in browsers without a `Buffer` polyfill. Lint, its typecheck and the consumers' build fail on a global read.
 
 Upstream versions and commits are in `package.json` under `upstream`; what changed from upstream is in [NOTICE](https://github.com/gosodax/sodax-sdks/blob/main/packages/ton-sdk/NOTICE). Parity tests compare its output byte for byte with fixtures captured from the upstream packages. Contributor notes are in [AGENTS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/ton-sdk/AGENTS.md).
