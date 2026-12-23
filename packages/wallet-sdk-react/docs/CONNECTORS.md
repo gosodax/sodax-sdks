@@ -91,7 +91,7 @@ if (connector instanceof XverseXConnector) {
 }
 ```
 
-`setAddressPurpose` maps `'taproot'` to sats-connect's `AddressPurpose.Ordinals` and `'segwit'` to `AddressPurpose.Payment`, and persists the choice to localStorage — the connector reads it back on construction, so switching takes effect on the next connect.
+`setAddressPurpose` maps `'taproot'` to sats-connect's `AddressPurpose.Ordinals` and `'segwit'` to `AddressPurpose.Payment`, and persists the choice to localStorage — the connector reads it back on construction, so switching takes effect on the next connect. `sats-connect` itself loads the first time a user connects or signs with Xverse or Hana.
 
 The `package.json` `exports` field maps `./xchains/*` to `./dist/xchains/*/index.d.ts` (`types`) and `./dist/xchains/*/index.mjs` (`import`); `typesVersions` adds the legacy node10 resolution fallback. The package is ESM-only — there is no `require` condition and no `.cjs` output.
 

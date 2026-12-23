@@ -7,8 +7,9 @@ import {
   type BtcWalletAddressType,
 } from '@sodax/types';
 import type { BitcoinWalletDefaults } from '@sodax/wallet-sdk-core';
-import { AddressPurpose, MessageSigningProtocols } from 'sats-connect';
+import type { AddressPurpose } from 'sats-connect';
 import { WALLET_METADATA } from '@/constants.js';
+import { toAddressPurpose } from './addressPurpose.js';
 import { BitcoinXConnector } from './BitcoinXConnector.js';
 import { countPsbtInputs } from './countPsbtInputs.js';
 
@@ -91,7 +92,7 @@ class BitcoinHanaWalletProvider implements IBitcoinWalletProvider {
   }
 
   async signEcdsaMessage(message: string): Promise<string> {
-    const { request } = await import('sats-connect');
+    const { MessageSigningProtocols, request } = await import('sats-connect');
 
     const response = await request(
       'signMessage',
@@ -111,7 +112,7 @@ class BitcoinHanaWalletProvider implements IBitcoinWalletProvider {
   }
 
   async signBip322Message(message: string): Promise<string> {
-    const { request } = await import('sats-connect');
+    const { MessageSigningProtocols, request } = await import('sats-connect');
 
     const response = await request(
       'signMessage',
@@ -166,12 +167,12 @@ export class BitcoinHanaXConnector extends BitcoinXConnector {
     // Brand matching relies on the `hana` substring, so the chain suffix is safe.
     super('Hana Wallet', 'hana-bitcoin', defaults);
     const saved = typeof window !== 'undefined' ? localStorage.getItem(HANA_ADDRESS_TYPE_KEY) : null;
-    this.addressPurpose = saved === 'segwit' ? AddressPurpose.Payment : AddressPurpose.Ordinals;
+    this.addressPurpose = toAddressPurpose(saved === 'segwit' ? 'segwit' : 'taproot');
   }
 
   /** Set address purpose and persist to localStorage. */
   public setAddressPurpose(type: BtcWalletAddressType): void {
-    this.addressPurpose = type === 'taproot' ? AddressPurpose.Ordinals : AddressPurpose.Payment;
+    this.addressPurpose = toAddressPurpose(type);
     if (typeof window !== 'undefined') {
       localStorage.setItem(HANA_ADDRESS_TYPE_KEY, type);
     }

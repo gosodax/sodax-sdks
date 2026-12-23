@@ -1,0 +1,22 @@
+@sodax/bitcoin-sdk
+
+This package contains code modified from:
+- bitcoinjs-lib 6.1.10 (https://github.com/bitcoinjs/bitcoinjs-lib, commit 91800d4): payments and addresses.
+- ecpair 2.1.0 (https://github.com/bitcoinjs/ecpair, commit d122cbf): key pairs.
+- bip322-js 4.0.1 (https://github.com/ACken2/bip322-js, commit a282b69): BIP-322 signing.
+- bitcoinjs-message 2.2.0 (https://github.com/bitcoinjs/bitcoinjs-message, commit 18cac97): P2PKH message signing.
+
+All four are MIT licensed; see LICENSE for the text. Copyright notices:
+- bitcoinjs-lib: Copyright (c) 2011-2020 bitcoinjs-lib contributors
+- ecpair: Copyright (c) 2011-2021 bitcoinjs-lib contributors
+- bip322-js: Copyright (c) 2023 Ken Sze
+- bitcoinjs-message: Copyright (c) 2015-2016 Bitcoinjs developers
+
+Modifications by SODAX:
+- Kept only what SODAX uses: P2PKH, P2SH-P2WPKH, P2WPKH and key-path P2TR payments built from a public key,
+  address decoding, private-key pairs with compressed public keys, and message signing with a key pair.
+- Curve operations and hashes come from @noble/curves and @noble/hashes, and encodings from @scure/base, in place of
+  secp256k1, @bitcoinerlab/secp256k1, elliptic, create-hash, bs58check, bech32, wif and typeforce.
+- Payments are plain objects, not lazy getters. `hash` of a Taproot payment is left out where upstream sets `null`.
+- BIP-322 signing takes the key pair and address type instead of a WIF key and an address, and loads
+  bitcoinjs-lib when it is called.

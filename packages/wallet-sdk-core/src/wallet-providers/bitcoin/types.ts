@@ -1,5 +1,5 @@
+import type { ECPairInterface } from '@sodax/bitcoin-sdk';
 import type { BtcAddressType, Hex } from '@sodax/types';
-import type { ECPairInterface } from 'ecpair';
 
 export type BitcoinNetwork = 'TESTNET' | 'MAINNET';
 

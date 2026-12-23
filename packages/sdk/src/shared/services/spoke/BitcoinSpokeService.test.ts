@@ -9,6 +9,7 @@ import { mockBitcoinWalletProvider } from '../../../test-utils/walletProviders.j
 import { Sodax } from '../../entities/Sodax.js';
 import { BitcoinSpokeService } from './BitcoinSpokeService.js';
 import type { SendMessageParams } from '../../types/spoke-types.js';
+import v2 from './bitcoin-v2-deposits.fixture.json';
 
 const sodax = new Sodax();
 const btcSpoke = sodax.spoke.bitcoin;
@@ -495,6 +496,40 @@ describe('BitcoinSpokeService.deposit', () => {
       expect(receivedUtxos[0], row.label).toMatchObject(row.kept);
       buildSpy.mockRestore();
     }
+  });
+});
+
+describe('BitcoinSpokeService — USER deposits, against the outputs of @sodax/sdk 2.4.0', () => {
+  const { P2PKH, P2SH, P2WPKH } = v2.deposits;
+
+  it.each(
+    Object.entries(v2.deposits),
+  )('%s: builds the same PSBT, as a Psbt of the shared bitcoinjs-lib', async (_, row) => {
+    const { Psbt } = await import('bitcoinjs-lib');
+    setFetch(url => (url.endsWith(`/tx/${row.txid}/hex`) ? text(row.fundingTx) : new Response(null, { status: 404 })));
+    getPublicKey.mockResolvedValue(row.publicKey);
+    vi.spyOn(mockBtcProvider, 'getWalletAddress').mockResolvedValue(row.address);
+
+    const utxos = [{ txid: row.txid, vout: 0, value: 100_000, status: { confirmed: true } }];
+    const token = btcConfig.supportedTokens.BTC.address;
+    const psbt = await btcSpoke.buildDepositPsbt(row.address, mockBtcProvider, BTC, token, 20_000n, '0xabcdef', utxos);
+
+    expect(psbt).toBeInstanceOf(Psbt);
+    expect(psbt.toBase64()).toBe(row.psbt);
+  });
+
+  it.each(Object.entries({ P2PKH, P2SH, P2WPKH }))('%s: broadcasts the same transaction', async (_, row) => {
+    const { Psbt } = await import('bitcoinjs-lib');
+    const signTransaction = vi.spyOn(mockBtcProvider, 'signTransaction').mockResolvedValue(row.signedPsbt);
+    const broadcast: unknown[] = [];
+    setFetch((_url, init) => {
+      broadcast.push(init?.body);
+      return text(TX_HASH);
+    });
+
+    expect(await btcSpoke.signAndBroadcastTransaction(Psbt.fromBase64(row.psbt), mockBtcProvider)).toBe(TX_HASH);
+    expect(signTransaction).toHaveBeenCalledWith(row.psbt, false);
+    expect(broadcast).toEqual([row.broadcast]);
   });
 });
 
