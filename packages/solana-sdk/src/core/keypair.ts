@@ -1,4 +1,4 @@
-import { getPublicKey } from '@noble/ed25519';
+import { getPublicKey } from './ed25519.js';
 import { PublicKey } from './public-key.js';
 import type { Signer } from './transaction.js';
 

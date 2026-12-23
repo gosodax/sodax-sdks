@@ -9,4 +9,6 @@ Private workspace package, never published. It holds the parts of `@solana/web3.
 
 `createConnection` returns an object with the whole `Connection` API of `@solana/web3.js`. The calls SODAX makes are built in; the first other call loads a bundled copy of web3.js. TypeScript sees web3.js's own types in apps that install it, and a copy of them in apps that don't.
 
+The package runs no code on import, so an app keeps only the parts it uses. `test/tree-shaking.test.ts` checks this by bundling each entry.
+
 Upstream versions and commits are in `package.json` under `upstream`; what changed from upstream is in [NOTICE](https://github.com/gosodax/sodax-sdks/blob/main/packages/solana-sdk/NOTICE). Parity tests compare its output with fixtures captured from the upstream packages. Contributor notes are in [AGENTS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/solana-sdk/AGENTS.md).

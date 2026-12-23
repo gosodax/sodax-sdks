@@ -1,14 +1,12 @@
-import { hashes, Point } from '@noble/ed25519';
-import { sha256, sha512 } from '@noble/hashes/sha2.js';
+import { Point } from '@noble/ed25519';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { Buffer } from 'buffer';
 import { decodeBase58, encodeBase58 } from './bytes.js';
 import { KeyNumber } from './key-number.js';
 
-hashes.sha512 = sha512;
-
 const PUBLIC_KEY_LENGTH = 32;
 const MAX_SEED_LENGTH = 32;
-const PDA_MARKER = new TextEncoder().encode('ProgramDerivedAddress');
+const PDA_MARKER = 'ProgramDerivedAddress';
 
 /** The part of a public key SODAX reads; `@solana/web3.js` keys satisfy it too. */
 export interface PublicKeyLike {
@@ -93,7 +91,9 @@ export class PublicKey implements PublicKeyLike {
   static findProgramAddressSync(seeds: Uint8Array[], programId: PublicKeyLike): [PublicKey, number] {
     if (seeds.some(seed => seed.length > MAX_SEED_LENGTH)) throw new TypeError('Max seed length exceeded');
     for (let bump = 255; bump > 0; bump--) {
-      const address = sha256(Buffer.concat([...seeds, Uint8Array.of(bump), programId.toBytes(), PDA_MARKER]));
+      const address = sha256(
+        Buffer.concat([...seeds, Uint8Array.of(bump), programId.toBytes(), Buffer.from(PDA_MARKER)]),
+      );
       if (!isOnCurve(address)) return [new PublicKey(address), bump];
     }
     throw new Error('Unable to find a viable program address nonce');
