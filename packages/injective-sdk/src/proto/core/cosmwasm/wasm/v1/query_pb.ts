@@ -9,7 +9,7 @@ export interface QuerySmartContractStateRequest {
 }
 
 export const QuerySmartContractStateRequest: MessageType<QuerySmartContractStateRequest> =
-  new MessageType<QuerySmartContractStateRequest>('cosmwasm.wasm.v1.QuerySmartContractStateRequest', [
+  /* @__PURE__ */ new MessageType<QuerySmartContractStateRequest>('cosmwasm.wasm.v1.QuerySmartContractStateRequest', [
     { no: 1, name: 'address', kind: 'scalar', T: 9 },
     { no: 2, name: 'query_data', kind: 'scalar', T: 12 },
   ]);
@@ -19,10 +19,10 @@ export interface QuerySmartContractStateResponse {
 }
 
 export const QuerySmartContractStateResponse: MessageType<QuerySmartContractStateResponse> =
-  new MessageType<QuerySmartContractStateResponse>('cosmwasm.wasm.v1.QuerySmartContractStateResponse', [
+  /* @__PURE__ */ new MessageType<QuerySmartContractStateResponse>('cosmwasm.wasm.v1.QuerySmartContractStateResponse', [
     { no: 1, name: 'data', kind: 'scalar', T: 12 },
   ]);
 
-export const Query: ServiceType = new ServiceType('cosmwasm.wasm.v1.Query', [
+export const Query: ServiceType = /* @__PURE__ */ new ServiceType('cosmwasm.wasm.v1.Query', [
   { name: 'SmartContractState', I: QuerySmartContractStateRequest, O: QuerySmartContractStateResponse },
 ]);

@@ -8,20 +8,20 @@ export interface QueryAccountRequest {
   address: string;
 }
 
-export const QueryAccountRequest: MessageType<QueryAccountRequest> = new MessageType<QueryAccountRequest>(
-  'cosmos.auth.v1beta1.QueryAccountRequest',
-  [{ no: 1, name: 'address', kind: 'scalar', T: 9 }],
-);
+export const QueryAccountRequest: MessageType<QueryAccountRequest> =
+  /* @__PURE__ */ new MessageType<QueryAccountRequest>('cosmos.auth.v1beta1.QueryAccountRequest', [
+    { no: 1, name: 'address', kind: 'scalar', T: 9 },
+  ]);
 
 export interface QueryAccountResponse {
   account?: Any;
 }
 
-export const QueryAccountResponse: MessageType<QueryAccountResponse> = new MessageType<QueryAccountResponse>(
-  'cosmos.auth.v1beta1.QueryAccountResponse',
-  [{ no: 1, name: 'account', kind: 'message', T: () => Any }],
-);
+export const QueryAccountResponse: MessageType<QueryAccountResponse> =
+  /* @__PURE__ */ new MessageType<QueryAccountResponse>('cosmos.auth.v1beta1.QueryAccountResponse', [
+    { no: 1, name: 'account', kind: 'message', T: () => Any },
+  ]);
 
-export const Query: ServiceType = new ServiceType('cosmos.auth.v1beta1.Query', [
+export const Query: ServiceType = /* @__PURE__ */ new ServiceType('cosmos.auth.v1beta1.Query', [
   { name: 'Account', I: QueryAccountRequest, O: QueryAccountResponse },
 ]);

@@ -8,31 +8,31 @@ type ProviderCache = Partial<Record<Wallet, BrowserEip1193Provider>>;
 const eip6963Providers: ProviderCache = {};
 
 const walletProviderMetadata: Partial<Record<Wallet, { names: string[]; rdns: string[] }>> = {
-  [Wallet.Metamask]: { names: ['metamask'], rdns: ['io.metamask', 'io.metamask.flask'] },
-  [Wallet.Rabby]: { names: ['rabby', 'rabby wallet'], rdns: ['io.rabby'] },
-  [Wallet.Rainbow]: { names: ['rainbow', 'rainbow wallet'], rdns: ['me.rainbow'] },
-  [Wallet.Phantom]: { names: ['phantom', 'phantom wallet'], rdns: ['app.phantom'] },
-  [Wallet.OkxWallet]: { names: ['okx', 'okx wallet', 'okxwallet'], rdns: ['com.okex.wallet'] },
-  [Wallet.BitGet]: { names: ['bitget', 'bitget wallet', 'bitkeep'], rdns: ['com.bitget.web3', 'com.bitget.wallet'] },
-  [Wallet.TrustWallet]: {
+  metamask: { names: ['metamask'], rdns: ['io.metamask', 'io.metamask.flask'] },
+  rabby: { names: ['rabby', 'rabby wallet'], rdns: ['io.rabby'] },
+  rainbow: { names: ['rainbow', 'rainbow wallet'], rdns: ['me.rainbow'] },
+  phantom: { names: ['phantom', 'phantom wallet'], rdns: ['app.phantom'] },
+  'okx-wallet': { names: ['okx', 'okx wallet', 'okxwallet'], rdns: ['com.okex.wallet'] },
+  BitGet: { names: ['bitget', 'bitget wallet', 'bitkeep'], rdns: ['com.bitget.web3', 'com.bitget.wallet'] },
+  'trust-wallet': {
     names: ['trust', 'trust wallet', 'trustwallet'],
     rdns: ['com.trustwallet.app', 'com.trustwallet'],
   },
-  [Wallet.KeplrEvm]: {
+  'keplr-evm': {
     names: ['keplr', 'keplr wallet', 'keplr-evm'],
     rdns: ['app.keplr', 'io.keplr', 'io.keplr.wallet'],
   },
 };
 
 const legacyProviderInitializedEvents: Partial<Record<Wallet, string>> = {
-  [Wallet.Metamask]: 'ethereum#initialized',
-  [Wallet.Rabby]: 'rabby#initialized',
-  [Wallet.Rainbow]: 'rainbow#initialized',
-  [Wallet.Phantom]: 'phantom#initialized',
-  [Wallet.OkxWallet]: 'okxwallet#initialized',
-  [Wallet.BitGet]: 'bitkeep#initialized',
-  [Wallet.TrustWallet]: 'trustwallet#initialized',
-  [Wallet.KeplrEvm]: 'keplr#initialized',
+  metamask: 'ethereum#initialized',
+  rabby: 'rabby#initialized',
+  rainbow: 'rainbow#initialized',
+  phantom: 'phantom#initialized',
+  'okx-wallet': 'okxwallet#initialized',
+  BitGet: 'bitkeep#initialized',
+  'trust-wallet': 'trustwallet#initialized',
+  'keplr-evm': 'keplr#initialized',
 };
 
 const competingMetaMaskFlags = [
