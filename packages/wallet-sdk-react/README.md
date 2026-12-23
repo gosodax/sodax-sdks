@@ -6,7 +6,7 @@ React layer over [`@sodax/wallet-sdk-core`](https://github.com/gosodax/sodax-sdk
 
 - **Unified wallet connectivity** across every supported chain family
   - EVM (Sonic hub, Ethereum, Arbitrum, Base, BSC, Optimism, Polygon, Avalanche, HyperEVM, Lightlink, Redbelly, Kaia, Hedera, Robinhood, Monad) — EIP-6963 + WalletConnect
-  - Solana, Sui, Stellar, Injective, Bitcoin, NEAR, Stacks, Tron, TON (TonConnect; set `TON.manifestUrl` to your app's `tonconnect-manifest.json`. `@tonconnect/ui` loads on the first TON connect; the TON address and cell code is bundled, so no `@ton/*` install is needed), Zcash (Noir Wallet; deposits also need an address-indexed `rpcUrl` for `ZCASH_MAINNET` in the SDK config), Cardano (Lace; balances read Koios through `CARDANO.chains[CARDANO_MAINNET].rpcUrl` when set, otherwise only the connected Lace address's own balance)
+  - Solana, Sui, Stellar, Injective, Bitcoin, NEAR, Stacks, Tron, TON (TonConnect; set `TON.manifestUrl` to your app's `tonconnect-manifest.json`. `@tonconnect/ui` loads on the first TON connect; the TON address and cell code ships with this package and loads on the first TON balance read, so no `@ton/*` install is needed), Zcash (Noir Wallet; deposits also need an address-indexed `rpcUrl` for `ZCASH_MAINNET` in the SDK config), Cardano (Lace; balances read Koios through `CARDANO.chains[CARDANO_MAINNET].rpcUrl` when set, otherwise only the connected Lace address's own balance)
 - **Single-store state** — `useXAccount`, `useXConnection`, `useXAccounts` all read the same Zustand slice; persisted to `localStorage`
 - **Bridge to `@sodax/sdk`** — `useWalletProvider` returns a typed `IXxxWalletProvider` ready to plug into any SDK call
 - **Headless wallet modal** — `useWalletModal` state machine (chainSelect → walletSelect → connecting → success | error), render-agnostic
@@ -122,6 +122,10 @@ The full guide lives in [`docs/`](https://github.com/gosodax/sodax-sdks/tree/mai
 ### Solana balance batching
 
 Multi-token Solana balance reads batch the legacy SPL Token and Token-2022 associated-account candidates in requests of at most 100 accounts. Native SOL remains a separate balance request. If any of these RPC requests fails, `getBalances` rejects instead of reporting zero balances, so callers such as `useXBalances` surface an error and keep their last good data.
+
+### TON balance reads
+
+The first TON balance read loads the TON address and cell code. If that load fails, `getBalance` and `getBalances` reject instead of reporting zero balances. A failed RPC read still reports zero.
 
 ### Stellar balance batching
 

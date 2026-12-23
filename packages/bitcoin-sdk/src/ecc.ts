@@ -1,11 +1,9 @@
 import { bytesToNumberBE } from '@noble/curves/abstract/utils';
 import { schnorr, secp256k1 } from '@noble/curves/secp256k1';
 
-const Point = secp256k1.ProjectivePoint;
-
 const EVEN_Y = 0x02;
 
-const liftX = (xOnly: Uint8Array) => Point.fromHex(Uint8Array.from([EVEN_Y, ...xOnly]));
+const liftX = (xOnly: Uint8Array) => secp256k1.ProjectivePoint.fromHex(Uint8Array.from([EVEN_Y, ...xOnly]));
 
 function isXOnlyPoint(xOnly: Uint8Array): boolean {
   try {
@@ -27,10 +25,11 @@ export const ecc = {
   isXOnlyPoint,
   xOnlyPointAddTweak(xOnly: Uint8Array, tweak: Uint8Array): { parity: 0 | 1; xOnlyPubkey: Uint8Array } | null {
     if (!isXOnlyPoint(xOnly)) throw new Error('Expected Point');
+    const { BASE, ZERO } = secp256k1.ProjectivePoint;
     const scalar = readTweak(tweak);
     const point = liftX(xOnly);
-    const tweaked = scalar === 0n ? point : point.add(Point.BASE.multiply(scalar));
-    if (tweaked.equals(Point.ZERO)) return null;
+    const tweaked = scalar === 0n ? point : point.add(BASE.multiply(scalar));
+    if (tweaked.equals(ZERO)) return null;
     const [prefix, ...xOnlyPubkey] = tweaked.toRawBytes(true);
     return { parity: prefix === EVEN_Y ? 0 : 1, xOnlyPubkey: Uint8Array.from(xOnlyPubkey) };
   },

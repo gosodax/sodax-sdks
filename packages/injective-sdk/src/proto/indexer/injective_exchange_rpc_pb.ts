@@ -11,7 +11,7 @@ export interface BroadcastCosmosTxRequest {
 }
 
 export const BroadcastCosmosTxRequest: MessageType<BroadcastCosmosTxRequest> =
-  new MessageType<BroadcastCosmosTxRequest>('injective_exchange_rpc.BroadcastCosmosTxRequest', [
+  /* @__PURE__ */ new MessageType<BroadcastCosmosTxRequest>('injective_exchange_rpc.BroadcastCosmosTxRequest', [
     {
       no: 1,
       name: 'tx',
@@ -45,7 +45,7 @@ export interface BroadcastCosmosTxResponse {
 }
 
 export const BroadcastCosmosTxResponse: MessageType<BroadcastCosmosTxResponse> =
-  new MessageType<BroadcastCosmosTxResponse>('injective_exchange_rpc.BroadcastCosmosTxResponse', [
+  /* @__PURE__ */ new MessageType<BroadcastCosmosTxResponse>('injective_exchange_rpc.BroadcastCosmosTxResponse', [
     {
       no: 1,
       name: 'tx_hash',
@@ -109,7 +109,7 @@ export interface BroadcastTxRequest {
   signMode: string;
 }
 
-export const BroadcastTxRequest: MessageType<BroadcastTxRequest> = new MessageType<BroadcastTxRequest>(
+export const BroadcastTxRequest: MessageType<BroadcastTxRequest> = /* @__PURE__ */ new MessageType<BroadcastTxRequest>(
   'injective_exchange_rpc.BroadcastTxRequest',
   [
     {
@@ -177,9 +177,8 @@ export interface BroadcastTxResponse {
   timestamp: string;
 }
 
-export const BroadcastTxResponse: MessageType<BroadcastTxResponse> = new MessageType<BroadcastTxResponse>(
-  'injective_exchange_rpc.BroadcastTxResponse',
-  [
+export const BroadcastTxResponse: MessageType<BroadcastTxResponse> =
+  /* @__PURE__ */ new MessageType<BroadcastTxResponse>('injective_exchange_rpc.BroadcastTxResponse', [
     {
       no: 1,
       name: 'tx_hash',
@@ -229,35 +228,37 @@ export const BroadcastTxResponse: MessageType<BroadcastTxResponse> = new Message
       kind: 'scalar',
       T: 9,
     },
-  ],
-);
+  ]);
 
 export interface CosmosCoin {
   denom: string;
   amount: string;
 }
 
-export const CosmosCoin: MessageType<CosmosCoin> = new MessageType<CosmosCoin>('injective_exchange_rpc.CosmosCoin', [
-  {
-    no: 1,
-    name: 'denom',
-    kind: 'scalar',
-    T: 9,
-  },
-  {
-    no: 2,
-    name: 'amount',
-    kind: 'scalar',
-    T: 9,
-  },
-]);
+export const CosmosCoin: MessageType<CosmosCoin> = /* @__PURE__ */ new MessageType<CosmosCoin>(
+  'injective_exchange_rpc.CosmosCoin',
+  [
+    {
+      no: 1,
+      name: 'denom',
+      kind: 'scalar',
+      T: 9,
+    },
+    {
+      no: 2,
+      name: 'amount',
+      kind: 'scalar',
+      T: 9,
+    },
+  ],
+);
 
 export interface CosmosPubKey {
   type: string;
   key: string;
 }
 
-export const CosmosPubKey: MessageType<CosmosPubKey> = new MessageType<CosmosPubKey>(
+export const CosmosPubKey: MessageType<CosmosPubKey> = /* @__PURE__ */ new MessageType<CosmosPubKey>(
   'injective_exchange_rpc.CosmosPubKey',
   [
     {
@@ -281,7 +282,7 @@ export interface CosmosTxFee {
   delegateFee: boolean;
 }
 
-export const CosmosTxFee: MessageType<CosmosTxFee> = new MessageType<CosmosTxFee>(
+export const CosmosTxFee: MessageType<CosmosTxFee> = /* @__PURE__ */ new MessageType<CosmosTxFee>(
   'injective_exchange_rpc.CosmosTxFee',
   [
     { no: 1, name: 'price', kind: 'message', repeat: 2, T: () => CosmosCoin },
@@ -303,7 +304,7 @@ export const CosmosTxFee: MessageType<CosmosTxFee> = new MessageType<CosmosTxFee
 
 export type GetFeePayerRequest = {};
 
-export const GetFeePayerRequest: MessageType<GetFeePayerRequest> = new MessageType<GetFeePayerRequest>(
+export const GetFeePayerRequest: MessageType<GetFeePayerRequest> = /* @__PURE__ */ new MessageType<GetFeePayerRequest>(
   'injective_exchange_rpc.GetFeePayerRequest',
   [],
 );
@@ -313,9 +314,8 @@ export interface GetFeePayerResponse {
   feePayerPubKey?: CosmosPubKey;
 }
 
-export const GetFeePayerResponse: MessageType<GetFeePayerResponse> = new MessageType<GetFeePayerResponse>(
-  'injective_exchange_rpc.GetFeePayerResponse',
-  [
+export const GetFeePayerResponse: MessageType<GetFeePayerResponse> =
+  /* @__PURE__ */ new MessageType<GetFeePayerResponse>('injective_exchange_rpc.GetFeePayerResponse', [
     {
       no: 1,
       name: 'fee_payer',
@@ -323,8 +323,7 @@ export const GetFeePayerResponse: MessageType<GetFeePayerResponse> = new Message
       T: 9,
     },
     { no: 2, name: 'fee_payer_pub_key', kind: 'message', T: () => CosmosPubKey },
-  ],
-);
+  ]);
 
 export interface PrepareCosmosTxRequest {
   chainId: bigint;
@@ -335,9 +334,8 @@ export interface PrepareCosmosTxRequest {
   msgs: Uint8Array[];
 }
 
-export const PrepareCosmosTxRequest: MessageType<PrepareCosmosTxRequest> = new MessageType<PrepareCosmosTxRequest>(
-  'injective_exchange_rpc.PrepareCosmosTxRequest',
-  [
+export const PrepareCosmosTxRequest: MessageType<PrepareCosmosTxRequest> =
+  /* @__PURE__ */ new MessageType<PrepareCosmosTxRequest>('injective_exchange_rpc.PrepareCosmosTxRequest', [
     {
       no: 1,
       name: 'chain_id',
@@ -372,8 +370,7 @@ export const PrepareCosmosTxRequest: MessageType<PrepareCosmosTxRequest> = new M
       repeat: 2,
       T: 12,
     },
-  ],
-);
+  ]);
 
 export interface PrepareCosmosTxResponse {
   tx: Uint8Array;
@@ -384,9 +381,8 @@ export interface PrepareCosmosTxResponse {
   feePayerPubKey?: CosmosPubKey;
 }
 
-export const PrepareCosmosTxResponse: MessageType<PrepareCosmosTxResponse> = new MessageType<PrepareCosmosTxResponse>(
-  'injective_exchange_rpc.PrepareCosmosTxResponse',
-  [
+export const PrepareCosmosTxResponse: MessageType<PrepareCosmosTxResponse> =
+  /* @__PURE__ */ new MessageType<PrepareCosmosTxResponse>('injective_exchange_rpc.PrepareCosmosTxResponse', [
     {
       no: 1,
       name: 'tx',
@@ -418,8 +414,7 @@ export const PrepareCosmosTxResponse: MessageType<PrepareCosmosTxResponse> = new
       T: 9,
     },
     { no: 6, name: 'fee_payer_pub_key', kind: 'message', T: () => CosmosPubKey },
-  ],
-);
+  ]);
 
 export interface PrepareTxRequest {
   chainId: bigint;
@@ -432,7 +427,7 @@ export interface PrepareTxRequest {
   eip712Wrapper: string;
 }
 
-export const PrepareTxRequest: MessageType<PrepareTxRequest> = new MessageType<PrepareTxRequest>(
+export const PrepareTxRequest: MessageType<PrepareTxRequest> = /* @__PURE__ */ new MessageType<PrepareTxRequest>(
   'injective_exchange_rpc.PrepareTxRequest',
   [
     {
@@ -494,7 +489,7 @@ export interface PrepareTxResponse {
   feePayerSig: string;
 }
 
-export const PrepareTxResponse: MessageType<PrepareTxResponse> = new MessageType<PrepareTxResponse>(
+export const PrepareTxResponse: MessageType<PrepareTxResponse> = /* @__PURE__ */ new MessageType<PrepareTxResponse>(
   'injective_exchange_rpc.PrepareTxResponse',
   [
     {
@@ -537,10 +532,13 @@ export const PrepareTxResponse: MessageType<PrepareTxResponse> = new MessageType
   ],
 );
 
-export const InjectiveExchangeRPC: ServiceType = new ServiceType('injective_exchange_rpc.InjectiveExchangeRPC', [
-  { name: 'PrepareTx', I: PrepareTxRequest, O: PrepareTxResponse },
-  { name: 'BroadcastTx', I: BroadcastTxRequest, O: BroadcastTxResponse },
-  { name: 'PrepareCosmosTx', I: PrepareCosmosTxRequest, O: PrepareCosmosTxResponse },
-  { name: 'BroadcastCosmosTx', I: BroadcastCosmosTxRequest, O: BroadcastCosmosTxResponse },
-  { name: 'GetFeePayer', I: GetFeePayerRequest, O: GetFeePayerResponse },
-]);
+export const InjectiveExchangeRPC: ServiceType = /* @__PURE__ */ new ServiceType(
+  'injective_exchange_rpc.InjectiveExchangeRPC',
+  [
+    { name: 'PrepareTx', I: PrepareTxRequest, O: PrepareTxResponse },
+    { name: 'BroadcastTx', I: BroadcastTxRequest, O: BroadcastTxResponse },
+    { name: 'PrepareCosmosTx', I: PrepareCosmosTxRequest, O: PrepareCosmosTxResponse },
+    { name: 'BroadcastCosmosTx', I: BroadcastCosmosTxRequest, O: BroadcastCosmosTxResponse },
+    { name: 'GetFeePayer', I: GetFeePayerRequest, O: GetFeePayerResponse },
+  ],
+);

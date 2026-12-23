@@ -38,10 +38,16 @@ const SIGNATURE_LENGTH = 64;
 type RpcError = { code?: unknown; message: string; data?: unknown };
 type RpcResult<T> = { result: T } | { error: RpcError };
 
-const isRpcFailure = isObjectOf<{ error: RpcError }>({
-  error: isObjectOf<RpcError>({ code: (_): _ is unknown => true, message: isString, data: (_): _ is unknown => true }),
-});
-const hasLogs = isObjectOf<{ logs?: string[] | null }>({ logs: isOptional(isNullable(isArrayOf(isString))) });
+const isRpcFailure = /* @__PURE__ */ (() =>
+  isObjectOf<{ error: RpcError }>({
+    error: isObjectOf<RpcError>({
+      code: (_): _ is unknown => true,
+      message: isString,
+      data: (_): _ is unknown => true,
+    }),
+  }))();
+const hasLogs = /* @__PURE__ */ (() =>
+  isObjectOf<{ logs?: string[] | null }>({ logs: isOptional(isNullable(isArrayOf(isString))) }))();
 
 const withContext = <T>(guard: Guard<T>): Guard<RpcResponseAndContext<T>> =>
   isObjectOf<RpcResponseAndContext<T>>({ context: isObjectOf<{ slot: number }>({ slot: isNumber }), value: guard });

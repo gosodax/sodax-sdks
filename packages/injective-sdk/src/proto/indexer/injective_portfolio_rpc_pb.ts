@@ -9,29 +9,33 @@ export interface AccountPortfolioBalancesRequest {
 }
 
 export const AccountPortfolioBalancesRequest: MessageType<AccountPortfolioBalancesRequest> =
-  new MessageType<AccountPortfolioBalancesRequest>('injective_portfolio_rpc.AccountPortfolioBalancesRequest', [
-    {
-      no: 1,
-      name: 'account_address',
-      kind: 'scalar',
-      T: 9,
-    },
-    {
-      no: 2,
-      name: 'usd',
-      kind: 'scalar',
-      T: 8,
-    },
-  ]);
+  /* @__PURE__ */ new MessageType<AccountPortfolioBalancesRequest>(
+    'injective_portfolio_rpc.AccountPortfolioBalancesRequest',
+    [
+      {
+        no: 1,
+        name: 'account_address',
+        kind: 'scalar',
+        T: 9,
+      },
+      {
+        no: 2,
+        name: 'usd',
+        kind: 'scalar',
+        T: 8,
+      },
+    ],
+  );
 
 export interface AccountPortfolioBalancesResponse {
   portfolio?: PortfolioBalances;
 }
 
 export const AccountPortfolioBalancesResponse: MessageType<AccountPortfolioBalancesResponse> =
-  new MessageType<AccountPortfolioBalancesResponse>('injective_portfolio_rpc.AccountPortfolioBalancesResponse', [
-    { no: 1, name: 'portfolio', kind: 'message', T: () => PortfolioBalances },
-  ]);
+  /* @__PURE__ */ new MessageType<AccountPortfolioBalancesResponse>(
+    'injective_portfolio_rpc.AccountPortfolioBalancesResponse',
+    [{ no: 1, name: 'portfolio', kind: 'message', T: () => PortfolioBalances }],
+  );
 
 export interface Coin {
   denom: string;
@@ -39,7 +43,7 @@ export interface Coin {
   usdValue: string;
 }
 
-export const Coin: MessageType<Coin> = new MessageType<Coin>('injective_portfolio_rpc.Coin', [
+export const Coin: MessageType<Coin> = /* @__PURE__ */ new MessageType<Coin>('injective_portfolio_rpc.Coin', [
   {
     no: 1,
     name: 'denom',
@@ -65,7 +69,7 @@ export interface PortfolioBalances {
   bankBalances: Coin[];
 }
 
-export const PortfolioBalances: MessageType<PortfolioBalances> = new MessageType<PortfolioBalances>(
+export const PortfolioBalances: MessageType<PortfolioBalances> = /* @__PURE__ */ new MessageType<PortfolioBalances>(
   'injective_portfolio_rpc.PortfolioBalances',
   [
     {
@@ -78,6 +82,7 @@ export const PortfolioBalances: MessageType<PortfolioBalances> = new MessageType
   ],
 );
 
-export const InjectivePortfolioRPC: ServiceType = new ServiceType('injective_portfolio_rpc.InjectivePortfolioRPC', [
-  { name: 'AccountPortfolioBalances', I: AccountPortfolioBalancesRequest, O: AccountPortfolioBalancesResponse },
-]);
+export const InjectivePortfolioRPC: ServiceType = /* @__PURE__ */ new ServiceType(
+  'injective_portfolio_rpc.InjectivePortfolioRPC',
+  [{ name: 'AccountPortfolioBalances', I: AccountPortfolioBalancesRequest, O: AccountPortfolioBalancesResponse }],
+);

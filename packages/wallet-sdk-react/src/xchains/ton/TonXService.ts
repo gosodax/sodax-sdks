@@ -2,7 +2,6 @@ import { Buffer } from 'buffer';
 import { XService } from '@/core/XService.js';
 import type { XToken } from '@sodax/types';
 import type { TonConnectUI } from '@tonconnect/ui';
-import { Address, beginCell, Cell } from '@sodax/ton-sdk';
 
 const DEFAULT_RPC = 'https://toncenter.com/api/v2/jsonRPC';
 const NATIVE_TON = '0x0000000000000000000000000000000000000000';
@@ -80,10 +79,12 @@ export class TonXService extends XService {
     return body.ok ? body.result : undefined;
   }
 
-  /** @warning Failures return `0n`, indistinguishable from a zero balance. */
+  /** @warning Failed reads return `0n`, indistinguishable from a zero balance. Failing to load the TON code rejects. */
   override async getBalance(address: string | undefined, xToken: XToken): Promise<bigint> {
     const account = this.ui?.account;
     if (!address || !account?.publicKey || `0x${account.publicKey.toLowerCase()}` !== address.toLowerCase()) return 0n;
+    // On demand, because every app's first bundle has this service. Not in the `try`: a failed load must not read as 0.
+    const { Address, beginCell, Cell } = await import('@sodax/ton-sdk');
     const owner = Address.parseRaw(account.address).toString();
     try {
       if (xToken.address.toLowerCase() === NATIVE_TON) {

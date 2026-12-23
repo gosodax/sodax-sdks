@@ -17,9 +17,6 @@ import { uint8ArrayToHex } from '../../../utils/encoding.js';
 import { BaseGrpcConsumer } from '../../../client/base/BaseGrpcConsumer.js';
 
 const DEFAULT_TX_POLL_INTERVAL_MS = 500;
-const DEFAULT_TX_BLOCK_INCLUSION_TIMEOUT_IN_MS = Math.floor(
-  DEFAULT_BLOCK_TIMEOUT_HEIGHT * DEFAULT_BLOCK_TIME_IN_SECONDS * 1000,
-);
 
 /** A Cosmos `TxResponse` with numeric height/gas and `txHash` in camel case. */
 export type TxResponse = Omit<TxResponsePb, 'height' | 'gasWanted' | 'gasUsed'> & {
@@ -93,7 +90,7 @@ export class TxGrpcApi extends BaseGrpcConsumer {
   /** Polls {@link fetchTx} until the transaction is included, it fails, or `timeout` elapses. */
   public async fetchTxPoll({
     txHash,
-    timeout = DEFAULT_TX_BLOCK_INCLUSION_TIMEOUT_IN_MS,
+    timeout = DEFAULT_BLOCK_TIMEOUT_HEIGHT * DEFAULT_BLOCK_TIME_IN_SECONDS * 1000,
     pollingInterval = DEFAULT_TX_POLL_INTERVAL_MS,
   }: {
     txHash: string;

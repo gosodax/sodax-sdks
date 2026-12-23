@@ -7,24 +7,20 @@ import { Block as Block$ } from './types_pb.js';
 
 export type GetLatestBlockRequest = {};
 
-export const GetLatestBlockRequest: MessageType<GetLatestBlockRequest> = new MessageType<GetLatestBlockRequest>(
-  'cosmos.base.tendermint.v1beta1.GetLatestBlockRequest',
-  [],
-);
+export const GetLatestBlockRequest: MessageType<GetLatestBlockRequest> =
+  /* @__PURE__ */ new MessageType<GetLatestBlockRequest>('cosmos.base.tendermint.v1beta1.GetLatestBlockRequest', []);
 
 export interface GetLatestBlockResponse {
   block?: Block;
   sdkBlock?: Block$;
 }
 
-export const GetLatestBlockResponse: MessageType<GetLatestBlockResponse> = new MessageType<GetLatestBlockResponse>(
-  'cosmos.base.tendermint.v1beta1.GetLatestBlockResponse',
-  [
+export const GetLatestBlockResponse: MessageType<GetLatestBlockResponse> =
+  /* @__PURE__ */ new MessageType<GetLatestBlockResponse>('cosmos.base.tendermint.v1beta1.GetLatestBlockResponse', [
     { no: 2, name: 'block', kind: 'message', T: () => Block },
     { no: 3, name: 'sdk_block', kind: 'message', T: () => Block$ },
-  ],
-);
+  ]);
 
-export const Service: ServiceType = new ServiceType('cosmos.base.tendermint.v1beta1.Service', [
+export const Service: ServiceType = /* @__PURE__ */ new ServiceType('cosmos.base.tendermint.v1beta1.Service', [
   { name: 'GetLatestBlock', I: GetLatestBlockRequest, O: GetLatestBlockResponse },
 ]);

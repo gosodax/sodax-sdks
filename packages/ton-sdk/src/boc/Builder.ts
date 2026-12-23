@@ -10,9 +10,7 @@ import type { Buffer } from 'buffer';
 import type { Address } from '../address/Address.js';
 import type { Maybe } from '../utils/maybe.js';
 import { BitBuilder } from './BitBuilder.js';
-import type { BitString } from './BitString.js';
 import { Cell } from './Cell.js';
-import type { Slice } from './Slice.js';
 
 export function beginCell(): Builder {
   return new Builder();
@@ -44,11 +42,6 @@ export class Builder {
 
   storeBit(value: boolean | number): this {
     this._bits.writeBit(value);
-    return this;
-  }
-
-  storeBits(src: BitString): this {
-    this._bits.writeBits(src);
     return this;
   }
 
@@ -102,21 +95,6 @@ export class Builder {
       this.storeBit(0);
     }
     return this;
-  }
-
-  storeSlice(src: Slice): this {
-    const c = src.clone();
-    if (c.remainingBits > 0) {
-      this.storeBits(c.loadBits(c.remainingBits));
-    }
-    while (c.remainingRefs > 0) {
-      this.storeRef(c.loadRef());
-    }
-    return this;
-  }
-
-  storeBuilder(src: Builder): this {
-    return this.storeSlice(src.endCell().beginParse());
   }
 
   store(writer: (builder: Builder) => void): this {

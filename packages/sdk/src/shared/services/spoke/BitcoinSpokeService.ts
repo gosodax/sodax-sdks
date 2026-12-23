@@ -1,8 +1,6 @@
 import { Buffer } from 'buffer';
-import { ecc } from '@sodax/bitcoin-sdk';
-import type { networks, Psbt } from 'bitcoinjs-lib';
-import { initEccLib } from 'bitcoinjs-lib/src/ecc_lib.js';
-import { bitcoin, testnet } from 'bitcoinjs-lib/src/networks.js';
+import { networks } from '@sodax/bitcoin-sdk';
+import type { Network, Psbt } from 'bitcoinjs-lib';
 import type {
   BitcoinChainKey,
   BitcoinRawTransaction,
@@ -48,9 +46,6 @@ import {
 } from '../../entities/btc/btc-utils.js';
 export type { BtcPayload, WalletMode } from '../../entities/btc/btc-utils.js';
 
-// Apps that share this bitcoinjs-lib copy rely on it being set up. Its self-check needs a global Buffer.
-initEccLib(ecc, { DANGER_DO_NOT_VERIFY_ECCLIB: true });
-
 export type BitcoinUTXO = {
   txid: string;
   vout: number;
@@ -78,7 +73,7 @@ export interface OnDemandBtcPayload {
 
 const BITCOIN_DEFAULT_FEE_RATE = 3;
 // UTXO math (bitcoinjs-lib) is number-based; convert the canonical bigint sats value once.
-const DUST_THRESHOLD = Number(BITCOIN_DUST_SATS);
+const DUST_THRESHOLD = /* @__PURE__ */ Number(BITCOIN_DUST_SATS);
 
 export class BitcoinSpokeService {
   private readonly config: ConfigService;
@@ -100,8 +95,8 @@ export class BitcoinSpokeService {
     this.maxTimeoutMs = chainConfig.pollingConfig.maxTimeoutMs;
   }
 
-  public getBtcNetwork(chainId: BitcoinChainKey): networks.Network {
-    return this.config.getChainConfig(chainId).network === 'MAINNET' ? bitcoin : testnet;
+  public getBtcNetwork(chainId: BitcoinChainKey): Network {
+    return this.config.getChainConfig(chainId).network === 'MAINNET' ? networks.bitcoin : networks.testnet;
   }
 
   public async getBalance(tokenAddress: string, walletAddress: string): Promise<bigint> {

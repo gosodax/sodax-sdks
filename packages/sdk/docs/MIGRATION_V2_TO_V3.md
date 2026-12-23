@@ -12,6 +12,10 @@ v3 no longer installs `@ton/core`, `@ton/crypto`, `@ton/ton` or `@tonconnect/sdk
 - `tonAddressHash`, `parseTonComment` and `parseJettonNotificationMemo` take the bundled types. Pass `tonAddressHash` the address string instead of a `@ton/core` `Address`; the two parse helpers only take cells from SODAX's own helpers.
 - A TonConnect wallet refusal is still rethrown as is from `TonSpokeService.deposit`. It is now recognised by the error's TonConnect `info` text instead of `instanceof` `@tonconnect/sdk`'s `UserRejectsError`.
 
+### `@sodax/wallet-sdk-react`
+
+- The TON code loads on the first TON balance read. If it cannot be loaded, for example because the network dropped, `getBalance` and `getBalances` reject. A failed RPC read still returns `0n`, as in v2. `useXBalances` turns the rejection into its error state; add a `catch` where you call the service yourself.
+
 ## Solana dependencies replaced
 
 v3 no longer installs `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-*` or `@coral-xyz/anchor`. The Solana code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. Transactions encode byte for byte as before, and swaps, balances, wallet connections and signing need no change.
@@ -46,9 +50,11 @@ import '@sodax/wallet-sdk-react/solana-wallet-adapter';
 
 ## Bitcoin dependencies slimmed
 
-Bitcoin code needs no change. Addresses, PSBTs, transactions and message signatures are the same as in v2, and SODAX still uses the `bitcoinjs-lib` 6 your app shares with it, so you can pass a `Psbt` in either direction. SODAX now loads `bitcoinjs-lib` the first time it builds or signs a Bitcoin transaction, and `sats-connect` the first time a user picks Xverse or Hana, instead of when the page loads.
+Code that uses Bitcoin through SODAX needs no change. Addresses, PSBTs, transactions and message signatures are the same as in v2, and SODAX still uses the `bitcoinjs-lib` 6 your app shares with it, so you can pass a `Psbt` in either direction. SODAX now loads `bitcoinjs-lib` the first time it builds or signs a Bitcoin transaction, and `sats-connect` the first time a user picks Xverse or Hana, instead of when the page loads.
 
 v3 no longer installs `ecpair`, `bip322-js`, `secp256k1` or `@bitcoinerlab/secp256k1`. If your code imports one of them without listing it in your own `package.json`, add the version v2 installed: `ecpair@^2.0.1`, `bip322-js@^3.0.0`, `secp256k1@^5.0.1`, `@bitcoinerlab/secp256k1@^1.2.0`. Key pairs from `ecpair` 2 still work with `BitcoinWalletProvider.getPayment`.
+
+One case needs a line of code. In v2, importing any SODAX package that includes Bitcoin called `initEccLib` on the `bitcoinjs-lib` your app shares with it. In v3 that happens only when your bundle includes `Sodax`, `BitcoinSpokeService` or `BitcoinWalletProvider`. If your app uses none of them (for example only `EvmWalletProvider`, or only `SodaxWalletProvider`) and builds Taproot addresses or transactions with `bitcoinjs-lib` itself, call `initEccLib` in your own code.
 
 One fix comes with it: `BitcoinWalletProvider.signBip322Message` with a private key works again for SegWit, nested SegWit and Taproot addresses. In v2 it failed with `Need a Utxo input item for input #0` on installs that resolved `bitcoinjs-lib` 6.1.10.
 
@@ -62,6 +68,12 @@ XRP Ledger code needs no change. v3 no longer installs `xrpl` or `ripple-keypair
 | Signs a transaction type other than `Payment` and `TrustSet` through a private-key `XrpWalletProvider`, which its types never allowed | Sign it with `Wallet` from `xrpl`. SODAX now refuses it |
 
 One side effect goes away. In v2 installs with `ripple-binary-codec` older than 2.8, loading SODAX could also set `bignumber.js` to print numbers without an exponent, in your own code and in the money market USD strings. v3 leaves that setting alone, as newer v2 installs already do, so `new BigNumber('1e21').toString()` is `'1e+21'`. Use `toFixed()` where you need plain digits, for example before `BigInt()`.
+
+## Wallet providers bundle one chain at a time
+
+Imports from `@sodax/wallet-sdk-core` do not change. An app that imports one wallet provider now bundles the code of that chain only; in v2 most of the other chains came along.
+
+One side effect goes with it. In v2, importing any wallet provider also gave `bitcoinjs-lib` the curve library it needs for Taproot. v3 does so when your app uses `BitcoinWalletProvider` or `Sodax` from `@sodax/sdk`. If your own code builds Taproot payments with `bitcoinjs-lib` and your app uses neither, call `initEccLib` from `bitcoinjs-lib` yourself.
 
 ## ICON support removed
 
@@ -187,7 +199,7 @@ Stellar types in SODAX declarations are now the bundled copies, not `@stellar/st
 
 ## PancakeSwap dependencies replaced
 
-v3 no longer installs `@pancakeswap/infinity-sdk`, `@pancakeswap/v3-sdk` or `@pancakeswap/swap-sdk-core`. The concentrated-liquidity helpers SODAX uses now ship inside `@sodax/sdk`. Pool and position reads, liquidity math and the supply, increase, decrease and claim calldata are unchanged; the changes below only affect code that touched the PancakeSwap classes directly.
+v3 no longer installs `@pancakeswap/infinity-sdk`, `@pancakeswap/v3-sdk` or `@pancakeswap/swap-sdk-core`. The concentrated-liquidity helpers SODAX uses now ship inside `@sodax/sdk`. An app bundles them only when it uses `ClService` or the `Sodax` class. Pool and position reads, liquidity math and the supply, increase, decrease and claim calldata are unchanged; the changes below only affect code that touched the PancakeSwap classes directly.
 
 ### `@sodax/sdk`
 

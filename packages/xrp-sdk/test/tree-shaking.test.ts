@@ -1,8 +1,15 @@
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const src = fileURLToPath(new URL('../src/', import.meta.url));
+
+/** Compiles as `tsc` does: esbuild drops an unused enum from TypeScript, but not from the JavaScript we ship. */
+const compile = (code: string): string =>
+  ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext } })
+    .outputText;
 
 /** Bundles `code` as an app would after SODAX ships this package inside one file, where `sideEffects` has no say. */
 async function bundle(code: string): Promise<{ code: string; files: string[] }> {
@@ -16,9 +23,10 @@ async function bundle(code: string): Promise<{ code: string; files: string[] }> 
     plugins: [
       {
         name: 'one-file',
-        setup({ onResolve }) {
+        setup({ onLoad, onResolve }) {
           onResolve({ filter: /^\./ }, ({ path }) => ({ path: `${src}${path.slice(2, -3)}.ts`, sideEffects: true }));
           onResolve({ filter: /^[^.]/ }, ({ path }) => ({ path, external: true, sideEffects: false }));
+          onLoad({ filter: /\.ts$/ }, async ({ path }) => ({ contents: compile(await readFile(path, 'utf8')) }));
         },
       },
     ],

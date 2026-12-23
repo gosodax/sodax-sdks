@@ -7,7 +7,7 @@ import type { SolanaConnection } from './web3-types.js';
 type AnyFunction = (...args: unknown[]) => unknown;
 
 const isFunction = (value: unknown): value is AnyFunction => typeof value === 'function';
-const isObject = isObjectOf<object>({});
+const isObject = /* @__PURE__ */ isObjectOf<object>({});
 
 const takesOnlyTarget = (args: unknown[]): boolean => args.slice(1).every(arg => arg === undefined);
 

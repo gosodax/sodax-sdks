@@ -10,7 +10,7 @@ export interface MsgExecuteContractCompat {
 }
 
 export const MsgExecuteContractCompat: MessageType<MsgExecuteContractCompat> =
-  new MessageType<MsgExecuteContractCompat>('injective.wasmx.v1.MsgExecuteContractCompat', [
+  /* @__PURE__ */ new MessageType<MsgExecuteContractCompat>('injective.wasmx.v1.MsgExecuteContractCompat', [
     {
       no: 1,
       name: 'sender',

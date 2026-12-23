@@ -1,7 +1,7 @@
 import { Buffer } from 'buffer';
 
 const WORD_BITS = 26;
-const WORD_MASK = (1 << WORD_BITS) - 1;
+const WORD_MASK = 0x3ffffff;
 
 function toWords(bytes: Uint8Array): number[] {
   const words: number[] = [];

@@ -1,3 +1,13 @@
+/** The fields of the on-chain `PoolKey` struct. */
+export const POOL_KEY_COMPONENTS = [
+  { name: 'currency0', type: 'address' },
+  { name: 'currency1', type: 'address' },
+  { name: 'hooks', type: 'address' },
+  { name: 'poolManager', type: 'address' },
+  { name: 'fee', type: 'uint24' },
+  { name: 'parameters', type: 'bytes32' },
+] as const;
+
 /** The CLPoolManager entries SODAX reads: pool state by pool id. */
 export const CLPoolManagerAbi = [
   {
@@ -106,6 +116,26 @@ export const CLPoolManagerAbi = [
   },
 ] as const;
 
+/** On its own, so the calldata encoders do not bundle the read entries. */
+export const modifyLiquiditiesAbi = {
+  type: 'function',
+  name: 'modifyLiquidities',
+  inputs: [
+    {
+      name: 'payload',
+      type: 'bytes',
+      internalType: 'bytes',
+    },
+    {
+      name: 'deadline',
+      type: 'uint256',
+      internalType: 'uint256',
+    },
+  ],
+  outputs: [],
+  stateMutability: 'payable',
+} as const;
+
 /** The CLPositionManager entries SODAX uses: position reads, the mint event and `modifyLiquidities`. */
 export const CLPositionManagerAbi = [
   {
@@ -121,24 +151,7 @@ export const CLPositionManagerAbi = [
     ],
     anonymous: false,
   },
-  {
-    type: 'function',
-    name: 'modifyLiquidities',
-    inputs: [
-      {
-        name: 'payload',
-        type: 'bytes',
-        internalType: 'bytes',
-      },
-      {
-        name: 'deadline',
-        type: 'uint256',
-        internalType: 'uint256',
-      },
-    ],
-    outputs: [],
-    stateMutability: 'payable',
-  },
+  modifyLiquiditiesAbi,
   {
     type: 'function',
     name: 'positions',

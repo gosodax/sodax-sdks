@@ -121,6 +121,7 @@
     "@types/node": "catalog:",
     "bn.js": "^5.2.1",
     "@vitest/coverage-v8": "catalog:",
+    "esbuild": "^0.28.0",
     "knip": "catalog:",
     "madge": "catalog:",
     "tsup": "catalog:",

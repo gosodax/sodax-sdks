@@ -55,6 +55,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "esbuild": "^0.28.0",
     "knip": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

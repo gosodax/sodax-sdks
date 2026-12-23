@@ -7,7 +7,7 @@ export interface Coin {
   amount: string;
 }
 
-export const Coin: MessageType<Coin> = new MessageType<Coin>('cosmos.base.v1beta1.Coin', [
+export const Coin: MessageType<Coin> = /* @__PURE__ */ new MessageType<Coin>('cosmos.base.v1beta1.Coin', [
   {
     no: 1,
     name: 'denom',

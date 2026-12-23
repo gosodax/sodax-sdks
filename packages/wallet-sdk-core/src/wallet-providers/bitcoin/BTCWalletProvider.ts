@@ -1,8 +1,8 @@
 import { Buffer } from 'buffer';
 import {
-  ecc,
   type ECPairInterface,
   KeyPair,
+  networks,
   p2pkh,
   p2sh,
   p2tr,
@@ -12,9 +12,7 @@ import {
   taggedHash,
 } from '@sodax/bitcoin-sdk';
 import { detectBitcoinAddressType, type BtcAddressType, type IBitcoinWalletProvider } from '@sodax/types';
-import type { networks, Payment } from 'bitcoinjs-lib';
-import { initEccLib } from 'bitcoinjs-lib/src/ecc_lib.js';
-import { bitcoin, testnet } from 'bitcoinjs-lib/src/networks.js';
+import type { Network, Payment } from 'bitcoinjs-lib';
 import { keccak256 } from 'viem';
 import { BaseWalletProvider } from '../BaseWalletProvider.js';
 import type {
@@ -25,9 +23,6 @@ import type {
   BitcoinWalletDefaults,
   PrivateKeyBitcoinWalletConfig,
 } from './types.js';
-
-// Apps that share this bitcoinjs-lib copy rely on it being set up. Its self-check needs a global Buffer.
-initEccLib(ecc, { DANGER_DO_NOT_VERIFY_ECCLIB: true });
 
 const DEFAULT_ADDRESS_TYPE: BtcAddressType = 'P2WPKH';
 const DEFAULT_FINALIZE = true;
@@ -49,19 +44,19 @@ function isPkWallet(wallet: PkWallet | BitcoinBrowserWallet): wallet is PkWallet
   return wallet.type === 'PRIVATE_KEY';
 }
 
-const NETWORKS: Record<BitcoinNetwork, networks.Network> = {
-  TESTNET: testnet,
-  MAINNET: bitcoin,
+const NETWORK_NAMES: Record<BitcoinNetwork, keyof typeof networks> = {
+  TESTNET: 'testnet',
+  MAINNET: 'bitcoin',
 };
 
 export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefaults> implements IBitcoinWalletProvider {
   public readonly chainType = 'BITCOIN' as const;
   private readonly wallet: PkWallet | BitcoinBrowserWallet;
-  private readonly network: networks.Network;
+  private readonly network: Network;
 
   constructor(config: BitcoinWalletConfig) {
     super(config.defaults);
-    this.network = NETWORKS[config.network];
+    this.network = networks[NETWORK_NAMES[config.network]];
 
     if (isPkConfig(config)) {
       const keyHex = config.privateKey.startsWith('0x') ? config.privateKey.slice(2) : config.privateKey;

@@ -10,21 +10,24 @@ export interface BaseAccount {
   sequence: bigint;
 }
 
-export const BaseAccount: MessageType<BaseAccount> = new MessageType<BaseAccount>('cosmos.auth.v1beta1.BaseAccount', [
-  { no: 1, name: 'address', kind: 'scalar', T: 9 },
-  { no: 2, name: 'pub_key', kind: 'message', T: () => Any },
-  {
-    no: 3,
-    name: 'account_number',
-    kind: 'scalar',
-    T: 4,
-    L: 0,
-  },
-  {
-    no: 4,
-    name: 'sequence',
-    kind: 'scalar',
-    T: 4,
-    L: 0,
-  },
-]);
+export const BaseAccount: MessageType<BaseAccount> = /* @__PURE__ */ new MessageType<BaseAccount>(
+  'cosmos.auth.v1beta1.BaseAccount',
+  [
+    { no: 1, name: 'address', kind: 'scalar', T: 9 },
+    { no: 2, name: 'pub_key', kind: 'message', T: () => Any },
+    {
+      no: 3,
+      name: 'account_number',
+      kind: 'scalar',
+      T: 4,
+      L: 0,
+    },
+    {
+      no: 4,
+      name: 'sequence',
+      kind: 'scalar',
+      T: 4,
+      L: 0,
+    },
+  ],
+);

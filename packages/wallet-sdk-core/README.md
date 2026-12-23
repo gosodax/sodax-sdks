@@ -27,6 +27,7 @@ The Stellar code inside this package reaches your app only if you import `Stella
 - **TypeScript Compatibility**: Fully typed implementations compatible with @sodax/sdk
 - **Wallet Provider Interface**: Standardized interface for wallet connectivity across different chains
 - **Core Integration**: Seamless integration with the Core SODAX SDK
+- **Bitcoin Only When Used**: Bundlers leave SODAX's Bitcoin code out of an app that does not use `BitcoinWalletProvider`
 
 ## Supported Wallet Providers
 

@@ -12,14 +12,12 @@ import { Cell } from '../boc/Cell.js';
 import type { Maybe } from '../utils/maybe.js';
 import { type StateInit, storeStateInit } from './StateInit.js';
 
-export enum SendMode {
-  CARRY_ALL_REMAINING_BALANCE = 128,
-  CARRY_ALL_REMAINING_INCOMING_VALUE = 64,
-  DESTROY_ACCOUNT_IF_ZERO = 32,
-  PAY_GAS_SEPARATELY = 1,
-  IGNORE_ERRORS = 2,
-  NONE = 0,
-}
+/** The upstream `SendMode` flags SODAX sends with; a plain object, because an enum compiles to code that runs on load. */
+export const SendMode = {
+  PAY_GAS_SEPARATELY: 1,
+  IGNORE_ERRORS: 2,
+  NONE: 0,
+};
 
 /** `int_msg_info$0` as a wallet sends it: no extra currencies, so `value` is TON only. */
 type InternalMessageInfo = {
@@ -81,7 +79,7 @@ export function internal(src: {
       createdLt: 0n,
     },
     init: src.init ?? undefined,
-    body: src.body ?? Cell.EMPTY,
+    body: src.body ?? new Cell(),
   };
 }
 
@@ -90,7 +88,7 @@ export function external(src: { to: Address | string; init?: Maybe<StateInit>; b
   return {
     info: { type: 'external-in', dest: resolveAddress(src.to), importFee: 0n },
     init: src.init ?? undefined,
-    body: src.body || Cell.EMPTY,
+    body: src.body || new Cell(),
   };
 }
 
@@ -121,9 +119,19 @@ function storeExternalInMessageInfo(source: ExternalInMessageInfo) {
   };
 }
 
+/** Appends the bits and references of `cell` (upstream `storeSlice` and `storeBuilder`). */
+export function storeInline(builder: Builder, cell: Cell): void {
+  for (let i = 0; i < cell.bits.length; i++) {
+    builder.storeBit(cell.bits.at(i));
+  }
+  for (const ref of cell.refs) {
+    builder.storeRef(ref);
+  }
+}
+
 function storeBodyInline(builder: Builder, body: Cell): void {
   builder.storeBit(false);
-  builder.storeSlice(body.beginParse());
+  storeInline(builder, body);
 }
 
 export function storeMessageRelaxed(message: MessageRelaxed) {
@@ -136,7 +144,7 @@ export function storeMessageRelaxed(message: MessageRelaxed) {
       const initCell = beginCell().store(storeStateInit(message.init));
       if (builder.availableBits - 2 >= initCell.bits) {
         builder.storeBit(false);
-        builder.storeBuilder(initCell);
+        storeInline(builder, initCell.endCell());
       } else {
         builder.storeBit(true);
         builder.storeRef(initCell);
@@ -169,7 +177,7 @@ export function storeMessage(message: ExternalMessage) {
         builder.storeRef(initCell);
       } else {
         builder.storeBit(false);
-        builder.storeBuilder(initCell);
+        storeInline(builder, initCell.endCell());
       }
     } else {
       builder.storeBit(false);

@@ -6,11 +6,14 @@ export interface PubKey {
   key: Uint8Array;
 }
 
-export const PubKey: MessageType<PubKey> = new MessageType<PubKey>('injective.crypto.v1beta1.ethsecp256k1.PubKey', [
-  {
-    no: 1,
-    name: 'key',
-    kind: 'scalar',
-    T: 12,
-  },
-]);
+export const PubKey: MessageType<PubKey> = /* @__PURE__ */ new MessageType<PubKey>(
+  'injective.crypto.v1beta1.ethsecp256k1.PubKey',
+  [
+    {
+      no: 1,
+      name: 'key',
+      kind: 'scalar',
+      T: 12,
+    },
+  ],
+);

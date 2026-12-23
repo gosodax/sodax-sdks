@@ -6,7 +6,7 @@ export interface PubKey {
   key: Uint8Array;
 }
 
-export const PubKey: MessageType<PubKey> = new MessageType<PubKey>('cosmos.crypto.secp256k1.PubKey', [
+export const PubKey: MessageType<PubKey> = /* @__PURE__ */ new MessageType<PubKey>('cosmos.crypto.secp256k1.PubKey', [
   {
     no: 1,
     name: 'key',

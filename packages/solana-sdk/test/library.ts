@@ -9,7 +9,7 @@ import {
   TransactionInstruction,
   unpackTokenAmount,
 } from '../src/index.js';
-import { getPublicKey } from '@noble/ed25519';
+import { getPublicKey } from '../src/core/ed25519.js';
 
 /** A keypair from its 32-byte seed; the package itself only accepts 64-byte secret keys. */
 export const keypairFromSeed = (seed: Uint8Array): Keypair =>

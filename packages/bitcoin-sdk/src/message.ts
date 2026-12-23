@@ -5,7 +5,7 @@ import { hash256, taggedHash } from './hash.js';
 import type { KeyPair } from './key-pair.js';
 import { p2sh, p2tr, p2wpkh } from './payments.js';
 
-const LEGACY_MESSAGE_PREFIX = Buffer.from('\x18Bitcoin Signed Message:\n');
+const LEGACY_MESSAGE_PREFIX = /* @__PURE__ */ Buffer.from('\x18Bitcoin Signed Message:\n');
 // 27, plus 4 for a compressed public key.
 const LEGACY_HEADER = 31;
 

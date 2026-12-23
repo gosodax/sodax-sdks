@@ -745,6 +745,9 @@ importers:
       ecpair:
         specifier: ^2.1.0
         version: 2.1.0
+      esbuild:
+        specifier: ^0.28.0
+        version: 0.28.0
       knip:
         specifier: 'catalog:'
         version: 5.88.1(@types/node@22.18.1)(typescript@5.5.4)
@@ -862,6 +865,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.18.1
+      esbuild:
+        specifier: ^0.28.0
+        version: 0.28.0
       knip:
         specifier: 'catalog:'
         version: 5.88.1(@types/node@22.18.1)(typescript@5.5.4)
@@ -911,6 +917,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.18.1
+      esbuild:
+        specifier: ^0.28.0
+        version: 0.28.0
       knip:
         specifier: 'catalog:'
         version: 5.88.1(@types/node@22.18.1)(typescript@5.5.4)
@@ -1041,6 +1050,9 @@ importers:
       bn.js:
         specifier: ^5.2.1
         version: 5.2.5
+      esbuild:
+        specifier: ^0.28.0
+        version: 0.28.0
       knip:
         specifier: 'catalog:'
         version: 5.88.1(@types/node@22.18.1)(typescript@5.5.4)
@@ -1264,6 +1276,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.18.1
+      esbuild:
+        specifier: ^0.28.0
+        version: 0.28.0
       knip:
         specifier: 'catalog:'
         version: 5.88.1(@types/node@22.18.1)(typescript@5.5.4)
@@ -1403,6 +1418,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 4.1.11(vitest@4.1.11)
+      esbuild:
+        specifier: ^0.28.0
+        version: 0.28.0
       knip:
         specifier: 'catalog:'
         version: 5.88.1(@types/node@22.18.1)(typescript@5.5.4)
