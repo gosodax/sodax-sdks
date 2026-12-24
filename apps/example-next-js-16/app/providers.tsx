@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SodaxWalletProvider, type SodaxWalletConfig } from '@sodax/wallet-sdk-react';
 import { SodaxProvider } from '@sodax/dapp-kit';
-import { ChainKeys, SodaxOptions} from '@sodax/sdk';
+import { ChainKeys, type SodaxOptions} from '@sodax/sdk';
 import type { State as WagmiState } from 'wagmi';
 
 const queryClient = new QueryClient();

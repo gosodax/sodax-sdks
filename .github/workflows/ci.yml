@@ -165,7 +165,7 @@ jobs:
           turbo-cache: packages
 
       - name: Lint
-        run: pnpm lint
+        run: pnpm check:lint
 
       - name: Check Circular Dependencies
         run: pnpm check:circular-deps
