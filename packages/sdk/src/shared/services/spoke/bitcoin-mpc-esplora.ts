@@ -10,6 +10,31 @@ const FEE_TARGET_BLOCKS = '3';
 export type EsploraUtxo = { txid: string; vout: number; value: bigint; confirmed: boolean };
 export type EsploraTxStatus = { confirmed: boolean; blockHeight?: number };
 
+/**
+ * The node refused this transaction outright (consensus/policy: spent input, min-relay-fee, dust): it can never confirm,
+ * so the caller must treat it as a definite failure, not an uncertain one. `already known`/`in mempool` is NOT this.
+ */
+export class BitcoinBroadcastRejectedError extends Error {
+  constructor(reason: string) {
+    super(`esplora /tx: broadcast rejected by the node: ${reason}`);
+    this.name = 'BitcoinBroadcastRejectedError';
+  }
+}
+
+// Bitcoin Core submission codes: -26 (policy/consensus reject) and -25 (missing/spent inputs). `-27`/`already` means the
+// transaction already exists, which is not a rejection of a never-to-exist tx, so it stays uncertain, not definite.
+const DEFINITE_REJECT_RPC_CODES = new Set([-26, -25]);
+const DEFINITE_REJECT_REASONS =
+  /min relay fee not met|\bdust\b|bad-txns|insufficient fee|missing or spent|missingorspent|txn-mempool-conflict|non-final|scriptpubkey/i;
+
+/** True only when the body names a definite policy/consensus rejection; `already known`/`in mempool` is excluded. */
+function isDefiniteBroadcastRejection(body: string): boolean {
+  if (/already (in|known)|txn-already/i.test(body)) return false;
+  const code = body.match(/"code"\s*:\s*(-?\d+)/);
+  if (code) return DEFINITE_REJECT_RPC_CODES.has(Number(code[1]));
+  return DEFINITE_REJECT_REASONS.test(body);
+}
+
 function fail(where: string, what: string): never {
   throw new Error(`esplora ${where}: ${what}`);
 }
@@ -99,7 +124,11 @@ export function createEsploraClient(baseUrl: string) {
       return confirmed ? { confirmed, blockHeight: asCount(body.block_height, where, 'block_height') } : { confirmed };
     },
 
-    /** Resolves to the txid the node reports; throws on a rejection, carrying the node's reason. */
+    /**
+     * Resolves to the txid the node reports. A definite policy/consensus rejection throws
+     * {@link BitcoinBroadcastRejectedError}; any other non-ok response (timeout, 5xx, `already known`, unparseable) throws
+     * a plain error the caller must treat as uncertain, because the transaction may still have been accepted.
+     */
     async broadcast(rawHex: string): Promise<string> {
       const res = await fetch(`${base}/tx`, {
         method: 'POST',
@@ -107,7 +136,11 @@ export function createEsploraClient(baseUrl: string) {
         signal: AbortSignal.timeout(ESPLORA_TIMEOUT_MS),
       });
       const text = (await res.text()).trim();
-      if (!res.ok) fail('/tx', `broadcast rejected (HTTP ${res.status}): ${text.slice(0, 200)}`);
+      if (!res.ok) {
+        const reason = `HTTP ${res.status}: ${text.slice(0, 200)}`;
+        if (isDefiniteBroadcastRejection(text)) throw new BitcoinBroadcastRejectedError(reason);
+        fail('/tx', `broadcast failed (${reason})`);
+      }
       return asTxid(text, '/tx');
     },
   };

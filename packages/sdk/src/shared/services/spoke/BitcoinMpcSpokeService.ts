@@ -49,15 +49,18 @@ import {
   type WithdrawalSettledOn,
 } from '../mpcRelay/MpcRelayApiService.js';
 import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from './balance-utils.js';
-import { createEsploraClient } from './bitcoin-mpc-esplora.js';
+import { BitcoinBroadcastRejectedError, createEsploraClient } from './bitcoin-mpc-esplora.js';
 import {
   assertBitcoinMpcDeposit,
   bitcoinMpcDepositVsize,
-  buildBitcoinMpcDeposit,
+  buildBitcoinMpcDepositPsbt,
+  selectBitcoinMpcInputs,
+  spendableBitcoinMpcBalance,
   toSignedBitcoinTransaction,
   type BitcoinMpcUtxo,
 } from './bitcoin-mpc-tx.js';
 import {
+  bitcoinMpcIdentityBytes,
   bitcoinMpcSignText,
   normalizeBitcoinMpcSignature,
   parseBitcoinMpcAddress,
@@ -192,14 +195,17 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
     const [utxos, feeRate] = await Promise.all([esplora.getUtxos(srcAddress), esplora.getFeeRate()]);
     // Unconfirmed coins are left alone, so a deposit never chains onto a transaction that may be replaced.
     const confirmed: BitcoinMpcUtxo[] = utxos.filter(u => u.confirmed);
-    const spendable =
-      owner.kind === 'p2pkh'
-        ? await Promise.all(confirmed.map(async u => ({ ...u, prevTxHex: await esplora.getTxHex(u.txid) })))
-        : confirmed;
 
-    let built: ReturnType<typeof buildBitcoinMpcDeposit>;
+    let built: ReturnType<typeof buildBitcoinMpcDepositPsbt>;
     try {
-      built = buildBitcoinMpcDeposit({ owner, tapInternalKey, utxos: spendable, reserveScript, amount, memo, feeRate });
+      const selected = selectBitcoinMpcInputs({ owner, utxos: confirmed, amount, feeRate });
+      // Fetch previous transactions only for the chosen legacy inputs, so one unrelated UTXO cannot block the deposit.
+      if (owner.kind === 'p2pkh') {
+        selected.inputs = await Promise.all(
+          selected.inputs.map(async u => ({ ...u, prevTxHex: await esplora.getTxHex(u.txid) })),
+        );
+      }
+      built = buildBitcoinMpcDepositPsbt({ owner, tapInternalKey, selected, reserveScript, amount, memo });
     } catch (error) {
       throw new Error(
         `[BitcoinMpcSpokeService.deposit] ${srcAddress}: ${error instanceof Error ? error.message : String(error)}`,
@@ -218,6 +224,11 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
     try {
       broadcastId = await esplora.broadcast(signed.toHex());
     } catch (error) {
+      if (error instanceof BitcoinBroadcastRejectedError) {
+        // The node rejected it outright, so this transaction can never confirm: fail definitely and do not notify the
+        // relay about a txid that will not exist. The caller may build and send a fresh deposit.
+        throw new Error(`[BitcoinMpcSpokeService.deposit] ${srcAddress}: ${error.message}`, { cause: error });
+      }
       // The node may have accepted it before the error surfaced; notifying is harmless if it did not.
       const notifiedAfterThrow = await this.submitDeposit(txHash);
       if (!notifiedAfterThrow.ok) {
@@ -296,12 +307,21 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
     return this.esplora.getBalance(params.srcAddress);
   }
 
+  /**
+   * Spendable BTC in sats: the sum of the confirmed UTXOs a single deposit could actually select (over the inscription
+   * floor, worth more than their input fee, the largest {@link MAX_DEPOSIT_INPUTS}). This is less than the raw balance
+   * from {@link getDeposit}, so a "max" amount driven by it cannot exceed what a deposit will spend. Reading the UTXO
+   * set rather than `chain_stats` also drops a just-spent coin before its spending tx confirms.
+   */
   public async getWalletBalance(params: GetBalanceParams<BitcoinMpcChainKey>): Promise<bigint> {
-    return this.getDeposit({
-      srcChainKey: params.srcChainKey,
-      srcAddress: params.srcAddress,
-      token: params.token.address,
-    });
+    const kind = parseBitcoinMpcAddress(params.srcAddress).kind;
+    const esplora = this.esplora;
+    const [utxos, feeRate] = await Promise.all([esplora.getUtxos(params.srcAddress), esplora.getFeeRate()]);
+    return spendableBitcoinMpcBalance(
+      utxos.filter(u => u.confirmed),
+      kind,
+      feeRate,
+    );
   }
 
   /** Keyed by `token.address`. */
@@ -331,7 +351,7 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
       throw new Error(`[BitcoinMpcSpokeService.sendMessage] invalid hub wallet address: ${params.dstAddress}`);
     }
 
-    const sender: Hex = `0x${Buffer.from(parseBitcoinMpcAddress(params.srcAddress).identity).toString('hex')}`;
+    const sender = bitcoinMpcIdentityBytes(params.srcAddress);
     const message = {
       to: params.dstAddress as Hex, // hub wallet that executes the calls
       data: params.payload,

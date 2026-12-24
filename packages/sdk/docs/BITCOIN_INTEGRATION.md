@@ -396,7 +396,7 @@ A complete working example is in [`apps/demo/src/components/swaps/SwapCard.tsx`]
 
 MPC Bitcoin settles through the MPC relay like Zcash and Cardano: no trading wallet, no sign-in. It reuses `IBitcoinWalletProvider`, so pass the same provider you use for `BITCOIN_MAINNET`.
 
-**Deposit.** `sodax.spoke.deposit` registers the payload with the relay, then builds a PSBT from the sender's **confirmed** UTXOs: the reserve payment at output 0, one `OP_RETURN 6a20<payloadHash>` memo, and change back to the sender. The wallet only signs. Before broadcasting, the SDK re-reads the signed transaction and refuses it if an output, the memo, the fee or an input's sighash differs from what it built. UTXOs of 1,000 sat or less are never spent, because they may carry an inscription. A Taproot sender needs `getPublicKey()` on the provider, to put its internal key in the PSBT.
+**Deposit.** `sodax.spoke.deposit` registers the payload with the relay, then builds a PSBT from the sender's **confirmed** UTXOs: the reserve payment at output 0, one `OP_RETURN 6a20<payloadHash>` memo, and change back to the sender. The wallet only signs. Before broadcasting, the SDK re-reads the signed transaction and refuses it if an output, the memo, the fee or an input's sighash differs from what it built. UTXOs of 10,000 sat or less are never spent, because they may carry an inscription (`ord`'s default postage); a larger inscription UTXO cannot be told apart here and is not protected. A Taproot sender needs `getPublicKey()` on the provider, to put its internal key in the PSBT.
 
 **Withdraw.** A hub-wallet action (bridge, swap or money-market payout from MPC Bitcoin) is authorised by `signBip322Message` over the text `0x<messageHash>`. A BIP-322 witness is submitted as scheme 9. A `bc1q…` or `1…` wallet that answers with a 65-byte BIP-137 signature is submitted as scheme 8. The SDK verifies the signature against the sender before submitting it.
 
@@ -404,7 +404,7 @@ MPC Bitcoin settles through the MPC relay like Zcash and Cardano: no trading wal
 
 **Minimums.** The relay keeps a 2,000 sat fee from every payout and refuses one that cannot cover the fee plus the 546 sat dust output. The SDK refuses a payout under **2,546 sat** with `VALIDATION_FAILED` and `context.reason: 'mpc-payout-below-minimum'` before anything is signed.
 
-**Availability.** MPC BTC is listed for swaps on both the production and staging solvers, and for the money market. Bridging and money-market supply go through the sodaBTC vault, which accepts MPC wrapped BTC.
+**Availability.** MPC BTC swaps are listed for the **staging** solver only. Against the production solver, `createIntent` refuses them with `VALIDATION_FAILED` before signing. Bridging into sodaBTC and money-market supply settle only once the hub accepts MPC wrapped BTC in the sodaBTC vault.
 
 # Agent Instructions: Querying This Documentation
 

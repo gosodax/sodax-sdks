@@ -9,8 +9,10 @@ import type { BitcoinMpcAddressKind, ParsedBitcoinMpcAddress } from './bitcoin-m
 initEccLib(ecc);
 
 export const BITCOIN_DUST_SAT = 546n;
-/** UTXOs at or below this are left alone: they may carry an inscription, which a deposit would hand to the reserve. */
-export const MIN_SPENDABLE_UTXO_SAT = 1_000n;
+// UTXOs at or below this are left alone: they may carry an inscription, which a deposit would hand to the reserve at
+// output 0. Set to `ord`'s default 10,000 sat postage; an inscription in a larger UTXO cannot be told apart here and is
+// not protected — callers holding one must deposit from an address that does not hold it.
+export const MIN_SPENDABLE_UTXO_SAT = 10_000n;
 /** At most this many inputs, so a wallet full of dust cannot build an oversized deposit. */
 export const MAX_DEPOSIT_INPUTS = 50;
 
@@ -50,36 +52,68 @@ export type BuiltBitcoinMpcDeposit = {
   change: bigint;
 };
 
-/** Largest-first selection; change under dust is folded into the fee. Throws when the UTXOs cannot cover it. */
-export function buildBitcoinMpcDeposit(params: {
+/**
+ * The UTXOs a deposit may spend, largest first: confirmed coins over the inscription floor that are also worth more than
+ * their own input fee, capped at {@link MAX_DEPOSIT_INPUTS}. Selection and the spendable-balance read share this so a
+ * "max" amount can never exceed what a deposit will actually spend.
+ */
+export function selectableBitcoinMpcUtxos(
+  utxos: readonly BitcoinMpcUtxo[],
+  kind: BitcoinMpcAddressKind,
+  feeRate: number,
+): BitcoinMpcUtxo[] {
+  const inputFee = BigInt(Math.ceil(INPUT_VBYTES[kind] * feeRate));
+  return utxos
+    .filter(u => u.value > MIN_SPENDABLE_UTXO_SAT && u.value > inputFee)
+    .sort((a, b) => (b.value === a.value ? 0 : b.value > a.value ? 1 : -1))
+    .slice(0, MAX_DEPOSIT_INPUTS);
+}
+
+/** Most a single deposit could spend from these UTXOs before fees: the selectable set, summed. */
+export function spendableBitcoinMpcBalance(
+  utxos: readonly BitcoinMpcUtxo[],
+  kind: BitcoinMpcAddressKind,
+  feeRate: number,
+): bigint {
+  return selectableBitcoinMpcUtxos(utxos, kind, feeRate).reduce((sum, u) => sum + u.value, 0n);
+}
+
+export type SelectedBitcoinMpcInputs = {
+  inputs: BitcoinMpcUtxo[];
+  fee: bigint;
+  change: bigint;
+};
+
+/**
+ * Largest-first coin selection, no network access: the fewest selectable UTXOs that cover the amount, stopping at the
+ * first changeless (leftover under dust folds into the fee) or dust-worthy-change solution so an extra input never
+ * raises the fee past what the wallet can pay. A legacy (P2PKH) owner's chosen inputs still need their `prevTxHex`
+ * fetched before {@link buildBitcoinMpcDepositPsbt}. Throws when the UTXOs cannot cover amount + fee.
+ */
+export function selectBitcoinMpcInputs(params: {
   owner: ParsedBitcoinMpcAddress;
-  /** x-only internal key; required for a Taproot owner so the wallet can sign the key path. */
-  tapInternalKey?: Uint8Array;
   utxos: readonly BitcoinMpcUtxo[];
-  reserveScript: Uint8Array;
   amount: bigint;
-  memo: Hex;
   feeRate: number;
-}): BuiltBitcoinMpcDeposit {
-  const { owner, tapInternalKey, reserveScript, amount, memo, feeRate } = params;
+}): SelectedBitcoinMpcInputs {
+  const { owner, amount, feeRate } = params;
   if (amount < BITCOIN_DUST_SAT)
     throw new Error(`deposit of ${amount} sat is under the ${BITCOIN_DUST_SAT} sat dust floor`);
-  if (owner.kind === 'p2tr' && tapInternalKey?.length !== 32) {
-    throw new Error('a Taproot deposit needs the wallet x-only internal key');
-  }
   const feeFor = (n: number, withChange: boolean) =>
     BigInt(Math.ceil(bitcoinMpcDepositVsize(owner.kind, n, withChange) * feeRate));
 
-  const candidates = params.utxos
-    .filter(u => u.value > MIN_SPENDABLE_UTXO_SAT)
-    .sort((a, b) => (b.value > a.value ? 1 : -1));
+  const candidates = selectableBitcoinMpcUtxos(params.utxos, owner.kind, feeRate);
   const inputs: BitcoinMpcUtxo[] = [];
   let inSum = 0n;
   for (const utxo of candidates) {
     if (inputs.length === MAX_DEPOSIT_INPUTS) break;
     inputs.push(utxo);
     inSum += utxo.value;
-    if (inSum >= amount + feeFor(inputs.length, true) + BITCOIN_DUST_SAT) break;
+    const n = inputs.length;
+    // Stop as soon as the amount is covered — either changeless (any leftover folds into the fee) or with a dust-worthy
+    // change output. Adding more inputs only raises the fee, which can turn an affordable deposit into a short one.
+    if (inSum >= amount + feeFor(n, false) && inSum - amount - feeFor(n, false) < BITCOIN_DUST_SAT) break;
+    if (inSum >= amount + feeFor(n, true) + BITCOIN_DUST_SAT) break;
   }
   let fee = feeFor(inputs.length, true);
   let change = inSum - amount - fee;
@@ -91,7 +125,24 @@ export function buildBitcoinMpcDeposit(params: {
     fee = inSum - amount;
     change = 0n;
   }
+  return { inputs, fee, change };
+}
 
+/** Builds the deposit PSBT from already-selected inputs; a legacy (P2PKH) owner's inputs must carry `prevTxHex`. */
+export function buildBitcoinMpcDepositPsbt(params: {
+  owner: ParsedBitcoinMpcAddress;
+  /** x-only internal key; required for a Taproot owner so the wallet can sign the key path. */
+  tapInternalKey?: Uint8Array;
+  selected: SelectedBitcoinMpcInputs;
+  reserveScript: Uint8Array;
+  amount: bigint;
+  memo: Hex;
+}): BuiltBitcoinMpcDeposit {
+  const { owner, tapInternalKey, selected, reserveScript, amount, memo } = params;
+  if (owner.kind === 'p2tr' && tapInternalKey?.length !== 32) {
+    throw new Error('a Taproot deposit needs the wallet x-only internal key');
+  }
+  const { inputs, fee, change } = selected;
   const psbt = new Psbt({ network: networks.bitcoin });
   for (const utxo of inputs) {
     if (owner.kind === 'p2pkh') {
@@ -122,6 +173,22 @@ export function buildBitcoinMpcDeposit(params: {
   return { psbt, inputs, fee, change };
 }
 
+/** Select and build in one step, when every input already carries what the PSBT needs. Throws if UTXOs fall short. */
+export function buildBitcoinMpcDeposit(params: {
+  owner: ParsedBitcoinMpcAddress;
+  /** x-only internal key; required for a Taproot owner so the wallet can sign the key path. */
+  tapInternalKey?: Uint8Array;
+  utxos: readonly BitcoinMpcUtxo[];
+  reserveScript: Uint8Array;
+  amount: bigint;
+  memo: Hex;
+  feeRate: number;
+}): BuiltBitcoinMpcDeposit {
+  const { owner, tapInternalKey, utxos, reserveScript, amount, memo, feeRate } = params;
+  const selected = selectBitcoinMpcInputs({ owner, utxos, amount, feeRate });
+  return buildBitcoinMpcDepositPsbt({ owner, tapInternalKey, selected, reserveScript, amount, memo });
+}
+
 /** A wallet's signing result as a raw transaction: wallets return a raw tx, or a PSBT (hex or base64, maybe finalized). */
 export function toSignedBitcoinTransaction(walletResult: string): Transaction {
   const trimmed = walletResult.trim();
@@ -142,20 +209,20 @@ const isSighashAll = (sig: Uint8Array): boolean => sig[sig.length - 1] === SIGHA
 function assertOwnerSpend(tx: Transaction, index: number, owner: ParsedBitcoinMpcAddress): void {
   const input = tx.ins[index];
   if (!input) throw new Error(`input ${index} is missing`);
-  const fail = (why: string): never => {
+  const fail: (why: string) => never = why => {
     throw new Error(`input ${index} is not a SIGHASH_ALL spend by the sender: ${why}`);
   };
   if (owner.kind === 'p2tr') {
     const [sig] = input.witness;
     if (input.witness.length !== 1 || !sig) fail('expected one key-path signature');
-    if (sig && sig.length !== 64 && !(sig.length === 65 && isSighashAll(sig))) fail('sighash is not default or ALL');
+    if (sig.length !== 64 && !(sig.length === 65 && isSighashAll(sig))) fail('sighash is not default or ALL');
     return;
   }
   const [sig, pubkey] =
     owner.kind === 'p2wpkh' ? input.witness : (script.decompile(input.script) ?? []).filter(x => Buffer.isBuffer(x));
   if (!Buffer.isBuffer(sig) || !Buffer.isBuffer(pubkey)) fail('expected a signature and a public key');
-  if (Buffer.isBuffer(sig) && !isSighashAll(sig)) fail('sighash is not ALL');
-  if (Buffer.isBuffer(pubkey) && !btcCrypto.hash160(pubkey).equals(Buffer.from(owner.identity))) fail('foreign key');
+  if (!isSighashAll(sig)) fail('sighash is not ALL');
+  if (!btcCrypto.hash160(pubkey).equals(Buffer.from(owner.identity))) fail('foreign key');
 }
 
 /**

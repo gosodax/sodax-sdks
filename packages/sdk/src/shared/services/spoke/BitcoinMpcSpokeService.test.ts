@@ -23,13 +23,16 @@ const PUB = Buffer.from(ecc.pointFromScalar(PRIV, true) ?? []);
 const X_ONLY = PUB.subarray(1);
 const P2WPKH = payments.p2wpkh({ pubkey: PUB, network: networks.bitcoin }).address ?? '';
 const P2TR = payments.p2tr({ internalPubkey: X_ONLY, network: networks.bitcoin }).address ?? '';
+const P2PKH_PAYMENT = payments.p2pkh({ pubkey: PUB, network: networks.bitcoin });
+const P2PKH = P2PKH_PAYMENT.address ?? '';
+const P2PKH_SCRIPT = P2PKH_PAYMENT.output ?? Buffer.alloc(0);
 const TWEAKED = (() => {
   const priv = PUB[0] === 3 ? Buffer.from(ecc.privateNegate(PRIV)) : PRIV;
   return Buffer.from(ecc.privateAdd(priv, btcCrypto.taggedHash('TapTweak', X_ONLY)) ?? []);
 })();
 const OUTPUT_KEY = Buffer.from(ecc.xOnlyPointFromScalar(TWEAKED));
 
-type Esplora = { utxos: unknown[]; feeRate: number; broadcastFails?: boolean };
+type Esplora = { utxos: unknown[]; feeRate: number; broadcastFails?: boolean; broadcastReject?: string };
 let esplora: Esplora;
 let broadcasts: string[];
 
@@ -45,6 +48,7 @@ function stubEsplora(): void {
       if (path === '/tx' && init?.method === 'POST') {
         const raw = String(init.body);
         broadcasts.push(raw);
+        if (esplora.broadcastReject) return new Response(esplora.broadcastReject, { status: 400 });
         if (esplora.broadcastFails) return new Response('connection reset', { status: 502 });
         return new Response(Transaction.fromHex(raw).getId());
       }
@@ -210,6 +214,69 @@ describe('BitcoinMpcSpokeService.deposit', () => {
   it('refuses a deposit the confirmed UTXOs cannot cover', async () => {
     esplora.utxos = [utxo(1, 20_100)];
     await expect(service.deposit(depositParams(P2WPKH, walletFor(P2WPKH)))).rejects.toThrow(/not enough spendable BTC/);
+  });
+
+  it('(P2PKH) fetches the previous transaction only for the selected input, then pays the reserve', async () => {
+    // Two confirmed legacy coins; largest-first selection takes only the 50,000 one, so only its prevTx is fetched.
+    const funding = (value: number) => {
+      const prev = new Transaction();
+      prev.addInput(Buffer.alloc(32, 7), value);
+      prev.addOutput(Buffer.from(P2PKH_SCRIPT), value);
+      return { id: prev.getId(), hex: prev.toHex(), value };
+    };
+    const big = funding(50_000);
+    const small = funding(40_000);
+    const hexFetched: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        const path = url.slice(url.indexOf('/api') + '/api'.length);
+        if (path.endsWith('/utxo'))
+          return new Response(
+            JSON.stringify(
+              [big, small].map(f => ({ txid: f.id, vout: 0, value: f.value, status: { confirmed: true } })),
+            ),
+          );
+        if (path === '/fee-estimates') return new Response(JSON.stringify({ '3': 2 }));
+        if (path.startsWith('/tx/') && path.endsWith('/hex')) {
+          const id = path.slice('/tx/'.length, -'/hex'.length);
+          hexFetched.push(id);
+          return new Response(id === big.id ? big.hex : small.hex);
+        }
+        if (path === '/tx' && init?.method === 'POST') {
+          const raw = String(init.body);
+          broadcasts.push(raw);
+          return new Response(Transaction.fromHex(raw).getId());
+        }
+        return new Response('unexpected', { status: 404 });
+      }),
+    );
+    await service.deposit(depositParams(P2PKH, walletFor(P2PKH)));
+    expect(hexFetched).toEqual([big.id]);
+    const tx = Transaction.fromHex(broadcasts[0] ?? '');
+    expect(tx.ins.map(i => Buffer.from(i.hash).reverse().toString('hex'))).toEqual([big.id]);
+    expect(BigInt(tx.outs[0]?.value ?? 0)).toBe(AMOUNT);
+  });
+
+  it('fails definitely without notifying when the node rejects the broadcast outright', async () => {
+    esplora.broadcastReject = 'min relay fee not met, 100 < 150';
+    const err = await service.deposit(depositParams(P2WPKH, walletFor(P2WPKH))).catch(e => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(err).not.toBeInstanceOf(IndeterminateOutcomeError);
+    expect(broadcasts).toHaveLength(1);
+    expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
+  });
+
+  it('getWalletBalance returns the spendable sum from the UTXO set, not the raw chain balance', async () => {
+    // chain_stats in the stub reports 50,000; the 5,000 coin is under the inscription floor and must not count.
+    esplora.utxos = [utxo(1, 5_000), utxo(2, 30_000), utxo(3, 40_000)];
+    const balance = await service.getWalletBalance({
+      srcChainKey: CHAIN,
+      srcAddress: P2WPKH,
+      token: { address: NATIVE },
+    } as never);
+    expect(balance).toBe(70_000n);
   });
 });
 

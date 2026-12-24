@@ -8,6 +8,8 @@ import {
   bitcoinMpcMemoScript,
   buildBitcoinMpcDeposit,
   MIN_SPENDABLE_UTXO_SAT,
+  selectableBitcoinMpcUtxos,
+  spendableBitcoinMpcBalance,
   toSignedBitcoinTransaction,
   type BitcoinMpcUtxo,
 } from './bitcoin-mpc-tx.js';
@@ -133,12 +135,59 @@ describe.each(['p2pkh', 'p2wpkh', 'p2tr'] as const)('buildBitcoinMpcDeposit — 
       }),
     ).toThrow(/memo/);
   });
+
+  it('detects an output value changed after signing, which would skim the fee', () => {
+    const { owner, built } = build(kind, [50_000n], 20_000n);
+    const tx = sign(built.psbt, kind);
+    const tampered = Transaction.fromHex(tx.toHex());
+    const changeOut = tampered.outs[2];
+    if (changeOut) changeOut.value -= 1_000;
+    expect(() =>
+      assertBitcoinMpcDeposit(tampered, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
+    ).toThrow(/fee is/);
+  });
+
+  it('detects an input swapped for one that was not built', () => {
+    const { owner, built } = build(kind, [50_000n], 20_000n);
+    const tx = sign(built.psbt, kind);
+    const tampered = Transaction.fromHex(tx.toHex());
+    const input = tampered.ins[0];
+    if (input) input.hash = Buffer.alloc(32, 0xbe);
+    expect(() =>
+      assertBitcoinMpcDeposit(tampered, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
+    ).toThrow(/input 0 is not/);
+  });
 });
 
 describe('buildBitcoinMpcDeposit — selection', () => {
   it(`skips UTXOs at or below ${MIN_SPENDABLE_UTXO_SAT} sat, which may hold an inscription`, () => {
     const { built } = build('p2tr', [MIN_SPENDABLE_UTXO_SAT, 40_000n], 20_000n);
     expect(built.inputs.map(u => u.value)).toEqual([40_000n]);
+  });
+
+  it('stops at a changeless single input instead of adding another that only raises the fee', () => {
+    // 20,500 sat covers 20,000 changelessly (leftover under dust folds into the fee); the second coin must be left out.
+    const { built } = build('p2wpkh', [20_500n, 20_300n], 20_000n);
+    expect(built.inputs.map(u => u.value)).toEqual([20_500n]);
+    expect(built.change).toBe(0n);
+  });
+
+  it('skips a UTXO worth less than its own input fee at a high fee rate', () => {
+    const utxos: BitcoinMpcUtxo[] = [
+      { txid: 'a'.repeat(64), vout: 0, value: 12_000n },
+      { txid: 'b'.repeat(64), vout: 0, value: 60_000n },
+    ];
+    // A P2PKH input is ~148 vB; at 100 sat/vB it costs ~14,800 sat, so the 12,000 sat coin is uneconomic.
+    expect(selectableBitcoinMpcUtxos(utxos, 'p2pkh', 100).map(u => u.value)).toEqual([60_000n]);
+  });
+
+  it('spendableBitcoinMpcBalance sums only the coins a deposit could select', () => {
+    const utxos: BitcoinMpcUtxo[] = [5_000n, MIN_SPENDABLE_UTXO_SAT, 30_000n, 40_000n].map((value, vout) => ({
+      txid: vout.toString(16).padStart(64, '0'),
+      vout,
+      value,
+    }));
+    expect(spendableBitcoinMpcBalance(utxos, 'p2wpkh', 2)).toBe(70_000n);
   });
 
   it('refuses a deposit under dust', () => {

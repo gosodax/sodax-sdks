@@ -42,6 +42,7 @@ import {
   type RequestOverrideConfig,
   type SpokeChainKey,
   type XToken,
+  isBitcoinChainKey,
 } from '@sodax/dapp-kit';
 import {
   getXChainType,
@@ -413,7 +414,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
 
       // 2. Sign + broadcast on the source chain.
       let spokeTxHash: string;
-      if (getXChainType(fromChainKey) === 'BITCOIN') {
+      if (isBitcoinChainKey(fromChainKey)) {
         // Bitcoin uses a 2-of-2 Bound Exchange trading wallet: the user signs the Bound-built PSBT,
         // then Bound co-signs + broadcasts — routed through the SDK with the client's Bound session.
         const session = loadRadfiSession(fromAccount.address);

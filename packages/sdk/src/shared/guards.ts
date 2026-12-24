@@ -22,7 +22,6 @@ import type {
   TonChainKey,
   ZcashChainKey,
   CardanoChainKey,
-  BitcoinMpcChainKey,
   MpcRelayChainKey,
   HubChainKey,
   PartnerFeeAmount,
@@ -53,7 +52,6 @@ import {
   isTonChainKey,
   isZcashChainKey,
   isCardanoChainKey,
-  isBitcoinMpcChainKey,
   isValidWalletProviderForChainKey,
   isMpcRelayChainKey,
   isHubChainKey,
@@ -248,10 +246,6 @@ export function isZcashChainKeyType(value: SpokeChainKey): value is ZcashChainKe
 
 export function isCardanoChainKeyType(value: SpokeChainKey): value is CardanoChainKey {
   return isCardanoChainKey(value);
-}
-
-export function isBitcoinMpcChainKeyType(value: SpokeChainKey): value is BitcoinMpcChainKey {
-  return isBitcoinMpcChainKey(value);
 }
 
 /** Settles through the MPC relay rather than the intent relay. Prefer this over naming a chain. */

@@ -379,7 +379,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   // lib/signAndBroadcast.ts for the chains the wallet-provider interfaces can't serve yet).
   // Bitcoin source isn't handled by the wallet-only dispatcher — it routes through the Bound
   // trading-wallet path in handleSwap — but it is still a signable source for the demo.
-  const isSourceSignable = isSignableSwapsApiChain(srcChainKey) || getXChainType(srcChainKey) === 'BITCOIN';
+  const isSourceSignable = isSignableSwapsApiChain(srcChainKey) || isBitcoinChainKey(srcChainKey);
 
   const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: srcChainKey });
 
@@ -459,7 +459,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
       // 2. Sign + broadcast on the source chain.
       let spokeTxHash: string;
-      if (getXChainType(snapshotChainKey) === 'BITCOIN') {
+      if (isBitcoinChainKey(snapshotChainKey)) {
         // Bitcoin uses a 2-of-2 Bound Exchange trading wallet: the user signs the Bound-built PSBT,
         // then Bound co-signs + broadcasts. This needs the client's Bound session + the relay
         // identity — context the wallet-only dispatcher doesn't have — so route it through the SDK.
