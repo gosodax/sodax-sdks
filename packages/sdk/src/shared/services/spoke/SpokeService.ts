@@ -124,7 +124,10 @@ import type {
   WithdrawalRecord,
 } from '../mpcRelay/MpcRelayApiService.js';
 import { Erc20Service, type Erc20ApprovalPlan, type Erc20ApproveParams } from '../erc-20/Erc20Service.js';
-import type { RequestTrustlineParams, StellarDestinationReadiness } from '../../../chains/stellar/StellarSpokeService.js';
+import type {
+  RequestTrustlineParams,
+  StellarDestinationReadiness,
+} from '../../../chains/stellar/StellarSpokeService.js';
 import type { WalletMode } from '../../../chains/bitcoin/BitcoinSpokeService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 

@@ -52,7 +52,11 @@ import {
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { computeSignedMessageHash, randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
 import { xrpIdentityBytes, xrpTokenRef } from './xrp-utils.js';
-import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from '../../shared/services/spoke/balance-utils.js';
+import {
+  createBalanceCollector,
+  settleWalletBalances,
+  type WalletBalanceMap,
+} from '../../shared/services/spoke/balance-utils.js';
 
 const XRP_RPC_TIMEOUT_MS = 15_000;
 

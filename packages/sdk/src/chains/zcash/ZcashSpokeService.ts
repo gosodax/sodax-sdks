@@ -46,7 +46,11 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
-import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from '../../shared/services/spoke/balance-utils.js';
+import {
+  createBalanceCollector,
+  settleWalletBalances,
+  type WalletBalanceMap,
+} from '../../shared/services/spoke/balance-utils.js';
 import { computeSignedMessageHash, randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
 import {
   ZCASH_DUST_ZATOSHIS,

@@ -25,7 +25,11 @@ import type {
   WaitForTxReceiptParams,
   WaitForTxReceiptReturnType,
 } from '../../shared/types/spoke-types.js';
-import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from '../../shared/services/spoke/balance-utils.js';
+import {
+  createBalanceCollector,
+  settleWalletBalances,
+  type WalletBalanceMap,
+} from '../../shared/services/spoke/balance-utils.js';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
 import { isTimeoutError } from './sui-utils.js';
 import { SuiGrpcTransport } from './SuiGrpcTransport.js';

@@ -18,7 +18,11 @@ import type {
   WaitForTxReceiptParams,
   WaitForTxReceiptReturnType,
 } from '../../shared/types/spoke-types.js';
-import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from '../../shared/services/spoke/balance-utils.js';
+import {
+  createBalanceCollector,
+  settleWalletBalances,
+  type WalletBalanceMap,
+} from '../../shared/services/spoke/balance-utils.js';
 import { Erc20Service, type Erc20IsAllowanceParams } from '../../shared/services/erc-20/Erc20Service.js';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
 import {

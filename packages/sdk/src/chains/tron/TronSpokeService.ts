@@ -48,7 +48,11 @@ import {
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
-import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from '../../shared/services/spoke/balance-utils.js';
+import {
+  createBalanceCollector,
+  settleWalletBalances,
+  type WalletBalanceMap,
+} from '../../shared/services/spoke/balance-utils.js';
 import {
   assembleBroadcastHex,
   assertDepositTransfer,
