@@ -11,7 +11,7 @@ import { concat, encodeAbiParameters, keccak256, toHex, type Hex } from 'viem';
 import { IndeterminateOutcomeError, isIndeterminateOutcomeError } from '../../../errors/IndeterminateOutcomeError.js';
 import { pollUntil } from '../../utils/pollUntil.js';
 import { resolveTimeoutMs } from '../../utils/resolveTimeoutMs.js';
-import { retry } from '../../utils/shared-utils.js';
+import { retry } from '../../utils/retry.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 import { RELAY_ERROR_CODES } from '../intentRelay/IntentRelayApiService.js';
 

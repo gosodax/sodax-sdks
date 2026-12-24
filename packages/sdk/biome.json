@@ -100,7 +100,7 @@
         "!src/chains/bitcoin/RadfiProvider.ts",
         "!src/chains/solana/utils/utils.ts",
         "!src/shared/utils/constant-utils.ts",
-        "!src/shared/utils/shared-utils.ts",
+        "!src/shared/utils/retry.ts",
         "!src/chains/stacks/stacks-utils.ts",
         "!src/swap/IntentDataService.ts"
       ],

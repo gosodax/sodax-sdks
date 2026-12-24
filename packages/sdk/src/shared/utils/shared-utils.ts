@@ -10,8 +10,6 @@ import {
   type XToken,
   getChainType,
   isNativeBitcoinToken,
-  DEFAULT_MAX_RETRY,
-  DEFAULT_RETRY_DELAY_MS,
   FEE_PERCENTAGE_SCALE,
   type PartnerFee,
   type QuoteType,
@@ -36,6 +34,7 @@ import { decodeXrpAddress, encodeXrpAddress } from '../../chains/xrp/address.js'
 import { decodeZcashAddress, encodeZcashAddress } from '../../chains/zcash/address.js';
 
 export { parseToStroops } from '../../chains/stellar/stellar-utils.js';
+export { retry } from './retry.js';
 export { sleep } from './sleep.js';
 
 /** Native BTC is the only transfer denominated in satoshis (subject to `BITCOIN_DUST_SATS`); BTC-family tokens are 8-decimal. */
@@ -47,29 +46,6 @@ export function isNativeBitcoinTransfer(
   return (
     isBitcoinChainKeyType(chainKey) && !!token && isNativeBitcoinToken(config.getChainConfig(chainKey), token.address)
   );
-}
-
-export async function retry<T>(
-  action: (retryCount: number) => Promise<T>,
-  retryCount: number = DEFAULT_MAX_RETRY,
-  delayMs = DEFAULT_RETRY_DELAY_MS,
-): Promise<T> {
-  do {
-    try {
-      return await action(retryCount);
-    } catch (e) {
-      retryCount--;
-
-      if (retryCount <= 0) {
-        console.error(`Failed to perform operation even after ${DEFAULT_MAX_RETRY} attempts.. Throwing origin error..`);
-        throw e;
-      }
-    }
-
-    await new Promise(resolve => setTimeout(resolve, delayMs));
-  } while (retryCount > 0);
-
-  throw new Error(`Retry exceeded MAX_RETRY_DEFAULT=${DEFAULT_MAX_RETRY}`);
 }
 
 export function getRandomBytes(length: number): Uint8Array {
