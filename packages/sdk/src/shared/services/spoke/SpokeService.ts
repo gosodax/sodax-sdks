@@ -44,9 +44,7 @@ import {
   type TxReturnType,
   type DepositReturnType,
   type SendMessageReturnType,
-  type TronDepositReturnType,
   type TronSendMessageReturnType,
-  type XrpDepositReturnType,
   type XrpSendMessageReturnType,
   isBitcoinChainKey,
   type Result,
@@ -782,133 +780,14 @@ export class SpokeService {
     params: DepositParams<K, R>,
   ): Promise<Result<DepositReturnType<K, R>>> {
     try {
-      if (isHubChainKeyType(params.srcChainKey)) {
-        const value = (await this.sonic.deposit(params as DepositParams<SonicChainKey, R>)) satisfies TxReturnType<
-          SonicChainKey,
-          R
-        > as DepositReturnType<K, R>;
-        return { ok: true, value };
+      const chain = this.chain(params.srcChainKey);
+      // Only an intent-relay chain has an asset manager whose deposit can be simulated.
+      if (chain.settlement.via === 'intentRelay') {
+        const verify = await this.verifyDepositSimulation(params);
+        if (!verify.ok) return verify;
       }
-
-      const chainType = getChainType(params.srcChainKey);
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.srcChainKey)) {
-            // MPC-relay chains, here and below, have no on-chain asset manager, so there is no deposit to simulate.
-            const value = (await this.monad.deposit(params as DepositParams<MonadChainKey, R>)) satisfies TxReturnType<
-              MonadChainKey,
-              R
-            > as DepositReturnType<K, R>;
-            return { ok: true, value };
-          }
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.evm.deposit(
-            params as DepositParams<EvmSpokeOnlyChainKey, R>,
-          )) satisfies TxReturnType<EvmChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'INJECTIVE': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.injective.deposit(
-            params as DepositParams<InjectiveChainKey, R>,
-          )) satisfies TxReturnType<InjectiveChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'STELLAR': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.stellar.deposit(
-            params as DepositParams<StellarChainKey, R>,
-          )) satisfies TxReturnType<StellarChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'SUI': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.sui.deposit(params as DepositParams<SuiChainKey, R>)) satisfies TxReturnType<
-            SuiChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'SOLANA': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.solana.deposit(params as DepositParams<SolanaChainKey, R>)) satisfies TxReturnType<
-            SolanaChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'STACKS': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.stacks.deposit(params as DepositParams<StacksChainKey, R>)) satisfies TxReturnType<
-            StacksChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'BITCOIN': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.bitcoin.deposit(
-            params as DepositParams<BitcoinChainKey, R>,
-          )) satisfies TxReturnType<BitcoinChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'NEAR': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.near.deposit(params as DepositParams<NearChainKey, R>)) satisfies TxReturnType<
-            NearChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'TRON': {
-          const value = (await this.tron.deposit(
-            params as DepositParams<TronChainKey, R>,
-          )) satisfies TronDepositReturnType<R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'XRP': {
-          const value = (await this.xrp.deposit(
-            params as DepositParams<XrpChainKey, R>,
-          )) satisfies XrpDepositReturnType<R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'TON': {
-          const value = (await this.ton.deposit(params as DepositParams<TonChainKey, R>)) satisfies TxReturnType<
-            TonChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'ZCASH': {
-          const value = (await this.zcash.deposit(params as DepositParams<ZcashChainKey, R>)) satisfies TxReturnType<
-            ZcashChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'CARDANO': {
-          const value = (await this.cardano.deposit(
-            params as DepositParams<CardanoChainKey, R>,
-          )) satisfies TxReturnType<CardanoChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return {
-            ok: false,
-            error: new Error(`[deposit] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`),
-          };
-        }
-      }
+      const value = await chain.operations.deposit(params);
+      return { ok: true, value };
     } catch (error) {
       return { ok: false, error };
     }
