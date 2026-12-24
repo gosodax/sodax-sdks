@@ -8,6 +8,7 @@
   },
   "files": {
     "ignoreUnknown": false,
+    "maxSize": 4194304,
     "includes": ["**", "!**/*.md"]
   },
   "formatter": {
