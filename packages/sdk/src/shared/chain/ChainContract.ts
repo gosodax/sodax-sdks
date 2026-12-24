@@ -1,7 +1,6 @@
 import type {
   DepositReturnType,
   GetEstimateGasReturnType,
-  Hex,
   Result,
   SendMessageReturnType,
   SpokeChainKey,
@@ -67,13 +66,3 @@ export function contractsFor<K extends SpokeChainKey>(
   for (const chainKey of chainKeys) contracts[chainKey] = contract;
   return contracts;
 }
-
-/** How a chain family writes its addresses for the hub. */
-export type AddressCodec = {
-  readonly encode: (address: string) => Hex;
-  readonly decode: (encoded: Hex) => string;
-  /** Set when a hub release pays to other bytes than `encode` gives. */
-  readonly encodeRecipient?: (address: string) => Hex;
-  /** Set when the family names a token by text that is not an address. */
-  readonly encodeToken?: (token: string) => Hex;
-};

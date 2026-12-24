@@ -18,20 +18,9 @@ import {
   isMpcRelayChainKey,
   type SodaxFeature,
 } from '@sodax/types';
-import { formatUnits, isAddress, stringToHex } from 'viem';
-import { decodeBitcoinAddress, encodeBitcoinAddress } from '../../chains/bitcoin/address.js';
-import { decodeCardanoAddress, encodeCardanoAddress, encodeCardanoRecipient } from '../../chains/cardano/address.js';
-import { decodeEvmAddress, encodeEvmAddress } from '../../chains/evm/address.js';
-import { decodeInjectiveAddress, encodeInjectiveAddress } from '../../chains/injective/address.js';
-import { decodeNearAddress, encodeNearAddress } from '../../chains/near/address.js';
-import { decodeSolanaAddress, encodeSolanaAddress } from '../../chains/solana/address.js';
-import { decodeStacksAddress, encodeStacksAddress } from '../../chains/stacks/address.js';
-import { decodeStellarAddress, encodeStellarAddress } from '../../chains/stellar/address.js';
-import { decodeSuiAddress, encodeSuiAddress } from '../../chains/sui/address.js';
-import { decodeTonAddress, encodeTonAddress, encodeTonRecipient } from '../../chains/ton/address.js';
-import { decodeTronAddress, encodeTronAddress } from '../../chains/tron/address.js';
-import { decodeXrpAddress, encodeXrpAddress } from '../../chains/xrp/address.js';
-import { decodeZcashAddress, encodeZcashAddress } from '../../chains/zcash/address.js';
+import { formatUnits, isAddress } from 'viem';
+import { addressCodecs } from '../../chains/address-codecs.js';
+import type { AddressCodec } from '../chain/AddressCodec.js';
 
 export { parseToStroops } from '../../chains/stellar/stellar-utils.js';
 export { retry } from './retry.js';
@@ -162,9 +151,9 @@ export function assertMpcPayoutAboveMinimum({
  * MPC chains get a left-padded 20-byte hash, EVM MPC a plain address; TON pays its wallet hash, Cardano the raw address.
  */
 export function encodeRecipient(spokeChainId: SpokeChainKey, address: string): Hex {
-  if (getChainType(spokeChainId) === 'TON') return encodeTonRecipient(address);
-  if (getChainType(spokeChainId) === 'CARDANO') return encodeCardanoRecipient(address);
-  if (!isMpcRelayChainKey(spokeChainId)) return encodeAddress(spokeChainId, address);
+  const codec = addressCodecOf(spokeChainId);
+  if (codec.encodeRecipient) return codec.encodeRecipient(address);
+  if (!isMpcRelayChainKey(spokeChainId)) return codec.encode(address);
   if (getChainType(spokeChainId) === 'EVM') {
     // `encodeAddress` passes EVM input through unchecked and a malformed recipient is released as-is.
     if (!isAddress(address) || /^0x0{40}$/i.test(address)) {
@@ -172,7 +161,7 @@ export function encodeRecipient(spokeChainId: SpokeChainKey, address: string): H
     }
     return address.toLowerCase() as Hex;
   }
-  const hash = encodeAddress(spokeChainId, address).replace(/^0x/, '');
+  const hash = codec.encode(address).replace(/^0x/, '');
   if (!/^[0-9a-fA-F]{40}$/.test(hash)) {
     throw new Error(`[encodeRecipient] expected a 20-byte identity for ${spokeChainId}, got ${hash.length / 2} bytes`);
   }
@@ -260,89 +249,21 @@ export function assertMpcSwapRoute({
   });
 }
 
+const addressCodecOf = (chainKey: SpokeChainKey): AddressCodec => addressCodecs[getChainType(chainKey)];
+
 export function encodeAddress(spokeChainId: SpokeChainKey, address: string): Hex {
-  const chainType = getChainType(spokeChainId);
-  switch (chainType) {
-    case 'EVM':
-      return encodeEvmAddress(address);
-    case 'SUI':
-      return encodeSuiAddress(address);
-    case 'SOLANA':
-      return encodeSolanaAddress(address);
-    case 'STELLAR':
-      return encodeStellarAddress(address);
-    case 'STACKS':
-      return encodeStacksAddress(address);
-    case 'BITCOIN':
-      return encodeBitcoinAddress(address);
-    case 'NEAR':
-      return encodeNearAddress(address);
-    case 'INJECTIVE':
-      return encodeInjectiveAddress(address);
-    case 'TRON':
-      return encodeTronAddress(address);
-    case 'XRP':
-      return encodeXrpAddress(address);
-    case 'TON':
-      return encodeTonAddress(address);
-    case 'ZCASH':
-      return encodeZcashAddress(address);
-    case 'CARDANO':
-      return encodeCardanoAddress(address);
-    default: {
-      const exhaustiveCheck: never = chainType;
-      throw new Error(`Invalid spoke chain id: ${exhaustiveCheck}`);
-    }
-  }
+  return addressCodecOf(spokeChainId).encode(address);
 }
 
-/** Token identifiers on BITCOIN/NEAR/INJECTIVE are not addresses ('0:0', 'inj', 'factory/…'), so skip recipient validation. */
+/** A token is encoded like an address, except where the family names tokens by text ('0:0', 'inj', 'factory/…'). */
 export function encodeTokenIdentifier(spokeChainId: SpokeChainKey, token: string): Hex {
-  switch (getChainType(spokeChainId)) {
-    case 'BITCOIN':
-    case 'NEAR':
-    case 'INJECTIVE':
-      return stringToHex(token);
-    default:
-      return encodeAddress(spokeChainId, token);
-  }
+  const codec = addressCodecOf(spokeChainId);
+  return codec.encodeToken ? codec.encodeToken(token) : codec.encode(token);
 }
 
 /** Inverse of {@link encodeAddress}. */
 export function reverseEncodeAddress(spokeChainId: SpokeChainKey, encoded: Hex): string {
-  const chainType = getChainType(spokeChainId);
-  switch (chainType) {
-    case 'EVM':
-      return decodeEvmAddress(encoded);
-    case 'SUI':
-      return decodeSuiAddress(encoded);
-    case 'SOLANA':
-      return decodeSolanaAddress(encoded);
-    case 'STELLAR':
-      return decodeStellarAddress(encoded);
-    case 'STACKS':
-      return decodeStacksAddress(encoded);
-    case 'BITCOIN':
-      return decodeBitcoinAddress(encoded);
-    case 'NEAR':
-      return decodeNearAddress(encoded);
-    case 'INJECTIVE':
-      return decodeInjectiveAddress(encoded);
-    case 'TRON':
-      return decodeTronAddress(encoded);
-    case 'XRP':
-      return decodeXrpAddress(encoded);
-    case 'TON':
-      return decodeTonAddress(encoded);
-    case 'ZCASH':
-      return decodeZcashAddress(encoded);
-    case 'CARDANO':
-      return decodeCardanoAddress(encoded);
-    default: {
-      const exhaustiveCheck: never = chainType;
-      throw new Error(`Invalid spoke chain id: ${exhaustiveCheck}`);
-    }
-  }
+  return addressCodecOf(spokeChainId).decode(encoded);
 }
 
 export function hexToBigInt(hex: string): bigint {
