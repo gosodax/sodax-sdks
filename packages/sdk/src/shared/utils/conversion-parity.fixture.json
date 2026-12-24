@@ -1,0 +1,3314 @@
+{
+  "recordedFrom": "feat/sdks-v3 at c5391d3, with rlp 3.0.0 and buffer 6.0.3",
+  "encodeTransfer": [
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "0",
+      "data": "0x",
+      "result": "0xf841941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f318080"
+    },
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "1",
+      "data": "0x",
+      "result": "0xf841941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f310180"
+    },
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "127",
+      "data": "0x00",
+      "result": "0xf841941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f317f00"
+    },
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "128",
+      "data": "0x7f",
+      "result": "0xf842941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f3181807f"
+    },
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "255",
+      "data": "0x80",
+      "result": "0xf843941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f3181ff8180"
+    },
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "256",
+      "data": "0xdeadbeef",
+      "result": "0xf847941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f3182010084deadbeef"
+    },
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "18446744073709551616",
+      "data": "0xababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+      "result": "0xf881941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f3189010000000000000000b7ababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+    },
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "data": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "result": "0xf89a941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f31a0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb838cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+    },
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "1000000000000000000",
+      "data": "0xefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+      "result": "0xf90177941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f31880de0b6b3a7640000b9012cefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+    },
+    {
+      "token": "0x",
+      "from": "0x",
+      "to": "0x",
+      "amount": "0",
+      "data": "0x",
+      "result": "0xc58080808080"
+    },
+    {
+      "token": "0x1",
+      "from": "0x012",
+      "to": "0xABCDEF",
+      "amount": "5",
+      "data": "0x0",
+      "result": "0xca0182001283abcdef0500"
+    },
+    {
+      "token": "0x00",
+      "from": "0x7f",
+      "to": "0x80",
+      "amount": "9",
+      "data": "0x0000",
+      "result": "0xc8007f818009820000"
+    },
+    {
+      "token": "0x1468d3529032106291433b7e9e3026df1ff78f31",
+      "from": "0x6382D6CCD780758C5E8A6123C33EE8F4472F96EF",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "42",
+      "data": "0x01",
+      "result": "0xf841941468d3529032106291433b7e9e3026df1ff78f31946382d6ccd780758c5e8a6123c33ee8f4472f96ef941468d3529032106291433b7e9e3026df1ff78f312a01"
+    },
+    {
+      "token": "0xzz",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "1",
+      "data": "0x",
+      "throws": true
+    },
+    {
+      "token": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "from": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "to": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "amount": "-1",
+      "data": "0x",
+      "throws": true
+    },
+    {
+      "token": "0x95808c85fc3404c760ca81f8f10142823a009cb8",
+      "from": "0x",
+      "to": "0xa97c9b21ded3e519b132c01be2aeb0218386feab",
+      "amount": "488096679519324370187081660400390625",
+      "data": "0xf9c0829474c5b5f8e80180058960788f39d4565d",
+      "result": "0xf8509495808c85fc3404c760ca81f8f10142823a009cb88094a97c9b21ded3e519b132c01be2aeb0218386feab8f5e0106370de4c10354fe11d82fd1e194f9c0829474c5b5f8e80180058960788f39d4565d"
+    },
+    {
+      "token": "0xc832e04a05fbeead51bc90a6e91de5ac01c15399",
+      "from": "0x97d8fe40e30d71efa8b2f572da86eb3ec0b4b09eaf0cfd7a33c8050189a53f98",
+      "to": "0x0e",
+      "amount": "677546787293229735527652556150410000",
+      "data": "0xfb6cafb221c70d1ccd6e7f843f792d7e584438e89718ec6f7dcb78930cb54f9f",
+      "result": "0xf86894c832e04a05fbeead51bc90a6e91de5ac01c15399a097d8fe40e30d71efa8b2f572da86eb3ec0b4b09eaf0cfd7a33c8050189a53f980e8f827da2c0528cba7b4b8f4700680b10a0fb6cafb221c70d1ccd6e7f843f792d7e584438e89718ec6f7dcb78930cb54f9f"
+    },
+    {
+      "token": "0xd95040f1171608f75521e4852abee6b23aa32886",
+      "from": "0x9f",
+      "to": "0xcb2d8b1ad9bcb3c5f495983e6c5289243213df07a6d8ca35041b4a325d2162f0",
+      "amount": "24401417504397457490031528710594735072447733232884738690045824357408001",
+      "data": "0xe558522994aaed81c5108b79b39806adb16490b1ae9dd2afe72deedef9f2ae0fcb",
+      "result": "0xf87994d95040f1171608f75521e4852abee6b23aa32886819fa0cb2d8b1ad9bcb3c5f495983e6c5289243213df07a6d8ca35041b4a325d2162f09e038919502122245896a4f53f2be935d7295bf2b6e5d241ebf2b6ae589d01a1e558522994aaed81c5108b79b39806adb16490b1ae9dd2afe72deedef9f2ae0fcb"
+    },
+    {
+      "token": "0xdffdcd1845daad9589f580ede7ef47b85a179e7d",
+      "from": "0xef82bf11346153232615e7d01131507c98752c9e20fd6504c0ac0289d2a0093b",
+      "to": "0x7b2190dcaa1b578c64814a48ce8c432adea60f10bd27938c9c22b084bb495c92",
+      "amount": "11775979859404027708243425958416",
+      "data": "0xd97495209b57145f4e0125ebbf5c277667240627",
+      "result": "0xf87a94dffdcd1845daad9589f580ede7ef47b85a179e7da0ef82bf11346153232615e7d01131507c98752c9e20fd6504c0ac0289d2a0093ba07b2190dcaa1b578c64814a48ce8c432adea60f10bd27938c9c22b084bb495c928d94a23e3bc791d0fd281e711a1094d97495209b57145f4e0125ebbf5c277667240627"
+    },
+    {
+      "token": "0x7564fd4073f8650dbff18c8529bcf96fcd6dc4e6b820915f87f2be5be6053366a",
+      "from": "0xb4731a3b99aa51914f36e1020bb9955b85597c65",
+      "to": "0x93bc03bf825fcc7278d1284b92d0b9c479079706a",
+      "amount": "1961440854876343700394859771323189146696875",
+      "data": "0x54094f8ef18d5079f17f5ad8ae239465029a07461f62e28fc077b807868b3cc8b4",
+      "result": "0xf882a107564fd4073f8650dbff18c8529bcf96fcd6dc4e6b820915f87f2be5be6053366a94b4731a3b99aa51914f36e1020bb9955b85597c6595093bc03bf825fcc7278d1284b92d0b9c479079706a9216842817a7b3a4d1c8f6e453c403fae83caba154094f8ef18d5079f17f5ad8ae239465029a07461f62e28fc077b807868b3cc8b4"
+    },
+    {
+      "token": "0xca",
+      "from": "0xf8768d5accc1c2f332820bd962f30ad2d692f47a",
+      "to": "0xa3922d9122e0db6912c8098d95e1442b972675dfa290aff79f31faa7261f55c342",
+      "amount": "29676740495584850323293625904072340995476293",
+      "data": "0x8a08d8d6827b047e1b945890c44c679db1c60b2fc659feaae5f286c45559e7b5",
+      "result": "0xf86e81ca94f8768d5accc1c2f332820bd962f30ad2d692f47aa1a3922d9122e0db6912c8098d95e1442b972675dfa290aff79f31faa7261f55c342930154ac1a1d39c1f9f662c96cb10218fb8e8b45a08a08d8d6827b047e1b945890c44c679db1c60b2fc659feaae5f286c45559e7b5"
+    },
+    {
+      "token": "0x",
+      "from": "0x69ea74fc846f218d8bcdd79327e6fc0e0da01a1a",
+      "to": "0x88100d3d718bc4a74aa35396ca0d0b6ef1f9ef30",
+      "amount": "641292457159586623723021330989891152002051368376317546044534999",
+      "data": "0xa995b322d3522447be8e7daeeecf8cdd8ddc486348ee130dc8bd14d28ca37227a",
+      "result": "0xf869809469ea74fc846f218d8bcdd79327e6fc0e0da01a1a9488100d3d718bc4a74aa35396ca0d0b6ef1f9ef309b018f13c85998744f879e4d664198c18db074a7855b2490325b30d7a10a995b322d3522447be8e7daeeecf8cdd8ddc486348ee130dc8bd14d28ca37227a"
+    },
+    {
+      "token": "0x",
+      "from": "0x5375e378b32ce659eec3d82924ca85d7822275ac3a49d43472c2dcb62411e24ea",
+      "to": "0x52ce835c3a12d56e2767e10e7b2061727a906e92befa81e4c42b15cacbd0f94f36",
+      "amount": "945909983",
+      "data": "0x",
+      "result": "0xf84b80a105375e378b32ce659eec3d82924ca85d7822275ac3a49d43472c2dcb62411e24eaa152ce835c3a12d56e2767e10e7b2061727a906e92befa81e4c42b15cacbd0f94f3684386170df80"
+    },
+    {
+      "token": "0x9aebd7ab4fcf0c24e7e4e01f0e13ee9b75d5b70eb6d83b1a9cc9aa12caf9ad0fd5",
+      "from": "0x",
+      "to": "0x59a",
+      "amount": "1136251467749010332369373839514183626189235117828139924083584",
+      "data": "0xaa9eb9c9fc77a6b1ee5440bb16f700b9c8f080d0e84e705f3c65782843e9c323dd",
+      "result": "0xf862a19aebd7ab4fcf0c24e7e4e01f0e13ee9b75d5b70eb6d83b1a9cc9aa12caf9ad0fd58082059a99b503ead8ca3e72e01a6f5924bd955ef89ae356d599b7a45380a1aa9eb9c9fc77a6b1ee5440bb16f700b9c8f080d0e84e705f3c65782843e9c323dd"
+    },
+    {
+      "token": "0x",
+      "from": "0x9e",
+      "to": "0xca3fd95d895fee263de8b66be44d82b8a386c07b620b94bc4d271db4cd6e780ca9",
+      "amount": "1264498495692697713902954406819055635513622136365759313261625344",
+      "data": "0x7520a60ffd71412794e5d82117c7c8cb4c5f3eb3",
+      "result": "0xf85680819ea1ca3fd95d895fee263de8b66be44d82b8a386c07b620b94bc4d271db4cd6e780ca99b0312e63b85f41c578223edb8da747d22714cf38959685103200000947520a60ffd71412794e5d82117c7c8cb4c5f3eb3"
+    },
+    {
+      "token": "0x591e1b4f904bcc0f7815b1934329c33b7f5d7f37",
+      "from": "0x6249b7838d83adac16ed3fa4a92ce8d682a0c4b5de887a58642104543fd93992c6a",
+      "to": "0x",
+      "amount": "80875588556762448102558668601956764801000000",
+      "data": "0xb77f4be001f41578d3082b71fd1a853c509fb563",
+      "result": "0xf86294591e1b4f904bcc0f7815b1934329c33b7f5d7f37a206249b7838d83adac16ed3fa4a92ce8d682a0c4b5de887a58642104543fd93992c6a809303a067fe61241ba8057eea4ebb4d0fafcb624094b77f4be001f41578d3082b71fd1a853c509fb563"
+    },
+    {
+      "token": "0xf3c317b6b724233aa5a239b79269f8a8d198301b336b4ad951eea6c40de675216d",
+      "from": "0xb82df8450db6747a1b59bd734aed963d8b42cf9fe2fa6bd5bac288f0c7f6e69766",
+      "to": "0x",
+      "amount": "377150038675504297667259704",
+      "data": "0xa699bb717e2db8b0b13ce3f2a251d1003bfaf1f9cf4b00807d718b36149d02e5",
+      "result": "0xf873a1f3c317b6b724233aa5a239b79269f8a8d198301b336b4ad951eea6c40de675216da1b82df8450db6747a1b59bd734aed963d8b42cf9fe2fa6bd5bac288f0c7f6e69766808c0137f8a090729a21ce4ced38a0a699bb717e2db8b0b13ce3f2a251d1003bfaf1f9cf4b00807d718b36149d02e5"
+    },
+    {
+      "token": "0x57cf4a7e471da428a7599b946c6d1a923c9d9600c261149a152fd4bae787e689",
+      "from": "0x2d397104935c24c1796ea2e99922c88bea0e346c4cb7a219ed302fdfc6bd53379e",
+      "to": "0x8160f6f017cef7921dc1e240909773157778b40d3c837f578e2a9385583a0dcc",
+      "amount": "116036711913657924",
+      "data": "0x7ecf9a9c25829bd12c8cfce84d4f9035165d7e24",
+      "result": "0xf882a057cf4a7e471da428a7599b946c6d1a923c9d9600c261149a152fd4bae787e689a12d397104935c24c1796ea2e99922c88bea0e346c4cb7a219ed302fdfc6bd53379ea08160f6f017cef7921dc1e240909773157778b40d3c837f578e2a9385583a0dcc88019c3ec652849644947ecf9a9c25829bd12c8cfce84d4f9035165d7e24"
+    },
+    {
+      "token": "0xde9853c34681740e4af14f56166595acaa2b91da50f1aced5cfc57e8549cc6e6a",
+      "from": "0xf61d2bdae7a4a86912e17ed770f80185aabae63c47d14049e534800ad92905b3",
+      "to": "0xdd",
+      "amount": "932501482721582990538016203023125935827352576",
+      "data": "0xbd88913a1e30fe259910850a96c3dd7606d8f3d2fe5aca6daeee8c53ea5f88ff",
+      "result": "0xf87aa10de9853c34681740e4af14f56166595acaa2b91da50f1aced5cfc57e8549cc6e6aa0f61d2bdae7a4a86912e17ed770f80185aabae63c47d14049e534800ad92905b381dd9329d097900be63a83ddaf40a8649b0336627c00a0bd88913a1e30fe259910850a96c3dd7606d8f3d2fe5aca6daeee8c53ea5f88ff"
+    },
+    {
+      "token": "0x2e04abc43e31a315bbdd91bc5b4c227e7f704a31",
+      "from": "0x70641e574617e316a98b1fec338c19d266bbff52",
+      "to": "0xf4278f56d2d305b7ca973cc27c888ede35a9a79a7454b05dd64926bc1632874f",
+      "amount": "139353243163980545320601625",
+      "data": "0x",
+      "result": "0xf858942e04abc43e31a315bbdd91bc5b4c227e7f704a319470641e574617e316a98b1fec338c19d266bbff52a0f4278f56d2d305b7ca973cc27c888ede35a9a79a7454b05dd64926bc1632874f8b73453272f5e2d63374c81980"
+    },
+    {
+      "token": "0x8bbd365ddb583f567d6e807a495fddf55f81a06dad82ec187ae31ad43ba8f26e",
+      "from": "0x1891972e24099478285c4d9cb1d9bfb683a74a2e",
+      "to": "0xfee5f1d17328ea3eb6cb31a740fd0cbb17a1f638",
+      "amount": "87872206887634055391769644399988306309579466446942372751682016965121",
+      "data": "0x982c73f4cd94348f7ab37a24eee602ff65b526a8",
+      "result": "0xf87ea08bbd365ddb583f567d6e807a495fddf55f81a06dad82ec187ae31ad43ba8f26e941891972e24099478285c4d9cb1d9bfb683a74a2e94fee5f1d17328ea3eb6cb31a740fd0cbb17a1f6389d03426580989acec1897fdfb70d3e0b61c3e52c6125943d42bce2c4f20194982c73f4cd94348f7ab37a24eee602ff65b526a8"
+    },
+    {
+      "token": "0xfa",
+      "from": "0x",
+      "to": "0xa",
+      "amount": "40738646924310675058878358821206812095053824",
+      "data": "0x",
+      "result": "0xd981fa800a9301d3a81f9088ee85434b80d5729eabf2a6800080"
+    },
+    {
+      "token": "0x8a46e68c3b307b17a05393b46767cff3e57e2e2cf319a645a420e637d3a27217e9",
+      "from": "0x6060fe27c3f17fface66f01e0e6ea669a211b539",
+      "to": "0x02ed6da24a629cd562e6a7f23c5332e365484bcea",
+      "amount": "174563830889935249299070823948857760305020913478330944",
+      "data": "0xee1d6c183f7a76aa1858eec3a5b85551cbfa4395ae92d7a2d27d3dc0eaa4fd1b8a",
+      "result": "0xf887a18a46e68c3b307b17a05393b46767cff3e57e2e2cf319a645a420e637d3a27217e9946060fe27c3f17fface66f01e0e6ea669a211b53995002ed6da24a629cd562e6a7f23c5332e365484bcea9701d2916b84e31c09895b5e323a5b393fa576385f70ea40a1ee1d6c183f7a76aa1858eec3a5b85551cbfa4395ae92d7a2d27d3dc0eaa4fd1b8a"
+    },
+    {
+      "token": "0x464ba9dd6a20768f33e2795ad259c299a23a4dee52f4b3bc91386184aa93e20a8c",
+      "from": "0x5c2739a62921d2fb094155b39324ecc175085e12e1cb60aafc68055f3291f1ec93",
+      "to": "0x5c99eeebe902fbedd89ddaf1fc2dd009dacb2a689568acc12b53af69a0e6ce1c22",
+      "amount": "9762829129037318015049857",
+      "data": "0x2c",
+      "result": "0xf873a1464ba9dd6a20768f33e2795ad259c299a23a4dee52f4b3bc91386184aa93e20a8ca15c2739a62921d2fb094155b39324ecc175085e12e1cb60aafc68055f3291f1ec93a15c99eeebe902fbedd89ddaf1fc2dd009dacb2a689568acc12b53af69a0e6ce1c228b08135c070e85da2f2260812c"
+    },
+    {
+      "token": "0xcd",
+      "from": "0x9d",
+      "to": "0xa74e5d9d9ffe8b114189eee2f31f827d341d957f",
+      "amount": "316780998948980546399192619",
+      "data": "0x0d21c5306b66310e80ee037d4e7048806708e4d51f5bf544929c64c18060d9f6",
+      "result": "0xf84781cd819d94a74e5d9d9ffe8b114189eee2f31f827d341d957f8c010608fc5cf6215b0a39462ba00d21c5306b66310e80ee037d4e7048806708e4d51f5bf544929c64c18060d9f6"
+    }
+  ],
+  "packetTargets": [
+    {
+      "payload": "f84594b8ce59fc3717ada4c02eadf9682a9e934f625ebb94c3391bdecf3f5c40bf2e1b30606b60d3f22bf96294b8cf53018fe6b7e64ebd3994854f3902782e609084022d986580",
+      "result": "0xc3391bdecf3f5c40bf2e1b30606b60d3f22bf962"
+    },
+    {
+      "payload": "f849940000000000000000000000000000000000000000946382d6ccd780758c5e8a6123c33ee8f4472f96ef942cface8c74bd6861a2b5d499a7f4677f1a1a022b88076208b8314b2be980",
+      "result": "0x6382d6ccd780758c5e8a6123c33ee8f4472f96ef"
+    },
+    {
+      "payload": "0xf849940000000000000000000000000000000000000000946382d6ccd780758c5e8a6123c33ee8f4472f96ef942cface8c74bd6861a2b5d499a7f4677f1a1a022b88076208b8314b2be980",
+      "result": "0x6382d6ccd780758c5e8a6123c33ee8f4472f96ef"
+    },
+    {
+      "payload": "",
+      "result": null
+    },
+    {
+      "payload": "0x",
+      "result": null
+    },
+    {
+      "payload": "not-hex",
+      "result": null
+    },
+    {
+      "payload": "0xzz",
+      "result": null
+    },
+    {
+      "payload": "c0",
+      "result": null
+    },
+    {
+      "payload": "80",
+      "result": null
+    },
+    {
+      "payload": "00",
+      "result": null
+    },
+    {
+      "payload": "7f",
+      "result": null
+    },
+    {
+      "payload": "c180",
+      "result": null
+    },
+    {
+      "payload": "c28080",
+      "result": null
+    },
+    {
+      "payload": "c28001",
+      "result": "0x01"
+    },
+    {
+      "payload": "C28001",
+      "result": "0x01"
+    },
+    {
+      "payload": "c2807f",
+      "result": "0x7f"
+    },
+    {
+      "payload": "c3808180",
+      "result": "0x80"
+    },
+    {
+      "payload": "c3800101",
+      "result": "0x01"
+    },
+    {
+      "payload": "c2800",
+      "result": null
+    },
+    {
+      "payload": "c28001zz",
+      "result": "0x01"
+    },
+    {
+      "payload": "c2 80 01",
+      "result": null
+    },
+    {
+      "payload": "f8",
+      "result": null
+    },
+    {
+      "payload": "c2",
+      "result": null
+    },
+    {
+      "payload": "f80180",
+      "result": null
+    },
+    {
+      "payload": "f8380180",
+      "result": null
+    },
+    {
+      "payload": "b90001aa",
+      "result": null
+    },
+    {
+      "payload": "b80000",
+      "result": null
+    },
+    {
+      "payload": "f800c0",
+      "result": null
+    },
+    {
+      "payload": "f90001c0",
+      "result": null
+    },
+    {
+      "payload": "c281ff",
+      "result": null
+    },
+    {
+      "payload": "c3b801ff",
+      "result": null
+    },
+    {
+      "payload": "c9808701020304050607ff",
+      "result": null
+    },
+    {
+      "payload": "c4c0c20102",
+      "result": "0x0000",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "c5c0c3010203",
+      "result": "0x000000",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "c3c0c105",
+      "result": "0x00",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "c3c0c180",
+      "result": "0x00",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "c2c0c0",
+      "result": null
+    },
+    {
+      "payload": "c4c0c2c105",
+      "result": "0x00",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "c58083010203zz",
+      "result": "0x010203"
+    },
+    {
+      "payload": "c6808301020300",
+      "result": "0x010203"
+    },
+    {
+      "payload": "c3808100",
+      "result": null
+    },
+    {
+      "payload": "c38081ff",
+      "result": "0xff"
+    },
+    {
+      "payload": "0Xc28001",
+      "result": null
+    },
+    {
+      "payload": "0x0xc28001",
+      "result": null
+    },
+    {
+      "payload": " c28001",
+      "result": null
+    },
+    {
+      "payload": "c28001\n",
+      "result": "0x01"
+    },
+    {
+      "payload": "c348920b",
+      "result": null
+    },
+    {
+      "payload": "f8d4f877f873b7a8a98a2dec06b15474bb86b9b50336670e62e1fdf2c62db216f65fb233a63c3b5abb3e36e8a6d43f86d1be48e08dc058e5fc3410cddb40b838303cae7ee182b5f76f3429ee7079e211ed5c552baf17afdb330fe7b17a4491ae1a59824e29756e9df0a42707807d1ccaa12c3d58a12b70048081bba0d6bd0f755d83ec01824c66523206d9a2297f9f430d1b75c64f7edb013edf84deb8384ded67d34c1ff1b8e1386d47fecc1159e7d9fe1332598085d455a4a06a58f95818526d47af39a028f6031cf738d341957d58ed321fca17edee",
+      "result": null
+    },
+    {
+      "payload": "e1a031deb56ade3cc22f5778bc16a71891848b836b5f5dc1cb71111aff98d6300a83",
+      "result": null
+    },
+    {
+      "payload": "D881CE9454C318CE869B81DC9F2487BDC0725A061E4A05E62C",
+      "result": "0x54c318ce869b81dc9f2487bdc0725a061e4a05e6"
+    },
+    {
+      "payload": "F838B794C8F4C1F570730B4C1EAADCABDAA51B8284F8ECE410863E5BBF201D7639CCC8779BADB0BFBEDCEAD95BA8A756DB0CCBD1E55CBBC0FE6B",
+      "result": null
+    },
+    {
+      "payload": "ad39f520bc6f3df8dd8cee56df9c6f8d33fa40b937c151af5d3711",
+      "result": null
+    },
+    {
+      "payload": "c28",
+      "result": null
+    },
+    {
+      "payload": "d881d694485b221eaa424077a8769873156e6ca8bf28e53ac06d",
+      "result": null
+    },
+    {
+      "payload": "830b41784870f3539ffa68a6ff6f6a632dfb0d9f1eba8de56d5ab4da12f2970b65",
+      "result": null
+    },
+    {
+      "payload": "f866ed6cd6943580074d2b155c8a3e940f548fbbad93e4553d9280946b8b41fbc90cfc3bf2a88c613c4b7b92443f2778b7d4b1f62056bc4286246a6807d0fde7c7256c257878852b27ead457819f959ef62f114137d92f15fd3316d4126330ff0324de500f14bbcf",
+      "result": "0xd4b1f62056bc4286246a6807d0fde7c7256c257878852b27ead457819f959ef62f114137d92f15fd3316d4126330ff0324de500f14bbcf"
+    },
+    {
+      "payload": "ad",
+      "result": null
+    },
+    {
+      "payload": "0xe5e1a0fbb5ae0308e08d075b23ad778ca79d8ec8378b56229f5f2ef34a9d87799d561a80c037",
+      "result": null
+    },
+    {
+      "payload": "2c5f",
+      "result": null
+    },
+    {
+      "payload": "91ef49fcf3fa7e28be50b087e96d948c53ce9cb98e5b75da2d3e4d5697f391b0e7a53b",
+      "result": null
+    },
+    {
+      "payload": "c281de",
+      "result": null
+    },
+    {
+      "payload": "C480822BC9",
+      "result": "0x2bc9"
+    },
+    {
+      "payload": "f83880942ccbdf02996d221da681f843429c60abf15b2b9aa0b15cd5d7d9695566b456ee4e0d839ac1af96d74f553c9bac24c7298f348b5e0fc0",
+      "result": "0x2ccbdf02996d221da681f843429c60abf15b2b9a"
+    },
+    {
+      "payload": "F83AB838A09B0CC85918CDD4B97F1C0E706DBA4FDAF63CF4F637E34BC1F7596CD8AA7A859C8C63E84EAF7353D01BFE360974DA0B16BA02EBBD0EFDFA",
+      "result": null
+    },
+    {
+      "payload": "F84FC1C0B7298E444008BA7E12596FFEA3F3F46E0EC1DCC7B9AF023BBF39CA4C0C7D0B22361A4A74463A2E97078B478C9214931927196549868A8CDE94E895A0C2C5446796AC2D5529841A4E732E10A966",
+      "result": "0x298e444008ba7e12596ffea3f3f46e0ec1dcc7b9af023bbf39ca4c0c7d0b22361a4a74463a2e97078b478c9214931927196549868a8cde"
+    },
+    {
+      "payload": "0xf8a8f859a05e9ca7ddd4d92742b2fec076f818e61caaafbb1624f179e3edf9dc500c682ec8b7d2e021657be83c886ba0156f6e64683a5450eeb93c55caefe829ad7ed988d489124780a49c0e99cf3ddd89befb9896ca543f315452a710b7b50a7cc08bffe8ed224ac806328c52ac7bc97c8ac31df64510981d5910f1f25e9e284641d54e846f38fbd9fac33aa636fee8765e61cce894f344b3bb06a841c0af0f01dd4192280334b07b26",
+      "result": "0xb50a7cc08bffe8ed224ac806328c52ac7bc97c8ac31df64510981d5910f1f25e9e284641d54e846f38fbd9fac33aa636fee8765e61cce8"
+    },
+    {
+      "payload": "f839b9b7fb65555db48933ce86c54914412cea61e58e3eda2bb0bafb52b45078a0c052e92a344fa6d80e7193bb421abd2528c9191a498bb70f2275",
+      "result": null
+    },
+    {
+      "payload": "f8549409fc9df8a733aa3c2be63e02373b3cb62ce0680df83ab838ef73cbf375d57baf4a4500b60b60e2fc91f151cb9fd541c4e466d3739aae82705fe4cf221d0456960b7882f923195cbaa415204e69728f21348188",
+      "result": "0x00",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "f83a49b70323d60581e59b2283b99c7bf9d1837602fba42cd5b7b5dcbd6156d9970azz75c6b1010927f341b7b4a92f4ae368632a9ed871271961df4b80",
+      "result": null
+    },
+    {
+      "payload": "f86cf84fb8385426d3960301b0f47887f45c50a4c4aaabef8877a47fc85909020df0e4cdf26696dabda78be42a76c5204919c439965a9687abf609c132d29400875c987517837982e509fd0e3d44eb8102fb9a821a6294a123d49e25522241613bc9f28e75c4109fb38ac48253b4",
+      "result": "0x1a62"
+    },
+    {
+      "payload": "e1a0d1201e753zzd32f5ecad561eab5fd78b522f1a12c20ef727c2fe7e42c69ef7dada",
+      "result": null
+    },
+    {
+      "payload": "e3b8f83ab8387d61aee5b46b9bb3a8732acd394f396b95446373a462b20928ff2fcfd3f6c308bb81e729f2e507a425469cdd7a475ea428691daa773815b4a0d09d25b7ea58f1d65485d989d75f895efdf33e32b0fa523817d1db0195503dd8e2c0a001aafab5aed6ba4aa97b11668e91ed7d7cfd70f9405c9eb42d5ace7ab62048d2b794998c12572d6c5ad02fcb2b451ea38bfd53ebb18c1b9c419afb32d161610b938e3761434437d1c262eda7065fb55a374536f22ab32352",
+      "result": null
+    },
+    {
+      "payload": "d5941ae5aad30cb6ef360ff7e77b29e02a7153fac5da43",
+      "result": null
+    },
+    {
+      "payload": "f83cb72a5d6314274385cb69e9e265cb7b3764d451b6f0aefdb08d9fd3ada79e01b98c11ac07f6d5a72b640ab49bb3616632d7cf14d0a4e47f75c08297971e",
+      "result": null
+    },
+    {
+      "payload": "ef",
+      "result": null
+    },
+    {
+      "payload": "zzc0",
+      "result": null
+    },
+    {
+      "payload": "987536ef0f670d269a732ccd0f1a8969cdf5d3958253b8302670f315d68660e77c62a5",
+      "result": null
+    },
+    {
+      "payload": "e228a0cd59c20a87a2b11d7a66d6eec6eca8821330d76d8fd98fcd07df0ccfe8ac7e53",
+      "result": "0xcd59c20a87a2b11d7a66d6eec6eca8821330d76d8fd98fcd07df0ccfe8ac7e53"
+    },
+    {
+      "payload": "d882ae",
+      "result": null
+    },
+    {
+      "payload": "f594f3358905713zz2e62c66a213e85105d30c1fb2f397c9c0c782078d2282324194b2eb430fc5de91302f98968b5a11345105a860e0c0",
+      "result": null
+    },
+    {
+      "payload": "e1a02604ffe26fdd1db2f5f4e169c550ce31a869ddb664d77b5566f25024ed6d1494",
+      "result": null
+    },
+    {
+      "payload": "eeb22b04b87a39cb354c0cb68abd797bf8df2822b1",
+      "result": null
+    },
+    {
+      "payload": "00283c4228c9e7dc6d899f3d27b6f360c1fae06034533d",
+      "result": null
+    },
+    {
+      "payload": "f83bb83861a0f8acced4aeb8e3232cdfd506cfeb7bb1086aa750371c1967b74d4ac5f9c298c5dff490c3aec6650b3ff6c7ac59ecb3df50aaf000530804ba4f",
+      "result": null
+    },
+    {
+      "payload": "c0zz",
+      "result": null
+    },
+    {
+      "payload": "C48082B752",
+      "result": "0xb752"
+    },
+    {
+      "payload": "a5",
+      "result": null
+    },
+    {
+      "payload": "d594d06a2be0bf61zz3cfdf9eccad4315cb1cb75104951",
+      "result": null
+    },
+    {
+      "payload": "f838b73aff9d3cee07867fc7886e69791f6e888dfac72444dce7f4a22ba74f96b1dce3760f873b3da13f90421da8a85f2d03d7bbc7364ea013dc",
+      "result": null
+    },
+    {
+      "payload": "C0",
+      "result": null
+    },
+    {
+      "payload": "f8b3b7d9a7f128386e1cd7f8f760d7994199967559ac7574321be3c3e278eb4842115de21880cfaa4dfb1fd0da8d36bc5f9e35919e664e414e3df879f83db731b8f3c5c06bdc41ee3a0b9d55b1a6f6f90d76250415f5ff43e04786dd4d52cd0b104ab2dd9567b543289c8ce7156d3c96b463db469d9e81ee828b16e4a0bc907e96f444e0c9d6d09f80d80c756b2043d2a9037569eb2096eddd9f49b5d982e14794a4e8edc39abb0f256c13edaf10f6917c5302a94f98",
+      "result": null
+    },
+    {
+      "payload": "f899b702b180c731c3519f0110902b25c7d40401e873c567594640e8d4ad35993f4d2c6f38546c98f4444a78c4803221ca34347cc144f97cdf57b8382f3cfd41e92bf116b4aab928c717820a5b20a9e7eaa261f621c25c248b35c383550bd777b46f01b2c72f4477100b34b2c308fcde9a571ccbe4c28061a0e3b9a32aa319c108f9b81fd804a1af62b429f2ffaecc1cdeaa4c9443405b952081b3c784",
+      "result": null
+    },
+    {
+      "payload": "c0c05d89",
+      "result": null
+    },
+    {
+      "payload": "c18093f429",
+      "result": null
+    },
+    {
+      "payload": "f90120",
+      "result": null
+    },
+    {
+      "payload": "5edb90f2258c549f0f88b53b6da79c66f79ebf01be15cce7d349bce7764f3bdea96529de65",
+      "result": null
+    },
+    {
+      "payload": "f85ea0eb39b73dd46bce89e94fe365e24edd03944c5bf72e3d4c6b8fea3692d1849986b838f830a9e45ef024476c07f46d560c8a1949f93768287a3104a5a1804e0829405643e1e8d022f09261a30973f1dbbdf6dbea8b382edf50c34e81ddc098193c",
+      "result": null
+    },
+    {
+      "payload": "1b3ab8383f337c0434359d83b7ab42596da9b376978f6a6c49a66014765c69ad56b7cd65f9187a41f36379db7e11826484dbe0e45bf0fca53bf03747",
+      "result": null
+    },
+    {
+      "payload": "59c15482423e94cee07b23518ddaed61160f57ac0536226714ba7c82c4b2",
+      "result": null
+    },
+    {
+      "payload": "C180",
+      "result": null
+    },
+    {
+      "payload": "f839c0b7a6ed864a287e00f562672898db74f1c3bc0f924cdc127efe6937281e12c41565e23cfc601f37047bdca2561d2319908bd103d78f91b595",
+      "result": "0xa6ed864a287e00f562672898db74f1c3bc0f924cdc127efe6937281e12c41565e23cfc601f37047bdca2561d2319908bd103d78f91b595"
+    },
+    {
+      "payload": "c2c0c",
+      "result": null
+    },
+    {
+      "payload": "f87b4515c42d82d2fbf872b7b5f8381594d20b911d35b1e65db8be5509927b769ceefcc3b8603319a5400b97faeaaf80d32175fd132f29ea9a659b097424b855609096818bb733b06de2a153e2bb41cb961bf790b35d29dec624c2ff2c2e1b63174b731bdb7ac27479b4fbbe9bee0975743d365c3e48a44e3c6820c089",
+      "result": "0x15"
+    },
+    {
+      "payload": "f83980b7657e4da42df6158c5cf683cba5ac3bf1bc8c7896470e9feba8d73d7bd8ab56b8ezz6f4341fdcbe0e0e01652a99ca6e7100fd337b80bf6096",
+      "result": null
+    },
+    {
+      "payload": "f872b7d29d7ff43cffe16debc0ae6d24acd5fc337cbeeb909da6d70f6b1c4a2c041957ae35c1362931c9bd23ff07cae0e6bdee142f86f2090912b8387c069f8097b4a0d25581d595f22732b59zz2317bf67f5ae08671b0042288995d8ff32de66a7e7d8b8973a9dd8981f8e133a24508ca386eb485",
+      "result": null
+    },
+    {
+      "payload": "c3c0c06e6614",
+      "result": null
+    },
+    {
+      "payload": "0xf84d94a50f36ebfed6956f622f6326fac1f13a5e9cc82eb762faa9067e4d5f314a6169dded16c10e364cabdf6db446d48e7c44887b9cec7fd0afc242818787035d01686f26b9897cd69e463e379ddd",
+      "result": "0x62faa9067e4d5f314a6169dded16c10e364cabdf6db446d48e7c44887b9cec7fd0afc242818787035d01686f26b9897cd69e463e379ddd"
+    },
+    {
+      "payload": "63a0cc4b6215a233c9bbf8a5143e9da37b61650697e25ea5b7f28d7ce3e3066b0d9d",
+      "result": null
+    },
+    {
+      "payload": "7082e465",
+      "result": null
+    },
+    {
+      "payload": "e4a06e268701a421a1821a6beb973b5d02e96facd9a91b6d33e752c183498523e09982cdfff2d6cd",
+      "result": null
+    },
+    {
+      "payload": "0xf84b94c6daf2620359b8b5803d43b5a64675ef00fb254c949be146778e92194c0ab70e86cf510c92fb91209ea0d971a48bf51683ee207da759a77b9d395eca4c7833ecdeb2101792e3118c9185",
+      "result": "0x9be146778e92194c0ab70e86cf510c92fb91209e"
+    },
+    {
+      "payload": "f83980b7135a9b80890d7df4526ad3b8e91c18a66a6d63b57a0908585b0126bc8bd3ba5fb6b217cfe06ebe8efd910b5c77a92b7146db45739919dc",
+      "result": "0x135a9b80890d7df4526ad3b8e91c18a66a6d63b57a0908585b0126bc8bd3ba5fb6b217cfe06ebe8efd910b5c77a92b7146db45739919dc"
+    },
+    {
+      "payload": "f842f8401b64f83c81b3b8382578beebd32bbaab7b7ea86d05eebdc4ad2820a962ff83f5f6134843dfcc1bbfabc445677ed420bd1b5866f4635d4d164ccca3b2afc75fff629c2d",
+      "result": null
+    },
+    {
+      "payload": "0xc17d",
+      "result": null
+    },
+    {
+      "payload": "f894b7e5adfed7b029031458c021c1c4b3e2f5b65c59e67086b003fa7cd2fc070dd610d2fa132d5b71f3c1dda3f8477e9393eb719baacb1c5dfaf85aa0bd5b56fbe2f531234d518ee0044c97b54d0bdb63b983d21c781d62b9c742694ab771a66c8a12d91eb",
+      "result": null
+    },
+    {
+      "payload": "e14480a0c8de7e6cb77bf0d08c25c5c5497dbef7f6a5a3840c8bb02ad09501b3820511ada090a6dd51407dc76b937d5615285455608228cc6c823df9e0790cba40f0b8acc875",
+      "result": null
+    },
+    {
+      "payload": "F83EF839B7C348487AFB46D632BCF924382A512EA3FB30D3AB724F87AB21B33C741DBC58ADA949C553788D7E850A73183ED7BF2EA32946B904F6EBAFC08283A1",
+      "result": "0x83a1"
+    },
+    {
+      "payload": "d9c0946baeadd1e678a0989447c37c",
+      "result": null
+    },
+    {
+      "payload": "d5948477f5d66399015bc98ea697bb0f7e38c29b05c0",
+      "result": null
+    },
+    {
+      "payload": "f860a07f5d4316a1a4915135fec779b111639dbc9b03b7c9d1a343229cda9c1bed69a5b79266e11e03a19d855a78dbed7ebbcb135e6bd4a0c68e9aac6b633ffd508bcaa626bcdacf5710ffb8cc066b50aac8ca",
+      "result": null
+    },
+    {
+      "payload": "0xf83e81a6b7a92dd6206814168ac54ba4e70ef2442378c0227b32cd8ce156ea004aa4dcd0f93d338afed686cd7617575a500eeb7196fcbfd47ce78b00c3c127c0",
+      "result": "0xa92dd6206814168ac54ba4e70ef2442378c0227b32cd8ce156ea004aa4dcd0f93d338afed686cd7617575a500eeb7196fcbfd47ce78b00"
+    },
+    {
+      "payload": "f8acf83ab781479255a01e8bdf2ef95bd81bc1be75758d6be66209a58441ae0d47a2f9e1e6ec5a4569df94491952b2b3f8cfdbda48f2a207c9bb9d318080941396de2f941b0e93529c65f2a4829d19854c61efb838ab12ffe166e0f9048e8f1a15533834c1d4fde1fc84ac0c4f5c7d957451d9b7c1c649f41fe7f0a0a229325eef62792d0b1f24c24447235b46a0579742a61d03280a34b93daf991ebc13a79cbce729f028d265b394fd363723f3efccdd",
+      "result": null
+    },
+    {
+      "payload": "F867F850B7998664596D1F2C76A7FC828AFB9531ED68E57695F95E6551A746EC3F1E9B3C2740E2B4D8B8879BBAFDB5491878BE82F9D089277985978AD594F336F290388A89336FC76DC0168B2C9341FC526381EF949E0276186D5DBD52A28D56EA65E3EDB1F2AE8232",
+      "result": "0x9e0276186d5dbd52a28d56ea65e3edb1f2ae8232"
+    },
+    {
+      "payload": "f838b7bf1360db98fbd31764fd149da1dd441add2369cc05cd89c9ccf2ccf9d1ad5c5a0917525d2e40eb73ce56d11d1d70371163b80950eedc84",
+      "result": null
+    },
+    {
+      "payload": "f887dfda94ab8d9a559a1ca17d8542500f614823b0d5283bdb81b982b88481ef81b3e482e0d9a045d44c785ed22e1e26f91fc6c37b219c327b67b076eb39f103e4b58b124977f7a04f746ab87dbf54b5213757d3e3c6c450f14855bad93396ccebccf0ae1728579fa007402521d11884ddd607e669c3a8be53d9f6819567ae9d9475309219c7e55de8a9e4",
+      "result": null
+    },
+    {
+      "payload": "b994cc75312015b4cc3d68c4e13fb9d80e1e199059a85cc082212b",
+      "result": null
+    },
+    {
+      "payload": "f841c5c48254ac5f94b4c5029196552218318ad981e5554db5389e85c4e3a086df90d8b45519431662b0030206032f18bcda793c477d4c2f6826118c986846818c81ab",
+      "result": "0xb4c5029196552218318ad981e5554db5389e85c4"
+    },
+    {
+      "payload": "f85032b8380d5b11bf0ca0a32abfd939905fdac6a21169f99e915e0709c05c894f92ca94cc140d6a39a63a70e0909e448f95f21d4d2d0bd7527559508e94fa5bf842c0265855b02e5587fa9f297942a6bbf5",
+      "result": "0x0d5b11bf0ca0a32abfd939905fdac6a21169f99e915e0709c05c894f92ca94cc140d6a39a63a70e0909e448f95f21d4d2d0bd7527559508e"
+    },
+    {
+      "payload": "czz3825585",
+      "result": null
+    },
+    {
+      "payload": "471789b573",
+      "result": null
+    },
+    {
+      "payload": "00a4baa6a90eb34dde94008a172c81baae2c457a6b4f6797",
+      "result": null
+    },
+    {
+      "payload": "583b4641a1b7df65b7d8c2aba278396b7f6f4c6714913ca557a7931c30e0adc9f974d2fe8354",
+      "result": null
+    },
+    {
+      "payload": "D59439354A5B738908D62E3898C02C04303D1A25F605",
+      "result": null
+    },
+    {
+      "payload": "6c032f604b09fb354e56c09359330228ab2dceb0",
+      "result": null
+    },
+    {
+      "payload": "f871b838c5d976cbbb2b1ab0eaad29d4060eaf5f6bfc16828124zzb1119ff54eff0c870e0a05451474e711bb9def1468c2227b3b5349c1138e2c4dc05b9452986a99d64ad7c60669dd90a034756a7d4ddcd980a0c49ce0c51f449c798856554a0afb341d940c89d47a2663b0cb1ca3e1bd425ae4",
+      "result": null
+    },
+    {
+      "payload": "F875B838487432E64C9B4D36ED97BF2B949BFC6037A717562A26C14D5C03AECEC65933C0F5183902DE50C9CA83FFD85C0A881FC9413107C9C65B19F365F838B774EEBD5018C5CB5A1BB5F145DC4D8743942FF61A72937BFF357AA004BC508E135EEA976C070EA710610E7398830E94650103ED20428903",
+      "result": "0x65"
+    },
+    {
+      "payload": "c235c030b3e3",
+      "result": null
+    },
+    {
+      "payload": "8b3d80c3c28080b76f76b6d1151ccff2b30f1bbf595853cc5e460328de8828a042692049dbbb5ffb9d5abcc26c43536e92a840b55381baa1b081503bcb774c",
+      "result": null
+    },
+    {
+      "payload": "f83b64b838ae66e98112f802acf0e8ac02c9a8789a0aeaf0f9f4f046328e49619b22c4e187f0d4f1d612c1f75bbf42765b6072b9af3339183f6d99eeec",
+      "result": "0xae66e98112f802acf0e8ac02c9a8789a0aeaf0f9f4f046328e49619b22c4e187f0d4f1d612c1f75bbf42765b6072b9af3339183f6d99eeec"
+    },
+    {
+      "payload": "f83a81abb79398b931ef28d4f5867771d32b744c74d71dzz9175cad5129c331124c2a3c5f9e8d04fa95d67ca4203f7058a0333935a8d159aa773a66eb0",
+      "result": null
+    },
+    {
+      "payload": "8980",
+      "result": null
+    },
+    {
+      "payload": "fb",
+      "result": null
+    },
+    {
+      "payload": "1e",
+      "result": null
+    },
+    {
+      "payload": "0xe1a0e6bc19de409c9154f477428ec9c179a17c974aa188f051bbcc12cbfe816e070a",
+      "result": null
+    },
+    {
+      "payload": "f853f850d594b6961dd4d50d054e8601abe6fbc7dee588de6d02b8388f64c07d8d43f4da6926d72d94f9392de462bc5860132dc39c035480a8d60403d",
+      "result": null
+    },
+    {
+      "payload": "0xc0",
+      "result": null
+    },
+    {
+      "payload": "a3",
+      "result": null
+    },
+    {
+      "payload": "E8E7E2A08BE143975011820D01F622C09379FD62B370CFC039B267EEB8012946AE7708FE8082685941",
+      "result": null
+    },
+    {
+      "payload": "47",
+      "result": null
+    },
+    {
+      "payload": "0c9af85da0d30f76dd8421597997eda5c8899131454ff7bd23c104758a8606c14eab242c18b8385729c3845539d461d81d088a07278843f77b973316c9a956f721539e5acd5b4d6b789e6b7203a6da8ec11feb2616818328a89e1d518bf44a81e982124cb703d1a05a2c564332ce2caa831eb21e134af584822e35691b4f6eef223b56c393535d619b9eb23d533652b3745b9bb2205800a2e8a6b9ec",
+      "result": null
+    },
+    {
+      "payload": "b604c1569f",
+      "result": null
+    },
+    {
+      "payload": "3546447c1c",
+      "result": null
+    },
+    {
+      "payload": "71948151bebeed40b1dacf39e28e44e61e3e9bd2cf81",
+      "result": null
+    },
+    {
+      "payload": "21cbfc724e8e5f1863c41c32e2c8bc0b3b98",
+      "result": null
+    },
+    {
+      "payload": "f8d8f873b8381dc9cd34a4be9d2c1e2e60d9be11248d9dd1377a51d0bd3e6836f5889eb4183ae85e0fa899bf63e047c2371936341ca763d0192e872c36da80b7afaa886c55901e3f9b4c93d982835f6494859413b79f3ce29b6de48545a216b19d1aac24082c3703688ee98d1039bb268334bc38171fc8a0eb0db9ca251ea1cea5800bd9a9ed443491b4f8e7d2ff8fa4d6d88536d63841b6f83c81cfb8389d5513d0d71d2395a745d999b15db8948c664168faee5c928b81cc344d017ed157948626404414cddb7fce75cc1042ecc34065577f345530c3c01332",
+      "result": "0xeb0db9ca251ea1cea5800bd9a9ed443491b4f8e7d2ff8fa4d6d88536d63841b6"
+    },
+    {
+      "payload": "da944c0761f7a0124a44cf13c526c2c9131b9c16af9082123f8190",
+      "result": "0x123f"
+    },
+    {
+      "payload": "f838b7ada23c49ed7cf07zz5674a023def3d3ab7fc8686bd1174ccc5d1a76eb9adc39fdd6c41e3f6eb433a44e394e00e9432aac4940550fb34b449",
+      "result": null
+    },
+    {
+      "payload": "f84ec09455f711cb4162607a5475f1b9b7866d2c4e9ed65cb7ea40d15b650d45362bd2c70a7a6ab6d4a8b920f31346d2f74bb445488b99c7e318b05fbc218b587d1c1270acd98f167ab21b35c9a18b72",
+      "result": "0x55f711cb4162607a5475f1b9b7866d2c4e9ed65c"
+    },
+    {
+      "payload": "4ac0823823",
+      "result": null
+    },
+    {
+      "payload": "e63381fca0eca763033fdd2zz8c29acdfcbda6ad440b49b1ab583b0688fc58aee2cc0c4b1bde8185",
+      "result": null
+    },
+    {
+      "payload": "c",
+      "result": null
+    },
+    {
+      "payload": "0xc156",
+      "result": null
+    },
+    {
+      "payload": "0xc1c0",
+      "result": null
+    },
+    {
+      "payload": "c1c0",
+      "result": null
+    },
+    {
+      "payload": "f84f94d8c379246f74448b6fc1b66be38ef89140447800b83898ddcde7f5bzz16f2aceb1ce404d0439beb23a4f1cb46d35b07fb6d38e34ed776ad6f392d0f3ea643b9119bef0136946a62ec0da4e1f8df093",
+      "result": null
+    },
+    {
+      "payload": "0xc180",
+      "result": null
+    },
+    {
+      "payload": "F83E81AAF83AB83891E9687CDF214519E37B3048078FDE2B54F7CC13ECB9365B12BD49785AB43564D54C26BE4B9D4957DB3054F38C065284B57C8A2035FEDD75",
+      "result": "0x00",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "f90114f85ce3a0f36320def905559a21a88a882e594bb1a5ef69283c0bf7bbddfe76121607cbfe81d6b71b59a15f4c32bbf0b858b0c6c2d6f83d18960dde49adf77be5aac51963bb9e8c16c97d11efd4d643d526a830d232c677682f4ea9b1cea1818fa0b395015be108887d645ed3cd4b16ce6093bfd495e5676cd552aba09fdd2377a2f891b7760006c34a138f6e682cde9c8330876e4affbc6caeff01991d832a1dddf6529dd5cfdf5a85abc998f924b8ffe726aae85aef39cd89fdb7b786a57bbd465262fec39f0b3b512755536b6177c73c6801d76280aced4b97513fb23fd5c81debecfa6475f1d8a5313f4d2403c5effd53caa0d30f27015dc650447316e9c01e16d26936800ab952874323e981efea61684380",
+      "result": "0x8f"
+    },
+    {
+      "payload": "f87af878825b2bf873b76c54cd94c0597bc516dcef14f285141b77ea12ce84d824a251f585430b4823ff4d59155589fafd40b602d024d16cbc8a0dad1601bf4188b762b0fd6d3c93eca3865a052a19d871f509dd155bb0568c1a07cad4b65f25d5zzb5c92247c3cbcb94bf2eecc62dfa589aa4f3683e23361f6a82b8c7",
+      "result": null
+    },
+    {
+      "payload": "0xf88ff876f84e946cb1771f2d145006997de7818c50cb855e6cbcca80b7628c65178edb2c5683c40a2bb3e29b29e903ce3dd300b13f5cf71eab517a0b9f3e685e8980838823edfe52a4a88a9547eca2ce93e223c5e582b8d6a079be97790c5b069a5671bedb000a1732b2a87e3f0712aa6cdedb5a1b62fd696160818c941058e4d87a878d02e11a339ebdb92ab0ffca5667",
+      "result": "0x8c"
+    },
+    {
+      "payload": "C3827C38",
+      "result": null
+    },
+    {
+      "payload": "c7828bd72f8236c6",
+      "result": "0x2f"
+    },
+    {
+      "payload": "f734a0d85c22f17b9c9aa949e53f6c866a6b8310de38f5a1c69339c770555ab767147294c6b833926493212e1f66e7ecea0b1ea1552d0512",
+      "result": "0xd85c22f17b9c9aa949e53f6c866a6b8310de38f5a1c69339c770555ab7671472"
+    },
+    {
+      "payload": "f8a0b8385ad9280cc0246c7a3a0d6d8bd12e779dd56e99f68236fe932224554ce6b42fe4019a74cdbeac50c1a5a44c7ce22e5b2c82e01f6e3d2fb0ebf83ab8385ca4d554be213f498afc49ddd38836d27bda60886beac22b8931381552190dc7829cb70d26c5f412021b9b943514d86b630f9e13f98c8dfa94a0af17534c475101ef89f4b4c1af6a2593ddddfa94483bb0e5b89f509b7ba7f38b49c02133a8cd1bf9",
+      "result": "0x00",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "6440d259caf5f27eb1bbabb17f88afa2b6dc609c24224b3d2d7707b594b4",
+      "result": null
+    },
+    {
+      "payload": "F840E1A06AC5A605DF17E0FBE718C98AC2E0D99D9D8DC42F6D0E9792277D098C88F1BE47DD81B2947CB6443B7AD1D2F8730F48188964FE97781A9D78C58081AC8191",
+      "result": "0x000000",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "F84181BF81B7B838E243238AEC7AB434F3B44B7E5189547586EDB00ACD0C73B8804117D32DA9B1508C36EAD8AA59B97FF67F2A711214B66191CAE7A2F5425825824CC3",
+      "result": "0xb7"
+    },
+    {
+      "payload": "41",
+      "result": null
+    },
+    {
+      "payload": "czz4c1c08191",
+      "result": null
+    },
+    {
+      "payload": "65b1f838b7acc9d77668a2fbedede4296dcbc9ec717e58b6f6b0c916d4c02ce9d02307bc3748e8b41e1d0fa78c6bb74d3391a0a9815ddc052215083db770212914ca29046a7acfe7969e3c681e4c27608fb711a5fe3937d6c961ec89eb972a7056e99f49211173ae93d788193e480fafc07b91a3f83dc281c881dcb7fbb67a2e06e451ea867b949badebe7e390432c5c35f2ff73f11480e06a7edfa2d42467aa318df387b75805cba627f404285add670b7a5a",
+      "result": null
+    },
+    {
+      "payload": "c2818654",
+      "result": null
+    },
+    {
+      "payload": "f83be1a057c39dbbd7aeb1f8d7d2594e6d776dc52771ec7dde9f9a828a715e1b9a228d64c24a0ed59405b7ebfc0eeefb42d93300c109dfaa214be97019",
+      "result": "0x0000",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "54",
+      "result": null
+    },
+    {
+      "payload": "d7f6a029d32b2438a69268f2b776041b62faa9a52cfd3995c2773f9487fd9a6d02cf3c94391ef9c92ed6fca2516cdbd9e94d33ec6b8e904a",
+      "result": null
+    },
+    {
+      "payload": "d981a1d594ef7c19a2b2b9a9eb076b0044c298680f0f5317ddc0",
+      "result": "0x00",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "6a52821856b83839771e6ad63fc716fe52ea8616db01a9c7ea2f4eb654aa7f1688a5dd2dec0d2d5fb2afaf524694ea3bb9b30a76c440fee85e3beed3e9fdbc94f29d3fd6bc1132d666af3fcf689f83d2a2b35bd6",
+      "result": null
+    },
+    {
+      "payload": "d59468cb5439158b21397f72cec0acb2ebbaf127b284",
+      "result": null
+    },
+    {
+      "payload": "567781a3b838a04614d10fda4bdcebcaf23cd123e97777d81f658e1f4e22fcfd983a24584f70021d6feb5c5285a757280e68206195a98b9f0829c5631223b8387f4a6334e41223911bf33e034b93e6088c17406d6406b6a39f797c6f4c82b411e20bce21ca9616cfdb987e478a5e1d57c9bafaacebe00f2cc0",
+      "result": null
+    },
+    {
+      "payload": "e2e1a05a",
+      "result": null
+    },
+    {
+      "payload": "c055",
+      "result": null
+    },
+    {
+      "payload": "f85a940aab1ee5a7ef2e50b49bf0343371103ca1bf6f76e1a02250a7e35ca06568ba41417f191245cd9a5a0e36bd40aa70292a23559c",
+      "result": null
+    },
+    {
+      "payload": "f866b838ad9e39ade1fbb67341127db142f627db9054d64fb56d07b8f5b04486d7b5df511c791d362e2e6a934eeb8b9fe714dec1535c1dbb989542efe8827f3bc3828cb8a0aca75c20acccb904aed5b37627ae31668673e33ec88ccc729f09f8ba31b0730582d36c",
+      "result": "0x000000",
+      "fieldOneIsList": true
+    },
+    {
+      "payload": "EB8094DC6E952EBFE49390B5663FBA030F3068DBAB71309472CE4246C5150C757440B54901A4102573191C31",
+      "result": "0xdc6e952ebfe49390b5663fba030f3068dbab7130"
+    },
+    {
+      "payload": "2582db50823600",
+      "result": null
+    },
+    {
+      "payload": "f88af83ab8383b7c8510012cc1209f086a0a21add51b772bceac6367e9dffe284ead52c786ddbf852297220b569ee5a4d4777b1d80faef6ecf19878be5db80f84b9425925fa9cfe28fdb75bdaf547f58764a45b837e394397eb9a6f2e9cd5f986beb01b9c60166d39807c1a0af8bf17e2c129509e68e4ffc2895f6442a5f82d5f9373b7f23f98d3f2993a6b3",
+      "result": null
+    },
+    {
+      "payload": "0xf88994efe9252650c5b1c629a30ee00ac6118f23672b39b76ed52bbd126bf1c6cdbffa41d340736a5ca0e76eedc7146ad8eff0e9a01ea49f3f5e946f7f4ccdfcd0f870436224dc0e6053c0369b4560b838ce9d37861d9d54d9e51b7e5d04c5dc9b8e273d68620aa7e3ab47e173ec7c36368b19ef9ee7b65f2b79ad6172865eb6f061a99d4f4e738d1d81fb",
+      "result": "0x6ed52bbd126bf1c6cdbffa41d340736a5ca0e76eedc7146ad8eff0e9a01ea49f3f5e946f7f4ccdfcd0f870436224dc0e6053c0369b4560"
+    },
+    {
+      "payload": "d694d40509d67cf32089382e6c34d70b95be28d534fb805a90",
+      "result": null
+    }
+  ],
+  "addresses": [
+    {
+      "chainKey": "0x2105.base",
+      "address": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "encodeAddress": {
+        "result": "0x1468d3529032106291433B7e9e3026dF1Ff78F31"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x1468d3529032106291433B7e9e3026dF1Ff78F31"
+      },
+      "encodeRecipient": {
+        "result": "0x1468d3529032106291433B7e9e3026dF1Ff78F31"
+      }
+    },
+    {
+      "chainKey": "0x2105.base",
+      "address": "0x1468d3529032106291433b7e9e3026df1ff78f31",
+      "encodeAddress": {
+        "result": "0x1468d3529032106291433b7e9e3026df1ff78f31"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x1468d3529032106291433b7e9e3026df1ff78f31"
+      },
+      "encodeRecipient": {
+        "result": "0x1468d3529032106291433b7e9e3026df1ff78f31"
+      }
+    },
+    {
+      "chainKey": "0x2105.base",
+      "address": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "0x2105.base",
+      "address": "not-an-address",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "0x2105.base",
+      "address": "",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "sonic",
+      "address": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "encodeAddress": {
+        "result": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef"
+      },
+      "encodeRecipient": {
+        "result": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef"
+      }
+    },
+    {
+      "chainKey": "monad",
+      "address": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "encodeAddress": {
+        "result": "0x1468d3529032106291433B7e9e3026dF1Ff78F31"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x1468d3529032106291433B7e9e3026dF1Ff78F31"
+      },
+      "encodeRecipient": {
+        "result": "0x1468d3529032106291433b7e9e3026df1ff78f31"
+      }
+    },
+    {
+      "chainKey": "monad",
+      "address": "0x1468d3529032106291433b7e9e3026df1ff78f31",
+      "encodeAddress": {
+        "result": "0x1468d3529032106291433b7e9e3026df1ff78f31"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x1468d3529032106291433b7e9e3026df1ff78f31"
+      },
+      "encodeRecipient": {
+        "result": "0x1468d3529032106291433b7e9e3026df1ff78f31"
+      }
+    },
+    {
+      "chainKey": "monad",
+      "address": "0x0000000000000000000000000000000000000000",
+      "encodeAddress": {
+        "result": "0x0000000000000000000000000000000000000000"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x0000000000000000000000000000000000000000"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "monad",
+      "address": "0x1234",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "sui",
+      "address": "0x2",
+      "encodeAddress": {
+        "result": "0x0000000000000000000000000000000000000000000000000000000000000002"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x0000000000000000000000000000000000000000000000000000000000000002"
+      },
+      "encodeRecipient": {
+        "result": "0x0000000000000000000000000000000000000000000000000000000000000002"
+      }
+    },
+    {
+      "chainKey": "sui",
+      "address": "0xabababababababababababababababababababababababababababababababab",
+      "encodeAddress": {
+        "result": "0xabababababababababababababababababababababababababababababababab"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xabababababababababababababababababababababababababababababababab"
+      },
+      "encodeRecipient": {
+        "result": "0xabababababababababababababababababababababababababababababababab"
+      }
+    },
+    {
+      "chainKey": "sui",
+      "address": "0xABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+      "encodeAddress": {
+        "result": "0xabababababababababababababababababababababababababababababababab"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xabababababababababababababababababababababababababababababababab"
+      },
+      "encodeRecipient": {
+        "result": "0xabababababababababababababababababababababababababababababababab"
+      }
+    },
+    {
+      "chainKey": "sui",
+      "address": "nope",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "sui",
+      "address": "",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "solana",
+      "address": "So11111111111111111111111111111111111111112",
+      "encodeAddress": {
+        "result": "0x069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f00000000001"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f00000000001"
+      },
+      "encodeRecipient": {
+        "result": "0x069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f00000000001"
+      }
+    },
+    {
+      "chainKey": "solana",
+      "address": "11111111111111111111111111111111",
+      "encodeAddress": {
+        "result": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "encodeRecipient": {
+        "result": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "chainKey": "solana",
+      "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "encodeAddress": {
+        "result": "0xc6fa7af3bedbad3a3d65f36aabc97431b1bbe4c2d2f6e0e47ca60203452f5d61"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xc6fa7af3bedbad3a3d65f36aabc97431b1bbe4c2d2f6e0e47ca60203452f5d61"
+      },
+      "encodeRecipient": {
+        "result": "0xc6fa7af3bedbad3a3d65f36aabc97431b1bbe4c2d2f6e0e47ca60203452f5d61"
+      }
+    },
+    {
+      "chainKey": "solana",
+      "address": "not-base58-0OIl",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "solana",
+      "address": "",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "stellar",
+      "address": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "encodeAddress": {
+        "result": "0x0000001200000000000000003b9911380efe988ba0a8900eb1cfe44f366f7dbe946bed077240f7f624df15c5"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x0000001200000000000000003b9911380efe988ba0a8900eb1cfe44f366f7dbe946bed077240f7f624df15c5"
+      },
+      "encodeRecipient": {
+        "result": "0x0000001200000000000000003b9911380efe988ba0a8900eb1cfe44f366f7dbe946bed077240f7f624df15c5"
+      }
+    },
+    {
+      "chainKey": "stellar",
+      "address": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+      "encodeAddress": {
+        "result": "0x000000120000000125b4fcd859aec2fa6348438c489b3c3c10c98b6d21be4fd3cb30cb68953ef977"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x000000120000000125b4fcd859aec2fa6348438c489b3c3c10c98b6d21be4fd3cb30cb68953ef977"
+      },
+      "encodeRecipient": {
+        "result": "0x000000120000000125b4fcd859aec2fa6348438c489b3c3c10c98b6d21be4fd3cb30cb68953ef977"
+      }
+    },
+    {
+      "chainKey": "stellar",
+      "address": "GINVALID",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "stellar",
+      "address": "",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "stacks",
+      "address": "SP000000000000000000002Q6VF78",
+      "encodeAddress": {
+        "result": "0x05160000000000000000000000000000000000000000"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x05160000000000000000000000000000000000000000"
+      },
+      "encodeRecipient": {
+        "result": "0x05160000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "chainKey": "stacks",
+      "address": "SP000000000000000000002Q6VF78.pox-4",
+      "encodeAddress": {
+        "result": "0x0616000000000000000000000000000000000000000005706f782d34"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x0616000000000000000000000000000000000000000005706f782d34"
+      },
+      "encodeRecipient": {
+        "result": "0x0616000000000000000000000000000000000000000005706f782d34"
+      }
+    },
+    {
+      "chainKey": "stacks",
+      "address": "nope",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "stacks",
+      "address": "",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "encodeAddress": {
+        "result": "0x6263317177353038643671656a7874646734793572337a6172766172793063357877376b763866337434"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x6263317177353038643671656a7874646734793572337a6172766172793063357877376b763866337434"
+      },
+      "encodeRecipient": {
+        "result": "0x6263317177353038643671656a7874646734793572337a6172766172793063357877376b763866337434"
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4",
+      "encodeAddress": {
+        "result": "0x6263317177353038643671656a7874646734793572337a6172766172793063357877376b763866337434"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x4243315157353038443651454a5854444734593552335a4152564152593043355857374b563846335434"
+      },
+      "encodeRecipient": {
+        "result": "0x6263317177353038643671656a7874646734793572337a6172766172793063357877376b763866337434"
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0",
+      "encodeAddress": {
+        "result": "0x6263317030786c78766c68656d6a613663346471763232756170637471757066686c786d3968387a336b3265373271346b3968637a3776717a6b356a6a30"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x6263317030786c78766c68656d6a613663346471763232756170637471757066686c786d3968387a336b3265373271346b3968637a3776717a6b356a6a30"
+      },
+      "encodeRecipient": {
+        "result": "0x6263317030786c78766c68656d6a613663346471763232756170637471757066686c786d3968387a336b3265373271346b3968637a3776717a6b356a6a30"
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+      "encodeAddress": {
+        "result": "0x334a393874315770455a3733434e6d5176696563726e796957726e715268574e4c79"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x334a393874315770455a3733434e6d5176696563726e796957726e715268574e4c79"
+      },
+      "encodeRecipient": {
+        "result": "0x334a393874315770455a3733434e6d5176696563726e796957726e715268574e4c79"
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "1BoatSLRHtKNngkdXEeobR76b53LETtpyt",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x31426f6174534c5248744b4e6e676b645845656f625237366235334c455474707974"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "inj",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x696e6a"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "897442:43",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x3839373434323a3433"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "0:0",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x303a30"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "factory/inj1abc/token",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x666163746f72792f696e6a316162632f746f6b656e"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "é",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xc3a9"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "€uro",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xe282ac75726f"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "😀",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xf09f9880"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "\ud800",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xefbfbd"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "a\udfffb",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x61efbfbd62"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "﻿abc",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xefbbbf616263"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "a\u0000b",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x610062"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "bitcoin",
+      "address": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "encodeAddress": {
+        "result": "0x66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "encodeRecipient": {
+        "result": "0x66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666"
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "alice.near",
+      "encodeAddress": {
+        "result": "0x616c6963652e6e656172"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x616c6963652e6e656172"
+      },
+      "encodeRecipient": {
+        "result": "0x616c6963652e6e656172"
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "Alice.near",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x416c6963652e6e656172"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "a",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x61"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "inj",
+      "encodeAddress": {
+        "result": "0x696e6a"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x696e6a"
+      },
+      "encodeRecipient": {
+        "result": "0x696e6a"
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "897442:43",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x3839373434323a3433"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "0:0",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x303a30"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "factory/inj1abc/token",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x666163746f72792f696e6a316162632f746f6b656e"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "é",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xc3a9"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "€uro",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xe282ac75726f"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "😀",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xf09f9880"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "\ud800",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xefbfbd"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "a\udfffb",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x61efbfbd62"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "﻿abc",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xefbbbf616263"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "a\u0000b",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x610062"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "near",
+      "address": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "inj1cml96vmptgw99syqrrz8az79xer2pcgp0a885r",
+      "encodeAddress": {
+        "result": "0x696e6a31636d6c3936766d70746777393973797172727a38617a37397865723270636770306138383572"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x696e6a31636d6c3936766d70746777393973797172727a38617a37397865723270636770306138383572"
+      },
+      "encodeRecipient": {
+        "result": "0x696e6a31636d6c3936766d70746777393973797172727a38617a37397865723270636770306138383572"
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "inj1cml96vmptgw99syqrrz8az79xer2pcgp0a885q",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x696e6a31636d6c3936766d70746777393973797172727a38617a37397865723270636770306138383571"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "inj",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x696e6a"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "897442:43",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x3839373434323a3433"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "0:0",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x303a30"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "factory/inj1abc/token",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x666163746f72792f696e6a316162632f746f6b656e"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "é",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xc3a9"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "€uro",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xe282ac75726f"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "😀",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xf09f9880"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "\ud800",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xefbfbd"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "a\udfffb",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x61efbfbd62"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "﻿abc",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xefbbbf616263"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "a\u0000b",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x610062"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "injective-1",
+      "address": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "tron",
+      "address": "TYQvjFWzc2Cnt91LXnk7UJVii3JVfSm69d",
+      "encodeAddress": {
+        "result": "0xf62fffa4d92bcdfc310dccbe943747fe8302e871"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0xf62fffa4d92bcdfc310dccbe943747fe8302e871"
+      },
+      "encodeRecipient": {
+        "result": "0x000000000000000000000000f62fffa4d92bcdfc310dccbe943747fe8302e871"
+      }
+    },
+    {
+      "chainKey": "tron",
+      "address": "nope",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "xrp",
+      "address": "rBTwLga3i2gz3doX6Gva3MgEV8ZCD8jjah",
+      "encodeAddress": {
+        "result": "0x72a3de6b0973062d5f2fe77383ef02f0c17901ab"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x72a3de6b0973062d5f2fe77383ef02f0c17901ab"
+      },
+      "encodeRecipient": {
+        "result": "0x00000000000000000000000072a3de6b0973062d5f2fe77383ef02f0c17901ab"
+      }
+    },
+    {
+      "chainKey": "xrp",
+      "address": "nope",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "ton",
+      "address": "0x0707070707070707070707070707070707070707070707070707070707070707",
+      "encodeAddress": {
+        "result": "0x0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "encodeRecipient": {
+        "result": "0x90d4b6f138065a04d8a8047eb892ccdb0b8d4cc298c0d2bfe28c88aa204f6195"
+      }
+    },
+    {
+      "chainKey": "ton",
+      "address": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "ton",
+      "address": "nope",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "zcash",
+      "address": "t1UYsZVJkLPeMjxEtACvSxfWuNmddpWfxzs",
+      "encodeAddress": {
+        "result": "0x751e76e8199196d454941c45d1b3a323f1433bd6"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x751e76e8199196d454941c45d1b3a323f1433bd6"
+      },
+      "encodeRecipient": {
+        "result": "0x000000000000000000000000751e76e8199196d454941c45d1b3a323f1433bd6"
+      }
+    },
+    {
+      "chainKey": "zcash",
+      "address": "nope",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "cardano",
+      "address": "addr1vx9jrppy446d7fwntsh23cy55nzutt4jew6yysvnx9tfxychfqm3y",
+      "encodeAddress": {
+        "result": "0x8b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb442419331569313"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x8b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb442419331569313"
+      },
+      "encodeRecipient": {
+        "result": "0x618b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb442419331569313"
+      }
+    },
+    {
+      "chainKey": "cardano",
+      "address": "addr1qx9jrppy446d7fwntsh23cy55nzutt4jew6yysvnx9tfxy6yg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqqaz7tl",
+      "encodeAddress": {
+        "result": "0x8b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb442419331569313"
+      },
+      "encodeTokenIdentifier": {
+        "result": "0x8b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb442419331569313"
+      },
+      "encodeRecipient": {
+        "result": "0x018b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb44241933156931344444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "chainKey": "cardano",
+      "address": "addr_test1vz9jrppy446d7fwntsh23cy55nzutt4jew6yysvnx9tfxycvp587p",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    },
+    {
+      "chainKey": "cardano",
+      "address": "nope",
+      "encodeAddress": {
+        "throws": true
+      },
+      "encodeTokenIdentifier": {
+        "throws": true
+      },
+      "encodeRecipient": {
+        "throws": true
+      }
+    }
+  ],
+  "decodes": [
+    {
+      "chainKey": "0x2105.base",
+      "encoded": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "result": "0x1468d3529032106291433B7e9e3026dF1Ff78F31"
+    },
+    {
+      "chainKey": "0x2105.base",
+      "encoded": "0x1468d3529032106291433b7e9e3026df1ff78f31",
+      "result": "0x1468d3529032106291433b7e9e3026df1ff78f31"
+    },
+    {
+      "chainKey": "0x2105.base",
+      "encoded": "0x",
+      "result": "0x"
+    },
+    {
+      "chainKey": "0x2105.base",
+      "encoded": "0x616263",
+      "result": "0x616263"
+    },
+    {
+      "chainKey": "0x2105.base",
+      "encoded": "0xff",
+      "result": "0xff"
+    },
+    {
+      "chainKey": "0x2105.base",
+      "encoded": "0x1",
+      "result": "0x1"
+    },
+    {
+      "chainKey": "0x2105.base",
+      "encoded": "0xzz",
+      "result": "0xzz"
+    },
+    {
+      "chainKey": "0x2105.base",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "0x0000000000000000000000001111111111111111111111111111111111111111"
+    },
+    {
+      "chainKey": "0x2105.base",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "result": "0x2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "chainKey": "sonic",
+      "encoded": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef",
+      "result": "0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef"
+    },
+    {
+      "chainKey": "sonic",
+      "encoded": "0x",
+      "result": "0x"
+    },
+    {
+      "chainKey": "sonic",
+      "encoded": "0x616263",
+      "result": "0x616263"
+    },
+    {
+      "chainKey": "sonic",
+      "encoded": "0xff",
+      "result": "0xff"
+    },
+    {
+      "chainKey": "sonic",
+      "encoded": "0x1",
+      "result": "0x1"
+    },
+    {
+      "chainKey": "sonic",
+      "encoded": "0xzz",
+      "result": "0xzz"
+    },
+    {
+      "chainKey": "sonic",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "0x0000000000000000000000001111111111111111111111111111111111111111"
+    },
+    {
+      "chainKey": "sonic",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "result": "0x2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+      "result": "0x1468d3529032106291433B7e9e3026dF1Ff78F31"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0x1468d3529032106291433b7e9e3026df1ff78f31",
+      "result": "0x1468d3529032106291433b7e9e3026df1ff78f31"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0x0000000000000000000000000000000000000000",
+      "result": "0x0000000000000000000000000000000000000000"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0x",
+      "result": "0x"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0x616263",
+      "result": "0x616263"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0xff",
+      "result": "0xff"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0x1",
+      "result": "0x1"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0xzz",
+      "result": "0xzz"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "0x0000000000000000000000001111111111111111111111111111111111111111"
+    },
+    {
+      "chainKey": "monad",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "result": "0x2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "chainKey": "sui",
+      "encoded": "0x0000000000000000000000000000000000000000000000000000000000000002",
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000002"
+    },
+    {
+      "chainKey": "sui",
+      "encoded": "0xabababababababababababababababababababababababababababababababab",
+      "result": "0xabababababababababababababababababababababababababababababababab"
+    },
+    {
+      "chainKey": "sui",
+      "encoded": "0x",
+      "throws": true
+    },
+    {
+      "chainKey": "sui",
+      "encoded": "0x616263",
+      "throws": true
+    },
+    {
+      "chainKey": "sui",
+      "encoded": "0xff",
+      "throws": true
+    },
+    {
+      "chainKey": "sui",
+      "encoded": "0x1",
+      "throws": true
+    },
+    {
+      "chainKey": "sui",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "sui",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "0x0000000000000000000000001111111111111111111111111111111111111111"
+    },
+    {
+      "chainKey": "sui",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "result": "0x2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0x069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f00000000001",
+      "result": "So11111111111111111111111111111111111111112"
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "result": "11111111111111111111111111111111"
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0xc6fa7af3bedbad3a3d65f36aabc97431b1bbe4c2d2f6e0e47ca60203452f5d61",
+      "result": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0x",
+      "result": "11111111111111111111111111111111"
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0x616263",
+      "result": "11111111111111111111111111111ZiCa"
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0xff",
+      "result": "11111111111111111111111111111115Q"
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0x1",
+      "result": "11111111111111111111111111111112"
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "111111111111EnrGHeqCd5UQ2jTW2Mo32o6a2GG"
+    },
+    {
+      "chainKey": "solana",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "result": "3JF3sEqM796hk5WFqA6EtmEwJQ9quALszsfJyvXNQKy3"
+    },
+    {
+      "chainKey": "stellar",
+      "encoded": "0x0000001200000000000000003b9911380efe988ba0a8900eb1cfe44f366f7dbe946bed077240f7f624df15c5",
+      "result": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+    },
+    {
+      "chainKey": "stellar",
+      "encoded": "0x000000120000000125b4fcd859aec2fa6348438c489b3c3c10c98b6d21be4fd3cb30cb68953ef977",
+      "result": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
+    },
+    {
+      "chainKey": "stellar",
+      "encoded": "0x",
+      "throws": true
+    },
+    {
+      "chainKey": "stellar",
+      "encoded": "0x616263",
+      "throws": true
+    },
+    {
+      "chainKey": "stellar",
+      "encoded": "0xff",
+      "throws": true
+    },
+    {
+      "chainKey": "stellar",
+      "encoded": "0x1",
+      "throws": true
+    },
+    {
+      "chainKey": "stellar",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "stellar",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "throws": true
+    },
+    {
+      "chainKey": "stellar",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "throws": true
+    },
+    {
+      "chainKey": "stacks",
+      "encoded": "0x05160000000000000000000000000000000000000000",
+      "result": "SP000000000000000000002Q6VF78"
+    },
+    {
+      "chainKey": "stacks",
+      "encoded": "0x0616000000000000000000000000000000000000000005706f782d34",
+      "result": "SP000000000000000000002Q6VF78.pox-4"
+    },
+    {
+      "chainKey": "stacks",
+      "encoded": "0x",
+      "throws": true
+    },
+    {
+      "chainKey": "stacks",
+      "encoded": "0x616263",
+      "throws": true
+    },
+    {
+      "chainKey": "stacks",
+      "encoded": "0xff",
+      "throws": true
+    },
+    {
+      "chainKey": "stacks",
+      "encoded": "0x1",
+      "throws": true
+    },
+    {
+      "chainKey": "stacks",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "stacks",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "73300775185"
+    },
+    {
+      "chainKey": "stacks",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "throws": true
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x6263317177353038643671656a7874646734793572337a6172766172793063357877376b763866337434",
+      "result": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x4243315157353038443651454a5854444734593552335a4152564152593043355857374b563846335434",
+      "result": "BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x6263317030786c78766c68656d6a613663346471763232756170637471757066686c786d3968387a336b3265373271346b3968637a3776717a6b356a6a30",
+      "result": "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x334a393874315770455a3733434e6d5176696563726e796957726e715268574e4c79",
+      "result": "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x31426f6174534c5248744b4e6e676b645845656f625237366235334c455474707974",
+      "result": "1BoatSLRHtKNngkdXEeobR76b53LETtpyt"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x",
+      "result": ""
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x696e6a",
+      "result": "inj"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x3839373434323a3433",
+      "result": "897442:43"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x303a30",
+      "result": "0:0"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x666163746f72792f696e6a316162632f746f6b656e",
+      "result": "factory/inj1abc/token"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xc3a9",
+      "result": "é"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xe282ac75726f",
+      "result": "€uro"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xf09f9880",
+      "result": "😀"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xefbfbd",
+      "result": "�"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x61efbfbd62",
+      "result": "a�b"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xefbbbf616263",
+      "result": "﻿abc"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x610062",
+      "result": "a\u0000b"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+      "result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x616263",
+      "result": "abc"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xe282ac",
+      "result": "€"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xff",
+      "result": "�"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xc3",
+      "result": "�"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xe282",
+      "result": "�"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xf09f98",
+      "result": "�"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xeda080",
+      "result": "���"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xc080",
+      "result": "��"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x61ff62",
+      "result": "a�b"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xfffe",
+      "result": "��"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x00",
+      "result": "\u0000"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x1",
+      "result": "\u0001"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x61FF62",
+      "result": "a�b"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011"
+    },
+    {
+      "chainKey": "bitcoin",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "result": "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666",
+      "result": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x616c6963652e6e656172",
+      "result": "alice.near"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x416c6963652e6e656172",
+      "result": "Alice.near"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x61",
+      "result": "a"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x",
+      "result": ""
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x696e6a",
+      "result": "inj"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x3839373434323a3433",
+      "result": "897442:43"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x303a30",
+      "result": "0:0"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x666163746f72792f696e6a316162632f746f6b656e",
+      "result": "factory/inj1abc/token"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xc3a9",
+      "result": "é"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xe282ac75726f",
+      "result": "€uro"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xf09f9880",
+      "result": "😀"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xefbfbd",
+      "result": "�"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x61efbfbd62",
+      "result": "a�b"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xefbbbf616263",
+      "result": "﻿abc"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x610062",
+      "result": "a\u0000b"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+      "result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x616263",
+      "result": "abc"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xe282ac",
+      "result": "€"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xff",
+      "result": "�"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xc3",
+      "result": "�"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xe282",
+      "result": "�"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xf09f98",
+      "result": "�"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xeda080",
+      "result": "���"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xc080",
+      "result": "��"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x61ff62",
+      "result": "a�b"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xfffe",
+      "result": "��"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x00",
+      "result": "\u0000"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x1",
+      "result": "\u0001"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x61FF62",
+      "result": "a�b"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011"
+    },
+    {
+      "chainKey": "near",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "result": "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x696e6a31636d6c3936766d70746777393973797172727a38617a37397865723270636770306138383572",
+      "result": "inj1cml96vmptgw99syqrrz8az79xer2pcgp0a885r"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x696e6a31636d6c3936766d70746777393973797172727a38617a37397865723270636770306138383571",
+      "result": "inj1cml96vmptgw99syqrrz8az79xer2pcgp0a885q"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x",
+      "result": ""
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x696e6a",
+      "result": "inj"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x3839373434323a3433",
+      "result": "897442:43"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x303a30",
+      "result": "0:0"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x666163746f72792f696e6a316162632f746f6b656e",
+      "result": "factory/inj1abc/token"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xc3a9",
+      "result": "é"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xe282ac75726f",
+      "result": "€uro"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xf09f9880",
+      "result": "😀"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xefbfbd",
+      "result": "�"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x61efbfbd62",
+      "result": "a�b"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xefbbbf616263",
+      "result": "﻿abc"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x610062",
+      "result": "a\u0000b"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+      "result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x616263",
+      "result": "abc"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xe282ac",
+      "result": "€"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xff",
+      "result": "�"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xc3",
+      "result": "�"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xe282",
+      "result": "�"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xf09f98",
+      "result": "�"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xeda080",
+      "result": "���"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xc080",
+      "result": "��"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x61ff62",
+      "result": "a�b"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xfffe",
+      "result": "��"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x00",
+      "result": "\u0000"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x1",
+      "result": "\u0001"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x61FF62",
+      "result": "a�b"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011\u0011"
+    },
+    {
+      "chainKey": "injective-1",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "result": "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+    },
+    {
+      "chainKey": "tron",
+      "encoded": "0xf62fffa4d92bcdfc310dccbe943747fe8302e871",
+      "result": "TYQvjFWzc2Cnt91LXnk7UJVii3JVfSm69d"
+    },
+    {
+      "chainKey": "tron",
+      "encoded": "0x000000000000000000000000f62fffa4d92bcdfc310dccbe943747fe8302e871",
+      "result": "TYQvjFWzc2Cnt91LXnk7UJVii3JVfSm69d"
+    },
+    {
+      "chainKey": "tron",
+      "encoded": "0x",
+      "throws": true
+    },
+    {
+      "chainKey": "tron",
+      "encoded": "0x616263",
+      "throws": true
+    },
+    {
+      "chainKey": "tron",
+      "encoded": "0xff",
+      "throws": true
+    },
+    {
+      "chainKey": "tron",
+      "encoded": "0x1",
+      "throws": true
+    },
+    {
+      "chainKey": "tron",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "tron",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV"
+    },
+    {
+      "chainKey": "tron",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "throws": true
+    },
+    {
+      "chainKey": "xrp",
+      "encoded": "0x72a3de6b0973062d5f2fe77383ef02f0c17901ab",
+      "result": "rBTwLga3i2gz3doX6Gva3MgEV8ZCD8jjah"
+    },
+    {
+      "chainKey": "xrp",
+      "encoded": "0x00000000000000000000000072a3de6b0973062d5f2fe77383ef02f0c17901ab",
+      "result": "rBTwLga3i2gz3doX6Gva3MgEV8ZCD8jjah"
+    },
+    {
+      "chainKey": "xrp",
+      "encoded": "0x",
+      "throws": true
+    },
+    {
+      "chainKey": "xrp",
+      "encoded": "0x616263",
+      "throws": true
+    },
+    {
+      "chainKey": "xrp",
+      "encoded": "0xff",
+      "throws": true
+    },
+    {
+      "chainKey": "xrp",
+      "encoded": "0x1",
+      "throws": true
+    },
+    {
+      "chainKey": "xrp",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "xrp",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "rpZNAnHcvr6TbaY7QJa9yrVfu6coDz9pPH"
+    },
+    {
+      "chainKey": "xrp",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "throws": true
+    },
+    {
+      "chainKey": "ton",
+      "encoded": "0x0707070707070707070707070707070707070707070707070707070707070707",
+      "result": "0x0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    {
+      "chainKey": "ton",
+      "encoded": "0x90d4b6f138065a04d8a8047eb892ccdb0b8d4cc298c0d2bfe28c88aa204f6195",
+      "result": "0x90d4b6f138065a04d8a8047eb892ccdb0b8d4cc298c0d2bfe28c88aa204f6195"
+    },
+    {
+      "chainKey": "ton",
+      "encoded": "0x",
+      "throws": true
+    },
+    {
+      "chainKey": "ton",
+      "encoded": "0x616263",
+      "throws": true
+    },
+    {
+      "chainKey": "ton",
+      "encoded": "0xff",
+      "throws": true
+    },
+    {
+      "chainKey": "ton",
+      "encoded": "0x1",
+      "throws": true
+    },
+    {
+      "chainKey": "ton",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "ton",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "0x0000000000000000000000001111111111111111111111111111111111111111"
+    },
+    {
+      "chainKey": "ton",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "result": "0x2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "chainKey": "zcash",
+      "encoded": "0x751e76e8199196d454941c45d1b3a323f1433bd6",
+      "result": "t1UYsZVJkLPeMjxEtACvSxfWuNmddpWfxzs"
+    },
+    {
+      "chainKey": "zcash",
+      "encoded": "0x000000000000000000000000751e76e8199196d454941c45d1b3a323f1433bd6",
+      "result": "t1UYsZVJkLPeMjxEtACvSxfWuNmddpWfxzs"
+    },
+    {
+      "chainKey": "zcash",
+      "encoded": "0x",
+      "throws": true
+    },
+    {
+      "chainKey": "zcash",
+      "encoded": "0x616263",
+      "throws": true
+    },
+    {
+      "chainKey": "zcash",
+      "encoded": "0xff",
+      "throws": true
+    },
+    {
+      "chainKey": "zcash",
+      "encoded": "0x1",
+      "throws": true
+    },
+    {
+      "chainKey": "zcash",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "zcash",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "result": "t1KRqwQhktLV4BjbNLiuH6pb3AMoszZKcQB"
+    },
+    {
+      "chainKey": "zcash",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "throws": true
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0x8b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb442419331569313",
+      "throws": true
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0x618b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb442419331569313",
+      "result": "addr1vx9jrppy446d7fwntsh23cy55nzutt4jew6yysvnx9tfxychfqm3y"
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0x018b218424ad74df25d35c2ea8e094a4c5c5aeb2cbb44241933156931344444444444444444444444444444444444444444444444444444444",
+      "result": "addr1qx9jrppy446d7fwntsh23cy55nzutt4jew6yysvnx9tfxy6yg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqqaz7tl"
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0x",
+      "throws": true
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0x616263",
+      "throws": true
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0xff",
+      "throws": true
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0x1",
+      "throws": true
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0xzz",
+      "throws": true
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0x0000000000000000000000001111111111111111111111111111111111111111",
+      "throws": true
+    },
+    {
+      "chainKey": "cardano",
+      "encoded": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "throws": true
+    }
+  ]
+}
