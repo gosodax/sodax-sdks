@@ -1,5 +1,3 @@
-import { Buffer } from 'buffer';
-import * as rlp from 'rlp';
 import {
   decodeAbiParameters,
   encodeFunctionData,
@@ -9,6 +7,7 @@ import {
   pad,
   toEventSelector,
   toHex,
+  toRlp,
   type Address,
   type PublicClient,
   type TransactionReceipt,
@@ -771,11 +770,10 @@ export class SpokeService {
 
   /** RLP-encodes a transfer to match the Solidity `Transfer` struct. */
   public static encodeTransfer(token: Hex, from: Hex, to: Hex, amount: bigint, data: Hex): Hex {
-    const rlpInput: rlp.Input = [token, from, to, amount, data];
-
-    const rlpEncodedData = rlp.encode(rlpInput);
-
-    return `0x${Buffer.from(rlpEncodedData).toString('hex')}`;
+    // `toRlp` drops a string's first two characters unchecked, so a missing `0x` would encode other bytes.
+    for (const value of [token, from, to, data]) invariant(isHex(value), `[encodeTransfer] Not a hex value: ${value}`);
+    // RLP writes an integer as its shortest big-endian bytes, so zero is the empty string.
+    return toRlp([token, from, to, amount === 0n ? '0x' : toHex(amount), data]);
   }
   public async simulateDeposit(params: DepositParams<SpokeChainKey, boolean>): Promise<Result<boolean>> {
     try {

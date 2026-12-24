@@ -51,12 +51,21 @@ describe('conversion parity with the recorded rlp and Buffer results', () => {
     }
   });
 
+  it('refuses a transfer value that is not 0x-prefixed hex, where rlp encoded it as text', () => {
+    const address = '0x1468d3529032106291433B7e9e3026dF1Ff78F31';
+    // @ts-expect-error a string without the 0x prefix is not Hex
+    expect(() => SpokeService.encodeTransfer('6a13d0', address, address, 1n, '0x')).toThrow(/Not a hex value: 6a13d0/);
+    expect(() => SpokeService.encodeTransfer(address, address, address, 1n, '0x1g')).toThrow(/Not a hex value: 0x1g/);
+  });
+
   it('reads the recorded target, or undefined, from every relay packet payload', () => {
     for (const row of fixture.packetTargets) {
+      // A list in field 1 is no target. Buffer coerced it to meaningless bytes; the reader now returns undefined.
+      const expected = row.fieldOneIsList ? { result: null } : recorded(row);
       expect(
         outcomeOf(() => decodePacketIntentTarget(row.payload)),
         row.payload,
-      ).toEqual(recorded(row));
+      ).toEqual(expected);
     }
   });
 
