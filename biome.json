@@ -89,6 +89,7 @@
       "includes": [
         "src/**",
         "packages/*/src/**",
+        "apps/*/src/**",
         "!**/*.test.ts",
         "!**/*.test.tsx",
         "!**/test-utils/**",
@@ -102,7 +103,21 @@
           "nursery": {
             "noFloatingPromises": "error",
             "useExhaustiveSwitchCases": "error"
-          },
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/**",
+        "packages/*/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/test-utils/**",
+        "!**/e2e-tests/**"
+      ],
+      "linter": {
+        "rules": {
           "style": {
             "noRestrictedGlobals": {
               "level": "error",
