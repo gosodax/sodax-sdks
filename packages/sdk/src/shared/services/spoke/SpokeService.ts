@@ -44,8 +44,6 @@ import {
   type TxReturnType,
   type DepositReturnType,
   type SendMessageReturnType,
-  type TronSendMessageReturnType,
-  type XrpSendMessageReturnType,
   isBitcoinChainKey,
   type Result,
 } from '@sodax/types';
@@ -127,7 +125,6 @@ import type {
   RequestTrustlineParams,
   StellarDestinationReadiness,
 } from '../../../chains/stellar/StellarSpokeService.js';
-import type { WalletMode } from '../../../chains/bitcoin/BitcoinSpokeService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 import { connectChains } from '../../../chains/chain-contracts.js';
 import type { ChainContract } from '../../chain/ChainContract.js';
@@ -853,10 +850,9 @@ export class SpokeService {
     params: SendMessageParams<K, Raw>,
   ): Promise<Result<SendMessageReturnType<K, Raw>>> {
     try {
-      if (isHubChainKeyType(params.srcChainKey)) {
-        const value = (await this.sonic.sendMessage(
-          params as SendMessageParams<SonicChainKey, Raw>,
-        )) as SendMessageReturnType<K, Raw>;
+      const chain = this.chain(params.srcChainKey);
+      if (chain.settlement.via === 'hub') {
+        const value = await chain.operations.sendMessage(params);
         return { ok: true, value };
       }
 
@@ -878,121 +874,12 @@ export class SpokeService {
         }
       }
 
-      const chainType = getChainType(params.srcChainKey);
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.srcChainKey)) {
-            const value = (await this.monad.sendMessage(
-              params as SendMessageParams<MonadChainKey, Raw>,
-            )) as TxReturnType<MonadChainKey, Raw> as SendMessageReturnType<K, Raw>;
-            return { ok: true, value };
-          }
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.evm.sendMessage(
-            params as SendMessageParams<EvmSpokeOnlyChainKey, Raw>,
-          )) as TxReturnType<EvmSpokeOnlyChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'INJECTIVE': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.injective.sendMessage(
-            params as SendMessageParams<InjectiveChainKey, Raw>,
-          )) as TxReturnType<InjectiveChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'SUI': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.sui.sendMessage(params as SendMessageParams<SuiChainKey, Raw>)) as TxReturnType<
-            SuiChainKey,
-            Raw
-          > as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'SOLANA': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.solana.sendMessage(
-            params as SendMessageParams<SolanaChainKey, Raw>,
-          )) as TxReturnType<SolanaChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'STELLAR': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.stellar.sendMessage(
-            params as SendMessageParams<StellarChainKey, Raw>,
-          )) as TxReturnType<StellarChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'STACKS': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.stacks.sendMessage(
-            params as SendMessageParams<StacksChainKey, Raw>,
-          )) as TxReturnType<StacksChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'BITCOIN': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.bitcoin.sendMessage(
-            params as SendMessageParams<BitcoinChainKey, Raw> & { walletMode?: WalletMode },
-          )) as TxReturnType<BitcoinChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'NEAR': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.near.sendMessage(params as SendMessageParams<NearChainKey, Raw>)) as TxReturnType<
-            NearChainKey,
-            Raw
-          > as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'TRON': {
-          const value = (await this.tron.sendMessage(
-            params as SendMessageParams<TronChainKey, Raw>,
-          )) satisfies TronSendMessageReturnType<Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'XRP': {
-          const value = (await this.xrp.sendMessage(
-            params as SendMessageParams<XrpChainKey, Raw>,
-          )) satisfies XrpSendMessageReturnType<Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'TON': {
-          const value = (await this.ton.sendMessage(params as SendMessageParams<TonChainKey, Raw>)) as TxReturnType<
-            TonChainKey,
-            Raw
-          > as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'ZCASH': {
-          const value = (await this.zcash.sendMessage(params as SendMessageParams<ZcashChainKey, Raw>)) as TxReturnType<
-            ZcashChainKey,
-            Raw
-          > as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'CARDANO': {
-          const value = (await this.cardano.sendMessage(
-            params as SendMessageParams<CardanoChainKey, Raw>,
-          )) as TxReturnType<CardanoChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return {
-            ok: false,
-            error: new Error(`[sendMessage] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`),
-          };
-        }
+      if (chain.settlement.via === 'intentRelay') {
+        const verify = await this.verifySimulation(params);
+        if (!verify.ok) return verify;
       }
+      const value = await chain.operations.sendMessage(params);
+      return { ok: true, value };
     } catch (error) {
       return { ok: false, error };
     }
