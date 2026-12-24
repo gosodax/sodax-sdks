@@ -10,6 +10,8 @@ export type UseSwapsApiSubmitTxStatusParams = ReadHookParams<
   {
     txHash: string | undefined;
     srcChainKey?: string;
+    /** From the submit response; picks one swap of a source tx that holds several. */
+    intentHash?: string;
     apiConfig?: RequestOverrideConfig;
   }
 >;
@@ -22,13 +24,14 @@ export const useSwapsApiSubmitTxStatus = ({
   const { sodax } = useSodaxContext();
   const txHash = params?.txHash;
   const srcChainKey = params?.srcChainKey;
+  const intentHash = params?.intentHash;
   const apiConfig = params?.apiConfig;
 
   return useQuery({
-    queryKey: ['swapsApi', 'submitTx', 'status', txHash, srcChainKey],
+    queryKey: ['swapsApi', 'submitTx', 'status', txHash, srcChainKey, ...(intentHash ? [intentHash] : [])],
     queryFn: async (): Promise<SubmitTxStatusResponseV2 | undefined> => {
       if (!txHash || !srcChainKey) return undefined;
-      return unwrapResult(await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey }, apiConfig));
+      return unwrapResult(await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey, intentHash }, apiConfig));
     },
     enabled: !!txHash && txHash.length > 0 && !!srcChainKey,
     retry: retryUnlessAuthFailure,

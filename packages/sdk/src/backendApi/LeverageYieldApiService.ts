@@ -511,7 +511,7 @@ export class LeverageYieldApiService implements ResultifiedLeverageYieldApiV2 {
     );
   }
 
-  /** Idempotent on `(txHash, srcChainKey)`. */
+  /** Idempotent per swap of a source tx. */
   public async submitTx(
     body: LeverageYieldSubmitTxRequestV2,
     config?: RequestOverrideConfig,
@@ -529,7 +529,11 @@ export class LeverageYieldApiService implements ResultifiedLeverageYieldApiV2 {
     config?: RequestOverrideConfig,
   ): Promise<Result<SubmitTxStatusResponseV2>> {
     return this.request(
-      this.withQuery('/leverage-yield/submit-tx/status', { txHash: query.txHash, srcChainKey: query.srcChainKey }),
+      this.withQuery('/leverage-yield/submit-tx/status', {
+        txHash: query.txHash,
+        srcChainKey: query.srcChainKey,
+        ...(query.intentHash ? { intentHash: query.intentHash } : {}),
+      }),
       { method: 'GET' },
       schemas.SubmitTxStatusResponseSchema,
       config,

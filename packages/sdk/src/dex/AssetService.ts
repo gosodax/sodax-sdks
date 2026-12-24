@@ -256,14 +256,9 @@ export class AssetService {
       invariant(params.asset.length > 0, 'Source asset is required');
       invariant(params.poolToken.length > 0, 'Pool token is required');
 
-      const [fromHubWallet, recipient] = params.dst
-        ? await Promise.all([
-            this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey),
-            this.hubProvider.getUserHubWalletAddress(params.dst.dstAddress, params.dst.dstChainKey),
-          ])
-        : await this.hubProvider
-            .getUserHubWalletAddress(params.srcAddress, params.srcChainKey)
-            .then(w => [w, w] as const);
+      const recipient = await (params.dst
+        ? this.hubProvider.getUserHubWalletAddress(params.dst.dstAddress, params.dst.dstChainKey)
+        : this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey));
 
       const calls = await this.getTokenWrapAction(
         params.asset,
@@ -303,7 +298,7 @@ export class AssetService {
         ok: true,
         value: {
           tx: txResult.value satisfies DepositReturnType<K, Raw> as DepositReturnType<K, Raw>,
-          relayData: { address: fromHubWallet, payload: data },
+          relayData: { address: recipient, payload: data },
         },
       };
     } catch (error) {

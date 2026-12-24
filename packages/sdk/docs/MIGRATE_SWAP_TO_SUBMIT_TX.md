@@ -151,7 +151,7 @@ Two fields are easy to get wrong: `relayData` is `relayData.payload`, and `walle
 **source** address that signed the intent, not the destination.
 
 **Persist `request` before you submit it.** If the process dies after broadcasting, this record is what
-lets you resume; re-submitting the same `(txHash, srcChainKey)` is idempotent and answers
+lets you resume; re-submitting the same `request` is idempotent and answers
 `data.status: 'duplicate'`. Never sign a second deposit to recover.
 
 `request.intent` carries `bigint` fields (`intentId`, `inputAmount`, `minOutputAmount`, `deadline`,
@@ -216,7 +216,9 @@ would be dead wait standing between you and the fallback.
 import { isAuthFailure, isEvmSpokeOnlyChainKeyType } from '@sodax/sdk';
 import type { Result, SubmitTxStatusQueryV2, SwapResponse } from '@sodax/sdk';
 
-const query: SubmitTxStatusQueryV2 = { txHash: spokeTxHash as string, srcChainKey };
+// `intentHash` names your swap when the source tx holds several.
+const { intentHash } = submitted.value.data;
+const query: SubmitTxStatusQueryV2 = { txHash: spokeTxHash as string, srcChainKey, intentHash };
 const intervalMs = 1_000;
 const bareHex = (hex: string) => hex.replace(/^0x/i, '').toLowerCase();
 const ownData = bareHex(relayData.payload);

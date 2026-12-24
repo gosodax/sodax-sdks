@@ -39,7 +39,7 @@ const request: SubmitTxRequestV2 = {
 };
 ```
 
-Persist `request` **before** submitting. Re-submitting the same `(txHash, srcChainKey)` is idempotent (`data.status: 'duplicate'`); never sign a second deposit to recover.
+Persist `request` **before** submitting. Re-submitting the same `request` is idempotent (`data.status: 'duplicate'`); never sign a second deposit to recover.
 
 `request.intent` carries `bigint` fields (`intentId`, `inputAmount`, `minOutputAmount`, `deadline`, `srcChain`, `dstChain`), so plain `JSON.stringify(request)` THROWS — in the exact crash window this step exists to survive. Serialize them, and coerce them back on resume:
 
@@ -83,7 +83,9 @@ Same budget, same cap per request, and no sleep the attempt cannot outlast — t
 import { isAuthFailure, isEvmSpokeOnlyChainKeyType } from '@sodax/sdk';
 import type { Result, SubmitTxStatusQueryV2, SwapResponse } from '@sodax/sdk';
 
-const query: SubmitTxStatusQueryV2 = { txHash: spokeTxHash as string, srcChainKey };
+// `intentHash` names your swap when the source tx holds several.
+const { intentHash } = submitted.value.data;
+const query: SubmitTxStatusQueryV2 = { txHash: spokeTxHash as string, srcChainKey, intentHash };
 const intervalMs = 1_000;
 const bareHex = (hex: string) => hex.replace(/^0x/i, '').toLowerCase();
 const ownData = bareHex(relayData.payload);

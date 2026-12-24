@@ -181,7 +181,7 @@ Content-Type: application/json
 }
 ```
 
-- **Idempotent** on `(txHash, srcChainKey)` — safe to retry.  
+- **Idempotent** per swap: sending the same body again is safe.  
 - Response `data.status` is `"inserted"` or `"duplicate"`.  
 - Rate-limited → back off on `429`. Implement your own backoff: `@sodax/swaps-api` replays a `429` immediately, without one.
 
@@ -190,6 +190,8 @@ Content-Type: application/json
 ```http
 GET /v1/swaps/submit-tx/status?txHash=0x…&srcChainKey=sonic
 ```
+
+If the submit response carried `data.intentHash`, add `&intentHash=0x…`. It names the swap when one source transaction holds several; without it the first swap submitted answers. Leave it out when the response had none: an API that does not know the field answers `400`.
 
 Pipeline:
 
@@ -293,7 +295,9 @@ if (!quote.ok) {
 }
 const created = await sodax.api.swaps.createIntent({ /* … */ });
 const submit = await sodax.api.swaps.submitTx({ /* … */ });
-const status = await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey });
+if (!submit.ok) return;
+const { intentHash } = submit.value.data;
+const status = await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey, intentHash });
 ```
 
 ### Standalone client (throws)
@@ -306,8 +310,9 @@ const api = new SwapsApi({ baseUrl: 'https://api.sodax.com/v1' });
 try {
   const quote = await api.getQuote({ /* … */ });
   const created = await api.createIntent({ /* … */ });
-  await api.submitTx({ /* … */ });
-  const status = await api.getSubmitTxStatus({ txHash, srcChainKey });
+  const submit = await api.submitTx({ /* … */ });
+  const { intentHash } = submit.data;
+  const status = await api.getSubmitTxStatus({ txHash, srcChainKey, intentHash });
 } catch (e) {
   if (e instanceof SwapsApiError) {
     // e.code: NETWORK_ERROR | TIMEOUT_ERROR | HTTP_ERROR | PARSE_ERROR | VALIDATION_ERROR

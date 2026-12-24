@@ -365,6 +365,8 @@ export interface SubmitTxRequestV2 {
 export interface SubmitTxResponseDataV2 {
   status: 'inserted' | 'duplicate';
   message: string;
+  /** Names this swap when its source tx holds several; absent from backends predating the field. */
+  intentHash?: string;
 }
 
 export interface SubmitTxResponseV2 {
@@ -377,6 +379,11 @@ export interface SubmitTxStatusQueryV2 {
   /** 1–127 chars. */
   txHash: string;
   srcChainKey: string;
+  /**
+   * The hash the submit response returned; picks one swap of a source tx that holds several. Without it the oldest
+   * answers. Send it only when the submit returned one: backends predating the field reject it.
+   */
+  intentHash?: string;
 }
 
 export type SubmitSwapTxStatusV2 =
@@ -424,6 +431,8 @@ export interface SubmitTxStatusResultV2 {
 export interface SubmitTxStatusDataV2 {
   txHash: string;
   srcChainKey: string;
+  /** The swap's current hash; it can differ from the one asked for after the backend corrects the intent. */
+  intentHash?: string;
   status: SubmitSwapTxStatusV2;
   /** Absent from backends predating the field — treat as `'swap'`. */
   operation?: SubmitTxOperationV2;

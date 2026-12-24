@@ -64,9 +64,11 @@ import { expectErr, expectOk } from '../test-utils/result.js';
 import {
   MY_DATA,
   MY_HUB_TX,
+  myDataPacketTo,
   myPacket,
   othersPacket,
   RELAYED,
+  resumePacketCases,
   SHARED_TX,
   type SharedTxBackend,
   stubSharedTxFetch,
@@ -1100,6 +1102,16 @@ describe('BridgeService.bridge — a source tx shared with another user', () => 
     });
   });
 
+  it("returns the caller's own hub tx when the other user deposited the same data to another hub wallet", async () => {
+    const others = myDataPacketTo(BSC, SAMPLE_USER, `0x${'bb'.repeat(32)}`);
+    const mine = myDataPacketTo(BSC, HUB_WALLET, MY_HUB_TX);
+
+    expect(await run({ packetData: others, relayPackets: [others, mine] })).toEqual({
+      hubTxHash: MY_HUB_TX,
+      calls: ['backend submit', 'backend status', ...RELAYED],
+    });
+  });
+
   it("returns the caller's own hub tx without reading the status when the backend holds the other user's submission", async () => {
     expect(await run({ rejectSubmit: true })).toEqual({ hubTxHash: MY_HUB_TX, calls: ['backend submit', ...RELAYED] });
   });
@@ -1306,6 +1318,37 @@ describe('BridgeService.getDetailedStatus', () => {
   beforeEach(() => {
     mocks.getTransactionPackets.mockReset();
     vi.spyOn(sodaxBE.spoke, 'getHubRelease').mockResolvedValue(undefined);
+  });
+
+  describe('with relayData, when the source tx holds several deposits', () => {
+    const sharedKey = { srcChainKey: BSC, srcTxHash: SHARED_TX } as const;
+    const relayData = { address: HUB_WALLET, payload: MY_DATA } as const;
+    const others = othersPacket(BSC);
+
+    it("skips a record that followed another deposit and answers with the caller's packet", async () => {
+      record({ status: 'executed', result: { dstIntentTxHash: others.dst_tx_hash, packetData: others } });
+      packets([others, myPacket(BSC)]);
+
+      const value = expectOk(await sodaxBE.bridge.getDetailedStatus({ ...sharedKey, relayData }));
+
+      expect(value).toEqual({ source: 'relay', data: myPacket(BSC) });
+    });
+
+    it("keeps the record that followed the caller's packet", async () => {
+      record({ status: 'executed', result: { dstIntentTxHash: MY_HUB_TX, packetData: myPacket(BSC) } });
+
+      expect(expectOk(await sodaxBE.bridge.getDetailedStatus({ ...sharedKey, relayData })).source).toBe('backend');
+      expect(mocks.getTransactionPackets).not.toHaveBeenCalled();
+    });
+
+    it("reads as not delivered while only another deposit's packet is", async () => {
+      recordNotFound();
+      packets([others]);
+
+      expectErr(await sodaxBE.bridge.getDetailedStatus({ ...sharedKey, relayData }), 'LOOKUP_FAILED', {
+        reason: DETAILED_STATUS_NOT_DELIVERED,
+      });
+    });
   });
 
   it('returns the unmodified submit-tx record without touching the relay, passing a per-request override', async () => {
@@ -2134,6 +2177,10 @@ describe('BridgeService.getApprovalStrategy and bridgeWithApproval', () => {
     });
   });
   describe('bridgeWithApproval — resuming an unconfirmed batch', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
     const stubResumeRelay = () => {
       mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xDST' } });
     };
@@ -2169,14 +2216,35 @@ describe('BridgeService.getApprovalStrategy and bridgeWithApproval', () => {
       expect(createSpy).toHaveBeenCalledOnce();
       expect(approveSpy).not.toHaveBeenCalled();
       expect(wallet.waitForBatch).toHaveBeenLastCalledWith('batch-1', { timeout: DEFAULT_RELAY_TX_TIMEOUT });
-      // The relay takes an EVM tx by hash, so the relayData lost with the first call is not needed.
+      // The relayData was lost with the first call, so the depositing wallet identifies the packet.
       expect(mocks.relayTxAndWaitPacket).toHaveBeenCalledOnce();
       expect(mocks.relayTxAndWaitPacket.mock.calls[0]?.[0]).toEqual({
         srcTxHash: '0xbatchTx',
+        srcAddress: SAMPLE_USER,
         chainKey: BSC,
         relayerApiEndpoint: sodax.config.relay.relayerApiEndpoint,
         timeout: DEFAULT_RELAY_TX_TIMEOUT,
       });
+    });
+
+    it.each(resumePacketCases(BSC, SAMPLE_USER))('returns my own hub tx when the source tx holds $name', async ({
+      relayPackets,
+    }) => {
+      const calls = stubSharedTxFetch(
+        { relayPackets },
+        { path: 'bridge', terminalStatus: 'executed', srcChainKey: BSC },
+      );
+      vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket').mockImplementation(realRelayTxAndWaitPacket);
+      const wallet = makeBatchProvider();
+      wallet.waitForBatch.mockResolvedValueOnce({
+        ...confirmedBatch,
+        receipts: [{ transactionHash: SHARED_TX, status: 'success' }],
+      });
+
+      const value = expectOk(await resume(wallet));
+
+      expect(value.dstChainTxHash).toBe(MY_HUB_TX);
+      expect(calls).toEqual(RELAYED);
     });
 
     it('stays unconfirmed while the batch is still pending, keeping the call count, after waiting at least the default', async () => {

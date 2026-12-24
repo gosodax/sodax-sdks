@@ -843,8 +843,9 @@ step carry `context.action: 'swapWithApproval'`; once the path is chosen they al
 **Resuming an unconfirmed batch.** Call `swapWithApproval` again with the same `params` and wallet, plus
 `resumeBatchId: error.context.batchId` and `resumeBatchCallCount: error.context.callCount` (without the count, a
 batch the wallet confirmed as one transaction per call stays unconfirmed). It sends nothing: it waits for that batch
-again and, once its deposit confirms, relays it client-side and notifies the solver — the original intent is read
-back from the hub transaction, so nothing from the first call is needed. While the batch is still pending it returns
+again and, once its deposit confirms, relays it client-side and notifies the solver — the deposit's packet is found by
+`params.srcAddress` (the wallet that sent the batch) and the original intent is read back from the hub transaction, so
+nothing else from the first call is needed. While the batch is still pending it returns
 the same unconfirmed error, so you can keep calling it; a batch the wallet reports as never included comes back as
 `atomic-batch-failed`.
 
@@ -1328,7 +1329,7 @@ if (result.ok) {
 }
 ```
 
-`dstTxHash` is the hub tx the swap returned. Pass it when you have it: one source transaction can hold several users' swaps, for example when a bundler sends them together, and the source hash alone can then answer with another user's. Without it, the lookup works from the source hash alone.
+`dstTxHash` is the hub tx the swap returned. Pass it when you have it: one source transaction can hold several users' swaps, for example when a bundler sends them together, and the source hash alone can then answer with another user's. Without it, the lookup works from the source hash alone. To track such a swap while it is still in flight, read the Swaps API by `intentHash`: [Several swaps in one source transaction](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS_API.md).
 
 `DetailedSwapStatus` is discriminated on `source`, so it narrows on its own — no type guards needed:
 

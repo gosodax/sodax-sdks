@@ -64,8 +64,10 @@ export async function resolveDeliveredPacket(params: {
   srcTxHash: string;
   relayerApiEndpoint: HttpUrl;
   backendAnswered: boolean;
+  /** Picks the caller's packet when the source tx holds several; without it the first delivered one answers. */
+  isOwn?: (packet: PacketData) => boolean;
 }): Promise<DeliveredPacketResult> {
-  const { srcChainKey, srcTxHash, relayerApiEndpoint, backendAnswered } = params;
+  const { srcChainKey, srcTxHash, relayerApiEndpoint, backendAnswered, isOwn } = params;
   const relayChainId = getIntentRelayChainId(srcChainKey);
 
   const packets = await getTransactionPackets(
@@ -92,7 +94,8 @@ export async function resolveDeliveredPacket(params: {
       packet.src_chain_id === Number(relayChainId) &&
       packet.status === 'executed' &&
       typeof packet.dst_tx_hash === 'string' &&
-      packet.dst_tx_hash.length > 0,
+      packet.dst_tx_hash.length > 0 &&
+      (!isOwn || isOwn(packet)),
   );
   if (!delivered) {
     return {

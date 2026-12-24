@@ -1,12 +1,14 @@
 import type { BridgeSubmitTxStatusDataV2, SpokeChainKey } from '@sodax/types';
 import type { DepositRecord } from '../shared/services/mpcRelay/MpcRelayApiService.js';
-import type { PacketData } from '../shared/types/relay-types.js';
+import type { PacketData, RelayExtraData } from '../shared/types/relay-types.js';
 
 export type DetailedBridgeStatusKey = {
   srcChainKey: SpokeChainKey;
   srcTxHash: string;
   /** Required to resolve an MPC-relay-source bridge past the hub mint. */
   dstChainKey?: SpokeChainKey;
+  /** What `createBridgeIntent` returned: keeps the answer yours when an EVM source tx holds several deposits. */
+  relayData?: RelayExtraData;
 };
 
 /**

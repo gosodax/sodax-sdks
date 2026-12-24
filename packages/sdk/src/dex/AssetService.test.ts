@@ -1,10 +1,10 @@
 /**
  * AssetService relay-data destination (DEX-M-1).
  *
- * executeWithdraw must report the hub wallet as the relay destination address, not the
- * spoke recipient. The address is the hub-chain destination of the off-chain payload the
- * relayer submits for split-tx chains (Solana/Bitcoin); it must match the `dstAddress` the
- * spoke sendMessage commits to (fromHubWallet), exactly as executeDeposit already does.
+ * `relayData.address` must be the hub address the spoke tx commits to: the sender's hub wallet
+ * (`dstAddress` of sendMessage) for executeWithdraw, and the recipient's hub wallet (`to` of the
+ * deposit) for executeDeposit. The relayer submits it for split-tx chains (Solana/Bitcoin), and
+ * the relay wait compares it with the packet's target on EVM spokes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -84,6 +84,37 @@ describe('AssetService.executeWithdraw', () => {
       HUB_WALLET,
       TRON_TEST_RECIPIENT_WORD,
     );
+  });
+});
+
+describe('AssetService.executeDeposit', () => {
+  const DST_ADDRESS: Address = '0x5555555555555555555555555555555555555555';
+  const DST_HUB_WALLET: Address = '0x6666666666666666666666666666666666666666';
+
+  it.each([
+    { name: "the recipient's hub wallet with dst", dstAddress: DST_ADDRESS, hubWallet: DST_HUB_WALLET },
+    { name: "the sender's hub wallet without dst", dstAddress: undefined, hubWallet: HUB_WALLET },
+  ])('deposits to $name and reports it as relayData.address', async ({ dstAddress, hubWallet }) => {
+    vi.mocked(sodax.hubProvider.getUserHubWalletAddress).mockImplementation(async address =>
+      address === DST_ADDRESS ? DST_HUB_WALLET : HUB_WALLET,
+    );
+    vi.spyOn(asset, 'getTokenWrapAction').mockResolvedValue([]);
+    const deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: '0xspokeTx' });
+
+    const result = await asset.executeDeposit({
+      params: {
+        srcChainKey: ChainKeys.BSC_MAINNET,
+        srcAddress: SRC_ADDRESS,
+        asset: ASSET,
+        poolToken: POOL_TOKEN,
+        amount: 1000n,
+        dst: dstAddress && { dstChainKey: ChainKeys.ARBITRUM_MAINNET, dstAddress },
+      },
+      raw: true,
+    });
+
+    expect(expectOk(result).relayData.address).toBe(hubWallet);
+    expect(deposit).toHaveBeenCalledWith(expect.objectContaining({ to: hubWallet }));
   });
 });
 

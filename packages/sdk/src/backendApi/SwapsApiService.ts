@@ -267,7 +267,7 @@ export class SwapsApiService implements ResultifiedSwapsApiV2 {
     return this.toResult('/swaps/fees/solver', c => c.getSolverFee(query), config);
   }
 
-  /** Idempotent on `(txHash, srcChainKey)`; returns on submission, poll `getSubmitTxStatus` for progress. */
+  /** Idempotent per swap of a source tx; returns on submission, poll `getSubmitTxStatus` for progress. */
   public async submitTx(body: SubmitTxRequestV2, config?: RequestOverrideConfig): Promise<Result<SubmitTxResponseV2>> {
     return this.toResult(
       '/swaps/submit-tx',

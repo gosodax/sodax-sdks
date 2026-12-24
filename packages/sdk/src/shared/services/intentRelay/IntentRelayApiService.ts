@@ -21,7 +21,7 @@ import type {
   PacketData,
 } from '../../types/relay-types.js';
 import { isBitcoinChainKeyType, isSolanaChainKeyType } from '../../guards.js';
-import { ownPacketMatcher } from '../../utils/own-packet.js';
+import { depositorPacketSelector, ownPacketMatcher } from '../../utils/own-packet.js';
 
 export type {
   RelayAction,
@@ -115,8 +115,10 @@ export type IntentRelayRequestParams = SubmitTxParams | GetTransactionPacketsPar
 export type RelayAndWaitParams = {
   srcTxHash: string;
   // Required for split-tx chains (Solana, Bitcoin); Bitcoin on-demand passes an `OnDemandRelayData` object.
-  // On an EVM spoke it picks the caller's packet, so pass the exact data deposited or leave it out.
+  // On an EVM spoke it picks the caller's packet by payload and target address: pass the exact `relayData` or omit it.
   data?: RelayExtraData | OnDemandRelayData;
+  // The account that sent the deposit: on an EVM spoke it picks the caller's packet when `data` is lost.
+  srcAddress?: string;
   chainKey: SpokeChainKey;
   relayerApiEndpoint: HttpUrl;
   timeout: number | undefined;
@@ -366,11 +368,12 @@ export async function waitUntilIntentExecuted(payload: WaitUntilIntentExecutedPa
 /**
  * Submits a spoke tx to the relay and waits for its packet; `dst_tx_hash` is the hub tx hash. Fails with
  * SUBMIT_TX_FAILED (funds may be in flight: persist the hash), RELAY_TIMEOUT, or RELAY_POLLING_FAILED (status unknown).
- * On an EVM spoke, `data.payload` picks the caller's packet when several deposits share the tx; no match keeps polling.
+ * On an EVM spoke, `data` (or `srcAddress` without it) picks the caller's packet when several deposits share the tx;
+ * no match keeps polling.
  */
 export async function relayTxAndWaitPacket(params: RelayAndWaitParams): Promise<Result<PacketData>> {
   try {
-    const { srcTxHash, data, chainKey, relayerApiEndpoint, pollTxHash } = params;
+    const { srcTxHash, data, srcAddress, chainKey, relayerApiEndpoint, pollTxHash } = params;
     // A destructuring default fires only on `undefined` and would let NaN through.
     const timeout = resolveTimeoutMs(params.timeout, DEFAULT_RELAY_TX_TIMEOUT);
     const intentRelayChainId = getIntentRelayChainId(chainKey).toString();
@@ -396,14 +399,14 @@ export async function relayTxAndWaitPacket(params: RelayAndWaitParams): Promise<
     if (!submitResult.ok) return submitResult;
 
     // Untyped callers may pass the payload string itself; it stays ignored here rather than throwing after the submit.
-    const depositData = data && typeof data === 'object' && 'payload' in data ? data.payload : undefined;
-    const isOwn = ownPacketMatcher(chainKey, depositData);
+    const relayData = data && typeof data === 'object' && 'payload' in data ? data : undefined;
+    const isOwn = ownPacketMatcher(chainKey, relayData);
     return await waitUntilIntentExecuted({
       intentRelayChainId,
       srcTxHash: pollTxHash ?? srcTxHash,
       timeout,
       apiUrl: relayerApiEndpoint,
-      selectPacket: isOwn && (packets => packets.find(isOwn)),
+      selectPacket: isOwn ? packets => packets.find(isOwn) : depositorPacketSelector(chainKey, srcAddress),
     });
   } catch (error) {
     return { ok: false, error };

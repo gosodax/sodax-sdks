@@ -165,7 +165,7 @@ if (allowance.ok && !allowance.value.valid) {
 const created = await sodax.api.leverageYield.createDepositIntent(body);
 if (!created.ok) return;
 // Sign + broadcast created.value.tx on srcChainKey, then hand the hash back via submitTx
-// (operation: 'deposit') and poll getSubmitTxStatus until 'solved'.
+// (operation: 'deposit') and poll getSubmitTxStatus until 'solved', passing the `intentHash` submitTx returned.
 ```
 
 Withdraw is the mirror image: `getWithdrawQuote` → `createWithdrawIntent({ vault, srcChainKey,
@@ -186,7 +186,7 @@ pair and leaves the ordering to you.
 | Call | Field | Type | Values |
 |---|---|---|---|
 | `getStatus` | `StatusResponseV2.status` | **number** (`SwapIntentStatusCodeV2`) | `-1` NOT_FOUND · `1` NOT_STARTED_YET · `2` STARTED_NOT_FINISHED · `3` SOLVED (terminal) · `4` FAILED (terminal). `fillTxHash` is set only when `status === 3`. |
-| `submitTx` | `SubmitTxResponseV2.data.status` | string | `'inserted'` (new) or `'duplicate'` (already submitted — idempotent on `(txHash, srcChainKey)`). |
+| `submitTx` | `SubmitTxResponseV2.data.status` | string | `'inserted'` (new) or `'duplicate'` (already submitted — idempotent per swap of a source tx). |
 | `getSubmitTxStatus` | `SubmitTxStatusResponseV2.data.status` | string | `'pending'` / `'relaying'` / `'relayed'` / `'posting_execution'` / `'posted_execution'` / `'solved'` / `'failed'` (last two terminal). A set `abandonedAt` is terminal too, even while `status` is not. The same `data` echoes the row's `operation` as `'leverage_deposit'` / `'leverage_withdraw'` (`SubmitTxOperationV2`). |
 
 `getStatus` reports the **solver** intent status as a numeric code (shared with the Swaps API); the two
