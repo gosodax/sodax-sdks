@@ -980,9 +980,6 @@ importers:
       near-api-js:
         specifier: 'catalog:'
         version: 7.2.0
-      rlp:
-        specifier: 3.0.0
-        version: 3.0.0
       uint8array-extras:
         specifier: ^1.5.0
         version: 1.6.0
@@ -8490,10 +8487,6 @@ packages:
   ripple-keypairs@2.0.0:
     resolution: {integrity: sha512-b5rfL2EZiffmklqZk1W+dvSy97v3V/C7936WxCCgDynaGPp7GE6R2XO7EU9O2LlM/z95rj870IylYnOQs+1Rag==}
     engines: {node: '>= 16'}
-
-  rlp@3.0.0:
-    resolution: {integrity: sha512-PD6U2PGk6Vq2spfgiWZdomLvRGDreBLxi5jv5M8EpRo3pU6VEm31KO+HFxE18Q3vgqfDrQ9pZA3FP95rkijNKw==}
-    hasBin: true
 
   rollup@4.60.4:
     resolution: {integrity: sha512-WHeFSbZYsPu3+bLoNRUuAO+wavNlocOPf3wSHTP7hcFKVnJeWsYlCDbr3mTS14FCizf9ccIxXA8sGL8zKeQN3g==}
@@ -20352,8 +20345,6 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
-
-  rlp@3.0.0: {}
 
   rollup@4.60.4:
     dependencies:

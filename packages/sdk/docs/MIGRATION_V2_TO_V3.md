@@ -212,3 +212,12 @@ v3 no longer installs `@pancakeswap/infinity-sdk`, `@pancakeswap/v3-sdk` or `@pa
 - `PoolData.price`, `PoolData.token0` / `token1` (and the underlying tokens), `ClPositionInfo.tickLowerPrice` / `tickUpperPrice` and `EnrichedToken.token` are now SODAX's own `Price` and `Token` classes. `toSignificant`, `toFixed`, `invert`, `multiply`, `numerator`, `denominator`, `baseCurrency`, `quoteCurrency`, `scalar`, and the token fields, `equals`, `sortsBefore` and `serialize` behave as before, with the same output.
 - `Price.quote`, `Price.fromDecimal`, the `Price({ baseAmount, quoteAmount })` constructor and `Token`'s `BaseCurrency` base class are gone. Read prices from the values `ClService` returns, or convert with `ClService.priceToTick` and the other `ClService` helpers.
 - These classes are not assignable to the `@pancakeswap/swap-sdk-core` types. Code that annotated SDK values with them should use the SDK's own types instead, for example `PoolData['price']` or `PoolData['token0']`.
+
+## `rlp` dependency removed
+
+`@sodax/sdk` no longer installs the `rlp` package. `SpokeService.encodeTransfer` and the address helpers (`encodeAddress`, `reverseEncodeAddress`, `encodeTokenIdentifier`, `encodeRecipient`) return the same bytes as before for valid input, now built with viem. If your own code imported `rlp` without listing it in your `package.json`, add it there, or use `toRlp` and `fromRlp` from viem.
+
+Two edges changed:
+
+- `SpokeService.encodeTransfer` throws on a token, address or data value that is not `0x`-prefixed hex. v2 encoded such a string as text.
+- `reverseEncodeAddress` for Bitcoin, NEAR and Injective uses the standard `TextDecoder`, which browsers, Node, Deno and Bun provide. A runtime without it needs a polyfill.

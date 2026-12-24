@@ -53,6 +53,51 @@
   "overrides": [
     {
       "includes": [
+        "src/shared/utils/shared-utils.ts",
+        "src/shared/services/spoke/SpokeService.ts",
+        "src/swap/**",
+        "!**/*.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "buffer": "Every app loads this file. Use viem's toHex, stringToHex and hexToBytes; code that needs Buffer belongs to the chain that needs it.",
+                  "rlp": "Use viem's toRlp and fromRlp."
+                },
+                "patterns": [
+                  {
+                    "group": ["@sodax/sdk", "@sodax/sdk/**"],
+                    "message": "Resolves into dist/, so the code would depend on a build artifact. Import from the relative barrel ('../index.js')."
+                  },
+                  {
+                    "group": ["@sodax/dapp-kit", "@sodax/dapp-kit/**"],
+                    "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                  },
+                  {
+                    "group": ["@sodax/wallet-sdk-core", "@sodax/wallet-sdk-core/**"],
+                    "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                  },
+                  {
+                    "group": ["@sodax/wallet-sdk-react", "@sodax/wallet-sdk-react/**"],
+                    "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                  },
+                  {
+                    "group": ["react", "react/**"],
+                    "message": "@sodax/sdk must work without React."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
         "src/**",
         "!**/*.test.ts",
         "!src/e2e-tests/**",

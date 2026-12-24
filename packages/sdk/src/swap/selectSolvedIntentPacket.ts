@@ -1,16 +1,18 @@
-import { Buffer } from 'buffer';
-import * as rlp from 'rlp';
-import type { Address } from 'viem';
+import { fromRlp, toHex, toRlp, type Address, type Hex } from 'viem';
 import type { PacketData } from '../shared/types/relay-types.js';
 
 /** RLP field[1] (the message target) as lowercase hex, or `undefined` if malformed. Never throws. */
 export function decodePacketIntentTarget(payload: string): string | undefined {
   try {
-    const hex = payload.startsWith('0x') ? payload.slice(2) : payload;
-    const decoded = rlp.decode(Buffer.from(hex, 'hex')) as unknown as Uint8Array[];
-    const field1 = decoded?.[1];
-    if (!field1 || field1.length === 0) return undefined;
-    return `0x${Buffer.from(field1).toString('hex')}`.toLowerCase();
+    const unprefixed = payload.startsWith('0x') ? payload.slice(2) : payload;
+    // Reads hex bytes up to the first pair that is not hex and ignores the rest.
+    const encoded: Hex = `0x${(/^(?:[0-9a-f]{2})*/i.exec(unprefixed)?.[0] ?? '').toLowerCase()}`;
+    const decoded = fromRlp(encoded, 'bytes');
+    // `fromRlp` accepts trailing bytes and non-canonical lengths; only a canonical list re-encodes to its input.
+    if (!Array.isArray(decoded) || toRlp(decoded) !== encoded) return undefined;
+    const target = decoded[1];
+    if (!(target instanceof Uint8Array) || target.length === 0) return undefined;
+    return toHex(target);
   } catch {
     return undefined;
   }

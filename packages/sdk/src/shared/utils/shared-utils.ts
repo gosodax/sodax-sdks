@@ -1,4 +1,3 @@
-import { Buffer } from 'buffer';
 import { invariant } from './tiny-invariant.js';
 import {
   isBitcoinChainKeyType,
@@ -28,7 +27,7 @@ import {
   isMpcRelayChainKey,
   type SodaxFeature,
 } from '@sodax/types';
-import { formatUnits, hexToBytes, isAddress, toHex } from 'viem';
+import { formatUnits, hexToBytes, isAddress, stringToHex, toHex } from 'viem';
 import { tronHashToBase58, tronIdentityBytes } from '../services/spoke/tron-utils.js';
 import { xrpHashToClassicAddress, xrpIdentityBytes } from '../services/spoke/xrp-utils.js';
 import { tonAddressHash, tonIdentityBytes, tonWalletAddress } from '../services/spoke/ton-utils.js';
@@ -309,20 +308,20 @@ export function encodeAddress(spokeChainId: SpokeChainKey, address: string): Hex
     case 'SUI':
       return toHex(bcs.Address.serialize(address).toBytes());
     case 'SOLANA':
-      return toHex(Buffer.from(new PublicKey(address).toBytes()));
+      return toHex(new PublicKey(address).toBytes());
     case 'STELLAR':
       return `0x${StellarAddress.fromString(address).toScVal().toXDR('hex')}`;
     case 'STACKS':
       return `0x${serializeCV(Cl.principal(address))}`;
     case 'BITCOIN':
       invariant(isValidBitcoinAddress(address), `Invalid Bitcoin address: ${address}`);
-      return toHex(Buffer.from(canonicalizeBitcoinAddress(address), 'utf-8'));
+      return stringToHex(canonicalizeBitcoinAddress(address));
     case 'NEAR':
       invariant(isValidNearAccountId(address), `Invalid NEAR account id: ${address}`);
-      return toHex(Buffer.from(address, 'utf-8'));
+      return stringToHex(address);
     case 'INJECTIVE':
       invariant(isValidInjectiveAddress(address), `Invalid Injective address: ${address}`);
-      return toHex(Buffer.from(address, 'utf-8'));
+      return stringToHex(address);
     case 'TRON':
       // Tron's hub-wallet identity is the 20-byte address hash: base58 payload without the 0x41 byte.
       return tronIdentityBytes(address);
@@ -351,7 +350,7 @@ export function encodeTokenIdentifier(spokeChainId: SpokeChainKey, token: string
     case 'BITCOIN':
     case 'NEAR':
     case 'INJECTIVE':
-      return toHex(Buffer.from(token, 'utf-8'));
+      return stringToHex(token);
     default:
       return encodeAddress(spokeChainId, token);
   }
@@ -380,7 +379,8 @@ export function reverseEncodeAddress(spokeChainId: SpokeChainKey, encoded: Hex):
     case 'BITCOIN':
     case 'NEAR':
     case 'INJECTIVE':
-      return Buffer.from(hexToBytes(encoded)).toString('utf8');
+      // `ignoreBOM` keeps a leading U+FEFF in the text, which a default TextDecoder would drop.
+      return new TextDecoder('utf-8', { ignoreBOM: true }).decode(hexToBytes(encoded));
     case 'TRON':
       return tronHashToBase58(mpcRelayIdentityHash(encoded, 'Tron'));
     case 'XRP':

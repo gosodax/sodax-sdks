@@ -98,7 +98,6 @@
     "buffer": "^6.0.3",
     "feaxios": "^0.0.23",
     "near-api-js": "catalog:",
-    "rlp": "3.0.0",
     "uint8array-extras": "^1.5.0",
     "valibot": "catalog:",
     "viem": "catalog:"
