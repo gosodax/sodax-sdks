@@ -148,6 +148,7 @@ jobs:
   # The jobs from here to `build` split what one sequential job used to run; `build` reports their
   # combined result. Fail closed: only an explicit docs-only verdict skips them, so a classifier that
   # errors still builds. `!cancelled()` is what lets them run at all when `changes` failed.
+  # One app build per job: built together, they peak near the runner's 16 GB of memory.
   packages:
     name: Lint and build packages
     needs: changes
@@ -285,8 +286,8 @@ jobs:
         with:
           key: ${{ steps.setup.outputs.turbo-cache-key }}
 
-  example-apps:
-    name: Build example apps
+  next-example:
+    name: Build Next.js example
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     timeout-minutes: 15
@@ -299,18 +300,44 @@ jobs:
         id: setup
         uses: ./.github/actions/setup
         with:
-          turbo-cache: example-apps
+          turbo-cache: next-example
 
       # Linux-only. Turbopack has historically had platform-specific behaviour around pnpm
       # workspace symlinks and file paths.
-      - name: Build example apps
-        run: pnpm turbo run build --filter='./apps/example-next-js-16' --filter='./apps/wallet-modal-example'
+      - name: Build Next.js example
+        run: pnpm turbo run build --filter='./apps/example-next-js-16'
 
       - name: Next.js 16 Turbopack regression check
         # Skip `next build` — the previous step already built it, and a turbo
         # cache hit restores `.next/**` (only `.next/cache/**` is excluded), so `next start`
         # has everything it needs to serve the production build.
         run: pnpm --filter example-next-js-16 verify-only
+
+      # Saved even on failure so a red run still banks the packages it did build.
+      - name: Save Turborepo cache
+        if: always() && steps.setup.outcome == 'success'
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          key: ${{ steps.setup.outputs.turbo-cache-key }}
+
+  wallet-modal-example:
+    name: Build wallet modal example
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          turbo-cache: wallet-modal-example
+
+      - name: Build wallet modal example
+        run: pnpm turbo run build --filter='./apps/wallet-modal-example'
 
       # Saved even on failure so a red run still banks the packages it did build.
       - name: Save Turborepo cache
@@ -347,7 +374,7 @@ jobs:
 
   build:
     name: Build and Test
-    needs: [changes, packages, typecheck, ai-docs, demo, example-apps, test]
+    needs: [changes, packages, typecheck, ai-docs, demo, next-example, wallet-modal-example, test]
     # `always()`, because a job skipped after a failed dependency would report as passing.
     if: always()
     timeout-minutes: 5
