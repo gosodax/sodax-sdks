@@ -145,59 +145,24 @@ jobs:
           pnpm dlx "mint@${MINT_VERSION}" validate
           pnpm dlx "mint@${MINT_VERSION}" broken-links
 
-  build:
-    name: Build and Test
+  # The jobs from here to `build` split what one sequential job used to run; `build` reports their
+  # combined result. Fail closed: only an explicit docs-only verdict skips them, so a classifier that
+  # errors still builds. `!cancelled()` is what lets them run at all when `changes` failed.
+  packages:
+    name: Lint and build packages
     needs: changes
-    # Fail closed: only an explicit docs-only verdict skips this job, so a classifier that errors
-    # still builds. `!cancelled()` is what lets it run at all when `changes` failed.
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     timeout-minutes: 15
     runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        # Linux-only. Turbopack has historically had platform-specific
-        # behaviour around pnpm workspace symlinks and file paths; if you
-        # need Windows / macOS coverage for the regression check, extend
-        # `runs-on` rather than this matrix.
-        node-version: ['24.x']
-
     steps:
       - name: Check out code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup
         with:
-          fetch-depth: 2
-
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
-        with:
-          version: 10.32.1
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Resolve Turborepo version
-        id: turbo
-        run: echo "version=$(node -p 'require("turbo/package.json").version')" >> "$GITHUB_OUTPUT"
-
-      # Local Turborepo cache, persisted between runs (no remote cache). Task hashes already
-      # cover sources, turbo.json, globalDependencies, the lockfile and declared env, so a
-      # restored entry can never be replayed for changed inputs. The key carries what turbo
-      # does not hash: runner OS, Node major, and the turbo release whose on-disk cache format
-      # wrote the entries. Bump `v1` to force a cold cache.
-      - name: Restore Turborepo cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: .turbo/cache
-          key: turbo-v1-${{ runner.os }}-node${{ matrix.node-version }}-turbo${{ steps.turbo.outputs.version }}-${{ github.sha }}-${{ github.run_attempt }}
-          restore-keys: |
-            turbo-v1-${{ runner.os }}-node${{ matrix.node-version }}-turbo${{ steps.turbo.outputs.version }}-
+          turbo-cache: packages
 
       - name: Lint
         run: pnpm lint
@@ -222,50 +187,191 @@ jobs:
           SODAX_SDK_TARBALL_TOLERANCE_PCT: '5'
         run: pnpm --filter @sodax/sdk size:check
 
+      - name: SDK features powered by @sodax/libs (Node smoke)
+        run: pnpm --filter node test-libs
+
+      # Saved even on failure so a red run still banks the packages it did build.
+      - name: Save Turborepo cache
+        if: always() && steps.setup.outcome == 'success'
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          key: ${{ steps.setup.outputs.turbo-cache-key }}
+
+  typecheck:
+    name: Typecheck
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          turbo-cache: typecheck
+
+      # Typechecking resolves workspace imports through package dist, which turbo does not order for it.
+      - name: Build Packages
+        run: pnpm build:packages
+
       - name: Build Check
         run: pnpm checkTs
+
+      # Saved even on failure so a red run still banks the packages it did build.
+      - name: Save Turborepo cache
+        if: always() && steps.setup.outcome == 'success'
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          key: ${{ steps.setup.outputs.turbo-cache-key }}
+
+  ai-docs:
+    name: AI docs
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          turbo-cache: ai-docs
+
+      # `check:ai` typechecks against package dist without declaring it to turbo, so build it first.
+      - name: Build Packages
+        run: pnpm build:packages
 
       # The docs and AI-dev-file checks run in the `docs` job, which is not skipped on a
       # docs-only pull request.
       - name: AI docs validation
         run: pnpm check:ai
 
-      - name: Build Apps
-        timeout-minutes: 10
-        run: pnpm turbo run build --filter='./apps/demo' --filter='./apps/example-next-js-16' --filter='./apps/wallet-modal-example'
+      # Saved even on failure so a red run still banks the packages it did build.
+      - name: Save Turborepo cache
+        if: always() && steps.setup.outcome == 'success'
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          key: ${{ steps.setup.outputs.turbo-cache-key }}
 
-      - name: SDK features powered by @sodax/libs (Node smoke)
-        run: pnpm --filter node test-libs
+  demo:
+    name: Build demo
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          turbo-cache: demo
+
+      - name: Build demo
+        run: pnpm turbo run build --filter='./apps/demo'
+
+      # Saved even on failure so a red run still banks the packages it did build.
+      - name: Save Turborepo cache
+        if: always() && steps.setup.outcome == 'success'
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          key: ${{ steps.setup.outputs.turbo-cache-key }}
+
+  example-apps:
+    name: Build example apps
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          turbo-cache: example-apps
+
+      # Linux-only. Turbopack has historically had platform-specific behaviour around pnpm
+      # workspace symlinks and file paths.
+      - name: Build example apps
+        run: pnpm turbo run build --filter='./apps/example-next-js-16' --filter='./apps/wallet-modal-example'
 
       - name: Next.js 16 Turbopack regression check
-        # Skip `next build` — the previous `Build Apps` step already built it, and a turbo
+        # Skip `next build` — the previous step already built it, and a turbo
         # cache hit restores `.next/**` (only `.next/cache/**` is excluded), so `next start`
         # has everything it needs to serve the production build.
         run: pnpm --filter example-next-js-16 verify-only
 
+      # Saved even on failure so a red run still banks the packages it did build.
+      - name: Save Turborepo cache
+        if: always() && steps.setup.outcome == 'success'
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          key: ${{ steps.setup.outputs.turbo-cache-key }}
+
+  test:
+    name: Tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          turbo-cache: test
+
       - name: Run Tests
         run: pnpm test
 
-      # restore-keys makes each run inherit the previous run's entries and add its own, so the
-      # artifact grows without a cap until restore + save costs more than the rebuild it saves.
-      # Keep the newest 150 entries (~500 MB at current task sizes); one full run needs ~55.
-      - name: Prune Turborepo cache
-        if: always()
-        run: |
-          cd .turbo/cache || exit 0
-          ls -t -- *.tar.zst 2>/dev/null | tail -n +151 | sed 's/\.tar\.zst$//' \
-            | xargs -r -I{} rm -f -- '{}.tar.zst' '{}-meta.json' '{}-manifest.json'
-          echo "turbo cache: $(ls -1 -- *.tar.zst 2>/dev/null | wc -l) entries, $(du -sh . | cut -f1)"
-
-      # Saved even on failure so a red run still banks the packages it did build. Deliberately
-      # not added to the e2e job: `test:e2e` is a cacheable task, and a restored green entry
-      # would skip the live mainnet run.
+      # Saved even on failure so a red run still banks the packages it did build.
       - name: Save Turborepo cache
-        if: always()
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: always() && steps.setup.outcome == 'success'
+        uses: ./.github/actions/save-turbo-cache
         with:
-          path: .turbo/cache
-          key: turbo-v1-${{ runner.os }}-node${{ matrix.node-version }}-turbo${{ steps.turbo.outputs.version }}-${{ github.sha }}-${{ github.run_attempt }}
+          key: ${{ steps.setup.outputs.turbo-cache-key }}
+
+  build:
+    name: Build and Test
+    needs: [changes, packages, typecheck, ai-docs, demo, example-apps, test]
+    # `always()`, because a job skipped after a failed dependency would report as passing.
+    if: always()
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions: {}
+
+    steps:
+      - name: Require every job to pass
+        env:
+          CODE: ${{ needs.changes.outputs.code }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          # A docs-only verdict is the one case in which the jobs may be skipped.
+          allowed='["success"]'
+          if [ "$CODE" = 'false' ]; then allowed='["success", "skipped"]'; fi
+          failed=$(jq -r --argjson allowed "$allowed" \
+            'to_entries[] | select(.key != "changes" and (.value.result | IN($allowed[]) | not)) | "\(.key): \(.value.result)"' \
+            <<< "$RESULTS")
+          if [ -n "$failed" ]; then
+            echo "::error::Not every job passed: ${failed//$'\n'/, }"
+            exit 1
+          fi
+          echo 'Every job passed.'
 
   e2e:
     name: E2E Tests (live mainnet, advisory)
@@ -288,18 +394,10 @@ jobs:
         with:
           fetch-depth: 2
 
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
-        with:
-          version: 10.32.1
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      # No Turborepo cache: `test:e2e` is a cacheable task, and a restored green entry would skip
+      # the live mainnet run.
+      - name: Set up workspace
+        uses: ./.github/actions/setup
 
       - name: Build Packages
         run: pnpm build:packages
