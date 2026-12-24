@@ -7,7 +7,6 @@ import {
   type BitcoinMpcSpokeChainConfig,
   ChainKeys,
   getMpcRelayChainInfo,
-  type IBitcoinWalletProvider,
   IndeterminateOutcomeError,
   type Result,
   type TxReturnType,
@@ -58,6 +57,7 @@ import {
   spendableBitcoinMpcBalance,
   toSignedBitcoinTransaction,
   type BitcoinMpcUtxo,
+  type BuiltBitcoinMpcDeposit,
 } from './bitcoin-mpc-tx.js';
 import {
   bitcoinMpcIdentityBytes,
@@ -83,15 +83,14 @@ const DEPOSIT_OUTPUT_INDEX = 0;
 /** A Bitcoin txid in the lowercase display form the verifier keys deposits on. */
 const canonicalTxHash = (txHash: string): string => txHash.replace(/^0x/i, '').toLowerCase();
 
-/** The wallet's x-only internal key for a Taproot owner, checked against the address. */
-async function taprootInternalKey(
-  walletProvider: IBitcoinWalletProvider,
-  owner: ParsedBitcoinMpcAddress,
-): Promise<Uint8Array> {
-  if (!walletProvider.getPublicKey) {
-    throw new Error('[BitcoinMpcSpokeService.deposit] a Taproot deposit needs the wallet public key (getPublicKey)');
+/** The x-only internal key of a Taproot owner, checked against the address. */
+function taprootInternalKey(publicKey: string | undefined, owner: ParsedBitcoinMpcAddress): Uint8Array {
+  if (!publicKey) {
+    throw new Error(
+      '[BitcoinMpcSpokeService.deposit] a Taproot deposit needs the wallet public key (getPublicKey, or srcPublicKey in raw mode)',
+    );
   }
-  const raw = hexToBytes(`0x${(await walletProvider.getPublicKey()).replace(/^0x/i, '')}`);
+  const raw = hexToBytes(`0x${publicKey.replace(/^0x/i, '')}`);
   const xOnly = raw.length === 33 ? raw.subarray(1) : raw;
   const derived =
     xOnly.length === 32 && ecc.isXOnlyPoint(xOnly)
@@ -178,42 +177,26 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
       );
     }
 
+    const reserveScript = parseBitcoinMpcAddress(reserveAddress).script;
+    const payment = { srcAddress, owner, reserveScript, amount, memo };
+
     if ('raw' in params && params.raw) {
+      const tapInternalKey = owner.kind === 'p2tr' ? taprootInternalKey(params.srcPublicKey, owner) : undefined;
+      const built = await this.buildDeposit({ ...payment, tapInternalKey });
       return {
         from: srcAddress,
         to: reserveAddress,
         value: amount,
         data: memo.slice(2).toLowerCase(),
         token,
+        psbt: built.psbt.toBase64(),
       } satisfies BitcoinMpcRawTransaction as TxReturnType<BitcoinMpcChainKey, R>;
     }
 
     const { walletProvider } = params;
-    const reserveScript = parseBitcoinMpcAddress(reserveAddress).script;
-    const tapInternalKey = owner.kind === 'p2tr' ? await taprootInternalKey(walletProvider, owner) : undefined;
-    const esplora = this.esplora;
-    const [utxos, feeRate] = await Promise.all([esplora.getUtxos(srcAddress), esplora.getFeeRate()]);
-    // Unconfirmed coins are left alone, so a deposit never chains onto a transaction that may be replaced.
-    const confirmed: BitcoinMpcUtxo[] = utxos.filter(u => u.confirmed);
-
-    let built: ReturnType<typeof buildBitcoinMpcDepositPsbt>;
-    try {
-      const selected = selectBitcoinMpcInputs({ owner, utxos: confirmed, amount, feeRate });
-      // Fetch previous transactions only for the chosen legacy inputs, so one unrelated UTXO cannot block the deposit.
-      if (owner.kind === 'p2pkh') {
-        selected.inputs = await Promise.all(
-          selected.inputs.map(async u => ({ ...u, prevTxHex: await esplora.getTxHex(u.txid) })),
-        );
-      }
-      built = buildBitcoinMpcDepositPsbt({ owner, tapInternalKey, selected, reserveScript, amount, memo });
-    } catch (error) {
-      throw new Error(
-        `[BitcoinMpcSpokeService.deposit] ${srcAddress}: ${error instanceof Error ? error.message : String(error)}`,
-        {
-          cause: error,
-        },
-      );
-    }
+    const tapInternalKey =
+      owner.kind === 'p2tr' ? taprootInternalKey(await walletProvider.getPublicKey?.(), owner) : undefined;
+    const built = await this.buildDeposit({ ...payment, tapInternalKey });
 
     // finalize=true: a private-key Taproot wallet signs the key path only then; every wallet's result shape is accepted.
     const signed = toSignedBitcoinTransaction(await walletProvider.signTransaction(built.psbt.toBase64(), true));
@@ -222,7 +205,7 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
     const txHash = signed.getId();
     let broadcastId: string;
     try {
-      broadcastId = await esplora.broadcast(signed.toHex());
+      broadcastId = await this.esplora.broadcast(signed.toHex());
     } catch (error) {
       if (error instanceof BitcoinBroadcastRejectedError) {
         // The node rejected it outright, so this transaction can never confirm: fail definitely and do not notify the
@@ -256,6 +239,37 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
       );
     }
     return txHash satisfies string as TxReturnType<BitcoinMpcChainKey, R>;
+  }
+
+  /** The unsigned deposit over the sender's confirmed UTXOs, at the current fee rate. */
+  private async buildDeposit(params: {
+    srcAddress: string;
+    owner: ParsedBitcoinMpcAddress;
+    tapInternalKey?: Uint8Array;
+    reserveScript: Uint8Array;
+    amount: bigint;
+    memo: Hex;
+  }): Promise<BuiltBitcoinMpcDeposit> {
+    const { srcAddress, owner, amount } = params;
+    const esplora = this.esplora;
+    const [utxos, feeRate] = await Promise.all([esplora.getUtxos(srcAddress), esplora.getFeeRate()]);
+    // Unconfirmed coins are left alone, so a deposit never chains onto a transaction that may be replaced.
+    const confirmed: BitcoinMpcUtxo[] = utxos.filter(u => u.confirmed);
+    try {
+      const selected = selectBitcoinMpcInputs({ owner, utxos: confirmed, amount, feeRate });
+      // Fetch previous transactions only for the chosen legacy inputs, so one unrelated UTXO cannot block the deposit.
+      if (owner.kind === 'p2pkh') {
+        selected.inputs = await Promise.all(
+          selected.inputs.map(async u => ({ ...u, prevTxHex: await esplora.getTxHex(u.txid) })),
+        );
+      }
+      return buildBitcoinMpcDepositPsbt({ ...params, selected });
+    } catch (error) {
+      throw new Error(
+        `[BitcoinMpcSpokeService.deposit] ${srcAddress}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
   }
 
   /** Notify the relay of a broadcast deposit with retries; a failure keeps the txid, the only handle to re-notify. */

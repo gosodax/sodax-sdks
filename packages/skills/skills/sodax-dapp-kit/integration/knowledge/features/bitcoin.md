@@ -6,7 +6,7 @@ Docs: [Swap with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk), [API qu
 
 ## Rules
 
-- **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. Until then the SDK refuses the swap before signing.
+- **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. It does not today: the Swaps API does not support Bitcoin yet, and the SDK refuses the swap before signing. You can write the code now; tell the user it is not live.
 - **DO** give a swap from BTC a deadline in hours: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
 - **DO** show the user a quote before they can swap.
 - **DO** save that an attempt started before the wallet opens, and save the result as soon as the BTC is sent.
@@ -24,6 +24,7 @@ Docs: [Swap with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk), [API qu
 | Task | Use |
 | --- | --- |
 | Swap from BTC | The [recipe](../recipes/bitcoin.md#swap-from-btc) |
+| Swap from BTC, built and submitted by your server; the browser only signs | The `sodax-sdk` skill (integration mode), `recipes/bitcoin-swaps-api.md` |
 | Swap to BTC | The [recipe](../recipes/bitcoin.md#swap-to-btc) |
 | A swap the server cannot finish | The [recipe's](../recipes/bitcoin.md#finish-a-swap-yourself) `finishSwap` |
 | Bridge, supply, repay, withdraw, borrow from BTC | [Send, save, settle](#bridge-and-money-market-from-btc) |

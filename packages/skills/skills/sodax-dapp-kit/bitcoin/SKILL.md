@@ -17,7 +17,8 @@ Bitcoin in SODAX means **MPC Bitcoin**: `ChainKeys.BITCOIN_MPC_MAINNET`. Users p
 
 1. **Which way does the BTC go?** From the user (a deposit) or to the user (a payout). The code differs.
 2. **Which action?** Swap, bridge, or money market. Staking, concentrated liquidity and leverage yield do not support MPC Bitcoin as a source yet.
-3. **Does the app already use Bound?** → § Leaving Bound.
+3. **Where does the swap run?** In the browser (the default, Next.js included) → the workflow below. On your server, which holds the API key and only asks the user's wallet to sign → load the `sodax-sdk` skill (integration mode) and follow its `recipes/bitcoin-swaps-api.md` instead.
+4. **Does the app already use Bound?** → § Leaving Bound.
 
 ## Integration workflow (new v2 code)
 

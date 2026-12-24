@@ -186,6 +186,18 @@ export function toSignedBitcoinTransaction(walletResult: string): Transaction {
   return psbt.extractTransaction();
 }
 
+/**
+ * Reads what a Bitcoin wallet returned for the `psbt` of a raw deposit: a raw transaction in hex, or a signed PSBT in hex
+ * or Base64. Save both fields before broadcasting `rawTx`, so a retry sends the same transaction.
+ */
+export function readSignedBitcoinTx(signed: string): { txHash: string; rawTx: string } {
+  const tx = toSignedBitcoinTransaction(signed.trim().replace(/^0x/i, ''));
+  if (tx.ins.length === 0 || tx.ins.some(input => input.script.length === 0 && input.witness.length === 0)) {
+    throw new Error('The Bitcoin transaction is not fully signed');
+  }
+  return { txHash: tx.getId(), rawTx: tx.toHex() };
+}
+
 const isSighashAll = (sig: Uint8Array): boolean => sig[sig.length - 1] === SIGHASH_ALL;
 
 /** The sender's spend of one input, signed SIGHASH_ALL (or Taproot default): the relay's condition for running the payload. */

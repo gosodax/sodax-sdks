@@ -139,8 +139,14 @@ export class LeverageYieldApiService implements ResultifiedLeverageYieldApiV2 {
   }
 
   /** Drop the SDK-only bigint `feeAmount` (from `Intent & FeeAmount`) that the lenient serializer would otherwise send. */
-  private static toWireIntent(intent: IntentRequestV2): IntentRequestV2 {
-    const { feeAmount: _feeAmount, ...rest }: IntentRequestV2 & Partial<FeeAmount> = intent;
+  private static toWireIntent(intent: IntentRequestV2): IntentRequestV2;
+  private static toWireIntent(
+    intent: LeverageYieldSubmitTxRequestV2['intent'],
+  ): LeverageYieldSubmitTxRequestV2['intent'];
+  private static toWireIntent(
+    intent: LeverageYieldSubmitTxRequestV2['intent'],
+  ): LeverageYieldSubmitTxRequestV2['intent'] {
+    const { feeAmount: _feeAmount, ...rest }: LeverageYieldSubmitTxRequestV2['intent'] & Partial<FeeAmount> = intent;
     return rest;
   }
 

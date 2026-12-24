@@ -66,6 +66,19 @@ const StellarRawTxSchema = v.object({
   data: v.string(),
 });
 
+/**
+ * `BitcoinMpcRawTransaction` — a deposit to the MPC relay: `to` is the reserve, `value` the satoshis and `data`
+ * the OP_RETURN memo. `psbt` is the unsigned payment (Base64).
+ */
+const BitcoinMpcRawTxSchema = v.object({
+  from: v.string(),
+  to: v.string(),
+  value: BigintFromString,
+  data: v.string(),
+  token: v.string(),
+  psbt: v.string(),
+});
+
 /** `InjectiveRawTransaction` — nested `signedDoc` with `Uint8Array` bytes + `bigint` account number. */
 export const InjectiveRawTxSchema = v.object({
   from: HexSchema,
@@ -122,7 +135,7 @@ const TronRawTxSchema = v.object({
   visible: v.optional(v.boolean()),
 });
 
-/** Permissive fallback (Bitcoin / unmapped key): non-null object, typed as `RawTxReturnType`. */
+/** Permissive fallback (Bound Bitcoin / unmapped key): non-null object, typed as `RawTxReturnType`. */
 const AnyRawTxSchema = v.custom<RawTxReturnType>(input => typeof input === 'object' && input !== null);
 
 /**
@@ -156,6 +169,8 @@ export function rawTxSchemaForChainKey(chainKey: string): v.GenericSchema<unknow
       return NearRawTxSchema;
     case 'TRON':
       return TronRawTxSchema;
+    case 'BITCOIN_MPC':
+      return BitcoinMpcRawTxSchema;
     default:
       return AnyRawTxSchema;
   }

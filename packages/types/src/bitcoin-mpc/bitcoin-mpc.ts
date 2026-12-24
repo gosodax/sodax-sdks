@@ -8,6 +8,8 @@ export type BitcoinMpcRawTransaction = {
   value: bigint;
   data: string;
   token: string;
+  /** The unsigned payment, ready to sign: a Base64 PSBT over the sender's confirmed UTXOs at the current fee rate. */
+  psbt: string;
 };
 
 export type BitcoinMpcReturnType<Raw extends boolean> = Raw extends true

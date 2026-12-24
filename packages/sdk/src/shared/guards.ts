@@ -33,6 +33,7 @@ import type {
   IEvmWalletProvider,
   IStellarWalletProvider,
 } from '@sodax/types';
+import { isBitcoinMpcChainKey } from '@sodax/types';
 import {
   type EvmSpokeChainConfig,
   type SpokeChainConfig,
@@ -222,6 +223,11 @@ export function isSuiChainKeyType(value: SpokeChainKey): value is SuiChainKey {
 
 export function isStacksChainKeyType(value: SpokeChainKey): value is StacksChainKey {
   return isStacksChainKey(value);
+}
+
+/** A raw deposit needs `srcPublicKey` from an address that does not reveal the key: Stacks, and MPC Bitcoin Taproot. */
+export function rawTxNeedsPublicKey(chainKey: SpokeChainKey, address: string): boolean {
+  return isStacksChainKeyType(chainKey) || (isBitcoinMpcChainKey(chainKey) && /^bc1p/i.test(address));
 }
 
 export function isTronChainKeyType(value: SpokeChainKey): value is TronChainKey {

@@ -61,7 +61,7 @@ export function SwapBtcButton({
     }
   };
 
-  if (txHash && state === 'solved') return <p>Done. The USDC is on Base.</p>;
+  if (txHash && state === 'solved') return <p>Done. The USDC reaches Base within minutes.</p>;
   if (txHash && state === 'failed') return <p>The swap failed. Your BTC will be sent back.</p>;
   if (txHash) return <p>BTC sent. The swap takes 10 to 60 minutes. You can close this page.</p>;
   return (

@@ -35,7 +35,7 @@ export interface CreateBridgeIntentParamsV2 {
   inputAmount: string;
   srcAddress: string;
   dstAddress: string;
-  /** Compressed-hex signer public key for chains whose address can't yield it (e.g. Stacks); raw intents only. */
+  /** Compressed-hex signer public key for chains whose address can't yield it (Stacks, Bitcoin `bc1p…`); raw intents only. */
   srcPublicKey?: string;
   /** Bitcoin Bound (Radfi) inputs; only used for raw Bitcoin TRADING-mode intents. */
   bound?: BitcoinBoundExtrasV2;
@@ -67,6 +67,8 @@ export interface BridgeSubmitTxRequestV2 {
   /** 1–127 chars. */
   txHash: string;
   srcChainKey: string;
+  /** Required for an MPC-relay source (Bitcoin, Tron, XRP, …). */
+  dstChainKey?: string;
   /** 1–127 chars. */
   walletAddress: string;
   relayData: RelayExtraDataResponseV2;
@@ -101,11 +103,15 @@ export interface BridgeSubmitTxStatusResultV2 {
 export interface BridgeSubmitTxStatusDataV2 {
   txHash: string;
   srcChainKey: string;
+  /** As submitted. */
+  dstChainKey?: string;
   /** Plain `string`, not {@link SubmitBridgeTxStatusV2}, so a future backend state never breaks parsing. */
   status: string;
   /** One of {@link SubmitBridgeTxStatusV2}, typed tolerantly as `string`. */
   failedAtStep?: string;
   failureReason?: string;
+  /** Hub tx of the first leg, set from `relayed` on. */
+  hubTxHash?: string;
   /** Claim-time counter. */
   processingAttempts: number;
   /** ISO 8601; set when the processing budget was exhausted. */

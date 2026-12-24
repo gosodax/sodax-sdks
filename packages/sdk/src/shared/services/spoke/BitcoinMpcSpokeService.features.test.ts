@@ -115,7 +115,11 @@ describe('swap', () => {
     const pastValidation = vi
       .spyOn(sodax.hubProvider, 'getUserHubWalletAddress')
       .mockRejectedValue(new Error('past validation'));
-    const result = await sodax.swaps.createIntent({ params, raw: true });
+    const result = await sodax.swaps.createIntent<typeof CHAIN, true>({
+      params: params as CreateIntentParams<typeof CHAIN>,
+      raw: true,
+      extras: { srcPublicKey: '02ab' }, // OWNER is a Taproot address
+    });
     return { result, pastValidation };
   };
 

@@ -147,7 +147,12 @@ Use either:
 - `POST /intents` (HTTP build) and sign/broadcast `tx` yourself, or  
 - `@sodax/sdk` `sodax.swaps.createIntent({ … })` then continue with HTTP submit-tx.
 
-Wait for the **source-chain receipt** before step 3.
+Wait for the **source-chain receipt** before step 3, except from Bitcoin.
+
+Some sources need more:
+
+- **Stacks, and Bitcoin `bc1p…` addresses:** send `srcPublicKey`, the signer's public key in hex. The address does not reveal it.
+- **Bitcoin** (`bitcoin-mpc`): `tx.psbt` is the unsigned payment to sign. Ask `/deadline` for hours (`offsetSeconds=7200`), and submit as soon as the payment is sent, without waiting for the confirmation. The [Bitcoin quickstart](/bitcoin/quickstart) has the whole flow.
 
 ### 3. Submit
 
@@ -210,6 +215,7 @@ On success, treat these `result` fields as the contract for pollers:
 | `dstIntentTxHash` | Hub intent-creation tx (present once relayed) |
 | `intent_hash` | Solver intent hash (after post-execution), when present |
 | `packetData` | Cross-chain relay packet, when present |
+| `releaseTxHash` | Payout tx when the destination is Bitcoin, Tron, XRP, Monad, TON, Zcash or Cardano. Set some time after `solved` |
 
 Optional wire field: the backend **may** also return `result.fillTxHash` (solver destination-chain fill) when the solver reported a fill. It can be **absent** even on `solved` if the fill was confirmed via the on-chain journal instead, and the typed TypeScript contract (`SubmitTxStatusResultV2` / `@sodax/swaps-api`) types it as optional for that reason. For a fill hash that is always set on a solved intent, use `POST /intents/status` (numeric status `3` SOLVED → top-level `fillTxHash`) or the [on-chain journal](#5-optional-on-chain-journal). The row also carries an `operation` discriminator — `swap` here; `leverage_deposit` / `leverage_withdraw` for rows queued through the Leverage Yield API.
 
@@ -274,7 +280,7 @@ Two packages hit the same HTTP API with **different error contracts**:
 
 | Client | Package / entry | Failure behaviour |
 |--------|-----------------|-------------------|
-| Standalone | `@sodax/swaps-api` → `new SwapsApi({ baseUrl })` | **Throws** `SwapsApiError` (network, timeout, HTTP, parse, validation) |
+| Standalone | `@sodax/swaps-api` → `new SwapsApi({ baseUrl, apiKey })` | **Throws** `SwapsApiError` (network, timeout, HTTP, parse, validation) |
 | SDK adapter | `@sodax/sdk` → `sodax.api.swaps` | Returns `Result<T>` — **never throws** (wraps the standalone client) |
 
 ### SDK adapter (`Result<T>`)
@@ -282,9 +288,9 @@ Two packages hit the same HTTP API with **different error contracts**:
 ```ts
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY }); // server-side only
 // Gateway root — client appends /swaps/*
-// new Sodax({ api: { baseApiConfig: { baseURL: 'https://api.sodax.com/v1' } } })
+// new Sodax({ apiKey, api: { baseApiConfig: { baseURL: 'https://api.sodax.com/v1' } } })
 
 const quote = await sodax.api.swaps.getQuote({ /* … */ });
 if (!quote.ok) {
@@ -301,7 +307,7 @@ const status = await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey });
 ```ts
 import { SwapsApi, SwapsApiError } from '@sodax/swaps-api';
 
-const api = new SwapsApi({ baseUrl: 'https://api.sodax.com/v1' });
+const api = new SwapsApi({ baseUrl: 'https://api.sodax.com/v1', apiKey: process.env.SODAX_API_KEY }); // server-side only
 
 try {
   const quote = await api.getQuote({ /* … */ });
@@ -322,7 +328,7 @@ try {
 
 - [ ] Source balance ≥ `inputAmount` + gas; use a fresh, tip-synced RPC  
 - [ ] Approve once (or large allowance) when possible  
-- [ ] Wait for source-chain receipt before `submit-tx`  
+- [ ] Wait for source-chain receipt before `submit-tx` (from Bitcoin, submit right after sending)  
 - [ ] Respect rate limits; retry submit freely (idempotent)  
 - [ ] Poll until `solved` / `failed`; log failure fields  
 - [ ] Cross-chain destination funds may lag `solved` by minutes — poll destination balance with a generous timeout if the next step depends on arrival  

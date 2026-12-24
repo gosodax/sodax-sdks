@@ -319,24 +319,18 @@ importers:
 
   apps/docs-examples:
     dependencies:
-      '@bitcoinerlab/secp256k1':
-        specifier: 1.2.0
-        version: 1.2.0
       '@sodax/dapp-kit':
         specifier: workspace:*
         version: link:../../packages/dapp-kit
       '@sodax/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@sodax/swaps-api':
+        specifier: workspace:*
+        version: link:../../packages/swaps-api
       '@sodax/wallet-sdk-core':
         specifier: workspace:*
         version: link:../../packages/wallet-sdk-core
-      bitcoinjs-lib:
-        specifier: 6.1.7
-        version: 6.1.7
-      ecpair:
-        specifier: 2.1.0
-        version: 2.1.0
       react:
         specifier: 'catalog:'
         version: 19.1.1

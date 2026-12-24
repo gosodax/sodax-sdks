@@ -13,7 +13,7 @@ import {
   encodeRecipient,
   wrappedSonicAbi,
   isHubChainKeyType,
-  isStacksChainKeyType,
+  rawTxNeedsPublicKey,
   isStellarChainKeyType,
   type SpokeIsAllowanceValidParamsHub,
   type SpokeIsAllowanceValidParamsEvmSpoke,
@@ -120,10 +120,10 @@ export type CreateBridgeIntentParams<K extends SpokeChainKey = SpokeChainKey> = 
 };
 
 /**
- * Per-action bridge extras. `srcPublicKey` is Stacks-only (the address can't yield the signer key at raw-tx
- * build time); `bound` is Bound Exchange (Radfi) input for raw Bitcoin TRADING-mode sources.
+ * Per-action bridge extras. `srcPublicKey` is for raw Stacks and MPC Bitcoin `bc1p…` sources (the address
+ * can't yield the signer key); `bound` is Bound Exchange (Radfi) input for raw Bitcoin TRADING-mode sources.
  */
-export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = (GetChainType<K> extends 'STACKS'
+export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = (GetChainType<K> extends 'STACKS' | 'BITCOIN_MPC'
   ? { srcPublicKey?: string }
   : { srcPublicKey?: never }) &
   (GetChainType<K> extends 'BITCOIN' ? { bound?: BitcoinBoundExtras } : { bound?: never }) & {
@@ -865,11 +865,11 @@ export class BridgeService {
         context: { ...baseCtx, field: 'recipient' },
       });
 
-      // Stacks addresses can't yield the signer public key at raw-tx build time; fail early, not deep in deposit.
-      if (isStacksChainKeyType(params.srcChainKey) && _params.raw === true) {
+      // Fail early, not deep in deposit.
+      if (_params.raw === true && rawTxNeedsPublicKey(params.srcChainKey, params.srcAddress)) {
         bridgeInvariant(
           extras?.srcPublicKey !== undefined,
-          'srcPublicKey is required for Stacks createBridgeIntent (raw) — the source tx is built unsigned and needs the signer public key',
+          `srcPublicKey is required for createBridgeIntent (raw) from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
           { ...baseCtx, field: 'srcPublicKey' },
         );
       }

@@ -94,8 +94,8 @@ then submit it. Its errors, the unconfirmed-batch rule and `fallbackOnRefusal` a
 [architecture.md](../architecture.md#approve-hooks-can-prompt-the-wallet-twice).
 
 On any other source, sign and broadcast `created.tx` with the source wallet provider, per chain type
-(the `sodax-sdk` skill, Swaps API, "Sign and broadcast `tx`"). `created.intent` is an `IntentResponseV2` (decimal strings); convert its numeric
-fields with `BigInt()` into the `IntentRequestV2` that the submit request takes.
+(the `sodax-sdk` skill, Swaps API, "Sign and broadcast `tx`"). For Bitcoin, use that skill's
+`recipes/bitcoin-swaps-api.md`: save the signed payment before it is sent. Pass `created.intent` to the submit request unchanged.
 
 ```ts
 // @ai-snippets-skip
@@ -166,7 +166,7 @@ re-deriving `context.status`, so your UI and the hooks agree on what counts as t
 ```ts
 // @ai-snippets-skip
 const { mutateAsync: submitSwapTx } = useSwapsApiSubmitTx();
-// request: SubmitTxRequestV2 — relayData is the string payload; intent carries bigint fields
+// request: SubmitTxRequestV2 — relayData is the string payload; intent is the one from create-intent, unchanged
 await submitSwapTx({ request, apiConfig: { baseURL: 'https://...' } });
 ```
 
@@ -176,6 +176,7 @@ await submitSwapTx({ request, apiConfig: { baseURL: 'https://...' } });
 // @ai-snippets-skip
 const { data: status } = useSwapsApiSubmitTxStatus({ params: { txHash, srcChainKey } });
 // status?.data?.status: 'pending' | 'relaying' | 'relayed' | 'posting_execution' | 'posted_execution' | 'solved' | 'failed'
+// status?.data?.result?.releaseTxHash: the payout on Bitcoin or another MPC-relay chain, set some time after 'solved'
 ```
 
 > The full `useSwapsApi*` hook list (with polling + types) is in [hooks-index.md](../reference/hooks-index.md); key shapes in [querykey-conventions.md](../reference/querykey-conventions.md). For non-React callers, `sodax.api.swaps` is documented in the `sodax-sdk` skill (integration mode).
@@ -196,7 +197,8 @@ Two deltas vs the swaps hooks: the allowance/approve/create body is the **wire D
 ```ts
 // @ai-snippets-skip
 const { mutateAsync: submitBridgeTx } = useBridgeApiSubmitTx();
-// request: BridgeSubmitTxRequestV2 — { txHash, srcChainKey, walletAddress, relayData } (full envelope)
+// request: BridgeSubmitTxRequestV2 — { txHash, srcChainKey, walletAddress, relayData } (full envelope),
+// plus dstChainKey, required when the source is an MPC-relay chain (Bitcoin, Tron, XRP, …)
 await submitBridgeTx({ request, apiConfig: { baseURL: 'https://...' } });
 ```
 

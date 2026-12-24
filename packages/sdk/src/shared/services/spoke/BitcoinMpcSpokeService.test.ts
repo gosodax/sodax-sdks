@@ -145,10 +145,63 @@ describe('BitcoinMpcSpokeService.deposit', () => {
     expect(tx.ins.map(i => Buffer.from(i.hash).reverse().toString('hex'))).toEqual([utxo(2, 0).txid]);
   });
 
-  it('returns the reserve payment unsigned in raw mode', async () => {
-    const raw = await service.deposit(depositParams(P2WPKH, walletFor(P2WPKH), { raw: true }));
-    expect(raw).toEqual({ from: P2WPKH, to: RESERVE, value: AMOUNT, data: MEMO.slice(2), token: NATIVE });
-    expect(broadcasts).toHaveLength(0);
+  describe('raw mode', () => {
+    const rawDeposit = (srcAddress: string, srcPublicKey?: string) =>
+      service.deposit<true>({
+        srcChainKey: CHAIN,
+        srcAddress,
+        srcPublicKey,
+        to: HUB_WALLET,
+        token: NATIVE,
+        amount: AMOUNT,
+        data: '0x',
+        raw: true,
+      });
+
+    it.each([
+      ['P2WPKH', P2WPKH, undefined],
+      ['Taproot', P2TR, PUB.toString('hex')],
+      ['Taproot with an x-only key', P2TR, X_ONLY.toString('hex')],
+    ])('returns a %s payment that signs to the transaction a wallet deposit broadcasts', async (_l, from, publicKey) => {
+      const { psbt, ...raw } = await rawDeposit(from, publicKey);
+      expect(raw).toEqual({ from, to: RESERVE, value: AMOUNT, data: MEMO.slice(2), token: NATIVE });
+      expect(broadcasts).toHaveLength(0);
+      expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
+
+      const wallet = walletFor(from);
+      const signed = Transaction.fromHex(await wallet.signTransaction(psbt));
+      await service.deposit(depositParams(from, wallet));
+      expect(broadcasts.map(hex => Transaction.fromHex(hex).getId())).toEqual([signed.getId()]);
+    });
+
+    it('builds a legacy PSBT with the previous transactions a wallet needs', async () => {
+      const prev = new Transaction();
+      prev.addInput(Buffer.alloc(32, 7), 0);
+      prev.addOutput(P2PKH_SCRIPT, 50_000);
+      esplora.utxos = [{ ...utxo(1, 50_000), txid: prev.getId() }];
+      const answer = vi.mocked(fetch).getMockImplementation();
+      vi.mocked(fetch).mockImplementation(async (input, init) =>
+        String(input).endsWith(`/tx/${prev.getId()}/hex`)
+          ? new Response(prev.toHex())
+          : (answer?.(input, init) ?? new Response('unexpected', { status: 404 })),
+      );
+      const { psbt } = await rawDeposit(P2PKH);
+      const tx = Transaction.fromHex(await walletFor(P2PKH).signTransaction(psbt));
+      expect(BigInt(tx.outs[0]?.value ?? 0)).toBe(AMOUNT);
+    });
+
+    it.each([
+      ['no public key', undefined, /needs the wallet public key/],
+      ['a malformed public key', 'abcd', /does not derive the Taproot sender/],
+      ['the public key of another address', '02'.padEnd(66, '1'), /does not derive the Taproot sender/],
+    ])('refuses a Taproot sender with %s', async (_label, publicKey, error) => {
+      await expect(rawDeposit(P2TR, publicKey)).rejects.toThrow(error);
+    });
+
+    it('fails when the sender cannot cover the amount and the fee', async () => {
+      esplora.utxos = [utxo(1, 20_100)];
+      await expect(rawDeposit(P2WPKH)).rejects.toThrow('not enough spendable BTC');
+    });
   });
 
   it.each([

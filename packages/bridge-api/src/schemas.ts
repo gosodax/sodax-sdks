@@ -115,9 +115,11 @@ const BridgeSubmitTxStatusResultSchema = v.object({
 const BridgeSubmitTxStatusDataSchema = v.object({
   txHash: v.string(),
   srcChainKey: v.string(),
+  dstChainKey: v.optional(v.string()),
   status: v.string(),
   failedAtStep: v.optional(v.string()),
   failureReason: v.optional(v.string()),
+  hubTxHash: v.optional(v.string()),
   processingAttempts: v.number(),
   abandonedAt: v.optional(v.string()),
   result: v.optional(BridgeSubmitTxStatusResultSchema),

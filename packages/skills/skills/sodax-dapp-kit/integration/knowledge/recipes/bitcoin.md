@@ -175,7 +175,7 @@ export function SwapBtcButton({
     }
   };
 
-  if (txHash && state === 'solved') return <p>Done. The USDC is on Base.</p>;
+  if (txHash && state === 'solved') return <p>Done. The USDC reaches Base within minutes.</p>;
   if (txHash && state === 'failed') return <p>The swap failed. Your BTC will be sent back.</p>;
   if (txHash) return <p>BTC sent. The swap takes 10 to 60 minutes. You can close this page.</p>;
   return (
@@ -252,7 +252,7 @@ async function sendUsdcForBtc(
   }
 
   const created = await sodax.swaps.createIntent<typeof ChainKeys.BASE_MAINNET, false>({ params, walletProvider });
-  // If the error has context.srcTxHash, the USDC may have been sent: do not send again, finish that swap yourself.
+  // On INTENT_CREATION_FAILED the USDC may have been sent. Look in the wallet before you send again; if it was, finish that swap yourself with its hash.
   if (!created.ok) throw created.error;
   const { tx, intent, relayData } = created.value;
   return {

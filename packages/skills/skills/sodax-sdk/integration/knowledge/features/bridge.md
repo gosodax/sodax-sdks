@@ -60,10 +60,10 @@ type CreateBridgeIntentParams<K extends SpokeChainKey> = {
 
 ### extras (per-action overrides)
 
-Chain-specific slots are keyed off `K`, so a non-Stacks action can't set `srcPublicKey` and a non-Bitcoin action can't set `bound`:
+Chain-specific slots are keyed off `K`, so only Stacks and MPC Bitcoin actions can set `srcPublicKey`, and only a deprecated `BITCOIN_MAINNET` action can set `bound`:
 
 ```ts
-type BridgeExtras<K extends SpokeChainKey> = (GetChainType<K> extends 'STACKS'
+type BridgeExtras<K extends SpokeChainKey> = (GetChainType<K> extends 'STACKS' | 'BITCOIN_MPC'
   ? { srcPublicKey?: string }
   : { srcPublicKey?: never }) &
   (GetChainType<K> extends 'BITCOIN' ? { bound?: { accessToken?: string } } : { bound?: never }) & {
@@ -76,7 +76,7 @@ type BridgeExtras<K extends SpokeChainKey> = (GetChainType<K> extends 'STACKS'
 |---|---|---|
 | `partnerFee` | any chain, optional | Takes precedence over the config-level `bridge.partnerFee` for this call. Omit to use the configured fee. |
 | `apiKey` | any chain, optional | Overrides the configured backend API key (`x-api-key`) for this action's backend submit-tx leg. Omit to use `new Sodax({ apiKey })`. |
-| `srcPublicKey` | Stacks source + `raw: true` — **required** | A Stacks address can't yield the signer public key at raw-tx build time. Omitting it fails `VALIDATION_FAILED` (`field: 'srcPublicKey'`). |
+| `srcPublicKey` | Stacks, or MPC Bitcoin from a `bc1p…` address, with `raw: true` — **required** | The address can't yield the signer public key at raw-tx build time. Omitting it fails `VALIDATION_FAILED` (`field: 'srcPublicKey'`). |
 | `bound` | deprecated `BITCOIN_MAINNET` source only | MPC Bitcoin does not use it. |
 
 ```ts
@@ -90,8 +90,8 @@ const result = await sodax.bridge.bridge({
 
 ## Validation rules to respect
 
-- **Native BTC dust limit (`BITCOIN_DUST_SATS` = 546 sats).** Native BTC is denominated in satoshis, and outputs below the dust limit are unspendable/rejected by nodes. Bitcoin as **source**: `amount >= 546`. Bitcoin as **destination**: the *post-fee delivered* amount must clear 546 — the partner fee is deducted on the hub in 18-dp vault units, so a percentage fee or a wei-denominated fixed `PartnerFee.amount` can push a nominally valid `amount` under the limit. Both fail `VALIDATION_FAILED` on `field: 'amount'`.
-- **Stacks + `raw: true`** requires `extras.srcPublicKey` (above).
+- **Bitcoin amounts are in satoshis.** From Bitcoin: `amount >= 546`. To `BITCOIN_MPC_MAINNET`: at least 2,546 sat (the 2,000 sat relay fee plus 546) must be left after the partner fee, which comes off on the hub. Both fail `VALIDATION_FAILED` on `field: 'amount'`; pre-check a payout with `getUnmetMpcPayoutMinimum`.
+- **`raw: true` from Stacks or a Bitcoin `bc1p…` address** requires `extras.srcPublicKey` (above).
 - **Tron payout floor.** A bridge to Tron fails `VALIDATION_FAILED` on `field: 'amount'` (`context.reason: 'mpc-payout-below-minimum'`) when the post-partner-fee delivered amount is at or below `MpcRelayPayoutMinimums`; pre-check with `getUnmetMpcPayoutMinimum`.
 - Amount must be `> 0n`; both chain keys must be registered spoke chains; both tokens must be supported on their chain and share a vault.
 

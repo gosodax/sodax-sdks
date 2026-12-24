@@ -134,8 +134,10 @@ export class SwapsApiService implements ResultifiedSwapsApiV2 {
   }
 
   /** Drop the SDK-only bigint `feeAmount` (from `Intent & FeeAmount`), which would trip `serializeIntentRequest`. */
-  private static toWireIntent(intent: IntentRequestV2): IntentRequestV2 {
-    const { feeAmount: _feeAmount, ...rest }: IntentRequestV2 & Partial<FeeAmount> = intent;
+  private static toWireIntent(intent: IntentRequestV2): IntentRequestV2;
+  private static toWireIntent(intent: SubmitTxRequestV2['intent']): SubmitTxRequestV2['intent'];
+  private static toWireIntent(intent: SubmitTxRequestV2['intent']): SubmitTxRequestV2['intent'] {
+    const { feeAmount: _feeAmount, ...rest }: SubmitTxRequestV2['intent'] & Partial<FeeAmount> = intent;
     return rest;
   }
 

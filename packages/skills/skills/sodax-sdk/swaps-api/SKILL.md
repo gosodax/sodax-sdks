@@ -15,6 +15,8 @@ validates the response. Errors carry `feature: 'backend'`, `context.api: 'swaps'
 
 ## Step 1 — Clarify with user before coding
 
+**Swap from BTC?** Copy [`../integration/knowledge/recipes/bitcoin-swaps-api.md`](../integration/knowledge/recipes/bitcoin-swaps-api.md) instead of the steps below.
+
 1. **Which endpoint(s)?** Tokens · quote/deadline · allowance/approve/create-intent · intent lifecycle
    (submit/status/cancel/hash/packet/extra-data/fill/get) · limit-orders/gas/fees · submit-tx/status.
 2. **Orchestrator or raw API?** `sodax.swaps` (the `swap` skill) accepts only tokens bundled with the
@@ -36,7 +38,7 @@ validates the response. Errors carry `feature: 'backend'`, `context.api: 'swaps'
 - **Omitting `partnerFee` on `getQuote` / `createIntent`.** Optional on the type only — no backend/SDK default. Ask for a real fee receiver; never invent one or use the zero address.
 - **`try/catch` for failures.** Every method returns `Result<T>` — branch on `result.ok`. `catch` won't fire for HTTP/timeout/validation failures.
 - **Passing the `RelayExtraData` object** to `submitTx`'s `relayData`. The field is a `string` — pass `relayData.payload`.
-- **Passing `createIntent`'s `intent` straight to `submitTx`.** It is `IntentResponseV2` (decimal strings); `submitTx` takes `IntentRequestV2` (bigint). Convert it with `toIntentRequest` ([`features/swaps-api.md`](../integration/knowledge/features/swaps-api.md) § "Submit tx + poll status"); don't stringify bigints yourself.
+- **Converting `createIntent`'s `intent` before `submitTx`.** Pass it unchanged. Only `cancelIntent`, `getIntentHash` and `getIntentSubmitTxExtraData` need its numeric fields as `bigint` ([`features/swaps-api.md`](../integration/knowledge/features/swaps-api.md) § "Wire shapes").
 - **Approving, waiting, then signing the intent tx on an EVM source.** Where your SDK has `sendApprovalBatch` and the wallet supports EIP-5792, it sends `[resetTx?, tx, intentTx]` as one batch (one signature): `features/swaps-api.md` § "Approve and send the intent in one signature". Never re-send a batch that returned `ATOMIC_BATCH_UNCONFIRMED`; resume it with `confirmApprovalBatch`.
 - **Calling `getSubmitTxStatus` with only `txHash`.** Both `txHash` AND `srcChainKey` are required.
 - **Confusing `sodax.api.swaps` with `sodax.swaps`.** The former is the backend HTTP client; the latter is the on-chain intent orchestrator.
@@ -56,7 +58,7 @@ builds on are covered in the existing swap + backend-api migration docs:
 2. Every `await sodax.api.swaps.<method>(...)` call site has `if (!result.ok)`.
 3. `submitTx.relayData` is `relayData.payload` (string); `getSubmitTxStatus` passes both `txHash` and `srcChainKey`.
 4. Every `getQuote` / `createIntent` body carries the same `partnerFee` (real receiver), or the user said they are not monetizing.
-5. The `intent` given to `submitTx` is an `IntentRequestV2` (bigint) converted from `createIntent`'s `IntentResponseV2`; no manual `.toString()`.
+5. `submitTx` gets the `intent` from `createIntent` unchanged.
 6. Tokens offered to users come from `getTokens()`, not from `sodax.config` or `getSupportedSolverTokens`, when the flow must accept tokens newer than the installed SDK.
 
 ## Related granular skills (same family)

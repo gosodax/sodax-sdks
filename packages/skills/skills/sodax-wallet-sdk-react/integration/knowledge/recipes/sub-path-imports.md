@@ -26,11 +26,12 @@ Tag a connector by class to call methods specific to that wallet:
 
 ```tsx
 // @ai-snippets-skip
-import { useXConnectors } from '@sodax/wallet-sdk-react';
+import { useXConnect, useXConnectors } from '@sodax/wallet-sdk-react';
 import { BitcoinHanaXConnector, XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin';
 
 function BitcoinConnectButton() {
   const connectors = useXConnectors({ xChainType: 'BITCOIN' });
+  const { mutateAsync: connect } = useXConnect();
 
   return (
     <>
@@ -43,7 +44,7 @@ function BitcoinConnectButton() {
             if (connector instanceof XverseXConnector || connector instanceof BitcoinHanaXConnector) {
               connector.setAddressPurpose('segwit');
             }
-            await connector.connect();
+            await connect(connector); // not connector.connect(), which skips the wallet store
           }}
         >
           {connector.name}

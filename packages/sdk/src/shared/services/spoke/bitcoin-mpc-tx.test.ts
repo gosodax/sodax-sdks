@@ -12,6 +12,7 @@ import {
   selectBitcoinMpcInputs,
   selectableBitcoinMpcUtxos,
   spendableBitcoinMpcBalance,
+  readSignedBitcoinTx,
   toSignedBitcoinTransaction,
   type BitcoinMpcUtxo,
 } from './bitcoin-mpc-tx.js';
@@ -270,6 +271,28 @@ describe('toSignedBitcoinTransaction', () => {
     built.psbt.signAllInputs(taprootSigner());
     const tx = toSignedBitcoinTransaction(built.psbt.toBase64());
     expect(tx.ins[0]?.witness).toHaveLength(1);
+  });
+});
+
+describe('readSignedBitcoinTx', () => {
+  it.each([
+    ['a raw transaction', (tx: Transaction, _p: Psbt) => tx.toHex()],
+    ['a raw transaction with 0x', (tx: Transaction, _p: Psbt) => `0x${tx.toHex()}`],
+    ['a signed PSBT in hex', (_tx: Transaction, p: Psbt) => p.toHex()],
+    ['a signed PSBT in base64', (_tx: Transaction, p: Psbt) => p.toBase64()],
+  ])('reads %s', (_label, encode) => {
+    const { built } = build('p2wpkh', [50_000n], 20_000n);
+    const tx = sign(built.psbt, 'p2wpkh');
+    expect(readSignedBitcoinTx(encode(tx, built.psbt))).toEqual({ txHash: tx.getId(), rawTx: tx.toHex() });
+  });
+
+  it('refuses anything not fully signed', () => {
+    const { built } = build('p2wpkh', [30_000n, 30_000n], 40_000n);
+    expect(() => readSignedBitcoinTx(built.psbt.toBase64())).toThrow();
+    const unsigned = sign(built.psbt.clone(), 'p2wpkh');
+    unsigned.ins[1]?.witness.splice(0);
+    expect(() => readSignedBitcoinTx(unsigned.toHex())).toThrow(/not fully signed/);
+    expect(() => readSignedBitcoinTx('not a transaction')).toThrow();
   });
 });
 

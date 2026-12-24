@@ -1,7 +1,13 @@
 // #region swap
 // #region quote
 import { ChainKeys, summarizeSwapStatus } from '@sodax/sdk';
-import type { CreateIntentParams, IBitcoinWalletProvider, Sodax, SolverIntentQuoteRequest } from '@sodax/sdk';
+import type {
+  CreateIntentParams,
+  IBitcoinWalletProvider,
+  Sodax,
+  SolverIntentQuoteRequest,
+  SpokeChainKey,
+} from '@sodax/sdk';
 
 const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BASE = ChainKeys.BASE_MAINNET;
@@ -25,7 +31,7 @@ export function btcQuoteRequest(sodax: Sodax, amount: bigint) {
 // #region prepare
 async function prepareSwap({ sodax, walletProvider, amount, recipient, quotedUsdc }: SwapInput) {
   const route = btcQuoteRequest(sodax, amount);
-  if (!route) throw new Error('BTC to USDC swaps are not live yet');
+  if (!route) throw new Error('BTC or USDC is not in the swap list');
 
   const deadline = await sodax.swaps.getSwapDeadline(7_200n); // 2 hours
   if (!deadline.ok) throw deadline.error;
@@ -79,18 +85,19 @@ export async function sendBtc(input: SwapInput, store: SwapStore) {
     throw created.error;
   }
 
-  const { tx, intent, relayData } = created.value;
-  const submission = {
-    txHash: tx,
-    srcChainKey: BITCOIN,
-    walletAddress: params.srcAddress,
-    intent,
-    relayData: relayData.payload,
-  };
-  store.save({
+  store.save(toSavedSwap(params, created.value));
+}
+
+/** The hash, and what `submitTx` needs as JSON text. */
+export function toSavedSwap(
+  { srcChainKey, srcAddress }: CreateIntentParams,
+  { tx, intent, relayData }: { tx: string; intent: object; relayData: { payload: string } },
+): SavedSwap {
+  const submission = { txHash: tx, srcChainKey, walletAddress: srcAddress, intent, relayData: relayData.payload };
+  return {
     txHash: tx,
     submission: JSON.stringify(submission, (_, value) => (typeof value === 'bigint' ? value.toString() : value)),
-  });
+  };
 }
 // #endregion send
 
@@ -98,8 +105,8 @@ export async function sendBtc(input: SwapInput, store: SwapStore) {
 /** Hands the saved swap to SODAX and returns its transaction hash. Safe to repeat. */
 export async function submitSwap(sodax: Sodax, store: SwapStore) {
   const { txHash, submission } = store.load() ?? {};
-  if (!txHash) throw new Error('Interrupted while signing. Check the wallet for a new BTC transaction.');
-  if (!submission) throw new Error('The BTC may have been sent. Finish this swap with finishSwap.');
+  if (!txHash) throw new Error('Interrupted while signing. Check the wallet for a new transaction.');
+  if (!submission) throw new Error('The payment may have been sent. Finish this swap with finishSwap.');
 
   const submitted = await sodax.api.swaps.submitTx(JSON.parse(submission));
   if (!submitted.ok) throw submitted.error;
@@ -110,8 +117,8 @@ export async function submitSwap(sodax: Sodax, store: SwapStore) {
 
 // #region status
 /** 'pending', 'solved' or 'failed'. */
-export async function getSwapState(sodax: Sodax, srcTxHash: string) {
-  const status = await sodax.swaps.getDetailedStatus({ srcChainKey: BITCOIN, srcTxHash });
+export async function getSwapState(sodax: Sodax, srcTxHash: string, srcChainKey: SpokeChainKey = BITCOIN) {
+  const status = await sodax.swaps.getDetailedStatus({ srcChainKey, srcTxHash });
   return status.ok ? summarizeSwapStatus(status.value).state : 'pending';
 }
 // #endregion status

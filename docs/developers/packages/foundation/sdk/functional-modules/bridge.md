@@ -307,7 +307,7 @@ When `raw` is `true`, returns the encoded transaction without broadcasting (usef
 **Chain-specific preconditions** (each fails as `VALIDATION_FAILED` with the offending `context.field`):
 
 - **Native BTC and the dust limit.** Native BTC is denominated in satoshis and must clear the Bitcoin dust limit of `BITCOIN_DUST_SATS` (546) — outputs below it are economically unspendable and nodes reject transactions that create them. With Bitcoin as the **source**, `amount` must be at least 546. With Bitcoin as the **destination**, the *post-fee delivered* amount must clear 546: the partner fee is deducted on the hub in 18-dp vault units, so a percentage fee — or a fixed wei-denominated `PartnerFee.amount` — can push a nominally valid `amount` under the limit (`Post-fee BTC delivery (…) is below the Bitcoin dust limit`).
-- **Stacks with `raw: true`** requires `extras.srcPublicKey` — see [BridgeExtras](#bridgeextras).
+- **Stacks, and MPC Bitcoin from a `bc1p…` address, with `raw: true`** require `extras.srcPublicKey` — see [BridgeExtras](#bridgeextras).
 - **A payout to an MPC-relay chain** must stay above `MpcRelayPayoutMinimums`, and not be under `MpcRelayPayoutFloors`, after the partner fee, or it fails before anything is signed with `context.reason: 'mpc-payout-below-minimum'`: the relay's release fee comes out of the payout, and nothing is released once that fee reaches the amount. A UI can check first with `getUnmetMpcPayoutMinimum`.
 
 **Parameters:**
@@ -602,10 +602,10 @@ The `WalletProviderSlot<K, Raw>` discriminant enforces at compile time:
 
 ### BridgeExtras
 
-Per-action extras passed via the `extras` slot of `bridge()` / `createBridgeIntent()`. The chain-specific slots are keyed off `K`, so a non-Stacks action cannot set `srcPublicKey` and a non-Bitcoin action cannot set `bound`:
+Per-action extras passed via the `extras` slot of `bridge()` / `createBridgeIntent()`. The chain-specific slots are keyed off `K`, so only Stacks and MPC Bitcoin actions can set `srcPublicKey` and a non-Bitcoin action cannot set `bound`:
 
 ```typescript
-export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = (GetChainType<K> extends 'STACKS'
+export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = (GetChainType<K> extends 'STACKS' | 'BITCOIN_MPC'
   ? { srcPublicKey?: string }
   : { srcPublicKey?: never }) &
   (GetChainType<K> extends 'BITCOIN' ? { bound?: BitcoinBoundExtras } : { bound?: never }) & {
@@ -616,7 +616,7 @@ export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = (GetChainTyp
 
 - `partnerFee` — chain-agnostic per-action fee override. When present it takes precedence over the config-level `bridge.partnerFee` for that call, letting an integrator charge and route its own fee per bridge. Omit to use the configured fee. Preview the amount with `getFee(inputAmount, partnerFee)`.
 - `apiKey` — chain-agnostic per-action override of the configured backend API key (`x-api-key`) for this action's backend submit-tx leg. Omit to use the configured key — see [CONFIGURE_SDK.md § API key](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#api-key). Pass it only from server-side code — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices).
-- `srcPublicKey` — **required** for Stacks sources with `raw: true`. A Stacks address cannot yield the signer public key at raw-tx build time, so the unsigned tx needs it up front; omitting it fails with `VALIDATION_FAILED` (`context.field: 'srcPublicKey'`).
+- `srcPublicKey` — **required** with `raw: true` for Stacks sources, and for MPC Bitcoin sources that pay from a `bc1p…` address. The address does not reveal the signer public key, so the unsigned tx needs it up front; omitting it fails with `VALIDATION_FAILED` (`context.field: 'srcPublicKey'`).
 - `bound` — Bound Exchange (Radfi) inputs for raw Bitcoin TRADING-mode sources: `{ accessToken?: string }`, falling back to the `RadfiProvider` instance token when omitted.
 
 ```typescript

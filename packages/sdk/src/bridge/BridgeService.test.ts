@@ -615,6 +615,26 @@ describe('BridgeService.createBridgeIntent — Stacks raw srcPublicKey guard', (
     expectOk(passed);
     expect(depositSpy).toHaveBeenCalledWith(expect.objectContaining({ srcPublicKey }));
   });
+
+  it('asks a Taproot MPC Bitcoin sender for srcPublicKey, and passes it through', async () => {
+    const input = (extras?: { srcPublicKey: string }) => ({
+      params: {
+        ...stacksRawBridgeInput().params,
+        srcChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+        srcAddress: 'bc1p2yt8xuv22yy2jhtlg957eyucfsf5wdegtq0gy6khz57hmkv2jrps2xhc5e',
+      } as const,
+      raw: true as const,
+      extras,
+    });
+    const deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: { payload: '0xraw' } });
+
+    expect(expectErr(await sodax.bridge.createBridgeIntent(input()), 'VALIDATION_FAILED').message).toContain(
+      'srcPublicKey',
+    );
+    expect(deposit).not.toHaveBeenCalled();
+    expectOk(await sodax.bridge.createBridgeIntent(input({ srcPublicKey: '02ab' })));
+    expect(deposit).toHaveBeenCalledWith(expect.objectContaining({ srcPublicKey: '02ab' }));
+  });
 });
 
 // =========================================================================

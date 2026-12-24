@@ -442,6 +442,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
       const request: BridgeSubmitTxRequestV2 = {
         txHash: spokeTxHash,
         srcChainKey: fromChainKey,
+        dstChainKey: toChainKey,
         walletAddress: fromAccount.address,
         relayData,
       };

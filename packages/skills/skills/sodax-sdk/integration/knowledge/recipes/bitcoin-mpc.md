@@ -1,12 +1,14 @@
 # MPC Bitcoin
 
+A server or script with a SODAX API key, or a server that only asks the browser to sign: use [`bitcoin-swaps-api.md`](bitcoin-swaps-api.md) instead.
+
 Native BTC from the user's own address, with `ChainKeys.BITCOIN_MPC_MAINNET`. No sign-in, no trading wallet, no approval.
 
 Docs: [Swap with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk), [API quickstart](https://docs.sodax.com/bitcoin/quickstart) (a server or another language), [Bitcoin guide](https://docs.sodax.com/developers/how-to/bitcoin-integration). An app that already uses Bound: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
 
 ## Rules
 
-- **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. Until then the SDK refuses the swap before signing.
+- **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. It does not today: the Swaps API does not support Bitcoin yet, and the SDK refuses the swap before signing. You can write the code now; tell the user it is not live.
 - **DO** give a swap from BTC a deadline in hours: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
 - **DO** show the user a quote before they can swap.
 - **DO** save that an attempt started before the wallet opens, and save the result as soon as the BTC is sent.
@@ -192,7 +194,7 @@ store.clear();
 console.log(state); // 'solved' or 'failed'
 ```
 
-**Unsigned (`raw: true`) deposits:** `createIntent` returns a payment description (`to`, `value` and the memo in `data`), not a PSBT. Prefer the signed flow above with your own `IBitcoinWalletProvider`.
+**Unsigned (`raw: true`) deposits:** `createIntent` returns the unsigned payment in `tx.psbt`. A `bc1p…` sender needs `extras: { srcPublicKey }`. Sign, save and send it as in [`bitcoin-swaps-api.md`](bitcoin-swaps-api.md).
 
 ## Swap to BTC
 
@@ -239,7 +241,7 @@ async function sendUsdcForBtc(
   }
 
   const created = await sodax.swaps.createIntent<typeof ChainKeys.BASE_MAINNET, false>({ params, walletProvider });
-  // If the error has context.srcTxHash, the USDC may have been sent: do not send again, finish that swap yourself.
+  // On INTENT_CREATION_FAILED the USDC may have been sent. Look in the wallet before you send again; if it was, finish that swap yourself with its hash.
   if (!created.ok) throw created.error;
   const { tx, intent, relayData } = created.value;
   return {
