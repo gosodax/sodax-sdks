@@ -97,10 +97,15 @@ test('flags a shipped file that loads another family through shared code, with t
 test('follows only imports that exist at run time', () => {
   const typeOnly = [
     "import type { relay } from '../../shared/relay.js';",
-    "import { type pick } from '../../shared/dispatch.js';",
     "export type { relay as Relay } from '../../shared/relay.js';",
   ].join('\n');
   assert.deepEqual(check({ ...FAMILIES, 'chains/tron/TronSpokeService.ts': typeOnly }), []);
+});
+
+// `verbatimModuleSyntax` keeps `import { type X } from` as an import that loads the module.
+test('follows an import whose names are all inline types, which still loads the module', () => {
+  const inline = "import { type pick } from '../../shared/dispatch.js';";
+  assert.equal(check({ ...FAMILIES, 'chains/tron/TronSpokeService.ts': inline }).length, 1);
   const mixed = "import { type pick, pick as value } from '../../shared/dispatch.js';";
   assert.equal(check({ ...FAMILIES, 'chains/tron/TronSpokeService.ts': mixed }).length, 1);
 });

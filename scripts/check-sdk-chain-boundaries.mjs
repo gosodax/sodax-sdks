@@ -36,14 +36,10 @@ export function relativeSpecifiers(ts, file, source) {
     const line = tree.getLineAndCharacterOfPosition(literal.getStart(tree)).line + 1;
     found.push({ specifier: literal.text, line, runtime });
   };
-  const erased = statement => {
-    if (ts.isExportDeclaration(statement)) return statement.isTypeOnly;
-    const clause = statement.importClause;
-    if (!clause) return false;
-    if (clause.isTypeOnly) return true;
-    const names = clause.namedBindings;
-    return !clause.name && !!names && ts.isNamedImports(names) && names.elements.every(name => name.isTypeOnly);
-  };
+  // Under `verbatimModuleSyntax` only a whole `import type` or `export type` is erased:
+  // `import { type X } from` stays as an import that loads the module.
+  const erased = statement =>
+    ts.isExportDeclaration(statement) ? statement.isTypeOnly : !!statement.importClause?.isTypeOnly;
   const visit = node => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
       if (ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier, !erased(node));
