@@ -20,7 +20,7 @@ import {
   buildSponsoredCreate,
 } from './internal/stellarSponsoredCreate.js';
 import { parseBaseReserveStroops, readReserveInfo, STELLAR_BASE_RESERVE_STROOPS } from './internal/horizon.js';
-import { isHorizonNotFound } from '../shared/utils/stellar-utils.js';
+import { isHorizonNotFound } from '../chains/stellar/stellar-utils.js';
 
 /** Mirrors the server's config cache window so sponsor rotation propagates within one minute. */
 export const SPONSOR_CONFIG_TTL_MS = 60_000;

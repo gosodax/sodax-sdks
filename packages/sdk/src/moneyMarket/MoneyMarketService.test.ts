@@ -39,7 +39,7 @@ import {
   type MoneyMarketSupplyParams,
   type MoneyMarketWithdrawParams,
 } from './MoneyMarketService.js';
-import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
+import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import type { ReserveDataLegacy } from './MoneyMarketTypes.js';
 
 const sodax = new Sodax();

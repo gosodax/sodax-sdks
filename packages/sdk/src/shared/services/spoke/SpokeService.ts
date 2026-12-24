@@ -53,22 +53,22 @@ import {
 import type { WalletBalanceMap } from './balance-utils.js';
 import { encodeAddress, encodeTokenIdentifier, reverseEncodeAddress } from '../../utils/shared-utils.js';
 import { getEvmViemChain } from '../../utils/constant-utils.js';
-import { StacksSpokeService } from './StacksSpokeService.js';
-import { BitcoinSpokeService } from './BitcoinSpokeService.js';
-import { NearSpokeService } from './NearSpokeService.js';
+import { StacksSpokeService } from '../../../chains/stacks/StacksSpokeService.js';
+import { BitcoinSpokeService } from '../../../chains/bitcoin/BitcoinSpokeService.js';
+import { NearSpokeService } from '../../../chains/near/NearSpokeService.js';
 import { SonicSpokeService } from './SonicSpokeService.js';
-import { SuiSpokeService } from './SuiSpokeService.js';
-import { StellarSpokeService } from './StellarSpokeService.js';
-import { SolanaSpokeService } from './SolanaSpokeService.js';
-import { EvmSpokeService } from './EvmSpokeService.js';
-import { InjectiveSpokeService } from './InjectiveSpokeService.js';
-import { TronSpokeService } from './TronSpokeService.js';
-import { XrpSpokeService, type XrpDestinationReadiness } from './XrpSpokeService.js';
-import { HederaSpokeService, type HederaDestinationReadiness } from './HederaSpokeService.js';
-import { MonadSpokeService } from './MonadSpokeService.js';
-import { TonSpokeService } from './TonSpokeService.js';
-import { ZcashSpokeService } from './ZcashSpokeService.js';
-import { CardanoSpokeService } from './CardanoSpokeService.js';
+import { SuiSpokeService } from '../../../chains/sui/SuiSpokeService.js';
+import { StellarSpokeService } from '../../../chains/stellar/StellarSpokeService.js';
+import { SolanaSpokeService } from '../../../chains/solana/SolanaSpokeService.js';
+import { EvmSpokeService } from '../../../chains/evm/EvmSpokeService.js';
+import { InjectiveSpokeService } from '../../../chains/injective/InjectiveSpokeService.js';
+import { TronSpokeService } from '../../../chains/tron/TronSpokeService.js';
+import { XrpSpokeService, type XrpDestinationReadiness } from '../../../chains/xrp/XrpSpokeService.js';
+import { HederaSpokeService, type HederaDestinationReadiness } from '../../../chains/evm/HederaSpokeService.js';
+import { MonadSpokeService } from '../../../chains/evm/MonadSpokeService.js';
+import { TonSpokeService } from '../../../chains/ton/TonSpokeService.js';
+import { ZcashSpokeService } from '../../../chains/zcash/ZcashSpokeService.js';
+import { CardanoSpokeService } from '../../../chains/cardano/CardanoSpokeService.js';
 import {
   isHubChainKeyType,
   isNearChainKeyType,
@@ -124,8 +124,8 @@ import type {
   WithdrawalRecord,
 } from '../mpcRelay/MpcRelayApiService.js';
 import { Erc20Service, type Erc20ApprovalPlan, type Erc20ApproveParams } from '../erc-20/Erc20Service.js';
-import type { RequestTrustlineParams, StellarDestinationReadiness } from './StellarSpokeService.js';
-import type { WalletMode } from './BitcoinSpokeService.js';
+import type { RequestTrustlineParams, StellarDestinationReadiness } from '../../../chains/stellar/StellarSpokeService.js';
+import type { WalletMode } from '../../../chains/bitcoin/BitcoinSpokeService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 
 export type SpokeServiceType =

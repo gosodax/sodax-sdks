@@ -32,7 +32,7 @@ import { calculatePercentageFeeAmount, encodeAddress, encodeRecipient } from '..
 import { EvmSolverService } from './EvmSolverService.js';
 import { Sodax } from '../index.js';
 import { expectOk } from '../test-utils/result.js';
-import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
+import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 
 // `parseEventLogs` returns checksummed addresses, so lowercase fixtures would fail `toEqual`.
 const INTENTS_CONTRACT: Address = getAddress('0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef');

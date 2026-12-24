@@ -47,7 +47,7 @@ import {
   RELAY_FALLBACK_FLOOR_MS,
   encodeAddress,
 } from '../shared/index.js';
-import { RadfiApiError } from '../shared/entities/btc/RadfiProvider.js';
+import { RadfiApiError } from '../chains/bitcoin/RadfiProvider.js';
 import { readIntentJournalOutcome, resolveDeliveredHubTxHash } from '../backendApi/detailedStatusRouting.js';
 import { SolverApiService } from './SolverApiService.js';
 import { EvmSolverService } from './EvmSolverService.js';

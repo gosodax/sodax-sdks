@@ -8,7 +8,7 @@ import { ProtocolIntentsAbi } from '../shared/abis/protocolIntents.abi.js';
 import { noopAnalytics } from '../shared/index.js';
 import { SolverApiService } from '../swap/SolverApiService.js';
 import { PartnerFeeClaimService } from './PartnerFeeClaimService.js';
-import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
+import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import { mockEvmWalletProvider } from '../test-utils/walletProviders.js';
 

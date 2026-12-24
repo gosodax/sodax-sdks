@@ -6,7 +6,7 @@ import {
   isValidInjectiveAddress,
   isValidNearAccountId,
 } from '../guards.js';
-import { canonicalizeBitcoinAddress, isValidBitcoinAddress } from '../entities/btc/btc-utils.js';
+import { canonicalizeBitcoinAddress, isValidBitcoinAddress } from '../../chains/bitcoin/btc-utils.js';
 import type { ConfigService } from '../config/ConfigService.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import type { SodaxErrorContext } from '../../errors/codes.js';
@@ -28,15 +28,15 @@ import {
   type SodaxFeature,
 } from '@sodax/types';
 import { formatUnits, hexToBytes, isAddress, stringToHex, toHex } from 'viem';
-import { tronHashToBase58, tronIdentityBytes } from '../services/spoke/tron-utils.js';
-import { xrpHashToClassicAddress, xrpIdentityBytes } from '../services/spoke/xrp-utils.js';
-import { tonAddressHash, tonIdentityBytes, tonWalletAddress } from '../services/spoke/ton-utils.js';
-import { zcashHashToAddress, zcashIdentityBytes } from '../services/spoke/zcash-utils.js';
+import { tronHashToBase58, tronIdentityBytes } from '../../chains/tron/tron-utils.js';
+import { xrpHashToClassicAddress, xrpIdentityBytes } from '../../chains/xrp/xrp-utils.js';
+import { tonAddressHash, tonIdentityBytes, tonWalletAddress } from '../../chains/ton/ton-utils.js';
+import { zcashHashToAddress, zcashIdentityBytes } from '../../chains/zcash/zcash-utils.js';
 import {
   cardanoAddressFromRecipientBytes,
   cardanoIdentityBytes,
   cardanoRecipientBytes,
-} from '../services/spoke/cardano-utils.js';
+} from '../../chains/cardano/cardano-utils.js';
 import { bcs } from '@mysten/sui/bcs';
 import { PublicKey } from '@sodax/solana-sdk';
 import { Address as StellarAddress } from '@sodax/stellar-sdk';
