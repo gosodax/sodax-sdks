@@ -14,7 +14,7 @@
  * mock balances) are fabricated.
  *
  * Mocking strategy:
- *   - `sleep` from `utils/shared-utils.js` is spied to a no-op so `waitForTransactionReceipt` timeout
+ *   - `sleep` from `utils/sleep.js` is spied to a no-op so `waitForTransactionReceipt` timeout
  *     tests run instantly.
  *   - Solana code runs for real; only network methods on `sodax.spoke.solana.connection` are spied
  *     per-test. Deposits and messages are decoded from the built transaction with `@solana/web3.js`,
@@ -54,7 +54,7 @@ import {
 } from '@sodax/types';
 
 import { Sodax } from '../../shared/entities/Sodax.js';
-import * as sharedUtils from '../../shared/utils/shared-utils.js';
+import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
 import { mockSolanaWalletProvider } from '../../test-utils/walletProviders.js';
 import { SolanaSpokeService } from './SolanaSpokeService.js';
@@ -97,14 +97,14 @@ function decodeCall(base64: string): { program: string; keys: string[]; data: Bu
 }
 
 let mockSolanaProvider: ISolanaWalletProvider;
-let sleepSpy: MockInstance<typeof sharedUtils.sleep>;
+let sleepSpy: MockInstance<typeof sleepModule.sleep>;
 
 // Default blockhash for buildV0Txn — getLatestBlockhash is spied per-test where needed.
 const FAKE_BLOCKHASH = 'GHtXQBsoZHVnNFa9YevAzFr17DJjgHXk3ycTKD5xD3Zi';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  sleepSpy = vi.spyOn(sharedUtils, 'sleep').mockResolvedValue(undefined);
+  sleepSpy = vi.spyOn(sleepModule, 'sleep').mockResolvedValue(undefined);
   mockSolanaProvider = mockSolanaWalletProvider();
 });
 

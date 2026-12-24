@@ -23,8 +23,8 @@ const mocks = vi.hoisted(() => ({
   msgExecFromJSON: vi.fn(),
 }));
 
-vi.mock('../../shared/utils/shared-utils.js', async () => {
-  const actual = await vi.importActual<object>('../../shared/utils/shared-utils.js');
+vi.mock('../../shared/utils/sleep.js', async () => {
+  const actual = await vi.importActual<object>('../../shared/utils/sleep.js');
   return { ...actual, sleep: mocks.sleep };
 });
 

@@ -17,7 +17,8 @@ import {
 } from '../../shared/services/spoke/balance-utils.js';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
 import { CustomSorobanServer } from './CustomSorobanServer.js';
-import { parseToStroops, sleep } from '../../shared/utils/shared-utils.js';
+import { sleep } from '../../shared/utils/sleep.js';
+import { parseToStroops } from './stellar-utils.js';
 import { isHorizonNotFound } from './stellar-utils.js';
 import {
   Asset,

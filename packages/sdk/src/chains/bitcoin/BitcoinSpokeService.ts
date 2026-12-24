@@ -37,7 +37,7 @@ import {
   type WalletBalanceMap,
 } from '../../shared/services/spoke/balance-utils.js';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
-import { sleep } from '../../shared/utils/shared-utils.js';
+import { sleep } from '../../shared/utils/sleep.js';
 import { RadfiProvider } from './RadfiProvider.js';
 import {
   encodeBtcPayloadToBytes,

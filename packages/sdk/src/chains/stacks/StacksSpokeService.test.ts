@@ -24,10 +24,8 @@ vi.mock('@sodax/libs/stacks/core', async () => {
 
 // `sleep` is the only thing we need to silence in `waitForTransactionReceipt` so the polling loop
 // finishes instantly — every other helper in the module is left untouched.
-vi.mock('../../shared/utils/shared-utils.js', async () => {
-  const actual = await vi.importActual<typeof import('../../shared/utils/shared-utils.js')>(
-    '../../shared/utils/shared-utils.js',
-  );
+vi.mock('../../shared/utils/sleep.js', async () => {
+  const actual = await vi.importActual<typeof import('../../shared/utils/sleep.js')>('../../shared/utils/sleep.js');
   return {
     ...actual,
     sleep: vi.fn().mockResolvedValue(undefined),

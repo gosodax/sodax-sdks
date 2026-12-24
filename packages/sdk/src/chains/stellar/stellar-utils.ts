@@ -6,3 +6,8 @@ export function isHorizonNotFound(error: unknown): boolean {
   const status = (error as { response?: { status?: unknown } } | null | undefined)?.response?.status;
   return status === 404;
 }
+
+export function parseToStroops(amount: string): bigint {
+  // 1 XLM = 1e7 stroops.
+  return BigInt(Math.round(Number.parseFloat(amount) * 1e7));
+}

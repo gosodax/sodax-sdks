@@ -20,7 +20,7 @@ import type * as rpc from '@sodax/stellar-sdk/rpc';
 import type * as stellarXdr from '@sodax/stellar-sdk/xdr';
 import { ChainKeys, spokeChainConfig, type Hex, type IStellarWalletProvider } from '@sodax/types';
 import { Sodax } from '../../shared/entities/Sodax.js';
-import * as sharedUtils from '../../shared/utils/shared-utils.js';
+import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
 import { mockStellarWalletProvider } from '../../test-utils/walletProviders.js';
 import { CustomStellarAccount } from './StellarSpokeService.js';
@@ -178,7 +178,7 @@ const decodeContractCall = (tx: Transaction) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.spyOn(sharedUtils, 'sleep').mockResolvedValue(undefined);
+  vi.spyOn(sleepModule, 'sleep').mockResolvedValue(undefined);
   mockStellarProvider = mockStellarWalletProvider({
     signTransaction: vi.fn<IStellarWalletProvider['signTransaction']>(async xdr => xdr),
   });

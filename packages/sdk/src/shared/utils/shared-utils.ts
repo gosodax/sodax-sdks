@@ -1,12 +1,5 @@
 import { invariant } from './tiny-invariant.js';
-import {
-  isBitcoinChainKeyType,
-  isPartnerFeeAmount,
-  isPartnerFeePercentage,
-  isValidInjectiveAddress,
-  isValidNearAccountId,
-} from '../guards.js';
-import { canonicalizeBitcoinAddress, isValidBitcoinAddress } from '../../chains/bitcoin/btc-utils.js';
+import { isBitcoinChainKeyType, isPartnerFeeAmount, isPartnerFeePercentage } from '../guards.js';
 import type { ConfigService } from '../config/ConfigService.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import type { SodaxErrorContext } from '../../errors/codes.js';
@@ -27,21 +20,23 @@ import {
   isMpcRelayChainKey,
   type SodaxFeature,
 } from '@sodax/types';
-import { formatUnits, hexToBytes, isAddress, stringToHex, toHex } from 'viem';
-import { tronHashToBase58, tronIdentityBytes } from '../../chains/tron/tron-utils.js';
-import { xrpHashToClassicAddress, xrpIdentityBytes } from '../../chains/xrp/xrp-utils.js';
-import { tonAddressHash, tonIdentityBytes, tonWalletAddress } from '../../chains/ton/ton-utils.js';
-import { zcashHashToAddress, zcashIdentityBytes } from '../../chains/zcash/zcash-utils.js';
-import {
-  cardanoAddressFromRecipientBytes,
-  cardanoIdentityBytes,
-  cardanoRecipientBytes,
-} from '../../chains/cardano/cardano-utils.js';
-import { bcs } from '@mysten/sui/bcs';
-import { PublicKey } from '@sodax/solana-sdk';
-import { Address as StellarAddress } from '@sodax/stellar-sdk';
-import * as xdr from '@sodax/stellar-sdk/xdr';
-import { Cl, cvToString, deserializeCV, serializeCV } from '@sodax/libs/stacks/core';
+import { formatUnits, isAddress, stringToHex } from 'viem';
+import { decodeBitcoinAddress, encodeBitcoinAddress } from '../../chains/bitcoin/address.js';
+import { decodeCardanoAddress, encodeCardanoAddress, encodeCardanoRecipient } from '../../chains/cardano/address.js';
+import { decodeEvmAddress, encodeEvmAddress } from '../../chains/evm/address.js';
+import { decodeInjectiveAddress, encodeInjectiveAddress } from '../../chains/injective/address.js';
+import { decodeNearAddress, encodeNearAddress } from '../../chains/near/address.js';
+import { decodeSolanaAddress, encodeSolanaAddress } from '../../chains/solana/address.js';
+import { decodeStacksAddress, encodeStacksAddress } from '../../chains/stacks/address.js';
+import { decodeStellarAddress, encodeStellarAddress } from '../../chains/stellar/address.js';
+import { decodeSuiAddress, encodeSuiAddress } from '../../chains/sui/address.js';
+import { decodeTonAddress, encodeTonAddress, encodeTonRecipient } from '../../chains/ton/address.js';
+import { decodeTronAddress, encodeTronAddress } from '../../chains/tron/address.js';
+import { decodeXrpAddress, encodeXrpAddress } from '../../chains/xrp/address.js';
+import { decodeZcashAddress, encodeZcashAddress } from '../../chains/zcash/address.js';
+
+export { parseToStroops } from '../../chains/stellar/stellar-utils.js';
+export { sleep } from './sleep.js';
 
 /** Native BTC is the only transfer denominated in satoshis (subject to `BITCOIN_DUST_SATS`); BTC-family tokens are 8-decimal. */
 export function isNativeBitcoinTransfer(
@@ -191,8 +186,8 @@ export function assertMpcPayoutAboveMinimum({
  * MPC chains get a left-padded 20-byte hash, EVM MPC a plain address; TON pays its wallet hash, Cardano the raw address.
  */
 export function encodeRecipient(spokeChainId: SpokeChainKey, address: string): Hex {
-  if (getChainType(spokeChainId) === 'TON') return tonAddressHash(tonWalletAddress(address));
-  if (getChainType(spokeChainId) === 'CARDANO') return cardanoRecipientBytes(address);
+  if (getChainType(spokeChainId) === 'TON') return encodeTonRecipient(address);
+  if (getChainType(spokeChainId) === 'CARDANO') return encodeCardanoRecipient(address);
   if (!isMpcRelayChainKey(spokeChainId)) return encodeAddress(spokeChainId, address);
   if (getChainType(spokeChainId) === 'EVM') {
     // `encodeAddress` passes EVM input through unchecked and a malformed recipient is released as-is.
@@ -206,14 +201,6 @@ export function encodeRecipient(spokeChainId: SpokeChainKey, address: string): H
     throw new Error(`[encodeRecipient] expected a 20-byte identity for ${spokeChainId}, got ${hash.length / 2} bytes`);
   }
   return `0x${'00'.repeat(12)}${hash}`;
-}
-
-/** Accepts either the 20-byte identity or the padded `encodeRecipient` word intents store as srcAddress. */
-function mpcRelayIdentityHash(encoded: string, label: string): string {
-  const hash = encoded.replace(/^0x/, '').toLowerCase();
-  if (hash.length !== 64) return hash;
-  invariant(hash.startsWith('0'.repeat(24)), `Invalid ${label} recipient word: ${encoded}`);
-  return hash.slice(24);
 }
 
 export function assertProductionSwapRoute(
@@ -301,42 +288,31 @@ export function encodeAddress(spokeChainId: SpokeChainKey, address: string): Hex
   const chainType = getChainType(spokeChainId);
   switch (chainType) {
     case 'EVM':
-      // Strict: a wrong-length recipient ABI-encodes cleanly, the hub burns the tokens, and the spoke
-      // reverts with no refund path. Lowercase passes.
-      invariant(isAddress(address), `Invalid EVM address: ${address}`);
-      return address as Hex;
+      return encodeEvmAddress(address);
     case 'SUI':
-      return toHex(bcs.Address.serialize(address).toBytes());
+      return encodeSuiAddress(address);
     case 'SOLANA':
-      return toHex(new PublicKey(address).toBytes());
+      return encodeSolanaAddress(address);
     case 'STELLAR':
-      return `0x${StellarAddress.fromString(address).toScVal().toXDR('hex')}`;
+      return encodeStellarAddress(address);
     case 'STACKS':
-      return `0x${serializeCV(Cl.principal(address))}`;
+      return encodeStacksAddress(address);
     case 'BITCOIN':
-      invariant(isValidBitcoinAddress(address), `Invalid Bitcoin address: ${address}`);
-      return stringToHex(canonicalizeBitcoinAddress(address));
+      return encodeBitcoinAddress(address);
     case 'NEAR':
-      invariant(isValidNearAccountId(address), `Invalid NEAR account id: ${address}`);
-      return stringToHex(address);
+      return encodeNearAddress(address);
     case 'INJECTIVE':
-      invariant(isValidInjectiveAddress(address), `Invalid Injective address: ${address}`);
-      return stringToHex(address);
+      return encodeInjectiveAddress(address);
     case 'TRON':
-      // Tron's hub-wallet identity is the 20-byte address hash: base58 payload without the 0x41 byte.
-      return tronIdentityBytes(address);
+      return encodeTronAddress(address);
     case 'XRP':
-      // The 20-byte AccountID a classic `r…` address encodes, NOT the public key.
-      return xrpIdentityBytes(address);
+      return encodeXrpAddress(address);
     case 'TON':
-      // The 32-byte ed25519 public key: a TON address hashes the StateInit and cannot be inverted.
-      return tonIdentityBytes(address);
+      return encodeTonAddress(address);
     case 'ZCASH':
-      // The 20-byte hash160 a transparent t1 address encodes — the identity scheme 6 recovers.
-      return zcashIdentityBytes(address);
+      return encodeZcashAddress(address);
     case 'CARDANO':
-      // The 28-byte payment key hash — the identity scheme 7 proves with `signData`.
-      return cardanoIdentityBytes(address);
+      return encodeCardanoAddress(address);
     default: {
       const exhaustiveCheck: never = chainType;
       throw new Error(`Invalid spoke chain id: ${exhaustiveCheck}`);
@@ -361,38 +337,31 @@ export function reverseEncodeAddress(spokeChainId: SpokeChainKey, encoded: Hex):
   const chainType = getChainType(spokeChainId);
   switch (chainType) {
     case 'EVM':
-      return encoded;
+      return decodeEvmAddress(encoded);
     case 'SUI':
-      return bcs.Address.parse(hexToBytes(encoded));
+      return decodeSuiAddress(encoded);
     case 'SOLANA':
-      return new PublicKey(hexToBytes(encoded)).toBase58();
-    case 'STELLAR': {
-      const rawHex = encoded.startsWith('0x') ? encoded.slice(2) : encoded;
-      const scVal = xdr.ScVal.fromXDR(rawHex, 'hex');
-      return StellarAddress.fromScVal(scVal).toString();
-    }
-    case 'STACKS': {
-      const rawHex = encoded.startsWith('0x') ? encoded.slice(2) : encoded;
-      const cv = deserializeCV(hexToBytes(`0x${rawHex}`));
-      return cvToString(cv);
-    }
+      return decodeSolanaAddress(encoded);
+    case 'STELLAR':
+      return decodeStellarAddress(encoded);
+    case 'STACKS':
+      return decodeStacksAddress(encoded);
     case 'BITCOIN':
+      return decodeBitcoinAddress(encoded);
     case 'NEAR':
+      return decodeNearAddress(encoded);
     case 'INJECTIVE':
-      // `ignoreBOM` keeps a leading U+FEFF in the text, which a default TextDecoder would drop.
-      return new TextDecoder('utf-8', { ignoreBOM: true }).decode(hexToBytes(encoded));
+      return decodeInjectiveAddress(encoded);
     case 'TRON':
-      return tronHashToBase58(mpcRelayIdentityHash(encoded, 'Tron'));
+      return decodeTronAddress(encoded);
     case 'XRP':
-      return xrpHashToClassicAddress(mpcRelayIdentityHash(encoded, 'XRP'));
+      return decodeXrpAddress(encoded);
     case 'TON':
-      // The identity encoding is the public key verbatim.
-      return tonIdentityBytes(encoded);
+      return decodeTonAddress(encoded);
     case 'ZCASH':
-      return zcashHashToAddress(mpcRelayIdentityHash(encoded, 'Zcash'));
+      return decodeZcashAddress(encoded);
     case 'CARDANO':
-      // Only the raw recipient bytes decode: the 28-byte identity does not say which stake part its address had.
-      return cardanoAddressFromRecipientBytes(encoded);
+      return decodeCardanoAddress(encoded);
     default: {
       const exhaustiveCheck: never = chainType;
       throw new Error(`Invalid spoke chain id: ${exhaustiveCheck}`);
@@ -410,13 +379,4 @@ export function hexToBigInt(hex: string): bigint {
 
   const normalized = trimmed.startsWith('0x') ? trimmed : `0x${trimmed}`;
   return BigInt(normalized);
-}
-
-export function parseToStroops(amount: string): bigint {
-  // 1 XLM = 1e7 stroops.
-  return BigInt(Math.round(Number.parseFloat(amount) * 1e7));
-}
-
-export function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
 }

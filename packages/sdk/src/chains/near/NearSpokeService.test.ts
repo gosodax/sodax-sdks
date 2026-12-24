@@ -10,7 +10,7 @@ import {
 } from '@sodax/types';
 
 import { Sodax } from '../../shared/entities/Sodax.js';
-import * as sharedUtils from '../../shared/utils/shared-utils.js';
+import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
 import { NEAR_DEFAULT_GAS } from './NearSpokeService.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
@@ -42,11 +42,11 @@ const mockNearProvider = {
   getWalletAddress: vi.fn(),
 } as unknown as INearWalletProvider;
 
-let sleepSpy: MockInstance<typeof sharedUtils.sleep>;
+let sleepSpy: MockInstance<typeof sleepModule.sleep>;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  sleepSpy = vi.spyOn(sharedUtils, 'sleep').mockResolvedValue(undefined);
+  sleepSpy = vi.spyOn(sleepModule, 'sleep').mockResolvedValue(undefined);
   (mockNearProvider.signAndSubmitTxn as ReturnType<typeof vi.fn>).mockReset();
 });
 

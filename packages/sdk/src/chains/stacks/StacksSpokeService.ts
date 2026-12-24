@@ -29,7 +29,7 @@ import type {
   StacksTransactionParams,
   TxReturnType,
 } from '@sodax/types';
-import { sleep } from '../../shared/utils/shared-utils.js';
+import { sleep } from '../../shared/utils/sleep.js';
 import type {
   DepositParams,
   EstimateGasParams,

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, type MockInstan
 import { ChainKeys, spokeChainConfig, type Hex, type IBitcoinWalletProvider, type XToken } from '@sodax/types';
 import { keccak256, stringToBytes } from 'viem';
 import { invariant } from '../../shared/utils/tiny-invariant.js';
-import * as sharedUtils from '../../shared/utils/shared-utils.js';
+import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
 import { stubFetch } from '../../test-utils/fetch.js';
 import { mockBitcoinWalletProvider } from '../../test-utils/walletProviders.js';
@@ -32,7 +32,7 @@ const TX_HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 let mockBtcProvider: IBitcoinWalletProvider;
 let getPublicKey: Mock<() => Promise<string>>;
-let sleepSpy: MockInstance<typeof sharedUtils.sleep>;
+let sleepSpy: MockInstance<typeof sleepModule.sleep>;
 
 // fetch-router: install via vi.stubGlobal in beforeEach so individual tests can override the
 // handler. The default returns 404 (which is how the SUT treats "tx not yet seen").
@@ -46,7 +46,7 @@ const setFetch = (handler: FetchHandler) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  sleepSpy = vi.spyOn(sharedUtils, 'sleep').mockResolvedValue(undefined);
+  sleepSpy = vi.spyOn(sleepModule, 'sleep').mockResolvedValue(undefined);
   activeHandler = defaultHandler;
   stubFetch().mockImplementation((url: string, init?: RequestInit) => Promise.resolve(activeHandler(url, init)));
   getPublicKey = vi.fn<() => Promise<string>>();
