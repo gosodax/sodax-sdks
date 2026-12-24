@@ -1038,78 +1038,8 @@ export class SpokeService {
    */
   public async getDeposit<C extends SpokeChainKey>(params: GetDepositParams<C>): Promise<Result<bigint>> {
     try {
-      if (isHubChainKeyType(params.srcChainKey)) {
-        const value = await this.sonic.getDeposit(params as GetDepositParams<SonicChainKey>);
-        return { ok: true, value };
-      }
-
-      const chainType = getChainType(params.srcChainKey);
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.srcChainKey)) {
-            const value = await this.monad.getDeposit(params as GetDepositParams<MonadChainKey>);
-            return { ok: true, value };
-          }
-          const value = await this.evm.getDeposit(params as GetDepositParams<EvmSpokeOnlyChainKey>);
-          return { ok: true, value };
-        }
-        case 'INJECTIVE': {
-          const value = await this.injective.getDeposit(params as GetDepositParams<InjectiveChainKey>);
-          return { ok: true, value };
-        }
-        case 'STELLAR': {
-          const value = await this.stellar.getDeposit(params as GetDepositParams<StellarChainKey>);
-          return { ok: true, value };
-        }
-        case 'SUI': {
-          const value = await this.sui.getDeposit(params as GetDepositParams<SuiChainKey>);
-          return { ok: true, value };
-        }
-        case 'SOLANA': {
-          const value = await this.solana.getDeposit(params as GetDepositParams<SolanaChainKey>);
-          return { ok: true, value };
-        }
-        case 'STACKS': {
-          const value = await this.stacks.getDeposit(params as GetDepositParams<StacksChainKey>);
-          return { ok: true, value };
-        }
-        case 'BITCOIN': {
-          const value = await this.bitcoin.getDeposit(params as GetDepositParams<BitcoinChainKey>);
-          return { ok: true, value };
-        }
-        case 'NEAR': {
-          const value = await this.near.getDeposit(params as GetDepositParams<NearChainKey>);
-          return { ok: true, value };
-        }
-        case 'TRON': {
-          const value = await this.tron.getDeposit(params as GetDepositParams<TronChainKey>);
-          return { ok: true, value };
-        }
-        case 'XRP': {
-          const value = await this.xrp.getDeposit(params as GetDepositParams<XrpChainKey>);
-          return { ok: true, value };
-        }
-        case 'TON': {
-          const value = await this.ton.getDeposit(params as GetDepositParams<TonChainKey>);
-          return { ok: true, value };
-        }
-        case 'ZCASH': {
-          const value = await this.zcash.getDeposit(params as GetDepositParams<ZcashChainKey>);
-          return { ok: true, value };
-        }
-        case 'CARDANO': {
-          const value = await this.cardano.getDeposit(params as GetDepositParams<CardanoChainKey>);
-          return { ok: true, value };
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return {
-            ok: false,
-            error: new Error(`[getDeposit] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`),
-          };
-        }
-      }
+      const value = await this.chain(params.srcChainKey).operations.getDeposit(params);
+      return { ok: true, value };
     } catch (error) {
       return { ok: false, error };
     }
