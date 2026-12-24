@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.4.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "assist": { "actions": { "source": { "organizeImports": "off" } } },
   "vcs": {
     "enabled": true,
@@ -8,6 +8,7 @@
   },
   "files": {
     "ignoreUnknown": false,
+    "maxSize": 4194304,
     "includes": ["**", "!**/*.md"]
   },
   "formatter": {
@@ -84,6 +85,28 @@
     }
   },
   "overrides": [
+    {
+      "includes": [
+        "src/**",
+        "packages/*/src/**",
+        "apps/*/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/test-utils/**",
+        "!**/e2e-tests/**"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noImportCycles": "error"
+          },
+          "nursery": {
+            "noFloatingPromises": "error",
+            "useExhaustiveSwitchCases": "error"
+          }
+        }
+      }
+    },
     {
       "includes": [
         "src/**",

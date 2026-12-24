@@ -28,7 +28,7 @@ export function useMigratebnUSD<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.migration.migratebnUSD({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({ queryKey: ['migrate', 'allowance'] });
+      void queryClient.invalidateQueries({ queryKey: ['migrate', 'allowance'] });
       invalidateBalances(queryClient, params.srcChainKey, params.dstChainKey);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

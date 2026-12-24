@@ -54,7 +54,7 @@ describe('request', () => {
     const [url, init] = fetchImpl.mock.calls[0] ?? [];
     expect(url).toBe('https://api.test/bridge/fee');
     expect(init?.method).toBe('POST');
-    expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json');
     expect(init?.body).toBe(JSON.stringify({ inputAmount: '1000' }));
   });
 
@@ -62,8 +62,9 @@ describe('request', () => {
     const fetchImpl = vi.fn<typeof globalThis.fetch>(async () => jsonResponse([]));
     await request(ctx(fetchImpl), { method: 'GET', path: '/bridge/tokens', endpoint: 'getTokens', parse: identity });
     const [, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(init).toBeDefined();
     expect(init?.body).toBeUndefined();
-    expect((init?.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+    expect(new Headers(init?.headers).has('Content-Type')).toBe(false);
   });
 
   it('throws VALIDATION_ERROR (before fetch) when the body carries a stray bigint', async () => {
@@ -148,23 +149,24 @@ describe('request', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3); // 1 + MAX_RETRIES(2)
   });
 
-  it.each([
-    408, 429, 500, 502, 503, 504,
-  ])('retries an idempotent call on transient status %i then succeeds', async status => {
-    const fetchImpl = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(jsonResponse({}, status))
-      .mockResolvedValueOnce(jsonResponse({ ok: true }));
-    const out = await request(ctx(fetchImpl), {
-      method: 'GET',
-      path: '/x',
-      endpoint: 'getTokens',
-      parse: identity,
-      idempotent: true,
-    });
-    expect(out).toEqual({ ok: true });
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-  });
+  it.each([408, 429, 500, 502, 503, 504])(
+    'retries an idempotent call on transient status %i then succeeds',
+    async status => {
+      const fetchImpl = vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValueOnce(jsonResponse({}, status))
+        .mockResolvedValueOnce(jsonResponse({ ok: true }));
+      const out = await request(ctx(fetchImpl), {
+        method: 'GET',
+        path: '/x',
+        endpoint: 'getTokens',
+        parse: identity,
+        idempotent: true,
+      });
+      expect(out).toEqual({ ok: true });
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it.each([400, 404, 501])('never retries an idempotent call on non-transient status %i', async status => {
     const fetchImpl = vi.fn<typeof globalThis.fetch>(async () => jsonResponse({}, status));

@@ -36,7 +36,7 @@ export function useSubmitLeveragePositionIntent<K extends SpokeChainKey = SpokeC
       unwrapResult(await sodax.leverageYield.submitLeveragePositionIntent({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       // The pending slot is occupied as soon as this resolves, before any fill.
-      queryClient.invalidateQueries({ queryKey: ['leverageYield'] });
+      void queryClient.invalidateQueries({ queryKey: ['leverageYield'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

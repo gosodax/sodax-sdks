@@ -21,10 +21,10 @@ export function useStake<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.staking.stake({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({ queryKey: ['staking', 'info', params.srcChainKey, params.srcAddress] });
-      queryClient.invalidateQueries({ queryKey: ['staking', 'allowance', params.srcChainKey, 'stake'] });
-      queryClient.invalidateQueries({ queryKey: ['staking', 'stakeRatio'] });
-      queryClient.invalidateQueries({ queryKey: ['staking', 'convertedAssets'] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'info', params.srcChainKey, params.srcAddress] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'allowance', params.srcChainKey, 'stake'] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'stakeRatio'] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'convertedAssets'] });
       invalidateBalances(queryClient, params.srcChainKey);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

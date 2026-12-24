@@ -28,9 +28,9 @@ export function useInstantUnstake<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.staking.instantUnstake({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({ queryKey: ['staking', 'info', params.srcChainKey, params.srcAddress] });
-      queryClient.invalidateQueries({ queryKey: ['staking', 'instantUnstakeRatio'] });
-      queryClient.invalidateQueries({ queryKey: ['staking', 'allowance', params.srcChainKey, 'instantUnstake'] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'info', params.srcChainKey, params.srcAddress] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'instantUnstakeRatio'] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'allowance', params.srcChainKey, 'instantUnstake'] });
       invalidateBalances(queryClient, params.srcChainKey);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

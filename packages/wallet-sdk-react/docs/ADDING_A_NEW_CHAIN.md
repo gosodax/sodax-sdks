@@ -235,7 +235,7 @@ export type AptosTypeConfig = ChainTypeConfig<'APTOS'>;
 
 ## Step 6 — register in `chainRegistry`
 
-Add an entry to [`chainRegistry`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts):
+Add an entry to [`chainRegistry`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts). If the chain's barrel exports a hook, import the service and connector from their own files: hooks reach the registry through the store, so the barrel would close an import cycle and fail `pnpm check:circular-deps`.
 
 ### Non-provider chain
 

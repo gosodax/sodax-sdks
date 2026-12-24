@@ -164,6 +164,8 @@ async function executeSwap(inputAmount: bigint): Promise<void> {
         case 'EXECUTION_FAILED':
           console.error('Solver notify (postExecution) failed.');
           break;
+        default:
+          console.error('The user rejected the swap, its input was invalid, or the cause is unknown.');
       }
       if (error.context) console.error('Context:', error.context);
       if (error.cause) console.error('Caused by:', error.cause);

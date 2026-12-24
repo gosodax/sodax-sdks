@@ -71,7 +71,7 @@ export function useRadfiSession(walletProvider: IBitcoinWalletProvider | undefin
         setWalletAddress(addr);
         const session = loadRadfiSession(addr);
         if (!session?.refreshToken) return;
-        silentRefresh(addr);
+        void silentRefresh(addr);
       })
       .catch(() => {});
   }, [walletProvider, silentRefresh]);
@@ -80,7 +80,7 @@ export function useRadfiSession(walletProvider: IBitcoinWalletProvider | undefin
     if (!walletAddress || !walletProvider) return;
 
     const id = setInterval(() => {
-      silentRefresh(walletAddress);
+      void silentRefresh(walletAddress);
     }, REFRESH_INTERVAL);
 
     return () => clearInterval(id);

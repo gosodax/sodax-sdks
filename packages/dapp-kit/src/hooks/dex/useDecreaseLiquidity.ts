@@ -28,11 +28,11 @@ export function useDecreaseLiquidity<K extends SpokeChainKey = SpokeChainKey>({
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
       // Scope invalidation to this position; `usePositionInfo` keys by string tokenId, so stringify the bigint.
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['dex', 'positionInfo', params.tokenId.toString(), params.poolKey],
       });
-      queryClient.invalidateQueries({ queryKey: ['dex', 'poolData', params.poolKey] });
-      queryClient.invalidateQueries({ queryKey: ['dex', 'poolBalances', params.srcChainKey, params.srcAddress] });
+      void queryClient.invalidateQueries({ queryKey: ['dex', 'poolData', params.poolKey] });
+      void queryClient.invalidateQueries({ queryKey: ['dex', 'poolBalances', params.srcChainKey, params.srcAddress] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

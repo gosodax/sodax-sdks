@@ -95,7 +95,7 @@ function useEvmSwitchChainInner({ xChainId }: UseEvmSwitchChainOptions): UseEvmS
 
   const handleSwitchChain = useCallback(() => {
     if (xChainType === 'INJECTIVE') {
-      switchEthereumChain();
+      void switchEthereumChain();
     } else if (xChainType === 'EVM' && typeof expectedChainId === 'number') {
       switchChain({ chainId: expectedChainId });
     }

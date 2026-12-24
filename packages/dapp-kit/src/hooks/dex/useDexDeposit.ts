@@ -31,8 +31,8 @@ export function useDexDeposit<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.dex.assetService.deposit({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({ queryKey: ['dex', 'poolBalances', params.srcChainKey, params.srcAddress] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: ['dex', 'poolBalances', params.srcChainKey, params.srcAddress] });
+      void queryClient.invalidateQueries({
         queryKey: ['dex', 'allowance', params.srcChainKey, params.asset, params.amount.toString()],
       });
       invalidateBalances(queryClient, params.srcChainKey);

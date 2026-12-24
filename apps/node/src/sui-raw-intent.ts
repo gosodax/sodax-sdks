@@ -94,4 +94,4 @@ async function testSuiRawIntent(): Promise<void> {
   console.log('✅ PASS — Sui raw intent built and round-tripped over gRPC');
 }
 
-testSuiRawIntent();
+void testSuiRawIntent();

@@ -166,7 +166,7 @@ describe('SwapsApi request shaping', () => {
     await api.getTokens().catch(() => {});
     await api.getQuote(quoteBody).catch(() => {});
     for (const call of fetchImpl.mock.calls) {
-      expect((call[1]?.headers as Record<string, string>)['x-api-key']).toBe('k-123');
+      expect(new Headers(call[1]?.headers).get('x-api-key')).toBe('k-123');
     }
   });
 
@@ -228,7 +228,8 @@ describe('SwapsApi request shaping', () => {
   it('treats an empty apiKey as unset rather than sending a blank credential', async () => {
     const fetchImpl = vi.fn<typeof globalThis.fetch>(async () => json([]));
     await new SwapsApi({ baseUrl: BASE, fetch: fetchImpl, apiKey: '' }).getTokens().catch(() => {});
-    expect((fetchImpl.mock.calls[0]?.[1]?.headers as Record<string, string>)['x-api-key']).toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(new Headers(fetchImpl.mock.calls[0]?.[1]?.headers).has('x-api-key')).toBe(false);
   });
 
   it('encodeURIComponent-escapes path params', async () => {

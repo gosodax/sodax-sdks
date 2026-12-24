@@ -199,17 +199,21 @@ jobs:
           restore-keys: |
             turbo-v1-${{ runner.os }}-node${{ matrix.node-version }}-turbo${{ steps.turbo.outputs.version }}-
 
-      - name: Lint
-        run: pnpm lint
-
       - name: Check Circular Dependencies
         run: pnpm check:circular-deps
+
+      - name: Check Type Casts
+        run: pnpm check:type-casts
 
       - name: Knip (unused files / exports / deps)
         run: pnpm check:knip
 
       - name: Build Packages
         run: pnpm build:packages
+
+      # After the build: `noFloatingPromises` reads other packages' types from their dist.
+      - name: Lint
+        run: pnpm lint
 
       - name: Check Package Types & Exports (attw)
         run: pnpm check-exports

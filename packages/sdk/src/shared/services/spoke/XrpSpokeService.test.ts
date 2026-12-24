@@ -1161,9 +1161,6 @@ describe('XrpSpokeService — tokens that share one issuer (the Robinhood stocks
   const STOCK_ISSUER = 'rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn';
   const tokens = spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens;
   const asciiHex = (s: string) => Buffer.from(s, 'ascii').toString('hex').toUpperCase().padEnd(40, '0');
-  const sentAmount = () =>
-    (vi.mocked(signTransaction).mock.calls[0]?.[0] as { Amount: { currency: string; issuer: string; value: string } })
-      .Amount;
 
   // An issuer-only resolver would pick SPCX (listed first) for every stock, and 3-letter tickers must
   // keep the 160-bit code they were issued with, not the standard form.
@@ -1175,7 +1172,11 @@ describe('XrpSpokeService — tokens that share one issuer (the Robinhood stocks
       // 150_000_000 base units at 8 decimals is 1.5 tokens.
       await xrp.deposit(depositParams(tokens[symbol].address, { amount: 150_000_000n }));
 
-      expect(sentAmount(), symbol).toEqual({ currency: asciiHex(symbol), issuer: STOCK_ISSUER, value: '1.5' });
+      expect(signTransaction.mock.calls[0]?.[0].Amount, symbol).toEqual({
+        currency: asciiHex(symbol),
+        issuer: STOCK_ISSUER,
+        value: '1.5',
+      });
     }
   });
 

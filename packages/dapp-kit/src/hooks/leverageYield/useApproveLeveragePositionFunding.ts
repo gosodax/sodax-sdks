@@ -33,7 +33,7 @@ export function useApproveLeveragePositionFunding<K extends SpokeChainKey = Spok
     ...mutationOptions,
     mutationFn: async vars => unwrapResult(await sodax.leverageYield.approvePositionFunding(vars)),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['leverageYield', 'positionFundingAllowance', vars.srcChainKey, vars.srcAddress, vars.token],
       });
       await mutationOptions?.onSuccess?.(data, vars, ctx);

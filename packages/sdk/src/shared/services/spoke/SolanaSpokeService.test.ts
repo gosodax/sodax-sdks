@@ -389,7 +389,7 @@ describe('SolanaSpokeService.getWalletBalance / getWalletBalances', () => {
 
     expect(result).toBe(6_100n);
     expect(spy).toHaveBeenCalledTimes(1);
-    const probed = (spy.mock.calls[0]?.[0] as PublicKey[]).map(key => key.toBase58());
+    const probed = spy.mock.calls[0]?.[0].map(key => key.toBase58());
     expect(probed).toEqual([legacyAta.toBase58(), token2022Ata.toBase58()]);
     // The ATAs belong to the user; getDeposit reads the asset manager's vault_token PDA instead.
     expect(probed).not.toContain(

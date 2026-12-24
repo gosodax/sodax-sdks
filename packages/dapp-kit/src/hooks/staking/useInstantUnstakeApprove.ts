@@ -33,7 +33,7 @@ export function useInstantUnstakeApprove<K extends SpokeChainKey = SpokeChainKey
         }),
       ),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['staking', 'allowance', vars.params.srcChainKey, 'instantUnstake'],
       });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
