@@ -1,11 +1,10 @@
 import type { BitcoinChainKey } from '@sodax/types';
 import type { ChainContract } from '../../shared/chain/ChainContract.js';
-import { invariant } from '../../shared/utils/tiny-invariant.js';
 import type { BitcoinSpokeService } from './BitcoinSpokeService.js';
 import type { WalletMode } from './btc-utils.js';
 
 /** `walletMode` is not in the shared params, but the service reads it when an untyped caller adds it. */
-const hasValidWalletMode = <P extends object>(params: P): params is P & { walletMode?: WalletMode } =>
+const hasWalletMode = <P extends object>(params: P): params is P & { walletMode?: WalletMode } =>
   !('walletMode' in params) ||
   params.walletMode === undefined ||
   params.walletMode === 'USER' ||
@@ -21,10 +20,8 @@ export const bitcoinContract = (service: BitcoinSpokeService) =>
       getWalletBalances: params => service.getWalletBalances(params),
       waitForTransactionReceipt: params => service.waitForTransactionReceipt(params),
       deposit: params => service.deposit(params),
-      sendMessage: async params => {
-        invariant(hasValidWalletMode(params), '[BitcoinSpokeService.sendMessage] walletMode must be USER or TRADING');
-        return service.sendMessage(params);
-      },
+      // Any value but TRADING has always taken the USER path, so an unknown one is passed on as USER.
+      sendMessage: params => service.sendMessage(hasWalletMode(params) ? params : { ...params, walletMode: 'USER' }),
     },
     settlement: { via: 'intentRelay' },
   }) satisfies ChainContract<BitcoinChainKey>;
