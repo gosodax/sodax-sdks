@@ -25,6 +25,12 @@ src/
 │   ├── swaps-sdk/       # intent-based swaps via the SDK (route `/swaps-sdk`)
 │   ├── money-market/    # cross-chain lending/borrowing (per-chain route param)
 │   ├── bridge/          # cross-chain token transfers
+│   ├── swaps-api/       # swaps through the backend swaps API
+│   ├── bridge-api/      # bridge through the backend bridge API
+│   ├── leverage-yield/  # leveraged-yield vaults via the SDK
+│   ├── leverage-yield-api/ # leveraged-yield vaults through the backend API
+│   ├── leverage-positions/ # leverage positions, one account per position
+│   ├── oracle/          # oracle prices
 │   ├── dex/             # concentrated liquidity / AMM
 │   ├── staking/         # SODA staking
 │   ├── partner-fee-claim/

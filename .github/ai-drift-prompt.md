@@ -37,7 +37,7 @@ Report only the claims that fail.
 
 **`contradiction`** — an AI file asserts something the current source contradicts: prose naming a
 renamed or deleted symbol, a stated precondition or ordering the code no longer has, a default
-value that has changed, a described behaviour that is now different. These block the merge.
+value that has changed, a described behaviour that is now different. These block the merge when enforcement is on.
 
 **`gap`** — this pull request adds exported or otherwise public surface inside the group's scope,
 and no audited AI file mentions it. Cite the passage that should have covered it: the list, table
@@ -63,7 +63,7 @@ rather than as clean. Never pad it with files you did not read.
 Reporting nothing is a valid and common result.
 
 Prefer precision over recall. One well-evidenced contradiction is worth more than five plausible
-ones, because a contradiction blocks a merge.
+ones, because a contradiction can block a merge.
 
 ## Out of scope — do not report these
 
