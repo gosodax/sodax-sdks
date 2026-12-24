@@ -25,7 +25,7 @@ import { expectOk } from '../../../test-utils/result.js';
 import { mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
 import type { CreateIntentParams } from '../../types/intent-types.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
-import { TRON_TEST_ADDRESS } from './tron-test-fixtures.js';
+import { TRON_TEST_ADDRESS } from '../../../chains/tron/tron-test-fixtures.js';
 
 const sodax = new Sodax();
 const sonicSpoke = sodax.spoke.sonic;

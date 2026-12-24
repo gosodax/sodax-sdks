@@ -12,6 +12,7 @@ import {
   PACKAGE_SEGMENT,
   scopeAiDrift,
   SEGMENT_ALIASES,
+  SHARED_SEGMENTS,
   SKILL_BY_PACKAGE,
   stepOutputs,
 } from './ai-drift-scope.mjs';
@@ -90,6 +91,21 @@ test('falls back to package-wide knowledge when no single feature owns the chang
     'packages/skills/skills/sodax-sdk/integration/knowledge/ai-rules.md',
     'packages/skills/skills/sodax-sdk/integration/knowledge/architecture.md',
   ]);
+});
+
+// `packages/types/src/chains` holds the chain keys; `packages/sdk/src/chains` holds each chain's behaviour.
+test('audits package-wide knowledge for an SDK chain folder, and chain keys only for the types package', t => {
+  const chainKeys = 'packages/skills/skills/sodax-sdk/integration/knowledge/reference/chain-keys.md';
+  const chainSpecifics = 'packages/skills/skills/sodax-sdk/integration/knowledge/chain-specifics.md';
+  const extra = { [chainKeys]: '# chain keys\n', [chainSpecifics]: '# chain specifics\n' };
+
+  const sdk = run(t, ['packages/sdk/src/chains/evm/HederaSpokeService.ts'], { extra });
+  assert.deepEqual(labels(sdk), ['packages/sdk:*']);
+  assert.ok(sdk.aiFiles.includes(chainSpecifics));
+  assert.ok(!sdk.aiFiles.includes(chainKeys));
+
+  const types = run(t, ['packages/types/src/chains/chains.ts'], { extra });
+  assert.ok(types.aiFiles.includes(chainKeys));
 });
 
 // A shared helper alongside a feature change is the ordinary case. Treating it as "no feature owns
@@ -270,6 +286,10 @@ test('every routing table entry resolves against the current repository', () => 
         `alias ${skill}:${segment} -> ${target} resolves to no knowledge file`,
       );
     }
+  }
+
+  for (const [pkg, segments] of Object.entries(SHARED_SEGMENTS)) {
+    for (const segment of segments) assert.ok(exists(`${pkg}/src/${segment}`), `${pkg}/src/${segment} is missing`);
   }
 
   for (const [pkg, segment] of Object.entries(PACKAGE_SEGMENT)) {

@@ -28,7 +28,7 @@ Each ✓ feature then drives its own touch points (e.g. money-market token wirin
 | --- | --- | --- |
 | **EVM** | reuses the single shared **`EvmSpokeService`** (`EvmChainKey = ChainKeysByType<'EVM'>`) | **small but NOT config-only** — no new spoke service, yet still the hardcoded viem/wagmi maps across sdk + both wallet packages (see the EVM example) |
 | **New non-EVM** (Solana/Sui/Stacks/Near/Stellar/Injective-like) | a **new `<Chain>SpokeService`** | **large** — full cross-package integration |
-| **Bitcoin-like** | `BitcoinSpokeService` + `entities/btc/` trading-wallet (RadFi/Bound) model | **special** — different shape, do not generalize |
+| **Bitcoin-like** | `BitcoinSpokeService` + the RadFi/Bound trading-wallet model, both in `chains/bitcoin/` | **special** — different shape, do not generalize |
 | **MPC-relay** (Tron-like: no intent-relay lane) | a **new `<Chain>SpokeService`** that also implements `MpcRelaySettlement` | **large** — all of §2, plus §2b |
 
 ## Complete coverage — CHECK every package; edit only when required (don't skip, don't over-edit)
@@ -70,8 +70,9 @@ Template: read a recent same-shape chain end-to-end (`Stacks`, `Near`, `Sui`, �
   - `utils/utils.ts`: chain helper fns (`is<Chain>ChainKey`, …); `backend/backendApiV2.ts`: DTO if chain-specific.
   - `tokens.ts` + `swap.ts`/`moneyMarket.ts`: tokens (via `add-token`). Plus chain-type guards.
 - **sdk:**
-  - `services/spoke/<Chain>SpokeService.ts` + `services/spoke/index.ts` barrel; **register in `SpokeService.ts`** at: import, type import, guard import, the spoke union, the `GetSpokeServiceType` conditional, the `public readonly <chain>` field, ctor construction, and the `getSpokeService` route.
-  - `shared/guards.ts` (chain guards), `shared/types/spoke-types.ts` (DepositParams/SendMessage + the chain's `<Chain>RawTransactionReceipt` + a branch in `GetTxReceiptType`), chain-specific `shared/utils/<chain>-utils.ts`; add `entities/<chain>/` **only if** the chain needs a helper — many families don't, so check the current `entities/` dirs for which do.
+  - **One folder per family, `src/chains/<family>/`:** `<Chain>SpokeService.ts`, the family's helpers and clients, `address.ts` (`encode<Chain>Address` / `decode<Chain>Address`) and an `index.ts` that lists what the family exports, added to `chains/index.ts`. A family folder imports its own files and `src/shared`, never another family, directly or through shared code that loads one (`shared-utils.ts` does): `checkTs` fails on either. What two families need goes in `src/shared`.
+  - **Register in `shared/services/spoke/SpokeService.ts`** at: import, type import, guard import, the spoke union, the `GetSpokeServiceType` conditional, the `public readonly <chain>` field, ctor construction, and the `getSpokeService` route.
+  - `shared/guards.ts` (chain guards), `shared/types/spoke-types.ts` (DepositParams/SendMessage + the chain's `<Chain>RawTransactionReceipt` + a branch in `GetTxReceiptType`), and a `case` for the family in `encodeAddress` and `reverseEncodeAddress` (`shared/utils/shared-utils.ts`) that calls the family's `address.ts`.
   - **Generic — NO per-chain edit (verified 0 chain refs):** hub services (`EvmHubProvider`, `EvmAssetManagerService`) and intent-relay (`IntentRelayApiService`) work on the generic spoke abstraction. Don't go hunting for hub/relay edits.
 - **wallet-sdk-core:** a `wallet-providers/<chain>/` folder with `types.ts` (config union, `<Chain>Defaults`), `<Chain>WalletProvider.ts`, its test and an `index.ts` barrel, re-exported from `wallet-providers/index.ts`. Rules: `packages/wallet-sdk-core/AGENTS.md`.
 - **wallet-sdk-react:** `xchains/<chain>/` XService/XConnector with an `index.ts` barrel (the build turns it into a subpath export) + a `chainRegistry.ts` entry; see "Wallet integration" below. Rules: `packages/wallet-sdk-react/AGENTS.md`.
@@ -84,7 +85,7 @@ Template: read a recent same-shape chain end-to-end (`Stacks`, `Near`, `Sui`, �
 The hub reaches the chain through the MPC relay, not the intent relay. Template: Tron (`TronSpokeService`, `shared/services/mpcRelay/`). On top of §2:
 - **types:** an entry in `MpcRelayChainMap` (`chains/chains.ts`: relay chain id + withdraw scheme), keeping the `RelayChainIdMap` entry (`chains/chain-info.ts`; hub wallet derivation and the intent `srcChain` / `dstChain` still read it); a chain config extending `MpcRelayChainConfig` (`mpcRelayApiEndpoint`, `addresses.reserve`); and a `MpcRelayPayoutMinimums` entry with a floor for every token the chain lists, sized to the solver's fee cap (its JSDoc says why): a missing chain fails the typecheck, a missing token fails the `@sodax/types` tests, and the guarded SDK payout entry points refuse it.
 - **sdk:** the spoke service implements `MpcRelaySettlement`; add its case to `SpokeService.getMpcRelaySettlement`. The MPC leg goes through `SpokeService.settle` / `settleHubRelease` behind an `isMpcRelayChainKey` branch, and a path neither can serve must refuse the chain before signing. Joining `MpcRelayChainMap` flips every such branch (refusals, backend-submit bypass, delivery): run `rg -n isMpcRelayChainKey packages/sdk/src` and check each fits the chain. Status readers use `SpokeService.getMpcRelayDeposit` / `getHubRelease` where intent-relay chains read the delivered packet.
-- **Addresses:** encode an address that receives funds with `encodeRecipient`; `encodeAddress` is the identity form (hub wallet derivation, signing). `encodeRecipient` branches on chain type (`shared/utils/shared-utils.ts`): add a branch if the chain's release decodes `to` differently.
+- **Addresses:** encode an address that receives funds with `encodeRecipient`; `encodeAddress` is the identity form (hub wallet derivation, signing). `encodeRecipient` branches on chain type (`shared/utils/shared-utils.ts`): if the chain's release decodes `to` differently, add an `encode<Chain>Recipient` to the family's `address.ts` and a branch that calls it.
 
 ## 3. Bitcoin — the exception (don't generalize it)
 Bitcoin doesn't follow the non-EVM pattern: it uses a **custodial trading-wallet model (RadFi / Bound Exchange)** instead of direct spoke deposits, and has the heaviest dapp-kit footprint. **Don't apply §2** — read the existing Bitcoin integration directly if you ever touch it.
@@ -100,7 +101,7 @@ Bitcoin doesn't follow the non-EVM pattern: it uses a **custodial trading-wallet
 ## 4. Tests — required per chain (not optional)
 
 **A) Create a test beside every new file** (mirror the existing per-chain tests):
-- **sdk:** `<Chain>SpokeService.test.ts`; plus `entities/<chain>/<chain>-utils.test.ts` if the chain has a helper entity (e.g. `entities/btc/btc-utils.test.ts`).
+- **sdk:** `<Chain>SpokeService.test.ts`; plus a test beside each helper in the family folder (e.g. `chains/bitcoin/btc-utils.test.ts`).
 - **wallet-sdk-core:** `<Chain>WalletProvider.test.ts`.
 - **wallet-sdk-react:** `<Chain>XService.test.ts` / `<Chain>XConnector.test.ts` (as the chain needs); **`providers/<chain>/<Chain>Hydrator.test.tsx` if `providerManaged`** (evm/solana/sui each have one).
 - **apps/node:** a `src/<chain>.ts` smoke script.

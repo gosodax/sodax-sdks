@@ -12,6 +12,14 @@ Core SODAX SDK. `Sodax` (`src/shared/entities/Sodax.ts`) is the facade: it const
 - Log through `this.config.logger`.
 - Wrap each public user action in `this.config.analytics.trackResult(feature, action, run, data)`, with the work that can fail inside `run`. The `data` builders send only public inputs and on-chain identifiers, keep amounts as `bigint`, and report failure as `{ code: error.code }`.
 
+## Chain Folders
+
+Everything one chain family owns sits in `src/chains/<family>/`: its spoke service, helpers, clients, tests, `address.ts` and an `index.ts` that lists what the family exports. `src/shared` holds what several families use, such as `SpokeService`, the hub services and the two relays.
+
+- A family folder imports its own files and `src/shared`, never another family or an index that lists the families. A shipped file must not load another family through shared code either, so it takes `sleep` and `retry` from their own modules, not from `shared-utils.ts`. `pnpm checkTs` fails on both (`scripts/check-sdk-chain-boundaries.mjs`); move what two families need into `src/shared`.
+- `encodeAddress`, `reverseEncodeAddress` and `encodeRecipient` in `src/shared/utils/shared-utils.ts` only pick the family; the encoding lives in the family's `address.ts`.
+- Code outside `src/chains` must not import `buffer` or `rlp` (Biome `noRestrictedImports`): use viem.
+
 ## Errors And Results
 
 Public operations that can fail return `Result<T>` instead of throwing, with a `SodaxError` callers discriminate on `error.feature` and `error.code`. Use `isSodaxError(error)`, not `instanceof`, because bundles can carry separate copies of the class.

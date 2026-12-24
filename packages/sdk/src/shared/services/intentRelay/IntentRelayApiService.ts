@@ -9,7 +9,7 @@ import {
 } from '@sodax/types';
 import { invariant } from '../../utils/tiny-invariant.js';
 import { resolveTimeoutMs } from '../../utils/resolveTimeoutMs.js';
-import { retry } from '../../utils/shared-utils.js';
+import { retry } from '../../utils/retry.js';
 import type {
   RelayAction,
   RelayExtraData,

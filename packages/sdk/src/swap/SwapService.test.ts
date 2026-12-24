@@ -56,7 +56,7 @@ import {
   mockStellarWalletProvider,
 } from '../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
-import { RadfiApiError } from '../shared/entities/btc/RadfiProvider.js';
+import { RadfiApiError } from '../chains/bitcoin/RadfiProvider.js';
 import {
   adjustAmountByFee,
   assertProductionSwapRoute,
@@ -97,8 +97,8 @@ import type {
   LimitOrderActionParams,
   SwapActionParams,
 } from './SwapService.js';
-import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
-import type { XrpDestinationReadiness } from '../shared/services/spoke/XrpSpokeService.js';
+import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
+import type { XrpDestinationReadiness } from '../chains/xrp/XrpSpokeService.js';
 
 // Captured before `beforeEach` spies on them, so refundAddress tests can build real intents.
 const realConstructCreateIntentData = EvmSolverService.constructCreateIntentData;

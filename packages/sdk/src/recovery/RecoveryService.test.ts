@@ -11,7 +11,7 @@ import { expectErr, expectOk } from '../test-utils/result.js';
 import { noopAnalytics, resolveAnalytics } from '../shared/analytics.js';
 import { RecoveryService } from './RecoveryService.js';
 import { SodaxError } from '../errors/SodaxError.js';
-import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
+import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 
 describe('RecoveryService.withdrawHubAsset', () => {
   it('encodes non-EVM spoke addresses before building the asset manager transfer payload', async () => {

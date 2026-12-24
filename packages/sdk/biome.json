@@ -52,12 +52,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "src/shared/utils/shared-utils.ts",
-        "src/shared/services/spoke/SpokeService.ts",
-        "src/swap/**",
-        "!**/*.test.ts"
-      ],
+      "includes": ["src/**", "!src/chains/**", "!**/*.test.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -65,7 +60,7 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "buffer": "Every app loads this file. Use viem's toHex, stringToHex and hexToBytes; code that needs Buffer belongs to the chain that needs it.",
+                  "buffer": "Code outside src/chains is shared by every chain. Use viem's toHex, stringToHex and hexToBytes; code that needs Buffer belongs in the folder of the chain that needs it.",
                   "rlp": "Use viem's toRlp and fromRlp."
                 },
                 "patterns": [
@@ -102,11 +97,11 @@
         "!**/*.test.ts",
         "!src/e2e-tests/**",
         "!src/shared/logger.ts",
-        "!src/shared/entities/btc/RadfiProvider.ts",
-        "!src/shared/entities/solana/utils/utils.ts",
+        "!src/chains/bitcoin/RadfiProvider.ts",
+        "!src/chains/solana/utils/utils.ts",
         "!src/shared/utils/constant-utils.ts",
-        "!src/shared/utils/shared-utils.ts",
-        "!src/shared/utils/stacks-utils.ts",
+        "!src/shared/utils/retry.ts",
+        "!src/chains/stacks/stacks-utils.ts",
         "!src/swap/IntentDataService.ts"
       ],
       "linter": {

@@ -44,7 +44,7 @@ import { SonicSpokeService } from '../shared/services/spoke/SonicSpokeService.js
 import { EvmSolverService } from '../swap/EvmSolverService.js';
 import { SolverApiService } from '../swap/SolverApiService.js';
 import { Sodax } from '../shared/entities/Sodax.js';
-import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
+import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import { okResponse } from '../test-utils/fetch.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../test-utils/walletProviders.js';

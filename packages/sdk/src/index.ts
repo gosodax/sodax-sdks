@@ -1,6 +1,7 @@
 export * from './errors/index.js';
 export * from './shared/index.js';
 export * from './shared/entities/Sodax.js';
+export * from './chains/index.js';
 export * from './moneyMarket/index.js';
 export * from './swap/index.js';
 export * from './backendApi/index.js';

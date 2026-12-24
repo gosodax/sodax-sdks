@@ -148,7 +148,7 @@ Each phase is bounded by a different thing:
 | ↳ any single backend request within it | `min(budget left in the attempt, api.timeout)` |
 | On-chain verification — client-side path only | the source chain's `pollingConfig.maxTimeoutMs` |
 | Relay wait — client-side path only, starts after verification | `max(timeout, RELAY_FALLBACK_FLOOR_MS)` |
-| ↳ each MPC-relay leg, added to the worst case below | at least the source spoke's settlement floor: 5 min for Tron, XRP Ledger, Monad and TON, 15 min for Zcash and Cardano (`<CHAIN>_SETTLEMENT_FLOOR_MS` in each [spoke service](https://github.com/gosodax/sodax-sdks/tree/main/packages/sdk/src/shared/services/spoke)) |
+| ↳ each MPC-relay leg, added to the worst case below | at least the source spoke's settlement floor: 5 min for Tron, XRP Ledger, Monad and TON, 15 min for Zcash and Cardano (`<CHAIN>_SETTLEMENT_FLOOR_MS` in each [spoke service](https://github.com/gosodax/sodax-sdks/tree/main/packages/sdk/src/chains)) |
 | `postExecution` — solver notify, client-side path only | **not** bounded by `timeout` |
 
 Read the constants from source rather than memorising them: `DEFAULT_RELAY_TX_TIMEOUT`, `DEFAULT_BACKEND_API_TIMEOUT` and per-chain `pollingConfig` live in [`@sodax/types`](https://github.com/gosodax/sodax-sdks/tree/main/packages/types/src), and `RELAY_FALLBACK_FLOOR_MS` in [`IntentRelayApiService.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/intentRelay/IntentRelayApiService.ts). Verification timeouts differ widely by chain — Stacks alone is several times Sui's — so derive them per chain from `chains.ts`.

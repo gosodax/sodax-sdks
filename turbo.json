@@ -55,7 +55,11 @@
     },
     "checkTs": {
       "dependsOn": ["^checkTs"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/check-tests-typechecked.mjs"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/check-tests-typechecked.mjs",
+        "$TURBO_ROOT$/scripts/check-sdk-chain-boundaries.mjs"
+      ]
     },
     "checkTs:packages": {
       "dependsOn": ["^checkTs"],

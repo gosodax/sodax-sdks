@@ -30,7 +30,7 @@ import {
 import * as IntentRelayApiService from '../shared/services/intentRelay/IntentRelayApiService.js';
 import { EvmVaultTokenService } from '../shared/services/hub/EvmVaultTokenService.js';
 import { Sodax } from '../shared/entities/Sodax.js';
-import type { XrpDestinationReadiness } from '../shared/services/spoke/XrpSpokeService.js';
+import type { XrpDestinationReadiness } from '../chains/xrp/XrpSpokeService.js';
 import { SodaxError } from '../errors/SodaxError.js';
 import { isAuthFailure } from '../errors/guards.js';
 import { DETAILED_STATUS_NOT_DELIVERED } from '../backendApi/detailedStatusRouting.js';
@@ -38,7 +38,7 @@ import type { DepositRecord } from '../shared/services/mpcRelay/MpcRelayApiServi
 import { invariant } from '../shared/utils/tiny-invariant.js';
 import type { BridgeParams, BridgeWithApprovalParams } from './BridgeService.js';
 import { ATOMIC_BATCH_UNCONFIRMED } from '../shared/utils/approvalBatch.js';
-import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
+import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../test-utils/walletProviders.js';
 

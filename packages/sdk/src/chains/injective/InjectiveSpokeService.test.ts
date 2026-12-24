@@ -1,0 +1,475 @@
+/** Stays module-mocked: `createTransaction` is an `@sodax/injective-sdk` export, whose namespace cannot be spied. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ChainKeys,
+  getIntentRelayChainId,
+  sodaxConfig,
+  spokeChainConfig,
+  type Hex,
+  type IInjectiveWalletProvider,
+  type InjectiveRawTransaction,
+} from '@sodax/types';
+import { toBase64 } from '@sodax/injective-sdk';
+
+const mocks = vi.hoisted(() => ({
+  sleep: vi.fn(),
+  txRawCreate: vi.fn(),
+  // Stub the account fetch + (pure) tx builder + msg constructor so `getRawTransaction` can be
+  // exercised directly (without spying on it) and its fee/funds/accountNumber wiring asserted.
+  fetchCosmosAccount: vi.fn(),
+  chainRestAuthApiEndpoints: [] as string[],
+  baseAccountFromRest: vi.fn(),
+  createTx: vi.fn(),
+  msgExecFromJSON: vi.fn(),
+}));
+
+vi.mock('../../shared/utils/sleep.js', async () => {
+  const actual = await vi.importActual<object>('../../shared/utils/sleep.js');
+  return { ...actual, sleep: mocks.sleep };
+});
+
+vi.mock('@sodax/injective-sdk', async () => {
+  const actual = await vi.importActual<Record<string, unknown>>('@sodax/injective-sdk');
+  return {
+    ...actual,
+    createTransaction: mocks.createTx,
+    ChainRestAuthApi: class {
+      constructor(endpoint: string) {
+        mocks.chainRestAuthApiEndpoints.push(endpoint);
+      }
+      fetchCosmosAccount = mocks.fetchCosmosAccount;
+    },
+    BaseAccount: { fromRestCosmosApi: mocks.baseAccountFromRest },
+    MsgExecuteContract: {
+      ...(actual.MsgExecuteContract as Record<string, unknown>),
+      fromJSON: mocks.msgExecFromJSON,
+    },
+    TxRaw: { create: mocks.txRawCreate },
+  };
+});
+
+import { BackendApiService } from '../../backendApi/BackendApiService.js';
+import { ConfigService } from '../../shared/config/ConfigService.js';
+import { InjectiveSpokeService } from './InjectiveSpokeService.js';
+import { expectOk } from '../../test-utils/result.js';
+import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
+
+// The service only reads `config`, so skip building every other service behind the `Sodax` facade.
+const config = new ConfigService({ api: new BackendApiService(sodaxConfig.api), config: sodaxConfig });
+const injSpoke = new InjectiveSpokeService(config);
+
+const INJ = ChainKeys.INJECTIVE_MAINNET;
+const SONIC = ChainKeys.SONIC_MAINNET;
+
+const injConfig = spokeChainConfig[INJ];
+const INJ_ASSET_MGR = injConfig.addresses.assetManager;
+const INJ_CONNECTION = injConfig.addresses.connection;
+const INJ_BNUSD = injConfig.bnUSD;
+const INJ_NATIVE = injConfig.nativeToken;
+const INJ_NETWORK_ID = injConfig.networkId;
+
+const SRC_ADDR = 'inj1pmdvtjvy9pxr9krx0e8v9q3v7m8q4u0aaaaaaa';
+const HUB_WALLET = '0x2222222222222222222222222222222222222222' as `0x${string}`;
+const DST_ADDR = '0x3333333333333333333333333333333333333333' as `0x${string}`;
+const TX_HASH = '7C0A0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789AB';
+
+const mockInjProvider = {
+  chainType: 'INJECTIVE',
+  execute: vi.fn(),
+  getWalletAddress: vi.fn(),
+} as unknown as IInjectiveWalletProvider;
+
+// A canned rawTx shape that `getRawTransaction` returns; reused across tests to avoid hitting
+// the real gRPC endpoint inside `createTransactionForAddressAndMsg`.
+const makeRawTx = (to: string): InjectiveRawTransaction =>
+  ({
+    from: SRC_ADDR as Hex,
+    to: to as Hex,
+    signedDoc: {
+      bodyBytes: new Uint8Array([1, 2, 3]),
+      chainId: INJ_NETWORK_ID,
+      accountNumber: 0n,
+      authInfoBytes: new Uint8Array([4, 5, 6]),
+    },
+  }) as InjectiveRawTransaction;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.sleep.mockResolvedValue(undefined);
+  mocks.txRawCreate.mockReturnValue({ __fakeTxRaw: true });
+  mocks.msgExecFromJSON.mockImplementation((args: unknown) => ({ __msg: args }));
+  mocks.chainRestAuthApiEndpoints.length = 0;
+  mocks.fetchCosmosAccount.mockResolvedValue({ account: 'raw' });
+  mocks.baseAccountFromRest.mockReturnValue({ accountNumber: 7, sequence: 3, pubKey: { key: 'pk', type: '' } });
+  // `createTransaction` is pure; echo the accountNumber into signDoc so the test verifies the
+  // fetched account number flows through to the returned `signedDoc.accountNumber`.
+  mocks.createTx.mockImplementation((args: { accountNumber: number }) => ({
+    txRaw: { bodyBytes: new Uint8Array([10]), authInfoBytes: new Uint8Array([20]) },
+    signDoc: { accountNumber: BigInt(args.accountNumber) },
+  }));
+  (mockInjProvider.execute as ReturnType<typeof vi.fn>).mockReset();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('InjectiveSpokeService.estimateGas', () => {
+  it('simulates a TxRaw built from the signedDoc and returns {gasWanted, gasUsed}', async () => {
+    vi.spyOn(injSpoke.txClient, 'simulate').mockResolvedValueOnce({
+      gasInfo: { gasWanted: 200_000, gasUsed: 150_000, gasFee: { amount: [], gasLimit: 0 } },
+    } as never);
+
+    const rawTx = makeRawTx(INJ_ASSET_MGR);
+    const result = await injSpoke.estimateGas({ chainKey: INJ, tx: rawTx });
+
+    expect(result).toEqual({ gasWanted: 200_000, gasUsed: 150_000 });
+    // TxRaw.create receives the signedDoc bytes; we can assert against the mock because
+    // the SUT funnels both bodyBytes and authInfoBytes through it.
+    expect(mocks.txRawCreate).toHaveBeenCalledWith({
+      bodyBytes: rawTx.signedDoc.bodyBytes,
+      authInfoBytes: rawTx.signedDoc.authInfoBytes,
+      signatures: [],
+    });
+  });
+});
+
+describe('InjectiveSpokeService.getRawTransaction', () => {
+  const GAS_USED = 500_000;
+  const EXPECTED_GAS = Math.ceil(GAS_USED * 1.2); // GAS_BUFFER_MULTIPLIER
+  // injConfig.gasPrice is '500000000inj' → price 500000000, denom 'inj'.
+  const EXPECTED_FEE_AMOUNT = (BigInt(EXPECTED_GAS) * 500_000_000n).toString();
+  const FUNDS = [{ amount: '1000', denom: INJ_BNUSD }];
+
+  beforeEach(() => {
+    vi.spyOn(injSpoke.txClient, 'simulate').mockResolvedValue({
+      gasInfo: { gasWanted: 600_000, gasUsed: GAS_USED, gasFee: { amount: [], gasLimit: 0 } },
+    } as never);
+  });
+
+  it('fetches the account once, simulates once and rebuilds with a self-pay fee, the funds and the real accountNumber', async () => {
+    const raw = await injSpoke.getRawTransaction(
+      INJ_NETWORK_ID,
+      SRC_ADDR,
+      INJ_ASSET_MGR,
+      { transfer: {} },
+      undefined,
+      FUNDS,
+    );
+
+    // The fetched account number, not the hardcoded 0.
+    expect(raw.signedDoc.accountNumber).toBe(7n);
+    expect(raw.from).toBe(SRC_ADDR);
+    expect(raw.to).toBe(INJ_ASSET_MGR);
+
+    expect(mocks.fetchCosmosAccount).toHaveBeenCalledTimes(1);
+    expect(mocks.fetchCosmosAccount).toHaveBeenCalledWith(SRC_ADDR);
+    expect(mocks.chainRestAuthApiEndpoints).toEqual([injSpoke.endpoints.rest]);
+    expect(mocks.createTx.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ pubKey: 'pk', sequence: 3, accountNumber: 7, chainId: INJ_NETWORK_ID }),
+    );
+
+    expect(injSpoke.txClient.simulate).toHaveBeenCalledTimes(1);
+    // draft (no fee) then final (with fee) — both pure, single account fetch
+    expect(mocks.createTx).toHaveBeenCalledTimes(2);
+    expect(mocks.createTx.mock.calls[0]?.[0]?.fee).toBeUndefined();
+    expect(mocks.createTx.mock.calls[1]?.[0]?.fee).toEqual({
+      amount: [{ denom: 'inj', amount: EXPECTED_FEE_AMOUNT }],
+      gas: EXPECTED_GAS.toString(),
+    });
+    expect(mocks.msgExecFromJSON).toHaveBeenCalledWith(expect.objectContaining({ funds: FUNDS }));
+  });
+
+  it('throws when the account has no on-chain pubKey', async () => {
+    mocks.baseAccountFromRest.mockReturnValueOnce({ accountNumber: 7, sequence: 3, pubKey: { key: '', type: '' } });
+
+    await expect(
+      injSpoke.getRawTransaction(INJ_NETWORK_ID, SRC_ADDR, INJ_ASSET_MGR, { transfer: {} }, undefined, FUNDS),
+    ).rejects.toThrow(/pubKey for .* is missing/);
+  });
+});
+
+describe('InjectiveSpokeService.deposit', () => {
+  const depositParams = <Raw extends boolean>(
+    overrides: Partial<DepositParams<typeof INJ, Raw>>,
+  ): DepositParams<typeof INJ, Raw> =>
+    ({
+      srcAddress: SRC_ADDR,
+      srcChainKey: INJ,
+      to: HUB_WALLET,
+      token: INJ_BNUSD,
+      amount: 1_000n,
+      data: '0x' as Hex,
+      raw: false,
+      walletProvider: mockInjProvider,
+      ...overrides,
+    }) as DepositParams<typeof INJ, Raw>;
+
+  it('raw=true → delegates to getRawTransaction with the asset-manager target and transfer msg', async () => {
+    const fake = makeRawTx(INJ_ASSET_MGR);
+    const spy = vi.spyOn(injSpoke, 'getRawTransaction').mockResolvedValueOnce(fake);
+
+    const result = await injSpoke.deposit(depositParams<true>({ raw: true }));
+
+    expect(result).toBe(fake);
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [chainId, sender, contract, msg] = spy.mock.calls[0] ?? [];
+    expect(chainId).toBe(INJ_NETWORK_ID);
+    expect(sender).toBe(SRC_ADDR);
+    expect(contract).toBe(INJ_ASSET_MGR);
+    expect(msg).toMatchObject({
+      transfer: {
+        token: INJ_BNUSD,
+        amount: '1000',
+      },
+    });
+    // `to` and `data` are byte arrays derived from the hex inputs.
+    expect(Array.isArray((msg as { transfer: { to: unknown } }).transfer.to)).toBe(true);
+    expect(Array.isArray((msg as { transfer: { data: unknown } }).transfer.data)).toBe(true);
+  });
+
+  it('raw=false → walletProvider.execute receives the funds + msg and returns transactionHash', async () => {
+    (mockInjProvider.execute as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      transactionHash: TX_HASH,
+    });
+
+    const result = await injSpoke.deposit(depositParams<false>({ raw: false }));
+
+    expect(result).toBe(TX_HASH);
+    expect(mockInjProvider.execute).toHaveBeenCalledTimes(1);
+    const [from, contract, msg, funds] = (mockInjProvider.execute as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    expect(from).toBe(SRC_ADDR);
+    expect(contract).toBe(INJ_ASSET_MGR);
+    expect(msg).toHaveProperty('transfer');
+    expect(funds).toEqual([{ amount: '1000', denom: INJ_BNUSD }]);
+  });
+});
+
+describe('InjectiveSpokeService.getDeposit', () => {
+  it('queries the asset manager with a base64({get_balance: {denom: token}}) message', async () => {
+    const spy = vi
+      .spyOn(injSpoke.chainGrpcWasmApi, 'fetchSmartContractState')
+      .mockResolvedValueOnce({ data: 'NTAw' } as never); // base64 of "500"
+
+    const result = await injSpoke.getDeposit({
+      srcChainKey: INJ,
+      srcAddress: SRC_ADDR,
+      token: INJ_BNUSD,
+    });
+
+    // The SUT pipes the response through fromBase64 → BigInt(...). The decoded value is the
+    // numeric content of the base64 string.
+    expect(typeof result).toBe('bigint');
+    expect(spy).toHaveBeenCalledWith(INJ_ASSET_MGR, toBase64({ get_balance: { denom: INJ_BNUSD } }));
+  });
+});
+
+describe('InjectiveSpokeService.getWalletBalance / getWalletBalances', () => {
+  const INJ_TOKEN = injConfig.supportedTokens.INJ;
+  const BNUSD_TOKEN = injConfig.supportedTokens.bnUSD;
+  const USDC_TOKEN = injConfig.supportedTokens.USDC;
+  const SODA_TOKEN = injConfig.supportedTokens.SODA;
+  const USDT_TOKEN = injConfig.supportedTokens.USDT;
+
+  const spyPortfolio = (bankBalancesList: { denom: string; amount: string }[]) =>
+    vi
+      .spyOn(injSpoke.indexerGrpcAccountPortfolioApi, 'fetchAccountPortfolioBalances')
+      .mockResolvedValueOnce({ accountAddress: SRC_ADDR, bankBalancesList, subaccountsList: [] } as never);
+
+  it('matches native INJ by the config nativeToken denom, and returns 0n for a denom absent from a fetched portfolio', async () => {
+    spyPortfolio([
+      { denom: BNUSD_TOKEN.address, amount: '5000' },
+      { denom: INJ_NATIVE, amount: '42' },
+    ]);
+
+    const result = await injSpoke.getWalletBalance({ srcChainKey: INJ, srcAddress: SRC_ADDR, token: INJ_TOKEN });
+
+    expect(result).toBe(42n);
+
+    spyPortfolio([{ denom: INJ_NATIVE, amount: '42' }]);
+    expect(await injSpoke.getWalletBalance({ srcChainKey: INJ, srcAddress: SRC_ADDR, token: USDC_TOKEN })).toBe(0n);
+  });
+
+  it('getWalletBalances issues exactly one portfolio fetch for every token and keys by token.address', async () => {
+    const spy = spyPortfolio([
+      { denom: INJ_NATIVE, amount: '11' },
+      { denom: BNUSD_TOKEN.address, amount: '22' },
+      { denom: USDT_TOKEN.address, amount: '33' },
+    ]);
+    const warnSpy = vi.spyOn(config.logger, 'warn');
+
+    const result = await injSpoke.getWalletBalances({
+      srcChainKey: INJ,
+      srcAddress: SRC_ADDR,
+      tokens: Object.values(injConfig.supportedTokens),
+    });
+
+    expect(result).toEqual({
+      [INJ_TOKEN.address]: 11n,
+      [BNUSD_TOKEN.address]: 22n,
+      [USDT_TOKEN.address]: 33n,
+      // Absent denoms are confirmed zeroes, not failures: the bank module omits zero balances.
+      [USDC_TOKEN.address]: 0n,
+      [SODA_TOKEN.address]: 0n,
+    });
+    // A read 0n and a failed-read 0n are indistinguishable in the flat map, so the absent denoms
+    // above must NOT have been logged as failures.
+    expect(warnSpy).not.toHaveBeenCalled();
+    // One shared fetch covers N tokens — the batching invariant this chain's implementation buys.
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(SRC_ADDR);
+  });
+
+  it('getWalletBalance and getWalletBalances reject when the portfolio fetch fails — never an unread 0n', async () => {
+    const rpcError = new Error('indexer unavailable');
+    vi.spyOn(injSpoke.indexerGrpcAccountPortfolioApi, 'fetchAccountPortfolioBalances').mockRejectedValue(rpcError);
+
+    await expect(
+      injSpoke.getWalletBalance({ srcChainKey: INJ, srcAddress: SRC_ADDR, token: BNUSD_TOKEN }),
+    ).rejects.toThrow(rpcError);
+
+    // Nothing was read at all, so a map of zeroes would render a dead indexer as an empty wallet.
+    await expect(
+      injSpoke.getWalletBalances({
+        srcChainKey: INJ,
+        srcAddress: SRC_ADDR,
+        tokens: [INJ_TOKEN, BNUSD_TOKEN],
+      }),
+    ).rejects.toThrow(rpcError);
+  });
+});
+
+describe('InjectiveSpokeService.getState', () => {
+  it('queries the asset manager with a base64({get_state: {}}) message', async () => {
+    const fakeState = { connection: INJ_CONNECTION, owner: 'inj1...' };
+    const spy = vi
+      .spyOn(injSpoke.chainGrpcWasmApi, 'fetchSmartContractState')
+      .mockResolvedValueOnce(fakeState as never);
+
+    const result = await injSpoke.getState(INJ);
+    expect(result).toBe(fakeState);
+    expect(spy).toHaveBeenCalledWith(INJ_ASSET_MGR, toBase64({ get_state: {} }));
+  });
+});
+
+describe('InjectiveSpokeService.sendMessage', () => {
+  const sendMessageParams = <Raw extends boolean>(
+    overrides: Partial<SendMessageParams<typeof INJ, Raw>>,
+  ): SendMessageParams<typeof INJ, Raw> =>
+    ({
+      srcAddress: SRC_ADDR,
+      srcChainKey: INJ,
+      dstChainKey: SONIC,
+      dstAddress: DST_ADDR,
+      payload: '0xdeadbeef' as Hex,
+      raw: false,
+      walletProvider: mockInjProvider,
+      ...overrides,
+    }) as SendMessageParams<typeof INJ, Raw>;
+
+  it('raw=true → delegates to getRawTransaction with the connection target and send_message msg', async () => {
+    const fake = makeRawTx(INJ_CONNECTION);
+    const spy = vi.spyOn(injSpoke, 'getRawTransaction').mockResolvedValueOnce(fake);
+
+    const result = await injSpoke.sendMessage(sendMessageParams<true>({ raw: true }));
+
+    expect(result).toBe(fake);
+    const [chainId, sender, contract, msg] = spy.mock.calls[0] ?? [];
+    expect(chainId).toBe(INJ_NETWORK_ID);
+    expect(sender).toBe(SRC_ADDR);
+    expect(contract).toBe(INJ_CONNECTION);
+    expect(msg).toMatchObject({
+      send_message: {
+        dst_chain_id: Number(getIntentRelayChainId(SONIC)),
+      },
+    });
+    expect(getIntentRelayChainId(SONIC)).toBe(146n);
+  });
+
+  it('raw=false → walletProvider.execute receives the connection target and returns hash', async () => {
+    (mockInjProvider.execute as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      transactionHash: TX_HASH,
+    });
+
+    const result = await injSpoke.sendMessage(sendMessageParams<false>({ raw: false }));
+    expect(result).toBe(TX_HASH);
+    const [, contract, msg] = (mockInjProvider.execute as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    expect(contract).toBe(INJ_CONNECTION);
+    expect(msg).toHaveProperty('send_message');
+  });
+});
+
+describe('InjectiveSpokeService — admin methods', () => {
+  it('receiveMessage / setRateLimit / setConnection / setOwner each call walletProvider.execute on the asset manager', async () => {
+    (mockInjProvider.execute as ReturnType<typeof vi.fn>).mockResolvedValue({
+      transactionHash: TX_HASH,
+    });
+
+    await injSpoke.receiveMessage(
+      SRC_ADDR,
+      INJ,
+      new Uint8Array([1, 2]),
+      '1',
+      new Uint8Array([3, 4]),
+      [new Uint8Array([5, 6])],
+      mockInjProvider,
+    );
+
+    const [from, contract, msg] = (mockInjProvider.execute as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    expect(from).toBe(SRC_ADDR);
+    expect(contract).toBe(INJ_ASSET_MGR);
+    expect(msg).toHaveProperty('recv_message');
+
+    await injSpoke.setRateLimit(INJ, SRC_ADDR, '1000', mockInjProvider);
+    await injSpoke.setConnection(INJ, SRC_ADDR, INJ_CONNECTION, mockInjProvider);
+    await injSpoke.setOwner(SRC_ADDR, 'inj1newowner', INJ, mockInjProvider);
+
+    expect(mockInjProvider.execute as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(4);
+    for (const call of (mockInjProvider.execute as ReturnType<typeof vi.fn>).mock.calls) {
+      expect(call[1]).toBe(INJ_ASSET_MGR);
+    }
+  });
+});
+
+describe('InjectiveSpokeService.waitForTransactionReceipt', () => {
+  it('code!==0 → status:failure with code+rawLog in the error message', async () => {
+    vi.spyOn(injSpoke.txClient, 'fetchTx').mockResolvedValueOnce({ code: 5, rawLog: 'boom' } as never);
+
+    const result = await injSpoke.waitForTransactionReceipt({ chainKey: INJ, txHash: TX_HASH });
+
+    const value = expectOk(result);
+    expect(value.status).toBe('failure');
+    if (value.status !== 'failure') return;
+    expect(value.error.message).toContain('code 5');
+    expect(value.error.message).toContain('boom');
+  });
+
+  it('transient throw → sleeps the caller pollingIntervalMs and recovers on next poll', async () => {
+    vi.spyOn(injSpoke.txClient, 'fetchTx')
+      .mockRejectedValueOnce(new Error('not indexed'))
+      .mockResolvedValueOnce({ code: 0 } as never);
+
+    const result = await injSpoke.waitForTransactionReceipt({
+      chainKey: INJ,
+      txHash: TX_HASH,
+      pollingIntervalMs: 7,
+      maxTimeoutMs: 1000,
+    });
+
+    expect(expectOk(result).status).toBe('success');
+    expect(mocks.sleep).toHaveBeenCalledWith(7);
+  });
+
+  it('persistent throw past deadline → status:timeout', async () => {
+    vi.spyOn(injSpoke.txClient, 'fetchTx').mockRejectedValue(new Error('not indexed'));
+
+    const result = await injSpoke.waitForTransactionReceipt({
+      chainKey: INJ,
+      txHash: TX_HASH,
+      pollingIntervalMs: 1,
+      maxTimeoutMs: 1,
+    });
+
+    expect(expectOk(result).status).toBe('timeout');
+  });
+});
