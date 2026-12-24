@@ -197,6 +197,7 @@
                 "icon": "bitcoin-sign",
                 "pages": [
                   "bitcoin/quickstart",
+                  "bitcoin/swap-with-sdk",
                   "developers/how-to/bitcoin-integration",
                   "developers/how-to/migrate-from-bound",
                   "developers/how-to/bitcoin-bound"

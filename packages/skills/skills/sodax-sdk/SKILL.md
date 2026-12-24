@@ -25,7 +25,7 @@ If the user has already picked a single feature, load the matching granular skil
 
 | Feature | Granular skill | Trigger phrases |
 |---|---|---|
-| Native Bitcoin (swap from or to BTC, bridge, money market, refund) | [`integration/knowledge/recipes/bitcoin-mpc.md`](./integration/knowledge/recipes/bitcoin-mpc.md) | "add Bitcoin", "swap BTC", "receive BTC", and any Radfi / Bound code to move off |
+| Native Bitcoin (swap from or to BTC, bridge, money market) | [`integration/knowledge/recipes/bitcoin-mpc.md`](./integration/knowledge/recipes/bitcoin-mpc.md) | "add Bitcoin", "swap BTC", "receive BTC", and any Radfi / Bound code to move off |
 | Intent-based swap (market + limit orders) | [`./swap/SKILL.md`](./swap/SKILL.md) | "swap with Sodax", "limit order", "cancel intent" |
 | Cross-chain lending / borrowing | [`./money-market/SKILL.md`](./money-market/SKILL.md) | "supply", "borrow", "withdraw collateral", "repay" |
 | Direct token bridge via vault | [`./bridge/SKILL.md`](./bridge/SKILL.md) | "bridge tokens", "cross-chain transfer" |

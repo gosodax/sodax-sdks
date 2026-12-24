@@ -2,20 +2,22 @@
 
 Native BTC from the user's own address, with `ChainKeys.BITCOIN_MPC_MAINNET`. No sign-in, no trading wallet, no approval, and no Bitcoin-specific hooks.
 
-Docs: [quickstart](https://docs.sodax.com/bitcoin/quickstart), [Bitcoin guide](https://docs.sodax.com/developers/how-to/bitcoin-integration). An app that already uses Bound: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
+Docs: [Swap with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk), [API quickstart](https://docs.sodax.com/bitcoin/quickstart) (a server or another language), [Bitcoin guide](https://docs.sodax.com/developers/how-to/bitcoin-integration). An app that already uses Bound: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
 
 ## Rules
 
 - **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. Until then the SDK refuses the swap before signing.
 - **DO** give a swap from BTC a deadline in hours: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
 - **DO** show the user a quote before they can swap.
-- **DO** save that an attempt started before the wallet opens, and save the transaction hash as soon as the BTC is sent.
+- **DO** save that an attempt started before the wallet opens, and save the result as soon as the BTC is sent.
+- **DO** hand a sent swap to SODAX with `sodax.api.swaps.submitTx`. SODAX finishes it, so the user can close the page. Submitting is safe to repeat.
+- **DO** set up a SODAX API key before any BTC is sent. Without one submitting fails with a 401. Keep it on your server and point `SodaxProvider` at [your own proxy](https://docs.sodax.com/developers/how-to/api-key-good-practices).
 - **DO** set `allowPartialFill: false`. Limit orders and `cancelIntent` are refused from Bitcoin.
 - **DO** tell users not to pay from an address that holds inscriptions. The SDK cannot recognise all of them.
-- **DO NOT** send a deposit again after an error or a timeout. Resume it with the same hash.
+- **DO NOT** send a deposit again after an error or a timeout. Submit the saved swap again, or for other actions resume with the same ID.
 - **DO NOT** subtract the 2,000 sat payout fee from a swap quote: the quote already has it taken off. It does come off a bridge, withdraw, borrow or refund.
 - **DO NOT** use `ChainKeys.BITCOIN_MAINNET`, a sign-in or a trading wallet in new code. That is the deprecated Bound path.
-- **DO NOT** use `useSwap`, `useBridge`, `useSupply` or `useRepay` from BTC when the user can close the tab. They return the hash only after the wait. Use the [recipe](../recipes/bitcoin.md) for swaps, and [send, save, settle](#bridge-and-money-market-from-btc) for the rest.
+- **DO NOT** use `useSwap`, `useBridge`, `useSupply` or `useRepay` from BTC when the user can close the tab. They wait for Bitcoin in the browser and stop if the page closes. Use the [recipe](../recipes/bitcoin.md) for swaps, and [send, save, settle](#bridge-and-money-market-from-btc) for the rest.
 
 ## What to use
 
@@ -23,7 +25,7 @@ Docs: [quickstart](https://docs.sodax.com/bitcoin/quickstart), [Bitcoin guide](h
 | --- | --- |
 | Swap from BTC | The [recipe](../recipes/bitcoin.md#swap-from-btc) |
 | Swap to BTC | The [recipe](../recipes/bitcoin.md#swap-to-btc) |
-| Refund an expired swap from BTC | The [recipe's](../recipes/bitcoin.md#refund-an-expired-swap-from-btc) `refundBtc` |
+| A swap the server cannot finish | The [recipe's](../recipes/bitcoin.md#finish-a-swap-yourself) `finishSwap` |
 | Bridge, supply, repay, withdraw, borrow from BTC | [Send, save, settle](#bridge-and-money-market-from-btc) |
 | Balance | `useBalances` |
 

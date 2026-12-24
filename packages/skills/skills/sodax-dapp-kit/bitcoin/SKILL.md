@@ -1,6 +1,6 @@
 ---
 name: sodax-dapp-kit-bitcoin
-description: 'Granular skill for native Bitcoin in a React dapp with @sodax/dapp-kit v2, over MPC Bitcoin (ChainKeys.BITCOIN_MPC_MAINNET): swap from or to BTC, bridge BTC, use BTC in the money market, connect a Bitcoin wallet, show the spendable balance, resume a pending deposit and refund an expired swap. Use when a React dapp task involves BTC or Bitcoin (e.g. "add Bitcoin", "swap BTC to USDC", "receive BTC", "BTC as collateral", "Bitcoin deposit stuck", "refund BTC swap"). Also use when code or a request mentions Radfi or Bound Exchange (useRadfiSession, trading wallet, BITCOIN_MAINNET): that path is deprecated, and this skill moves it to MPC Bitcoin. Covers integration (new code) and migration (v1 Radfi hooks). Links into the parent sodax-dapp-kit knowledge tree.'
+description: 'Granular skill for native Bitcoin in a React dapp with @sodax/dapp-kit v2, over MPC Bitcoin (ChainKeys.BITCOIN_MPC_MAINNET): swap from or to BTC, bridge BTC, use BTC in the money market, connect a Bitcoin wallet, show the spendable balance, hand a swap to the SODAX server so the user can close the page, and finish a pending one. Use when a React dapp task involves BTC or Bitcoin (e.g. "add Bitcoin", "swap BTC to USDC", "receive BTC", "BTC as collateral", "Bitcoin deposit stuck", "refund BTC swap"). Also use when code or a request mentions Radfi or Bound Exchange (useRadfiSession, trading wallet, BITCOIN_MAINNET): that path is deprecated, and this skill moves it to MPC Bitcoin. Covers integration (new code) and migration (v1 Radfi hooks). Links into the parent sodax-dapp-kit knowledge tree.'
 license: MIT
 metadata:
   version: '0.0.1'
@@ -23,15 +23,15 @@ Bitcoin in SODAX means **MPC Bitcoin**: `ChainKeys.BITCOIN_MPC_MAINNET`. Users p
 
 1. [`../integration/knowledge/ai-rules.md`](../integration/knowledge/ai-rules.md) — DO / DO NOT (read first).
 2. [`../integration/knowledge/features/bitcoin.md`](../integration/knowledge/features/bitcoin.md) — the Bitcoin rules, wallet connection, balance, bridge and money market, limits.
-3. [`../integration/knowledge/recipes/bitcoin.md`](../integration/knowledge/recipes/bitcoin.md) — complete code: swap from BTC with resume, swap to BTC, refund. Copy it; do not rewrite the resume logic.
+3. [`../integration/knowledge/recipes/bitcoin.md`](../integration/knowledge/recipes/bitcoin.md) — complete code: send, submit and follow a swap from BTC, and swap to BTC. Copy it; do not rewrite the save and submit logic.
 
 ### Bitcoin-specific anti-patterns
 
-- **Sending again after an error or a timeout.** The first BTC may still arrive, so the user pays twice. Resume with the saved hash.
+- **Sending again after an error or a timeout.** The first BTC may still arrive, so the user pays twice. Submit the saved swap again.
 - **A 5-minute deadline on a swap from BTC.** It expires before the deposit confirms. Use hours.
 - **`useSwap` from BTC in a page the user can close.** It returns the hash only after the confirmation. Use the recipe.
 - **Offering BTC swaps without checking the token list.** `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` must list BTC.
-- **Never asking for the refund.** An expired swap from BTC is paid back only when the app calls `refundBtc`.
+- **Waiting for Bitcoin in the browser.** Nobody keeps a page open for an hour. Submit the swap with `sodax.api.swaps.submitTx`, and SODAX finishes it.
 
 ## Leaving Bound
 
@@ -41,7 +41,7 @@ Bitcoin in SODAX means **MPC Bitcoin**: `ChainKeys.BITCOIN_MPC_MAINNET`. Users p
 ## Verification
 
 1. `pnpm tsc --noEmit` clean.
-2. The transaction hash is saved before the app waits for Bitcoin, and a reload resumes the same swap.
+2. The sent swap is saved before it is submitted, and a reload submits the same swap again.
 3. No error path sends a deposit again while a hash or tracking ID exists.
 4. Every swap from BTC has a deadline in hours.
 5. No `BITCOIN_MAINNET` and no `useRadfi*` in new code.

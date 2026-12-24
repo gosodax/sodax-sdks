@@ -1,38 +1,41 @@
 // #region script
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { Sodax } from '@sodax/sdk';
-import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
-import { btcQuoteRequest, swapBtcToUsdc } from './swap-btc.js';
+import * as ecc from '@bitcoinerlab/secp256k1';
+import { networks, payments } from 'bitcoinjs-lib';
+import { ECPairFactory } from 'ecpair';
+import { buildPayment, createSwap, getQuote, getStatus, sendBtc, type SignedSwap, submitSwap } from './swap-btc.js';
 
-const { BTC_PRIVATE_KEY, RECIPIENT } = process.env;
-if (!BTC_PRIVATE_KEY || !RECIPIENT) throw new Error('Set BTC_PRIVATE_KEY and RECIPIENT');
+const { BTC_WIF, RECIPIENT } = process.env;
+if (!BTC_WIF || !RECIPIENT) throw new Error('Set BTC_WIF and RECIPIENT');
 
-const walletProvider = new BitcoinWalletProvider({
-  type: 'PRIVATE_KEY',
-  privateKey: `0x${BTC_PRIVATE_KEY.replace(/^0x/, '')}`, // hex
-  network: 'MAINNET', // pays from the key's bc1q… address
-});
+const key = ECPairFactory(ecc).fromWIF(BTC_WIF, networks.bitcoin);
+const from = payments.p2wpkh({ pubkey: key.publicKey, network: networks.bitcoin }).address;
+if (!from) throw new Error('Invalid BTC_WIF');
+console.log(`Paying from ${from}`);
 
 const file = 'btc-swap.json';
-const store = {
-  load: () => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined),
-  save: (swap: object) => writeFileSync(file, JSON.stringify(swap)),
-  clear: () => rmSync(file, { force: true }),
-};
+if (!existsSync(file)) {
+  const quote = await getQuote(100_000); // sats
+  console.log(`About ${Number(quote.quotedAmount) / 1e6} USDC`);
 
-const sodax = new Sodax();
-const amount = 100_000n; // sats
+  const swap = await createSwap(quote, from, RECIPIENT);
+  const payment = await buildPayment(from, swap.tx);
+  const signed = payment.signAllInputs(key).finalizeAllInputs().extractTransaction();
 
-async function getQuote() {
-  const request = btcQuoteRequest(sodax, amount);
-  if (!request) throw new Error('BTC to USDC swaps are not live yet');
-  const quote = await sodax.swaps.getQuote(request);
-  if (!quote.ok) throw new Error(`Quote failed: ${quote.error.detail.message}`);
-  console.log(`About ${Number(quote.value.quoted_amount) / 1e6} USDC`);
-  return quote.value.quoted_amount;
+  // Save before sending. If anything stops after this, run the script again.
+  writeFileSync(file, JSON.stringify({ ...swap, from, txHash: signed.getId(), rawTx: signed.toHex() }));
 }
 
-const quotedUsdc = store.load() ? undefined : await getQuote(); // a saved swap needs no quote
-const state = await swapBtcToUsdc({ sodax, walletProvider, amount, recipient: RECIPIENT, quotedUsdc }, store);
-console.log(state); // 'solved', 'failed' or 'pending'
+const swap: SignedSwap = JSON.parse(readFileSync(file, 'utf8'));
+await sendBtc(swap);
+await submitSwap(swap);
+console.log(`Submitted ${swap.txHash}. You can stop here, and run this again to check.`);
+
+let result = await getStatus(swap.txHash);
+while (result.status !== 'solved' && result.status !== 'failed') {
+  await new Promise(resolve => setTimeout(resolve, 30_000));
+  result = await getStatus(swap.txHash);
+}
+console.log(result.status, result.userMessage ?? '');
+if (result.status === 'solved') rmSync(file);
 // #endregion script

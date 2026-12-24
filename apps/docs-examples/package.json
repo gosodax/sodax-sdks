@@ -14,9 +14,12 @@
     "clean": "rm -rf node_modules && rm -rf .turbo"
   },
   "dependencies": {
+    "@bitcoinerlab/secp256k1": "1.2.0",
     "@sodax/dapp-kit": "workspace:*",
     "@sodax/sdk": "workspace:*",
     "@sodax/wallet-sdk-core": "workspace:*",
+    "bitcoinjs-lib": "6.1.7",
+    "ecpair": "2.1.0",
     "react": "catalog:"
   },
   "devDependencies": {

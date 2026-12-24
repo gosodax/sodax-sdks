@@ -2,24 +2,26 @@
 
 Native BTC from the user's own address, with `ChainKeys.BITCOIN_MPC_MAINNET`. No sign-in, no trading wallet, no approval.
 
-Docs: [quickstart](https://docs.sodax.com/bitcoin/quickstart), [Bitcoin guide](https://docs.sodax.com/developers/how-to/bitcoin-integration). An app that already uses Bound: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
+Docs: [Swap with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk), [API quickstart](https://docs.sodax.com/bitcoin/quickstart) (a server or another language), [Bitcoin guide](https://docs.sodax.com/developers/how-to/bitcoin-integration). An app that already uses Bound: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
 
 ## Rules
 
 - **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. Until then the SDK refuses the swap before signing.
 - **DO** give a swap from BTC a deadline in hours: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
 - **DO** show the user a quote before they can swap.
-- **DO** save that an attempt started before the wallet opens, and save the transaction hash as soon as the BTC is sent.
+- **DO** save that an attempt started before the wallet opens, and save the result as soon as the BTC is sent.
+- **DO** hand a sent swap to SODAX with `sodax.api.swaps.submitTx`. SODAX finishes it, so the user can close the page. Submitting is safe to repeat.
+- **DO** set a SODAX API key before any BTC is sent. Without one submitting fails with a 401. Keep it on a server: a browser app sends its calls through [its own proxy](https://docs.sodax.com/developers/how-to/api-key-good-practices).
 - **DO** set `allowPartialFill: false`. Limit orders and `cancelIntent` are refused from Bitcoin.
 - **DO** tell users not to pay from an address that holds inscriptions. The SDK cannot recognise all of them.
-- **DO NOT** send a deposit again after an error or a timeout. Resume it with the same hash.
+- **DO NOT** send a deposit again after an error or a timeout. Submit the saved swap again, or for other actions resume with the same ID.
 - **DO NOT** subtract the 2,000 sat payout fee from a swap quote: the quote already has it taken off. It does come off a bridge, withdraw, borrow or refund.
 - **DO NOT** use `ChainKeys.BITCOIN_MAINNET`, a sign-in or a trading wallet in new code. That is the deprecated Bound path.
-- **DO NOT** use `swap()`, `bridge()`, `supply()` or `repay()` from BTC in an app or script that can stop midway. They return the hash only after the wait. Use the flows below.
+- **DO NOT** use `swap()`, `bridge()`, `supply()` or `repay()` from BTC in an app or script that can stop midway. They wait for Bitcoin in the app and stop if it closes. Use the flows below.
 
 ## Swap from BTC
 
-Call `swapBtcToUsdc` to start a swap. After any error or restart, call it again with the same `store`: it resumes the saved swap and never pays twice.
+Call `sendBtc` once, then `submitSwap`, then read `getSwapState` whenever you like. After an error or a restart, call only `submitSwap` again.
 
 ```ts
 import { ChainKeys, summarizeSwapStatus } from '@sodax/sdk';
@@ -46,7 +48,6 @@ export function btcQuoteRequest(sodax: Sodax, amount: bigint) {
 async function prepareSwap({ sodax, walletProvider, amount, recipient, quotedUsdc }: SwapInput) {
   const route = btcQuoteRequest(sodax, amount);
   if (!route) throw new Error('BTC to USDC swaps are not live yet');
-  if (!quotedUsdc) throw new Error('Get a quote first');
 
   const deadline = await sodax.swaps.getSwapDeadline(7_200n); // 2 hours
   if (!deadline.ok) throw deadline.error;
@@ -66,7 +67,7 @@ async function prepareSwap({ sodax, walletProvider, amount, recipient, quotedUsd
   } satisfies CreateIntentParams;
 }
 
-export type SavedSwap = { deadline: string; txHash?: string };
+export type SavedSwap = { txHash?: string; submission?: string };
 export type SwapStore = {
   load: () => SavedSwap | undefined;
   save: (swap: SavedSwap) => void;
@@ -77,84 +78,68 @@ export type SwapInput = {
   walletProvider: IBitcoinWalletProvider;
   amount: bigint; // sats
   recipient: string; // the user's address on Base
-  quotedUsdc?: bigint; // the quote the user saw; not needed to resume
+  quotedUsdc: bigint; // the quote the user saw
 };
 
-async function sendBtc(input: SwapInput, store: SwapStore): Promise<SavedSwap> {
+/** Asks the user to sign, sends the BTC, and saves what the server needs. */
+export async function sendBtc(input: SwapInput, store: SwapStore) {
+  if (store.load()) throw new Error('Finish the saved swap first');
   const params = await prepareSwap(input);
-  const deadline = params.deadline.toString();
 
-  store.save({ deadline }); // before the wallet signs
+  store.save({}); // before the wallet opens
   const created = await input.sodax.swaps.createIntent<typeof BITCOIN, false>({
     params,
     walletProvider: input.walletProvider,
   });
-
-  // An error that carries a hash means the BTC may have been sent, so keep going with that hash.
-  const txHash = created.ok ? created.value.tx : created.error.context?.srcTxHash;
-  if (txHash) {
-    store.save({ deadline, txHash });
-    return { deadline, txHash };
+  if (!created.ok) {
+    // An error that carries a hash means the BTC may have been sent. Without one, nothing was sent.
+    const txHash = created.error.context?.srcTxHash;
+    if (txHash) store.save({ txHash });
+    else store.clear();
+    throw created.error;
   }
-  store.clear(); // nothing was sent
-  throw created.ok ? new Error('No transaction hash') : created.error;
+
+  const { tx, intent, relayData } = created.value;
+  const submission = {
+    txHash: tx,
+    srcChainKey: BITCOIN,
+    walletAddress: params.srcAddress,
+    intent,
+    relayData: relayData.payload,
+  };
+  store.save({
+    txHash: tx,
+    submission: JSON.stringify(submission, (_, value) => (typeof value === 'bigint' ? value.toString() : value)),
+  });
 }
 
-const isHex = (value: string): value is `0x${string}` => value.startsWith('0x');
+/** Hands the saved swap to SODAX and returns its transaction hash. Safe to repeat. */
+export async function submitSwap(sodax: Sodax, store: SwapStore) {
+  const { txHash, submission } = store.load() ?? {};
+  if (!txHash) throw new Error('Interrupted while signing. Check the wallet for a new BTC transaction.');
+  if (!submission) throw new Error('The BTC may have been sent. Finish this swap with finishSwap.');
 
-async function readState(sodax: Sodax, srcTxHash: string) {
+  const submitted = await sodax.api.swaps.submitTx(JSON.parse(submission));
+  if (!submitted.ok) throw submitted.error;
+  if (!submitted.value.success) throw new Error(submitted.value.data.message);
+  return txHash;
+}
+
+/** 'pending', 'solved' or 'failed'. */
+export async function getSwapState(sodax: Sodax, srcTxHash: string) {
   const status = await sodax.swaps.getDetailedStatus({ srcChainKey: BITCOIN, srcTxHash });
   return status.ok ? summarizeSwapStatus(status.value).state : 'pending';
-}
-
-async function finishSwap(sodax: Sodax, txHash: string, deadline: bigint) {
-  // Wait for the Bitcoin confirmation: about 10 minutes, sometimes an hour.
-  const settled = await sodax.spoke.settle({
-    chainKey: BITCOIN,
-    tx: txHash,
-    direction: 'inbound',
-    relayData: { address: '0x', payload: '0x' }, // unused for Bitcoin
-  });
-  if (!settled.ok) throw settled.error.cause;
-  const hubTxHash = settled.value.dstChainTxHash;
-  if (!isHex(hubTxHash)) throw new Error('Invalid hub transaction hash');
-
-  const state = await readState(sodax, txHash);
-  if (state !== 'pending') return state;
-
-  // Tell the solver to fill the swap. Past the deadline it is refunded instead.
-  const { timestamp } = await sodax.hubProvider.publicClient.getBlock();
-  if (timestamp < deadline) {
-    const posted = await sodax.swaps.postExecution({ intent_tx_hash: hubTxHash });
-    if (!posted.ok) throw posted.error;
-  }
-
-  for (let i = 0; i < 120; i++) {
-    const state = await readState(sodax, txHash);
-    if (state !== 'pending') return state;
-    await new Promise(resolve => setTimeout(resolve, 15_000));
-  }
-  return 'pending';
-}
-
-/** Starts a swap, or resumes the saved one. After any error, call it again. */
-export async function swapBtcToUsdc(input: SwapInput, store: SwapStore) {
-  const { txHash, deadline } = store.load() ?? (await sendBtc(input, store));
-  if (!txHash) throw new Error('Interrupted while signing. Check the wallet for a new BTC transaction.');
-
-  const state = await finishSwap(input.sodax, txHash, BigInt(deadline));
-  if (state === 'solved') store.clear();
-  return state;
 }
 ```
 
 | Result | What to do |
 | --- | --- |
-| `solved` | Done. The saved swap is cleared |
-| `pending` | Call it again. It keeps waiting for the same swap |
-| `failed` | The swap expired. [Refund it](#refund-an-expired-swap-from-btc), and call `store.clear()` only once the refund has returned its transaction. Until then, no new swap can start |
-| Throws `Interrupted while signing` | Check the wallet for a new BTC transaction. If there is one, save its ID as `txHash` and call again. If not, call `store.clear()` |
-| Throws anything else | Call it again. If a hash was saved, it resumes; if nothing was sent, it starts over |
+| `solved` | Done. Call `store.clear()` |
+| `pending` | Nothing. Check again later |
+| `failed` | Nothing to do: SODAX sends the BTC back, less a 2,000 sat fee. Call `store.clear()` |
+| Throws `Interrupted while signing` | Check the wallet for a new BTC transaction. If there is one, [finish the swap yourself](#finish-a-swap-yourself) with its ID. If not, call `store.clear()` |
+| Throws `The BTC may have been sent`, or submitting keeps failing | [Finish the swap yourself](#finish-a-swap-yourself) with the saved `txHash` |
+| Throws anything else | Try again. If a swap is saved, only call `submitSwap` |
 
 Saved as `swap-btc.ts`, it runs from a script (`script.mts`):
 
@@ -162,7 +147,7 @@ Saved as `swap-btc.ts`, it runs from a script (`script.mts`):
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { Sodax } from '@sodax/sdk';
 import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
-import { btcQuoteRequest, swapBtcToUsdc } from './swap-btc.js';
+import { btcQuoteRequest, getSwapState, sendBtc, submitSwap } from './swap-btc.js';
 
 const { BTC_PRIVATE_KEY, RECIPIENT } = process.env;
 if (!BTC_PRIVATE_KEY || !RECIPIENT) throw new Error('Set BTC_PRIVATE_KEY and RECIPIENT');
@@ -180,7 +165,7 @@ const store = {
   clear: () => rmSync(file, { force: true }),
 };
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
 const amount = 100_000n; // sats
 
 async function getQuote() {
@@ -192,23 +177,31 @@ async function getQuote() {
   return quote.value.quoted_amount;
 }
 
-const quotedUsdc = store.load() ? undefined : await getQuote(); // a saved swap needs no quote
-const state = await swapBtcToUsdc({ sodax, walletProvider, amount, recipient: RECIPIENT, quotedUsdc }, store);
-console.log(state); // 'solved', 'failed' or 'pending'
+if (!store.load()) {
+  await sendBtc({ sodax, walletProvider, amount, recipient: RECIPIENT, quotedUsdc: await getQuote() }, store);
+}
+const txHash = await submitSwap(sodax, store);
+console.log(`Submitted ${txHash}. You can stop here, and run this again to check.`);
+
+let state = await getSwapState(sodax, txHash);
+while (state === 'pending') {
+  await new Promise(resolve => setTimeout(resolve, 30_000));
+  state = await getSwapState(sodax, txHash);
+}
+store.clear();
+console.log(state); // 'solved' or 'failed'
 ```
 
 **Unsigned (`raw: true`) deposits:** `createIntent` returns a payment description (`to`, `value` and the memo in `data`), not a PSBT. Prefer the signed flow above with your own `IBitcoinWalletProvider`.
 
 ## Swap to BTC
 
-Two steps: send the tokens, then finish the swap. Do not use `swapWithApproval()` in an app that can stop midway: it returns the hash only at the end.
-
-**1. Send.** This pays with USDC on Base, and asks for the approval when it is needed:
+The same steps: send, save, submit, check. This pays with USDC on Base, and asks for the approval when it is needed:
 
 ```ts
 import { ChainKeys, type CreateIntentParams, type IEvmWalletProvider, type Sodax } from '@sodax/sdk';
 
-/** Sends the USDC and returns the transaction hash. */
+/** Sends the USDC and returns what submitTx needs. */
 async function sendUsdcForBtc(
   sodax: Sodax,
   walletProvider: IEvmWalletProvider, // the user's Base wallet
@@ -219,7 +212,7 @@ async function sendUsdcForBtc(
   const btc = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET).find(t => t.symbol === 'BTC');
   if (!usdc || !btc) throw new Error('USDC to BTC swaps are not live yet');
 
-  const deadline = await sodax.swaps.getSwapDeadline(1_800n); // 30 minutes, leaves time to approve and resume
+  const deadline = await sodax.swaps.getSwapDeadline(1_800n); // 30 minutes, leaves time to approve
   if (!deadline.ok) throw deadline.error;
 
   const params = {
@@ -246,109 +239,66 @@ async function sendUsdcForBtc(
   }
 
   const created = await sodax.swaps.createIntent<typeof ChainKeys.BASE_MAINNET, false>({ params, walletProvider });
-  // An error that carries a hash means the USDC may have been sent, so keep going with that hash.
-  const srcTxHash = created.ok ? created.value.tx : created.error.context?.srcTxHash;
-  if (!srcTxHash) throw created.ok ? new Error('No transaction hash') : created.error;
-  return srcTxHash;
+  // If the error has context.srcTxHash, the USDC may have been sent: do not send again, finish that swap yourself.
+  if (!created.ok) throw created.error;
+  const { tx, intent, relayData } = created.value;
+  return {
+    txHash: tx,
+    srcChainKey: params.srcChainKey,
+    walletAddress: params.srcAddress,
+    intent,
+    relayData: relayData.payload,
+  };
 }
 ```
 
-**Save the returned hash and the Bitcoin address right away.** While a swap is saved, do not send another one: go to step 2. If the app stopped while the wallet was open, check the wallet's history before sending again.
-
-**2. Finish.** Call `finishSwapToBtc` with the saved values, also after a restart. It tells the solver to fill the swap, and returns the Bitcoin transaction. If it throws or returns `'pending'`, call it again:
+**Save the returned object right away**, with its `bigint` values as strings, as `sendBtc` does. While a swap is saved, do not send another one. Then submit it:
 
 ```ts
-import { ChainKeys, encodeRecipient, isFillEvent, summarizeSwapStatus, type Sodax } from '@sodax/sdk';
+// @ai-snippets-skip
+import { ChainKeys, summarizeSwapStatus } from '@sodax/sdk';
+
+const submitted = await sodax.api.swaps.submitTx(submission); // safe to repeat
+if (!submitted.ok) throw submitted.error;
+
+// Later, as often as you like:
+const status = await sodax.swaps.getDetailedStatus({
+  srcChainKey: ChainKeys.BASE_MAINNET,
+  srcTxHash: submission.txHash,
+});
+const state = status.ok ? summarizeSwapStatus(status.value).state : 'pending';
+```
+
+`'solved'` means the swap is filled and the BTC is on its way. `'failed'` means it expired or was cancelled, and the USDC goes back to the address that paid it.
+
+## Finish a swap yourself
+
+Only when submitting keeps failing, or when there is a transaction hash but no saved `submission`. This does the server's work in the app, so the app must stay open: from Bitcoin it can take an hour. If it throws, call it again with the same hash: it never sends funds again. Then check the status as usual.
+
+```ts
+import { ChainKeys, type Sodax } from '@sodax/sdk';
 
 const isHex = (value: string): value is `0x${string}` => value.startsWith('0x');
 
-/** 'pending', 'failed', or the Bitcoin transaction once the swap is filled. */
-async function readBtcPayout(sodax: Sodax, srcTxHash: string, bitcoinAddress: string) {
-  const status = await sodax.swaps.getDetailedStatus({ srcChainKey: ChainKeys.BASE_MAINNET, srcTxHash });
-  if (!status.ok) return 'pending'; // not on the hub yet
-
-  const { state, hubTxHash, fillTxHash } = summarizeSwapStatus(status.value);
-  if (state !== 'solved') return state;
-
-  // The status can leave out the fill transaction. Then read it from the swap's record.
-  let fill: string | undefined = fillTxHash;
-  if (!fill && hubTxHash) {
-    const record = await sodax.backendApi.getIntentByTxHash(hubTxHash);
-    if (!record.ok) return 'pending';
-    fill = record.value.events.filter(isFillEvent).find(e => e.intentState.remainingInput === '0')?.txHash;
-  }
-  if (!fill) return 'pending';
-
-  // The solver normally starts the payout. This also requests it, and waits for it.
-  const payout = await sodax.swaps.waitForIntentDelivery({
-    chainId: ChainKeys.BITCOIN_MPC_MAINNET,
-    fillTxHash: fill,
-    recipient: encodeRecipient(ChainKeys.BITCOIN_MPC_MAINNET, bitcoinAddress),
-  });
-  if (!payout.ok) throw payout.error;
-  return payout.value.dstTxHash;
-}
-
-async function finishSwapToBtc(sodax: Sodax, srcTxHash: string, bitcoinAddress: string) {
-  const known = await readBtcPayout(sodax, srcTxHash, bitcoinAddress);
-  if (known !== 'pending') return known;
-
+async function finishSwap(
+  sodax: Sodax,
+  chainKey: typeof ChainKeys.BITCOIN_MPC_MAINNET | typeof ChainKeys.BASE_MAINNET, // where the user paid
+  txHash: string,
+) {
+  // Brings the deposit to SODAX. After the deadline this is what gets it refunded.
   const settled = await sodax.spoke.settle({
-    chainKey: ChainKeys.BASE_MAINNET,
-    tx: srcTxHash,
+    chainKey,
+    tx: txHash,
     direction: 'inbound',
-    relayData: { address: '0x', payload: '0x' }, // unused from Base
+    relayData: { address: '0x', payload: '0x' }, // unused from Bitcoin and Base
   });
   if (!settled.ok) throw settled.error.cause;
   const hubTxHash = settled.value.dstChainTxHash;
   if (!isHex(hubTxHash)) throw new Error('Invalid hub transaction hash');
+
+  // Asks the solver to fill the swap.
   const posted = await sodax.swaps.postExecution({ intent_tx_hash: hubTxHash });
   if (!posted.ok) throw posted.error;
-
-  for (let i = 0; i < 120; i++) {
-    const result = await readBtcPayout(sodax, srcTxHash, bitcoinAddress);
-    if (result !== 'pending') return result;
-    await new Promise(resolve => setTimeout(resolve, 15_000));
-  }
-  return 'pending';
-}
-```
-
-`'failed'` means the swap expired or was cancelled. No BTC is paid, and the USDC goes back to the address that paid it. Clear the saved swap on `'failed'` or once you have the Bitcoin transaction.
-
-From another chain, change the chain and token, and pass the `relayData` that `createIntent` returned to `settle`: save it with the hash.
-
-## Refund an expired swap from BTC
-
-SODAX cancels an expired swap, but the BTC goes back only when the app asks for it. Call it only after `swapBtcToUsdc` returned `'failed'`: that call also makes sure the deposit reached SODAX. It returns `undefined` until SODAX has cancelled the swap, so try again later. Safe to repeat: the refund is paid once.
-
-```ts
-import { ChainKeys, summarizeSwapStatus, type Sodax } from '@sodax/sdk';
-
-const isCancelEvent = (event: unknown): event is { txHash: string } =>
-  typeof event === 'object' &&
-  event !== null &&
-  'eventType' in event &&
-  event.eventType === 'intent-cancelled' &&
-  'txHash' in event &&
-  typeof event.txHash === 'string';
-
-/** Returns the refund's Bitcoin transaction, or undefined if the swap is not cancelled yet. */
-async function refundBtc(sodax: Sodax, srcTxHash: string) {
-  const chainKey = ChainKeys.BITCOIN_MPC_MAINNET;
-  const status = await sodax.swaps.getDetailedStatus({ srcChainKey: chainKey, srcTxHash });
-  if (!status.ok) throw status.error;
-  const { state, hubTxHash } = summarizeSwapStatus(status.value);
-  if (state !== 'failed' || !hubTxHash) return undefined;
-
-  const record = await sodax.backendApi.getIntentByTxHash(hubTxHash);
-  if (!record.ok) throw record.error;
-  const cancel = record.value.events.find(isCancelEvent);
-  if (!cancel) return undefined;
-
-  const refund = await sodax.spoke.settleHubRelease(cancel.txHash, chainKey);
-  if (!refund.ok) throw refund.error.cause; // call refundBtc again
-  return refund.value.dstChainTxHash;
 }
 ```
 
@@ -389,7 +339,7 @@ Pre-check a payout with `getUnmetMpcPayoutMinimum({ token, amount })`. A smaller
 
 ## Verification
 
-1. The transaction hash is in durable storage before any `settle` call.
+1. The sent swap is in durable storage before `submitTx` or `settle` is called.
 2. No error path sends a deposit again while a hash or tracking ID exists.
 3. Every swap from BTC has a deadline in hours, not 5 minutes.
 4. `BITCOIN_MAINNET` and `radfi` do not appear in new code.
