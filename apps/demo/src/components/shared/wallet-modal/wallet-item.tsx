@@ -130,6 +130,7 @@ const WalletItem = ({ name, xChainType, onConnectionSuccess }: WalletItemProps) 
               return (
                 <Button
                   key={`${xChainType}-${xConnector.name}`}
+                  aria-label={`Connect ${xConnector.name}`}
                   className="cursor-pointer w-10 h-10 p-1 bg-[#d4c5f9] rounded-[11px] justify-center items-center inline-flex"
                   onClick={() => handleConnect(xConnector)}
                   disabled={isPending && connectingXConnector?.id === xConnector.id}

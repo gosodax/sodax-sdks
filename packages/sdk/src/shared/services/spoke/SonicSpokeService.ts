@@ -72,6 +72,8 @@ export type CreateSonicSwapIntentParams<Raw extends boolean> = {
   solverConfig: SolverConfig;
   fee: PartnerFee | undefined;
   hubProvider: { config: ConfigService; chainConfig: HubConfig };
+  /** Written as `intent.srcAddress` instead of the sender; `createIntentParams.srcAddress` stays the tx sender. */
+  refundAddress?: string;
 } & WalletProviderSlot<SonicChainKey, Raw>;
 
 export class SonicSpokeService {
@@ -248,7 +250,7 @@ export class SonicSpokeService {
   public static async createSwapIntent<Raw extends boolean>(
     params: CreateSonicSwapIntentParams<Raw>,
   ): Promise<[TxReturnType<SonicChainKey, Raw>, Intent, bigint, Hex]> {
-    const { createIntentParams, creatorHubWalletAddress, solverConfig, fee, hubProvider } = params;
+    const { createIntentParams, creatorHubWalletAddress, solverConfig, fee, hubProvider, refundAddress } = params;
     // On Sonic spoke, token/address fields are always EVM-shaped 0x addresses.
     const inputToken = createIntentParams.inputToken as Address;
     const srcAddress = createIntentParams.srcAddress as Address;
@@ -289,7 +291,7 @@ export class SonicSpokeService {
       allowPartialFill: createIntentParams.allowPartialFill,
       srcChain: getIntentRelayChainId(createIntentParams.srcChainKey),
       dstChain: getIntentRelayChainId(createIntentParams.dstChainKey),
-      srcAddress: encodeRecipient(createIntentParams.srcChainKey, createIntentParams.srcAddress),
+      srcAddress: encodeRecipient(createIntentParams.srcChainKey, refundAddress ?? createIntentParams.srcAddress),
       dstAddress: encodeRecipient(createIntentParams.dstChainKey, dstAddress),
       solver: createIntentParams.solver ?? '0x0000000000000000000000000000000000000000',
       data: intentData, // fee amount will be deducted from the input amount; may also carry delivery data

@@ -1,10 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   isAuthFailure,
+  useCancelSwap,
   useDetailedStatus,
   useLeverageYieldDetailedStatus,
   useSodaxContext,
   useSwapsApiSubmitTxStatus,
+  ChainKeys,
+  type Intent,
+  type IntentRelayChainId,
+  type IntentResponseV2,
   type SpokeChainKey,
   type UseDetailedStatusResult,
   type UseLeverageYieldDetailedStatusResult,
@@ -17,6 +22,11 @@ import { getChainIcon, getChainName } from '@/constants';
 import { sodaxScanSearchUrl } from '@/lib/sodaxScan';
 import { useSolverStatus } from '@/hooks/useSolverStatus';
 import { useAppStore } from '@/zustand/useAppStore';
+import { getXChainType, useEvmSwitchChain, useWalletProvider } from '@sodax/wallet-sdk-react';
+import { Button } from '@/components/ui/button';
+import { toIntentRequest } from '@/components/swaps-api/lib/mappers';
+import { signAndBroadcastSwapsApiTx } from '@/components/swaps-api/lib/signAndBroadcast';
+import { formatSwapsApiError, useSwapsApiClient } from '@/components/swaps-api/lib/swapsApi';
 
 /** One side of a swap, for the "AMOUNT TOKEN (NETWORK)" summary. `chain` is a chain key. */
 export type OrderLeg = { amount: string; symbol: string; chain: string };
@@ -30,6 +40,51 @@ export type FinalStatus = { label: string; error?: string; extraRows?: DetailRow
 // Orders carry only JSON-safe scalars so the whole history can be persisted to localStorage
 // (no bigint, no SDK objects). While pending, status is fetched in-component from the stored
 // hash; on settle it is snapshotted into `final` so a reload renders it with zero requests.
+/** An `Intent` with its bigints as decimal strings, so a cancellable order survives the localStorage round trip. */
+export type StoredIntent = Omit<
+  Intent,
+  'intentId' | 'inputAmount' | 'minOutputAmount' | 'deadline' | 'srcChain' | 'dstChain'
+> & {
+  intentId: string;
+  inputAmount: string;
+  minOutputAmount: string;
+  deadline: string;
+  srcChain: string;
+  dstChain: string;
+};
+
+/** Picks the `Intent` fields only: the SDK's intent also carries a bigint `feeAmount` that JSON cannot hold. */
+export function toStoredIntent(intent: Intent): StoredIntent {
+  return {
+    intentId: intent.intentId.toString(),
+    creator: intent.creator,
+    inputToken: intent.inputToken,
+    outputToken: intent.outputToken,
+    inputAmount: intent.inputAmount.toString(),
+    minOutputAmount: intent.minOutputAmount.toString(),
+    deadline: intent.deadline.toString(),
+    allowPartialFill: intent.allowPartialFill,
+    srcChain: intent.srcChain.toString(),
+    dstChain: intent.dstChain.toString(),
+    srcAddress: intent.srcAddress,
+    dstAddress: intent.dstAddress,
+    solver: intent.solver,
+    data: intent.data,
+  };
+}
+
+function fromStoredIntent(stored: StoredIntent): Intent {
+  return {
+    ...stored,
+    intentId: BigInt(stored.intentId),
+    inputAmount: BigInt(stored.inputAmount),
+    minOutputAmount: BigInt(stored.minOutputAmount),
+    deadline: BigInt(stored.deadline),
+    srcChain: BigInt(stored.srcChain) as IntentRelayChainId,
+    dstChain: BigInt(stored.dstChain) as IntentRelayChainId,
+  };
+}
+
 export type SolverOrder = {
   mode: 'solver';
   intentHash: string;
@@ -42,6 +97,10 @@ export type SolverOrder = {
   createdAt?: number;
   summary: OrderSummary;
   final?: FinalStatus;
+  /** Kept so a pending SDK swap can be cancelled from its card; absent on orders saved before it existed. */
+  intent?: StoredIntent;
+  /** The `refundAddress` the swap was created with, when it had one. */
+  refundAddress?: string;
 };
 
 export type SubmitTxOrder = {
@@ -51,6 +110,10 @@ export type SubmitTxOrder = {
   createdAt?: number;
   summary: OrderSummary;
   final?: FinalStatus;
+  /** Kept so a pending Swaps API swap can be cancelled through the API. */
+  intent?: IntentResponseV2;
+  /** The depositor, sent as the cancel's `owner`. */
+  owner?: string;
 };
 
 export type Order = SolverOrder | SubmitTxOrder;
@@ -151,6 +214,7 @@ function baseRows(order: Order): DetailRowData[] {
     // `intentHash` (solver's `intent_hash`) is the same value as `dstTxHash` — the solver echoes the
     // intent tx hash back — so only the Intent Tx row is shown (with Sonic-hub + SodaxScan links).
     const rows: DetailRowData[] = [{ label: 'Order ID', value: order.orderId }];
+    if (order.refundAddress) rows.push({ label: 'Refund To', value: order.refundAddress });
     if (order.srcTxHash) {
       // Src Tx → its own source-chain explorer; SodaxScan (per message) lives on the Intent Tx row.
       rows.push({ label: 'Src Tx', value: order.srcTxHash, links: txLinks(order.srcChainKey, order.srcTxHash) });
@@ -242,6 +306,7 @@ function OrderCard({
   error,
   createdAt,
   onDismiss,
+  action,
 }: {
   title: string;
   label: string;
@@ -250,6 +315,7 @@ function OrderCard({
   error?: string;
   createdAt?: number;
   onDismiss?: () => void;
+  action?: React.ReactNode;
 }) {
   const tone = TONE[toneFromLabel(label)];
   return (
@@ -294,6 +360,7 @@ function OrderCard({
           ))}
         </div>
         {error && <div className="break-words text-xs text-red-500">{error}</div>}
+        {action}
       </div>
     </Card>
   );
@@ -414,6 +481,9 @@ function SubmitTxLiveCard({
   // Derive once (memoized on the React-Query data ref) and reuse in both render and the settle effect.
   const derived = useMemo(() => deriveSubmitTx(statusResponse?.data), [statusResponse]);
   const { label, error, extraRows } = derived;
+  // The hub has no intent until the relay lands, so an earlier cancel reverts.
+  const submitStatus = statusResponse?.data?.status;
+  const isOnHub = !!submitStatus && submitStatus !== 'pending' && submitStatus !== 'relaying';
   useEffect(() => {
     if (TERMINAL_LABELS.has(derived.label)) {
       onSettle(order.txHash, { label: derived.label, error: derived.error, extraRows: derived.extraRows });
@@ -429,7 +499,96 @@ function SubmitTxLiveCard({
       error={error}
       createdAt={order.createdAt}
       onDismiss={onDismiss}
+      action={
+        order.intent && !TERMINAL_LABELS.has(label) ? (
+          <ApiCancelSwapAction
+            srcChainKey={order.srcChainKey as SpokeChainKey}
+            intent={order.intent}
+            owner={order.owner}
+            isOnHub={isOnHub}
+          />
+        ) : undefined
+      }
     />
+  );
+}
+
+/** Cancels through the API with the depositor as `owner`, then relays a spoke-chain cancel to the hub. */
+function ApiCancelSwapAction({
+  srcChainKey,
+  intent,
+  owner,
+  isOnHub,
+}: {
+  srcChainKey: SpokeChainKey;
+  intent: IntentResponseV2;
+  owner?: string;
+  isOnHub: boolean;
+}) {
+  const swapsApi = useSwapsApiClient();
+  const walletProvider = useWalletProvider({ xChainId: srcChainKey });
+  const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: srcChainKey });
+  const chainName = getChainName(srcChainKey) ?? srcChainKey;
+  const [isPending, setIsPending] = useState(false);
+  const [sentTxHash, setSentTxHash] = useState<string>();
+  const [message, setMessage] = useState<{ text: string; isError: boolean }>();
+  // A Solana cancel relay needs relay data and a Bitcoin cancel its own signing path; this demo builds neither.
+  const isUnsupportedSource = ['SOLANA', 'BITCOIN'].includes(getXChainType(srcChainKey) ?? '');
+
+  const onCancel = async (): Promise<void> => {
+    if (!walletProvider) {
+      setMessage({ text: `Connect a ${chainName} wallet to cancel`, isError: true });
+      return;
+    }
+    setMessage(undefined);
+    setIsPending(true);
+    try {
+      const { tx } = await swapsApi.cancelIntent({
+        srcChainKey,
+        intent: toIntentRequest(intent),
+        ...(owner ? { owner } : {}),
+      });
+      const txHash = await signAndBroadcastSwapsApiTx({ chainKey: srcChainKey, tx, walletProvider });
+      if (srcChainKey !== ChainKeys.SONIC_MAINNET) {
+        await swapsApi.submitIntent({ chainId: intent.srcChain, txHash });
+      }
+      setSentTxHash(txHash);
+      setMessage({ text: `Cancel sent (${txHash}); the refund follows on the hub`, isError: false });
+    } catch (error) {
+      setMessage({ text: formatSwapsApiError(error, 'Cancel failed'), isError: true });
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  return (
+    <div className="space-y-1 border-t border-cherry-grey/10 pt-2">
+      {owner && <div className="wrap-anywhere text-xs text-muted-foreground">owner: {owner}</div>}
+      {!isOnHub && (
+        <div className="text-xs text-amber-600">
+          Still relaying: the hub may not have the intent yet, so a cancel can revert.
+        </div>
+      )}
+      {isUnsupportedSource ? (
+        <div className="text-xs text-muted-foreground">
+          Cancel through the API is not wired for {chainName} in this demo.
+        </div>
+      ) : walletProvider && isWrongChain ? (
+        <Button size="sm" variant="outline" onClick={handleSwitchChain}>
+          Switch to {chainName} to cancel
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" onClick={onCancel} disabled={isPending || !!sentTxHash}>
+          <X className="mr-1 h-4 w-4" />
+          {isPending ? 'Cancelling…' : sentTxHash ? 'Cancel sent' : 'Cancel swap (API)'}
+        </Button>
+      )}
+      {message && (
+        <div className={cn('wrap-anywhere text-xs', message.isError ? 'text-red-500' : 'text-muted-foreground')}>
+          {message.text}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -546,7 +705,61 @@ function SwapLiveCard({
       error={error}
       createdAt={order.createdAt}
       onDismiss={onDismiss}
+      action={
+        order.intent && !TERMINAL_LABELS.has(label) ? (
+          <CancelSwapAction srcChainKey={order.srcChainKey as SpokeChainKey} intent={order.intent} />
+        ) : undefined
+      }
     />
+  );
+}
+
+/**
+ * Cancels the swap from the connected source-chain wallet. The SDK refuses before signing unless that wallet owns
+ * the intent, even past the deadline; the refund goes to the intent's source address (its `refundAddress`, if set).
+ */
+function CancelSwapAction({ srcChainKey, intent }: { srcChainKey: SpokeChainKey; intent: StoredIntent }) {
+  const walletProvider = useWalletProvider({ xChainId: srcChainKey });
+  const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: srcChainKey });
+  const cancel = useCancelSwap();
+  const chainName = getChainName(srcChainKey) ?? srcChainKey;
+  const [message, setMessage] = useState<{ text: string; isError: boolean }>();
+
+  const onCancel = async (): Promise<void> => {
+    if (!walletProvider) {
+      setMessage({ text: `Connect a ${chainName} wallet to cancel`, isError: true });
+      return;
+    }
+    setMessage(undefined);
+    const result = await cancel.mutateAsyncSafe({ srcChainKey, walletProvider, intent: fromStoredIntent(intent) });
+    setMessage(
+      result.ok
+        ? {
+            text: `Cancel sent (${result.value.dstChainTxHash || result.value.srcChainTxHash}); the refund follows on the hub`,
+            isError: false,
+          }
+        : { text: result.error instanceof Error ? result.error.message : String(result.error), isError: true },
+    );
+  };
+
+  return (
+    <div className="space-y-1 border-t border-cherry-grey/10 pt-2">
+      {walletProvider && isWrongChain ? (
+        <Button size="sm" variant="outline" onClick={handleSwitchChain}>
+          Switch to {chainName} to cancel
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" onClick={onCancel} disabled={cancel.isPending}>
+          <X className="mr-1 h-4 w-4" />
+          {cancel.isPending ? 'Cancelling…' : 'Cancel swap'}
+        </Button>
+      )}
+      {message && (
+        <div className={cn('wrap-anywhere text-xs', message.isError ? 'text-red-500' : 'text-muted-foreground')}>
+          {message.text}
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -91,6 +91,11 @@ export const swapSupportedTokens = {
     SodaTokens.RDDT,
     SodaTokens.GLD,
     SodaTokens.ANT,
+    SodaTokens.sodaADA,
+    SodaTokens.sodaXRP,
+    SodaTokens.sodaRLUSD,
+    SodaTokens.sodaZEC,
+    SodaTokens.sodaTON,
   ] as const satisfies XToken[],
   [ChainKeys.AVALANCHE_MAINNET]: [
     spokeChainConfig[ChainKeys.AVALANCHE_MAINNET].supportedTokens.AVAX,
@@ -191,6 +196,7 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.TUSD,
     spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.U,
     spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.ZEC,
+    spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.ADA,
   ] as const satisfies XToken[],
   [ChainKeys.HYPEREVM_MAINNET]: [
     spokeChainConfig[ChainKeys.HYPEREVM_MAINNET].supportedTokens.HYPE,
@@ -642,9 +648,13 @@ export const swapSupportedTokens = {
   [ChainKeys.ZCASH_MAINNET]: [
     spokeChainConfig[ChainKeys.ZCASH_MAINNET].supportedTokens.ZEC,
   ] as const satisfies XToken[],
-  // Staging-only for now.
-  [ChainKeys.TON_MAINNET]: [],
-  [ChainKeys.CARDANO_MAINNET]: [],
+  [ChainKeys.CARDANO_MAINNET]: [
+    spokeChainConfig[ChainKeys.CARDANO_MAINNET].supportedTokens.ADA,
+  ] as const satisfies XToken[],
+  [ChainKeys.TON_MAINNET]: [
+    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.TON,
+    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.USDT,
+  ] as const satisfies XToken[],
   // Staging until the solver routes relay chain 322.
   [ChainKeys.BITCOIN_MPC_MAINNET]: [],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
@@ -652,8 +662,8 @@ export const swapSupportedTokens = {
 // Staging-only tokens, disjoint per chain from swapSupportedTokens; full staging set is `getStagingSolverTokens`.
 // Validation accepts either list, so the caller must pick a token valid for its target environment.
 export const stagingSwapSupportedTokens = {
-  // ADA vault liquidity is insufficient to sell in production.
-  [ChainKeys.SONIC_MAINNET]: [SodaTokens.sodaADA] as const satisfies XToken[],
+  // Staging-only like native TRX on Tron.
+  [ChainKeys.SONIC_MAINNET]: [SodaTokens.sodaTRX] as const satisfies XToken[],
   [ChainKeys.AVALANCHE_MAINNET]: [],
   [ChainKeys.ARBITRUM_MAINNET]: [],
   [ChainKeys.BASE_MAINNET]: [
@@ -665,7 +675,7 @@ export const stagingSwapSupportedTokens = {
     spokeChainConfig[ChainKeys.POLYGON_MAINNET].supportedTokens.USDT,
     spokeChainConfig[ChainKeys.POLYGON_MAINNET].supportedTokens.wstETH,
   ] as const satisfies XToken[],
-  [ChainKeys.BSC_MAINNET]: [spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.ADA] as const satisfies XToken[],
+  [ChainKeys.BSC_MAINNET]: [],
   [ChainKeys.HYPEREVM_MAINNET]: [],
   [ChainKeys.LIGHTLINK_MAINNET]: [
     spokeChainConfig[ChainKeys.LIGHTLINK_MAINNET].supportedTokens['HYPE.LL'],
@@ -700,16 +710,11 @@ export const stagingSwapSupportedTokens = {
   ] as const satisfies XToken[],
   // XRPL assets and Robinhood stocks are all production — see swapSupportedTokens.
   [ChainKeys.XRP_MAINNET]: [],
-  // Monad and Zcash promoted to production — see swapSupportedTokens.
+  // Monad, Zcash, Cardano and TON promoted to production — see swapSupportedTokens.
   [ChainKeys.MONAD_MAINNET]: [],
-  [ChainKeys.TON_MAINNET]: [
-    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.TON,
-    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.USDT,
-  ] as const satisfies XToken[],
+  [ChainKeys.TON_MAINNET]: [],
   [ChainKeys.ZCASH_MAINNET]: [],
-  [ChainKeys.CARDANO_MAINNET]: [
-    spokeChainConfig[ChainKeys.CARDANO_MAINNET].supportedTokens.ADA,
-  ] as const satisfies XToken[],
+  [ChainKeys.CARDANO_MAINNET]: [],
   [ChainKeys.BITCOIN_MPC_MAINNET]: [
     spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC,
   ] as const satisfies XToken[],

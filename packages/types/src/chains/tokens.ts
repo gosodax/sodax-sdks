@@ -118,6 +118,9 @@ export const HubVaultSymbols = [
   'sodaZEC',
   'sodaTRX',
   'ANT',
+  'sodaTON',
+  'sodaXRP',
+  'sodaRLUSD',
 ] as const;
 
 export type HubVaultSymbol = (typeof HubVaultSymbols)[number];
@@ -882,6 +885,33 @@ export const SodaTokens = {
     chainKey: ChainKeys.SONIC_MAINNET,
     hubAsset: '0x8357d42E4d9Dc67e2dc2A0056af1E25E788cFAf8',
     vault: '0x8357d42E4d9Dc67e2dc2A0056af1E25E788cFAf8',
+  },
+  sodaTON: {
+    symbol: 'sodaTON',
+    name: 'SODA TON',
+    decimals: 18,
+    address: '0x817137fcddde07b2f662ccaa6550257cfca6445e',
+    chainKey: ChainKeys.SONIC_MAINNET,
+    hubAsset: '0x817137fcddde07b2f662ccaa6550257cfca6445e',
+    vault: '0x817137fcddde07b2f662ccaa6550257cfca6445e',
+  },
+  sodaXRP: {
+    symbol: 'sodaXRP',
+    name: 'SODA XRP',
+    decimals: 18,
+    address: '0xb89B3a6633fb06CAB86b7d54e2f6913C51a73952',
+    chainKey: ChainKeys.SONIC_MAINNET,
+    hubAsset: '0xb89B3a6633fb06CAB86b7d54e2f6913C51a73952',
+    vault: '0xb89B3a6633fb06CAB86b7d54e2f6913C51a73952',
+  },
+  sodaRLUSD: {
+    symbol: 'sodaRLUSD',
+    name: 'SODA RLUSD',
+    decimals: 18,
+    address: '0x3521647869645910b6BbB027E14F3bC583752f5c',
+    chainKey: ChainKeys.SONIC_MAINNET,
+    hubAsset: '0x3521647869645910b6BbB027E14F3bC583752f5c',
+    vault: '0x3521647869645910b6BbB027E14F3bC583752f5c',
   },
 } as const satisfies Record<HubVaultSymbol, XToken>;
 
@@ -2850,7 +2880,7 @@ export const bitcoinSupportedTokens = {
  * use the 160-bit form. `decimals` is the spoke scale (6: drops and relay IOUs), not the 18-decimal hub vault's. */
 export const xrpSupportedTokens = {
   // Native XRP. The spoke-side "address" uses the EVM-zero sentinel (XRPL native has no issuer);
-  // the hub wraps it as wXRP, minted into the XRP vault via the MPC relay.
+  // the hub wraps it as wXRP, minted into the sodaXRP vault via the MPC relay.
   XRP: {
     symbol: 'XRP',
     name: 'XRP',
@@ -2858,7 +2888,7 @@ export const xrpSupportedTokens = {
     address: '0x0000000000000000000000000000000000000000',
     chainKey: ChainKeys.XRP_MAINNET,
     hubAsset: '0xd4FE528Cb89A9228E3167db260A0036942A21277',
-    vault: '0xb89B3a6633fb06CAB86b7d54e2f6913C51a73952',
+    vault: SodaTokens.sodaXRP.address,
   },
   RLUSD: {
     symbol: 'RLUSD',
@@ -2867,7 +2897,7 @@ export const xrpSupportedTokens = {
     address: 'rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De',
     chainKey: ChainKeys.XRP_MAINNET,
     hubAsset: '0x68f7A1C04A596641bB810012A262CD68Bea195af',
-    vault: '0x3521647869645910b6BbB027E14F3bC583752f5c',
+    vault: SodaTokens.sodaRLUSD.address,
   },
   USDC: {
     symbol: 'USDC',
@@ -3394,7 +3424,7 @@ export const bitcoinMpcSupportedTokens = {
 } as const satisfies Record<string, XToken>;
 
 export const tonSupportedTokens = {
-  // Native TON (9 decimals). There is no TON vault, so `vault` is the wrapped hub asset itself.
+  // Native TON (9 decimals), deposited into the sodaTON vault.
   TON: {
     symbol: 'TON',
     name: 'Toncoin',
@@ -3402,7 +3432,7 @@ export const tonSupportedTokens = {
     address: '0x0000000000000000000000000000000000000000',
     chainKey: ChainKeys.TON_MAINNET,
     hubAsset: '0x40ccbaf7FeE4Af5d15E2356c9Cc8fE0d93b3D76e',
-    vault: '0x40ccbaf7FeE4Af5d15E2356c9Cc8fE0d93b3D76e',
+    vault: SodaTokens.sodaTON.address,
   },
   // A jetton is identified by its master contract; `address` is that master.
   USDT: {
@@ -4218,7 +4248,7 @@ export const suiSupportedTokens = {
     symbol: 'SODA',
     name: 'SODAX',
     decimals: 9,
-    address: '0x0a0393721732617a2a771535e83c0a46f04aeef7d03239bbbb1249bc0981b952::soda::SODA',
+    address: '0x171342f6c764c67f1e6d4cf14defc10a07b8d149a4379827b8abe2c2089090dc::soda::SODA',
     chainKey: ChainKeys.SUI_MAINNET,
     hubAsset: '0x5Db9CEc919f40C50809D9490DC3BbA4F05b0a1D7',
     vault: SodaTokens.sodaSODA.address,

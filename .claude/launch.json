@@ -2,6 +2,24 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "dev-wallet",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "sodax-demo-v2", "dev-wallet"],
+      "port": 9010
+    },
+    {
+      "name": "dev-wallet (ephemeral key)",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "sodax-demo-v2", "dev-wallet", "--ephemeral"],
+      "port": 9010
+    },
+    {
+      "name": "demo (dev wallet)",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["VITE_SODAX_DEV_WALLET=1", "BROWSER=none", "pnpm", "--filter", "sodax-demo-v2", "dev"],
+      "port": 3000
+    },
+    {
       "name": "demo",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "sodax-demo-v2", "dev"],

@@ -70,8 +70,8 @@ Before you can cash anything out, tell the portal where to send it. That is the 
 | | |
 | --- | --- |
 | **1 · Asset** | **Always USDC.** You cannot pick a different one. Whatever token the fee came in as, it gets turned into USDC when you cash out. |
-| **2 · Network** | Which network you want the USDC delivered on. See [the list below](#which-networks-you-can-be-paid-on). |
-| **3 · Recipient address** | The address that actually receives the money. It has to be an address on the network you just picked — a Solana address if you picked Solana, a Stellar address if you picked Stellar. It does not have to be your payout wallet, and if you pick a non-Ethereum-style network it cannot be. |
+| **2 · Network** | Which network you want the USDC delivered on. Pick it from the portal's **Network** list; see [Which networks you can be paid on](#which-networks-you-can-be-paid-on). |
+| **3 · Recipient address** | The address that actually receives the money. It has to be an address on the network you just picked, in that network's own format. It does not have to be your payout wallet, and if you pick a non-Ethereum-style network it cannot be. |
 
 Saving this **costs one small transaction on Sonic**, because your choice is recorded on the blockchain rather than in our database. Your payout wallet has to approve that transaction itself, which also means nobody else on your team can change where your money goes. They can see the setting, but not touch it.
 
@@ -83,14 +83,9 @@ Changing it affects your **next** payout. Anything already on its way is unaffec
 
 ### Which networks you can be paid on
 
-| | |
-| --- | --- |
-| Ethereum-style networks | Sonic, Ethereum, Arbitrum, Base, Optimism, Polygon, BNB Chain, Avalanche, Hyper, LightLink, Redbelly |
-| Other networks | Solana, SUI, Stellar, Injective |
+The **Network** list in the Payout destination box always shows the current options, and not every network you can swap to through SODAX is a payout option.
 
 **Sonic is the cheapest and fastest**, because your fees are already sitting there and nothing has to move between networks. Every other choice adds a hop.
-
-NEAR and Stacks are not payout options at the moment, even though you can swap to them through SODAX. The list in the portal is always the current one — it updates itself as networks become available.
 
 ## Claiming your fees
 

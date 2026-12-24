@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  bscSupportedTokens,
   ethereumSupportedTokens,
-  SodaTokens,
   solanaSupportedTokens,
   type XToken,
 } from '../chains/tokens.js';
@@ -21,8 +19,6 @@ describe('assets with unavailable production routes remain staging-only', () => 
   it.each([
     solanaSupportedTokens.PRIME,
     solanaSupportedTokens.ANSEM,
-    bscSupportedTokens.ADA,
-    SodaTokens.sodaADA,
     ethereumSupportedTokens.wM,
   ])('$symbol on $chainKey is excluded from production', token => {
     expect(getSupportedSolverTokens(token.chainKey).map(supported => supported.address)).not.toContain(token.address);

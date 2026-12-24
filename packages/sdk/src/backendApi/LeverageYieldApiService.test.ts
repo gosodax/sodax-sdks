@@ -457,6 +457,16 @@ describe('LeverageYieldApiService intent wire bodies', () => {
     }
   });
 
+  it('cancelIntent forwards the owner, and sends none when it is not given', async () => {
+    mockFetch.mockResolvedValueOnce(okResponse({}));
+    await sodax.api.leverageYield.cancelIntent({ srcChainKey: SONIC, intent: sampleIntent, owner: '0xowner' });
+    expect(sentBody().owner).toBe('0xowner');
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(okResponse({}));
+    await sodax.api.leverageYield.cancelIntent({ srcChainKey: SONIC, intent: sampleIntent });
+    expect(sentBody()).not.toHaveProperty('owner');
+  });
+
   it('getIntentSubmitTxExtraData leaves a txHash-only body alone', async () => {
     mockFetch.mockResolvedValueOnce(okResponse(relayDataResponse));
     await sodax.api.leverageYield.getIntentSubmitTxExtraData({ txHash: TX_HASH });

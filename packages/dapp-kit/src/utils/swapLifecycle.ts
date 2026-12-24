@@ -92,6 +92,7 @@ export function isSameIntent(a: CreateIntentParams, b: CreateIntentParams): bool
     a.srcChainKey === b.srcChainKey &&
     a.dstChainKey === b.dstChainKey &&
     a.srcAddress === b.srcAddress &&
+    a.refundAddress === b.refundAddress &&
     a.dstAddress === b.dstAddress &&
     a.inputToken === b.inputToken &&
     a.outputToken === b.outputToken &&

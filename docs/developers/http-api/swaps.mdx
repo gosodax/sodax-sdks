@@ -26,7 +26,9 @@ Canary: `https://canary-api.sodax.com/v1/swaps`.
 
 OpenAPI: [interactive](https://api.sodax.com/v1/swaps/docs) · [JSON](https://api.sodax.com/v1/swaps/docs-json).
 
-All amounts on the wire are **decimal strings**. Unauthenticated; write endpoints such as `submit-tx` are **rate-limited** — the exact limit is not published, so treat `429` as the signal.
+Every route needs your [API key](/developers/how-to/api-keys) in the `x-api-key` header.
+
+All amounts on the wire are **decimal strings**. Write endpoints such as `submit-tx` are **rate-limited** — the exact limit is not published, so treat `429` as the signal.
 
 ---
 
@@ -109,6 +111,10 @@ Optional on quote / create-intent / allowance / approve / limit-orders. **Not** 
 If both `amount` and `percentage` are present, **`amount` wins**. There is no global default fee.
 
 The quote deducts the `partnerFee` you send, so send the same object on `/quote` and `/intents` (see the [`@sodax/swaps-api` README](https://github.com/gosodax/sodax-sdks/blob/main/packages/swaps-api/README.md)).
+
+## Refund address
+
+Optional `refundAddress` on `/quote` (with `includeTxData=true`), `/intents`, `/allowance/check` and `/approve` sends the refund of a cancelled or expired intent to another source-chain address. It needs a non-zero `deadline` (`/quote` sets one), and `/limit-orders` refuses it. The intent stores it as `intent.srcAddress`, so `/intents/cancel` needs the depositor as `owner`: the address on EVM and most chains, the personal wallet on Bitcoin, and the signer public key (not the address) on Stacks. A Bitcoin TRADING-mode cancel needs `owner` too, refund address or not: its `intent.srcAddress` is the trading wallet.
 
 ---
 
@@ -246,6 +252,7 @@ Do not mix these up:
 
 ```bash
 curl -s -X POST 'https://api.sodax.com/v1/swaps/quote' \
+  -H "x-api-key: $SODAX_API_KEY" \
   -H 'content-type: application/json' \
   -d '{
     "tokenSrc": "0x…",

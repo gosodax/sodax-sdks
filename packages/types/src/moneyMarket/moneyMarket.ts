@@ -52,6 +52,8 @@ const moneyMarketHubVaults = [
   ...moneyMarketEquitySymbols.map(symbol => SodaTokens[symbol]),
   SodaTokens.sodaZEC,
   SodaTokens.sodaADA,
+  SodaTokens.sodaTRX,
+  SodaTokens.sodaTON,
 ] as const satisfies XToken[];
 
 export const moneyMarketSupportedTokens = {
@@ -280,8 +282,10 @@ export const moneyMarketSupportedTokens = {
     spokeChainConfig[ChainKeys.ROBINHOOD_MAINNET].supportedTokens.USDG,
     ...moneyMarketEquitySymbols.map(symbol => spokeChainConfig[ChainKeys.ROBINHOOD_MAINNET].supportedTokens[symbol]),
   ] as const satisfies XToken[],
-  // No TRX: its sodaTRX vault is not a money-market reserve.
-  [ChainKeys.TRON_MAINNET]: [spokeChainConfig[ChainKeys.TRON_MAINNET].supportedTokens.USDT] as const satisfies XToken[],
+  [ChainKeys.TRON_MAINNET]: [
+    spokeChainConfig[ChainKeys.TRON_MAINNET].supportedTokens.TRX,
+    spokeChainConfig[ChainKeys.TRON_MAINNET].supportedTokens.USDT,
+  ] as const satisfies XToken[],
   // RLUSD is swap-only for now — unlike sodaXRP and sodaUSDC, its vault is not a lending-pool reserve.
   [ChainKeys.XRP_MAINNET]: [
     spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.XRP,
@@ -292,8 +296,10 @@ export const moneyMarketSupportedTokens = {
   [ChainKeys.MONAD_MAINNET]: [
     spokeChainConfig[ChainKeys.MONAD_MAINNET].supportedTokens.USDC,
   ] as const satisfies XToken[],
-  // USDT only: TON has no vault, so it cannot be a lending-pool reserve.
-  [ChainKeys.TON_MAINNET]: [spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.USDT] as const satisfies XToken[],
+  [ChainKeys.TON_MAINNET]: [
+    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.TON,
+    spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.USDT,
+  ] as const satisfies XToken[],
   [ChainKeys.ZCASH_MAINNET]: [
     spokeChainConfig[ChainKeys.ZCASH_MAINNET].supportedTokens.ZEC,
   ] as const satisfies XToken[],
@@ -308,8 +314,8 @@ export const moneyMarketSupportedTokens = {
 export const moneyMarketReserveAssets = [
   ...moneyMarketHubVaults.map(vault => vault.address),
   hubConfig.bnUSD,
-  // A pool reserve with its own vault rather than a SodaTokens entry.
-  spokeChainConfig[ChainKeys.XRP_MAINNET].supportedTokens.XRP.vault,
+  // A pool reserve that is not in moneyMarketHubVaults, so Sonic does not list it as a money-market token.
+  SodaTokens.sodaXRP.address,
 ] as const satisfies Address[];
 
 export const moneyMarketConfig = {

@@ -7,6 +7,7 @@ import {
   nearSupportedTokens,
   solanaSupportedTokens,
   supportedTokensByChain,
+  xrpSupportedTokens,
   zcashSupportedTokens,
   type XToken,
 } from './tokens.js';
@@ -32,14 +33,49 @@ describe('staging swap token references', () => {
   });
 });
 
-describe('ADA and ZEC vault feature membership', () => {
-  it('enables the ADA vault only for staging swaps', () => {
-    const token = SodaTokens.sodaADA;
-    expect(stagingSwapSupportedTokens[token.chainKey]).toContain(token);
-    expect(swapSupportedTokens[token.chainKey]).not.toContainEqual(token);
+describe('XRP and RLUSD vault feature membership', () => {
+  it.each([
+    { vault: SodaTokens.sodaXRP, spoke: xrpSupportedTokens.XRP, address: '0xb89B3a6633fb06CAB86b7d54e2f6913C51a73952' },
+    {
+      vault: SodaTokens.sodaRLUSD,
+      spoke: xrpSupportedTokens.RLUSD,
+      address: '0x3521647869645910b6BbB027E14F3bC583752f5c',
+    },
+  ])('$vault.symbol backs its XRPL token and is a production swap token on Sonic', ({ vault, spoke, address }) => {
+    expect(vault.address).toBe(address);
+    expect(spoke.vault).toBe(address);
+    expect(swapSupportedTokens[ChainKeys.SONIC_MAINNET]).toContainEqual(vault);
+    expect(stagingSwapSupportedTokens[ChainKeys.SONIC_MAINNET]).not.toContainEqual(vault);
   });
 
-  it('keeps Solana ZEC out of the ZEC vault without enabling hub swaps of the vault', () => {
+  it('keeps XRP a money-market reserve and RLUSD out of the money market', () => {
+    expect(moneyMarketReserveAssets).toContain(SodaTokens.sodaXRP.address);
+    expect(moneyMarketReserveAssets).not.toContain(SodaTokens.sodaRLUSD.address);
+  });
+});
+
+describe('TON and TRX vault feature membership', () => {
+  it('lists the TON vault for production swaps on Sonic', () => {
+    expect(swapSupportedTokens[ChainKeys.SONIC_MAINNET]).toContainEqual(SodaTokens.sodaTON);
+    expect(stagingSwapSupportedTokens[ChainKeys.SONIC_MAINNET]).not.toContainEqual(SodaTokens.sodaTON);
+  });
+
+  it('keeps the TRX vault staging-only on Sonic', () => {
+    expect(stagingSwapSupportedTokens[ChainKeys.SONIC_MAINNET]).toContainEqual(SodaTokens.sodaTRX);
+    expect(swapSupportedTokens[ChainKeys.SONIC_MAINNET]).not.toContainEqual(SodaTokens.sodaTRX);
+  });
+});
+
+describe('ADA and ZEC vault feature membership', () => {
+  it('enables the ADA vault and Cardano and BSC ADA for production swaps', () => {
+    const token = SodaTokens.sodaADA;
+    expect(swapSupportedTokens[token.chainKey]).toContainEqual(token);
+    expect(stagingSwapSupportedTokens[token.chainKey]).not.toContainEqual(token);
+    expect(swapSupportedTokens[ChainKeys.CARDANO_MAINNET]).toContainEqual(cardanoSupportedTokens.ADA);
+    expect(swapSupportedTokens[ChainKeys.BSC_MAINNET]).toContainEqual(bscSupportedTokens.ADA);
+  });
+
+  it('keeps Solana ZEC out of the ZEC vault and enables the vault for production swaps on Sonic', () => {
     const token = SodaTokens.sodaZEC;
     expect(token).toMatchObject({
       address: '0xf54339b1df8d9cebf69665fdf002310a4f2fe9ee',
@@ -48,7 +84,7 @@ describe('ADA and ZEC vault feature membership', () => {
     });
     expect(solanaSupportedTokens.ZEC.vault).toBe(solanaSupportedTokens.ZEC.hubAsset);
     expect(stagingSwapSupportedTokens[token.chainKey]).not.toContainEqual(token);
-    expect(swapSupportedTokens[token.chainKey]).not.toContainEqual(token);
+    expect(swapSupportedTokens[token.chainKey]).toContainEqual(token);
   });
 
   it('lists the ADA vault as a money-market reserve, backing Cardano ADA', () => {

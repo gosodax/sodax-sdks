@@ -45,7 +45,6 @@ import {
   getIntentRelayChainId,
   tronSupportedTokens,
   monadSupportedTokens,
-  tonSupportedTokens,
   xrpSupportedTokens,
   hederaSupportedTokens,
 } from '@sodax/types';
@@ -336,12 +335,12 @@ const realToken = (chainKey: SpokeChainKey, symbol: string) => {
 describe('BridgeService.buildBridgeData — shared fee/decimal basis', () => {
   const FEE_ADDR = '0x6666666666666666666666666666666666666666' as Address;
 
-  it('discovers the hub asset for native MON and TON and refuses to invent a vault limit', async () => {
+  it('discovers the hub asset for native MON and refuses to invent a vault limit', async () => {
     const unexpectedRead = new Error('Unexpected vault read');
     const tokenInfos = vi.spyOn(EvmVaultTokenService, 'getTokenInfos').mockRejectedValue(unexpectedRead);
     const reserves = vi.spyOn(EvmVaultTokenService, 'getVaultReserves').mockRejectedValue(unexpectedRead);
 
-    for (const native of [monadSupportedTokens.MON, tonSupportedTokens.TON]) {
+    for (const native of [monadSupportedTokens.MON]) {
       const wrapped = { ...native, chainKey: ChainKeys.SONIC_MAINNET, address: native.hubAsset };
       for (const [from, to] of [
         [native, wrapped],
