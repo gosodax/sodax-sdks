@@ -233,7 +233,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
       dstAddress: recipient,
     };
     // Bitcoin source via Bound TRADING: thread the access token so the backend can build the PSBT.
-    if (fromChainType === 'BITCOIN') {
+    if (isBitcoinChainKey(fromChainKey)) {
       const accessToken = loadRadfiSession(fromAccount.address)?.accessToken;
       if (accessToken) body.bound = { accessToken };
     }
@@ -357,7 +357,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
   const fromBalance = sideBalance(fromChainKey, fromToken, sourceBitcoin.tradingBalance, fromBalances);
   const toBalance = sideBalance(toChainKey, toToken, destBitcoin.tradingBalance, toBalances);
 
-  const isSourceSignable = isSignableBridgeApiChain(fromChainKey) || fromChainType === 'BITCOIN';
+  const isSourceSignable = isSignableBridgeApiChain(fromChainKey) || isBitcoinChainKey(fromChainKey);
 
   const handleOpenDialog = () => {
     setApproveError(null);

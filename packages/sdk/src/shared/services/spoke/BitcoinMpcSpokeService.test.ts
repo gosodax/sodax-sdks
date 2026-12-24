@@ -260,7 +260,7 @@ describe('BitcoinMpcSpokeService.deposit', () => {
   });
 
   it('fails definitely without notifying when the node rejects the broadcast outright', async () => {
-    esplora.broadcastReject = 'min relay fee not met, 100 < 150';
+    esplora.broadcastReject = 'sendrawtransaction RPC error: {"code":-26,"message":"min relay fee not met, 100 < 150"}';
     const err = await service.deposit(depositParams(P2WPKH, walletFor(P2WPKH))).catch(e => e);
     expect(err).toBeInstanceOf(Error);
     expect(err).not.toBeInstanceOf(IndeterminateOutcomeError);
@@ -269,8 +269,8 @@ describe('BitcoinMpcSpokeService.deposit', () => {
   });
 
   it('getWalletBalance returns the spendable sum from the UTXO set, not the raw chain balance', async () => {
-    // chain_stats in the stub reports 50,000; the 5,000 coin is under the inscription floor and must not count.
-    esplora.utxos = [utxo(1, 5_000), utxo(2, 30_000), utxo(3, 40_000)];
+    // chain_stats in the stub reports 50,000; the 1,000 coin is not over the inscription floor and must not count.
+    esplora.utxos = [utxo(1, 1_000), utxo(2, 30_000), utxo(3, 40_000)];
     const balance = await service.getWalletBalance({
       srcChainKey: CHAIN,
       srcAddress: P2WPKH,
@@ -298,13 +298,13 @@ function signBip322P2tr(text: string): string {
   return base64.encode(Buffer.concat([Buffer.from([1, 64]), sig]));
 }
 
-/** BIP-137 native SegWit signature over `text`, as a `bc1q` wallet may answer a BIP-322 request. */
-function signBip137(text: string): string {
+/** BIP-137 signature over `text`, as a wallet may answer for `bc1q` (header from 39) or `1…` (from 31, compressed key). */
+function signBip137(text: string, header: 31 | 39): string {
   const magic = Buffer.from('Bitcoin Signed Message:\n');
   const msg = Buffer.from(text);
   const digest = btcCrypto.hash256(Buffer.concat([Buffer.from([magic.length]), magic, Buffer.from([msg.length]), msg]));
   const { signature, recoveryId } = ecc.signRecoverable(digest, PRIV);
-  return base64.encode(Buffer.concat([Buffer.from([39 + recoveryId]), Buffer.from(signature)]));
+  return base64.encode(Buffer.concat([Buffer.from([header + recoveryId]), Buffer.from(signature)]));
 }
 
 describe('BitcoinMpcSpokeService.sendMessage', () => {
@@ -336,10 +336,13 @@ describe('BitcoinMpcSpokeService.sendMessage', () => {
     expect(wallet.signBip322Message.mock.calls[0]?.[0]).toMatch(/^0x[0-9a-f]{64}$/);
   });
 
-  it('submits a bc1q wallet BIP-137 answer under scheme 8', async () => {
-    const wallet = walletFor(P2WPKH);
-    wallet.signBip322Message.mockImplementation(async (text: string) => signBip137(text));
-    await send(P2WPKH, wallet);
+  it.each([
+    ['bc1q', P2WPKH, 39],
+    ['1…', P2PKH, 31],
+  ] as const)('submits a %s wallet BIP-137 answer under scheme 8', async (_label, address, header) => {
+    const wallet = walletFor(address);
+    wallet.signBip322Message.mockImplementation(async (text: string) => signBip137(text, header));
+    await send(address, wallet);
     expect(vi.mocked(MpcRelayApiService.submitWithdraw).mock.calls[0]?.[1].scheme).toBe(8);
   });
 

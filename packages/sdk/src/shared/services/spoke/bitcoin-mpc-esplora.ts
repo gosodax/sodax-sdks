@@ -10,10 +10,7 @@ const FEE_TARGET_BLOCKS = '3';
 export type EsploraUtxo = { txid: string; vout: number; value: bigint; confirmed: boolean };
 export type EsploraTxStatus = { confirmed: boolean; blockHeight?: number };
 
-/**
- * The node refused this transaction outright (consensus/policy: spent input, min-relay-fee, dust): it can never confirm,
- * so the caller must treat it as a definite failure, not an uncertain one. `already known`/`in mempool` is NOT this.
- */
+/** The node refused this transaction outright and does not hold it, so there is no payment to settle. */
 export class BitcoinBroadcastRejectedError extends Error {
   constructor(reason: string) {
     super(`esplora /tx: broadcast rejected by the node: ${reason}`);
@@ -21,19 +18,12 @@ export class BitcoinBroadcastRejectedError extends Error {
   }
 }
 
-// Bitcoin Core submission codes: -26 (policy/consensus reject) and -25 (missing/spent inputs). `-27`/`already` means the
-// transaction already exists, which is not a rejection of a never-to-exist tx, so it stays uncertain, not definite.
-const DEFINITE_REJECT_RPC_CODES = new Set([-26, -25]);
-const DEFINITE_REJECT_REASONS =
-  /min relay fee not met|\bdust\b|bad-txns|insufficient fee|missing or spent|missingorspent|txn-mempool-conflict|non-final|scriptpubkey/i;
-
-/** True only when the body names a definite policy/consensus rejection; `already known`/`in mempool` is excluded. */
-function isDefiniteBroadcastRejection(body: string): boolean {
-  if (/already (in|known)|txn-already/i.test(body)) return false;
-  const code = body.match(/"code"\s*:\s*(-?\d+)/);
-  if (code) return DEFINITE_REJECT_RPC_CODES.has(Number(code[1]));
-  return DEFINITE_REJECT_REASONS.test(body);
-}
+/**
+ * Bitcoin Core's -22 (undecodable) and -26 (failed policy or script checks), in both formats Esplora servers print. Core
+ * gives neither for a transaction it holds. -25 (inputs missing or spent) is left out: Core also answers it for a
+ * transaction that already confirmed and had its outputs spent, where a second deposit would pay twice.
+ */
+const DEFINITE_REJECTION = /^sendrawtransaction RPC error(?: |: \{"code":)-2[26]\b/;
 
 function fail(where: string, what: string): never {
   throw new Error(`esplora ${where}: ${what}`);
@@ -125,7 +115,7 @@ export function createEsploraClient(baseUrl: string) {
     },
 
     /**
-     * Resolves to the txid the node reports. A definite policy/consensus rejection throws
+     * Resolves to the txid the node reports. A definite rejection throws
      * {@link BitcoinBroadcastRejectedError}; any other non-ok response (timeout, 5xx, `already known`, unparseable) throws
      * a plain error the caller must treat as uncertain, because the transaction may still have been accepted.
      */
@@ -138,7 +128,7 @@ export function createEsploraClient(baseUrl: string) {
       const text = (await res.text()).trim();
       if (!res.ok) {
         const reason = `HTTP ${res.status}: ${text.slice(0, 200)}`;
-        if (isDefiniteBroadcastRejection(text)) throw new BitcoinBroadcastRejectedError(reason);
+        if (DEFINITE_REJECTION.test(text)) throw new BitcoinBroadcastRejectedError(reason);
         fail('/tx', `broadcast failed (${reason})`);
       }
       return asTxid(text, '/tx');

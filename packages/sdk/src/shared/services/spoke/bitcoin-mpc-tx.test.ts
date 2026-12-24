@@ -7,6 +7,7 @@ import {
   BITCOIN_DUST_SAT,
   bitcoinMpcMemoScript,
   buildBitcoinMpcDeposit,
+  MAX_DEPOSIT_INPUTS,
   MIN_SPENDABLE_UTXO_SAT,
   selectableBitcoinMpcUtxos,
   spendableBitcoinMpcBalance,
@@ -160,9 +161,21 @@ describe.each(['p2pkh', 'p2wpkh', 'p2tr'] as const)('buildBitcoinMpcDeposit — 
 });
 
 describe('buildBitcoinMpcDeposit — selection', () => {
-  it(`skips UTXOs at or below ${MIN_SPENDABLE_UTXO_SAT} sat, which may hold an inscription`, () => {
-    const { built } = build('p2tr', [MIN_SPENDABLE_UTXO_SAT, 40_000n], 20_000n);
-    expect(built.inputs.map(u => u.value)).toEqual([40_000n]);
+  it.each([
+    ['p2pkh', 1_000n],
+    ['p2wpkh', 1_000n],
+    ['p2tr', 10_000n],
+  ] as const)('%s: leaves UTXOs of %s sat or less alone, which may hold an inscription', (kind, floor) => {
+    const utxos = fundingUtxos(kind, [floor, floor + 1n]);
+    expect(selectableBitcoinMpcUtxos(utxos, kind, 1).map(u => u.value)).toEqual([floor + 1n]);
+  });
+
+  it(`spends at most ${MAX_DEPOSIT_INPUTS} UTXOs, the largest ones`, () => {
+    const values = Array.from({ length: MAX_DEPOSIT_INPUTS + 1 }, (_, i) => 20_000n + BigInt(i));
+    const selected = selectableBitcoinMpcUtxos(fundingUtxos('p2wpkh', values), 'p2wpkh', FEE_RATE);
+    expect(selected).toHaveLength(MAX_DEPOSIT_INPUTS);
+    expect(selected.map(u => u.value)).not.toContain(20_000n);
+    expect(() => build('p2wpkh', values, 20_000n * BigInt(MAX_DEPOSIT_INPUTS))).toThrow(/not enough spendable BTC/);
   });
 
   it('stops at a changeless single input instead of adding another that only raises the fee', () => {
@@ -182,7 +195,7 @@ describe('buildBitcoinMpcDeposit — selection', () => {
   });
 
   it('spendableBitcoinMpcBalance sums only the coins a deposit could select', () => {
-    const utxos: BitcoinMpcUtxo[] = [5_000n, MIN_SPENDABLE_UTXO_SAT, 30_000n, 40_000n].map((value, vout) => ({
+    const utxos: BitcoinMpcUtxo[] = [546n, MIN_SPENDABLE_UTXO_SAT.p2wpkh, 30_000n, 40_000n].map((value, vout) => ({
       txid: vout.toString(16).padStart(64, '0'),
       vout,
       value,
@@ -241,6 +254,27 @@ describe('toSignedBitcoinTransaction', () => {
     built.psbt.signAllInputs(taprootSigner());
     const tx = toSignedBitcoinTransaction(built.psbt.toBase64());
     expect(tx.ins[0]?.witness).toHaveLength(1);
+  });
+});
+
+describe('assertBitcoinMpcDeposit — inputs', () => {
+  it('refuses a transaction missing one of the built inputs', () => {
+    const { owner, built } = build('p2wpkh', [30_000n, 30_000n], 40_000n);
+    const tx = sign(built.psbt, 'p2wpkh');
+    tx.ins.pop();
+    expect(() =>
+      assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 40_000n, memo: MEMO }),
+    ).toThrow(/1 inputs, built 2/);
+  });
+
+  it('refuses an input signed by a key other than the sender', () => {
+    const { owner, built } = build('p2wpkh', [50_000n], 20_000n);
+    const tx = sign(built.psbt, 'p2wpkh');
+    const witness = tx.ins[0]?.witness;
+    if (witness) witness[1] = Buffer.from(ecc.pointFromScalar(Buffer.from('22'.repeat(32), 'hex'), true) ?? []);
+    expect(() =>
+      assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
+    ).toThrow(/foreign key/);
   });
 });
 

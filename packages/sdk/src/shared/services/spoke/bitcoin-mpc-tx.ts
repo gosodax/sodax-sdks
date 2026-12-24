@@ -10,9 +10,14 @@ initEccLib(ecc);
 
 export const BITCOIN_DUST_SAT = 546n;
 // UTXOs at or below this are left alone: they may carry an inscription, which a deposit would hand to the reserve at
-// output 0. Set to `ord`'s default 10,000 sat postage; an inscription in a larger UTXO cannot be told apart here and is
-// not protected — callers holding one must deposit from an address that does not hold it.
-export const MIN_SPENDABLE_UTXO_SAT = 10_000n;
+// output 0. Taproot, where wallets keep inscriptions, uses `ord`'s default 10,000 sat postage; the others stay low so
+// ordinary small coins remain spendable. An inscription in a larger UTXO cannot be told apart here and is not
+// protected — callers holding one must deposit from an address that does not hold it.
+export const MIN_SPENDABLE_UTXO_SAT: Record<BitcoinMpcAddressKind, bigint> = {
+  p2pkh: 1_000n,
+  p2wpkh: 1_000n,
+  p2tr: 10_000n,
+};
 /** At most this many inputs, so a wallet full of dust cannot build an oversized deposit. */
 export const MAX_DEPOSIT_INPUTS = 50;
 
@@ -64,7 +69,7 @@ export function selectableBitcoinMpcUtxos(
 ): BitcoinMpcUtxo[] {
   const inputFee = BigInt(Math.ceil(INPUT_VBYTES[kind] * feeRate));
   return utxos
-    .filter(u => u.value > MIN_SPENDABLE_UTXO_SAT && u.value > inputFee)
+    .filter(u => u.value > MIN_SPENDABLE_UTXO_SAT[kind] && u.value > inputFee)
     .sort((a, b) => (b.value === a.value ? 0 : b.value > a.value ? 1 : -1))
     .slice(0, MAX_DEPOSIT_INPUTS);
 }

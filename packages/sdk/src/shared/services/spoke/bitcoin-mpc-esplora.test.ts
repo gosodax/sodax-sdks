@@ -78,19 +78,24 @@ describe('createEsploraClient — broadcast', () => {
   });
 
   it.each([
-    ['an RPC -26 policy rejection', 'sendrawtransaction RPC error: {"code":-26,"message":"dust"}'],
-    [
-      'an RPC -25 missing-input rejection',
-      'sendrawtransaction RPC error: {"code":-25,"message":"bad-txns-inputs-missingorspent"}',
-    ],
-    ['a min-relay-fee rejection', 'min relay fee not met, 100 < 150'],
+    ['a -26 policy rejection', 'sendrawtransaction RPC error: {"code":-26,"message":"dust"}'],
+    ['a -22 undecodable transaction', 'sendrawtransaction RPC error: {"code":-22,"message":"TX decode failed"}'],
+    ['the plain-text format', 'sendrawtransaction RPC error -26: min relay fee not met, 100 < 150'],
   ])('throws a definite rejection for %s', async (_label, body) => {
     stubFetch(() => text(body, 400));
     await expect(createEsploraClient(BASE).broadcast('00')).rejects.toBeInstanceOf(BitcoinBroadcastRejectedError);
   });
 
-  it('keeps "already in mempool" uncertain, not a definite rejection', async () => {
-    stubFetch(() => text('sendrawtransaction RPC error: {"code":-27,"message":"txn-already-in-mempool"}', 400));
+  it.each([
+    [
+      '-25, also given once the transaction confirmed and its outputs were spent',
+      'sendrawtransaction RPC error: {"code":-25,"message":"bad-txns-inputs-missingorspent"}',
+    ],
+    ['-25 in plain text', 'sendrawtransaction RPC error -25: bad-txns-inputs-missingorspent'],
+    ['-27, already in chain', 'sendrawtransaction RPC error: {"code":-27,"message":"txn-already-known"}'],
+    ['a reply without a node code', 'dust limit reached'],
+  ])('keeps %s uncertain, not a definite rejection', async (_label, body) => {
+    stubFetch(() => text(body, 400));
     const err = await createEsploraClient(BASE)
       .broadcast('00')
       .catch(e => e);
