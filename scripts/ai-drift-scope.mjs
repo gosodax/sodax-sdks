@@ -56,6 +56,12 @@ export const PACKAGE_SEGMENT = {
   'packages/bridge-api': 'bridge-api',
 };
 
+// Directories whose code serves every feature, so a change there audits the package-wide knowledge.
+// Without this, `packages/sdk/src/chains` would take the `chains` alias meant for `packages/types`.
+export const SHARED_SEGMENTS = {
+  'packages/sdk': ['chains'],
+};
+
 export const SEGMENT_ALIASES = {
   'sodax-sdk': {
     errors: 'error-codes',
@@ -159,6 +165,7 @@ const segmentOf = (pkg, skill, path) => {
   if (!rest.includes('/')) return null;
 
   const segment = kebab(rest.slice(0, rest.indexOf('/')));
+  if (SHARED_SEGMENTS[pkg]?.includes(segment)) return null;
   return SEGMENT_ALIASES[skill]?.[segment] ?? segment;
 };
 
