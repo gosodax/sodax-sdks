@@ -302,19 +302,12 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
     return getDeposit(this.relayApiUrl, toDepositId(this.chainId, canonicalTxHash(txHash), DEPOSIT_OUTPUT_INDEX));
   }
 
-  /** Confirmed balance in sats; MPC Bitcoin is BTC only, so `token` does not choose anything. */
-  public async getDeposit(params: GetDepositParams<BitcoinMpcChainKey>): Promise<bigint> {
-    return this.esplora.getBalance(params.srcAddress);
-  }
-
   /**
-   * Spendable BTC in sats: the sum of the confirmed UTXOs a single deposit could actually select (over the inscription
-   * floor, worth more than their input fee, the largest {@link MAX_DEPOSIT_INPUTS}). This is less than the raw balance
-   * from {@link getDeposit}, so a "max" amount driven by it cannot exceed what a deposit will spend. Reading the UTXO
-   * set rather than `chain_stats` also drops a just-spent coin before its spending tx confirms.
+   * In sats; MPC Bitcoin is BTC only, so `token` does not choose anything. Sums the confirmed UTXOs a single deposit could
+   * select, so a "max" amount driven by it cannot exceed what a deposit will spend.
    */
-  public async getWalletBalance(params: GetBalanceParams<BitcoinMpcChainKey>): Promise<bigint> {
-    const kind = parseBitcoinMpcAddress(params.srcAddress).kind;
+  public async getDeposit(params: GetDepositParams<BitcoinMpcChainKey>): Promise<bigint> {
+    const { kind } = parseBitcoinMpcAddress(params.srcAddress);
     const esplora = this.esplora;
     const [utxos, feeRate] = await Promise.all([esplora.getUtxos(params.srcAddress), esplora.getFeeRate()]);
     return spendableBitcoinMpcBalance(
@@ -322,6 +315,14 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
       kind,
       feeRate,
     );
+  }
+
+  public async getWalletBalance(params: GetBalanceParams<BitcoinMpcChainKey>): Promise<bigint> {
+    return this.getDeposit({
+      srcChainKey: params.srcChainKey,
+      srcAddress: params.srcAddress,
+      token: params.token.address,
+    });
   }
 
   /** Keyed by `token.address`. */

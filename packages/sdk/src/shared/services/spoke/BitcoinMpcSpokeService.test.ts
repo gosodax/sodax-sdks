@@ -52,9 +52,6 @@ function stubEsplora(): void {
         if (esplora.broadcastFails) return new Response('connection reset', { status: 502 });
         return new Response(Transaction.fromHex(raw).getId());
       }
-      if (path.startsWith('/address/')) {
-        return answer({ chain_stats: { funded_txo_sum: 70_000, spent_txo_sum: 20_000 } });
-      }
       if (path.endsWith('/status')) return answer({ confirmed: true, block_height: 900_000 });
       return new Response('unexpected', { status: 404 });
     }),
@@ -268,15 +265,16 @@ describe('BitcoinMpcSpokeService.deposit', () => {
     expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
   });
 
-  it('getWalletBalance returns the spendable sum from the UTXO set, not the raw chain balance', async () => {
-    // chain_stats in the stub reports 50,000; the 1,000 coin is not over the inscription floor and must not count.
-    esplora.utxos = [utxo(1, 1_000), utxo(2, 30_000), utxo(3, 40_000)];
+  it('getWalletBalance and getDeposit both return what a deposit can spend', async () => {
+    // The 1,000 coin is not over the inscription floor and the 60,000 one is unconfirmed.
+    esplora.utxos = [utxo(1, 1_000), utxo(2, 30_000), utxo(3, 40_000), utxo(4, 60_000, false)];
     const balance = await service.getWalletBalance({
       srcChainKey: CHAIN,
       srcAddress: P2WPKH,
       token: { address: NATIVE },
     } as never);
     expect(balance).toBe(70_000n);
+    expect(await service.getDeposit({ srcChainKey: CHAIN, srcAddress: P2WPKH, token: NATIVE })).toBe(70_000n);
   });
 });
 

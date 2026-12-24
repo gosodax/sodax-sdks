@@ -1,14 +1,15 @@
 import * as ecc from '@bitcoinerlab/secp256k1';
+import { BITCOIN_DUST_SATS } from '@sodax/types';
 import { crypto as btcCrypto, networks, payments, type Psbt, Transaction } from 'bitcoinjs-lib';
 import { bytesToHex, type Hex } from 'viem';
 import { describe, expect, it } from 'vitest';
 import {
   assertBitcoinMpcDeposit,
-  BITCOIN_DUST_SAT,
   bitcoinMpcMemoScript,
-  buildBitcoinMpcDeposit,
+  buildBitcoinMpcDepositPsbt,
   MAX_DEPOSIT_INPUTS,
   MIN_SPENDABLE_UTXO_SAT,
+  selectBitcoinMpcInputs,
   selectableBitcoinMpcUtxos,
   spendableBitcoinMpcBalance,
   toSignedBitcoinTransaction,
@@ -56,6 +57,14 @@ function taprootSigner() {
     sign: (h: Buffer) => Buffer.from(ecc.sign(h, tweaked)),
     signSchnorr: (h: Buffer) => Buffer.from(ecc.signSchnorr(h, tweaked)),
   };
+}
+
+/** Selects and builds in one step, as `deposit` does. */
+function buildBitcoinMpcDeposit(
+  params: Parameters<typeof selectBitcoinMpcInputs>[0] &
+    Omit<Parameters<typeof buildBitcoinMpcDepositPsbt>[0], 'selected'>,
+) {
+  return buildBitcoinMpcDepositPsbt({ ...params, selected: selectBitcoinMpcInputs(params) });
 }
 
 function build(kind: BitcoinMpcAddressKind, values: bigint[], amount: bigint) {
@@ -185,6 +194,13 @@ describe('buildBitcoinMpcDeposit — selection', () => {
     expect(built.change).toBe(0n);
   });
 
+  it('gives a leftover too small for change to the fee instead of adding an input', () => {
+    // At 2 sat/vB a 20,900 sat coin leaves about 600 after the fee: over dust, but not once a change output is paid for.
+    const { built } = build('p2wpkh', [20_900n, 20_300n], 20_000n);
+    expect(built.inputs.map(u => u.value)).toEqual([20_900n]);
+    expect(built.fee).toBe(900n);
+  });
+
   it('skips a UTXO worth less than its own input fee at a high fee rate', () => {
     const utxos: BitcoinMpcUtxo[] = [
       { txid: 'a'.repeat(64), vout: 0, value: 12_000n },
@@ -204,7 +220,7 @@ describe('buildBitcoinMpcDeposit — selection', () => {
   });
 
   it('refuses a deposit under dust', () => {
-    expect(() => build('p2wpkh', [50_000n], BITCOIN_DUST_SAT - 1n)).toThrow(/dust/);
+    expect(() => build('p2wpkh', [50_000n], BITCOIN_DUST_SATS - 1n)).toThrow(/dust/);
   });
 
   it('refuses a Taproot deposit without the internal key', () => {

@@ -28,9 +28,9 @@ afterEach(() => {
 
 describe('createEsploraClient — reads', () => {
   it('trims trailing slashes from the base URL so paths are not doubled', async () => {
-    const urls = stubFetch(() => json({ chain_stats: { funded_txo_sum: 5, spent_txo_sum: 1 } }));
-    await createEsploraClient(`${BASE}///`).getBalance('bc1qexample');
-    expect(urls[0]).toBe(`${BASE}/address/bc1qexample`);
+    const urls = stubFetch(() => json([]));
+    await createEsploraClient(`${BASE}///`).getUtxos('bc1qexample');
+    expect(urls[0]).toBe(`${BASE}/address/bc1qexample/utxo`);
   });
 
   it('getUtxos parses and coerces values to bigint', async () => {
@@ -42,11 +42,6 @@ describe('createEsploraClient — reads', () => {
   it('getUtxos rejects a malformed txid rather than shaping a transaction from it', async () => {
     stubFetch(() => json([{ txid: 'XYZ', vout: 0, value: 1, status: { confirmed: true } }]));
     await expect(createEsploraClient(BASE).getUtxos('bc1qexample')).rejects.toThrow(/txid is not 64/);
-  });
-
-  it('getBalance is funded minus spent', async () => {
-    stubFetch(() => json({ chain_stats: { funded_txo_sum: 70_000, spent_txo_sum: 20_000 } }));
-    expect(await createEsploraClient(BASE).getBalance('bc1qexample')).toBe(50_000n);
   });
 
   it('getFeeRate rounds up, floors at 1, and rejects an estimate over the cap', async () => {

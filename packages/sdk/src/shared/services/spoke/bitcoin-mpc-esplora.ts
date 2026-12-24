@@ -1,5 +1,6 @@
 // Every Esplora field is validated before use: these numbers feed a fee and a payment, so a misbehaving endpoint must
 // fail the read rather than shape the transaction.
+import { trimTrailingSlashes } from '../../../backendApi/api-utils.js';
 
 const ESPLORA_TIMEOUT_MS = 15_000;
 /** Refuses an estimate above this (sat/vB): a broken endpoint must not drain the wallet into fees. */
@@ -35,13 +36,6 @@ const asTxid = (v: unknown, where: string): string =>
 const asCount = (v: unknown, where: string, what: string): number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : fail(where, `${what} is not a non-negative integer`);
 
-/** Scans back rather than using a regex that backtracks on a long run of slashes. */
-function trimTrailingSlashes(url: string): string {
-  let end = url.length;
-  while (end > 0 && url[end - 1] === '/') end--;
-  return url.slice(0, end);
-}
-
 export function createEsploraClient(baseUrl: string) {
   const base = trimTrailingSlashes(baseUrl);
 
@@ -70,16 +64,6 @@ export function createEsploraClient(baseUrl: string) {
           confirmed: row.status.confirmed === true,
         };
       });
-    },
-
-    /** Confirmed balance in sats (funded minus spent); mempool activity is not counted. */
-    async getBalance(address: string): Promise<bigint> {
-      const where = `/address/${address}`;
-      const body = await getJson(where);
-      if (!isRecord(body) || !isRecord(body.chain_stats)) fail(where, 'chain_stats missing');
-      const funded = asCount(body.chain_stats.funded_txo_sum, where, 'funded_txo_sum');
-      const spent = asCount(body.chain_stats.spent_txo_sum, where, 'spent_txo_sum');
-      return BigInt(funded) - BigInt(spent);
     },
 
     /** Full serialized transaction: a legacy (P2PKH) input must carry its previous transaction. */

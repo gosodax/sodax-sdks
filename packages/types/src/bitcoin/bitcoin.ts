@@ -126,6 +126,7 @@ export interface IBitcoinWalletProvider extends ICoreWallet {
 
   signEcdsaMessage(message: string): Promise<string>;
 
+  /** Base64. BIP-322, or BIP-137 for a legacy `1…` address when the wallet cannot sign BIP-322 for one. */
   signBip322Message(message: string): Promise<string>;
 
   /** Hex. Needed only by money-market borrow/withdraw, where the relay verifies a non-recoverable BIP-322 signature;

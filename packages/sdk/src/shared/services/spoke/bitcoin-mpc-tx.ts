@@ -1,6 +1,7 @@
 // Builds and checks a Bitcoin MPC-relay deposit: the reserve payment at output 0, one `6a20<memo>` OP_RETURN, change only
 // back to the sender. The relay runs the payload only when every input is the sender's own SIGHASH_ALL(-equivalent) spend.
 import * as ecc from '@bitcoinerlab/secp256k1';
+import { BITCOIN_DUST_SATS } from '@sodax/types';
 import { crypto as btcCrypto, initEccLib, networks, Psbt, script, Transaction } from 'bitcoinjs-lib';
 import { hexToBytes, type Hex } from 'viem';
 import { normalizePsbtToBase64 } from '../../entities/btc/btc-utils.js';
@@ -8,7 +9,6 @@ import type { BitcoinMpcAddressKind, ParsedBitcoinMpcAddress } from './bitcoin-m
 
 initEccLib(ecc);
 
-export const BITCOIN_DUST_SAT = 546n;
 // UTXOs at or below this are left alone: they may carry an inscription, which a deposit would hand to the reserve at
 // output 0. Taproot, where wallets keep inscriptions, uses `ord`'s default 10,000 sat postage; the others stay low so
 // ordinary small coins remain spendable. An inscription in a larger UTXO cannot be told apart here and is not
@@ -90,10 +90,10 @@ export type SelectedBitcoinMpcInputs = {
 };
 
 /**
- * Largest-first coin selection, no network access: the fewest selectable UTXOs that cover the amount, stopping at the
- * first changeless (leftover under dust folds into the fee) or dust-worthy-change solution so an extra input never
- * raises the fee past what the wallet can pay. A legacy (P2PKH) owner's chosen inputs still need their `prevTxHex`
- * fetched before {@link buildBitcoinMpcDepositPsbt}. Throws when the UTXOs cannot cover amount + fee.
+ * Largest-first coin selection, no network access: the fewest selectable UTXOs that cover the amount and the fee. What is
+ * left over goes back as change, or to the fee when it would not cover a change output above dust. A legacy (P2PKH)
+ * owner's chosen inputs still need their `prevTxHex` fetched before {@link buildBitcoinMpcDepositPsbt}. Throws when the
+ * UTXOs cannot cover amount + fee.
  */
 export function selectBitcoinMpcInputs(params: {
   owner: ParsedBitcoinMpcAddress;
@@ -102,27 +102,21 @@ export function selectBitcoinMpcInputs(params: {
   feeRate: number;
 }): SelectedBitcoinMpcInputs {
   const { owner, amount, feeRate } = params;
-  if (amount < BITCOIN_DUST_SAT)
-    throw new Error(`deposit of ${amount} sat is under the ${BITCOIN_DUST_SAT} sat dust floor`);
+  if (amount < BITCOIN_DUST_SATS)
+    throw new Error(`deposit of ${amount} sat is under the ${BITCOIN_DUST_SATS} sat dust floor`);
   const feeFor = (n: number, withChange: boolean) =>
     BigInt(Math.ceil(bitcoinMpcDepositVsize(owner.kind, n, withChange) * feeRate));
 
-  const candidates = selectableBitcoinMpcUtxos(params.utxos, owner.kind, feeRate);
   const inputs: BitcoinMpcUtxo[] = [];
   let inSum = 0n;
-  for (const utxo of candidates) {
-    if (inputs.length === MAX_DEPOSIT_INPUTS) break;
+  for (const utxo of selectableBitcoinMpcUtxos(params.utxos, owner.kind, feeRate)) {
     inputs.push(utxo);
     inSum += utxo.value;
-    const n = inputs.length;
-    // Stop as soon as the amount is covered — either changeless (any leftover folds into the fee) or with a dust-worthy
-    // change output. Adding more inputs only raises the fee, which can turn an affordable deposit into a short one.
-    if (inSum >= amount + feeFor(n, false) && inSum - amount - feeFor(n, false) < BITCOIN_DUST_SAT) break;
-    if (inSum >= amount + feeFor(n, true) + BITCOIN_DUST_SAT) break;
+    if (inSum >= amount + feeFor(inputs.length, false)) break;
   }
   let fee = feeFor(inputs.length, true);
   let change = inSum - amount - fee;
-  if (change < BITCOIN_DUST_SAT) {
+  if (change < BITCOIN_DUST_SATS) {
     fee = feeFor(inputs.length, false);
     if (inSum < amount + fee) {
       throw new Error(`not enough spendable BTC: have ${inSum} sat in ${inputs.length} UTXO(s), need ${amount + fee}`);
@@ -176,22 +170,6 @@ export function buildBitcoinMpcDepositPsbt(params: {
   psbt.addOutput({ script: Buffer.from(bitcoinMpcMemoScript(memo)), value: 0 });
   if (change > 0n) psbt.addOutput({ script: Buffer.from(owner.script), value: Number(change) });
   return { psbt, inputs, fee, change };
-}
-
-/** Select and build in one step, when every input already carries what the PSBT needs. Throws if UTXOs fall short. */
-export function buildBitcoinMpcDeposit(params: {
-  owner: ParsedBitcoinMpcAddress;
-  /** x-only internal key; required for a Taproot owner so the wallet can sign the key path. */
-  tapInternalKey?: Uint8Array;
-  utxos: readonly BitcoinMpcUtxo[];
-  reserveScript: Uint8Array;
-  amount: bigint;
-  memo: Hex;
-  feeRate: number;
-}): BuiltBitcoinMpcDeposit {
-  const { owner, tapInternalKey, utxos, reserveScript, amount, memo, feeRate } = params;
-  const selected = selectBitcoinMpcInputs({ owner, utxos, amount, feeRate });
-  return buildBitcoinMpcDepositPsbt({ owner, tapInternalKey, selected, reserveScript, amount, memo });
 }
 
 /** A wallet's signing result as a raw transaction: wallets return a raw tx, or a PSBT (hex or base64, maybe finalized). */
