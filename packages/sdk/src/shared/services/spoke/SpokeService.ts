@@ -79,7 +79,6 @@ import {
   isStacksChainKeyType,
   isSuiChainKeyType,
   isMpcRelayChainKeyType,
-  isMonadChainKeyType,
   isBitcoinChainKeyType,
   isEvmWalletProviderType,
   isUndefinedOrValidWalletProviderForChainKey,
@@ -1192,24 +1191,11 @@ export class SpokeService {
   }
 
   private getMpcRelaySettlement(chainKey: MpcRelayChainKey): MpcRelaySettlement {
-    switch (getChainType(chainKey)) {
-      case 'TRON':
-        return this.tron;
-      case 'XRP':
-        return this.xrp;
-      case 'TON':
-        return this.ton;
-      case 'ZCASH':
-        return this.zcash;
-      case 'CARDANO':
-        return this.cardano;
-      case 'EVM':
-        if (isMonadChainKeyType(chainKey)) return this.monad;
-        throw new Error(`[SpokeService.settle] no MPC relay settlement service for chain ${chainKey}`);
-      default:
-        // Falling through to the intent relay would submit a packet nothing is waiting for.
-        throw new Error(`[SpokeService] no MPC relay settlement service for chain ${chainKey}`);
-    }
+    const { settlement } = this.chain(chainKey);
+    if (settlement.via === 'mpcRelay') return settlement.relay;
+    // Falling through to the intent relay would submit a packet nothing is waiting for.
+    const scope = getChainType(chainKey) === 'EVM' ? 'SpokeService.settle' : 'SpokeService';
+    throw new Error(`[${scope}] no MPC relay settlement service for chain ${chainKey}`);
   }
 
   /** One read of an inbound MPC-relay deposit's record, or `undefined` when the chain rides the intent relay. */
