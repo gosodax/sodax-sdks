@@ -8,6 +8,7 @@ Docs: [quickstart](https://docs.sodax.com/bitcoin/quickstart), [Bitcoin guide](h
 
 - **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. Until then the SDK refuses the swap before signing.
 - **DO** give a swap from BTC a deadline in hours: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
+- **DO** show the user a quote before they can swap.
 - **DO** save that an attempt started before the wallet opens, and save the transaction hash as soon as the BTC is sent.
 - **DO** set `allowPartialFill: false`. Limit orders and `cancelIntent` are refused from Bitcoin.
 - **DO** tell users not to pay from an address that holds inscriptions. The SDK cannot recognise all of them.
@@ -21,7 +22,7 @@ Docs: [quickstart](https://docs.sodax.com/bitcoin/quickstart), [Bitcoin guide](h
 | Task | Use |
 | --- | --- |
 | Swap from BTC | The [recipe](../recipes/bitcoin.md#swap-from-btc) |
-| Swap to BTC | `useSwapWithApproval`, then the [recipe's](../recipes/bitcoin.md#swap-to-btc) `waitForBtcPayout` |
+| Swap to BTC | The [recipe](../recipes/bitcoin.md#swap-to-btc) |
 | Refund an expired swap from BTC | The [recipe's](../recipes/bitcoin.md#refund-an-expired-swap-from-btc) `refundBtc` |
 | Bridge, supply, repay, withdraw, borrow from BTC | [Send, save, settle](#bridge-and-money-market-from-btc) |
 | Balance | `useBalances` |

@@ -43,7 +43,7 @@ const btc = spokeChainConfig[chainKey].supportedTokens.BTC;
 Then add what MPC Bitcoin needs:
 
 * **A deadline in hours** for swaps from BTC, and a pending state while the deposit confirms. Copy the [quickstart](https://docs.sodax.com/bitcoin/quickstart) code.
-* **One more call** to confirm the payout of a swap to BTC. See [Swap to Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration#swap-to-bitcoin).
+* **Two calls for a swap to BTC**: send, then finish. See [Swap to Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration#swap-to-bitcoin).
 * **Resuming instead of retrying** after a failure. See [Resume if it fails](https://docs.sodax.com/developers/how-to/bitcoin-integration#resume-if-it-fails).
 
 Move swaps only when [they are live on MPC Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration#at-a-glance).

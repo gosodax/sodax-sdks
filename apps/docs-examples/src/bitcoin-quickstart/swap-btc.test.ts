@@ -21,7 +21,6 @@ function setup({ saved, now = 1n }: { saved?: SavedSwap; now?: bigint } = {}) {
   vi.spyOn(swaps, 'getSupportedSwapTokensByChainId').mockImplementation(
     chain => [chain === ChainKeys.BITCOIN_MPC_MAINNET ? btc : usdc] as never,
   );
-  vi.spyOn(swaps, 'getQuote').mockResolvedValue({ ok: true, value: { quoted_amount: 1_000n } });
   vi.spyOn(swaps, 'getSwapDeadline').mockResolvedValue({ ok: true, value: DEADLINE });
   vi.spyOn(sodax.hubProvider.publicClient, 'getBlock').mockResolvedValue({ timestamp: now } as never);
   const settle = vi
@@ -51,7 +50,7 @@ function setup({ saved, now = 1n }: { saved?: SavedSwap; now?: bigint } = {}) {
     savedAtSend = entry;
     return { ok: true, value: { tx: BTC_TX } } as never;
   });
-  const input = { sodax, walletProvider, amount: 100_000n, recipient: '0x01' };
+  const input = { sodax, walletProvider, amount: 100_000n, recipient: '0x01', quotedUsdc: 1_000n };
   return { input, store, create, settle, post, status, solver, savedAtSend: () => savedAtSend };
 }
 
@@ -72,9 +71,16 @@ describe('swapBtcToUsdc', () => {
     expect(t.store.load()).toBeUndefined();
   });
 
-  it('resumes a saved swap without sending BTC again', async () => {
+  it('does not start without a quote', async () => {
+    const t = setup();
+    await expect(swapBtcToUsdc({ ...t.input, quotedUsdc: undefined }, t.store)).rejects.toThrow('Get a quote first');
+    expect(t.create).not.toHaveBeenCalled();
+    expect(t.store.load()).toBeUndefined();
+  });
+
+  it('resumes a saved swap without a quote and without sending BTC again', async () => {
     const t = setup({ saved: { deadline: '10000', txHash: BTC_TX } });
-    await expect(swapBtcToUsdc(t.input, t.store)).resolves.toBe('solved');
+    await expect(swapBtcToUsdc({ ...t.input, quotedUsdc: undefined }, t.store)).resolves.toBe('solved');
     expect(t.create).not.toHaveBeenCalled();
   });
 

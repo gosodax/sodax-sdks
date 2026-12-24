@@ -1,25 +1,32 @@
 // #region swap
-// #region prepare
+// #region quote
 import { ChainKeys, summarizeSwapStatus } from '@sodax/sdk';
-import type { CreateIntentParams, IBitcoinWalletProvider, Sodax } from '@sodax/sdk';
+import type { CreateIntentParams, IBitcoinWalletProvider, Sodax, SolverIntentQuoteRequest } from '@sodax/sdk';
 
 const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BASE = ChainKeys.BASE_MAINNET;
 
-async function prepareSwap({ sodax, walletProvider, amount, recipient }: SwapInput) {
+/** The quote to show before the swap. Undefined while BTC is not in the swap list. */
+export function btcQuoteRequest(sodax: Sodax, amount: bigint) {
   const btc = sodax.swaps.getSupportedSwapTokensByChainId(BITCOIN).find(t => t.symbol === 'BTC');
   const usdc = sodax.swaps.getSupportedSwapTokensByChainId(BASE).find(t => t.symbol === 'USDC');
-  if (!btc || !usdc) throw new Error('BTC to USDC swaps are not live yet');
-
-  const quote = await sodax.swaps.getQuote({
+  if (!btc || !usdc) return undefined;
+  return {
     token_src: btc.address,
     token_dst: usdc.address,
     token_src_blockchain_id: BITCOIN,
     token_dst_blockchain_id: BASE,
     amount,
     quote_type: 'exact_input',
-  });
-  if (!quote.ok) throw new Error(`Quote failed: ${quote.error.detail.message}`);
+  } satisfies SolverIntentQuoteRequest;
+}
+// #endregion quote
+
+// #region prepare
+async function prepareSwap({ sodax, walletProvider, amount, recipient, quotedUsdc }: SwapInput) {
+  const route = btcQuoteRequest(sodax, amount);
+  if (!route) throw new Error('BTC to USDC swaps are not live yet');
+  if (!quotedUsdc) throw new Error('Get a quote first');
 
   const deadline = await sodax.swaps.getSwapDeadline(7_200n); // 2 hours
   if (!deadline.ok) throw deadline.error;
@@ -27,12 +34,12 @@ async function prepareSwap({ sodax, walletProvider, amount, recipient }: SwapInp
   return {
     srcChainKey: BITCOIN,
     srcAddress: await walletProvider.getWalletAddress(),
-    inputToken: btc.address,
+    inputToken: route.token_src,
     inputAmount: amount,
     dstChainKey: BASE,
     dstAddress: recipient,
-    outputToken: usdc.address,
-    minOutputAmount: (quote.value.quoted_amount * 98n) / 100n, // 2% slippage
+    outputToken: route.token_dst,
+    minOutputAmount: (quotedUsdc * 98n) / 100n, // 2% slippage
     deadline: deadline.value,
     allowPartialFill: false, // required for Bitcoin
     data: '0x',
@@ -52,6 +59,7 @@ export type SwapInput = {
   walletProvider: IBitcoinWalletProvider;
   amount: bigint; // sats
   recipient: string; // the user's address on Base
+  quotedUsdc?: bigint; // the quote the user saw; not needed to resume
 };
 
 async function sendBtc(input: SwapInput, store: SwapStore): Promise<SavedSwap> {

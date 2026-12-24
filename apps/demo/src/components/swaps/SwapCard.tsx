@@ -51,6 +51,7 @@ import { DEFAULT_SELECTED_CHAIN, SolverEnv, useAppStore } from '@/zustand/useApp
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
 import { loadLastSelection, saveLastSelection } from '@/lib/lastSelection';
 import { appendOrder } from '@/lib/orderHistory';
+import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { buildOrderSummary, toStoredIntent } from '@/components/swaps/OrderStatus';
 import { HOOK_LABELS, resolveAvailableHookKind, toHookRequest } from '@/lib/deliveryHooks';
 import { getChainName } from '@/constants';
@@ -373,13 +374,19 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     // the destination chain). The SDK resolves the hook's deployed address and encodes the payload.
     const hookRequest = deliveryHookEnabled && availableHookKind ? toHookRequest(availableHookKind) : undefined;
 
+    const deadline = await sodax.swaps.getSwapDeadline(BigInt(swapDeadlineSeconds(src.chain)));
+    if (!deadline.ok) {
+      console.error('could not read the hub clock for the deadline', deadline.error);
+      return;
+    }
+
     const createIntentParams = {
       inputToken: src.token.address, // The address of the input token on hub chain
       outputToken: dst.token.address, // The address of the output token on hub chain
       inputAmount: parseUnits(sourceAmount, src.token.decimals), // The amount of input tokens
       // The minimum amount of output tokens to accept
       minOutputAmount: forceNoFill ? quote.quoted_amount * 2n : BigInt(minOutputAmount.toFixed(0)),
-      deadline: BigInt(Math.floor(Date.now() / 1000) + 60 * 5), // Optional timestamp after which intent expires (0 = no deadline)
+      deadline: deadline.value, // Optional timestamp after which intent expires (0 = no deadline)
       allowPartialFill: false, // Whether the intent can be partially filled
       srcChainKey: src.chain, // Chain ID where input tokens originate
       dstChainKey: dst.chain, // Chain ID where output tokens should be delivered

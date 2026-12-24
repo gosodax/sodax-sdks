@@ -436,8 +436,8 @@ type CreateIntentParams = {
   minOutputAmount: bigint;
   deadline: bigint;            // 0n = no deadline
   allowPartialFill: boolean;
-  srcChain: SpokeChainId;
-  dstChain: SpokeChainId;
+  srcChainKey: SpokeChainKey;
+  dstChainKey: SpokeChainKey;
   srcAddress: string;
   dstAddress: string;
   solver: Address;             // address(0) = any solver

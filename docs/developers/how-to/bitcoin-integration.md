@@ -110,68 +110,66 @@ Use the code in the [quickstart](https://docs.sodax.com/bitcoin/quickstart). It 
 
 ## Swap to Bitcoin
 
-This takes two steps: swap, then wait for the BTC payout. The solver normally starts the payout. Step 2 also requests it, in case the solver's request was missed, and gives you the Bitcoin transaction.
+Two steps: send the tokens, then finish the swap. Save the transaction hash in between, so a closed tab or a timeout never leads to a second payment. `swapWithApproval()` also works, but it returns the hash only at the end.
 
 `minOutputAmount` comes from a [quote](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#request-a-quote), less your slippage. The quote already has the payout fee taken off, so do not subtract it again.
 
-**1. Swap.** This example pays with USDC on Base. `swapWithApproval` also asks for the USDC approval when it is needed. `walletProvider` is the user's Base wallet.
+**1. Send.** This example pays with USDC on Base:
 
 ```ts
-import { ChainKeys, type CreateIntentParams } from '@sodax/sdk';
+import { ChainKeys, type CreateIntentParams, type IEvmWalletProvider } from '@sodax/sdk';
 
-const usdc = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BASE_MAINNET).find(t => t.symbol === 'USDC');
-const btc = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET).find(t => t.symbol === 'BTC');
-if (!usdc || !btc) throw new Error('USDC to BTC swaps are not live yet');
+/** Sends the USDC and returns the transaction hash. */
+async function sendUsdcForBtc(walletProvider: IEvmWalletProvider, bitcoinAddress: string, minOutputAmount: bigint) {
+  const usdc = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BASE_MAINNET).find(t => t.symbol === 'USDC');
+  const btc = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET).find(t => t.symbol === 'BTC');
+  if (!usdc || !btc) throw new Error('USDC to BTC swaps are not live yet');
 
-const deadline = await sodax.swaps.getSwapDeadline();
-if (!deadline.ok) throw deadline.error;
+  const deadline = await sodax.swaps.getSwapDeadline(1_800n); // 30 minutes, leaves time to approve and resume
+  if (!deadline.ok) throw deadline.error;
 
-const params = {
-  srcChainKey: ChainKeys.BASE_MAINNET,
-  srcAddress: await walletProvider.getWalletAddress(),
-  inputToken: usdc.address,
-  inputAmount: 100_000_000n, // 100 USDC
-  dstChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
-  dstAddress: bitcoinAddress, // any standard address type
-  outputToken: btc.address,
-  minOutputAmount,
-  deadline: deadline.value,
-  allowPartialFill: false, // required for Bitcoin
-  data: '0x',
-} satisfies CreateIntentParams;
+  const params = {
+    srcChainKey: ChainKeys.BASE_MAINNET,
+    srcAddress: await walletProvider.getWalletAddress(),
+    inputToken: usdc.address,
+    inputAmount: 100_000_000n, // 100 USDC
+    dstChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+    dstAddress: bitcoinAddress, // any standard address type
+    outputToken: btc.address,
+    minOutputAmount,
+    deadline: deadline.value,
+    allowPartialFill: false, // required for Bitcoin
+    data: '0x',
+  } satisfies CreateIntentParams;
 
-const result = await sodax.swaps.swapWithApproval({ params, walletProvider });
-const srcTxHash = result.ok ? result.value.intentDeliveryInfo.srcTxHash : result.error.context?.srcTxHash;
-if (!srcTxHash) throw result.ok ? new Error('No transaction hash') : result.error;
-// Save srcTxHash and bitcoinAddress now, then go to step 2.
+  const ready = await sodax.swaps.isAllowanceValid({ params, walletProvider });
+  if (!ready.ok) throw ready.error;
+  if (!ready.value) {
+    const approval = await sodax.swaps.approve<typeof ChainKeys.BASE_MAINNET, false>({ params, walletProvider });
+    if (!approval.ok) throw approval.error;
+    const receipt = await walletProvider.waitForTransactionReceipt(approval.value);
+    if (receipt.status !== 'success') throw new Error('The approval failed');
+  }
+
+  const created = await sodax.swaps.createIntent<typeof ChainKeys.BASE_MAINNET, false>({ params, walletProvider });
+  // An error that carries a hash means the USDC may have been sent, so keep going with that hash.
+  const srcTxHash = created.ok ? created.value.tx : created.error.context?.srcTxHash;
+  if (!srcTxHash) throw created.ok ? new Error('No transaction hash') : created.error;
+  return srcTxHash;
+}
 ```
 
-If the call failed but there is a `srcTxHash`, the USDC was already sent. **Do not swap again.** Finish the same swap, then go to step 2:
+**Save the hash and the Bitcoin address right away.** While a swap is saved, do not send another one: go to step 2. If the tab closed while the wallet was open, check the wallet's history before sending again.
 
-```ts
-import { isHex } from 'viem';
-
-const settled = await sodax.spoke.settle({
-  chainKey: ChainKeys.BASE_MAINNET,
-  tx: srcTxHash,
-  direction: 'inbound',
-  relayData: { address: '0x', payload: '0x' }, // unused from Base
-});
-if (!settled.ok) throw settled.error.cause; // repeat with the same hash
-const hubTxHash = settled.value.dstChainTxHash;
-if (!isHex(hubTxHash)) throw new Error('Invalid hub transaction hash');
-const posted = await sodax.swaps.postExecution({ intent_tx_hash: hubTxHash });
-if (!posted.ok) throw posted.error; // repeat this call only
-```
-
-If the error has a `batchId` in its context instead, the wallet sent the approval and the swap together and they may still go through. **Do not swap again.** [Resume the batch](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#approve-and-swap-in-one-signature) with the same `params`.
-
-**2. Wait for the BTC payout.** Call this every 15 seconds until it returns something other than `'pending'`. It is safe to repeat, also after a reload.
+**2. Finish.** Call `finishSwapToBtc` with the saved values, also after a reload. It tells the solver to fill the swap, and returns the Bitcoin transaction. If it throws or returns `'pending'`, call it again:
 
 ```ts
 import { ChainKeys, encodeRecipient, isFillEvent, summarizeSwapStatus } from '@sodax/sdk';
 
-async function waitForBtcPayout(srcTxHash: string, bitcoinAddress: string) {
+const isHex = (value: string): value is `0x${string}` => value.startsWith('0x');
+
+/** 'pending', 'failed', or the Bitcoin transaction once the swap is filled. */
+async function readBtcPayout(srcTxHash: string, bitcoinAddress: string) {
   const status = await sodax.swaps.getDetailedStatus({ srcChainKey: ChainKeys.BASE_MAINNET, srcTxHash });
   if (!status.ok) return 'pending'; // not on the hub yet
 
@@ -187,13 +185,38 @@ async function waitForBtcPayout(srcTxHash: string, bitcoinAddress: string) {
   }
   if (!fill) return 'pending';
 
+  // The solver normally starts the payout. This also requests it, and waits for it.
   const payout = await sodax.swaps.waitForIntentDelivery({
     chainId: ChainKeys.BITCOIN_MPC_MAINNET,
     fillTxHash: fill,
     recipient: encodeRecipient(ChainKeys.BITCOIN_MPC_MAINNET, bitcoinAddress),
   });
-  if (!payout.ok) throw payout.error; // call waitForBtcPayout again
-  return payout.value.dstTxHash; // the Bitcoin transaction
+  if (!payout.ok) throw payout.error;
+  return payout.value.dstTxHash;
+}
+
+async function finishSwapToBtc(srcTxHash: string, bitcoinAddress: string) {
+  const known = await readBtcPayout(srcTxHash, bitcoinAddress);
+  if (known !== 'pending') return known;
+
+  const settled = await sodax.spoke.settle({
+    chainKey: ChainKeys.BASE_MAINNET,
+    tx: srcTxHash,
+    direction: 'inbound',
+    relayData: { address: '0x', payload: '0x' }, // unused from Base
+  });
+  if (!settled.ok) throw settled.error.cause;
+  const hubTxHash = settled.value.dstChainTxHash;
+  if (!isHex(hubTxHash)) throw new Error('Invalid hub transaction hash');
+  const posted = await sodax.swaps.postExecution({ intent_tx_hash: hubTxHash });
+  if (!posted.ok) throw posted.error;
+
+  for (let i = 0; i < 120; i++) {
+    const result = await readBtcPayout(srcTxHash, bitcoinAddress);
+    if (result !== 'pending') return result;
+    await new Promise(resolve => setTimeout(resolve, 15_000));
+  }
+  return 'pending';
 }
 ```
 

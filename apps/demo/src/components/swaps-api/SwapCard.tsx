@@ -53,6 +53,7 @@ import {
 } from '@sodax/wallet-sdk-react';
 import { buildOrderSummary, type Order } from '@/components/swaps/OrderStatus';
 import { appendOrder } from '@/lib/orderHistory';
+import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { loadSwapsApiSelection, saveSwapsApiSelection } from '@/components/swaps-api/lib/lastSelection';
 import { toIntentRequest, toXToken } from '@/components/swaps-api/lib/mappers';
 import {
@@ -318,7 +319,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     }
 
     // A refund test gets an hour, so a slow relay still leaves time to cancel.
-    const offsetSeconds = refundAddress.trim() || forceNoFill ? 3600 : 300;
+    const offsetSeconds = Math.max(swapDeadlineSeconds(src.chain), refundAddress.trim() || forceNoFill ? 3600 : 0);
     // Deadline anchored to the hub clock, fetched fresh as the intent is built. The client already
     // retries this idempotent call within its own timeout budget, so a failure here is terminal.
     const deadline = await swapsApi
