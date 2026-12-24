@@ -24,6 +24,7 @@
     "!dist/**/*.map"
   ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -62,6 +63,7 @@
     "@arethetypeswrong/cli": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "esbuild": "^0.28.0",
     "knip": "catalog:",
     "madge": "catalog:",
     "typescript": "catalog:",

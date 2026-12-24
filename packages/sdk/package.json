@@ -63,7 +63,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node verify-outcome-guard.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs",
+    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-shared-types.mjs && node verify-outcome-guard.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs",
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "coverage": "vitest run --coverage",

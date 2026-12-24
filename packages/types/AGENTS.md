@@ -7,6 +7,7 @@ Shared types, chain and token config, backend DTOs and wallet-provider interface
 - Define an equivalent type locally instead of importing a third-party one; consumers must not inherit transitive type dependencies. `src/solana/solana-web3.ts` is such a copy, used by apps that don't install web3.js.
 - Keep runtime code minimal: config data and small helpers. Prefer `import type`.
 - Every wallet-provider interface extends `WalletAddressProvider` from `common/`.
+- Keep `src/chains/chain-info.ts` free of `tokens.ts` imports, at any depth: every app that checks a chain key loads it.
 - The package exports only `.` and `./dex`. Do not add per-chain subpaths; re-export through the subdirectory's `index.ts`.
 - Never re-case a non-EVM address or identifier: that changes it. EVM addresses must be all-lowercase or valid EIP-55, because one bad checksum fails a whole `multicall` and zeroes every balance in it.
 - `CONFIG_VERSION` is derived by `scripts/bump-versions.sh`; never edit it by hand. `scripts/config-version.mjs` mirrors the formula, so change both together.

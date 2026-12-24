@@ -38,7 +38,7 @@ export default defineConfig(options => ({
   target: 'es2023',
   treeshake: true,
   external: [],
-  // near-api-js is ESM-only, so CJS needs it inlined; the private @sodax/* slim packages are never published.
+  // near-api-js and @sodax/types are ESM-only, so CJS needs them inlined; the private @sodax/* slim packages are never published.
   noExternal: [
     'near-api-js',
     '@sodax/types',
@@ -49,7 +49,9 @@ export default defineConfig(options => ({
     '@sodax/ton-sdk',
     '@sodax/xrp-sdk',
   ],
-  esbuildOptions(options) {
+  esbuildOptions(options, { format }) {
+    // ESM output imports `@sodax/types`, so an app with several SODAX packages ships its token tables once.
+    if (format === 'esm') options.external = ['@sodax/types'];
     options.platform = 'neutral'; // Supports both node and browser.
     options.mainFields = ['module', 'main'];
     options.conditions = ['import']; // near-api-js is ESM-only. Affects bundled (noExternal) packages only.

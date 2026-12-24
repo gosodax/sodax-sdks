@@ -50,7 +50,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-node-globals.mjs",
+    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-shared-types.mjs && node ../../scripts/check-dist-node-globals.mjs",
     "dev": "tsup --watch",
     "ci": "pnpm run pretty && pnpm run build && pnpm run test",
     "checkTs": "tsc --noEmit && node ../../scripts/check-tests-typechecked.mjs",

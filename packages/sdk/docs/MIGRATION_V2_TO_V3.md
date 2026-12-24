@@ -75,6 +75,12 @@ Imports from `@sodax/wallet-sdk-core` do not change. An app that imports one wal
 
 One side effect goes with it. In v2, importing any wallet provider also gave `bitcoinjs-lib` the curve library it needs for Taproot. v3 does so when your app uses `BitcoinWalletProvider` or `Sodax` from `@sodax/sdk`. If your own code builds Taproot payments with `bitcoinjs-lib` and your app uses neither, call `initEccLib` from `bitcoinjs-lib` yourself.
 
+## Token and chain tables ship once
+
+Imports do not change. An app that uses only chain keys, chain checks, one wallet provider or an HTTP API client no longer bundles the token tables, and an app that uses several SODAX packages bundles them once instead of once per package.
+
+To make that possible, the ES module files of `@sodax/sdk`, `@sodax/wallet-sdk-core`, `@sodax/swaps-api` and `@sodax/bridge-api` import `@sodax/types` instead of carrying a copy. Your package manager already installs it with them. Only a setup that copies a single SODAX file out of `node_modules` needs to bring `@sodax/types` along. CommonJS files still carry their own copy.
+
 ## ICON support removed
 
 The ICON blockchain has been retired, so v3 drops it from every package.

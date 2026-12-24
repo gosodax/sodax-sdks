@@ -51,6 +51,10 @@ import type { ConcentratedLiquidityConfig, DexConfig, PoolKey } from '@sodax/typ
 
 The package currently exposes only the root export (`@sodax/types`) and the DEX export (`@sodax/types/dex`). Chain-specific types such as `IEvmWalletProvider`, `BitcoinRawTransaction`, and `SolanaRawTransactionReceipt` are available from the root package.
 
+### Bundle size
+
+Bundlers that support tree shaking drop what you do not use. `ChainKeys`, `baseChainInfo` and checks such as `isEvmChainKey` do not bring in the token tables. `supportedTokensByChain`, `spokeChainConfig` and `sodaxConfig` do, once per app: the ES module builds of the other `@sodax/*` packages import this package instead of carrying a copy.
+
 ## Export Overview
 
 | Area | Examples |
