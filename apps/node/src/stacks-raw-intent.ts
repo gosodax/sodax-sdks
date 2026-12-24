@@ -67,4 +67,4 @@ async function testStacksRawIntent() {
   }
 }
 
-testStacksRawIntent();
+void testStacksRawIntent();

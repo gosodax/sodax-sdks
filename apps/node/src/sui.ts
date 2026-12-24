@@ -387,5 +387,5 @@ async function main() {
     );
   }
 }
-main();
+void main();
 //npm run sui bridge sui "0xff4de2b2b57dd7611d2812d231a467d007b702a101fd5c7ad3b278257cddb507::bnusd::BNUSD" 1 "0x89.polygon" "0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4" "0x6d7b6956589c17b2755193a67bf2d4b68827e58a"

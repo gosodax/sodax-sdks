@@ -34,8 +34,8 @@ export function useSwapWithApproval<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.swaps.swapWithApproval({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       invalidateBalances(queryClient, vars.params.srcChainKey, vars.params.dstChainKey);
-      queryClient.invalidateQueries({ queryKey: ['swap', 'allowance'] });
-      queryClient.invalidateQueries({ queryKey: ['swap', 'approvalStrategy'] });
+      void queryClient.invalidateQueries({ queryKey: ['swap', 'allowance'] });
+      void queryClient.invalidateQueries({ queryKey: ['swap', 'approvalStrategy'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

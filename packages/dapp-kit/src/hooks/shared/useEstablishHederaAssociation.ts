@@ -52,7 +52,7 @@ export function useEstablishHederaAssociation({
     onSuccess: async (data, vars, ctx) => {
       // The checked account, not whichever account the wallet is on by now.
       const address = vars.address ?? (await vars.walletProvider.getWalletAddress().catch(() => undefined));
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: address
           ? hederaDestinationCheckQueryKey(ChainKeys.HEDERA_MAINNET, vars.token, address)
           : ['shared', 'hederaDestinationCheck'],

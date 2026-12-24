@@ -32,7 +32,7 @@ import { SuiXService } from './xchains/sui/index.js';
 import { StellarXService, StellarWalletsKitXConnector } from './xchains/stellar/index.js';
 import type { StellarWalletType } from './xchains/stellar/StellarWalletsKitXConnector.js';
 import { InjectiveXConnector, InjectiveXService } from './xchains/injective/index.js';
-import { BitcoinXService } from './xchains/bitcoin/index.js';
+import { BitcoinXService } from './xchains/bitcoin/BitcoinXService.js';
 import { UnisatXConnector } from './xchains/bitcoin/UnisatXConnector.js';
 import { XverseXConnector } from './xchains/bitcoin/XverseXConnector.js';
 import { OKXXConnector } from './xchains/bitcoin/OKXXConnector.js';

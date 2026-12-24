@@ -11,7 +11,7 @@ export function invalidateBalances(
 ): void {
   for (const chainKey of new Set(chainKeys)) {
     if (!chainKey) continue;
-    queryClient.invalidateQueries({ queryKey: ['shared', 'balances', chainKey] });
-    queryClient.invalidateQueries({ queryKey: ['shared', 'xBalances', chainKey] });
+    void queryClient.invalidateQueries({ queryKey: ['shared', 'balances', chainKey] });
+    void queryClient.invalidateQueries({ queryKey: ['shared', 'xBalances', chainKey] });
   }
 }

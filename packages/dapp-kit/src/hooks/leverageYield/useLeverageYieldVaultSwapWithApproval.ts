@@ -30,8 +30,8 @@ export function useLeverageYieldVaultSwapWithApproval<K extends SpokeChainKey = 
     mutationFn: async vars => unwrapResult(await sodax.leverageYield.vaultSwapWithApproval({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       invalidateBalances(queryClient, vars.params.srcChainKey, vars.params.dstChainKey);
-      queryClient.invalidateQueries({ queryKey: ['swap', 'allowance'] });
-      queryClient.invalidateQueries({ queryKey: ['leverageYield', 'approvalStrategy'] });
+      void queryClient.invalidateQueries({ queryKey: ['swap', 'allowance'] });
+      void queryClient.invalidateQueries({ queryKey: ['leverageYield', 'approvalStrategy'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

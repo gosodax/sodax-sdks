@@ -54,7 +54,7 @@ describe('request', () => {
     const [url, init] = fetchImpl.mock.calls[0] ?? [];
     expect(url).toBe('https://api.test/swaps/quote');
     expect(init?.method).toBe('POST');
-    expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json');
     expect(init?.body).toBe(JSON.stringify({ token: 'A' }));
   });
 
@@ -62,8 +62,9 @@ describe('request', () => {
     const fetchImpl = vi.fn<typeof globalThis.fetch>(async () => jsonResponse([]));
     await request(ctx(fetchImpl), { method: 'GET', path: '/swaps/tokens', endpoint: 'getTokens', parse: identity });
     const [, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(init).toBeDefined();
     expect(init?.body).toBeUndefined();
-    expect((init?.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+    expect(new Headers(init?.headers).has('Content-Type')).toBe(false);
   });
 
   it('throws VALIDATION_ERROR (before fetch) when the body carries a stray bigint', async () => {

@@ -28,10 +28,10 @@ export function useClaimRewards<K extends SpokeChainKey = SpokeChainKey>({
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
       // `usePositionInfo` keys by string tokenId — stringify the bigint to keep the structural match.
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['dex', 'positionInfo', params.tokenId.toString(), params.poolKey],
       });
-      queryClient.invalidateQueries({ queryKey: ['dex', 'poolBalances', params.srcChainKey, params.srcAddress] });
+      void queryClient.invalidateQueries({ queryKey: ['dex', 'poolBalances', params.srcChainKey, params.srcAddress] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

@@ -39,8 +39,8 @@ export function useRenewUtxos({
       return radfi.signAndBroadcastRenewUtxo({ userAddress, signedBase64Tx }, accessToken);
     },
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({ queryKey: ['bitcoin', 'expiredUtxos'] });
-      queryClient.invalidateQueries({ queryKey: ['bitcoin', 'tradingWalletBalance'] });
+      void queryClient.invalidateQueries({ queryKey: ['bitcoin', 'expiredUtxos'] });
+      void queryClient.invalidateQueries({ queryKey: ['bitcoin', 'tradingWalletBalance'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

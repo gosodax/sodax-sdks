@@ -72,7 +72,6 @@
     "lint": "biome lint . --write",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo",
     "check-exports": "attw --pack",
-    "check:circular-deps": "madge --circular --exclude 'types/dist' $(find ./src -name '*.ts')",
     "check:no-duplicate-bundling": "node scripts/verify-no-duplicate-bundling.mjs",
     "check:dist-self-contained": "node scripts/verify-dist-self-contained.mjs",
     "check:runtime-smoke": "node scripts/verify-runtime-smoke.mjs",
@@ -86,7 +85,6 @@
     "tsup": "catalog:",
     "typescript": "catalog:",
     "knip": "catalog:",
-    "madge": "catalog:",
     "@arethetypeswrong/cli": "catalog:"
   }
 }

@@ -529,11 +529,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
   const disconnect = useXDisconnect();
   const handleSourceAccountDisconnect = () => {
-    disconnect({ xChainType: getXChainType(srcChainKey) as ChainType });
+    void disconnect({ xChainType: getXChainType(srcChainKey) as ChainType });
   };
 
   const handleDestAccountDisconnect = () => {
-    disconnect({ xChainType: getXChainType(dstChainKey) as ChainType });
+    void disconnect({ xChainType: getXChainType(dstChainKey) as ChainType });
   };
 
   const handleActivateStellarAccount = async () => {

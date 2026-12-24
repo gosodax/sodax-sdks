@@ -232,7 +232,8 @@ describe('BridgeApi API key', () => {
   it('treats an empty apiKey as unset rather than sending a blank credential', async () => {
     const fetchImpl = vi.fn<typeof globalThis.fetch>(async () => json([]));
     await new BridgeApi({ baseUrl: BASE, fetch: fetchImpl, apiKey: '' }).getTokens().catch(() => {});
-    expect((fetchImpl.mock.calls[0]?.[1]?.headers as Record<string, string>)['x-api-key']).toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(new Headers(fetchImpl.mock.calls[0]?.[1]?.headers).has('x-api-key')).toBe(false);
   });
 });
 

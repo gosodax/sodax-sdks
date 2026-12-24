@@ -26,7 +26,7 @@ export function useSetSwapPreference<K extends SpokeChainKey = SpokeChainKey>({
     ...mutationOptions,
     mutationFn: async vars => unwrapResult(await sodax.partners.feeClaim.setSwapPreference({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['partner', 'feeClaim', 'autoSwapPreferences', (vars.params as { srcAddress: string }).srcAddress],
       });
       await mutationOptions?.onSuccess?.(data, vars, ctx);

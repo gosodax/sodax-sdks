@@ -151,7 +151,7 @@ export function UnstakingInfo({
                               size="sm"
                               onClick={() => {
                                 setClaimRequestId(request.id.toString());
-                                handleClaim(request.id.toString(), request.claimableAmount);
+                                void handleClaim(request.id.toString(), request.claimableAmount);
                               }}
                               disabled={isClaiming}
                               className="flex-1"
@@ -222,7 +222,7 @@ export function UnstakingInfo({
                     req => req.id.toString() === claimRequestId,
                   );
                   if (request) {
-                    handleClaim(claimRequestId, request.claimableAmount);
+                    void handleClaim(claimRequestId, request.claimableAmount);
                   }
                 }
               }}

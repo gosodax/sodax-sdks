@@ -77,7 +77,7 @@ const WalletItem = ({ name, xChainType, onConnectionSuccess }: WalletItemProps) 
 
   const handleDisconnect = useCallback(() => {
     setConnectingXConnector(null);
-    xDisconnect({ xChainType });
+    void xDisconnect({ xChainType });
   }, [xDisconnect, xChainType]);
 
   ///////////////////////////////////////////////////////////////////////////////////////////

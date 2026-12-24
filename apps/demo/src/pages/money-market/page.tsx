@@ -24,7 +24,7 @@ export default function MoneyMarketPage() {
 
   useEffect(() => {
     if (!isValidChainId(chainIdParam)) {
-      navigate(`/money-market/${selectedChainId}`, { replace: true });
+      void navigate(`/money-market/${selectedChainId}`, { replace: true });
     }
   }, [chainIdParam, selectedChainId, navigate]);
 
@@ -35,7 +35,7 @@ export default function MoneyMarketPage() {
   }, [chainIdParam, selectedChainId, selectChainId]);
 
   const handleSelectChain = (newChainId: SpokeChainKey) => {
-    navigate(`/money-market/${newChainId}`);
+    void navigate(`/money-market/${newChainId}`);
   };
 
   const xAccount = useXAccount({ xChainId: chainId });

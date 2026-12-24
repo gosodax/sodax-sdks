@@ -26,7 +26,7 @@ export function useApproveToken({
     mutationFn: async vars => unwrapResult(await sodax.partners.feeClaim.approveToken<false>({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['partner', 'feeClaim', 'isTokenApproved', params.srcChainKey, params.srcAddress, params.token],
       });
       await mutationOptions?.onSuccess?.(data, vars, ctx);

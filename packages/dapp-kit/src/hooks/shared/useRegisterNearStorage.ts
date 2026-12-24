@@ -29,7 +29,7 @@ export function useRegisterNearStorage({
     mutationFn: async ({ token, accountId, walletProvider, deposit }) =>
       sodax.spoke.near.registerStorage({ token, accountId, walletProvider, deposit, raw: false }),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['shared', 'nearStorageCheck', ChainKeys.NEAR_MAINNET, vars.token, vars.accountId],
       });
       await mutationOptions?.onSuccess?.(data, vars, ctx);

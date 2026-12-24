@@ -24,11 +24,13 @@ export function useCancelUnstake<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.staking.cancelUnstake({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({ queryKey: ['staking', 'unstakingInfo', params.srcChainKey, params.srcAddress] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
+        queryKey: ['staking', 'unstakingInfo', params.srcChainKey, params.srcAddress],
+      });
+      void queryClient.invalidateQueries({
         queryKey: ['staking', 'unstakingInfoWithPenalty', params.srcChainKey, params.srcAddress],
       });
-      queryClient.invalidateQueries({ queryKey: ['staking', 'info', params.srcChainKey, params.srcAddress] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'info', params.srcChainKey, params.srcAddress] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

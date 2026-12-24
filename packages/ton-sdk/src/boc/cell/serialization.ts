@@ -12,11 +12,13 @@ import { crc32c } from '../../utils/crc32c.js';
 import { BitBuilder } from '../BitBuilder.js';
 import { BitReader } from '../BitReader.js';
 import { BitString, emptyBits } from '../BitString.js';
-import { Cell } from '../Cell.js';
+import type { Cell } from '../Cell.js';
 import { bitsToPaddedBuffer } from '../utils/paddedBits.js';
 import { getBitsDescriptor, getRefsDescriptor } from './descriptor.js';
 import { topologicalSort } from './topologicalSort.js';
 import { subBuffer } from '../../utils/subBuffer.js';
+
+type ParsedCell = { bits: BitString; refs: number[] };
 
 function getHashesCount(levelMask: number): number {
   let mask = levelMask & 7;
@@ -28,7 +30,7 @@ function getHashesCount(levelMask: number): number {
   return n + 1; // 1 repr + up to 3 higher hashes
 }
 
-function readCell(reader: BitReader, sizeBytes: number): { bits: BitString; refs: number[] } {
+function readCell(reader: BitReader, sizeBytes: number): ParsedCell {
   // D1
   const d1 = reader.loadUint(8);
   const refsCount = d1 % 8;
@@ -124,39 +126,16 @@ function parseBoc(src: Buffer): ParsedBoc {
   throw Error('Invalid magic');
 }
 
-export function deserializeBoc(src: Buffer): Cell[] {
+/** The cells of a bag of cells in file order, with references and roots as indexes into them. */
+export function parseBocCells(src: Buffer): { cells: ParsedCell[]; roots: number[] } {
   const boc = parseBoc(src);
   const reader = new BitReader(new BitString(boc.cellData, 0, boc.cellData.length * 8));
 
-  const cells: { bits: BitString; refs: number[]; result: Cell | null }[] = [];
+  const cells: ParsedCell[] = [];
   for (let i = 0; i < boc.cells; i++) {
-    cells.push({ ...readCell(reader, boc.size), result: null });
+    cells.push(readCell(reader, boc.size));
   }
-
-  // References always point forward, so build from the last cell back
-  for (let i = cells.length - 1; i >= 0; i--) {
-    const cell = cells[i];
-    if (!cell || cell.result) {
-      throw Error('Impossible');
-    }
-    const refs: Cell[] = [];
-    for (const r of cell.refs) {
-      const ref = cells[r]?.result;
-      if (!ref) {
-        throw Error('Invalid BOC file');
-      }
-      refs.push(ref);
-    }
-    cell.result = new Cell({ bits: cell.bits, refs });
-  }
-
-  return boc.root.map(index => {
-    const root = cells[index]?.result;
-    if (!root) {
-      throw Error('Invalid BOC file');
-    }
-    return root;
-  });
+  return { cells, roots: boc.root };
 }
 
 function writeCellToBuilder(cell: Cell, refs: number[], sizeBytes: number, to: BitBuilder): void {

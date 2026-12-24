@@ -361,8 +361,8 @@ export default function LeverageYieldPage() {
   const resetAfterSubmit = () => {
     setSourceAmount('');
     setIntentOrderPayload(undefined);
-    queryClient.invalidateQueries({ queryKey: ['leverageYield'] });
-    queryClient.invalidateQueries({ queryKey: ['shared', 'balances'] });
+    void queryClient.invalidateQueries({ queryKey: ['leverageYield'] });
+    void queryClient.invalidateQueries({ queryKey: ['shared', 'balances'] });
   };
 
   // Builds the swap payload via the SDK's leverage-yield builders, then stashes it for

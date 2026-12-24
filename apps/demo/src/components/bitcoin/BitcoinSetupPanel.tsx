@@ -88,7 +88,7 @@ export const BitcoinSetupPanel = ({
       try {
         const xverseConnector = activeConnector as XverseXConnector;
         xverseConnector.setAddressPurpose(newType);
-        xDisconnect({ xChainType: 'BITCOIN' });
+        void xDisconnect({ xChainType: 'BITCOIN' });
         await xConnect(xverseConnector);
       } catch (e) {
         console.error('Failed to switch address type', e);

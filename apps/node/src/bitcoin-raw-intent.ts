@@ -55,4 +55,4 @@ async function buildBitcoinCalldata() {
   console.log(`\n✅ calldata built (${data.length} chars) — no Bound/Radfi/wallet needed`);
 }
 
-buildBitcoinCalldata();
+void buildBitcoinCalldata();

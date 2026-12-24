@@ -464,11 +464,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
   const disconnect = useXDisconnect();
   const handleSourceAccountDisconnect = () => {
-    disconnect({ xChainType: getXChainType(src.chain) as ChainType });
+    void disconnect({ xChainType: getXChainType(src.chain) as ChainType });
   };
 
   const handleDestAccountDisconnect = () => {
-    disconnect({ xChainType: getXChainType(dst.chain) as ChainType });
+    void disconnect({ xChainType: getXChainType(dst.chain) as ChainType });
   };
 
   return (

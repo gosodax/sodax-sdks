@@ -199,7 +199,7 @@ export function BridgeManager() {
                 <Button
                   onClick={() => {
                     const type = getXChainType(fromChainKey);
-                    if (type) disconnect({ xChainType: type });
+                    if (type) void disconnect({ xChainType: type });
                   }}
                 >
                   Disconnect
@@ -263,7 +263,7 @@ export function BridgeManager() {
                 <Button
                   onClick={() => {
                     const type = getXChainType(toChainKey);
-                    if (type) disconnect({ xChainType: type });
+                    if (type) void disconnect({ xChainType: type });
                   }}
                 >
                   Disconnect

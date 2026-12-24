@@ -1141,7 +1141,7 @@ describe('SwapService.createLimitOrder and createLimitOrderIntent', () => {
     expect(result).toEqual({ ok: false, error: swapError });
     expect(swapSpy).toHaveBeenCalledTimes(1);
     const forwarded = swapSpy.mock.calls[0]?.[0];
-    expect((forwarded?.params as CreateIntentParams).deadline).toBe(0n);
+    expect(forwarded?.params).toHaveProperty('deadline', 0n);
     expect(forwarded?.params.srcChainKey).toBe(ChainKeys.BSC_MAINNET);
     expect(forwarded?.walletProvider).toBe(mockEvmProvider);
   });
@@ -1168,9 +1168,9 @@ describe('SwapService.createLimitOrder and createLimitOrderIntent', () => {
 
     expect(createIntentSpy).toHaveBeenCalledTimes(2);
     const [rawCall, execCall] = createIntentSpy.mock.calls.map(call => call[0]);
-    expect((rawCall?.params as CreateIntentParams).deadline).toBe(0n);
+    expect(rawCall?.params).toHaveProperty('deadline', 0n);
     expect(rawCall?.params.srcChainKey).toBe(ChainKeys.BSC_MAINNET);
-    expect((execCall?.params as CreateIntentParams).deadline).toBe(0n);
+    expect(execCall?.params).toHaveProperty('deadline', 0n);
     expect(execCall?.walletProvider).toBe(mockEvmProvider);
     expect(failed).toEqual({ ok: false, error: createError });
   });

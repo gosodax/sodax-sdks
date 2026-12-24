@@ -1,0 +1,10 @@
+{
+  "bridge-api": 1,
+  "dapp-kit": 19,
+  "injective-sdk": 2,
+  "sdk": 678,
+  "swaps-api": 3,
+  "types": 25,
+  "wallet-sdk-core": 26,
+  "wallet-sdk-react": 51
+}

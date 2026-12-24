@@ -78,7 +78,7 @@ export function useSodaxScanMessageUrl({
 
     setIsLoading(true);
     setUrl(null);
-    fetchUrl();
+    void fetchUrl();
 
     return () => {
       cancelled = true;

@@ -21,8 +21,10 @@ export function useClaim<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.staking.claim({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({ queryKey: ['staking', 'unstakingInfo', params.srcChainKey, params.srcAddress] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
+        queryKey: ['staking', 'unstakingInfo', params.srcChainKey, params.srcAddress],
+      });
+      void queryClient.invalidateQueries({
         queryKey: ['staking', 'unstakingInfoWithPenalty', params.srcChainKey, params.srcAddress],
       });
       invalidateBalances(queryClient, params.srcChainKey);

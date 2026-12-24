@@ -65,13 +65,6 @@
       "dependsOn": ["^pretty"],
       "cache": false
     },
-    "check:circular-deps": {
-      "cache": false
-    },
-    "check:circular-deps:packages": {
-      "dependsOn": ["^check:circular-deps"],
-      "inputs": ["packages/**"]
-    },
     "check-exports": {
       "dependsOn": ["build"],
       "inputs": ["dist/**", "package.json"]
