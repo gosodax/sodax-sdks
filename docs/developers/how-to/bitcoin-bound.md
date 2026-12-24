@@ -1,6 +1,6 @@
 ---
 title: "Bitcoin through Bound (deprecated)"
-icon: bitcoin-sign
+icon: box-archive
 generatedFrom: packages/sdk/docs/BITCOIN_BOUND.md
 ---
 
@@ -188,7 +188,7 @@ const params = {
 **Three rules to remember:**
 
 1. `srcAddress` = personal wallet (not trading). The SDK derives the trading address internally for hub wallet derivation.
-2. `dstAddress` = trading wallet (not personal) when destination is Bitcoin. Forgetting this is the most common Bitcoin integration bug — the swap submits successfully but settles to an address the user cannot interpret.
+2. `dstAddress` = trading wallet (not personal) when destination is Bitcoin. Forgetting this is the most common SODAX for Bitcoin bug — the swap submits successfully but settles to an address the user cannot interpret.
 3. `minOutputAmount` ≥ 546 satoshis when destination is BTC. The SDK throws an invariant otherwise.
 
 ## Step 7: Submit the swap

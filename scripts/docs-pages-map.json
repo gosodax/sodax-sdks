@@ -141,17 +141,18 @@
     {
       "src": "packages/sdk/docs/BITCOIN_INTEGRATION.md",
       "dest": "developers/how-to/bitcoin-integration.md",
+      "sidebarTitle": "Overview",
       "icon": "bitcoin-sign"
     },
     {
       "src": "packages/sdk/docs/MIGRATE_FROM_BOUND.md",
       "dest": "developers/how-to/migrate-from-bound.md",
-      "icon": "bitcoin-sign"
+      "icon": "right-left"
     },
     {
       "src": "packages/sdk/docs/BITCOIN_BOUND.md",
       "dest": "developers/how-to/bitcoin-bound.md",
-      "icon": "bitcoin-sign"
+      "icon": "box-archive"
     },
     {
       "src": "docs/developers/how-to/stellar-sponsoring-getting-started.md",

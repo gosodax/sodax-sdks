@@ -1,6 +1,6 @@
 # Swap from BTC with the Swaps API
 
-For a server or script with a SODAX API key: it builds the swap with `sodax.api.swaps`, and a private key or the user's browser wallet signs. For a browser app that does everything with the SDK, or for a bridge or the money market, use [`bitcoin-mpc.md`](bitcoin-mpc.md), which also lists the limits. Docs: [Bitcoin quickstart](https://docs.sodax.com/bitcoin/quickstart).
+For a server or script with a SODAX API key: it builds the swap with `sodax.api.swaps`, and a private key or the user's browser wallet signs. For a browser app that does everything with the SDK, or for a bridge or the money market, use [`bitcoin-mpc.md`](bitcoin-mpc.md), which also lists the limits. Docs: [Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api).
 
 ## Rules
 
@@ -72,37 +72,33 @@ export async function sendAndSubmit(sodax: Sodax, { rawTx, submission }: SavedSw
 }
 ```
 
+Then run the steps in order. With a private key, all of it runs on your server:
+
 ```ts
-// script.mts: signs with a private key. If it stops, run it again.
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { Sodax } from '@sodax/sdk';
 import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
-import { createSwap, getQuote, type SavedSwap, sendAndSubmit, toSavedSwap, unwrap } from './btc-swap.js';
+import { createSwap, getQuote, sendAndSubmit, toSavedSwap, unwrap } from './btc-swap';
 
-const { SODAX_API_KEY, BTC_PRIVATE_KEY, RECIPIENT } = process.env;
-if (!SODAX_API_KEY || !BTC_PRIVATE_KEY || !RECIPIENT) throw new Error('Set the environment variables');
-const sodax = new Sodax({ apiKey: SODAX_API_KEY });
-const privateKey = `0x${BTC_PRIVATE_KEY.replace(/^0x/, '')}` as const; // hex, not WIF
-const addressType = 'P2WPKH'; // bc1q…, or 'P2TR' for bc1p…
-const wallet = new BitcoinWalletProvider({ type: 'PRIVATE_KEY', privateKey, network: 'MAINNET', addressType });
-const file = 'btc-swap.json'; // one swap at a time
-if (!existsSync(file)) {
-  const payer = { address: await wallet.getWalletAddress(), publicKey: await wallet.getPublicKey() };
-  const { psbt, order } = await createSwap(sodax, await getQuote(sodax, 100_000), payer, RECIPIENT); // sats
-  writeFileSync(file, JSON.stringify(toSavedSwap(order, await wallet.signTransaction(psbt, true))));
-}
-const swap: SavedSwap = JSON.parse(readFileSync(file, 'utf8'));
-await sendAndSubmit(sodax, swap);
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const walletProvider = new BitcoinWalletProvider({
+  type: 'PRIVATE_KEY',
+  privateKey, // `0x` and 64 hex characters, not WIF
+  network: 'MAINNET',
+  addressType: 'P2WPKH', // bc1q…, or 'P2TR' for bc1p…
+});
+
+const payer = { address: await walletProvider.getWalletAddress(), publicKey: await walletProvider.getPublicKey() };
+const { psbt, order } = await createSwap(sodax, await getQuote(sodax, 100_000), payer, recipient); // sats
+const swap = toSavedSwap(order, await walletProvider.signTransaction(psbt, true));
+await saveSwap(swap); // the app's own storage (a database row); the swap is safe for JSON
+await sendAndSubmit(sodax, swap); // after any error, call this again with the saved swap
+
+// Later, about every 30 seconds, until `solved`, `failed` or `abandonedAt`. Ignore `data` when `success` is false.
 const { txHash, srcChainKey } = swap.submission;
-for (;;) {
-  const { success, data } = unwrap(await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey }));
-  const { status, abandonedAt } = data;
-  console.log(txHash, status);
-  if (success && status === 'solved') rmSync(file);
-  if (success && (status === 'solved' || status === 'failed' || abandonedAt)) break;
-  await new Promise(resolve => setTimeout(resolve, 30_000));
-}
+const { success, data } = unwrap(await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey }));
 ```
+
+Write `saveSwap` with the storage the app already has. Use a file only in a one-off script.
 
 ## The user signs in a browser wallet
 

@@ -1,10 +1,10 @@
 ---
 title: "Migrate from Bound to MPC Bitcoin"
-icon: bitcoin-sign
+icon: right-left
 generatedFrom: packages/sdk/docs/MIGRATE_FROM_BOUND.md
 ---
 
-For apps that already use Bitcoin through Bound Exchange (`ChainKeys.BITCOIN_MAINNET`), which is deprecated. New to Bitcoin on SODAX? Go straight to the [quickstart](https://docs.sodax.com/bitcoin/quickstart).
+For apps that already use Bitcoin through Bound Exchange (`ChainKeys.BITCOIN_MAINNET`), which is deprecated. New to Bitcoin on SODAX? Start with [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration).
 
 ## What changes
 

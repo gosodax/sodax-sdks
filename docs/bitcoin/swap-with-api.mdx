@@ -1,0 +1,231 @@
+---
+title: "Swap BTC with the API"
+description: "Swap native BTC from your server. The Swaps API prepares the payment, the user signs it, and SODAX finishes the swap."
+icon: server
+---
+
+import BitcoinSwapsNotLiveNote from '/snippets/bitcoin-swaps-not-live-note.mdx';
+import SodaxMcpQuickstartNote from '/snippets/sodax-mcp-quickstart-note.mdx';
+
+Use this when you have a server. It swaps native BTC to USDC on Base; [the other direction](#swap-to-bitcoin) comes after. SODAX prepares the Bitcoin payment, and your user signs it. After you submit it, SODAX waits for Bitcoin (about 10 minutes, sometimes an hour) and delivers the USDC, so the user can close the page.
+
+<SodaxMcpQuickstartNote />
+
+<BitcoinSwapsNotLiveNote />
+
+## 1. Install
+
+```bash
+npm install @sodax/sdk @sodax/wallet-sdk-core
+# or: pnpm add / yarn add
+```
+
+You also need a [SODAX API key](/developers/how-to/api-keys). Keep it on your server: steps 3 and 5 to 6 run there. Only the wallet can be in the browser. To run everything in the browser instead, see [Swap BTC with the SDK](/bitcoin/swap-with-sdk).
+
+## 2. Create a Bitcoin wallet provider
+
+<CodeGroup>
+{/* example: bitcoin-api-swap/wallet.ts#wallet */}
+```typescript Private key (scripts / bots)
+import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
+
+const walletProvider = new BitcoinWalletProvider({
+  type: 'PRIVATE_KEY',
+  privateKey: '0x…', // 64 hex characters, not WIF
+  network: 'MAINNET',
+  addressType: 'P2WPKH', // pays from bc1q…; use 'P2TR' for bc1p…
+});
+```
+
+{/* example: none — needs @sodax/wallet-sdk-react, which the examples app does not install */}
+```typescript Browser extension (dApps)
+import { useWalletProvider } from '@sodax/wallet-sdk-react';
+import { ChainKeys } from '@sodax/sdk';
+
+// inside a React component, once the user has connected a Bitcoin wallet
+const walletProvider = useWalletProvider({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
+```
+</CodeGroup>
+
+In the browser, [connect a wallet](/developers/how-to/bitcoin-integration#connect-a-wallet) first.
+
+The paying address needs a little more BTC than you swap, for the miner fee, with at least one confirmation. **Do not pay from an address that holds inscriptions:** SODAX cannot recognise them all and may spend them.
+
+## 3. Create the swap
+
+This gets a quote and asks SODAX to prepare the payment. Put it on your server, in `swap-btc.ts`:
+
+{/* example: bitcoin-api-swap/swap-btc.ts#create */}
+```typescript
+import { ChainKeys, type Result, Sodax } from '@sodax/sdk';
+
+const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
+const BASE = ChainKeys.BASE_MAINNET;
+const swaps = new Sodax({ apiKey: process.env.SODAX_API_KEY }).api.swaps;
+
+function unwrap<T>(result: Result<T>): T {
+  if (!result.ok) throw result.error;
+  return result.value;
+}
+
+async function findToken(chainKey: string, symbol: string) {
+  const token = unwrap(await swaps.getTokensByChain(chainKey)).find(t => t.symbol === symbol);
+  if (!token) throw new Error(`${symbol} on ${chainKey} is not in the swap list`);
+  return token.address;
+}
+
+type SwapInput = {
+  from: string; // the Bitcoin address that pays
+  publicKey?: string; // its public key, required for bc1p…
+  recipient: string; // the address on Base that receives the USDC
+  sats: number;
+};
+
+export async function createSwap({ from, publicKey, recipient, sats }: SwapInput) {
+  const btc = await findToken(BITCOIN, 'BTC');
+  const usdc = await findToken(BASE, 'USDC');
+
+  const { quotedAmount } = unwrap(
+    await swaps.getQuote({
+      tokenSrc: btc,
+      tokenSrcChainKey: BITCOIN,
+      tokenDst: usdc,
+      tokenDstChainKey: BASE,
+      amount: String(sats),
+      quoteType: 'exact_input',
+    }),
+  );
+  const { deadline } = unwrap(await swaps.getDeadline({ offsetSeconds: 7_200 })); // 2 hours
+
+  const { tx, intent, relayData } = unwrap(
+    await swaps.createIntent({
+      srcChainKey: BITCOIN,
+      srcAddress: from,
+      srcPublicKey: publicKey,
+      inputToken: btc,
+      inputAmount: String(sats),
+      dstChainKey: BASE,
+      dstAddress: recipient,
+      outputToken: usdc,
+      minOutputAmount: String((BigInt(quotedAmount) * 98n) / 100n), // 2% slippage
+      deadline,
+      allowPartialFill: false, // required for Bitcoin
+    }),
+  );
+  if (!('psbt' in tx) || typeof tx.psbt !== 'string') throw new Error('The API returned no Bitcoin payment');
+
+  const order = { srcChainKey: BITCOIN, walletAddress: from, intent, relayData: relayData.payload };
+  return { psbt: tx.psbt, quotedAmount, order };
+}
+```
+
+The deadline is 2 hours, because the default 5 minutes passes before Bitcoin confirms.
+
+Call it with the address and public key of the wallet. A browser sends both to your server:
+
+{/* example: bitcoin-api-swap/flow.ts#call-create */}
+```typescript
+const { psbt, quotedAmount, order } = await createSwap({
+  from: await walletProvider.getWalletAddress(),
+  publicKey: await walletProvider.getPublicKey?.(),
+  recipient,
+  sats: 100_000,
+});
+console.log(`About ${Number(quotedAmount) / 1e6} USDC`);
+```
+
+Show the user the quote before they sign. Keep `order` on your server. The wallet only needs `psbt`.
+
+## 4. Sign
+
+{/* example: bitcoin-api-swap/flow.ts#sign */}
+```typescript
+const signed = await walletProvider.signTransaction(psbt, true);
+```
+
+This signs the payment and sends nothing. From a browser, send `signed` back to your server.
+
+## 5. Save, send and submit
+
+Add this to `swap-btc.ts`:
+
+{/* example: bitcoin-api-swap/swap-btc.ts#send */}
+```typescript
+import { readSignedBitcoinTx } from '@sodax/sdk';
+
+const BITCOIN_API = 'https://blockstream.info/api';
+
+type Order = Awaited<ReturnType<typeof createSwap>>['order'];
+export type SavedSwap = ReturnType<typeof toSavedSwap>;
+
+/** What to save: the signed payment, and what SODAX needs to finish the swap. Safe for JSON. */
+export function toSavedSwap(order: Order, signed: string) {
+  const { txHash, rawTx } = readSignedBitcoinTx(signed);
+  return { rawTx, submission: { ...order, txHash } };
+}
+
+/** Sends the BTC unless it was sent before, then hands the swap to SODAX. Safe to repeat. */
+export async function sendAndSubmit({ rawTx, submission }: SavedSwap) {
+  const { txHash, intent } = submission;
+
+  const seen = await fetch(`${BITCOIN_API}/tx/${txHash}`);
+  if (seen.status === 404) {
+    if (Number(intent.deadline) < Date.now() / 1000 + 3_600) throw new Error(`Too late to send ${txHash}`);
+    const sent = await fetch(`${BITCOIN_API}/tx`, { method: 'POST', body: rawTx });
+    if (!sent.ok) throw new Error(`Bitcoin did not accept ${txHash}: ${await sent.text()}`);
+  } else if (!seen.ok) {
+    throw new Error('Cannot read the Bitcoin network');
+  }
+
+  const { success, data } = unwrap(await swaps.submitTx(submission));
+  if (!success) throw new Error(data.message);
+}
+```
+
+Then call it. `saveSwap` is yours to write:
+
+{/* example: bitcoin-api-swap/flow.ts#call-send */}
+```typescript
+const swap = toSavedSwap(order, signed);
+await saveSwap(swap); // your own function: store it in your database
+await sendAndSubmit(swap);
+```
+
+**Always save before you send.** After any error, call `sendAndSubmit` again with the saved swap: it sends the same payment, so the user never pays twice. Never create a second swap while one is saved.
+
+## 6. Check the status
+
+{/* example: bitcoin-api-swap/swap-btc.ts#status */}
+```typescript
+export async function getSwapState(txHash: string) {
+  const { success, data } = unwrap(await swaps.getSubmitTxStatus({ txHash, srcChainKey: BITCOIN }));
+  if (!success) return 'pending';
+  if (data.status === 'solved' || data.status === 'failed') return data.status;
+  return data.abandonedAt ? 'stopped' : 'pending';
+}
+```
+
+Call it with `swap.submission.txHash`, about every 30 seconds, until it is no longer `pending`:
+
+| Result | What to do |
+| --- | --- |
+| `pending`, or it throws | Check again later. |
+| `solved` | Done. The USDC reaches Base within minutes. Delete the saved swap. |
+| `failed` | Keep the saved swap. SODAX sends the BTC back after the 2-hour deadline, less a 2,000 sat fee. If it has not arrived an hour later, [finish the swap yourself](/bitcoin/swap-with-sdk#finish-a-swap-yourself) with the `txHash`. |
+| `stopped` | Call `sendAndSubmit` again with the saved swap. If it stops again, finish the swap yourself, as above. |
+
+If `sendAndSubmit` keeps failing with `Bitcoin did not accept …` or `Too late to send …`, look up the hash in a block explorer. If it is there, keep the saved swap and try again later. If it is not, and the paying address still holds its BTC, nothing was sent: delete the saved swap and start again.
+
+## Swap to Bitcoin
+
+This is the normal [Swaps API](/developers/http-api/swaps) flow of the chain the user pays from. Three things are specific to Bitcoin:
+
+- Set `dstChainKey` to `bitcoin-mpc`, `dstAddress` to the user's Bitcoin address, and `allowPartialFill` to `false`.
+- The quote already has the 2,000 sat payout fee taken off.
+- After `solved`, keep checking the status until `result.releaseTxHash` is set. That is the Bitcoin transaction that pays the user.
+
+## Next steps
+
+- [Swap BTC with the SDK](/bitcoin/swap-with-sdk): the whole swap in a React app.
+- [Swaps API](/developers/http-api/swaps): every endpoint and field, for other languages. [`@sodax/swaps-api`](/developers/packages/foundation/swaps-api) is a lighter client with the same methods, which throw instead of returning `ok`.
+- [SODAX for Bitcoin](/developers/how-to/bitcoin-integration): limits, bridging and the money market.

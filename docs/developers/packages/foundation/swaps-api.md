@@ -91,8 +91,8 @@ address or not: its `intent.srcAddress` is the trading wallet.
 
 `createIntent` needs `srcPublicKey` from Stacks and from a Bitcoin `bc1p…` address. From Bitcoin, `tx.psbt` is the
 unsigned payment to sign (`readSignedBitcoinTx` in `@sodax/sdk` reads the signed one), and the deadline must be hours
-ahead: `getDeadline({ offsetSeconds: 7200 })`. See the
-[Bitcoin quickstart](https://docs.sodax.com/bitcoin/quickstart).
+ahead: `getDeadline({ offsetSeconds: 7200 })`. See
+[Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api).
 
 `submitTx` takes the `intent` from `createIntent` unchanged. When the payout is on Bitcoin, Tron, XRP, Monad, TON,
 Zcash or Cardano, `getSubmitTxStatus` returns its hash as `result.releaseTxHash`, some time after `solved`.

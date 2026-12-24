@@ -1,11 +1,11 @@
-# Bitcoin Integration
+# SODAX for Bitcoin
 
 Use native BTC in swaps, bridges and the money market. Users pay straight from their own Bitcoin address: no sign-in and no trading wallet.
 
 | You want to | Go to |
 | --- | --- |
-| Swap from BTC on a server | [Quickstart](https://docs.sodax.com/bitcoin/quickstart) |
-| Swap from or to BTC in a browser app | [Swap with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk) |
+| Swap BTC and you have a server | [Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api): SODAX prepares the payment |
+| Swap BTC in a browser app | [Swap BTC with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk): the SDK builds the payment |
 | Bridge BTC, or use it in the money market | [Bridge or use the money market](#bridge-or-use-the-money-market) |
 | Move an app off Bound (`ChainKeys.BITCOIN_MAINNET`, deprecated) | [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound) |
 
@@ -126,21 +126,63 @@ Here `sodax` is `useSodaxContext().sodax` in React, or `new Sodax()` in a script
 * **Withdraw and borrow** from a Bitcoin account only ask for a message signature, with no miner fee.
 * **Payouts to Bitcoin** arrive less the [relay fee](#limits).
 
-The one-call methods, such as `supply()` and `bridge()`, wait for Bitcoin. To keep the ID if the user closes the tab, send and settle in two calls:
+The one-call methods, such as `supply()` and `bridge()`, wait for Bitcoin and stop if the user closes the page. Use two calls instead: send, then settle. This supplies BTC:
 
 ```ts
-const created = await sodax.moneyMarket.createSupplyIntent<typeof ChainKeys.BITCOIN_MPC_MAINNET, false>({
-  params, // the same as for supply()
-  walletProvider,
-});
-const id = created.ok ? created.value.tx : created.error.context?.srcTxHash;
-if (!id) throw new Error('Nothing was sent', { cause: created });
-// Save id, then pass it to settle as shown below.
+import { ChainKeys, type IBitcoinWalletProvider, type Sodax, spokeChainConfig } from '@sodax/sdk';
+
+const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
+const BTC = spokeChainConfig[BITCOIN].supportedTokens.BTC;
+
+/** Your own storage, such as localStorage or a database row. */
+export type ActionStore = {
+  load: () => { id?: string } | undefined;
+  save: (action: { id?: string }) => void;
+  clear: () => void;
+};
+
+/** Asks the user to sign, sends the BTC, and saves its ID. */
+export async function sendSupply(
+  sodax: Sodax,
+  walletProvider: IBitcoinWalletProvider,
+  amount: bigint, // sats
+  store: ActionStore,
+) {
+  if (store.load()) throw new Error('Finish the saved supply first');
+  const srcAddress = await walletProvider.getWalletAddress();
+
+  store.save({}); // before the wallet opens
+  const created = await sodax.moneyMarket.createSupplyIntent<typeof BITCOIN, false>({
+    params: { srcChainKey: BITCOIN, srcAddress, token: BTC.address, amount, action: 'supply' },
+    walletProvider,
+  });
+
+  // An error that carries an ID means the BTC may have been sent. Without one, nothing was sent.
+  const id = created.ok ? created.value.tx : created.error.context?.srcTxHash;
+  if (id) store.save({ id });
+  else store.clear();
+  if (!created.ok) throw created.error;
+}
+
+/** Waits for Bitcoin and finishes the supply. Safe to repeat: it never sends BTC. */
+export async function finishSupply(sodax: Sodax, store: ActionStore) {
+  const { id } = store.load() ?? {};
+  if (!id) throw new Error('Interrupted while signing. Check the wallet for a new transaction.');
+
+  const settled = await sodax.spoke.settle({
+    chainKey: BITCOIN,
+    tx: id,
+    direction: 'inbound',
+    relayData: { address: '0x', payload: '0x' }, // unused from Bitcoin
+  });
+  if (!settled.ok) throw settled.error.cause;
+  store.clear();
+}
 ```
 
-`createBridgeIntent` and `createRepayIntent` work the same way. So do `createWithdrawIntent` and `createBorrowIntent`, but on an error their ID is `context.trackingId`, not `srcTxHash`.
+Call `sendSupply`, then `finishSupply`, which can take an hour. If the page closes, or either one throws after an ID is saved, call only `finishSupply` again. After `Interrupted while signing`, check the wallet: if there is a new transaction, save its ID and call `finishSupply`; if not, clear the store and start again.
 
-Also save that an action has started before the wallet opens. If the app closes while signing, you then know to check before sending again.
+The other actions start with their own first call: `sodax.bridge.createBridgeIntent`, or `createRepayIntent`, `createWithdrawIntent` and `createBorrowIntent` on `sodax.moneyMarket`. The table below shows where each one keeps its ID on an error, and what to pass to `settle`.
 
 ## Resume if it fails
 

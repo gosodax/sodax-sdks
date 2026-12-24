@@ -163,7 +163,7 @@ above lives in the package rather than in every integration.
 - **Deadline from Bitcoin:** ask for hours, `getDeadline({ offsetSeconds: 7200 })`. The default 5 minutes passes
   before the payment confirms.
 
-The [Bitcoin quickstart](https://docs.sodax.com/bitcoin/quickstart) is a complete example.
+[Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api) is a complete example.
 
 ## Wire shapes — `bigint` vs decimal strings
 

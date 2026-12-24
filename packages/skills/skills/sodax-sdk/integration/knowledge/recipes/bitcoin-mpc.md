@@ -4,7 +4,7 @@ A server or script with a SODAX API key, or a server that only asks the browser 
 
 Native BTC from the user's own address, with `ChainKeys.BITCOIN_MPC_MAINNET`. No sign-in, no trading wallet, no approval.
 
-Docs: [Swap with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk), [API quickstart](https://docs.sodax.com/bitcoin/quickstart) (a server or another language), [Bitcoin guide](https://docs.sodax.com/developers/how-to/bitcoin-integration). An app that already uses Bound: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
+Docs: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration), [Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api) (a server or another language), [Swap BTC with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk). An app that already uses Bound: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
 
 ## Rules
 
