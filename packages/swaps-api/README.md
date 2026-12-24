@@ -86,7 +86,7 @@ public key (not the address) on Stacks. A Bitcoin TRADING-mode cancel needs `own
 address or not: its `intent.srcAddress` is the trading wallet.
 
 `createIntent` needs `srcPublicKey` from Stacks and from a Bitcoin `bc1p…` address. From Bitcoin, `tx.psbt` is the
-unsigned payment to sign (`readSignedBitcoinTx` in `@sodax/sdk` reads the signed one), and the deadline must be hours
+unsigned payment to sign (`readSignedBitcoinTx` in `@sodax/sdk` reads the signed one), and the deadline should be 2 hours
 ahead: `getDeadline({ offsetSeconds: 7200 })`. See
 [Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api).
 

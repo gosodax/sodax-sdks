@@ -152,7 +152,7 @@ Wait for the **source-chain receipt** before step 3, except from Bitcoin.
 Some sources need more:
 
 - **Stacks, and Bitcoin `bc1p…` addresses:** send `srcPublicKey`, the signer's public key in hex. The address does not reveal it.
-- **Bitcoin** (`bitcoin-mpc`): `tx.psbt` is the unsigned payment to sign. Ask `/deadline` for hours (`offsetSeconds=7200`), and submit as soon as the payment is sent, without waiting for the confirmation. [Swap BTC with the API](/bitcoin/swap-with-api) has the whole flow.
+- **Bitcoin** (`bitcoin-mpc`): `tx.psbt` is the unsigned payment to sign. Ask `/deadline` for 2 hours (`offsetSeconds=7200`), and submit as soon as the payment is sent, without waiting for the confirmation. [Swap BTC with the API](/bitcoin/swap-with-api) has the whole flow.
 
 ### 3. Submit
 

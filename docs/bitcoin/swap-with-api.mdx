@@ -22,6 +22,8 @@ npm install @sodax/sdk @sodax/wallet-sdk-core
 
 You also need a [SODAX API key](/developers/how-to/api-keys). Keep it on your server: steps 3 and 5 to 6 run there. Only the wallet can be in the browser. To run everything in the browser instead, see [Swap BTC with the SDK](/bitcoin/swap-with-sdk).
 
+**Which package calls the API?** This page uses `sodax.api.swaps`, which comes with `@sodax/sdk`. It is the same client as [`@sodax/swaps-api`](/developers/packages/foundation/swaps-api), a smaller package you can use instead. Its methods have the same names, but throw on an error instead of returning `ok`. You still need `@sodax/sdk` for `readSignedBitcoinTx`, which reads the signed payment in step 5.
+
 ## 2. Create a Bitcoin wallet provider
 
 <CodeGroup>
@@ -227,5 +229,5 @@ This is the normal [Swaps API](/developers/http-api/swaps) flow of the chain the
 ## Next steps
 
 - [Swap BTC with the SDK](/bitcoin/swap-with-sdk): the whole swap in a React app.
-- [Swaps API](/developers/http-api/swaps): every endpoint and field, for other languages. [`@sodax/swaps-api`](/developers/packages/foundation/swaps-api) is a lighter client with the same methods, which throw instead of returning `ok`.
+- [Swaps API](/developers/http-api/swaps): every endpoint and field, for other languages.
 - [SODAX for Bitcoin](/developers/how-to/bitcoin-integration): limits, bridging and the money market.

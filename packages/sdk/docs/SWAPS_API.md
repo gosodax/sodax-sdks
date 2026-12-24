@@ -160,7 +160,7 @@ above lives in the package rather than in every integration.
 - **Bitcoin (`bitcoin-mpc`):** `tx.psbt` is the unsigned payment. Sign it with
   `walletProvider.signTransaction(tx.psbt, true)`, then `readSignedBitcoinTx(signed)` from `@sodax/sdk` gives
   the `{ txHash, rawTx }` to submit and broadcast.
-- **Deadline from Bitcoin:** ask for hours, `getDeadline({ offsetSeconds: 7200 })`. The default 5 minutes passes
+- **Deadline from Bitcoin:** ask for 2 hours, `getDeadline({ offsetSeconds: 7200 })`. The default 5 minutes passes
   before the payment confirms.
 
 [Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api) is a complete example.

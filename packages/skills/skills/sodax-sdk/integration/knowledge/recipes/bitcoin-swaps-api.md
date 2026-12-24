@@ -6,9 +6,13 @@ For a server or script with a SODAX API key: it builds the swap with `sodax.api.
 
 - The Swaps API does not support Bitcoin yet: offer BTC only when `getTokensByChain('bitcoin-mpc')` returns it.
 - **Save `{ rawTx, submission }` before sending.** After any error, resend that same `rawTx`. Never create a second swap while one is saved.
-- Deadline in hours, never `'0'`: a deposit can take an hour to confirm. Always `allowPartialFill: false`.
+- A 2-hour deadline, never `'0'`: a deposit can take an hour to confirm. Always `allowPartialFill: false`.
 - Pass `srcPublicKey`: a `bc1p…` address needs it, and it is harmless for the others.
 - Show the user the quote before they sign. Tell them not to pay from an address that holds inscriptions.
+
+## Which package
+
+`sodax.api.swaps` is the `@sodax/swaps-api` client inside `@sodax/sdk`: same methods, returning `Result<T>`. If the app already uses `@sodax/swaps-api`, keep it: call `new SwapsApi({ baseUrl: 'https://api.sodax.com/v1', apiKey })` and drop `unwrap`, because its methods throw. Either way, `readSignedBitcoinTx` comes from `@sodax/sdk`.
 
 ## Code
 

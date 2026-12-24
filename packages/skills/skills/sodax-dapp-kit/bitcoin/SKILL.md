@@ -44,7 +44,7 @@ Bitcoin in SODAX means **MPC Bitcoin**: `ChainKeys.BITCOIN_MPC_MAINNET`. Users p
 1. `pnpm tsc --noEmit` clean.
 2. The sent swap is saved before it is submitted, and a reload submits the same swap again.
 3. No error path sends a deposit again while a hash or tracking ID exists.
-4. Every swap from BTC has a deadline in hours.
+4. Every swap from BTC has a 2-hour deadline.
 5. No `BITCOIN_MAINNET` and no `useRadfi*` in new code.
 
 ## Related granular skills (same family)
