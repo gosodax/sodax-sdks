@@ -14,10 +14,9 @@ Use it as the template shape for a new non-EVM family; confirm each file in `src
 - `common/common.ts` — a `STACKS` branch in each per-family conditional type (`GetChainType`/`GetAddressType`/`GetTokenAddressType`/`GetWalletProviderType`/`TxReturnType`/estimate-gas); `utils/utils.ts` — `isStacksChainKey`; `backend/backendApiV2.ts` if chain-specific. Plus chain-type guards.
 
 ## `@sodax/sdk`
-- `shared/services/spoke/StacksSpokeService.ts` (+ `StacksSpokeService.test.ts`).
+- `chains/stacks/` — `StacksSpokeService.ts` (+ `StacksSpokeService.test.ts`), `stacks-utils.ts`, `address.ts` and the `index.ts` that `chains/index.ts` lists. Nothing in it imports another family's folder.
 - `shared/services/spoke/SpokeService.ts` — register at: `import StacksSpokeService`, `type StacksChainKey`, `isStacksChainKeyType`, add `| StacksSpokeService` to the union, the `GetSpokeServiceType` conditional (`C extends StacksChainKey ? StacksSpokeService`), a `public readonly stacks: StacksSpokeService` field, `this.stacks = new StacksSpokeService(this.config)` in the ctor, and the `getSpokeService` return.
-- `shared/services/spoke/index.ts` barrel; `shared/guards.ts`; `shared/types/spoke-types.ts` (DepositParams/SendMessage + the Stacks raw-receipt type); `shared/utils/stacks-utils.ts`.
-- **No** `entities/stacks/` — Stacks needs no helper entity (many families don't; check the current `entities/` dirs).
+- `shared/guards.ts`; `shared/types/spoke-types.ts` (DepositParams/SendMessage + the Stacks raw-receipt type); the `STACKS` cases of `encodeAddress` and `reverseEncodeAddress` in `shared/utils/shared-utils.ts`, which call `chains/stacks/address.ts`.
 - **NOT touched (generic, verified 0 chain refs):** hub services (`EvmHubProvider`, `EvmAssetManagerService`) and intent-relay (`IntentRelayApiService`).
 
 ## `@sodax/wallet-sdk-core`

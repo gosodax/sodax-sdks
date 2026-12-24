@@ -46,4 +46,4 @@ capability is selected at runtime by the `hasSignBip322` / `hasSignEcdsa` guards
 - **No** `wallet-sdk-core` change — the existing `BitcoinWalletProvider` covers it.
 - **No** `chainRegistry` shape change, no `types/config.ts` change (no new chain type).
 - **No** new `XService` — `BitcoinXService` is shared across all Bitcoin connectors.
-- **No** SDK change — Bitcoin's SDK-side trading-wallet model (RadFi/Bound — `packages/sdk/src/shared/entities/btc/RadfiProvider.ts`, `BitcoinSpokeService`) is **separate**; a wallet connector does not touch it. That model is add-chain / SDK territory.
+- **No** SDK change — Bitcoin's SDK-side trading-wallet model (RadFi/Bound — `packages/sdk/src/chains/bitcoin/RadfiProvider.ts`, `BitcoinSpokeService`) is **separate**; a wallet connector does not touch it. That model is add-chain / SDK territory.
