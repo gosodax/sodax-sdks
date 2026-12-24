@@ -75,6 +75,18 @@ describe('useBridgeDetailedStatus wiring', () => {
     );
   });
 
+  it('keys and reads by the deposit too, which tells two bridges of one source tx apart', async () => {
+    refCursor = 0;
+    const relayData = { address: '0x1', payload: '0x2' } as const;
+    useBridgeDetailedStatus({ params: { srcChainKey: SRC_CHAIN, srcTxHash: SRC_TX, relayData } });
+    expect(captured.queryKey).toEqual(['bridge', 'detailedStatus', SRC_CHAIN, SRC_TX, relayData]);
+    await captured.queryFn();
+    expect(getDetailedStatus).toHaveBeenLastCalledWith(
+      { srcChainKey: SRC_CHAIN, srcTxHash: SRC_TX, relayData },
+      undefined,
+    );
+  });
+
   it('feeds the read into the policy, so a terminal answer stops the poll', () => {
     render();
     const relayed = { ok: true, value: { source: 'relay', data: { dst_tx_hash: '0xdst' } } };

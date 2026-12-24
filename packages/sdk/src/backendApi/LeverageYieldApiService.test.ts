@@ -344,6 +344,12 @@ describe('LeverageYieldApiService endpoint routing', () => {
       method: 'GET',
       url: `${BASE}/leverage-yield/submit-tx/status?txHash=${TX_HASH}&srcChainKey=${SONIC}`,
     },
+    {
+      name: 'getSubmitTxStatus of one swap',
+      invoke: () => api.getSubmitTxStatus({ txHash: TX_HASH, srcChainKey: SONIC, intentHash: '0x1' }),
+      method: 'GET',
+      url: `${BASE}/leverage-yield/submit-tx/status?txHash=${TX_HASH}&srcChainKey=${SONIC}&intentHash=0x1`,
+    },
   ];
 
   it('sends every endpoint to its documented method and URL', async () => {

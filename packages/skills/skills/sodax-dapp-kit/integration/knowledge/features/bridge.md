@@ -27,7 +27,7 @@ useBridgeApprovalStrategy({ params: { payload, walletProvider, allowAccountUpgra
 // intent-relay chains answers through a hub RPC outage) on success, or `error.context.srcTxHash` /
 // `srcChainKey` when the bridge
 // failed after broadcast (verify / relay codes) — the deposit may still deliver.
-useBridgeDetailedStatus({ params: { srcChainKey, srcTxHash, dstChainKey?, apiConfig? }, queryOptions });
+useBridgeDetailedStatus({ params: { srcChainKey, srcTxHash, dstChainKey?, relayData?, apiConfig? }, queryOptions });
 useGetBridgeableAmount({ params: { from: XToken, to: XToken }, queryOptions });
 useGetBridgeableTokens({ params: { from: SpokeChainKey, to: SpokeChainKey, token: string }, queryOptions });
 ```

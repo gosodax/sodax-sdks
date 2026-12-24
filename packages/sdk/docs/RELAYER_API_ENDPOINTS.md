@@ -154,7 +154,7 @@ type GetTransactionPacketsResponse = {
 };
 ```
 
-One source tx can hold several users' deposits, each with its own packet. On an EVM spoke, yours is the one whose `payload` ends with your deposit's `relayData.payload`, ignoring `0x` and case. The packet is complete when `status === 'executed'`. Use `dst_tx_hash` as the hub-chain transaction hash for subsequent solver interactions.
+One source tx can hold several users' deposits, each with its own packet. On an EVM spoke, yours is the one whose `payload` ends with your deposit's `relayData.payload` and whose target is your `relayData.address`, ignoring `0x` and case. The target is the `to` inside a deposit's `payload` (RLP `[token, from, to, amount, data]`), or `dst_address` when the `payload` is only your data. Without the `relayData`, compare a deposit's `from` with the account that sent it. The packet is complete when `status === 'executed'`. Use `dst_tx_hash` as the hub-chain transaction hash for subsequent solver interactions.
 
 ### `get_packet` — fetch a single packet by connection serial number
 
@@ -214,8 +214,10 @@ type RelayAndWaitParams = {
   // `RelayExtraData` ({ address, payload }) for split-tx chains. Bitcoin on-demand
   // borrow/withdraw instead passes the signed payload as an `OnDemandRelayData` JSON object.
   // Required for Solana and Bitcoin (checked at runtime); any other tx is relayed by its hash.
-  // On an EVM spoke, `data.payload` picks your packet; a payload that matches none ends in RELAY_TIMEOUT.
+  // On an EVM spoke, `data` picks your packet by payload and address; data that matches none ends in RELAY_TIMEOUT.
   data?: RelayExtraData | OnDemandRelayData;
+  // The account that sent the deposit: picks your packet on an EVM spoke when `data` is lost.
+  srcAddress?: string;
   chainKey: SpokeChainKey;      // e.g. ChainKeys.ETHEREUM_MAINNET
   relayerApiEndpoint: HttpUrl;  // relay base URL
   timeout: number | undefined;  // ms; defaults to DEFAULT_RELAY_TX_TIMEOUT (120 000 ms)
@@ -233,7 +235,7 @@ import { ChainKeys, DEFAULT_RELAY_TX_TIMEOUT } from '@sodax/sdk';
 
 // relayData comes from the preceding spoke operation (createIntent / createBridgeIntent).
 // Solana and Bitcoin require it. On an EVM spoke it is not sent to the relay, but it picks
-// your packet when several deposits share the tx, so pass the exact value or leave it out.
+// your packet when several deposits share the tx, so pass the exact value, or `srcAddress` instead if you lost it.
 const result = await relayTxAndWaitPacket({
   srcTxHash: '0x...',
   data: relayData,  // RelayExtraData from the preceding spoke operation

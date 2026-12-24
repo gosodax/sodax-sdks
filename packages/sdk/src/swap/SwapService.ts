@@ -826,9 +826,10 @@ export class SwapService {
     const srcTxHash = deposit.value.txHash;
     const txCtx = { ...ctx, srcTxHash };
 
-    // An EVM spoke tx is relayed by its hash alone, so the lost `relayData` is not needed.
+    // The `relayData` was lost with the first call, so the depositing wallet identifies the packet.
     const packet = await relayTxAndWaitPacket({
       srcTxHash,
+      srcAddress: params.srcAddress,
       chainKey: srcChainKey,
       relayerApiEndpoint: this.relayerApiEndpoint,
       timeout: Math.max(timeoutMs, RELAY_FALLBACK_FLOOR_MS),
@@ -1032,9 +1033,9 @@ export class SwapService {
           intent,
           relayData: relayData.payload,
         },
-        statusQuery: { txHash: spokeTxHash, srcChainKey },
+        statusQuery: ({ intentHash }) => ({ txHash: spokeTxHash, srcChainKey, intentHash }),
         terminalStatus: 'solved',
-        isForeign: foreignPacketCheck(srcChainKey, relayData.payload),
+        isForeign: foreignPacketCheck(srcChainKey, relayData),
         onExecuted: (result): SwapResponse | undefined =>
           result?.dstIntentTxHash && result.intent_hash
             ? {

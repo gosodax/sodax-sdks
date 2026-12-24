@@ -44,7 +44,7 @@ import type { DetailedBridgeStatus, DetailedBridgeStatusKey } from './detailedSt
 import { createSubmitTxAttempt, type SubmitTxAttempt } from '../backendApi/submitTxAttempt.js';
 import { resolveTimeoutMs } from '../shared/utils/resolveTimeoutMs.js';
 import { canSendAtomicBatch } from '../shared/utils/evmAtomicBatch.js';
-import { foreignPacketCheck } from '../shared/utils/own-packet.js';
+import { foreignPacketCheck, ownPacketMatcher } from '../shared/utils/own-packet.js';
 import {
   approvalBatchWaitMs,
   confirmApproval,
@@ -626,10 +626,11 @@ export class BridgeService {
     const srcTxHash = deposit.value.txHash;
     const txCtx = { ...ctx, srcTxHash };
 
-    // An EVM spoke tx is relayed by its hash alone, so the lost `relayData` is not needed.
+    // The `relayData` was lost with the first call, so the depositing wallet identifies the packet.
     const relayTimeout = Math.max(timeoutMs, RELAY_FALLBACK_FLOOR_MS);
     const packet = await relayTxAndWaitPacket({
       srcTxHash,
+      srcAddress: params.srcAddress,
       chainKey: srcChainKey,
       relayerApiEndpoint: this.config.relay.relayerApiEndpoint,
       timeout: relayTimeout,
@@ -777,9 +778,9 @@ export class BridgeService {
           // FULL envelope: bridge has no intent.creator to rebuild the relay address from (split-tx-chain relay).
           relayData,
         },
-        statusQuery: { txHash: spokeTxHash, srcChainKey },
+        statusQuery: () => ({ txHash: spokeTxHash, srcChainKey }),
         terminalStatus: 'executed',
-        isForeign: foreignPacketCheck(srcChainKey, relayData.payload),
+        isForeign: foreignPacketCheck(srcChainKey, relayData),
         onExecuted: (result): TxHashPair | undefined =>
           result?.dstIntentTxHash ? { srcChainTxHash: spokeTxHash, dstChainTxHash: result.dstIntentTxHash } : undefined,
       });
@@ -1077,7 +1078,10 @@ export class BridgeService {
         : await this.backendApi.bridge.getSubmitTxStatus({ txHash: params.srcTxHash, srcChainKey }, config);
 
       // `success: false` means "no record found" whatever `data` carries; `ok` only proves request + schema.
-      if (record?.ok && record.value.success && !isBackendSubmitTxAbandoned(record.value.data)) {
+      // A record that followed another deposit of the same source tx is not this bridge's.
+      const recordResult = record?.ok ? record.value.data.result : undefined;
+      const isForeign = !!recordResult && !!foreignPacketCheck(srcChainKey, params.relayData)?.(recordResult);
+      if (record?.ok && record.value.success && !isBackendSubmitTxAbandoned(record.value.data) && !isForeign) {
         return { ok: true, value: { source: 'backend', data: record.value.data } };
       }
 
@@ -1165,6 +1169,7 @@ export class BridgeService {
         srcTxHash: params.srcTxHash,
         relayerApiEndpoint: this.config.relay.relayerApiEndpoint,
         backendAnswered,
+        isOwn: ownPacketMatcher(params.srcChainKey, params.relayData),
       });
 
       // A hub source's packet is the final answer, so only its miss can mean an MPC-relay payout. A

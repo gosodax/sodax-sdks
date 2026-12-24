@@ -304,7 +304,7 @@ export class SwapsApi implements ISwapsApiV2 {
       path: PATHS.submitTxStatus,
       endpoint: 'getSubmitTxStatus',
       idempotent: true,
-      query: { txHash: query.txHash, srcChainKey: query.srcChainKey },
+      query: { txHash: query.txHash, srcChainKey: query.srcChainKey, intentHash: query.intentHash },
       parse: raw => v.parse(s.SubmitTxStatusResponseSchema, raw),
     });
   }

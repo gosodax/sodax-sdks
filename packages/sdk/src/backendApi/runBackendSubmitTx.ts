@@ -3,13 +3,13 @@ import type { RequestOverrideConfig } from './api-utils.js';
 import { type BackendSubmitTxStatusEnvelope, pollBackendSubmitTx } from './pollBackendSubmitTx.js';
 import { noRequestBudgetCause, type SubmitTxAttempt } from './submitTxAttempt.js';
 
+/** What the submit response says about the row it stored; `intentHash` names a swap when its source tx holds several. */
+type SubmittedTx = { message: string; intentHash?: string };
+
 export interface BackendSubmitTxApi<TBody, TQuery, TResult> {
   getTimeout(): number;
   /** `success` is application-level: a 200 can still report the submission was not accepted. */
-  submitTx(
-    body: TBody,
-    config?: RequestOverrideConfig,
-  ): Promise<Result<{ success: boolean; data: { message: string } }>>;
+  submitTx(body: TBody, config?: RequestOverrideConfig): Promise<Result<{ success: boolean; data: SubmittedTx }>>;
   getSubmitTxStatus(
     query: TQuery,
     config?: RequestOverrideConfig,
@@ -35,7 +35,7 @@ export async function runBackendSubmitTx<TBody, TQuery, TResult, TValue>({
   attempt: SubmitTxAttempt;
   api: BackendSubmitTxApi<TBody, TQuery, TResult>;
   body: TBody;
-  statusQuery: TQuery;
+  statusQuery: (submitted: SubmittedTx) => TQuery;
   terminalStatus: string;
   onExecuted: (result: TResult | undefined) => TValue | undefined;
   /** Forwarded to `pollBackendSubmitTx`. Required, so a caller that cannot tell passes `undefined` on purpose. */
@@ -55,10 +55,11 @@ export async function runBackendSubmitTx<TBody, TQuery, TResult, TValue>({
     return { ok: false, cause: new Error(`backend submit-tx not accepted: ${submitted.value.data.message}`) };
   }
 
+  const query = statusQuery(submitted.value.data);
   const polled = await pollBackendSubmitTx({
     attempt,
     terminalStatus,
-    getStatus: override => api.getSubmitTxStatus(statusQuery, { ...overrideConfig, ...override }),
+    getStatus: override => api.getSubmitTxStatus(query, { ...overrideConfig, ...override }),
     onExecuted,
     isForeign,
     requestTimeoutMs: serviceTimeoutMs,

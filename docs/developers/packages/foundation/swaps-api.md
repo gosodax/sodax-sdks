@@ -80,6 +80,9 @@ One method per Swaps API endpoint, mirroring `ISwapsApiV2`:
 | `submitTx(body)` | `POST /swaps/submit-tx` |
 | `getSubmitTxStatus(query)` | `GET /swaps/submit-tx/status` |
 
+When one source transaction holds several swaps, pass the `intentHash` that `submitTx` returned to
+`getSubmitTxStatus`; without it the first swap submitted answers.
+
 `quoteType` is `'exact_input'` — exact-output quoting is not supported.
 
 `refundAddress` (on `createIntent`, `checkAllowance`, `approve`, and `getQuote` with

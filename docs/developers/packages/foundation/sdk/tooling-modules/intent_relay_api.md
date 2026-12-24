@@ -74,7 +74,7 @@ const packet = result.value; // PacketData — status === 'executed'
 console.log('hub tx hash:', packet.dst_tx_hash);
 ```
 
-**EVM spoke note:** One source tx can hold several users' deposits, for example when a bundler sends them together. The relay then has one packet per deposit under the same hash. On an EVM spoke (any EVM source except Sonic and MPC-relay chains such as Monad), `relayTxAndWaitPacket` returns only the packet whose payload ends with `data.payload`, and keeps polling until that packet is executed. Pass the exact `relayData` of the deposit. A payload that matches no packet ends in `RELAY_TIMEOUT`. Without `data`, the first packet is used, which can be another user's. `sodax.spoke.settle` treats its `relayData` the same way when the source is an EVM spoke.
+**EVM spoke note:** One source tx can hold several users' deposits, for example when a bundler sends them together. The relay then has one packet per deposit under the same hash. On an EVM spoke (any EVM source except Sonic and MPC-relay chains such as Monad), `relayTxAndWaitPacket` returns only the packet whose payload ends with `data.payload` and whose target is `data.address`, and keeps polling until that packet is executed. Pass the exact `relayData` of the deposit. A payload or address that matches no packet ends in `RELAY_TIMEOUT`. If you lost the `relayData`, leave `data` out and pass `srcAddress`, the account that sent the deposit: the packet is then matched by the depositor its payload names, and an account that made no deposit in the tx also ends in `RELAY_TIMEOUT`. With neither, the first packet is used, which can be another user's. `sodax.spoke.settle` treats its `relayData` the same way when the source is an EVM spoke.
 
 **Solana and Bitcoin note:** These chains use split transactions — the on-chain tx carries only a verification hash, while the full call data is submitted off-chain via the relayer. Pass a `RelayExtraData` object as `data`:
 
@@ -265,6 +265,6 @@ export type WaitUntilIntentExecutedPayload = {
   srcTxHash: string;
   timeout?: number;
   apiUrl: HttpUrl;
-  selectPacket?: (packets: PacketData[]) => PacketData | undefined;  // disambiguates when one src tx emits multiple packets; defaults to first candidate (relayTxAndWaitPacket sets it from data.payload on an EVM spoke)
+  selectPacket?: (packets: PacketData[]) => PacketData | undefined;  // disambiguates when one src tx emits multiple packets; defaults to first candidate (relayTxAndWaitPacket sets it from `data` or `srcAddress` on an EVM spoke)
 };
 ```

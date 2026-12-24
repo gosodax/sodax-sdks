@@ -1,6 +1,7 @@
 import type {
   BridgeDetailedStatusError,
   DetailedBridgeStatus,
+  RelayExtraData,
   RequestOverrideConfig,
   Result,
   SpokeChainKey,
@@ -25,6 +26,8 @@ export type UseBridgeDetailedStatusParams = ReadHookParams<
     srcTxHash: string | undefined;
     /** The bridge's destination; from Tron to another spoke the read waits for that leg. */
     dstChainKey?: SpokeChainKey;
+    /** What `createBridgeIntent` returned; keeps the answer this bridge's when the source tx holds several deposits. */
+    relayData?: RelayExtraData;
     apiConfig?: RequestOverrideConfig;
   }
 >;
@@ -47,16 +50,27 @@ export const useBridgeDetailedStatus = ({
   const srcChainKey = params?.srcChainKey;
   const srcTxHash = params?.srcTxHash;
   const dstChainKey = params?.dstChainKey;
+  const relayData = params?.relayData;
   const apiConfig = params?.apiConfig;
   // Composite identity: a new bridge must start its own not-delivered budget.
-  const pollKey = srcChainKey && srcTxHash ? `${srcChainKey}:${srcTxHash}:${dstChainKey ?? ''}` : undefined;
+  const pollKey =
+    srcChainKey && srcTxHash
+      ? [srcChainKey, srcTxHash, dstChainKey, relayData?.address, relayData?.payload].join(':')
+      : undefined;
   const notFoundStreakRef = useRef({ ...INITIAL_NOT_FOUND_STREAK });
 
   return useQuery({
-    queryKey: ['bridge', 'detailedStatus', srcChainKey, srcTxHash, ...(dstChainKey ? [dstChainKey] : [])],
+    queryKey: [
+      'bridge',
+      'detailedStatus',
+      srcChainKey,
+      srcTxHash,
+      ...(dstChainKey ? [dstChainKey] : []),
+      ...(relayData ? [relayData] : []),
+    ],
     queryFn: async () => {
       if (!srcChainKey || !srcTxHash) return undefined;
-      return sodax.bridge.getDetailedStatus({ srcChainKey, srcTxHash, dstChainKey }, apiConfig);
+      return sodax.bridge.getDetailedStatus({ srcChainKey, srcTxHash, dstChainKey, relayData }, apiConfig);
     },
     enabled: !!srcChainKey && !!srcTxHash,
     refetchInterval: query => {

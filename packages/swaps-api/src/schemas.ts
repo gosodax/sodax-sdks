@@ -141,6 +141,7 @@ export const FeeResponseSchema = v.object({ fee: v.string() });
 const SubmitTxResponseDataSchema = v.object({
   status: v.picklist(['inserted', 'duplicate']),
   message: v.string(),
+  intentHash: v.optional(v.string()),
 });
 
 export const SubmitTxResponseSchema = v.object({
@@ -185,6 +186,7 @@ const SubmitTxStatusResultSchema = v.object({
 const SubmitTxStatusDataSchema = v.object({
   txHash: v.string(),
   srcChainKey: v.string(),
+  intentHash: v.optional(v.string()),
   status: SubmitSwapTxStatusSchema,
   operation: v.optional(SubmitTxOperationSchema),
   failedAtStep: v.optional(SubmitSwapTxStatusSchema),

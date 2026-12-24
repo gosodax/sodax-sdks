@@ -71,7 +71,7 @@ queryKey: ['mm', 'allowance', srcChainKey, token, action]
 queryKey: ['swap', 'allowance', srcChainKey, srcAddress, inputToken, inputAmount.toString(), dstChainKey, dstAddress, outputToken, minOutputAmount.toString()]
 queryKey: ['bridge', 'allowance', srcChainKey, srcAddress, srcToken, amount.toString()]
 queryKey: ['bridge', 'approvalStrategy', srcChainKey, srcAddress, srcToken, amount.toString(), allowAccountUpgrade] // useBridgeApprovalStrategy
-queryKey: ['bridge', 'detailedStatus', srcChainKey, srcTxHash, dstChainKey?] // useBridgeDetailedStatus — dstChainKey only when passed, apiConfig excluded
+queryKey: ['bridge', 'detailedStatus', srcChainKey, srcTxHash, dstChainKey?, relayData?] // useBridgeDetailedStatus — dstChainKey and relayData only when passed, apiConfig excluded
 queryKey: ['leverageYield', 'detailedStatus', srcChainKey, srcTxHash] // useLeverageYieldDetailedStatus — apiConfig excluded; dstTxHash appended when passed
 queryKey: ['dex', 'allowance', srcChainKey, asset, amount.toString()]
 queryKey: ['staking', 'allowance', srcChainKey, action, srcAddress, amount.toString()]
@@ -182,7 +182,7 @@ Typed wrappers over `sodax.api.swaps.*` (one per Swaps API endpoint), all keyed 
 | `['swapsApi', 'estimateGas', …]` | `useSwapsApiEstimateGas` |
 | `['swapsApi', 'partnerFee', amount]` | `useSwapsApiPartnerFee` |
 | `['swapsApi', 'solverFee', amount]` | `useSwapsApiSolverFee` |
-| `['swapsApi', 'submitTx', 'status', txHash, srcChainKey]` | `useSwapsApiSubmitTxStatus` — both identifiers required |
+| `['swapsApi', 'submitTx', 'status', txHash, srcChainKey, intentHash?]` | `useSwapsApiSubmitTxStatus` — both identifiers required |
 | `['swapsApi', 'approve']` | `useSwapsApiApprove` mutation |
 | `['swapsApi', 'approveAndBroadcast']` | `useSwapsApiApproveAndBroadcast` mutation |
 | `['swapsApi', 'broadcastWithApproval']` | `useSwapsApiBroadcastWithApproval` mutation |
@@ -242,7 +242,7 @@ Typed wrappers over `sodax.api.leverageYield.*` (one per Leverage Yield API endp
 | `['leverageYieldApi', 'estimateGas', …]` | `useLeverageYieldApiEstimateGas` |
 | `['leverageYieldApi', 'partnerFee', amount]` | `useLeverageYieldApiPartnerFee` |
 | `['leverageYieldApi', 'solverFee', amount]` | `useLeverageYieldApiSolverFee` |
-| `['leverageYieldApi', 'submitTx', 'status', txHash, srcChainKey]` | `useLeverageYieldApiSubmitTxStatus` — both identifiers required |
+| `['leverageYieldApi', 'submitTx', 'status', txHash, srcChainKey, intentHash?]` | `useLeverageYieldApiSubmitTxStatus` — both identifiers required |
 | `['leverageYieldApi', 'approve']` | `useLeverageYieldApiApprove` mutation |
 | `['leverageYieldApi', 'approveAndBroadcast']` | `useLeverageYieldApiApproveAndBroadcast` mutation |
 | `['leverageYieldApi', 'createDepositIntent']` | `useLeverageYieldApiCreateDepositIntent` mutation |

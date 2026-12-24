@@ -217,10 +217,25 @@ const submit = await sodax.api.swaps.submitTx({
 if (!submit.ok) return;
 
 // Both txHash AND srcChainKey are required.
-const status = await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey });
+const { intentHash } = submit.value.data; // see "Several swaps in one source transaction"
+const status = await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey, intentHash });
 if (status.ok && status.value.data.status === 'solved') { /* settled */ }
 // Lifecycle: 'pending' → 'relaying' → 'relayed' → 'posting_execution' → 'posted_execution' → 'solved' | 'failed'.
 ```
+
+## Several swaps in one source transaction
+
+On an EVM spoke, one batched transaction can make several deposits, each for its own swap. Call `submitTx` once per
+swap, with the same `txHash` and that swap's own `intent` and `relayData`.
+
+`txHash` and `srcChainKey` then no longer name one swap. `submitTx` answers with the swap's `intentHash`: keep it with
+the swap and pass it on every `getSubmitTxStatus` call. Without it the read answers for the first swap submitted. Pass
+it only when the response had one, because an API that does not know the field rejects it with a 400.
+
+An API that keeps one swap per source transaction refuses the second `submitTx` with a 409. That swap is not lost:
+relay it yourself with `relayTxAndWaitPacket`, passing its `relayData`, then call `postExecution` with the hub tx.
+
+`sodax.swaps.swap()` does all of this for the swap it sends.
 
 ## Status fields — three distinct `status` values
 
@@ -229,7 +244,7 @@ These are unrelated; don't treat one as another:
 | Call | Field | Type | Values |
 |---|---|---|---|
 | `getStatus` | `StatusResponseV2.status` | **number** (`SwapIntentStatusCodeV2`) | `-1` NOT_FOUND · `1` NOT_STARTED_YET · `2` STARTED_NOT_FINISHED · `3` SOLVED (terminal) · `4` FAILED (terminal). `fillTxHash` set only when `status === 3`. |
-| `submitTx` | `SubmitTxResponseV2.data.status` | string | `'inserted'` (new) or `'duplicate'` (already submitted — idempotent on `(txHash, srcChainKey)`). |
+| `submitTx` | `SubmitTxResponseV2.data.status` | string | `'inserted'` (new) or `'duplicate'` (already submitted — idempotent per swap of a source tx). |
 | `getSubmitTxStatus` | `SubmitTxStatusResponseV2.data.status` | string | `'pending'` / `'relaying'` / `'relayed'` / `'posting_execution'` / `'posted_execution'` / `'solved'` / `'failed'` (`'solved'` / `'failed'` terminal). |
 
 This record tracks the backend submit path only. It answers **404** when no record exists

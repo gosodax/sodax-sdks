@@ -267,9 +267,9 @@ support, `allowAccountUpgrade` and the failure rules are the same as for swaps (
 **Resuming an unconfirmed batch.** Call `bridgeWithApproval` again with the same `params` and wallet, plus
 `resumeBatchId: error.context.batchId` and `resumeBatchCallCount: error.context.callCount` (without the count, a
 batch the wallet confirmed as one transaction per call stays unconfirmed). It sends nothing: it waits for that batch
-again and, once its deposit confirms, relays it client-side by its hash and returns the usual `TxHashPair` with
-`approvalStrategy: 'atomic-batch'`. To an MPC-relay chain (Tron) it then notifies the release and waits for the
-payout, which `dstChainTxHash` names. It skips the backend submit-tx, which needs the `relayData` the first call held.
+again and, once its deposit confirms, relays it client-side, finds its packet by `params.srcAddress` (the wallet that
+sent the batch) and returns the usual `TxHashPair` with `approvalStrategy: 'atomic-batch'`. To an MPC-relay chain
+(Tron) it then notifies the release and waits for the payout, which `dstChainTxHash` names. It skips the backend submit-tx, which needs the `relayData` the first call held.
 While the batch is still pending it returns the same unconfirmed error, so you can keep calling it; a batch the wallet
 reports as never included comes back as `atomic-batch-failed`, and a relay failure after the deposit landed carries
 `context.srcTxHash`, so calling it again only re-relays.
@@ -510,6 +510,8 @@ if (result.ok) {
   }
 }
 ```
+
+Pass the optional `relayData` that `createBridgeIntent` returned when one EVM source transaction holds several deposits, for example a batch. The source hash alone can then answer with another deposit's status. While the backend is still relaying, its record does not say which deposit it follows, so a pending status can be another deposit's; once it names a packet, the packet is checked.
 
 `DetailedBridgeStatus` is discriminated on `source`, so it narrows on its own — no type guards needed:
 

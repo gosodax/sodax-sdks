@@ -147,6 +147,12 @@ const ROUTES = [
     method: 'GET',
     path: '/swaps/submit-tx/status?txHash=abc&srcChainKey=sonic',
   },
+  {
+    name: 'getSubmitTxStatus of one swap',
+    run: (a: SwapsApi) => a.getSubmitTxStatus({ txHash: 'abc', srcChainKey: 'sonic', intentHash: '0x1' }),
+    method: 'GET',
+    path: '/swaps/submit-tx/status?txHash=abc&srcChainKey=sonic&intentHash=0x1',
+  },
 ];
 
 describe('SwapsApi routing (all 21 endpoints hit the right method + URL)', () => {

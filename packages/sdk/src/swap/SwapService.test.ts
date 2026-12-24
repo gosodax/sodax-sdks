@@ -76,6 +76,7 @@ import {
   myPacket,
   othersPacket,
   RELAYED,
+  resumePacketCases,
   SHARED_TX,
   type SharedTxBackend,
   stubSharedTxFetch,
@@ -3310,6 +3311,10 @@ describe('SwapService.swap — a source tx shared with another user', () => {
     expect(mocks.solverPostExecution.mock.calls.map(([request]) => request)).toEqual([{ intent_tx_hash: MY_HUB_TX }]);
   });
 
+  it('asks for its own swap by the hash the submit returned', async () => {
+    expect((await run({ intentHash: '0xmine' })).calls).toEqual(['backend submit', 'backend status 0xmine']);
+  });
+
   it("returns the caller's own hub tx without reading the status when the backend holds the other user's submission", async () => {
     expect(await run({ rejectSubmit: true })).toEqual({ hubTxHash: MY_HUB_TX, calls: ['backend submit', ...RELAYED] });
     expect(mocks.solverPostExecution.mock.calls.map(([request]) => request)).toEqual([{ intent_tx_hash: MY_HUB_TX }]);
@@ -3616,6 +3621,10 @@ describe('SwapService approval strategy and swapWithApproval', () => {
   });
 
   describe('swapWithApproval — resuming an unconfirmed batch', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
     const stubResumeRelay = () => {
       mocks.relayTxAndWaitPacket.mockResolvedValueOnce({ ok: true, value: { dst_tx_hash: '0xdstTx' } });
       mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK', intent_hash: '0xhash' } });
@@ -3655,16 +3664,43 @@ describe('SwapService approval strategy and swapWithApproval', () => {
       expect(createSpy).toHaveBeenCalledOnce();
       expect(approveSpy).not.toHaveBeenCalled();
       expect(wallet.waitForBatch).toHaveBeenLastCalledWith('batch-1', { timeout: DEFAULT_RELAY_TX_TIMEOUT });
-      // The relay takes an EVM tx by hash; the intent comes back from the hub tx it delivered.
+      // The depositing wallet identifies the packet; the intent comes back from the hub tx it delivered.
       expect(mocks.relayTxAndWaitPacket).toHaveBeenCalledOnce();
       expect(mocks.relayTxAndWaitPacket.mock.calls[0]?.[0]).toEqual({
         srcTxHash: '0xbatchTx',
+        srcAddress: intentInput(ChainKeys.BSC_MAINNET).srcAddress,
         chainKey: ChainKeys.BSC_MAINNET,
         relayerApiEndpoint: sodax.swaps.relayerApiEndpoint,
         timeout: DEFAULT_RELAY_TX_TIMEOUT,
       });
       expect(mocks.getIntent.mock.calls[0]?.[0]).toBe('0xdstTx');
       expect(mocks.solverPostExecution).toHaveBeenCalledOnce();
+    });
+
+    it.each(
+      resumePacketCases(ChainKeys.BSC_MAINNET, intentInput(ChainKeys.BSC_MAINNET).srcAddress),
+    )('returns the intent of, and notifies, only my own hub tx when the source tx holds $name', async ({
+      relayPackets,
+    }) => {
+      const calls = stubSharedTxFetch(
+        { relayPackets },
+        { path: 'swaps', terminalStatus: 'solved', srcChainKey: ChainKeys.BSC_MAINNET },
+      );
+      vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket').mockImplementation(realRelayTxAndWaitPacket);
+      mocks.getIntent.mockResolvedValueOnce(makeIntent(ChainKeys.BSC_MAINNET));
+      mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK', intent_hash: '0xhash' } });
+      const wallet = makeBatchProvider();
+      wallet.waitForBatch.mockResolvedValueOnce({
+        ...confirmedBatch,
+        receipts: [{ transactionHash: SHARED_TX, status: 'success' }],
+      });
+
+      const value = expectOk(await resume(wallet));
+
+      expect(value.intentDeliveryInfo.dstTxHash).toBe(MY_HUB_TX);
+      expect(mocks.getIntent.mock.calls.map(([hubTx]) => hubTx)).toEqual([MY_HUB_TX]);
+      expect(mocks.solverPostExecution.mock.calls.map(([request]) => request)).toEqual([{ intent_tx_hash: MY_HUB_TX }]);
+      expect(calls).toEqual(RELAYED);
     });
 
     it('keeps the deposit tx on a relay failure, and the hub tx on a postExecution failure, so either can be retried', async () => {

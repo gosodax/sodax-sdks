@@ -170,11 +170,11 @@ const { mutateAsync: submitSwapTx } = useSwapsApiSubmitTx();
 await submitSwapTx({ request, apiConfig: { baseURL: 'https://...' } });
 ```
 
-`useSwapsApiSubmitTxStatus` polls the processing status and returns `SubmitTxStatusResponseV2 | undefined`. Its query runs only when **both** `txHash` and `srcChainKey` are supplied — the status endpoint requires the source chain key:
+`useSwapsApiSubmitTxStatus` polls the processing status and returns `SubmitTxStatusResponseV2 | undefined`. Its query runs only when **both** `txHash` and `srcChainKey` are supplied — the status endpoint requires the source chain key. When one source tx holds several swaps, also pass the `intentHash` that the submit response returned (`data.intentHash`), or the first swap submitted answers:
 
 ```ts
 // @ai-snippets-skip
-const { data: status } = useSwapsApiSubmitTxStatus({ params: { txHash, srcChainKey } });
+const { data: status } = useSwapsApiSubmitTxStatus({ params: { txHash, srcChainKey, intentHash } });
 // status?.data?.status: 'pending' | 'relaying' | 'relayed' | 'posting_execution' | 'posted_execution' | 'solved' | 'failed'
 ```
 

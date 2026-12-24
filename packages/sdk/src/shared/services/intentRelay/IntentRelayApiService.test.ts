@@ -33,6 +33,7 @@ import {
   type SubmitTxResponse,
   waitUntilIntentExecuted,
 } from './IntentRelayApiService.js';
+import { toRlp } from 'viem';
 import { abortingFetch, httpErrorResponse, okResponse, stubFetch } from '../../../test-utils/fetch.js';
 
 // --- fetch stub -----------------------------------------------------------
@@ -813,7 +814,7 @@ describe('relayTxAndWaitPacket', () => {
     /** Relays against one packet list per poll (the last repeats); returns the result and the number of polls. */
     const relay = async (
       polls: PacketData[][],
-      params: Pick<Parameters<typeof relayTxAndWaitPacket>[0], 'chainKey' | 'data'>,
+      params: Pick<Parameters<typeof relayTxAndWaitPacket>[0], 'chainKey' | 'data' | 'srcAddress'>,
     ) => {
       vi.useFakeTimers();
       mockFetch.mockResolvedValueOnce(okResponse({ success: true, message: 'ok' } satisfies SubmitTxResponse));
@@ -845,6 +846,59 @@ describe('relayTxAndWaitPacket', () => {
       },
     ])('returns my packet on the first poll that has it executed: $name', async ({ polls }) => {
       expect(await relay(polls, myDeposit)).toEqual({ result: { ok: true, value: mine }, pollCount: polls.length });
+    });
+
+    it('returns the packet to my address when both deposits carry the same data', async () => {
+      const TOKEN: Hex = '0x1111111111111111111111111111111111111111';
+      const MY_HUB_WALLET: Hex = '0x2222222222222222222222222222222222222222';
+      const OTHERS_HUB_WALLET: Hex = '0x3333333333333333333333333333333333333333';
+      const payloadTo = (to: Hex) => toRlp([TOKEN, TOKEN, to, '0x05', MY_DATA]).slice(2);
+      const toMe = { ...mine, payload: payloadTo(MY_HUB_WALLET) };
+      const toOther = { ...others, payload: payloadTo(OTHERS_HUB_WALLET) };
+
+      const { result } = await relay([[toOther, toMe]], {
+        ...myDeposit,
+        data: { address: MY_HUB_WALLET, payload: MY_DATA },
+      });
+
+      expect(result).toEqual({ ok: true, value: toMe });
+    });
+
+    describe('without data, by the depositing address', () => {
+      const ME = '0xaBcDef0123456789aBcDef0123456789aBcDef01';
+      const TOKEN: Hex = '0x1111111111111111111111111111111111111111';
+      const payloadFrom = (from: Hex) => toRlp([TOKEN, from, TOKEN, '0x05', MY_DATA]).slice(2);
+      const fromMe = { ...mine, payload: payloadFrom(ME) };
+      const fromOther = { ...others, payload: payloadFrom('0x3333333333333333333333333333333333333333') };
+      const lostData = { chainKey: ChainKeys.BSC_MAINNET, srcAddress: ME };
+
+      it.each([
+        { name: 'only my deposit', polls: [[fromMe]] },
+        { name: 'mine listed last', polls: [[fromOther, fromMe]] },
+        { name: "the other user's alone at first", polls: [[fromOther], [fromOther, fromMe]] },
+        {
+          name: "mine still pending while the other user's is executed",
+          polls: [
+            [fromOther, { ...fromMe, status: 'validating' } satisfies PacketData],
+            [fromOther, fromMe],
+          ],
+        },
+      ])('returns my packet on the first poll that has it executed: $name', async ({ polls }) => {
+        expect(await relay(polls, lostData)).toEqual({ result: { ok: true, value: fromMe }, pollCount: polls.length });
+      });
+
+      it('ends as RELAY_TIMEOUT when my packet never appears', async () => {
+        expect(errorOf((await relay([[fromOther]], lostData)).result).message).toBe('RELAY_TIMEOUT');
+      });
+
+      it('goes by the data when both are given', async () => {
+        const { result } = await relay([[fromMe, mine]], {
+          ...lostData,
+          data: { address: '0x4444444444444444444444444444444444444444', payload: MY_DATA },
+        });
+
+        expect(result).toEqual({ ok: true, value: mine });
+      });
     });
 
     it('ends as RELAY_TIMEOUT when my packet never appears', async () => {

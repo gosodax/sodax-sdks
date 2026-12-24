@@ -1167,9 +1167,10 @@ export class LeverageYieldService {
     const srcTxHash = deposit.value.txHash;
     const txCtx = { ...ctx, srcTxHash };
 
-    // An EVM spoke tx is relayed by its hash alone, so the lost `relayData` is not needed.
+    // The `relayData` was lost with the first call, so the depositing wallet identifies the packet.
     const packet = await relayTxAndWaitPacket({
       srcTxHash,
+      srcAddress: params.srcAddress,
       chainKey: srcChainKey,
       relayerApiEndpoint: this.config.relay.relayerApiEndpoint,
       timeout: Math.max(timeoutMs, RELAY_FALLBACK_FLOOR_MS),
@@ -1483,12 +1484,12 @@ export class LeverageYieldService {
           relayData: relayData.payload,
           operation: _params.hubWalletSwap ? 'withdraw' : 'deposit',
         },
-        statusQuery: { txHash: spokeTxHash, srcChainKey },
+        statusQuery: ({ intentHash }) => ({ txHash: spokeTxHash, srcChainKey, intentHash }),
         // Per-action key wins for both the submit POST and its status polls; undefined keeps the configured key.
         overrideConfig: { apiKey: _params.extras?.apiKey },
         // A vault deposit/withdraw IS a solver swap, so terminal success is `solved`, not bridge's `executed`.
         terminalStatus: 'solved',
-        isForeign: foreignPacketCheck(srcChainKey, relayData.payload),
+        isForeign: foreignPacketCheck(srcChainKey, relayData),
         onExecuted: (result): VaultSwapResponse | undefined =>
           result?.dstIntentTxHash && result.intent_hash
             ? {

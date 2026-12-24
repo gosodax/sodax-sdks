@@ -328,7 +328,8 @@ interface UserIntentsResponse {
 Swap-tx submission and the rest of the typed Swaps API moved off `BackendApiService` onto the swaps
 client — `sodax.api.swaps` (`SwapsApiService`). Submit a signed spoke-chain swap transaction with
 `sodax.api.swaps.submitTx(...)` and poll it with
-`sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey })` (both fields required). See
+`sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey })` (both fields required, plus the
+`intentHash` the submit returned when one source tx holds several swaps). See
 [`SWAPS_API.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS_API.md) for the full 21-endpoint reference (quote, create-intent, submit-tx,
 status, fees, …).
 
