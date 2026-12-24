@@ -24,11 +24,11 @@ export function useActivateStellarAccount({
     ...mutationOptions,
     mutationFn: async vars => unwrapResult(await sodax.sponsoring.activateStellarAccount(vars)),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({ queryKey: ['sponsoring', 'stellarAccountActive', vars.address] });
-      queryClient.invalidateQueries({ queryKey: ['sponsoring', 'stellarAccountStatus', vars.address] });
+      void queryClient.invalidateQueries({ queryKey: ['sponsoring', 'stellarAccountActive', vars.address] });
+      void queryClient.invalidateQueries({ queryKey: ['sponsoring', 'stellarAccountStatus', vars.address] });
       // Clear trustline errors cached while the account did not exist.
-      queryClient.invalidateQueries({ queryKey: ['shared', 'stellarTrustlineCheck'] });
-      queryClient.invalidateQueries({ queryKey: ['shared', 'stellarDestinationCheck'] });
+      void queryClient.invalidateQueries({ queryKey: ['shared', 'stellarTrustlineCheck'] });
+      void queryClient.invalidateQueries({ queryKey: ['shared', 'stellarDestinationCheck'] });
       invalidateBalances(queryClient, ChainKeys.STELLAR_MAINNET);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

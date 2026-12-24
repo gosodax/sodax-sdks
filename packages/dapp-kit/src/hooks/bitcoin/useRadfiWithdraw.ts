@@ -53,8 +53,8 @@ export function useRadfiWithdraw({
       return { txId, fee: buildResult.fee.totalFee };
     },
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({ queryKey: ['bitcoin', 'tradingWalletBalance'] });
-      queryClient.invalidateQueries({ queryKey: ['bitcoin', 'balance'] });
+      void queryClient.invalidateQueries({ queryKey: ['bitcoin', 'tradingWalletBalance'] });
+      void queryClient.invalidateQueries({ queryKey: ['bitcoin', 'balance'] });
       invalidateBalances(queryClient, ChainKeys.BITCOIN_MAINNET);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

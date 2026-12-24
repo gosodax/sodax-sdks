@@ -175,7 +175,7 @@ export default function LimitOrderCard() {
     setOpen(false);
     try {
       await createLimitOrder({ params: limitOrderPayload, walletProvider: sourceWalletProvider });
-      queryClient.invalidateQueries({ queryKey: ['backend', 'intent', 'user'] });
+      void queryClient.invalidateQueries({ queryKey: ['backend', 'intent', 'user'] });
     } catch (error) {
       console.error('Error creating limit order:', error);
     }
@@ -183,11 +183,11 @@ export default function LimitOrderCard() {
 
   const disconnect = useXDisconnect();
   const handleSourceAccountDisconnect = () => {
-    disconnect({ xChainType: getXChainType(sourceChain) as ChainType });
+    void disconnect({ xChainType: getXChainType(sourceChain) as ChainType });
   };
 
   const handleDestAccountDisconnect = () => {
-    disconnect({ xChainType: getXChainType(destChain) as ChainType });
+    void disconnect({ xChainType: getXChainType(destChain) as ChainType });
   };
 
   const handleApprove = async (): Promise<void> => {

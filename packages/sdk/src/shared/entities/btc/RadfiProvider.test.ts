@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { BOUND_API_HOST, BOUND_COMPANION_HOSTS, type RadfiConfig } from '@sodax/types';
 import { RadfiApiError, RadfiProvider } from './RadfiProvider.js';
 import { stubFetch } from '../../../test-utils/fetch.js';
@@ -37,6 +37,12 @@ const withdrawParams = {
 };
 
 let fetchMock: Mock;
+
+const sentHeaders = (call: number): Headers => {
+  const request = fetchMock.mock.calls[call];
+  assert(request, `fetch call ${call} was not made`);
+  return new Headers(request[1]?.headers);
+};
 
 beforeEach(() => {
   fetchMock = stubFetch();
@@ -142,10 +148,10 @@ describe('RadfiProvider — signer hook (x-api-signature, gh-831)', () => {
     await radfi.createWithdrawTransaction(withdrawParams, 'user-access-token');
 
     expect(signer).toHaveBeenCalledWith({ method: 'POST', path: '/sodax/transaction', baseUrl: baseConfig.apiUrl });
-    const headers = (fetchMock.mock.calls[0]?.[1] as RequestInit).headers as Record<string, string>;
-    expect(headers['x-api-signature']).toBe('sig_abc_1719396000000');
+    const headers = sentHeaders(0);
+    expect(headers.get('x-api-signature')).toBe('sig_abc_1719396000000');
     // the per-user token and the backend signature ride as separate headers on the same request
-    expect(headers.Authorization).toBe('Bearer user-access-token');
+    expect(headers.get('Authorization')).toBe('Bearer user-access-token');
   });
 
   it('also signs the unauthenticated GET /wallets/details, re-invoking the signer per request', async () => {
@@ -167,10 +173,8 @@ describe('RadfiProvider — signer hook (x-api-signature, gh-831)', () => {
       baseUrl: companion('auth'),
     });
     expect(signer).toHaveBeenCalledTimes(2);
-    const headerOf = (i: number) =>
-      ((fetchMock.mock.calls[i]?.[1] as RequestInit).headers as Record<string, string>)['x-api-signature'];
-    expect(headerOf(0)).toBe('sig_1');
-    expect(headerOf(1)).toBe('sig_2');
+    expect(sentHeaders(0).get('x-api-signature')).toBe('sig_1');
+    expect(sentHeaders(1).get('x-api-signature')).toBe('sig_2');
   });
 
   it('sends no x-api-signature when no signer is configured (browser path unchanged)', async () => {
@@ -179,8 +183,8 @@ describe('RadfiProvider — signer hook (x-api-signature, gh-831)', () => {
 
     await radfi.createWithdrawTransaction(withdrawParams, 'tok');
 
-    const headers = (fetchMock.mock.calls[0]?.[1] as RequestInit).headers as Record<string, string>;
-    expect(headers['x-api-signature']).toBeUndefined();
+    const headers = sentHeaders(0);
+    expect(headers.has('x-api-signature')).toBe(false);
   });
 
   it('propagates a throwing signer instead of sending the request unsigned', async () => {
@@ -205,9 +209,9 @@ describe('RadfiProvider — signer hook (x-api-signature, gh-831)', () => {
 
     await radfi.createWithdrawTransaction(withdrawParams, 'user-access-token');
 
-    const headers = (fetchMock.mock.calls[0]?.[1] as RequestInit).headers as Record<string, string>;
-    expect(headers.Authorization).toBe('Bearer signer-wins');
-    expect(headers['Content-Type']).toBe('application/json');
+    const headers = sentHeaders(0);
+    expect(headers.get('Authorization')).toBe('Bearer signer-wins');
+    expect(headers.get('Content-Type')).toBe('application/json');
   });
 });
 
@@ -379,7 +383,6 @@ describe('RadfiProvider — host routing (gh-425)', () => {
   it('signs on every routed host, not just the service host, but leaves the UMS calls on umsUrl and unsigned', async () => {
     const signer = vi.fn().mockReturnValue({ 'x-api-signature': 'sig' });
     const radfi = new RadfiProvider({ ...baseConfig, apiUrl: BOUND_API_HOST }, { signer });
-    const headersOf = (i: number) => (fetchMock.mock.calls[i]?.[1] as RequestInit).headers as Record<string, string>;
 
     fetchMock.mockResolvedValueOnce(makeResponse(200, OK_BODY));
     await radfi
@@ -387,14 +390,14 @@ describe('RadfiProvider — host routing (gh-425)', () => {
       .catch(() => undefined);
 
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`${companion('transactions')}/transactions/max-spent`);
-    expect(headersOf(0)['x-api-signature']).toBe('sig');
+    expect(sentHeaders(0).get('x-api-signature')).toBe('sig');
     expect(signer).toHaveBeenCalledTimes(1);
 
     fetchMock.mockResolvedValueOnce(makeResponse(200, JSON.stringify({ data: [] })));
     await radfi.getExpiredUtxos('bc1ptrade').catch(() => undefined);
 
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain(`${baseConfig.umsUrl}/utxos`);
-    expect(headersOf(1)['x-api-signature']).toBeUndefined();
+    expect(sentHeaders(1).has('x-api-signature')).toBe(false);
     expect(signer).toHaveBeenCalledTimes(1);
   });
 });

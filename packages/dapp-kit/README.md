@@ -370,6 +370,10 @@ See [`src/hooks/bridgeApi/`](https://github.com/gosodax/sodax-sdks/tree/main/pac
 
 The API reads the chain through its own RPC, which can trail the node that confirmed an approve by a few blocks. So once the approval lands, `useSwapsApiApproveAndBroadcast`, `useBridgeApiApproveAndBroadcast`, `useLeverageYieldApiApproveAndBroadcast` and the sequential path of `useSwapsApiBroadcastWithApproval` re-check the API's allowance for up to about 15 seconds before invalidating the allowance query. Without that wait, a stale `valid: false` would re-enable Approve after a successful approval. The hooks resolve after the wait either way, so read the allowance query rather than treating success as `valid`.
 
+### Cache refreshes run in the background
+
+Apart from the API approval hooks above, mutation hooks invalidate the queries they affect without waiting for the refetch, so `mutateAsync` can resolve while a balance or allowance query still holds its previous data. Check `isFetching` on that query when the next step depends on the fresh value.
+
 ### API-key failures are terminal
 
 Every retrying `useSwapsApi*`, `useLeverageYieldApi*` and `useBridgeApi*` hook defaults `retry` to [`retryUnlessAuthFailure()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/shared/retryUnlessAuthFailure.ts): transport blips retry up to 3 times, a `401`/`403` never replays. `useSwapsApiStatus`, `useSwapsApiSubmitTxStatus`, `useLeverageYieldApiSubmitTxStatus` and `useBridgeApiSubmitTxStatus` stop their 1s poll on a rejected key too, since `retry` bounds attempts within a tick rather than the interval — so a bad key surfaces once, on `error`, instead of re-requesting forever. Override either through `queryOptions` / `mutationOptions`.

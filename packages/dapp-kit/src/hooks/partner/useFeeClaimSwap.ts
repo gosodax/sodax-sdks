@@ -23,7 +23,7 @@ export function useFeeClaimSwap({
     ...mutationOptions,
     mutationFn: async vars => unwrapResult(await sodax.partners.feeClaim.swap({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['partner', 'feeClaim', 'assetsBalances', vars.params.srcAddress],
       });
       await mutationOptions?.onSuccess?.(data, vars, ctx);

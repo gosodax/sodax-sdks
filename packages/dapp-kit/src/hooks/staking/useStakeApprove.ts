@@ -33,7 +33,7 @@ export function useStakeApprove<K extends SpokeChainKey = SpokeChainKey>({
         }),
       ),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({ queryKey: ['staking', 'allowance', vars.params.srcChainKey, 'stake'] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'allowance', vars.params.srcChainKey, 'stake'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

@@ -27,12 +27,16 @@ export function useRepay<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.moneyMarket.repay({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({ queryKey: ['mm', 'userReservesData', params.srcChainKey, params.srcAddress] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
+        queryKey: ['mm', 'userReservesData', params.srcChainKey, params.srcAddress],
+      });
+      void queryClient.invalidateQueries({
         queryKey: ['mm', 'userFormattedSummary', params.srcChainKey, params.srcAddress],
       });
-      queryClient.invalidateQueries({ queryKey: ['mm', 'aTokensBalances'] });
-      queryClient.invalidateQueries({ queryKey: ['mm', 'allowance', params.srcChainKey, params.token, params.action] });
+      void queryClient.invalidateQueries({ queryKey: ['mm', 'aTokensBalances'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['mm', 'allowance', params.srcChainKey, params.token, params.action],
+      });
       invalidateBalances(queryClient, params.srcChainKey);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

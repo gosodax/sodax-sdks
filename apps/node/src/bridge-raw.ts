@@ -268,4 +268,4 @@ async function main(): Promise<void> {
   if (!result.ok) process.exit(1);
 }
 
-main();
+void main();

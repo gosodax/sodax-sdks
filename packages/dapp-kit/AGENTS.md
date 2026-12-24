@@ -11,6 +11,7 @@ Copy the nearest hook in the same `src/hooks/<feature>/` directory; `swap/useSwa
 - Call the consumer's callback inside a hook-owned `onSuccess` or `onError`; do not replace it.
 - Query keys are `[feature, action, ...identifiers]` in camelCase, with identifiers ordered chain, token, user, amount. Stringify `bigint` first.
 - Invalidate the narrowest key that can have changed. Go broad only when the changed variant is unknown.
+- Mark an invalidation with `void`: awaiting it delays the consumer's callback until the refetch finishes. Only the API approval hooks await, on purpose.
 - A hook outside the wire-client directories that takes `apiConfig` needs an `_apiKeyWire.test.ts` row only if it calls the wire client itself. Otherwise the key travels through a service and is covered in `packages/sdk`.
 
 `SodaxProvider` recreates the SDK when the `config` object's identity changes, so examples use a module constant or a memoized object. Preserve `meta.silent` when changing `createSodaxQueryClient`.

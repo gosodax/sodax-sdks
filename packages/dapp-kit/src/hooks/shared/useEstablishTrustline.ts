@@ -45,18 +45,18 @@ export function useEstablishTrustline({
     onSuccess: async (data, vars, ctx) => {
       // Already broadcast: a locked/switched wallet must not turn success into an error or skip invalidation.
       const srcAddress = await vars.walletProvider.getWalletAddress().catch(() => undefined);
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: srcAddress
           ? ['shared', 'stellarTrustlineCheck', vars.srcChainKey, vars.token, srcAddress]
           : ['shared', 'stellarTrustlineCheck'],
       });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: srcAddress
           ? ['shared', 'stellarDestinationCheck', vars.srcChainKey, vars.token, srcAddress]
           : ['shared', 'stellarDestinationCheck'],
       });
       // A new trustline changes spendable XLM for subsequent trustlines.
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: srcAddress
           ? ['sponsoring', 'stellarAccountStatus', srcAddress]
           : ['sponsoring', 'stellarAccountStatus'],

@@ -50,4 +50,4 @@ async function testInjectiveRawIntent() {
   }
 }
 
-testInjectiveRawIntent();
+void testInjectiveRawIntent();

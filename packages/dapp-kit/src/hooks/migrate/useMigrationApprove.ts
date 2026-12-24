@@ -28,7 +28,7 @@ export function useMigrationApprove<K extends SpokeChainKey = SpokeChainKey>({
       unwrapResult(await sodax.migration.approve({ ...actionParams, raw: false }, action)),
     onSuccess: async (data, vars, ctx) => {
       // Broad: the mutation can't know which (action, params) allowance the consumer reads.
-      queryClient.invalidateQueries({ queryKey: ['migrate', 'allowance'] });
+      void queryClient.invalidateQueries({ queryKey: ['migrate', 'allowance'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

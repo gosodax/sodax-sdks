@@ -49,13 +49,13 @@ export function useEstablishXrpTrustline({
     onSuccess: async (data, vars, ctx) => {
       // The checked account, not whichever account the wallet is on by now.
       const address = vars.address ?? (await vars.walletProvider.getWalletAddress().catch(() => undefined));
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: address
           ? ['shared', 'xrpDestinationCheck', ChainKeys.XRP_MAINNET, vars.token, address]
           : ['shared', 'xrpDestinationCheck'],
       });
       // A new line locks an owner reserve, which changes what the next trustline can afford.
-      queryClient.invalidateQueries({ queryKey: ['shared', 'xrpTrustlineReserveCheck'] });
+      void queryClient.invalidateQueries({ queryKey: ['shared', 'xrpTrustlineReserveCheck'] });
       invalidateBalances(queryClient, ChainKeys.XRP_MAINNET);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

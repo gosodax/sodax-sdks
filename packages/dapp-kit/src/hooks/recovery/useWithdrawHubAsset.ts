@@ -34,7 +34,7 @@ export function useWithdrawHubAsset<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.recovery.withdrawHubAsset<K, false>({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['recovery', 'hubAssetBalances', params.srcChainKey, params.srcAddress],
       });
       invalidateBalances(queryClient, params.srcChainKey);

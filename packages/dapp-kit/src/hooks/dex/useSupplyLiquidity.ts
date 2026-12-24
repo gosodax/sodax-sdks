@@ -67,12 +67,12 @@ export function useSupplyLiquidity<K extends SpokeChainKey = SpokeChainKey>({
       if (params.tokenId !== undefined && params.isValidPosition) {
         // `usePositionInfo` keys by string tokenId; caller may pass bigint or string.
         const tokenIdStr = String(params.tokenId);
-        queryClient.invalidateQueries({ queryKey: ['dex', 'positionInfo', tokenIdStr, params.poolKey] });
+        void queryClient.invalidateQueries({ queryKey: ['dex', 'positionInfo', tokenIdStr, params.poolKey] });
       } else {
-        queryClient.invalidateQueries({ queryKey: ['dex', 'positionInfo'] });
+        void queryClient.invalidateQueries({ queryKey: ['dex', 'positionInfo'] });
       }
-      queryClient.invalidateQueries({ queryKey: ['dex', 'poolData', params.poolKey] });
-      queryClient.invalidateQueries({ queryKey: ['dex', 'poolBalances', params.srcChainKey, params.srcAddress] });
+      void queryClient.invalidateQueries({ queryKey: ['dex', 'poolData', params.poolKey] });
+      void queryClient.invalidateQueries({ queryKey: ['dex', 'poolBalances', params.srcChainKey, params.srcAddress] });
       invalidateBalances(queryClient, params.srcChainKey);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

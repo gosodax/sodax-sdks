@@ -40,7 +40,7 @@ export function useRunLeveragePositionOperation<K extends SpokeChainKey = SpokeC
     onSuccess: async (data, vars, ctx) => {
       invalidateBalances(queryClient, vars.params.srcChainKey);
       // A position write affects every position read (account, pending slot, list).
-      queryClient.invalidateQueries({ queryKey: ['leverageYield'] });
+      void queryClient.invalidateQueries({ queryKey: ['leverageYield'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

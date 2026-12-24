@@ -27,7 +27,7 @@ export function useMMApprove<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.moneyMarket.approve({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['mm', 'allowance', params.srcChainKey, params.token, params.action],
       });
       await mutationOptions?.onSuccess?.(data, vars, ctx);

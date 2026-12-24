@@ -107,7 +107,7 @@ export default function LimitOrderItem({ intent }: LimitOrderItemProps) {
 
       await cancelLimitOrder({ intent: intentData, srcChainKey: srcChainKey, walletProvider });
       // Invalidate queries to refresh the list
-      queryClient.invalidateQueries({ queryKey: ['backend', 'intent', 'user'] });
+      void queryClient.invalidateQueries({ queryKey: ['backend', 'intent', 'user'] });
     } catch (error) {
       console.error('Error canceling intent:', error);
     }

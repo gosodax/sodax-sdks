@@ -62,7 +62,7 @@ export function useFeeClaimWithdraw({
       return unwrapResult(await sodax.bridge.bridge(bridgeParams));
     },
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['partner', 'feeClaim', 'assetsBalances', vars.params.srcAddress],
       });
       invalidateBalances(queryClient, vars.params.dstChainKey);

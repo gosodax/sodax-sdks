@@ -51,8 +51,8 @@ pnpm test             # unit tests, plus the release and CI script tests
 pnpm check:ai         # when you change packages/skills
 ```
 
-CI runs more than this: `check:circular-deps`, `check:knip`, `check-exports`, the package and app
-builds, and the docs gates (`check:doc-links`, `check:docs-nav`, `check:docs-pages`,
+CI runs more than this: `check:circular-deps`, `check:type-casts`, `check:knip`, `check-exports`, the
+package and app builds, and the docs gates (`check:doc-links`, `check:docs-nav`, `check:docs-pages`,
 `check:docs-examples`, `check:ai-dev-files`, plus `pnpm docs:validate`). See
 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) for the full list, and run the ones that
 cover what you changed.

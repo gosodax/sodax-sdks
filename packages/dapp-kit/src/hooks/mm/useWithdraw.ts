@@ -34,11 +34,13 @@ export function useWithdraw<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.moneyMarket.withdraw({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({ queryKey: ['mm', 'userReservesData', params.srcChainKey, params.srcAddress] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
+        queryKey: ['mm', 'userReservesData', params.srcChainKey, params.srcAddress],
+      });
+      void queryClient.invalidateQueries({
         queryKey: ['mm', 'userFormattedSummary', params.srcChainKey, params.srcAddress],
       });
-      queryClient.invalidateQueries({ queryKey: ['mm', 'aTokensBalances'] });
+      void queryClient.invalidateQueries({ queryKey: ['mm', 'aTokensBalances'] });
       invalidateBalances(queryClient, params.srcChainKey, params.dstChainKey);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

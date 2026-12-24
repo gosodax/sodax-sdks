@@ -24,7 +24,7 @@ export function useDexApprove<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.dex.assetService.approve({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['dex', 'allowance', params.srcChainKey, params.asset, params.amount.toString()],
       });
       await mutationOptions?.onSuccess?.(data, vars, ctx);

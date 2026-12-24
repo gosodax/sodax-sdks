@@ -275,7 +275,7 @@ export default function StakingPage() {
   const handleDisconnect = (): void => {
     const chainType = getXChainType(selectedChainId);
     if (chainType) {
-      disconnect({ xChainType: chainType });
+      void disconnect({ xChainType: chainType });
     }
   };
 

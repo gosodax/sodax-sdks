@@ -2,7 +2,7 @@
 
 Private workspace package, never published. It holds the parts of ton-org's `@ton/core`, `@ton/crypto` and `@ton/ton` that SODAX uses, and `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react` bundle it. If you use those packages you never install or import it.
 
-- `@sodax/ton-sdk`: `Address`, `Cell`, `beginCell`, BoC parse and serialize, `contractAddress`.
+- `@sodax/ton-sdk`: `Address`, `Cell` and its read cursor `Slice`, `beginCell`, BoC parse and serialize, `contractAddress`.
 - `@sodax/ton-sdk/wallet`: ed25519 keys and signing, internal messages and `SendMode`, wallet-v4R2 transfers, and a toncenter v2 client.
 
 Nothing runs when it loads, so an app carries only the parts it uses, also after a published package ships it inside one file. `test/tree-shaking.test.ts` checks this.

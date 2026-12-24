@@ -26,10 +26,10 @@ export function usePartnerCancelIntent({
     ...mutationOptions,
     mutationFn: async vars => unwrapResult(await sodax.partners.feeClaim.cancelIntent<false>({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['partner', 'feeClaim', 'assetsBalances', vars.params.srcAddress],
       });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [
           'partner',
           'feeClaim',

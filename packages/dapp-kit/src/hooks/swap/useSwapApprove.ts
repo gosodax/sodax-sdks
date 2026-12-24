@@ -40,7 +40,7 @@ export function useSwapApprove<K extends SpokeChainKey = SpokeChainKey>({
         }),
       ),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({ queryKey: ['swap', 'allowance'] });
+      void queryClient.invalidateQueries({ queryKey: ['swap', 'allowance'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

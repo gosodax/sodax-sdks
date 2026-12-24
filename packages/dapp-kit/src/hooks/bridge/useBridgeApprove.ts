@@ -25,7 +25,7 @@ export function useBridgeApprove<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars =>
       unwrapResult(await sodax.bridge.approve({ ...vars, raw: false } as BridgeParams<K, false>)),
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({ queryKey: ['bridge', 'allowance'] });
+      void queryClient.invalidateQueries({ queryKey: ['bridge', 'allowance'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

@@ -24,13 +24,15 @@ export function useUnstake<K extends SpokeChainKey = SpokeChainKey>({
     mutationFn: async vars => unwrapResult(await sodax.staking.unstake({ ...vars, raw: false })),
     onSuccess: async (data, vars, ctx) => {
       const { params } = vars;
-      queryClient.invalidateQueries({ queryKey: ['staking', 'info', params.srcChainKey, params.srcAddress] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'info', params.srcChainKey, params.srcAddress] });
       // Must match `useUnstakingInfo` / `useUnstakingInfoWithPenalty` query keys.
-      queryClient.invalidateQueries({ queryKey: ['staking', 'unstakingInfo', params.srcChainKey, params.srcAddress] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
+        queryKey: ['staking', 'unstakingInfo', params.srcChainKey, params.srcAddress],
+      });
+      void queryClient.invalidateQueries({
         queryKey: ['staking', 'unstakingInfoWithPenalty', params.srcChainKey, params.srcAddress],
       });
-      queryClient.invalidateQueries({ queryKey: ['staking', 'allowance', params.srcChainKey, 'unstake'] });
+      void queryClient.invalidateQueries({ queryKey: ['staking', 'allowance', params.srcChainKey, 'unstake'] });
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },
   });

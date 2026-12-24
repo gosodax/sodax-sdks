@@ -22,7 +22,7 @@ export default function useEthereumChainId(): number | null {
         console.warn('Failed to get Ethereum chain ID:', error);
       }
     };
-    getEthereumChainId();
+    void getEthereumChainId();
 
     try {
       const strategy = walletStrategy.getStrategy();

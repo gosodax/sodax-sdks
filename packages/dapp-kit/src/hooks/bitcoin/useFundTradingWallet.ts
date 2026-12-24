@@ -28,8 +28,8 @@ export function useFundTradingWallet({
       return sodax.spoke.bitcoin.fundTradingWallet(amount, walletAddress, walletProvider);
     },
     onSuccess: async (data, vars, ctx) => {
-      queryClient.invalidateQueries({ queryKey: ['bitcoin', 'balance'] });
-      queryClient.invalidateQueries({ queryKey: ['bitcoin', 'tradingWalletBalance'] });
+      void queryClient.invalidateQueries({ queryKey: ['bitcoin', 'balance'] });
+      void queryClient.invalidateQueries({ queryKey: ['bitcoin', 'tradingWalletBalance'] });
       invalidateBalances(queryClient, ChainKeys.BITCOIN_MAINNET);
       await mutationOptions?.onSuccess?.(data, vars, ctx);
     },

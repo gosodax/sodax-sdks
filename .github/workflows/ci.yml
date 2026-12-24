@@ -205,6 +205,9 @@ jobs:
       - name: Check Circular Dependencies
         run: pnpm check:circular-deps
 
+      - name: Check Type Casts
+        run: pnpm check:type-casts
+
       - name: Knip (unused files / exports / deps)
         run: pnpm check:knip
 
