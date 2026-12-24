@@ -135,7 +135,9 @@ No hook lists the vaults: read the registry with `useSodaxContext().sodax.levera
 | `useMigrationApprove` | Mutation | Approve before migration (action-discriminated) |
 | `useMigrationAllowance` | Query | Approval check (action-discriminated) |
 
-## Bitcoin / Bound Exchange
+## Bitcoin / Bound Exchange (deprecated)
+
+For apps that still have users in Bound. New code uses MPC Bitcoin, which needs none of these: [`../features/bitcoin.md`](../features/bitcoin.md).
 
 | Hook | Type | Purpose |
 |---|---|---|

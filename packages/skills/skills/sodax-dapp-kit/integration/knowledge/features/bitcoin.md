@@ -1,91 +1,123 @@
-# Bitcoin (Bound Exchange) — `@sodax/dapp-kit`
+# Bitcoin (MPC) — `@sodax/dapp-kit`
 
-Bitcoin trading via the Bound Exchange protocol — authenticate, fund a trading wallet, withdraw, manage UTXOs. **Dapp-kit-unique surface** (no SDK equivalent — these flows are React-shaped).
+Native BTC from the user's own address, with `ChainKeys.BITCOIN_MPC_MAINNET`. No sign-in, no trading wallet, no approval, and no Bitcoin-specific hooks.
 
-Pair: [`features/bitcoin.md`](../../../migration-v1-to-v2/knowledge/features/bitcoin.md).
+Docs: [quickstart](https://docs.sodax.com/bitcoin/quickstart), [Bitcoin guide](https://docs.sodax.com/developers/how-to/bitcoin-integration). An app that already uses Bound: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
 
-## Hook surface
+## Rules
 
-```ts
+- **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. Until then the SDK refuses the swap before signing.
+- **DO** give a swap from BTC a deadline in hours: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
+- **DO** save that an attempt started before the wallet opens, and save the transaction hash as soon as the BTC is sent.
+- **DO** set `allowPartialFill: false`. Limit orders and `cancelIntent` are refused from Bitcoin.
+- **DO** tell users not to pay from an address that holds inscriptions. The SDK cannot recognise all of them.
+- **DO NOT** send a deposit again after an error or a timeout. Resume it with the same hash.
+- **DO NOT** subtract the 2,000 sat payout fee from a swap quote: the quote already has it taken off. It does come off a bridge, withdraw, borrow or refund.
+- **DO NOT** use `ChainKeys.BITCOIN_MAINNET`, a sign-in or a trading wallet in new code. That is the deprecated Bound path.
+- **DO NOT** use `useSwap`, `useBridge`, `useSupply` or `useRepay` from BTC when the user can close the tab. They return the hash only after the wait. Use the [recipe](../recipes/bitcoin.md) for swaps, and [send, save, settle](#bridge-and-money-market-from-btc) for the rest.
+
+## What to use
+
+| Task | Use |
+| --- | --- |
+| Swap from BTC | The [recipe](../recipes/bitcoin.md#swap-from-btc) |
+| Swap to BTC | `useSwapWithApproval`, then the [recipe's](../recipes/bitcoin.md#swap-to-btc) `waitForBtcPayout` |
+| Refund an expired swap from BTC | The [recipe's](../recipes/bitcoin.md#refund-an-expired-swap-from-btc) `refundBtc` |
+| Bridge, supply, repay, withdraw, borrow from BTC | [Send, save, settle](#bridge-and-money-market-from-btc) |
+| Balance | `useBalances` |
+
+## Connect a wallet
+
+Add the `BITCOIN: {}` slot to the wallet config, next to the EVM slot if users also connect an EVM wallet. Then:
+
+```tsx
 // @ai-snippets-skip
-// Session lifecycle
-useRadfiAuth({ mutationOptions });               // Authenticate via BIP322 signing
-useRadfiSession(walletProvider);                 // Manage full lifecycle (login, refresh, auto-refresh)
-useEnsureRadfiAccessToken({ mutationOptions });  // Ensure a fresh Bound token; resolves to the token string
-useTradingWallet(walletAddress);                 // Synchronous: read persisted session
+import { useWalletProvider, useXAccount, useXConnect } from '@sodax/wallet-sdk-react';
+import {
+  BitcoinHanaXConnector,
+  type BitcoinXConnector,
+  useBitcoinXConnectors,
+  XverseXConnector,
+} from '@sodax/wallet-sdk-react/xchains/bitcoin';
+import { ChainKeys } from '@sodax/sdk';
 
-// Balances
-useBitcoinBalance({ params: { address, rpcUrl? }, queryOptions });             // Personal wallet (default mempool.space)
-useTradingWalletBalance({ params: { walletProvider, tradingAddress }, queryOptions }); // Bound Exchange API
+const wallets = useBitcoinXConnectors().filter(wallet => wallet.isInstalled);
+const { mutateAsync: connect } = useXConnect();
 
-// Operations
-useFundTradingWallet({ mutationOptions });
-useRadfiWithdraw({ mutationOptions });
-useExpiredUtxos({ params: { walletProvider, tradingAddress }, queryOptions }); // Polls 60s
-useRenewUtxos({ mutationOptions });
-```
-
-`useEnsureRadfiAccessToken` is for raw / server-side `createIntent`: it resolves a valid Bound token to forward as `extras.bound.accessToken` (the Bitcoin-gated `bound` slot) on a `raw: true` swap intent, or as `bound.accessToken` on a backend createIntent DTO. See the `sodax-sdk` skill (swap feature) for the `extras.bound` slot.
-
-## Session flow
-
-Bound Exchange requires authentication before trading operations. `useRadfiSession` handles the full lifecycle:
-
-```ts
-// @ai-snippets-skip
-const { walletAddress, isAuthed, tradingAddress, login, isLoginPending } = useRadfiSession(walletProvider);
-```
-
-Lifecycle behavior:
-- On mount: refreshes token to validate existing session
-- Every 5 min: auto-refreshes access token
-- If refresh fails: clears session, sets `isAuthed = false`
-- Session persisted in localStorage (keyed by wallet address)
-
-## Mutation TVars
-
-```ts
-// @ai-snippets-skip
-// useFundTradingWallet
-type FundTradingWalletVars = { amount: bigint; walletProvider: IBitcoinWalletProvider };
-
-// useRadfiWithdraw
-type RadfiWithdrawVars = {
-  amount: string;
-  tokenId: string;       // e.g. '0:0'
-  withdrawTo: string;    // user's personal BTC address
-  walletProvider: IBitcoinWalletProvider;
+const onPick = async (wallet: BitcoinXConnector) => {
+  // These two connect the Ordinals address by default. Ask for the payment address.
+  if (wallet instanceof XverseXConnector || wallet instanceof BitcoinHanaXConnector) {
+    wallet.setAddressPurpose('segwit');
+  }
+  await connect(wallet);
 };
+// Show the list: wallets.map(w => <button key={w.id} onClick={() => onPick(w)}>{w.name}</button>)
 
-// useRenewUtxos
-type RenewUtxosVars = { txIdVouts: string[]; walletProvider: IBitcoinWalletProvider };
+const { address } = useXAccount({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
+const walletProvider = useWalletProvider({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
 ```
 
-## Return shapes
+`address` and `walletProvider` are `undefined` until a wallet is connected: keep the action button disabled until then.
 
-| Hook | Returns |
-|---|---|
-| `useRadfiAuth` | `SafeUseMutationResult<RadfiAuthResult, Error, UseRadfiAuthVars>` where `RadfiAuthResult = { accessToken, refreshToken, tradingAddress }` (3 fields, NOT `RadfiSession` — the hook persists `publicKey` to localStorage internally but doesn't return it) |
-| `useEnsureRadfiAccessToken` | `SafeUseMutationResult<string, Error, { walletProvider }>` — resolves to a valid Bound Exchange access token (silent refresh when possible, else BIP322 re-auth) |
-| `useFundTradingWallet` | `SafeUseMutationResult<TxId, Error, ...>` |
-| `useRadfiWithdraw` | `SafeUseMutationResult<{ txId, fee }, Error, ...>` |
-| `useRenewUtxos` | `SafeUseMutationResult<TxId, Error, ...>` |
-| `useRadfiSession` | `{ walletAddress, isAuthed, tradingAddress, login, isLoginPending }` (utility, not Query/Mutation) |
-| `useTradingWallet` | `{ tradingAddress: string \| undefined }` (synchronous from localStorage) |
-| `useBitcoinBalance` | `UseQueryResult<bigint, Error>` (BTC balance in sats; default Esplora is mempool.space, override via `rpcUrl`) |
-| `useTradingWalletBalance` | `UseQueryResult<RadfiWalletBalance, Error>` where `RadfiWalletBalance = { btcSatoshi: bigint; pendingSatoshi: bigint; externalPendingSatoshi: bigint; totalUtxos: number }` |
-| `useExpiredUtxos` | `UseQueryResult<RadfiUtxo[], Error>` where `RadfiUtxo = { _id, txid, vout, txidVout, satoshi, amount, address, isSpent, status, source, runes? }` |
+## Show the spendable balance
 
-## Gotchas
+```tsx
+// @ai-snippets-skip
+import { useBalances } from '@sodax/dapp-kit';
+import { ChainKeys, spokeChainConfig } from '@sodax/sdk';
 
-1. **Authentication required before any trading operation.** `useRadfiSession` manages this automatically — gate buttons on `isAuthed`.
-2. **Trading wallet is created during first authentication** — not a separate step.
-3. **`useTradingWallet(walletAddress)` is synchronous** (no network call). It reads persisted Bound Exchange session from localStorage. Use it when you don't have a `walletProvider` available yet but need the trading address.
-4. **PSBT signing flow for withdrawals.** Bound Exchange server builds an unsigned PSBT, the user signs locally via the wallet provider, then submits back for co-signing and broadcast. The dapp-kit hook orchestrates this — consumers don't see PSBTs directly.
-5. **Session tokens are for API rate-limiting, not asset access.** Stored in localStorage keyed by wallet address. Compromise of localStorage data doesn't affect funds.
-6. **`useExpiredUtxos` polls every 60s** — set `queryOptions.refetchInterval: false` to disable while UI is hidden.
+const btc = spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC;
+const { data: balances } = useBalances({
+  params: { chainKey: ChainKeys.BITCOIN_MPC_MAINNET, address, tokens: [btc] },
+});
+const spendable = balances?.[btc.address] ?? 0n;
+```
+
+This is the most one deposit can spend, miner fee included. It leaves out unconfirmed BTC, UTXOs of 1,000 sat or less (10,000 at a `bc1p…` address) and anything beyond the 50 largest UTXOs. Do not use `useXBalances` as a deposit limit: it counts every UTXO.
+
+## Bridge and money market from BTC
+
+`sodax` is `useSodaxContext().sodax`.
+
+| Action | Send with | ID | `direction` | `dstChainKey` |
+| --- | --- | --- | --- | --- |
+| Bridge | `createBridgeIntent` | `srcTxHash` | `'inbound'` | The original destination |
+| Supply, repay | `createSupplyIntent`, `createRepayIntent` | `srcTxHash` | `'inbound'` | Leave out |
+| Withdraw, borrow | `createWithdrawIntent`, `createBorrowIntent` | `trackingId` | `'outbound'` | The chain that receives the payout |
+
+On success the ID is `value.tx`. On an error, read the ID in the table from `error.context`: if it is there, funds may have moved, so continue with it. If it is not, nothing was sent. Then settle, and repeat only this call after a failure:
+
+```ts
+// @ai-snippets-skip
+const settled = await sodax.spoke.settle({
+  chainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+  tx: id,
+  direction: 'inbound', // see the table; add dstChainKey where it says so
+  relayData: { address: '0x', payload: '0x' }, // unused from MPC Bitcoin
+});
+if (!settled.ok) throw settled.error.cause;
+```
+
+`mpc-relay: withdrawal … failed` is final, so repeating does not help: contact SODAX with the ID. Check the money market's tokens with `sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)`. Staking, concentrated liquidity and leverage yield do not support MPC Bitcoin as a source yet.
+
+Payouts **to** Bitcoin use the ordinary hooks with `BITCOIN_MPC_MAINNET` as the destination.
+
+## Limits
+
+| | |
+| --- | --- |
+| Smallest deposit | 546 sat, plus the miner fee |
+| Smallest payout to Bitcoin | 2,546 sat before the 2,000 sat relay fee |
+| Smallest swap from Bitcoin, after the partner fee | 2,546 sat, because a refund is a payout too |
+| Can pay from | `1…`, `bc1q…` (native SegWit), `bc1p…`. `3…` and P2WSH are refused |
+
+Pre-check a payout with `getUnmetMpcPayoutMinimum({ token, amount })`. A smaller one is refused with `VALIDATION_FAILED` and `context.reason: 'mpc-payout-below-minimum'`.
+
+## Apps that already use Bound
+
+The `useRadfi*`, `useTradingWallet*`, `useFundTradingWallet`, `useExpiredUtxos` and `useRenewUtxos` hooks belong to Bound (`ChainKeys.BITCOIN_MAINNET`), which is deprecated. Do not build on them. Switch new actions to MPC Bitcoin, and keep the Bound screen only until users have taken their funds out: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
 
 ## Cross-references
 
-- [`../recipes/bitcoin.md`](../recipes/bitcoin.md) — full worked examples (session, fund, withdraw, UTXO management).
-- [`features/bitcoin.md`](../../../migration-v1-to-v2/knowledge/features/bitcoin.md) — v1 → v2 porting (mostly hook signature shape changes; flow stays the same).
+- [`../recipes/bitcoin.md`](../recipes/bitcoin.md) — complete code.
+- [`features/bitcoin.md`](../../../migration-v1-to-v2/knowledge/features/bitcoin.md) — moving a v1 Radfi app to MPC Bitcoin.

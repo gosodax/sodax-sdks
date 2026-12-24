@@ -1,0 +1,86 @@
+---
+title: "Migrate from Bound to MPC Bitcoin"
+icon: bitcoin-sign
+generatedFrom: packages/sdk/docs/MIGRATE_FROM_BOUND.md
+---
+
+For apps that already use Bitcoin through Bound Exchange (`ChainKeys.BITCOIN_MAINNET`), which is deprecated. New to Bitcoin on SODAX? Go straight to the [quickstart](https://docs.sodax.com/bitcoin/quickstart).
+
+## What changes
+
+| | Bound (deprecated) | MPC Bitcoin |
+| --- | --- | --- |
+| Chain key | `BITCOIN_MAINNET` | `BITCOIN_MPC_MAINNET` |
+| Setup | Sign in, then fund a trading wallet | None |
+| `dstAddress` when receiving BTC | The trading wallet | The user's own address |
+| Time per deposit | Does not wait for Bitcoin | One confirmation, about 10 minutes |
+| Tokens | BTC and BUSD | Native BTC only |
+| Pays from | Also `3…` addresses | `1…`, `bc1q…`, `bc1p…` |
+
+The wallet connection is the same, and both can run side by side. You can move one feature at a time.
+
+**User funds do not move by themselves.** Keep Bound sign-in in your app until Step 3 is done.
+
+## Step 1: Switch new actions to MPC Bitcoin
+
+Change the chain key, and read the token again because its address is different.
+
+Before:
+
+```ts
+const chainKey = ChainKeys.BITCOIN_MAINNET;
+const dstAddress = loadRadfiSession(address)?.tradingAddress;
+```
+
+After:
+
+```ts
+const chainKey = ChainKeys.BITCOIN_MPC_MAINNET;
+const dstAddress = address;
+const btc = spokeChainConfig[chainKey].supportedTokens.BTC;
+```
+
+Then add what MPC Bitcoin needs:
+
+* **A deadline in hours** for swaps from BTC, and a pending state while the deposit confirms. Copy the [quickstart](https://docs.sodax.com/bitcoin/quickstart) code.
+* **One more call** to confirm the payout of a swap to BTC. See [Swap to Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration#swap-to-bitcoin).
+* **Resuming instead of retrying** after a failure. See [Resume if it fails](https://docs.sodax.com/developers/how-to/bitcoin-integration#resume-if-it-fails).
+
+Move swaps only when [they are live on MPC Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration#at-a-glance).
+
+## Step 2: Remove the Bound steps
+
+From the actions you switched, remove:
+
+* the `useRadfi*` hooks and the sign-in prompt;
+* the trading-wallet funding, balance and expired-UTXO checks;
+* the `dstAddress` override.
+
+## Step 3: Let users take their funds out
+
+Keep a small "Bound account" screen where users sign in and:
+
+1. **Close their money-market positions** on `BITCOIN_MAINNET`: repay, then withdraw. These positions do not appear under MPC Bitcoin.
+2. **Renew expired UTXOs**, if there are any, with [`useRenewUtxos`](https://docs.sodax.com/developers/how-to/bitcoin-bound#renew-expired-utxos).
+3. **Withdraw their trading-wallet balance**, BUSD included, to their own address with [`useRadfiWithdraw`](https://docs.sodax.com/developers/how-to/bitcoin-bound#withdraw-from-the-trading-wallet).
+
+Do them in this order, because withdrawn positions can land in the trading wallet.
+
+## Step 4: Remove Bound
+
+When no user has a Bound position or trading-wallet balance left, delete that screen and the remaining `BITCOIN_MAINNET` code. Until then, the [Bound guide](https://docs.sodax.com/developers/how-to/bitcoin-bound) covers the old flow.
+
+# Agent Instructions: Querying This Documentation
+
+If you need additional information that is not directly available in this page, you can query the documentation dynamically by asking a question.
+
+Perform an HTTP GET request on the current page URL with the `ask` query parameter:
+
+```
+GET https://docs.sodax.com/developers/how-to/migrate-from-bound?ask=<question>
+```
+
+The question should be specific, self-contained, and written in natural language.
+The response will contain a direct answer to the question and relevant excerpts and sources from the documentation.
+
+Use this mechanism when the answer is not explicitly present in the current page, you need clarification or additional context, or you want to retrieve related documentation sections.

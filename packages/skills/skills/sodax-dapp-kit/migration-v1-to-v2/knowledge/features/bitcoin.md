@@ -1,88 +1,50 @@
-# Bitcoin (Bound Exchange) migration — v1 → v2 (dapp-kit)
+# Bitcoin migration — v1 Radfi to MPC Bitcoin (dapp-kit)
 
 Pair: [`features/bitcoin.md`](../../../integration/knowledge/features/bitcoin.md).
 
-Bitcoin / Bound Exchange hook surface was new in v1 with limited adoption; v2 standardizes its shapes against the canonical hook conventions. Treat the v2 forms below as the canonical reference — if your v1 code used a different shape, swap to v2's directly.
+**Do not port the v1 Radfi flow to its v2 hooks.** Bound Exchange (formerly Radfi, `ChainKeys.BITCOIN_MAINNET`) is deprecated. Move Bitcoin actions straight to MPC Bitcoin, `ChainKeys.BITCOIN_MPC_MAINNET`.
 
-## TL;DR
+**Before you delete anything:** funds and money-market positions in Bound do not move by themselves, and positions opened through Bound do not show up under MPC Bitcoin. If any user still has some, keep the exit screen below until they are out.
 
-> Cross-cutting conventions (drop `spokeProvider`, single-object hook init, `mutate(vars)` for domain inputs, `mutateAsyncSafe` ergonomics) — see [`../breaking-changes/hook-signatures.md`](../breaking-changes/hook-signatures.md) and [`../breaking-changes/result-handling.md`](../breaking-changes/result-handling.md). Bitcoin-specific deltas:
+## What to do with each v1 hook
 
-1. **`useRadfiSession` API unchanged** — still takes a `walletProvider` directly (not via `mutate(vars)`); it manages session lifecycle.
-2. **`useTradingWallet(walletAddress)` is synchronous** — no Query/Mutation; reads localStorage. Unchanged.
-3. **`useBitcoinBalance` / `useTradingWalletBalance`** use single-object query shape `{ params, queryOptions }`.
-4. **Withdrawal/funding mutations** follow the canonical mutation hook shape — only `{ mutationOptions }` at hook init; `walletProvider` and per-call config flow through `mutate(vars)`.
+| v1 code | In v2 |
+| --- | --- |
+| `useRadfiSession`, `useRadfiAuth` | Delete. MPC Bitcoin has no sign-in |
+| `useTradingWallet`, `useFundTradingWallet`, `useTradingWalletBalance` | Delete. BTC is paid from the user's own address |
+| `useBitcoinBalance(address)` | `useBalances` with the MPC Bitcoin token |
+| `useExpiredUtxos`, `useRenewUtxos` | Delete |
+| `useRadfiWithdraw` | Delete. BTC arrives at the user's own address |
+| `dstAddress` set to the trading wallet | The user's own Bitcoin address |
+| A swap from BTC | [`recipes/bitcoin.md`](../../../integration/knowledge/recipes/bitcoin.md) |
 
-## v2 canonical shapes
+## If users still have funds in Bound
 
-### `useFundTradingWallet`
+Keep a small screen where users sign in and, in this order:
+
+1. repay and withdraw their money-market positions on `BITCOIN_MAINNET`;
+2. renew expired UTXOs, if there are any;
+3. withdraw the trading-wallet balance to their own address.
+
+Details: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound). Only that screen needs the v2 shapes:
 
 ```ts
 // @ai-snippets-skip
-const walletProvider = useWalletProvider({ xChainId: ChainKeys.BITCOIN_MAINNET });
-const { mutateAsyncSafe: fund } = useFundTradingWallet();
-const result = await fund({ amount: 100_000n, walletProvider });
-if (!result.ok) return;
-const txId = result.value;
-```
+const { isAuthed, tradingAddress, login } = useRadfiSession(walletProvider); // unchanged
 
-### `useRadfiWithdraw`
+const { data: balance } = useTradingWalletBalance({ params: { walletProvider, tradingAddress } });
+const { data: expired } = useExpiredUtxos({ params: { walletProvider, tradingAddress } });
 
-```ts
-// @ai-snippets-skip
+const { mutateAsyncSafe: renew } = useRenewUtxos();
+await renew({ txIdVouts, walletProvider });
+
 const { mutateAsyncSafe: withdraw } = useRadfiWithdraw();
-const result = await withdraw({
-  amount: '10000',
-  tokenId: '0:0',
-  withdrawTo,
-  walletProvider,
-});
+await withdraw({ amount: '10000', tokenId: '0:0', withdrawTo, walletProvider });
 ```
 
-### `useRenewUtxos`
-
-```ts
-// @ai-snippets-skip
-await renewUtxos({ txIdVouts, walletProvider });
-```
-
-### `useRadfiSession`
-
-```ts
-// @ai-snippets-skip
-// Unchanged — still takes walletProvider directly (not via mutate vars).
-const { isAuthed, tradingAddress, login, isLoginPending } = useRadfiSession(walletProvider);
-```
-
-The session-management lifecycle hook needs constant access to the wallet provider for token refresh — it doesn't fit the `mutate(vars)` pattern.
-
-### `useBitcoinBalance` / `useTradingWalletBalance`
-
-Single-object query shape:
-
-```diff
-- const { data } = useBitcoinBalance(address);
-+ const { data } = useBitcoinBalance({ params: { address } });
-
-- const { data } = useTradingWalletBalance(walletProvider, tradingAddress);
-+ const { data } = useTradingWalletBalance({ params: { walletProvider, tradingAddress } });
-```
-
-### `useExpiredUtxos`
-
-```diff
-- const { data: expiredUtxos } = useExpiredUtxos(walletProvider, tradingAddress);
-+ const { data: expiredUtxos } = useExpiredUtxos({ params: { walletProvider, tradingAddress } });
-```
-
-## Pitfalls
-
-1. **`useRadfiSession` is the lifecycle owner.** Don't create your own `useRadfiAuth` ad-hoc handlers if you're using `useRadfiSession` — it manages auth + refresh + persistence.
-2. **Session tokens in localStorage are NOT for asset access.** They're API rate-limit tokens. Compromise of localStorage data doesn't let an attacker move funds.
-3. **Trading wallet is auto-created** during first authentication — don't add a separate "create wallet" step in your UI.
-4. **PSBT signing flow is internal.** v1 may have surfaced the unsigned PSBT for explicit consumer signing; v2 hooks orchestrate the full flow (build → sign → co-sign → broadcast) inside `mutationFn`.
+`walletProvider` comes from `useWalletProvider({ xChainId: ChainKeys.BITCOIN_MAINNET })`. Cross-cutting changes: [`../breaking-changes/hook-signatures.md`](../breaking-changes/hook-signatures.md), [`../breaking-changes/result-handling.md`](../breaking-changes/result-handling.md).
 
 ## Cross-references
 
-- [`features/bitcoin.md`](../../../integration/knowledge/features/bitcoin.md) — v2 reference.
-- [`recipes/bitcoin.md`](../../../integration/knowledge/recipes/bitcoin.md) — full v2 worked examples.
+- [`features/bitcoin.md`](../../../integration/knowledge/features/bitcoin.md) — MPC Bitcoin rules, balance and limits.
+- [`recipes/bitcoin.md`](../../../integration/knowledge/recipes/bitcoin.md) — complete code.

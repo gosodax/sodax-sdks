@@ -30,7 +30,8 @@ The `ChainKey` type is the union of every `ChainKeys.*` value — the table belo
 | `INJECTIVE_MAINNET` | `'injective-1'` | INJECTIVE | spoke | `inj1…` |
 | `NEAR_MAINNET` | `'near'` | NEAR | spoke | `<account>.near` / `<hex>` |
 | `STACKS_MAINNET` | `'stacks'` | STACKS | spoke | `SP…` / `ST…` |
-| `BITCOIN_MAINNET` | `'bitcoin'` | BITCOIN | spoke | `bc1…` / `1…` / `3…` |
+| `BITCOIN_MPC_MAINNET` | `'bitcoin-mpc'` | BITCOIN | spoke | `bc1q…` / `bc1p…` / `1…` |
+| `BITCOIN_MAINNET` (deprecated) | `'bitcoin'` | BITCOIN | spoke | `bc1…` / `1…` / `3…` |
 | `TRON_MAINNET` | `'tron'` | TRON | spoke | `T…` (base58check) |
 | `XRP_MAINNET` | `'xrp'` | XRP | spoke | classic `r…` (base58check) |
 

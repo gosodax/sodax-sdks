@@ -29,6 +29,7 @@ DO / DO NOT / workflow / stop conditions for AI agents writing v2 dapp-kit code.
 - **DO** use the canonical hook shape: queries take `{ params, queryOptions }`; mutations take only `{ mutationOptions }` and flow domain inputs through `mutate(vars)`.
 - **DO** compose `onSuccess` instead of replacing it: `mutationOptions: { onSuccess: (data, vars, ctx) => myExtra(...) }` runs AFTER dapp-kit's hook-owned invalidations.
 - **DO** branch on `isMpcRelayChainKeyType(chainKey)` for Tron: no approval, settlement can take minutes, payouts have a floor (`getUnmetMpcPayoutMinimum`), and some features refuse a Tron source. Details: the `sodax-sdk` skill (integration mode), `chain-specifics.md` § "Tron (MPC relay)".
+- **DO** use `ChainKeys.BITCOIN_MPC_MAINNET` for anything Bitcoin, and read [`features/bitcoin.md`](features/bitcoin.md) first. **DO NOT** use `BITCOIN_MAINNET` or the `useRadfi*` hooks in new code: that path is deprecated.
 
 ## DO NOT
 

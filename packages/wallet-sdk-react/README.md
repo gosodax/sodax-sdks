@@ -163,7 +163,7 @@ import { useXConnect, useXAccount, type IXConnector } from '@sodax/wallet-sdk-re
 // ✅ Advanced — concrete class via deep import
 import { XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin';
 if (connector instanceof XverseXConnector) {
-  connector.setAddressPurpose('payment');
+  connector.setAddressPurpose('segwit'); // or 'taproot'
 }
 ```
 

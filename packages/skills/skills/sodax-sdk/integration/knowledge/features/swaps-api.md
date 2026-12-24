@@ -158,7 +158,7 @@ The Bridge API is different: omitted `partnerFee` falls back to `bridgePartnerFe
 redirects the refund of a cancelled or expired intent. It needs a non-zero `deadline`, and limit orders
 refuse it. The intent stores it as `intent.srcAddress`, so `cancelIntent` must pass the depositor as `owner`.
 `owner` is the address on EVM and most chains, the personal wallet on Bitcoin, and the signer
-public key (not the address) on Stacks. A Bitcoin TRADING-mode cancel needs `owner` too, refund
+public key (not the address) on Stacks. On the deprecated `BITCOIN_MAINNET`, a TRADING-mode cancel needs `owner` too, refund
 address or not: its `intent.srcAddress` is the trading wallet.
 
 ## API key
@@ -257,7 +257,7 @@ it. Sign and broadcast it with that chain's wallet provider, dispatching on the 
 | Sui | `signAndExecuteTxn({ toJSON: async () => tx.data })` | `tx.data` is the base64 transaction |
 | ICON | `sendTransaction(tx as unknown as IcxCallTransaction)` | the runtime value is an `IcxCallTransaction`, but `RawTxReturnType`'s ICON variant is typed differently |
 | NEAR | `signAndSubmitTxn(tx)` | |
-| Bitcoin | `sodax.spoke.getSpokeService(ChainKeys.BITCOIN_MAINNET).signAndSubmitRawTransaction({ rawTx: tx, walletProvider, relayData, accessToken })` | needs a Bound Exchange session; put its token in the request body's `bound.accessToken` too. `relayData` fields are typed `Hex` here, plain strings on the API response |
+| Bitcoin | Use `sodax.swaps` instead: [`../recipes/bitcoin-mpc.md`](../recipes/bitcoin-mpc.md) | for `BITCOIN_MPC_MAINNET`, `tx` is a payment description, not a PSBT to sign |
 
 Each call returns the source-chain hash, which is the `txHash` for `submitTx`. Stacks request bodies also
 need `srcPublicKey`. An `approve` plan (`{ tx, resetTx? }`) is broadcast the same way, `resetTx` first and

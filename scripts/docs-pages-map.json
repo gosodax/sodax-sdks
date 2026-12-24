@@ -144,6 +144,16 @@
       "icon": "bitcoin-sign"
     },
     {
+      "src": "packages/sdk/docs/MIGRATE_FROM_BOUND.md",
+      "dest": "developers/how-to/migrate-from-bound.md",
+      "icon": "bitcoin-sign"
+    },
+    {
+      "src": "packages/sdk/docs/BITCOIN_BOUND.md",
+      "dest": "developers/how-to/bitcoin-bound.md",
+      "icon": "bitcoin-sign"
+    },
+    {
       "src": "docs/developers/how-to/stellar-sponsoring-getting-started.md",
       "dest": "developers/how-to/stellar-sponsoring-getting-started.md",
       "pkgs": ["sdk", "dapp-kit"]

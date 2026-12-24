@@ -132,7 +132,7 @@ file `pnpm check:docs-nav` gates — a redirect edited there can strand one of t
 check holds. Only the dashboard's own Settings pages (domain, auth, add-ons, privacy, search) live
 outside git.
 
-Dashboard editing is still a normal way to work — with one exception. The 26 pages listed
+Dashboard editing is still a normal way to work — with one exception. The pages listed
 below are copies. Each is generated from a file that lives next to the code it documents,
 and `pnpm docs:sync-pages` rewrites the copy from that file. An edit typed into one of
 these pages survives only until the next sync, and until then `pnpm check:docs-pages`
@@ -151,7 +151,8 @@ fails, which blocks everyone else's work too.
 - `/developers/packages/experience/dapp-kit` and `/developers/packages/experience/skills`
 - `/developers/packages/sdk/docs/installation/nextjs`
 - `/developers/how-to/` — `configure_sdk`, `estimate_gas`, `how_to_make_a_swap`,
-  `monetize_sdk`, `wallet_providers`, `stellar_trustline`, `bitcoin-integration`
+  `monetize_sdk`, `wallet_providers`, `stellar_trustline`, `bitcoin-integration`,
+  `migrate-from-bound`, `bitcoin-bound`
 - `/developers/deployments/relayer-api-endpoints` and
   `/developers/deployments/solver-api-endpoints`
 

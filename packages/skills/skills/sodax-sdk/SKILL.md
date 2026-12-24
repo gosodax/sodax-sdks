@@ -25,6 +25,7 @@ If the user has already picked a single feature, load the matching granular skil
 
 | Feature | Granular skill | Trigger phrases |
 |---|---|---|
+| Native Bitcoin (swap from or to BTC, bridge, money market, refund) | [`integration/knowledge/recipes/bitcoin-mpc.md`](./integration/knowledge/recipes/bitcoin-mpc.md) | "add Bitcoin", "swap BTC", "receive BTC", and any Radfi / Bound code to move off |
 | Intent-based swap (market + limit orders) | [`./swap/SKILL.md`](./swap/SKILL.md) | "swap with Sodax", "limit order", "cancel intent" |
 | Cross-chain lending / borrowing | [`./money-market/SKILL.md`](./money-market/SKILL.md) | "supply", "borrow", "withdraw collateral", "repay" |
 | Direct token bridge via vault | [`./bridge/SKILL.md`](./bridge/SKILL.md) | "bridge tokens", "cross-chain transfer" |
@@ -84,7 +85,7 @@ Follow in order. Skipping `ai-rules.md` is the most common cause of agents rever
 3. For your feature, read [`integration/knowledge/features/`](./integration/knowledge/features/) — `swap.md`, `money-market.md`, `staking.md`, `bridge.md`, `dex.md`, `leverage-yield.md`, `migration.md`, `partner.md`, `recovery.md`, `sponsoring.md`, `backend-api.md`, `swaps-api.md`, `bridge-api.md`, `leverage-yield-api.md`.
 4. For specific patterns (init, raw vs signed, chain narrowing, gas, testing, errors, logging), read [`integration/knowledge/recipes/`](./integration/knowledge/recipes/).
 5. Lookups (chain keys, error codes, public API surface, wallet provider types, glossary) → [`integration/knowledge/reference/`](./integration/knowledge/reference/).
-6. Non-EVM quirks (Stellar trustline, BTC PSBT, Solana PDA, ICON, NEAR, Tron MPC relay) → [`integration/knowledge/chain-specifics.md`](./integration/knowledge/chain-specifics.md).
+6. **Anything Bitcoin** → [`integration/knowledge/recipes/bitcoin-mpc.md`](./integration/knowledge/recipes/bitcoin-mpc.md), complete code. Other non-EVM quirks (Stellar trustline, Solana PDA, ICON, NEAR, Tron MPC relay) → [`integration/knowledge/chain-specifics.md`](./integration/knowledge/chain-specifics.md).
 
 ### v2 in one minute
 

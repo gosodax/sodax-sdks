@@ -27,6 +27,7 @@ DO / DO NOT / workflow / stop conditions for AI agents writing `@sodax/sdk` v2 c
 - **DO** use `declare const xxxWallet: I*WalletProvider` placeholders in code examples or generated docs. Implementations are not part of `@sodax/sdk`; substitute the consumer's own wallet object at the call site.
 - **DO** import everything from `@sodax/sdk` root. Types from `@sodax/types` are re-exported.
 - **DO** preserve literal chain keys in generic positions where possible (e.g. `srcChainKey: ChainKeys.ETHEREUM_MAINNET as const`) — TypeScript narrowing flows from the literal, including the `walletProvider` parameter type.
+- **DO** use `ChainKeys.BITCOIN_MPC_MAINNET` for anything Bitcoin, and start from [`recipes/bitcoin-mpc.md`](recipes/bitcoin-mpc.md). **DO NOT** use `BITCOIN_MAINNET` (Bound Exchange, Radfi) in new code: it is deprecated.
 
 ## DO NOT
 
