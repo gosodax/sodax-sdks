@@ -34,7 +34,6 @@ import {
   type CardanoChainKey,
   getChainType,
   type EvmSpokeOnlyChainKey,
-  ChainTypeArr,
   type GetEstimateGasReturnType,
   type EvmChainKey,
   getIntentRelayChainId,
@@ -359,62 +358,7 @@ export class SpokeService {
   }
 
   public getSpokeService<C extends SpokeChainKey>(chainKey: C): GetSpokeServiceType<C> {
-    if (isHubChainKeyType(chainKey)) {
-      // handle hub chain id first (since it is evm type, it is also included in evm chain id set)
-      return this.sonic satisfies GetSpokeServiceType<SonicChainKey> as GetSpokeServiceType<C>;
-    }
-
-    const chainType = getChainType(chainKey);
-    switch (chainType) {
-      case 'EVM': {
-        // Monad is EVM for wallets but settles through the MPC relay, not an EVM spoke's contracts.
-        if (isMonadChainKeyType(chainKey)) {
-          return this.monad satisfies GetSpokeServiceType<MonadChainKey> as GetSpokeServiceType<C>;
-        }
-        return this.evm satisfies GetSpokeServiceType<EvmSpokeOnlyChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'INJECTIVE': {
-        return this.injective satisfies GetSpokeServiceType<InjectiveChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'SUI': {
-        return this.sui satisfies GetSpokeServiceType<SuiChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'SOLANA': {
-        return this.solana satisfies GetSpokeServiceType<SolanaChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'STELLAR': {
-        return this.stellar satisfies GetSpokeServiceType<StellarChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'STACKS': {
-        return this.stacks satisfies GetSpokeServiceType<StacksChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'BITCOIN': {
-        return this.bitcoin satisfies GetSpokeServiceType<BitcoinChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'NEAR': {
-        return this.near satisfies GetSpokeServiceType<NearChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'TRON': {
-        return this.tron satisfies GetSpokeServiceType<TronChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'XRP': {
-        return this.xrp satisfies GetSpokeServiceType<XrpChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'TON': {
-        return this.ton satisfies GetSpokeServiceType<TonChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'ZCASH': {
-        return this.zcash satisfies GetSpokeServiceType<ZcashChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'CARDANO': {
-        return this.cardano satisfies GetSpokeServiceType<CardanoChainKey> as GetSpokeServiceType<C>;
-      }
-      default: {
-        const exhaustiveCheck: never = chainType;
-        this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-        throw new Error(`[getSpokeService] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`);
-      }
-    }
+    return this.chain(chainKey).service;
   }
 
   /** Check ERC-20 allowance (EVM / hub) or Stellar trustline sufficiency. */
