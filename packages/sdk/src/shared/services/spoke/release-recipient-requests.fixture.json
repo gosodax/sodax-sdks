@@ -1,0 +1,2824 @@
+{
+  "recordedFrom": "feat/sdks-v3 at eb03b1d, with each chain type's client library. afterMs is the time since the check began; a JSON-RPC id is left out.",
+  "checks": {
+    "stellar": {
+      "a contract needs no account": {
+        "sent": [],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "the legacy bnUSD token needs no account": {
+        "sent": [],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "XLM to an account that exists": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "XLM to an account that does not exist": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "stellar-account_not_found",
+          "message": "Stellar destination GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD does not exist — fund it with the XLM base reserve first (and add a trustline for a non-XLM asset)"
+        }
+      },
+      "a token to an account that does not exist": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "stellar-account_not_found",
+          "message": "Stellar destination GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD does not exist — fund it with the XLM base reserve first (and add a trustline for a non-XLM asset)"
+        }
+      },
+      "a token with an authorized line and room": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token whose line is written in another case": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token without a line": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "stellar-no_trustline",
+          "message": "Stellar destination GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD has no trustline for CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75 — its owner must set one up (sodax.spoke.stellar.requestTrustline)"
+        }
+      },
+      "a token whose line is for another issuer": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "stellar-no_trustline",
+          "message": "Stellar destination GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD has no trustline for CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75 — its owner must set one up (sodax.spoke.stellar.requestTrustline)"
+        }
+      },
+      "a token whose line is not authorized": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "stellar-trustline_unauthorized",
+          "message": "Stellar destination GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD is not authorized by the issuer to hold CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75 — the issuer must authorize its trustline"
+        }
+      },
+      "a token whose line has exactly the room": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token whose line lacks one stroop of room": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "stellar-trustline_limit",
+          "message": "Stellar destination GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD trustline limit for CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75 is too low for this amount — its owner must raise it (sodax.spoke.stellar.requestTrustline)"
+        }
+      },
+      "a token whose line has room for the amount but not for the most a fill can deliver": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "stellar-trustline_limit",
+          "message": "Stellar destination GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD trustline limit for CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75 is too low for this amount — its owner must raise it (sodax.spoke.stellar.requestTrustline)"
+        }
+      },
+      "a muxed account is read as its base account": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a liquidity pool id is asked for as an account": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/LBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT4WWX",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "Horizon answers 500": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "Horizon answers 429": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "Horizon cannot be reached": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://horizon.stellar.org/accounts/GBSNQBUTNQVW2LSEPL65M4HNFSHMGBNJSU7NVJMQZGSUZAHG4GPT5LZD",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "a token without trustline config": {
+        "sent": [],
+        "outcome": {
+          "throws": true
+        }
+      }
+    },
+    "near": {
+      "native NEAR needs no registration": {
+        "sent": [],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a registered account": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "an account without registration": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "near-storage_unregistered",
+          "message": "NEAR destination alice.near cannot hold bnusd.sodax.near: the account does not exist or has no storage registration for it — create the account if needed, then register storage (sodax.spoke.near.registerStorage)"
+        }
+      },
+      "an empty view result": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "near-storage_unregistered",
+          "message": "NEAR destination alice.near cannot hold bnusd.sodax.near: the account does not exist or has no storage registration for it — create the account if needed, then register storage (sodax.spoke.near.registerStorage)"
+        }
+      },
+      "a view result that is not JSON": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a node that answers 500 twice": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 500
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 1250
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a node that answers 503 then 408": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 500
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 1250
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a node that always answers 500": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 500
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 1250
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 2375
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 4062
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 6593
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 10389
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 16084
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 24626
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 37440
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 56661
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 85493
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "a node that answers 429": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "a node that answers 502": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "a node that cannot be reached, as Node reports it": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "a node that cannot be reached, as a browser reports it": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 500
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 1250
+          },
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 2375
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token contract that does not exist": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "a view call that fails in the contract": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "an answer with neither result nor error": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://free.rpc.fastnear.com",
+            "body": {
+              "method": "query",
+              "params": {
+                "request_type": "call_function",
+                "account_id": "bnusd.sodax.near",
+                "method_name": "storage_balance_of",
+                "args_base64": "eyJhY2NvdW50X2lkIjoiYWxpY2UubmVhciJ9",
+                "finality": "optimistic"
+              },
+              "jsonrpc": "2.0"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      }
+    },
+    "hedera": {
+      "HBAR needs no association": {
+        "sent": [],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "an associated account": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "an associated account, token written in upper case": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "an address without a Hedera account": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "hedera-account_missing",
+          "message": "Hedera destination 0x1468d3529032106291433B7e9e3026dF1Ff78F31 has no Hedera account — create it (send it HBAR) and associate 0x000000000000000000000000000000000006f89a first"
+        }
+      },
+      "a deleted account": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "hedera-account_missing",
+          "message": "Hedera destination 0x1468d3529032106291433B7e9e3026dF1Ff78F31 has no Hedera account — create it (send it HBAR) and associate 0x000000000000000000000000000000000006f89a first"
+        }
+      },
+      "an account without the association": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "hedera-not_associated",
+          "message": "Hedera destination 0x1468d3529032106291433B7e9e3026dF1Ff78F31 is not associated with 0x000000000000000000000000000000000006f89a — its owner must associate it (sodax.spoke.hedera.requestAssociation)"
+        }
+      },
+      "an account whose relationships read 404": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "hedera-not_associated",
+          "message": "Hedera destination 0x1468d3529032106291433B7e9e3026dF1Ff78F31 is not associated with 0x000000000000000000000000000000000006f89a — its owner must associate it (sodax.spoke.hedera.requestAssociation)"
+        }
+      },
+      "a frozen account": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "hedera-frozen",
+          "message": "Hedera destination 0x1468d3529032106291433B7e9e3026dF1Ff78F31 is frozen for 0x000000000000000000000000000000000006f89a and cannot receive the release"
+        }
+      },
+      "an account without the KYC grant": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "hedera-kyc_not_granted",
+          "message": "Hedera destination 0x1468d3529032106291433B7e9e3026dF1Ff78F31 has no KYC grant for 0x000000000000000000000000000000000006f89a — the token's KYC authority must grant it"
+        }
+      },
+      "a frozen account without the KYC grant": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "hedera-frozen",
+          "message": "Hedera destination 0x1468d3529032106291433B7e9e3026dF1Ff78F31 is frozen for 0x000000000000000000000000000000000006f89a and cannot receive the release"
+        }
+      },
+      "the mirror node answers 500": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "the mirror node cannot be reached": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0x1468d3529032106291433B7e9e3026dF1Ff78F31/tokens?token.id=0.0.456858",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "a token outside the Hedera list": {
+        "sent": [],
+        "outcome": {
+          "throws": true
+        }
+      }
+    },
+    "xrp": {
+      "XRP to an account that exists": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "XRP that funds a new account": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "server_state",
+              "params": [{}]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "XRP below the reserve to a new account": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "server_state",
+              "params": [{}]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-account_not_found",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv does not exist — fund it with the XRP base reserve first (and add a trustline for an IOU)"
+        }
+      },
+      "XRP to an account that requires a destination tag": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-destination_tag_required",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv requires a destination tag, which a release cannot carry — use an account without one"
+        }
+      },
+      "XRP to an account with deposit authorization": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-deposit_auth",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv has Deposit Authorization enabled and would refuse the release"
+        }
+      },
+      "XRP to an account with both flags": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-destination_tag_required",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv requires a destination tag, which a release cannot carry — use an account without one"
+        }
+      },
+      "a new account when the reserve cannot be read": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "server_state",
+              "params": [{}]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "a token with a line and room": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token to an account that does not exist": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-account_not_found",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv does not exist — fund it with the XRP base reserve first (and add a trustline for an IOU)"
+        }
+      },
+      "a token to an account that requires a destination tag": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-destination_tag_required",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv requires a destination tag, which a release cannot carry — use an account without one"
+        }
+      },
+      "a token frozen by its issuer": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-issuer_frozen",
+          "message": "XRPL token rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De is globally frozen by its issuer, so a release of it cannot be paid"
+        }
+      },
+      "a token with an issuer transfer fee": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-issuer_transfer_fee",
+          "message": "XRPL token rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De carries an issuer transfer fee, which a release cannot pay"
+        }
+      },
+      "a token whose transfer rate means no fee": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token whose issuer has not authorized the line": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-trustline_unauthorized",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv is not yet authorized by the issuer to hold rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De — the issuer must authorize its trustline"
+        }
+      },
+      "a token whose issuer requires authorization and no line exists": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-trustline_unauthorized",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv is not yet authorized by the issuer to hold rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De — the issuer must authorize its trustline"
+        }
+      },
+      "a token whose issuer has authorized the line": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token without a line": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-no_trustline",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv has no trustline for rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De — its owner must set one up (sodax.spoke.xrp.requestTrustline)"
+        }
+      },
+      "a token whose line is listed but its ledger entry is gone": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-no_trustline",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv has no trustline for rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De — its owner must set one up (sodax.spoke.xrp.requestTrustline)"
+        }
+      },
+      "a token whose line is for another currency": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-no_trustline",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv has no trustline for rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De — its owner must set one up (sodax.spoke.xrp.requestTrustline)"
+        }
+      },
+      "a token whose line is deep-frozen": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-trustline_frozen",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv trustline for rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De is deep-frozen and cannot receive the release"
+        }
+      },
+      "a token whose line has exactly the room": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token whose line lacks the smallest unit of room": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-trustline_limit",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv trustline limit for rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De is too low for this amount — its owner must raise it (sodax.spoke.xrp.requestTrustline)"
+        }
+      },
+      "a token whose line has room for the amount but not for the most a fill can deliver": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": false,
+          "reason": "xrpl-trustline_limit",
+          "message": "XRPL destination rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv trustline limit for rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De is too low for this amount — its owner must raise it (sodax.spoke.xrp.requestTrustline)"
+        }
+      },
+      "a token whose issuer account cannot be found": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token released to its issuer": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token named by currency and issuer": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn"],
+                    "currency": "4E56444100000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "a token named by currency and issuer, released to the issuer": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rhQeeggWNoaN6ttBEaSqLPJZekFYBvPxtn",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "rippled answers 500": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "rippled answers without a result": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "rippled reports another error": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "rippled cannot be reached": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_lines",
+              "params": [
+                {
+                  "account": "rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv",
+                  "peer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "ledger_entry",
+              "params": [
+                {
+                  "ripple_state": {
+                    "accounts": ["rPiikwT6MzwhgtPuF6wzNBP42FSMiBugpv", "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"],
+                    "currency": "524C555344000000000000000000000000000000"
+                  },
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://xrplcluster.com",
+            "body": {
+              "method": "account_info",
+              "params": [
+                {
+                  "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+                  "ledger_index": "validated"
+                }
+              ]
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "throws": true
+        }
+      },
+      "a token outside the XRPL list": {
+        "sent": [],
+        "outcome": {
+          "throws": true
+        }
+      }
+    },
+    "unchecked": {
+      "an EVM chain": {
+        "sent": [],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "Solana": {
+        "sent": [],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "Sui": {
+        "sent": [],
+        "outcome": {
+          "ready": true
+        }
+      },
+      "Tron": {
+        "sent": [],
+        "outcome": {
+          "ready": true
+        }
+      }
+    }
+  }
+}
