@@ -81,7 +81,14 @@ for pkg in $pkgs; do
   total_files=$((total_files + count))
   n_pkgs=$((n_pkgs + 1))
 
-  tsc_out=$(npx --no-install tsc --noEmit -p "$FIXTURE_ROOT/$pkg" 2>&1 || true)
+  tsc_status=0
+  tsc_out=$(npx --no-install tsc --noEmit -p "$FIXTURE_ROOT/$pkg" 2>&1) || tsc_status=$?
+  # A crashed compiler (out of memory, killed) reports no diagnostics, which must not read as a pass.
+  if (( tsc_status != 0 )) && ! grep -q 'error TS' <<< "$tsc_out"; then
+    echo "FATAL[$pkg]: tsc exited $tsc_status without reporting a type error." >&2
+    echo "$tsc_out" >&2
+    exit 1
+  fi
   # Filter to errors located in the example .tsx files themselves.
   fixture_errors=$(echo "$tsc_out" | grep -E "skills/sodax-$pkg/integration/knowledge/examples/[^:]*\.tsx" || true)
 

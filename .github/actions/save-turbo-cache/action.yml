@@ -1,0 +1,27 @@
+name: Save the Turborepo cache
+description: Prunes the local Turborepo cache and saves it for later runs of the same job.
+
+inputs:
+  key:
+    description: The `turbo-cache-key` output of the setup action.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # restore-keys makes each run inherit the previous run's entries and add its own, so the
+    # artifact grows without a cap until restore + save costs more than the rebuild it saves.
+    # A job writes at most ~40 entries per run; 80 keeps about two full runs.
+    - name: Prune Turborepo cache
+      shell: bash
+      run: |
+        cd .turbo/cache || exit 0
+        ls -t -- *.tar.zst 2>/dev/null | tail -n +81 | sed 's/\.tar\.zst$//' \
+          | xargs -r -I{} rm -f -- '{}.tar.zst' '{}-meta.json' '{}-manifest.json'
+        echo "turbo cache: $(ls -1 -- *.tar.zst 2>/dev/null | wc -l) entries, $(du -sh . | cut -f1)"
+
+    - name: Save Turborepo cache
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: .turbo/cache
+        key: ${{ inputs.key }}

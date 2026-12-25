@@ -221,7 +221,7 @@ function HeaderAccountChip() {
 function HanaCta() {
   const installed = useIsWalletInstalled({ connectors: ['hana'] });
   return installed ? null : (
-    <a href="https://hana-wallet.com" target="_blank" rel="noreferrer">
+    <a href="https://chromewebstore.google.com/detail/hana-wallet/jfdlamikmbghhapbgfoogdffldioobgl" target="_blank" rel="noreferrer">
       Install Hana Wallet
     </a>
   );

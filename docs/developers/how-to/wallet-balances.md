@@ -5,7 +5,7 @@ description: "Read a user's own token balances on any SODAX network with sodax.s
 icon: wallet
 ---
 
-Use this guide to show a user what they hold before they swap, bridge or deposit. The SDK reads the user's own wallet, not the protocol, with the same call on every network SODAX supports. Available from `@sodax/sdk` and `@sodax/dapp-kit` 2.2.0.
+Use this guide to show a user what they hold before they swap, bridge or deposit. The SDK reads the user's own wallet, not the protocol, with the same call on every network SODAX supports.
 
 ## One token
 

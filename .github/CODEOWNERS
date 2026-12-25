@@ -1,6 +1,7 @@
 # PRs can rewrite workflow YAML; owners must review .github CI changes.
 /.github/workflows/ @gosodax/sodax-sdks-admin
 /.github/scripts/ @gosodax/sodax-sdks-admin
+/.github/actions/ @gosodax/sodax-sdks-admin
 /.github/CODEOWNERS @gosodax/sodax-sdks-admin
 
 # Same reasoning as the docs gates below: these decide every published version and the
