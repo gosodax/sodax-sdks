@@ -1,4 +1,5 @@
 import type { ChainType } from '@sodax/types';
+import { toWalletChainType } from '@/actions/index.js';
 import type { XService } from '@/core/index.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 
@@ -19,6 +20,6 @@ export type UseXServiceOptions = {
  * Returns `undefined` when `xChainType` is omitted or the chain isn't enabled.
  */
 export function useXService({ xChainType }: UseXServiceOptions = {}): XService | undefined {
-  const xService = useXWalletStore(state => (xChainType ? state.xServices[xChainType] : undefined));
+  const xService = useXWalletStore(state => (xChainType ? state.xServices[toWalletChainType(xChainType)] : undefined));
   return xService;
 }

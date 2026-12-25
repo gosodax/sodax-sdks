@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { baseChainInfo, CHAIN_KEYS, type SpokeChainKey, type ChainType } from '@sodax/types';
+import { CHAIN_KEYS, type SpokeChainKey, type ChainType } from '@sodax/types';
+import { getXChainType } from '@/actions/index.js';
 import type { XAccount, XConnection } from '@/types/index.js';
 import { useEnabledChains } from './useEnabledChains.js';
 import { useXConnections } from './useXConnections.js';
@@ -8,7 +9,7 @@ import { compareChainByOrder } from '@/utils/chainOrder.js';
 
 export type ChainGroup = {
   chainType: ChainType;
-  /** All SpokeChainKeys that share this ChainType — e.g. every EVM network for `chainType: 'EVM'`. */
+  /** All SpokeChainKeys this slot serves — e.g. every EVM network for `'EVM'`, both Bitcoin chains for `'BITCOIN'`. */
   chainIds: readonly SpokeChainKey[];
   displayName: string;
   /** Icon URL from chainRegistry. `undefined` when SDK doesn't ship a default — consumer provides. */
@@ -30,7 +31,7 @@ export type UseChainGroupsOptions = {
 function getSpokeChainKeysByType(chainType: ChainType): readonly SpokeChainKey[] {
   const ids: SpokeChainKey[] = [];
   for (const chainKey of CHAIN_KEYS) {
-    if (baseChainInfo[chainKey].type === chainType) ids.push(chainKey);
+    if (getXChainType(chainKey) === chainType) ids.push(chainKey);
   }
   return ids;
 }

@@ -150,6 +150,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   );
   const [sourceAmount, setSourceAmount] = useState<string>('');
   const [intentOrderPayload, setIntentOrderPayload] = useState<CreateIntentParams | undefined>(undefined);
+  // The dialog can reopen while an earlier order is still being built; only the latest build may land.
+  const buildIdRef = useRef(0);
   const supportedSpokeChains = sodax.config.getSupportedSpokeChains();
   // Only chains the selected environment can actually swap. A chain listed in one environment but
   // not the other (Tron is staging-only) otherwise resolves to an undefined token.
@@ -323,6 +325,10 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   };
 
   const createIntentOrderPayload = async () => {
+    // Drop the previous order first: the dialog is already open, and a slow or failed build must not leave it confirmable.
+    const buildId = ++buildIdRef.current;
+    setIntentOrderPayload(undefined);
+
     if (!quote) {
       console.error('Quote undefined');
       return;
@@ -400,6 +406,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       ...(refundAddress.trim() ? { refundAddress: refundAddress.trim() } : {}),
     } satisfies CreateIntentParams;
 
+    if (buildId !== buildIdRef.current) return;
     setIntentOrderPayload(createIntentParams);
     return createIntentParams;
   };

@@ -4,8 +4,8 @@
 export const STATUS_POLL_MS = 3000;
 /** Cap consecutive ambiguous polls (~2 min at 3s). The first one is a race, not a stop. */
 export const MAX_NOT_FOUND_POLLS = 40;
-/** Cap for reads tagged `context.mpcRelay` (~5 min at 3s); the SDK allows an MPC-relay leg at least 5 min. */
-export const MAX_MPC_RELAY_NOT_FOUND_POLLS = 100;
+/** Cap for reads tagged `context.mpcRelay`: 6 min at 3s, 1 h at Bitcoin's 30s; the SDK's own waits allow 5 min to 1 h. */
+export const MAX_MPC_RELAY_NOT_FOUND_POLLS = 120;
 
 export type NotFoundStreakState = {
   pollKey: string | undefined;
