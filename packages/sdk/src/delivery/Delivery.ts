@@ -37,8 +37,9 @@ type MpcRelayChainKeyOf<T extends ChainType> = {
  * What SODAX needs to deliver to a chain of type `T`, with none of the chain type's own code or library: the bytes of
  * an address, whether a recipient can receive, and the timing of a release through the MPC relay.
  */
-export type Delivery<T extends ChainType = ChainType> = {
+export type Delivery<T extends ChainType> = {
   readonly address: AddressCodec;
   readonly checkRecipient: RecipientCheck;
+  /** Written with the chain keys as literal names: a key read from `ChainKeys` would make the statement a side effect. */
   readonly hubRelease: { readonly [K in MpcRelayChainKeyOf<T>]: HubReleaseTiming };
 };
