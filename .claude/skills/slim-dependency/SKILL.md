@@ -156,7 +156,7 @@ For each `@sodax/*` package that imported the upstream code:
 ## 8. Verify and open the pull request
 
 - Package gates: `cd packages/<name>-sdk && pnpm build && pnpm checkTs && pnpm test && pnpm lint`, then
-  `pnpm check:knip` and `pnpm check:api` from the root.
+  `pnpm build:packages`, `pnpm check:knip` and `pnpm check:api` from the root.
 - Repo gates and review loop: follow `.github/pr-readiness.md`.
 - Dist check: grep every consumer `dist` (`.mjs`, `.cjs`, `.d.ts`) for the upstream package names
   and `@sodax/<name>-sdk`; expect none, and expect the public types inlined. `apps/node-cjs` still loads.

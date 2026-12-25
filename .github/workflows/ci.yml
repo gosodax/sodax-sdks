@@ -171,11 +171,12 @@ jobs:
       - name: Check Type Casts
         run: pnpm check:type-casts
 
-      - name: Knip (unused files / exports / deps)
-        run: pnpm check:knip
-
       - name: Build Packages
         run: pnpm build:packages
+
+      # After the build: knip follows the private packages' dist to see which dependencies the bundled code needs.
+      - name: Knip (unused files / exports / deps)
+        run: pnpm check:knip
 
       # After the build: `noFloatingPromises` reads other packages' types from their dist.
       - name: Lint

@@ -9,7 +9,7 @@ applications get it through those packages.
 Importing it costs nothing until something is used: the build marks everything that runs on import as pure, and
 `test/tree-shaking.test.ts` bundles each entry to check.
 
-Keep only what SODAX uses: `pnpm check:knip`, run from the repository root, fails on a file or export nothing here uses.
+Keep only what SODAX uses: `pnpm check:knip`, run from the repository root after `pnpm build:packages`, fails on a file or export nothing here uses.
 
 - What was copied and changed: [`NOTICE`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/NOTICE)
 - Upstream versions and commits: the `upstream` field of [`package.json`](https://github.com/gosodax/sodax-sdks/blob/main/packages/stellar-sdk/package.json)
