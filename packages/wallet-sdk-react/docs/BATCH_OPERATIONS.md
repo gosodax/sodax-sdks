@@ -260,7 +260,7 @@ const { run } = useBatchConnect({ connectors: ['hana'] });
 return isInstalled ? (
   <button onClick={run}>Connect Hana</button>
 ) : (
-  <a href="https://hana-wallet.com">Install Hana</a>
+  <a href="https://chromewebstore.google.com/detail/hana-wallet/jfdlamikmbghhapbgfoogdffldioobgl">Install Hana</a>
 );
 ```
 
