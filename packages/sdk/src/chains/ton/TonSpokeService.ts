@@ -35,9 +35,7 @@ import {
   submitWithdraw,
   submitFreshWithdrawWithBackoff,
   toDepositId,
-  toHubReleaseId,
   waitForDeposit,
-  waitForHubRelease,
   waitForWithdrawal,
   type DepositRecord,
   type HubRelease,
@@ -46,6 +44,12 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
+import { TON_RENOTIFY_INTERVAL_MS, TON_SETTLEMENT_FLOOR_MS } from '../../delivery/ton.js';
+import {
+  notifyRelayOfHubRelease,
+  readHubReleaseRecord,
+  waitForPaidHubRelease,
+} from '../../shared/services/mpcRelay/hubRelease.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
@@ -73,12 +77,6 @@ const TON_RPC_TIMEOUT_MS = 15_000;
 
 /** toncenter's keyless tier answers 429 readily; a rate-limited call is retried this many times. */
 const TON_RPC_RATE_LIMIT_RETRIES = 5;
-
-/** Floor over the caller's settlement timeout: the relay still has to attest, submit to NEAR and mint on the hub. */
-const TON_SETTLEMENT_FLOOR_MS = 300_000;
-
-/** Relay re-notify interval while waiting for a deposit — roughly one TON block. */
-const RENOTIFY_INTERVAL_MS = 6_000;
 
 /** How long a TonConnect transaction stays sendable. */
 const TON_VALID_WINDOW_SECS = 300;
@@ -137,7 +135,7 @@ export type TonDepositRecovery = {
 
 /** A deposit was broadcast but discovery timed out; resume with `recovery`. */
 export class TonDepositNotFoundError extends IndeterminateOutcomeError<TonDepositRecovery> {
-  public declare readonly recovery: TonDepositRecovery;
+  declare public readonly recovery: TonDepositRecovery;
 
   constructor(recovery: TonDepositRecovery) {
     super(`[TonSpokeService] broadcast deposit with memo ${recovery.memo} was not found in time`, {
@@ -515,7 +513,7 @@ export class TonSpokeService implements MpcRelaySettlement {
     // Re-notifying is idempotent and recovers a notify that reached the relay before toncenter indexed the tx.
     const renotify = setInterval(() => {
       void notify(this.relayApiUrl, this.chainId, txHash);
-    }, RENOTIFY_INTERVAL_MS);
+    }, TON_RENOTIFY_INTERVAL_MS);
 
     try {
       return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txHash), {
@@ -640,37 +638,16 @@ export class TonSpokeService implements MpcRelaySettlement {
 
   /** Notify the relay of a hub tx releasing to TON; it has no hub watcher and learns of it only through `/notify`. */
   public async submitHubRelease(release: HubRelease): Promise<Result<void>> {
-    const { hubChainId, hubTxHash } = release;
-    try {
-      await retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
-      return { ok: true, value: undefined };
-    } catch (error) {
-      // The hub has already burned the tokens; the hash is what a retry has to re-notify.
-      return {
-        ok: false,
-        error: new Error(`mpc-relay: hub tx ${hubTxHash} was not notified — re-notify it to release`, { cause: error }),
-      };
-    }
+    return notifyRelayOfHubRelease(this.config, release);
   }
 
   /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
   public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
-    const { hubChainId, hubTxHash } = release;
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
-    }, RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForHubRelease(this.relayApiUrl, release, {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), TON_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitForPaidHubRelease(this.config, release, timeout);
   }
 
   public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {
-    return getDeposit(this.relayApiUrl, toHubReleaseId(release));
+    return readHubReleaseRecord(this.config, release);
   }
 
   /** TON transactions are per-account and returned hashes are the reserve's, so the reserve is polled. */

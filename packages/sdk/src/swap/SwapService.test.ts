@@ -93,6 +93,8 @@ import type {
 } from './SwapService.js';
 import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import type { XrpDestinationReadiness } from '../chains/xrp/XrpSpokeService.js';
+import * as xrpDestination from '../delivery/xrp-destination.js';
+import * as stellarDestination from '../delivery/stellar-destination.js';
 
 // Captured before `beforeEach` spies on them, so refundAddress tests can build real intents.
 const realConstructCreateIntentData = EvmSolverService.constructCreateIntentData;
@@ -796,7 +798,10 @@ describe('SwapService.createIntent', () => {
     });
 
     it('refuses a payout to a Stellar account without a trustline in every mode, before any deposit', async () => {
-      vi.spyOn(sodax.spoke.stellar, 'checkDestination').mockResolvedValue({ ready: false, reason: 'no_trustline' });
+      vi.spyOn(stellarDestination, 'checkStellarDestination').mockResolvedValue({
+        ready: false,
+        reason: 'no_trustline',
+      });
       const deposit = vi.spyOn(sodax.spoke, 'deposit');
       const params = {
         ...intentInput(ChainKeys.BSC_MAINNET),
@@ -816,7 +821,7 @@ describe('SwapService.createIntent', () => {
 
     it('reports a missing allowance even when a recipient read fails', async () => {
       vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: false });
-      vi.spyOn(sodax.spoke.stellar, 'checkDestination').mockRejectedValue(new Error('horizon 503'));
+      vi.spyOn(stellarDestination, 'checkStellarDestination').mockRejectedValue(new Error('horizon 503'));
       const params = {
         ...intentInput(ChainKeys.BSC_MAINNET),
         dstChainKey: ChainKeys.STELLAR_MAINNET,
@@ -2116,8 +2121,9 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
     it('checks solved payout headroom before signing: refuses a minimum the trustline cannot take, passes one it can', async () => {
       const s = new Sodax({ logger: 'silent' });
       vi.spyOn(s.swaps, 'getQuote').mockResolvedValue({ ok: true, value: { quoted_amount: 100_000_000n } });
-      vi.spyOn(s.spoke.xrp, 'checkDestination').mockImplementation(async ({ amount, maxAmount = amount }) =>
-        maxAmount > 100_000_000n ? { ready: false, reason: 'trustline_limit' } : { ready: true },
+      vi.spyOn(xrpDestination, 'checkXrpDestination').mockImplementation(
+        async (_chainConfig, { amount, maxAmount = amount }) =>
+          maxAmount > 100_000_000n ? { ready: false, reason: 'trustline_limit' } : { ready: true },
       );
       const signing = vi.spyOn(s.spoke, 'deposit');
       const pastValidation = vi
@@ -2138,7 +2144,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
       const quote = vi
         .spyOn(s.swaps, 'getQuote')
         .mockResolvedValue({ ok: true, value: { quoted_amount: 10_000_001n } });
-      const check = vi.spyOn(s.spoke.xrp, 'checkDestination');
+      const check = vi.spyOn(xrpDestination, 'checkXrpDestination');
       const deposit = vi.spyOn(s.spoke, 'deposit');
 
       const result = await s.swaps.createIntent({ params: toXrpl, raw: true });
@@ -2158,7 +2164,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
     const runXrpl = async (params: CreateIntentParams<SpokeChainKey>, readiness: XrpDestinationReadiness) => {
       const s = new Sodax({ logger: 'silent' });
       vi.spyOn(s.swaps, 'getQuote').mockResolvedValue({ ok: true, value: { quoted_amount: 10_000_000n } });
-      const checkSpy = vi.spyOn(s.spoke.xrp, 'checkDestination').mockResolvedValue(readiness);
+      const checkSpy = vi.spyOn(xrpDestination, 'checkXrpDestination').mockResolvedValue(readiness);
       const pastValidation = vi
         .spyOn(s.hubProvider, 'getUserHubWalletAddress')
         .mockRejectedValue(new Error('past validation'));
@@ -2175,7 +2181,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
       ] as const) {
         const outcome = runXrpl(params, { ready: false, reason: 'no_trustline' });
         await expectRefused(outcome, field);
-        expect((await outcome).checkSpy, direction).toHaveBeenCalledWith({
+        expect((await outcome).checkSpy, direction).toHaveBeenCalledWith(spokeChainConfig[ChainKeys.XRP_MAINNET], {
           address: XRPL_ADDRESS,
           token: XRPL_USDC,
           amount,

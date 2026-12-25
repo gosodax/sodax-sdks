@@ -17,7 +17,7 @@ import {
   toSignedBitcoinTransaction,
   type BitcoinUtxo,
 } from './bitcoin-tx.js';
-import { parseBitcoinAddress, type BitcoinAddressKind } from './bitcoin-address.js';
+import { parseBitcoinAddress, type BitcoinAddressKind } from '../../delivery/bitcoin.js';
 
 const PRIV = Buffer.from('11'.repeat(32), 'hex');
 const KEY = new KeyPair(PRIV, networks.bitcoin);

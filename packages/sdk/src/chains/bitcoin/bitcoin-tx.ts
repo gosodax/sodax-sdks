@@ -5,7 +5,7 @@ import { hash160, networks } from '@sodax/bitcoin-sdk';
 import { BITCOIN_DUST_SATS } from '@sodax/types';
 import type { Psbt, Transaction } from 'bitcoinjs-lib';
 import { hexToBytes, type Hex } from 'viem';
-import type { BitcoinAddressKind, ParsedBitcoinAddress } from './bitcoin-address.js';
+import type { BitcoinAddressKind, ParsedBitcoinAddress } from '../../delivery/bitcoin.js';
 
 // UTXOs at or below this are left alone: they may carry an inscription, which a deposit would hand to the reserve at
 // output 0. Taproot, where wallets keep inscriptions, uses `ord`'s default 10,000 sat postage; the others stay low so

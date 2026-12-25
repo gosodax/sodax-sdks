@@ -33,6 +33,7 @@ import {
   isNativeToken,
 } from '@sodax/types';
 import { JsonRpcProvider } from 'near-api-js';
+import { isNearStorageRegistered } from '../../delivery/near-storage.js';
 
 export type QueryResponse = string | number | boolean | object | undefined;
 export type CallResponse = string | number | object | bigint | boolean;
@@ -239,11 +240,7 @@ export class NearSpokeService {
    * token to NEAR. Always `true` for native NEAR.
    */
   public async isStorageRegistered(token: string, accountId: string): Promise<boolean> {
-    if (isNativeToken(ChainKeys.NEAR_MAINNET, token)) {
-      return true;
-    }
-    const balance = await this.queryContract(token, 'storage_balance_of', { account_id: accountId });
-    return balance != null;
+    return isNearStorageRegistered(this.config.getChainConfig(ChainKeys.NEAR_MAINNET).rpcUrl, token, accountId);
   }
 
   /**

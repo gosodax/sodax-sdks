@@ -35,9 +35,7 @@ import {
   submitWithdraw,
   submitFreshWithdrawWithBackoff,
   toDepositId,
-  toHubReleaseId,
   waitForDeposit,
-  waitForHubRelease,
   waitForWithdrawal,
   type DepositRecord,
   type HubRelease,
@@ -46,6 +44,12 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
+import { ZCASH_RENOTIFY_INTERVAL_MS, ZCASH_SETTLEMENT_FLOOR_MS } from '../../delivery/zcash.js';
+import {
+  notifyRelayOfHubRelease,
+  readHubReleaseRecord,
+  waitForPaidHubRelease,
+} from '../../shared/services/mpcRelay/hubRelease.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
@@ -61,12 +65,6 @@ import {
 } from './zcash-utils.js';
 
 const ZCASH_RPC_TIMEOUT_MS = 20_000;
-
-/** Floor over the caller's settlement timeout: a block takes ~75 s, then the relay attests, submits to NEAR, mints and sweeps. */
-const ZCASH_SETTLEMENT_FLOOR_MS = 900_000;
-
-/** Relay re-notify interval while waiting for a deposit — well under one Zcash block. */
-const RENOTIFY_INTERVAL_MS = 30_000;
 
 /** A transaction the sdk builds places the deposit output first, and the relay keys a deposit on its output index. */
 const DEPOSIT_OUTPUT_INDEX = 0;
@@ -392,7 +390,7 @@ export class ZcashSpokeService implements MpcRelaySettlement {
     // The relay waits for a confirmation and never re-checks a notification that arrived first.
     const renotify = setInterval(() => {
       void notify(this.relayApiUrl, this.chainId, txid);
-    }, RENOTIFY_INTERVAL_MS);
+    }, ZCASH_RENOTIFY_INTERVAL_MS);
 
     const options = {
       timeout: Math.max(resolveTimeoutMs(timeout, 0), ZCASH_SETTLEMENT_FLOOR_MS),
@@ -540,37 +538,16 @@ export class ZcashSpokeService implements MpcRelaySettlement {
 
   /** Notify the relay of a hub tx releasing to Zcash; it has no hub watcher and learns of it only through `/notify`. */
   public async submitHubRelease(release: HubRelease): Promise<Result<void>> {
-    const { hubChainId, hubTxHash } = release;
-    try {
-      await retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
-      return { ok: true, value: undefined };
-    } catch (error) {
-      // The hub has already burned the tokens; the hash is what a retry has to re-notify.
-      return {
-        ok: false,
-        error: new Error(`mpc-relay: hub tx ${hubTxHash} was not notified — re-notify it to release`, { cause: error }),
-      };
-    }
+    return notifyRelayOfHubRelease(this.config, release);
   }
 
   /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
   public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
-    const { hubChainId, hubTxHash } = release;
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
-    }, RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForHubRelease(this.relayApiUrl, release, {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), ZCASH_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitForPaidHubRelease(this.config, release, timeout);
   }
 
   public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {
-    return getDeposit(this.relayApiUrl, toHubReleaseId(release));
+    return readHubReleaseRecord(this.config, release);
   }
 
   public async waitForTransactionReceipt(

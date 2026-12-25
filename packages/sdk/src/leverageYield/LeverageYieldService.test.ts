@@ -48,6 +48,7 @@ import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import { okResponse } from '../test-utils/fetch.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../test-utils/walletProviders.js';
+import * as xrpDestination from '../delivery/xrp-destination.js';
 
 // Stand-ins for the static / module-level collaborators. The top-level `beforeEach` routes a spy on
 // each real static to its stand-in, and `afterEach` resets them, so a test only sets return values.
@@ -659,7 +660,7 @@ describe('LeverageYieldService.createVaultIntent', () => {
     const signing = [vi.spyOn(sodax.spoke, 'deposit'), vi.spyOn(sodax.spoke, 'sendMessage')];
     const pastValidation = vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress');
     const getQuote = vi.spyOn(sodax.leverageYield, 'getQuote');
-    const checkDestination = vi.spyOn(sodax.spoke.xrp, 'checkDestination');
+    const checkDestination = vi.spyOn(xrpDestination, 'checkXrpDestination');
     const XRPL_ADDRESS = 'rBTwLga3i2gz3doX6Gva3MgEV8ZCD8jjah';
     const tron = {
       outputToken: tronSupportedTokens.USDT.address,
@@ -674,7 +675,7 @@ describe('LeverageYieldService.createVaultIntent', () => {
     /** Quotes 100 USDC against a trustline that holds at most 100 USDC. */
     const trustlineOf100 = () => {
       getQuote.mockResolvedValue({ ok: true, value: { quoted_amount: 100_000_000n } });
-      checkDestination.mockImplementation(async ({ amount, maxAmount = amount }) =>
+      checkDestination.mockImplementation(async (_chainConfig, { amount, maxAmount = amount }) =>
         maxAmount > 100_000_000n ? { ready: false, reason: 'trustline_limit' } : { ready: true },
       );
     };
@@ -728,7 +729,7 @@ describe('LeverageYieldService.createVaultIntent', () => {
         expect(pastValidation, row.label).not.toHaveBeenCalled();
       } else expect(pastValidation, row.label).toHaveBeenCalled();
     }
-    expect(checkDestination).toHaveBeenLastCalledWith({
+    expect(checkDestination).toHaveBeenLastCalledWith(sodax.config.getChainConfig(ChainKeys.XRP_MAINNET), {
       address: XRPL_ADDRESS,
       token: xrpSupportedTokens.USDC.address,
       amount: 5_000_000n,

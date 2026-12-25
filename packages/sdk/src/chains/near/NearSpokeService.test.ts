@@ -12,6 +12,7 @@ import {
 import { Sodax } from '../../shared/entities/Sodax.js';
 import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
+import { serve, type Reply } from '../../test-utils/scriptedFetch.js';
 import { NEAR_DEFAULT_GAS } from './NearSpokeService.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
 
@@ -330,24 +331,36 @@ describe('NearSpokeService.getWalletBalances', () => {
 });
 
 describe('NearSpokeService.isStorageRegistered', () => {
+  const viewResult = (value: unknown): Reply => ({
+    status: 200,
+    json: { jsonrpc: '2.0', id: '1', result: { result: [...new TextEncoder().encode(JSON.stringify(value))] } },
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('native token → returns true without querying the RPC', async () => {
-    const spy = vi.spyOn(nearSpoke.rpcProvider, 'callFunction');
+    const sent = serve(() => viewResult(null));
 
     expect(await nearSpoke.isStorageRegistered(NEAR_NATIVE, SRC_ADDR)).toBe(true);
-    expect(spy).not.toHaveBeenCalled();
+    expect(sent).toEqual([]);
   });
 
   it('non-native → storage_balance_of: an object is registered, null is not', async () => {
-    const spy = vi
-      .spyOn(nearSpoke.rpcProvider, 'callFunction')
-      .mockResolvedValueOnce({ total: '1250000000000000000000', available: '0' })
-      .mockResolvedValueOnce(null as never);
+    const sent = serve((_sent, nth) =>
+      viewResult(nth === 1 ? { total: '1250000000000000000000', available: '0' } : null),
+    );
 
     expect(await nearSpoke.isStorageRegistered(NEAR_BNUSD, SRC_ADDR)).toBe(true);
-    expect(spy).toHaveBeenCalledWith({
-      contractId: NEAR_BNUSD,
-      method: 'storage_balance_of',
-      args: { account_id: SRC_ADDR },
+    expect(sent[0]?.body).toMatchObject({
+      method: 'query',
+      params: {
+        request_type: 'call_function',
+        account_id: NEAR_BNUSD,
+        method_name: 'storage_balance_of',
+        args_base64: btoa(JSON.stringify({ account_id: SRC_ADDR })),
+      },
     });
     expect(await nearSpoke.isStorageRegistered(NEAR_BNUSD, SRC_ADDR)).toBe(false);
   });

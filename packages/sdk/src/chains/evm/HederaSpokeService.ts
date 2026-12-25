@@ -1,4 +1,4 @@
-import { encodeFunctionData, isAddress, parseAbi, type Address } from 'viem';
+import { encodeFunctionData, parseAbi, type Address } from 'viem';
 import {
   ChainKeys,
   IndeterminateOutcomeError,
@@ -10,16 +10,17 @@ import {
   type WalletProviderSlot,
 } from '@sodax/types';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
+import { checkHederaDestination, findHederaHtsToken, type HederaDestinationReadiness } from '../../delivery/hedera.js';
 import { getEvmViemChain } from '../../shared/utils/constant-utils.js';
 import { pollUntil } from '../../shared/utils/pollUntil.js';
 import type { EvmSpokeService } from './EvmSpokeService.js';
 import { TRANSACTION_REVERTED_MESSAGE } from '../../shared/services/spoke/evm-receipt.js';
 
-/** Hedera's public mainnet mirror node, used when the chain config names none. */
-export const HEDERA_DEFAULT_MIRROR_NODE_URL = 'https://mainnet-public.mirrornode.hedera.com';
-
-/** Per-request budget for a mirror-node read. */
-const MIRROR_TIMEOUT_MS = 15_000;
+export {
+  HEDERA_DEFAULT_MIRROR_NODE_URL,
+  hederaTokenId,
+  type HederaDestinationReadiness,
+} from '../../delivery/hedera.js';
 
 /** How long `requestAssociation` waits for the mirror node to show an association that landed on-chain. */
 const MIRROR_SYNC_TIMEOUT_MS = 30_000;
@@ -31,14 +32,6 @@ const HEDERA_MAX_TX_GAS = 15_000_000n;
 /** HIP-719: every HTS token answers `associate()` at its own address, for `msg.sender` and that token only. */
 const hip719Abi = parseAbi(['function associate() returns (uint256)']);
 
-/**
- * Whether a Hedera account can receive an HTS token from a release, and if not, why. Only an existing association
- * counts: an automatic one costs more gas than the relay's delivery provides.
- */
-export type HederaDestinationReadiness =
-  | { ready: true }
-  | { ready: false; reason: 'account_missing' | 'not_associated' | 'frozen' | 'kyc_not_granted' };
-
 /** Associate exactly `token` with `srcAddress`, which signs. */
 export type RequestHederaAssociationParams<Raw extends boolean> = {
   srcAddress: Address;
@@ -47,32 +40,6 @@ export type RequestHederaAssociationParams<Raw extends boolean> = {
 
 /** The unsigned `associate()` call in raw mode, else the hash of the mined association. */
 export type RequestHederaAssociationReturnType<Raw extends boolean> = Raw extends true ? EvmRawTransaction : Hex;
-
-type MirrorTokenRelationship = { tokenId: string; freezeStatus: unknown; kycStatus: unknown };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function readRelationships(body: unknown): MirrorTokenRelationship[] {
-  const tokens = isRecord(body) && Array.isArray(body.tokens) ? body.tokens : [];
-  return tokens.flatMap(t =>
-    isRecord(t) && typeof t.token_id === 'string'
-      ? [{ tokenId: t.token_id, freezeStatus: t.freeze_status, kycStatus: t.kyc_status }]
-      : [],
-  );
-}
-
-/**
- * The `0.0.N` id of an HTS token from its long-zero EVM address, or `undefined` for any other address
- * (a plain ERC-20 contract, which needs no association).
- */
-export function hederaTokenId(address: string): string | undefined {
-  if (!isAddress(address, { strict: false })) return undefined;
-  const value = BigInt(address);
-  if (value === 0n || value >> 64n !== 0n) return undefined;
-  return `0.0.${value}`;
-}
 
 /**
  * Hedera HTS token associations. Hedera deposits and messages ride the shared {@link EvmSpokeService};
@@ -103,25 +70,7 @@ export class HederaSpokeService {
    * @throws On a token outside the Hedera list or a failed mirror-node read.
    */
   public async checkDestination(params: { address: string; token: string }): Promise<HederaDestinationReadiness> {
-    const { address, token } = params;
-    if (!isAddress(address, { strict: false })) {
-      throw new Error(`[HederaSpokeService.checkDestination] invalid Hedera EVM address ${address}`);
-    }
-    if (!this.isListed(token)) throw new Error(`[HederaSpokeService.checkDestination] unknown Hedera token ${token}`);
-    const hts = this.findHtsToken(token);
-    if (hts === undefined) return { ready: true };
-
-    const [account, relationships] = await Promise.all([
-      this.mirror(`/api/v1/accounts/${address}`),
-      this.mirror(`/api/v1/accounts/${address}/tokens?token.id=${hts.id}`),
-    ]);
-    if (!isRecord(account) || account.deleted === true) return { ready: false, reason: 'account_missing' };
-
-    const relationship = readRelationships(relationships).find(t => t.tokenId === hts.id);
-    if (!relationship) return { ready: false, reason: 'not_associated' };
-    if (relationship.freezeStatus === 'FROZEN') return { ready: false, reason: 'frozen' };
-    if (relationship.kycStatus === 'REVOKED') return { ready: false, reason: 'kyc_not_granted' };
-    return { ready: true };
+    return checkHederaDestination(this.chainConfig, params);
   }
 
   /**
@@ -210,38 +159,8 @@ export class HederaSpokeService {
     );
   }
 
-  private isListed(token: string): boolean {
-    const lower = token.toLowerCase();
-    return (
-      lower === this.chainConfig.nativeToken.toLowerCase() ||
-      Object.values(this.chainConfig.supportedTokens).some(t => t.address.toLowerCase() === lower)
-    );
-  }
-
   /** A listed non-native HTS token, with its `0.0.N` id, or `undefined`. */
   private findHtsToken(token: string): { id: string; address: Address } | undefined {
-    if (token.toLowerCase() === this.chainConfig.nativeToken.toLowerCase() || !this.isListed(token)) return undefined;
-    const id = hederaTokenId(token);
-    return id !== undefined && isAddress(token, { strict: false }) ? { id, address: token } : undefined;
-  }
-
-  /** GET a mirror-node path; `undefined` on 404, a throw on any other failure. */
-  private async mirror(path: string): Promise<unknown> {
-    const base = (this.chainConfig.mirrorNodeUrl ?? HEDERA_DEFAULT_MIRROR_NODE_URL).replace(/\/+$/, '');
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), MIRROR_TIMEOUT_MS);
-    try {
-      const res = await fetch(`${base}${path}`, { signal: controller.signal, headers: { accept: 'application/json' } });
-      if (res.status === 404) return undefined;
-      if (!res.ok) throw new Error(`hedera mirror node ${path}: HTTP ${res.status}`);
-      return await res.json();
-    } catch (error) {
-      if (controller.signal.aborted) {
-        throw new Error(`hedera mirror node ${path}: timed out after ${MIRROR_TIMEOUT_MS}ms`, { cause: error });
-      }
-      throw error;
-    } finally {
-      clearTimeout(timer);
-    }
+    return findHederaHtsToken(this.chainConfig, token);
   }
 }

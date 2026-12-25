@@ -36,9 +36,7 @@ import {
   submitWithdraw,
   submitFreshWithdrawWithBackoff,
   toDepositId,
-  toHubReleaseId,
   waitForDeposit,
-  waitForHubRelease,
   waitForWithdrawal,
   type DepositRecord,
   type HubRelease,
@@ -47,6 +45,12 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
+import { TRON_RENOTIFY_INTERVAL_MS, TRON_SETTLEMENT_FLOOR_MS } from '../../delivery/tron.js';
+import {
+  notifyRelayOfHubRelease,
+  readHubReleaseRecord,
+  waitForPaidHubRelease,
+} from '../../shared/services/mpcRelay/hubRelease.js';
 import { randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
 import {
   createBalanceCollector,
@@ -74,12 +78,6 @@ const TRC20_DEPOSIT_FEE_LIMIT_SUN = 100_000_000;
 type BuiltTransfer = { rawDataHex: string; rawData?: TronRawData };
 
 const TRON_RPC_TIMEOUT_MS = 15_000;
-
-/** Floor over the caller's settlement timeout: confirmations, aggregation, the NEAR submit and the hub tx outlast it. */
-const TRON_SETTLEMENT_FLOOR_MS = 300_000;
-
-/** Re-notify interval while waiting on a deposit or hub release — about two Tron blocks. `/notify` is idempotent. */
-const RENOTIFY_INTERVAL_MS = 6_000;
 
 /** A TronGrid call with no definite answer: it timed out, failed in transit, or a gateway returned 5xx. */
 class TronRpcUnanswered extends Error {}
@@ -384,7 +382,7 @@ export class TronSpokeService implements MpcRelaySettlement {
     // `/notify` accepts a tx before it is confirmed and never re-checks, so re-notify (idempotent).
     const renotify = setInterval(() => {
       void notify(this.relayApiUrl, this.chainId, txHash);
-    }, RENOTIFY_INTERVAL_MS);
+    }, TRON_RENOTIFY_INTERVAL_MS);
 
     try {
       return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txHash), {
@@ -576,37 +574,16 @@ export class TronSpokeService implements MpcRelaySettlement {
 
   /** Notify the relay of a hub tx releasing to Tron; it has no hub watcher and learns of it only through `/notify`. */
   public async submitHubRelease(release: HubRelease): Promise<Result<void>> {
-    const { hubChainId, hubTxHash } = release;
-    try {
-      await retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
-      return { ok: true, value: undefined };
-    } catch (error) {
-      // The hub has already burned the tokens; the hash is what a retry has to re-notify.
-      return {
-        ok: false,
-        error: new Error(`mpc-relay: hub tx ${hubTxHash} was not notified — re-notify it to release`, { cause: error }),
-      };
-    }
+    return notifyRelayOfHubRelease(this.config, release);
   }
 
   /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
   public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
-    const { hubChainId, hubTxHash } = release;
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
-    }, RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForHubRelease(this.relayApiUrl, release, {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), TRON_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitForPaidHubRelease(this.config, release, timeout);
   }
 
   public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {
-    return getDeposit(this.relayApiUrl, toHubReleaseId(release));
+    return readHubReleaseRecord(this.config, release);
   }
 
   public async waitForTransactionReceipt(

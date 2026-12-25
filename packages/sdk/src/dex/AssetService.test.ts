@@ -16,6 +16,8 @@ import { Sodax } from '../shared/entities/Sodax.js';
 import * as IntentRelayApiService from '../shared/services/intentRelay/IntentRelayApiService.js';
 import { TRON_TEST_ADDRESS, TRON_TEST_RECIPIENT_WORD } from '../chains/tron/tron-test-fixtures.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
+import * as xrpDestination from '../delivery/xrp-destination.js';
+import * as hubRelease from '../shared/services/mpcRelay/hubRelease.js';
 
 const sodax = new Sodax();
 const asset = sodax.dex.assetService;
@@ -121,7 +123,7 @@ describe('AssetService.executeWithdraw — payout to an MPC-relay chain', () => 
       '0x0000000000000000000000000000000000000000' as never,
     );
     const checkSpy = vi
-      .spyOn(sodax.spoke.xrp, 'checkDestination')
+      .spyOn(xrpDestination, 'checkXrpDestination')
       .mockResolvedValue({ ready: false, reason: 'no_trustline' });
 
     const result = await asset.executeWithdraw({
@@ -137,7 +139,11 @@ describe('AssetService.executeWithdraw — payout to an MPC-relay chain', () => 
 
     expectErr(result, undefined, { reason: 'xrpl-no_trustline' });
     // 18-dp vault units in, USDC's 6 decimals out.
-    expect(checkSpy).toHaveBeenCalledWith({ address: xrplAddress, token: xrplUsdc, amount: 5_000_000n });
+    expect(checkSpy).toHaveBeenCalledWith(sodax.config.getChainConfig(ChainKeys.XRP_MAINNET), {
+      address: xrplAddress,
+      token: xrplUsdc,
+      amount: 5_000_000n,
+    });
     expect(sodax.spoke.sendMessage).not.toHaveBeenCalled();
   });
 });
@@ -316,8 +322,8 @@ describe('AssetService.withdraw — settled through the MPC relay seams', () => 
     vi.spyOn(sodax.hubProvider.publicClient, 'waitForTransactionReceipt')
       // Only `status` and `logs` are read; a full receipt carries block data the test has no use for.
       .mockResolvedValue({ status: 'success', logs: [bridgeRequest] } as unknown as TransactionReceipt);
-    const submit = vi.spyOn(sodax.spoke.tron, 'submitHubRelease').mockResolvedValue({ ok: true, value: undefined });
-    vi.spyOn(sodax.spoke.tron, 'waitForHubRelease').mockResolvedValue({
+    const submit = vi.spyOn(hubRelease, 'notifyRelayOfHubRelease').mockResolvedValue({ ok: true, value: undefined });
+    vi.spyOn(hubRelease, 'waitForPaidHubRelease').mockResolvedValue({
       ok: true,
       value: {
         depositId: 'id',
@@ -350,7 +356,7 @@ describe('AssetService.withdraw — settled through the MPC relay seams', () => 
     expect(sodax.spoke.sendMessage).toHaveBeenCalledWith(
       expect.objectContaining({ srcChainKey: ChainKeys.SONIC_MAINNET, srcAddress: SRC_ADDRESS }),
     );
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ hubTxHash: hubTx, logIndex: 1 }));
+    expect(submit).toHaveBeenCalledWith(sodax.config, expect.objectContaining({ hubTxHash: hubTx, logIndex: 1 }));
     expect(result).toEqual({ ok: true, value: { srcChainTxHash: hubTx, dstChainTxHash: 'tronPayout' } });
   });
 });

@@ -8,7 +8,7 @@ import {
   bitcoinIdentityBytes,
   bitcoinRecipientBytes,
   parseBitcoinAddress,
-} from './bitcoin-address.js';
+} from '../../delivery/bitcoin.js';
 import { bitcoinSignText, normalizeBitcoinSignature, verifyBitcoinSignature } from './bitcoin-utils.js';
 import { computeSignedMessageHash } from '../../shared/services/spoke/mpc-message.js';
 

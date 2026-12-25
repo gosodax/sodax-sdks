@@ -6,7 +6,7 @@ import { hash160, hash256, recoverPublicKey, verifyEcdsa, verifySchnorr } from '
 import { base64 } from '@scure/base';
 import type { Transaction } from 'bitcoinjs-lib';
 import { bytesToHex, hexToBytes, type Hex } from 'viem';
-import { p2pkhScript } from './bitcoin-address.js';
+import { p2pkhScript } from '../../delivery/bitcoin.js';
 
 const SIGHASH_DEFAULT = 0x00;
 const SIGHASH_ALL = 0x01;

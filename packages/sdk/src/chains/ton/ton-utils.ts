@@ -1,39 +1,20 @@
 // Byte layouts here must match the relay (verifier, NEAR contract) exactly: a wrong comment cell is silently skipped,
 // a wrong jetton body bounces, and a wrong address misdirects a release.
 import { Buffer } from 'buffer';
-import { Address, beginCell, Cell, contractAddress } from '@sodax/ton-sdk';
+import { Address, beginCell, type Cell } from '@sodax/ton-sdk';
 import type { Hex } from 'viem';
+import { tonWalletHash } from '../../delivery/ton.js';
+
+export { tonIdentityBytes } from '../../delivery/ton.js';
 
 export const JETTON_TRANSFER_OP = 0x0f8a7ea5;
 
 /** TEP-74 jetton `transfer_notification` op code — what the reserve receives for a jetton deposit. */
 export const JETTON_TRANSFER_NOTIFICATION_OP = 0x7362d09c;
 
-/** wallet-v4R2's default subwallet id for workchain 0 (matches the NEAR bridge and `WalletContractV4`). */
-const TON_SUBWALLET_ID = 698983191;
-
-/** wallet-v4R2 code cell (base64 BoC). Only its representation hash enters the account id. */
-const WALLET_V4R2_CODE_BOC =
-  'te6cckECFAEAAtQAART/APSkE/S88sgLAQIBIAIPAgFIAwYC5tAB0NMDIXGwkl8E4CLXScEgkl8E4ALTHyGCEHBsdWe9IoIQZHN0cr2wkl8F4AP6QDAg+kQByMoHy//J0O1E0IEBQNch9AQwXIEBCPQKb6Exs5JfB+AF0z/IJYIQcGx1Z7qSODDjDQOCEGRzdHK6kl8G4w0EBQB4AfoA9AQw+CdvIjBQCqEhvvLgUIIQcGx1Z4MesXCAGFAEywUmzxZY+gIZ9ADLaRfLH1Jgyz8gyYBA+wAGAIpQBIEBCPRZMO1E0IEBQNcgyAHPFvQAye1UAXKwjiOCEGRzdHKDHrFwgBhQBcsFUAPPFiP6AhPLassfyz/JgED7AJJfA+ICASAHDgIBIAgNAgFYCQoAPbKd+1E0IEBQNch9AQwAsjKB8v/ydABgQEI9ApvoTGACASALDAAZrc52omhAIGuQ64X/wAAZrx32omhAEGuQ64WPwAARuMl+1E0NcLH4AFm9JCtvaiaECAoGuQ+gIYRw1AgIR6STfSmRDOaQPp/5g3gSgBt4EBSJhxWfMYQE+PKDCNcYINMf0x/THwL4I7vyZO1E0NMf0x/T//QE0VFDuvKhUVG68qIF+QFUEGT5EPKj+AAkpMjLH1JAyx9SMMv/UhD0AMntVPgPAdMHIcAAn2xRkyDXSpbTB9QC+wDoMOAhwAHjACHAAuMAAcADkTDjDQOkyMsfEssfy/8QERITAG7SB/oA1NQi+QAFyMoHFcv/ydB3dIAYyMsFywIizxZQBfoCFMtrEszMyXP7AMhAFIEBCPRR8qcCAHCBAQjXGPoA0z/IVCBHgQEI9FHyp4IQbm90ZXB0gBjIywXLAlAGzxZQBPoCFMtqEssfyz/Jc/sAAgBsgQEI1xj6ANM/MFIkgQEI9Fnyp4IQZHN0cnB0gBjIywXLAlAFzxZQA/oCE8tqyx8Syz/Jc/sAAAr0AMntVAj45Sg=';
-
-let walletV4R2Code: Cell | undefined;
-
-/** The 32-byte ed25519 pubkey (lowercase `0x` hex): a TON address is `hash(StateInit)` and not invertible. */
-export function tonIdentityBytes(publicKey: string): Hex {
-  const hex = publicKey.replace(/^0x/i, '');
-  if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
-    throw new Error(`[tonIdentityBytes] expected a 32-byte hex ed25519 public key, got "${publicKey}"`);
-  }
-  return `0x${hex.toLowerCase()}`;
-}
-
 /** Account id of the v4R2 StateInit; another wallet version (e.g. W5) has a different address for the same key. */
 export function tonWalletAddress(publicKey: string): Address {
-  const pubkey = Buffer.from(tonIdentityBytes(publicKey).slice(2), 'hex');
-  walletV4R2Code ??= Cell.fromBoc(Buffer.from(WALLET_V4R2_CODE_BOC, 'base64'))[0];
-  if (!walletV4R2Code) throw new Error('[tonWalletAddress] wallet-v4R2 code cell failed to decode');
-  const data = beginCell().storeUint(0, 32).storeUint(TON_SUBWALLET_ID, 32).storeBuffer(pubkey).storeBit(0).endCell();
-  return contractAddress(0, { code: walletV4R2Code, data });
+  return new Address(0, Buffer.from(tonWalletHash(publicKey).slice(2), 'hex'));
 }
 
 /** The recipient word the NEAR contract reads. */

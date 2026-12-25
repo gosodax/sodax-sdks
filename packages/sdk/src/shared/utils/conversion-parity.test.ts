@@ -10,7 +10,7 @@ import addressKinds from './address-kinds-parity.fixture.json' with { type: 'jso
 /**
  * Replays inputs recorded from the `rlp` and `Buffer` based conversions, and from each chain type's library for
  * every address kind (see `recordedFrom` in each fixture). These bytes derive hub wallets and release recipients,
- * so a changed fixture row is a changed encoding.
+ * so a changed fixture row is a changed encoding. The one decided difference is marked `notAPrincipal`.
  */
 type Outcome = { result?: string | null; throws?: boolean };
 
@@ -93,10 +93,12 @@ describe('conversion parity with the recorded rlp and Buffer results', () => {
   it('decodes encoded addresses of every chain family to the recorded text, including invalid UTF-8', () => {
     for (const row of [...fixture.decodes, ...addressKinds.decodes]) {
       const chainKey = chainKeyOf(row.chainKey);
+      // Stacks bytes of another Clarity value were printed as that value. They are no address, so they are refused.
+      const expected = 'notAPrincipal' in row && row.notAPrincipal ? { throws: true } : recorded(row);
       expect(
         outcomeOf(() => reverseEncodeAddress(chainKey, hexOf(row.encoded))),
         `${row.chainKey} ${row.encoded}`,
-      ).toEqual(recorded(row));
+      ).toEqual(expected);
     }
   });
 });

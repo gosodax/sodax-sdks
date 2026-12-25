@@ -18,8 +18,14 @@ import {
 import type { ConfigService } from '../../shared/config/ConfigService.js';
 import { CustomSorobanServer } from './CustomSorobanServer.js';
 import { sleep } from '../../shared/utils/sleep.js';
-import { parseToStroops } from './stellar-utils.js';
-import { isHorizonNotFound } from './stellar-utils.js';
+import {
+  checkStellarDestination,
+  findStellarTrustline,
+  stellarRequiresTrustline,
+  stellarTrustlineConfigFor,
+  stellarTrustlineRoom,
+  type StellarDestinationReadiness,
+} from '../../delivery/stellar-destination.js';
 import {
   Asset,
   Contract,
@@ -30,8 +36,6 @@ import {
   scValToBigInt,
   Account,
   Operation,
-  MuxedAccount,
-  StrKey,
   type Transaction,
   TransactionBuilder,
 } from '@sodax/stellar-sdk';
@@ -118,12 +122,7 @@ export type RequestTrustlineParams<S extends StellarChainKey, Raw extends boolea
   amount: bigint;
 } & WalletProviderSlot<S, Raw>;
 
-export type StellarDestinationReadiness =
-  | { ready: true }
-  | { ready: false; reason: 'account_not_found' | 'no_trustline' | 'trustline_unauthorized' | 'trustline_limit' };
-
-type StellarTrustlineConfig = StellarSpokeChainConfig['trustlineConfigs'][number];
-type StellarTrustlineBalance = Horizon.HorizonApi.BalanceLineAsset<'credit_alphanum4' | 'credit_alphanum12'>;
+export type { StellarDestinationReadiness } from '../../delivery/stellar-destination.js';
 
 export class StellarSpokeService {
   private readonly config: ConfigService;
@@ -565,11 +564,7 @@ export class StellarSpokeService {
 
   /** Native XLM and legacy bnUSD are exempt, so they need no subentry reserve. */
   public requiresTrustline(token: string): boolean {
-    const stellarChainConfig = this.chainConfig;
-    const normalized = token.toLowerCase();
-    if (normalized === stellarChainConfig.nativeToken.toLowerCase()) return false;
-    const legacyBnUSD = stellarChainConfig.supportedTokens.legacybnUSD;
-    return legacyBnUSD === undefined || normalized !== legacyBnUSD.address.toLowerCase();
+    return stellarRequiresTrustline(this.chainConfig, token);
   }
 
   public async hasSufficientTrustline(token: string, amount: bigint, walletAddress: string): Promise<boolean> {
@@ -577,16 +572,16 @@ export class StellarSpokeService {
       return true;
     }
 
-    const trustlineConfig = this.trustlineConfigFor(token);
+    const trustlineConfig = stellarTrustlineConfigFor(this.chainConfig, token);
     const { balances } = await this.server.accounts().accountId(walletAddress).call();
-    const tokenBalance = StellarSpokeService.findTrustline(trustlineConfig, balances);
+    const tokenBalance = findStellarTrustline(trustlineConfig, balances);
 
     if (!tokenBalance) {
       this.config.logger.error(`No token balances found for token: ${token}`);
       return false;
     }
 
-    return StellarSpokeService.trustlineRoom(tokenBalance) >= amount;
+    return stellarTrustlineRoom(tokenBalance) >= amount;
   }
 
   /**
@@ -595,66 +590,12 @@ export class StellarSpokeService {
    *
    * @throws On a token without trustline config or a failed Horizon read.
    */
-  public async checkDestination({
-    address,
-    token,
-    amount,
-  }: {
+  public async checkDestination(params: {
     address: string;
     token: string;
     amount: bigint;
   }): Promise<StellarDestinationReadiness> {
-    if (StrKey.isValidContract(address)) return { ready: true };
-    const isNative = token.toLowerCase() === this.chainConfig.nativeToken.toLowerCase();
-    // A custom Soroban token (legacy bnUSD) keeps balances in contract storage, so it needs no classic account.
-    if (!isNative && !this.requiresTrustline(token)) return { ready: true };
-    const trustlineConfig = isNative ? undefined : this.trustlineConfigFor(token);
-    const accountId = StrKey.isValidMed25519PublicKey(address)
-      ? MuxedAccount.fromAddress(address, '0').baseAccount().accountId()
-      : address;
-
-    let balances: Horizon.HorizonApi.BalanceLine[];
-    try {
-      ({ balances } = await this.server.accounts().accountId(accountId).call());
-    } catch (error) {
-      if (isHorizonNotFound(error)) return { ready: false, reason: 'account_not_found' };
-      throw error;
-    }
-    // Native XLM needs only the account.
-    if (!trustlineConfig) return { ready: true };
-
-    const line = StellarSpokeService.findTrustline(trustlineConfig, balances);
-    if (!line) return { ready: false, reason: 'no_trustline' };
-    if (line.is_authorized === false) return { ready: false, reason: 'trustline_unauthorized' };
-    if (StellarSpokeService.trustlineRoom(line) < amount) return { ready: false, reason: 'trustline_limit' };
-    return { ready: true };
-  }
-
-  private trustlineConfigFor(token: string): StellarTrustlineConfig {
-    const trustlineConfig = this.chainConfig.trustlineConfigs.find(
-      config => config.contractId.toLowerCase() === token.toLowerCase(),
-    );
-    if (!trustlineConfig) {
-      throw new Error(`Trustline config not found for token: ${token}`);
-    }
-    return trustlineConfig;
-  }
-
-  private static findTrustline(
-    trustlineConfig: StellarTrustlineConfig,
-    balances: Horizon.HorizonApi.BalanceLine[],
-  ): StellarTrustlineBalance | undefined {
-    return balances.find(
-      (balance): balance is StellarTrustlineBalance =>
-        'asset_code' in balance &&
-        'asset_issuer' in balance &&
-        trustlineConfig.assetCode.toLowerCase() === balance.asset_code.toLowerCase() &&
-        trustlineConfig.assetIssuer.toLowerCase() === balance.asset_issuer.toLowerCase(),
-    );
-  }
-
-  private static trustlineRoom(line: StellarTrustlineBalance): bigint {
-    return parseToStroops(line.limit) - parseToStroops(line.balance);
+    return checkStellarDestination(this.chainConfig, params);
   }
 
   public async requestTrustline<Raw extends boolean>(
