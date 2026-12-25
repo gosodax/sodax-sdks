@@ -5,6 +5,30 @@ packages:
 # Supply-chain cooldown: resolve a version only once it is 14+ days old, so a
 # just-published malicious release never enters the lockfile (audit secrets-supply-chain:M-2).
 minimumReleaseAge: 20160
+# Planned toolchain upgrades that skip the cooldown. Exact versions, so each exemption lapses with the next bump.
+minimumReleaseAgeExclude:
+  - "typescript@7.1.2"
+  - "@typescript/typescript-aix-ppc64@7.1.2"
+  - "@typescript/typescript-android-arm64@7.1.2"
+  - "@typescript/typescript-darwin-arm64@7.1.2"
+  - "@typescript/typescript-darwin-x64@7.1.2"
+  - "@typescript/typescript-freebsd-arm64@7.1.2"
+  - "@typescript/typescript-freebsd-x64@7.1.2"
+  - "@typescript/typescript-linux-arm@7.1.2"
+  - "@typescript/typescript-linux-arm64@7.1.2"
+  - "@typescript/typescript-linux-loong64@7.1.2"
+  - "@typescript/typescript-linux-mips64el@7.1.2"
+  - "@typescript/typescript-linux-ppc64@7.1.2"
+  - "@typescript/typescript-linux-riscv64@7.1.2"
+  - "@typescript/typescript-linux-s390x@7.1.2"
+  - "@typescript/typescript-linux-x64@7.1.2"
+  - "@typescript/typescript-netbsd-arm64@7.1.2"
+  - "@typescript/typescript-netbsd-x64@7.1.2"
+  - "@typescript/typescript-openbsd-arm64@7.1.2"
+  - "@typescript/typescript-openbsd-x64@7.1.2"
+  - "@typescript/typescript-sunos-x64@7.1.2"
+  - "@typescript/typescript-win32-arm64@7.1.2"
+  - "@typescript/typescript-win32-x64@7.1.2"
 # Refuse a release whose npm trust evidence (trusted publisher/provenance) is
 # weaker than an earlier release of the same package.
 trustPolicy: no-downgrade
@@ -34,7 +58,10 @@ catalog:
   "@types/react": "19.0.8"
   "@types/react-dom": "19.0.3"
   "@tanstack/react-query": "5.87.4"
-  typescript: "5.5.4"
+  # `tsc` is TypeScript 7. Tools that import `typescript` (tsup, knip, Next.js, our scripts) need the JavaScript API that
+  # version 7 dropped, so they get Microsoft's 6.x package, which installs no `tsc` command.
+  "@typescript/native": "npm:typescript@7.1.2"
+  typescript: "npm:@typescript/typescript6@6.0.2"
   viem: "2.29.2"
   wagmi: "2.16.9"
   react: "19.1.1"

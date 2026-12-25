@@ -80,6 +80,7 @@
     "happy-dom": "^20.8.9",
     "esbuild": "^0.28.0",
     "knip": "catalog:",
+    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

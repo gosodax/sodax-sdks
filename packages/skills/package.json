@@ -49,6 +49,7 @@
     "clean": "rm -rf node_modules && rm -rf .turbo"
   },
   "devDependencies": {
+    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@types/react": "catalog:",

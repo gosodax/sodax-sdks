@@ -9,7 +9,7 @@ import { mockBitcoinWalletProvider } from '../../test-utils/walletProviders.js';
 import { Sodax } from '../../shared/entities/Sodax.js';
 import { BitcoinSpokeService } from './BitcoinSpokeService.js';
 import type { SendMessageParams } from '../../shared/types/spoke-types.js';
-import v2 from './bitcoin-v2-deposits.fixture.json';
+import v2 from './bitcoin-v2-deposits.fixture.json' with { type: 'json' };
 
 const sodax = new Sodax();
 const btcSpoke = sodax.spoke.bitcoin;

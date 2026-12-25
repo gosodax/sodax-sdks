@@ -34,6 +34,7 @@
     "@types/react-dom": "^19.0.3",
     "babel-plugin-macros": "3.1.0",
     "tailwindcss": "^4.1.16",
+    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-svgr": "catalog:",

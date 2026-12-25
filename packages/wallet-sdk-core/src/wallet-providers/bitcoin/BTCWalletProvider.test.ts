@@ -2,7 +2,7 @@ import { KeyPair } from '@sodax/bitcoin-sdk';
 import type { BtcAddressType } from '@sodax/types';
 import { describe, expect, it, vi } from 'vitest';
 import type { BitcoinWalletsKit } from './types.js';
-import v2 from './v2-outputs.fixture.json';
+import v2 from './v2-outputs.fixture.json' with { type: 'json' };
 
 const PRIVATE_KEY = `0x${'11223344556677889900aabbccddeeff'.repeat(2)}` as const;
 const ADDRESS_TYPES = ['P2PKH', 'P2SH', 'P2WPKH', 'P2TR'] as const satisfies BtcAddressType[];

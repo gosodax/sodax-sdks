@@ -65,6 +65,7 @@
     "cross-env": "catalog:",
     "tailwindcss": "^4.1.16",
     "tailwindcss-animate": "^1.0.7",
+    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-svgr": "catalog:",

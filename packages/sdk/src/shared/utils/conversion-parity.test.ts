@@ -4,7 +4,7 @@ import { isHex } from 'viem';
 import { decodePacketIntentTarget } from '../../swap/selectSolvedIntentPacket.js';
 import { SpokeService } from '../services/spoke/SpokeService.js';
 import { encodeAddress, encodeRecipient, encodeTokenIdentifier, reverseEncodeAddress } from './shared-utils.js';
-import fixture from './conversion-parity.fixture.json';
+import fixture from './conversion-parity.fixture.json' with { type: 'json' };
 
 /**
  * Replays inputs recorded from the `rlp` and `Buffer` based conversions (see `recordedFrom` in the fixture).

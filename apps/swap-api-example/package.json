@@ -41,6 +41,7 @@
     "@vitejs/plugin-react": "catalog:",
     "tailwindcss": "^4.1.16",
     "tailwindcss-animate": "^1.0.7",
+    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-tsconfig-paths": "4.3.1"

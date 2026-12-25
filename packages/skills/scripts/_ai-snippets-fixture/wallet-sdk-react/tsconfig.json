@@ -16,12 +16,12 @@
     "noImplicitAny": false,
     "allowUnreachableCode": true,
     "allowJs": false,
-    "baseUrl": ".",
     "paths": {
       "@sodax/types": ["../../../../types/src/index.js"],
       "@sodax/sdk": ["../../../../sdk/src/index.js"],
       "@sodax/dapp-kit": ["../../../../dapp-kit/src/index.js"],
       "@sodax/wallet-sdk-react": ["../../../../wallet-sdk-react/src/index.js"],
+      "@sodax/wallet-sdk-react/*": ["../../../../wallet-sdk-react/src/*/index.js"],
       "@sodax/wallet-sdk-core": ["../../../../wallet-sdk-core/src/index.js"]
     }
   },

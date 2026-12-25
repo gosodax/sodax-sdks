@@ -9,9 +9,10 @@ import {
 } from '@sodax/stellar-sdk';
 import type * as Horizon from '@sodax/stellar-sdk/horizon';
 import * as rpc from '@sodax/stellar-sdk/rpc';
+import type { ScVal } from '@sodax/stellar-sdk/xdr';
 import type CustomSorobanServer from './CustomSorobanServer.js';
 
-export const accountToScVal = (account: string) => new Address(account).toScVal();
+export const accountToScVal = (account: string): ScVal => new Address(account).toScVal();
 
 /** Parse a Horizon amount string (7 decimal places, e.g. "198.8944970") to integer units (1 XLM = 10^7 stroops). */
 export function parseStellarAmount(amount: string): bigint {

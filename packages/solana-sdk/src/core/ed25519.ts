@@ -3,7 +3,7 @@ import { sha512 } from '@noble/hashes/sha2.js';
 
 /** Runs on use, not on import, so bundlers can drop this file when nothing signs. */
 function setSha512(): void {
-  hashes.sha512 ??= sha512;
+  hashes.sha512 ??= message => Uint8Array.from(sha512(message));
 }
 
 export function getPublicKey(seed: Uint8Array): Uint8Array {

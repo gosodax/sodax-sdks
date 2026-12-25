@@ -10,7 +10,6 @@
     "jsx": "react-jsx",
     "isolatedModules": true,
     "allowImportingTsExtensions": false,
-    "baseUrl": ".",
     "paths": {
       "@sodax/wallet-sdk-react": ["../../../../wallet-sdk-react/src/index.js"],
       "@sodax/wallet-sdk-react/*": ["../../../../wallet-sdk-react/src/*/index.js", "../../../../wallet-sdk-react/src/*.ts"]

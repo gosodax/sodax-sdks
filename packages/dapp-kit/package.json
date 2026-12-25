@@ -60,6 +60,7 @@
     "knip": "catalog:",
     "tslib": "catalog:",
     "tsup": "catalog:",
+    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

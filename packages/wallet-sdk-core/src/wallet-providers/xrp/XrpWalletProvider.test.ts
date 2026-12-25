@@ -6,7 +6,7 @@ import { generateSeed } from 'ripple-keypairs';
 import { decode } from 'xrpl';
 import { XrpWalletProvider, isGemWalletXrpWalletConfig, isPrivateKeyXrpWalletConfig } from './XrpWalletProvider.js';
 import type { GemWalletLike } from './types.js';
-import v2Outputs from './v2-outputs.fixture.json';
+import v2Outputs from './v2-outputs.fixture.json' with { type: 'json' };
 
 // 16 bytes of seed entropy — the provider derives a deterministic ed25519 account from this.
 const PRIVATE_KEY = `0x${'11'.repeat(16)}`;

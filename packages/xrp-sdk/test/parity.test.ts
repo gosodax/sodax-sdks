@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import upstream from './fixtures/upstream.json';
+import upstream from './fixtures/upstream.json' with { type: 'json' };
 import { slimLibrary } from './library.js';
 import { type Outcome, runScenarios } from './scenarios.js';
 

@@ -1,5 +1,5 @@
 diff --git a/dist/rollup.js b/dist/rollup.js
-index 65df1bfcedaf873043fd82492afbb7a2926654a5..db46e23c48a6964d8d58d9c13c3bda0a4d3d3f2a 100644
+index 65df1bfcedaf873043fd82492afbb7a2926654a5..b78fb3162061435409e2317118634cbe3c851622 100644
 --- a/dist/rollup.js
 +++ b/dist/rollup.js
 @@ -4861,6 +4861,11 @@ var require_rollup_plugin_dts = _chunkTWFEYLU4js.__commonJS.call(void 0, {
@@ -14,3 +14,12 @@ index 65df1bfcedaf873043fd82492afbb7a2926654a5..db46e23c48a6964d8d58d9c13c3bda0a
        }
        const { fileNames, options, errors } = configByPath.get(cacheKey);
        dtsFiles = fileNames.filter((name) => DTS_EXTENSIONS.test(name));
+@@ -6781,6 +6786,8 @@ var getRollupConfig = async (options) => {
+           tsconfig: options.tsconfig,
+           compilerOptions: {
+             ...compilerOptions,
++            // SODAX: TypeScript 6 reports the baseUrl set here as deprecated.
++            ignoreDeprecations: "6.0",
+             baseUrl: compilerOptions.baseUrl || ".",
+             // Ensure ".d.ts" modules are generated
+             declaration: true,

@@ -10,7 +10,6 @@
     "jsx": "react-jsx",
     "isolatedModules": true,
     "allowImportingTsExtensions": false,
-    "baseUrl": ".",
     "paths": {
       "@sodax/dapp-kit": ["../../../../dapp-kit/src/index.js"],
       "@sodax/dapp-kit/*": ["../../../../dapp-kit/src/*/index.js", "../../../../dapp-kit/src/*.ts"]
