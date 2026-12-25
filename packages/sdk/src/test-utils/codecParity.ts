@@ -59,54 +59,55 @@ export function recordedSeeds(chainKey: string): { addresses: string[]; encoding
 
 /**
  * Expects `lean` and `library` to give the same bytes, the same text and the same refusals for every seed and for
- * `rounds` damaged copies of each. `decidedDifference` names the encodings the two are meant to answer differently.
+ * `damaged` damaged copies spread over the seeds, so the run takes the same time however many seeds a chain records.
+ * `decidedDifference` names the encodings the two are meant to answer differently.
  */
 export function expectSameAnswers({
   lean,
   library,
   addresses,
   encodings,
-  rounds = 150,
+  damaged = 6_000,
   decidedDifference = () => false,
 }: {
   lean: Codec;
   library: Codec;
   addresses: string[];
   encodings: `0x${string}`[];
-  rounds?: number;
+  damaged?: number;
   decidedDifference?: (encoded: `0x${string}`) => boolean;
 }): void {
   const next = sequence(860);
   const alphabet = [...new Set(addresses.join('') + EXTRA_CHARACTERS)].join('');
-  const again = <T>(seed: T, damage: (value: T) => T): T[] => {
-    const copies = [seed];
-    for (let round = 0; round < rounds; round++) {
-      const once = damage(seed);
-      copies.push(next(4) === 0 ? damage(once) : once);
-    }
-    return copies;
-  };
-
-  const encoded: `0x${string}`[] = [...encodings];
-  for (const seed of addresses) {
-    for (const address of again(seed, value => mutated(value, next, alphabet))) {
-      const expected = outcomeOf(() => library.encode(address));
-      expect(
-        outcomeOf(() => lean.encode(address)),
-        `encode ${JSON.stringify(address)}`,
-      ).toEqual(expected);
-      if (address === seed && 'result' in expected && expected.result.startsWith('0x')) {
-        encoded.push(`0x${expected.result.slice(2)}`);
+  const withDamaged = <T>(seeds: T[], damage: (value: T) => T): T[] => {
+    const all = [...seeds];
+    for (let made = 0; made < damaged && seeds.length > 0; ) {
+      for (const seed of seeds.slice(0, damaged - made)) {
+        const once = damage(seed);
+        all.push(next(4) === 0 ? damage(once) : once);
+        made++;
       }
     }
-  }
-  for (const seed of encoded) {
-    for (const value of again(seed, hex => `0x${mutated(hex.slice(2), next, '0123456789abcdefABCDEF')}` as const)) {
-      if (decidedDifference(value)) continue;
-      expect(
-        outcomeOf(() => lean.decode(value)),
-        `decode ${value}`,
-      ).toEqual(outcomeOf(() => library.decode(value)));
+    return all;
+  };
+
+  const encoded = new Set(encodings);
+  for (const address of withDamaged(addresses, value => mutated(value, next, alphabet))) {
+    const expected = outcomeOf(() => library.encode(address));
+    expect(
+      outcomeOf(() => lean.encode(address)),
+      `encode ${JSON.stringify(address)}`,
+    ).toEqual(expected);
+    if ('result' in expected && expected.result.startsWith('0x') && addresses.includes(address)) {
+      encoded.add(`0x${expected.result.slice(2)}`);
     }
+  }
+  const damageHex = (hex: `0x${string}`) => `0x${mutated(hex.slice(2), next, '0123456789abcdefABCDEF')}` as const;
+  for (const value of withDamaged([...encoded], damageHex)) {
+    if (decidedDifference(value)) continue;
+    expect(
+      outcomeOf(() => lean.decode(value)),
+      `decode ${value}`,
+    ).toEqual(outcomeOf(() => library.decode(value)));
   }
 }

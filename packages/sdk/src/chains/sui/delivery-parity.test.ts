@@ -10,6 +10,10 @@ const library: Codec = {
   decode: encoded => bcs.Address.parse(hexToBytes(encoded)),
 };
 
+/** No text is no address, while a bare `0x` is the zero address and a short one is padded. */
+const SHORT_FORMS = ['', '0x', '0x2', '2'];
+
 it('reads and writes a Sui address as the Sui SDK does, damaged ones included', () => {
-  expectSameAnswers({ lean: suiDelivery.address, library, ...recordedSeeds('sui') });
+  const { addresses, encodings } = recordedSeeds('sui');
+  expectSameAnswers({ lean: suiDelivery.address, library, addresses: [...addresses, ...SHORT_FORMS], encodings });
 });

@@ -23,11 +23,16 @@ function isNoPrincipal(encoded: `0x${string}`): boolean {
   }
 }
 
+/** A contract principal cut off before the byte that holds its name's length, which the library reads as no name. */
+const WITHOUT_NAME_LENGTH = '0x06167401f0b79098323d5944091124a26fab02be0db4';
+
 it('reads and writes a Stacks principal as the Stacks library does, damaged ones included', () => {
+  const { addresses, encodings } = recordedSeeds('stacks');
   expectSameAnswers({
     lean: stacksDelivery.address,
     library,
-    ...recordedSeeds('stacks'),
+    addresses,
+    encodings: [...encodings, WITHOUT_NAME_LENGTH],
     decidedDifference: isNoPrincipal,
   });
 });
