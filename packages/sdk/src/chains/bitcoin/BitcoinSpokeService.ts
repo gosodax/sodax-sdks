@@ -1,129 +1,347 @@
+import { ecc, networks, p2tr } from '@sodax/bitcoin-sdk';
 import { Buffer } from 'buffer';
-import { networks } from '@sodax/bitcoin-sdk';
-import type { Network, Psbt } from 'bitcoinjs-lib';
-import type {
-  BitcoinChainKey,
-  BitcoinRawTransaction,
-  BitcoinRawTransactionReceipt,
-  IBitcoinWalletProvider,
-  Result,
-  TxReturnType,
-} from '@sodax/types';
-import type { RelayExtraData } from '../../shared/types/relay-types.js';
 import {
-  BITCOIN_DUST_SATS,
+  type BitcoinChainKey,
+  type BitcoinGasEstimate,
+  type BitcoinRawTransaction,
+  type BitcoinRawTransactionReceipt,
+  type BitcoinSpokeChainConfig,
   ChainKeys,
-  detectBitcoinAddressType,
-  getIntentRelayChainId,
-  isNativeBitcoinToken,
-  isNativeToken,
-  usesBip322MessageSigning,
+  getMpcRelayChainInfo,
+  IndeterminateOutcomeError,
+  type Result,
+  type TxReturnType,
 } from '@sodax/types';
-import { keccak256, stringToBytes } from 'viem';
-import type { OnDemandRelayData } from '../../shared/types/types.js';
+import { hexToBytes, isAddress, type Hex } from 'viem';
+import type { ConfigService } from '../../shared/config/ConfigService.js';
 import type {
   DepositParams,
   EstimateGasParams,
-  GetDepositParams,
   GetBalanceParams,
   GetBalancesParams,
+  GetDepositParams,
   SendMessageParams,
   WaitForTxReceiptParams,
   WaitForTxReceiptReturnType,
 } from '../../shared/types/spoke-types.js';
+import { pollUntil } from '../../shared/utils/pollUntil.js';
+import { resolveTimeoutMs } from '../../shared/utils/resolveTimeoutMs.js';
+import { retry } from '../../shared/utils/retry.js';
+import {
+  computePayloadHash,
+  getDeposit,
+  getDepositAddress,
+  getWithdrawal,
+  notify,
+  submitFreshWithdrawWithBackoff,
+  submitWithdraw,
+  toDepositId,
+  toHubReleaseId,
+  waitForDeposit,
+  waitForHubRelease,
+  waitForWithdrawal,
+  type DepositRecord,
+  type HubRelease,
+  type MpcRelaySettlement,
+  type NotifyResponse,
+  type WithdrawalRecord,
+  type WithdrawalSettledOn,
+} from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
   type WalletBalanceMap,
 } from '../../shared/services/spoke/balance-utils.js';
-import type { ConfigService } from '../../shared/config/ConfigService.js';
-import { sleep } from '../../shared/utils/sleep.js';
-import { RadfiProvider } from './RadfiProvider.js';
+import { BitcoinBroadcastRejectedError, createEsploraClient, MAX_FEE_RATE_SAT_VB } from './bitcoin-esplora.js';
 import {
-  encodeBtcPayloadToBytes,
-  calcOpReturnOutputVbytes,
-  estimateBitcoinTxSize,
-  normalizePsbtToBase64,
-  normalizeSignatureToBase64,
-  type BtcPayload,
-  type WalletMode,
-} from './btc-utils.js';
-export type { BtcPayload, WalletMode } from './btc-utils.js';
+  assertBitcoinDeposit,
+  bitcoinDepositFee,
+  buildBitcoinDepositPsbt,
+  selectBitcoinInputs,
+  spendableBitcoinBalance,
+  toSignedBitcoinTransaction,
+  type BitcoinUtxo,
+  type BuiltBitcoinDeposit,
+} from './bitcoin-tx.js';
+import { bitcoinIdentityBytes, parseBitcoinAddress, type ParsedBitcoinAddress } from './bitcoin-address.js';
+import { bitcoinSignText, normalizeBitcoinSignature, verifyBitcoinSignature } from './bitcoin-utils.js';
+import { computeSignedMessageHash, randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
 
-export type BitcoinUTXO = {
-  txid: string;
-  vout: number;
-  value: number;
-  status: {
-    confirmed: boolean;
-    block_height?: number;
-    block_hash?: string;
-    block_time?: number;
-  };
-};
+/** Floor over the caller's settlement timeout: the relay waits a confirmation, and a Bitcoin block can take an hour. */
+const BITCOIN_SETTLEMENT_FLOOR_MS = 3_600_000;
 
-export interface BitcoinTransactionResult {
-  txHash: string;
-  fee: number;
-  size: number;
-  virtualSize: number;
+/** How often to re-notify the relay while waiting; `/notify` is idempotent. */
+const RENOTIFY_INTERVAL_MS = 60_000;
+
+/** The reserve payment is built first, so the relay keys the deposit on output index 0. */
+const DEPOSIT_OUTPUT_INDEX = 0;
+
+/** A Bitcoin txid in the lowercase display form the verifier keys deposits on. */
+const canonicalTxHash = (txHash: string): string => txHash.replace(/^0x/i, '').toLowerCase();
+
+/** The x-only internal key of a Taproot owner, checked against the address. */
+function taprootInternalKey(publicKey: string | undefined, owner: ParsedBitcoinAddress): Uint8Array {
+  if (!publicKey) {
+    throw new Error(
+      '[BitcoinSpokeService.deposit] a Taproot deposit needs the wallet public key (getPublicKey, or srcPublicKey in raw mode)',
+    );
+  }
+  const raw = hexToBytes(`0x${publicKey.replace(/^0x/i, '')}`);
+  const xOnly = raw.length === 33 ? raw.subarray(1) : raw;
+  const derived =
+    xOnly.length === 32 && ecc.isXOnlyPoint(xOnly)
+      ? p2tr({ internalPubkey: Buffer.from(xOnly), network: networks.bitcoin })
+      : undefined;
+  if (!derived?.output.equals(Buffer.from(owner.script))) {
+    throw new Error('[BitcoinSpokeService.deposit] the wallet public key does not derive the Taproot sender address');
+  }
+  return xOnly;
 }
 
-export interface OnDemandBtcPayload {
-  payload_hex: string;
-  signature?: string;
-  public_key?: string;
-}
-
-const BITCOIN_DEFAULT_FEE_RATE = 3;
-// UTXO math (bitcoinjs-lib) is number-based; convert the canonical bigint sats value once.
-const DUST_THRESHOLD = /* @__PURE__ */ Number(BITCOIN_DUST_SATS);
-
-export class BitcoinSpokeService {
+/**
+ * Bitcoin over the MPC relay (relay id 322). Deposits ride memo mode: the reserve at output 0 and one
+ * `OP_RETURN 6a20<payloadHash>`, built here from the sender's confirmed UTXOs and only signed by the wallet. Withdrawals
+ * are authorised by a BIP-322 (scheme 9) or BIP-137 (scheme 8) signature over `0x<messageHash>`.
+ */
+export class BitcoinSpokeService implements MpcRelaySettlement {
   private readonly config: ConfigService;
-  public readonly rpcUrl: string;
-  public readonly radfi: RadfiProvider;
-  public readonly walletMode: WalletMode;
-  private readonly pollingIntervalMs: number;
-  private readonly maxTimeoutMs: number;
 
   constructor(config: ConfigService) {
     this.config = config;
-    // Only mainnet is supported, so the single Bitcoin chain config is used.
-    const chainConfig = config.getChainConfig(ChainKeys.BITCOIN_MAINNET);
-    this.rpcUrl = chainConfig.rpcUrl;
-    // Lets server-to-server callers attach Bound's `x-api-signature` HMAC header; undefined in browsers.
-    this.radfi = new RadfiProvider(chainConfig.radfi, { signer: config.radfiSigner });
-    this.walletMode = chainConfig.radfi.walletMode ?? 'TRADING';
-    this.pollingIntervalMs = chainConfig.pollingConfig.pollingIntervalMs;
-    this.maxTimeoutMs = chainConfig.pollingConfig.maxTimeoutMs;
   }
 
-  public getBtcNetwork(chainId: BitcoinChainKey): Network {
-    return this.config.getChainConfig(chainId).network === 'MAINNET' ? networks.bitcoin : networks.testnet;
+  // Read live: `ConfigService` can swap in backend-fetched config after construction.
+  private get chainConfig(): BitcoinSpokeChainConfig {
+    return this.config.getChainConfig(ChainKeys.BITCOIN_MPC_MAINNET);
   }
 
-  public async getBalance(tokenAddress: string, walletAddress: string): Promise<bigint> {
-    if (!tokenAddress || tokenAddress === '0x' || tokenAddress === 'BTC') {
-      const utxos = await this.fetchUTXOs(walletAddress);
-      const totalBalance = utxos.reduce((sum, utxo) => sum + utxo.value, 0);
-      return BigInt(totalBalance);
+  private get relayApiUrl(): BitcoinSpokeChainConfig['mpcRelayApiEndpoint'] {
+    return this.chainConfig.mpcRelayApiEndpoint;
+  }
+
+  /** The relay's id for this chain (322). */
+  private get chainId(): string {
+    return getMpcRelayChainInfo(ChainKeys.BITCOIN_MPC_MAINNET).chainId.toString();
+  }
+
+  private get esplora() {
+    return createEsploraClient(this.chainConfig.rpcUrl);
+  }
+
+  /**
+   * Deposit BTC via the MPC relay. A failed notify after broadcast warns and still resolves to the txid; an uncertain
+   * broadcast error throws {@link IndeterminateOutcomeError} carrying the txid, which must be settled, not resent.
+   */
+  public async deposit<R extends boolean = false>(
+    params: DepositParams<BitcoinChainKey, R>,
+  ): Promise<TxReturnType<BitcoinChainKey, R>> {
+    const { srcAddress, token, amount, data, to } = params;
+    if (token !== this.chainConfig.nativeToken) {
+      throw new Error('[BitcoinSpokeService.deposit] Bitcoin deposits carry native BTC only');
     }
-    throw new Error('Token balance queries not yet implemented for non-BTC assets');
+    if (amount <= 0n) throw new Error(`[BitcoinSpokeService.deposit] amount must be positive, got ${amount} sat`);
+    // Refuses P2SH, P2WSH and non-mainnet senders before any BTC moves.
+    const owner = parseBitcoinAddress(srcAddress);
+
+    const addr = await getDepositAddress(this.relayApiUrl, srcAddress, this.chainId, data);
+    if (!addr.ok) throw addr.error;
+    if (addr.value.depositMethod !== 'memo') {
+      throw new Error(
+        `[BitcoinSpokeService.deposit] relay returned a ${addr.value.depositMethod}-mode deposit, expected memo`,
+      );
+    }
+    const { reserveAddress, memo, hubWallet } = addr.value;
+    // The payment is irreversible, so the reserve is pinned: a tampered relay response must not redirect it.
+    if (reserveAddress !== this.chainConfig.addresses.reserve) {
+      throw new Error(
+        `[BitcoinSpokeService.deposit] relay reserve ${reserveAddress} is not the configured reserve ${this.chainConfig.addresses.reserve}; refusing to pay it`,
+      );
+    }
+    // The relay derives the hub wallet from `srcAddress`, so `to` is an assertion, not an instruction.
+    if (to.toLowerCase() !== hubWallet.toLowerCase()) {
+      throw new Error(
+        `[BitcoinSpokeService.deposit] relay derives hub wallet ${hubWallet} for ${srcAddress}, but the deposit targets ${to}`,
+      );
+    }
+    // Verifiers attest whatever payload the relay stored under the memo, so the memo must commit to our `data`.
+    const expectedMemo = computePayloadHash(hubWallet, data);
+    if (memo.toLowerCase() !== expectedMemo) {
+      throw new Error(
+        `[BitcoinSpokeService.deposit] relay memo ${memo} does not commit to this deposit's payload (expected ${expectedMemo})`,
+      );
+    }
+
+    const reserveScript = parseBitcoinAddress(reserveAddress).script;
+    const payment = { srcAddress, owner, reserveScript, amount, memo };
+
+    if ('raw' in params && params.raw) {
+      const tapInternalKey = owner.kind === 'p2tr' ? taprootInternalKey(params.srcPublicKey, owner) : undefined;
+      const built = await this.buildDeposit({ ...payment, tapInternalKey });
+      return {
+        from: srcAddress,
+        to: reserveAddress,
+        value: amount,
+        data: memo.slice(2).toLowerCase(),
+        token,
+        psbt: built.psbt.toBase64(),
+      } satisfies BitcoinRawTransaction as TxReturnType<BitcoinChainKey, R>;
+    }
+
+    const { walletProvider } = params;
+    const tapInternalKey =
+      owner.kind === 'p2tr' ? taprootInternalKey(await walletProvider.getPublicKey?.(), owner) : undefined;
+    const built = await this.buildDeposit({ ...payment, tapInternalKey });
+
+    // finalize=true: a private-key Taproot wallet signs the key path only then; every wallet's result shape is accepted.
+    const signed = await toSignedBitcoinTransaction(await walletProvider.signTransaction(built.psbt.toBase64(), true));
+    await assertBitcoinDeposit(signed, built, { owner, reserveScript, amount, memo });
+
+    const txHash = signed.getId();
+    let broadcastId: string;
+    try {
+      broadcastId = await this.esplora.broadcast(signed.toHex());
+    } catch (error) {
+      if (error instanceof BitcoinBroadcastRejectedError) {
+        // The node rejected it outright, so this transaction can never confirm: fail definitely and do not notify the
+        // relay about a txid that will not exist. The caller may build and send a fresh deposit.
+        throw new Error(`[BitcoinSpokeService.deposit] ${srcAddress}: ${error.message}`, { cause: error });
+      }
+      // The node may have accepted it before the error surfaced; notifying is harmless if it did not.
+      const notifiedAfterThrow = await this.submitDeposit(txHash);
+      if (!notifiedAfterThrow.ok) {
+        this.warnWithoutInterruptingDeposit(
+          '[BitcoinSpokeService.deposit] relay notify failed after a broadcast error',
+          { txHash, error: notifiedAfterThrow.error },
+        );
+      }
+      throw new IndeterminateOutcomeError(`Settle txHash ${txHash} and do not send again.`, { cause: error, txHash });
+    }
+    if (broadcastId !== txHash) {
+      throw new IndeterminateOutcomeError(
+        `[BitcoinSpokeService.deposit] node reported txid ${broadcastId}, but the signed tx is ${txHash}. Settle txHash ${txHash} and do not send again.`,
+        { cause: undefined, txHash },
+      );
+    }
+    const notified = await this.submitDeposit(txHash);
+    if (!notified.ok) {
+      this.warnWithoutInterruptingDeposit(
+        '[BitcoinSpokeService.deposit] relay notify failed; settle or submitMpcDeposit re-notifies it',
+        {
+          txHash,
+          error: notified.error,
+        },
+      );
+    }
+    return txHash satisfies string as TxReturnType<BitcoinChainKey, R>;
   }
 
-  /** In satoshis; only native BTC is readable — Rune ids (`block:tx`) are not in Esplora UTXOs, so they read 0n. */
+  private warnWithoutInterruptingDeposit(...args: Parameters<ConfigService['logger']['warn']>): void {
+    try {
+      this.config.logger.warn(...args);
+    } catch {
+      // The BTC may be sent already: a caller's logger must not replace the txid with its own error.
+    }
+  }
+
+  /** The unsigned deposit over the sender's confirmed UTXOs, at the current fee rate. */
+  private async buildDeposit(params: {
+    srcAddress: string;
+    owner: ParsedBitcoinAddress;
+    tapInternalKey?: Uint8Array;
+    reserveScript: Uint8Array;
+    amount: bigint;
+    memo: Hex;
+  }): Promise<BuiltBitcoinDeposit> {
+    const { srcAddress, owner, amount } = params;
+    const esplora = this.esplora;
+    const [utxos, feeRate] = await Promise.all([esplora.getUtxos(srcAddress), esplora.getFeeRate()]);
+    // Unconfirmed coins are left alone, so a deposit never chains onto a transaction that may be replaced.
+    const confirmed: BitcoinUtxo[] = utxos.filter(u => u.confirmed);
+    try {
+      const selected = selectBitcoinInputs({ owner, utxos: confirmed, amount, feeRate });
+      // Fetch previous transactions only for the chosen legacy inputs, so one unrelated UTXO cannot block the deposit.
+      if (owner.kind === 'p2pkh') {
+        selected.inputs = await Promise.all(
+          selected.inputs.map(async u => ({ ...u, prevTxHex: await esplora.getTxHex(u.txid) })),
+        );
+      }
+      return await buildBitcoinDepositPsbt({ ...params, selected });
+    } catch (error) {
+      throw new Error(
+        `[BitcoinSpokeService.deposit] ${srcAddress}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
+  }
+
+  /** Notify the relay of a broadcast deposit with retries; a failure keeps the txid, the only handle to re-notify. */
+  public async submitDeposit(txHash: string): Promise<Result<void>> {
+    const hash = canonicalTxHash(txHash);
+    try {
+      await this.retryNotify(() => notify(this.relayApiUrl, this.chainId, hash));
+      return { ok: true, value: undefined };
+    } catch (error) {
+      return {
+        ok: false,
+        error: new Error(`mpc-relay: deposit ${hash} was not notified — re-notify this tx hash to settle it`, {
+          cause: error,
+        }),
+      };
+    }
+  }
+
+  /** `retry` reacts to a throw while `notify` reports failure in its Result, so rethrow it. */
+  private async retryNotify(send: () => Promise<Result<NotifyResponse>>): Promise<void> {
+    await retry(async () => {
+      const res = await send();
+      if (!res.ok) throw res.error;
+    });
+  }
+
+  public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
+    const hash = canonicalTxHash(txHash);
+    // The relay retries an under-confirmed notify for a while; re-notifying covers a confirmation that takes longer.
+    const renotify = setInterval(() => {
+      void notify(this.relayApiUrl, this.chainId, hash);
+    }, RENOTIFY_INTERVAL_MS);
+    try {
+      return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash, DEPOSIT_OUTPUT_INDEX), {
+        timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
+        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+      });
+    } finally {
+      clearInterval(renotify);
+    }
+  }
+
+  public async getDepositRecord(txHash: string): Promise<Result<DepositRecord>> {
+    return getDeposit(this.relayApiUrl, toDepositId(this.chainId, canonicalTxHash(txHash), DEPOSIT_OUTPUT_INDEX));
+  }
+
+  /**
+   * In sats; Bitcoin is BTC only, so `token` does not choose anything. Sums the confirmed UTXOs a single deposit could
+   * select, which pays both the amount and the miner fee.
+   */
+  public async getDeposit(params: GetDepositParams<BitcoinChainKey>): Promise<bigint> {
+    const { kind } = parseBitcoinAddress(params.srcAddress);
+    const esplora = this.esplora;
+    const confirmed = (await esplora.getUtxos(params.srcAddress)).filter(u => u.confirmed);
+    const spendableAt = (feeRate: number) => spendableBitcoinBalance(confirmed, kind, feeRate);
+    // A higher rate only drops small coins, so when the lowest and highest rates agree the live one cannot matter.
+    const balance = spendableAt(1);
+    if (balance === spendableAt(MAX_FEE_RATE_SAT_VB)) return balance;
+    return spendableAt(await esplora.getFeeRate());
+  }
+
   public async getWalletBalance(params: GetBalanceParams<BitcoinChainKey>): Promise<bigint> {
-    const { srcChainKey, srcAddress, token } = params;
-
-    if (isNativeToken(srcChainKey, token)) {
-      const utxos = await this.fetchUTXOs(srcAddress);
-      return BigInt(utxos.reduce((sum, utxo) => sum + utxo.value, 0));
-    }
-
-    return 0n;
+    return this.getDeposit({
+      srcChainKey: params.srcChainKey,
+      srcAddress: params.srcAddress,
+      token: params.token.address,
+    });
   }
 
+  /** Keyed by `token.address`. */
   public async getWalletBalances(params: GetBalancesParams<BitcoinChainKey>): Promise<WalletBalanceMap> {
     const { srcChainKey, srcAddress, tokens } = params;
     const collector = createBalanceCollector({ logger: this.config.logger, chainKey: srcChainKey });
@@ -131,554 +349,124 @@ export class BitcoinSpokeService {
     return collector.finish();
   }
 
-  public async fetchScriptPubKey(utxo: BitcoinUTXO): Promise<string> {
-    const { Transaction } = await import('bitcoinjs-lib');
-    const txHex = await this.fetchRawTransaction(utxo.txid);
-    const tx = Transaction.fromHex(txHex);
-    const out = tx.outs[utxo.vout];
-    if (!out) {
-      throw new Error(`UTXO not found: ${utxo.txid}:${utxo.vout}`);
-    }
-    return out.script.toString('hex');
+  /** Fee (sats) of a one-input deposit with change from the sender's address type, at the current 3-block rate. */
+  public async estimateGas(params: EstimateGasParams<BitcoinChainKey>): Promise<BitcoinGasEstimate> {
+    const kind = parseBitcoinAddress(params.tx.from).kind;
+    const feeRate = await this.esplora.getFeeRate();
+    return { fee: bitcoinDepositFee(kind, 1, true, feeRate), feeRate };
   }
 
-  /** The address for hub wallet derivation and relay submission: the trading wallet in TRADING mode. Use it everywhere. */
-  public async getEffectiveWalletAddress(personalAddress: string): Promise<string> {
-    if (this.walletMode === 'TRADING') {
-      const tradingWallet = await this.radfi.getTradingWallet(personalAddress);
-      return tradingWallet.tradingAddress;
-    }
-    return personalAddress;
-  }
-
-  /** The trading wallet address for `personalAddress`. */
-  public async getTradingWalletAddress(personalAddress: string): Promise<string> {
-    const tradingWallet = await this.radfi.getTradingWallet(personalAddress);
-    return tradingWallet.tradingAddress;
-  }
-
-  public async getFeeRateEstimate(targetBlocks = 6): Promise<number> {
-    try {
-      const response = await fetch(`${this.rpcUrl}/fee-estimates`);
-      if (!response.ok) {
-        return BITCOIN_DEFAULT_FEE_RATE;
-      }
-      const feeEstimates = await response.json();
-      return feeEstimates[targetBlocks] ?? BITCOIN_DEFAULT_FEE_RATE;
-    } catch {
-      return BITCOIN_DEFAULT_FEE_RATE;
-    }
-  }
-
-  /** Estimated fee in satoshis. */
-  public async estimateGas(params: EstimateGasParams<BitcoinChainKey>): Promise<bigint> {
-    if (typeof params.tx === 'string') {
-      throw new Error('[BitcoinSpokeService.estimateGas] string tx not supported');
-    }
-    const txBytes = Buffer.from(params.tx.data, 'hex');
-    const vsize = Math.ceil(txBytes.length);
-    const feeRate = await this.getFeeRateEstimate();
-    const feeRateBigInt = typeof feeRate === 'bigint' ? feeRate : BigInt(Math.ceil(feeRate));
-    return BigInt(vsize) * feeRateBigInt;
-  }
-
-  public async getDeposit(params: GetDepositParams<BitcoinChainKey>): Promise<bigint> {
-    const assetManagerAddress = this.config.getChainConfig(params.srcChainKey).addresses.assetManager;
-    const utxos = await this.fetchUTXOs(assetManagerAddress);
-    const totalBalance = utxos.reduce((sum, utxo) => sum + utxo.value, 0);
-
-    return BigInt(totalBalance);
-  }
-
-  /** Fund the Bound Exchange trading wallet with BTC from the user's personal wallet; returns the funding txid. */
-  public async fundTradingWallet(
-    amount: bigint,
-    walletAddress: string,
-    walletProvider: IBitcoinWalletProvider,
-  ): Promise<string> {
-    const { tradingAddress } = await this.radfi.getTradingWallet(walletAddress);
-
-    return walletProvider.sendBitcoin(tradingAddress, amount);
-  }
-
+  /** Withdraw / borrow (hub→Bitcoin) via the MPC relay; resolves to the `trackingId`. Raw mode is unsupported. */
   public async sendMessage<Raw extends boolean>(
-    params: SendMessageParams<BitcoinChainKey, Raw> & { walletMode?: WalletMode },
+    params: SendMessageParams<BitcoinChainKey, Raw>,
   ): Promise<TxReturnType<BitcoinChainKey, Raw>> {
-    return (await this.encodeWithdrawalData(params)) satisfies TxReturnType<BitcoinChainKey, Raw>;
-  }
-
-  /**
-   * Relay identity for an on-demand borrow/withdraw (no broadcast tx): submitted as tx_hash `withdraw`, polled under
-   * `od:` + keccak256 of the ASCII `payload_hex` string (the hex characters, not the decoded bytes).
-   */
-  public getOnDemandRelayIdentity(tx: string): { srcTxHash: string; data: OnDemandRelayData; pollTxHash: string } {
-    const data = JSON.parse(tx) as OnDemandRelayData;
-    const payloadHex = data.payload_hex.startsWith('0x') ? data.payload_hex.slice(2) : data.payload_hex;
-    const pollTxHash = `od:${keccak256(stringToBytes(payloadHex)).slice(2)}`;
-    return { srcTxHash: 'withdraw', data, pollTxHash };
-  }
-
-  public async buildBitcoinTransaction(
-    utxos: BitcoinUTXO[],
-    outputs: Array<{ address: string; value: number }>,
-    changeAddress: string,
-    chainId: BitcoinChainKey,
-    walletProvider: IBitcoinWalletProvider,
-    feeRate?: number,
-    opReturnOutputVbytes?: number,
-  ): Promise<Psbt> {
-    const { payments, Psbt } = await import('bitcoinjs-lib');
-    const psbt = new Psbt({ network: this.getBtcNetwork(chainId) });
-    const effectiveFeeRate = feeRate ?? (await this.getFeeRateEstimate());
-    const walletAddress = await walletProvider.getWalletAddress();
-    const addressType = detectBitcoinAddressType(walletAddress);
-
-    let inputSum = 0;
-    const outputSum = outputs.reduce((sum, o) => sum + o.value, 0);
-
-    for (const utxo of utxos) {
-      if (!utxo.status.confirmed) continue;
-
-      const scriptPubKey = await this.fetchScriptPubKey(utxo);
-      const isTaproot = scriptPubKey.startsWith('51');
-      const isSegwitV0 = scriptPubKey.startsWith('00');
-      const isP2SH = scriptPubKey.startsWith('a9');
-
-      if (isTaproot) {
-        if (!walletProvider.getPublicKey) {
-          throw new Error('Missing public key for P2TR input');
-        }
-        const tapInternalKey = await walletProvider.getPublicKey();
-        psbt.addInput({
-          hash: utxo.txid,
-          index: utxo.vout,
-          witnessUtxo: {
-            script: Buffer.from(scriptPubKey, 'hex'),
-            value: utxo.value,
-          },
-          tapInternalKey: Buffer.from(tapInternalKey, 'hex'),
-        });
-      } else if (isP2SH) {
-        // P2SH-P2WPKH (Nested SegWit): needs witnessUtxo + redeemScript
-        if (!walletProvider.getPublicKey) {
-          throw new Error('Missing public key for P2SH-P2WPKH input');
-        }
-        const pubKeyHex = await walletProvider.getPublicKey();
-        const redeemScript = payments.p2wpkh({
-          pubkey: Buffer.from(pubKeyHex, 'hex'),
-          network: this.getBtcNetwork(chainId),
-        }).output;
-        psbt.addInput({
-          hash: utxo.txid,
-          index: utxo.vout,
-          witnessUtxo: {
-            script: Buffer.from(scriptPubKey, 'hex'),
-            value: utxo.value,
-          },
-          redeemScript,
-        });
-      } else if (isSegwitV0) {
-        psbt.addInput({
-          hash: utxo.txid,
-          index: utxo.vout,
-          witnessUtxo: {
-            script: Buffer.from(scriptPubKey, 'hex'),
-            value: utxo.value,
-          },
-        });
-      } else {
-        const txHex = await this.fetchRawTransaction(utxo.txid);
-        psbt.addInput({
-          hash: utxo.txid,
-          index: utxo.vout,
-          nonWitnessUtxo: Buffer.from(txHex, 'hex'),
-        });
-      }
-
-      inputSum += utxo.value;
-
-      // Conservative estimate without change yet
-      const estimatedSize = estimateBitcoinTxSize(psbt.inputCount, outputs.length, addressType, opReturnOutputVbytes);
-      const estimatedFee = Math.ceil(effectiveFeeRate * estimatedSize);
-
-      if (inputSum >= outputSum + estimatedFee + DUST_THRESHOLD) {
-        break;
-      }
+    if ('raw' in params && params.raw) {
+      throw new Error('[BitcoinSpokeService.sendMessage] raw mode is not supported for Bitcoin withdrawals');
+    }
+    // `data` is variable-length inside the signed digest's unframed concat, so `to` must be exactly 20 bytes.
+    if (!isAddress(params.dstAddress)) {
+      throw new Error(`[BitcoinSpokeService.sendMessage] invalid hub wallet address: ${params.dstAddress}`);
     }
 
-    for (const output of outputs) {
-      psbt.addOutput({
-        address: output.address,
-        value: output.value,
-      });
-    }
-
-    const sizeWithChange = estimateBitcoinTxSize(
-      psbt.inputCount,
-      outputs.length + 1,
-      addressType,
-      opReturnOutputVbytes,
-    );
-    const sizeWithoutChange = estimateBitcoinTxSize(psbt.inputCount, outputs.length, addressType, opReturnOutputVbytes);
-
-    const feeWithChange = Math.ceil(effectiveFeeRate * sizeWithChange);
-    const feeWithoutChange = Math.ceil(effectiveFeeRate * sizeWithoutChange);
-
-    let change = inputSum - outputSum - feeWithChange;
-
-    if (change < 0) {
-      const confirmedCount = utxos.filter(u => u.status.confirmed).length;
-      const unconfirmedCount = utxos.length - confirmedCount;
-      const hint =
-        unconfirmedCount > 0 ? ` (${unconfirmedCount} unconfirmed UTXO(s) skipped — wait for confirmation)` : '';
-      throw new Error(`Insufficient funds. Need ${outputSum + feeWithChange} satoshis, have ${inputSum}${hint}`);
-    }
-
-    if (change > DUST_THRESHOLD) {
-      psbt.addOutput({
-        address: changeAddress,
-        value: change,
-      });
-    } else {
-      const finalFee = feeWithoutChange;
-      change = inputSum - outputSum - finalFee;
-
-      if (change < 0) {
-        throw new Error(`Insufficient funds after dust handling. Need ${outputSum + finalFee}`);
-      }
-    }
-
-    return psbt;
-  }
-
-  public async deposit<Raw extends boolean = false>(
-    params: DepositParams<BitcoinChainKey, Raw>,
-  ): Promise<TxReturnType<BitcoinChainKey, Raw>> {
-    try {
-      const {
-        srcChainKey,
-        srcAddress: from,
-        token,
-        amount,
-        data = '0x',
-        accessToken = this.radfi.accessToken,
-      } = params;
-      const chainConfig = this.config.getChainConfig(srcChainKey);
-
-      const returnRawTx = (psbtBase64: string): TxReturnType<BitcoinChainKey, Raw> =>
-        ({
-          from: from,
-          to: chainConfig.addresses.assetManager,
-          value: amount,
-          data: psbtBase64,
-        }) satisfies TxReturnType<BitcoinChainKey, true> as TxReturnType<BitcoinChainKey, Raw>;
-
-      if (this.walletMode === 'TRADING') {
-        const tokenId = Object.values(chainConfig.supportedTokens).find(t => t.address === token)?.address;
-
-        if (!tokenId) {
-          throw new Error(`Unsupported token: ${token}`);
-        }
-
-        let hashedData = data.startsWith('0x') ? data.slice(2) : data;
-        hashedData = hashedData.length === 64 ? hashedData : keccak256(`0x${hashedData}`).slice(2);
-
-        const withdrawTx = await this.radfi.createWithdrawTransaction(
-          {
-            token: tokenId,
-            amount,
-            recipient: chainConfig.addresses.assetManager,
-            userAddress: from,
-            data: hashedData,
-          },
-          accessToken,
-        );
-
-        if (params.raw === true) {
-          return returnRawTx(withdrawTx.base64Psbt);
-        }
-
-        const signedTx = await params.walletProvider.signTransaction(withdrawTx.base64Psbt, false);
-        const signedBase64Tx = normalizePsbtToBase64(signedTx);
-
-        return (await this.radfi.requestRadfiSignature(
-          {
-            userAddress: from,
-            signedBase64Tx,
-            // Lets the Bound Exchange backend auto-resubmit a stuck intent relay (`to` is the hub wallet, `data` the full payload).
-            relayData: { address: params.to, payload: data },
-          },
-          accessToken,
-        )) satisfies TxReturnType<BitcoinChainKey, false> as TxReturnType<BitcoinChainKey, Raw>;
-      }
-
-      // PSBT construction needs walletProvider even in raw mode (address derivation).
-      if (params.raw === true) {
-        throw new Error(
-          'Raw mode is not supported for normal Bitcoin deposits. Use TRADING wallet mode for raw transactions.',
-        );
-      }
-
-      const [allUtxos, mempoolSpent] = await Promise.all([
-        this.fetchUTXOs(from),
-        this.fetchMempoolSpentOutpoints(from),
-      ]);
-
-      const utxos = allUtxos.filter(u => !mempoolSpent.has(`${u.txid}:${u.vout}`));
-
-      if (!utxos?.length) {
-        throw new Error('No UTXOs available for deposit');
-      }
-
-      const depositPsbt = await this.buildDepositPsbt(
-        from,
-        params.walletProvider,
-        srcChainKey,
-        token,
-        amount,
-        data,
-        utxos,
-      );
-
-      return (await this.signAndBroadcastTransaction(depositPsbt, params.walletProvider)) satisfies TxReturnType<
-        BitcoinChainKey,
-        false
-      > as TxReturnType<BitcoinChainKey, Raw>;
-    } catch (error) {
-      this.config.logger.error('Error during deposit', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Sign a Bound-built unsigned TRADING PSBT (from `deposit({ raw: true })` / Swaps API) and send it to Bound to co-sign
-   * and broadcast. `relayData` is not recoverable from `rawTx` (its `to` is the asset manager), so callers must supply it.
-   */
-  public async signAndSubmitRawTransaction(params: {
-    rawTx: BitcoinRawTransaction;
-    walletProvider: IBitcoinWalletProvider;
-    relayData?: RelayExtraData;
-    accessToken?: string;
-  }): Promise<string> {
-    if (this.walletMode !== 'TRADING') {
-      throw new Error('signAndSubmitRawTransaction requires TRADING wallet mode.');
-    }
-    const { rawTx, walletProvider, relayData, accessToken = this.radfi.accessToken } = params;
-    // Bitcoin's Swaps API raw tx hits the permissive `AnyRawTxSchema` upstream, so guard the fields used here.
-    if (!rawTx?.data || !rawTx?.from) {
-      throw new Error('signAndSubmitRawTransaction: rawTx.data (PSBT) and rawTx.from are required.');
-    }
-    const signedTx = await walletProvider.signTransaction(rawTx.data, false);
-    const signedBase64Tx = normalizePsbtToBase64(signedTx);
-    return this.radfi.requestRadfiSignature({ userAddress: rawTx.from, signedBase64Tx, relayData }, accessToken);
-  }
-
-  public async buildDepositPsbt(
-    walletAddress: string,
-    walletProvider: IBitcoinWalletProvider,
-    srcChainKey: BitcoinChainKey,
-    token: string,
-    amount: bigint,
-    data: string,
-    utxos: BitcoinUTXO[],
-  ): Promise<Psbt> {
-    const chainConfig = this.config.getChainConfig(srcChainKey);
-    const assetManagerAddress = chainConfig.addresses.assetManager;
-    const isNativeBtc = isNativeBitcoinToken(chainConfig, token);
-
-    if (isNativeBtc) {
-      const { opcodes, script } = await import('bitcoinjs-lib');
-      const OP_RETURN = opcodes.OP_RETURN;
-      const OP_12 = opcodes.OP_12;
-      if (OP_RETURN === undefined || OP_12 === undefined) {
-        throw new Error('bitcoinjs-lib opcodes OP_RETURN or OP_12 are undefined');
-      }
-
-      const OP_RADFI_SODAX_DATA = 0x31;
-      const payload = Buffer.concat([Buffer.from([OP_RADFI_SODAX_DATA]), Buffer.from(data.slice(2), 'hex')]);
-      const opReturnOutputVbytes = calcOpReturnOutputVbytes(payload.length);
-
-      const outputs = [
-        {
-          address: assetManagerAddress,
-          value: Number(amount),
-        },
-      ];
-
-      const psbt = await this.buildBitcoinTransaction(
-        utxos,
-        outputs,
-        walletAddress,
-        srcChainKey,
-        walletProvider,
-        undefined,
-        opReturnOutputVbytes,
-      );
-
-      const compiledScript = script.compile([OP_RETURN, OP_12, payload]);
-
-      psbt.addOutput({
-        script: compiledScript,
-        value: 0,
-      });
-
-      return psbt;
-    }
-    throw new Error(`Non-BTC token deposits not yet implemented (token: ${token})`);
-  }
-
-  public async fetchUTXOs(address: string): Promise<BitcoinUTXO[]> {
-    const response = await fetch(`${this.rpcUrl}/address/${address}/utxo`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch UTXOs: ${response.statusText}`);
-    }
-    return await response.json();
-  }
-
-  /** `txid:vout` outpoints spent by unconfirmed mempool txs, excluded to avoid double-spends. */
-  private async fetchMempoolSpentOutpoints(address: string): Promise<Set<string>> {
-    try {
-      const response = await fetch(`${this.rpcUrl}/address/${address}/txs/mempool`);
-      if (!response.ok) return new Set();
-      const mempoolTxs: Array<{ vin: Array<{ txid: string; vout: number }> }> = await response.json();
-      const spent = new Set<string>();
-      for (const tx of mempoolTxs) {
-        for (const input of tx.vin) {
-          spent.add(`${input.txid}:${input.vout}`);
-        }
-      }
-      return spent;
-    } catch {
-      return new Set();
-    }
-  }
-
-  public async fetchRawTransaction(txid: string): Promise<string> {
-    const response = await fetch(`${this.rpcUrl}/tx/${txid}/hex`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch transaction: ${response.statusText}`);
-    }
-    return await response.text();
-  }
-
-  public async encodeWithdrawalData<Raw extends boolean>(
-    params: SendMessageParams<BitcoinChainKey, Raw> & { walletMode?: WalletMode },
-  ): Promise<TxReturnType<BitcoinChainKey, Raw>> {
-    const { srcAddress: from, srcChainKey, dstChainKey, payload: data, walletMode = 'TRADING' } = params;
-    let srcAddress = from;
-    const addressType = detectBitcoinAddressType(from);
-
-    if (walletMode === 'TRADING') {
-      // No personal-address fallback: the relay derives the hub wallet from the trading address, so a mismatched
-      // src_address must throw instead.
-      srcAddress = (await this.radfi.getTradingWallet(srcAddress)).tradingAddress;
-    }
-    const payload: BtcPayload = {
-      src_address: srcAddress,
-      data: data,
-      src_chain_id: Number(getIntentRelayChainId(srcChainKey)),
-      dst_chain_id: Number(getIntentRelayChainId(dstChainKey)),
-      wallet_used: this.walletMode,
-      timestamp: Date.now(),
-      address_type: addressType,
+    const sender = bitcoinIdentityBytes(params.srcAddress);
+    const message = {
+      to: params.dstAddress as Hex, // hub wallet that executes the calls
+      data: params.payload,
+      nonce: randomWithdrawNonce(),
+      chainId: BigInt(this.chainId), // the relay's source-chain id, not the hub's
+      sender,
     };
-    const orderedPayload = encodeBtcPayloadToBytes(payload);
+    const text = bitcoinSignText(computeSignedMessageHash(message));
+    const signature = normalizeBitcoinSignature(await params.walletProvider.signBip322Message(text));
+    // Fails here, with a specific reason, rather than at the relay if the wallet signed for another key or text.
+    await verifyBitcoinSignature(text, sender, signature);
 
-    const onDemandWithdraw: OnDemandBtcPayload = {
-      payload_hex: Buffer.from(orderedPayload).toString('hex'),
-      signature: undefined,
+    const request = {
+      message: { ...message, nonce: message.nonce.toString(), chainId: message.chainId.toString() },
+      signature: signature.signature,
+      scheme: signature.scheme,
     };
-
-    if (params.raw === true) {
-      return JSON.stringify(onDemandWithdraw) satisfies TxReturnType<BitcoinChainKey, true> as TxReturnType<
-        BitcoinChainKey,
-        Raw
-      >;
-    }
-
-    // P2WPKH/P2TR sign via BIP322, P2SH/P2PKH via ECDSA (wallets reject the other). The relay needs base64 plus the
-    // public key, since BIP322/Taproot signatures are not public-key-recoverable.
-    if (!params.walletProvider.getPublicKey) {
-      throw new Error('Wallet provider does not support getPublicKey');
-    }
-    const rawSignature = usesBip322MessageSigning(addressType)
-      ? await params.walletProvider.signBip322Message(orderedPayload)
-      : await params.walletProvider.signEcdsaMessage(orderedPayload);
-    onDemandWithdraw.signature = normalizeSignatureToBase64(rawSignature);
-    onDemandWithdraw.public_key = await params.walletProvider.getPublicKey();
-
-    return JSON.stringify(onDemandWithdraw) satisfies TxReturnType<BitcoinChainKey, false> as TxReturnType<
-      BitcoinChainKey,
-      Raw
-    >;
-  }
-
-  public async signAndBroadcastTransaction(
-    psbt: Psbt | string,
-    walletProvider: IBitcoinWalletProvider,
-  ): Promise<string> {
-    const psbtBase64 = typeof psbt === 'string' ? psbt : psbt.toBase64();
-
-    // finalize=false so every wallet type returns a signed PSBT; finalization happens here.
-    const signedRaw = await walletProvider.signTransaction(psbtBase64, false);
-    const { Psbt } = await import('bitcoinjs-lib');
-    // Unisat/OKX return hex, Xverse/private-key return base64 — normalize before parsing
-    const signedPsbt = Psbt.fromBase64(normalizePsbtToBase64(signedRaw));
-
-    // Some wallets finalize inputs internally regardless of the flag; skip if already done
-    try {
-      signedPsbt.finalizeAllInputs();
-    } catch {
-      // inputs already finalized by wallet
-    }
-
-    const txHex = signedPsbt.extractTransaction().toHex();
-    const txHash = await this.broadcastTransaction(txHex);
-
-    return txHash;
-  }
-
-  private async broadcastTransaction(txHex: string): Promise<string> {
-    const response = await fetch(`${this.rpcUrl}/tx`, {
-      method: 'POST',
-      body: txHex,
+    const trackingId = await submitFreshWithdrawWithBackoff(async () => {
+      const res = await submitWithdraw(this.relayApiUrl, request);
+      if (!res.ok) throw res.error;
+      return res.value.trackingId;
     });
+    return trackingId satisfies string as TxReturnType<BitcoinChainKey, Raw>;
+  }
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Failed to broadcast transaction: ${errorText}`);
+  public async getWithdrawalRecord(trackingId: string): Promise<Result<WithdrawalRecord>> {
+    return getWithdrawal(this.relayApiUrl, trackingId);
+  }
+
+  public async waitForWithdrawal(
+    trackingId: string,
+    timeout?: number,
+    until?: WithdrawalSettledOn,
+  ): Promise<Result<WithdrawalRecord>> {
+    return waitForWithdrawal(this.relayApiUrl, trackingId, {
+      until,
+      timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
+      pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+    });
+  }
+
+  /** Notify the relay of a hub tx releasing to Bitcoin; it has no hub watcher and learns of it only through `/notify`. */
+  public async submitHubRelease(release: HubRelease): Promise<Result<void>> {
+    const { hubChainId, hubTxHash } = release;
+    try {
+      await this.retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
+      return { ok: true, value: undefined };
+    } catch (error) {
+      // The hub has already burned the tokens; the hash is what a retry has to re-notify.
+      return {
+        ok: false,
+        error: new Error(`mpc-relay: hub tx ${hubTxHash} was not notified — re-notify it to release`, { cause: error }),
+      };
     }
+  }
 
-    return await response.text();
+  /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
+  public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
+    const { hubChainId, hubTxHash } = release;
+    const renotify = setInterval(() => {
+      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
+    }, RENOTIFY_INTERVAL_MS);
+    try {
+      return await waitForHubRelease(this.relayApiUrl, release, {
+        timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
+        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+      });
+    } finally {
+      clearInterval(renotify);
+    }
+  }
+
+  public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {
+    return getDeposit(this.relayApiUrl, toHubReleaseId(release));
   }
 
   public async waitForTransactionReceipt(
     params: WaitForTxReceiptParams<BitcoinChainKey>,
   ): Promise<Result<WaitForTxReceiptReturnType<BitcoinChainKey>>> {
-    const { txHash, pollingIntervalMs = this.pollingIntervalMs, maxTimeoutMs = this.maxTimeoutMs } = params;
-    const deadline = Date.now() + maxTimeoutMs;
-
-    while (Date.now() < deadline) {
-      try {
-        const response = await fetch(`${this.rpcUrl}/tx/${txHash}`);
-        if (response.ok) {
-          const result = await response.json();
-          if (result.status?.confirmed) {
-            return { ok: true, value: { status: 'success', receipt: result satisfies BitcoinRawTransactionReceipt } };
-          }
+    const txid = canonicalTxHash(params.txHash);
+    const polling = this.chainConfig.pollingConfig;
+    const receipt = await pollUntil(
+      async (remainingMs): Promise<BitcoinRawTransactionReceipt | undefined> => {
+        if (remainingMs <= 0) return undefined;
+        try {
+          const status = await this.esplora.getTxStatus(txid);
+          if (status?.confirmed) return { txid, confirmed: true, block_height: status.blockHeight };
+        } catch (error) {
+          this.config.logger.debug('[BitcoinSpokeService.waitForTransactionReceipt] poll error', { error });
         }
-      } catch {
-        // transient error — retry
-      }
-      await sleep(pollingIntervalMs);
-    }
-
-    return {
-      ok: true,
-      value: {
-        status: 'timeout',
-        error: new Error(`Timed out after ${maxTimeoutMs}ms waiting for Bitcoin transaction ${txHash}`),
+        return undefined;
       },
-    };
+      {
+        intervalMs: resolveTimeoutMs(params.pollingIntervalMs, polling.pollingIntervalMs),
+        timeoutMs: resolveTimeoutMs(params.maxTimeoutMs, polling.maxTimeoutMs),
+      },
+    );
+    if (receipt) return { ok: true, value: { status: 'success', receipt } };
+    return { ok: true, value: { status: 'timeout', error: new Error(`bitcoin tx ${txid} not confirmed in time`) } };
   }
 }

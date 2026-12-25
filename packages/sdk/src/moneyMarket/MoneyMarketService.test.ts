@@ -4,7 +4,6 @@ import {
   IndeterminateOutcomeError,
   spokeChainConfig,
   type Address,
-  type IBitcoinWalletProvider,
   type IEvmWalletProvider,
   type Result,
   type SpokeChainKey,
@@ -19,7 +18,6 @@ import { EvmVaultTokenService } from '../shared/services/hub/EvmVaultTokenServic
 import * as IntentRelayApiService from '../shared/services/intentRelay/IntentRelayApiService.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import {
-  mockBitcoinWalletProvider,
   mockEvmWalletProvider,
   mockSolanaWalletProvider,
   mockStellarWalletProvider,
@@ -111,7 +109,6 @@ const MONAD_RECIPIENT = {
 const mockEvmProvider = mockEvmWalletProvider();
 const mockSolanaProvider = mockSolanaWalletProvider();
 const mockStellarProvider = mockStellarWalletProvider();
-const mockBitcoinProvider = mockBitcoinWalletProvider();
 
 // Per-action params factories. Keeping K generic lets test call sites pass a literal ChainKey
 // and have it inferred all the way to walletProvider narrowing.
@@ -651,35 +648,10 @@ describe('MoneyMarketService.createSupplyIntent', () => {
       // buildSupplyData receives toHubWallet (the dst lookup result), not the src hub wallet.
       expect(buildSpy).toHaveBeenCalledWith(ChainKeys.BSC_MAINNET, SAMPLE_EVM_TOKEN, 1_000_000n, TO_HUB_WALLET);
     });
-
-    it('on Bitcoin: derives the hub wallet from the Bound Exchange trading address, not the personal address', async () => {
-      const TRADING_ADDRESS = 'bc1p-trading-wallet';
-      const getEffSpy = vi.spyOn(sodax.spoke.bitcoin, 'getEffectiveWalletAddress').mockResolvedValue(TRADING_ADDRESS);
-      const ensureSpy = vi.spyOn(sodax.spoke.bitcoin.radfi, 'ensureRadfiAccessToken').mockResolvedValue(undefined);
-      vi.spyOn(sodax.moneyMarket, 'buildSupplyData').mockReturnValueOnce('0xsupply-data');
-      const depositSpy = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValueOnce({ ok: true, value: '0xdeposit-hash' });
-
-      const result = await sodax.moneyMarket.createSupplyIntent({
-        raw: false,
-        params: supplyParams(ChainKeys.BITCOIN_MAINNET),
-        walletProvider: mockBitcoinProvider,
-      });
-
-      expectOk(result);
-      // personal srcAddress is resolved to the trading wallet before hub-wallet derivation
-      expect(getEffSpy).toHaveBeenCalledWith(SAMPLE_USER_ADDRESS);
-      expect(ensureSpy).toHaveBeenCalledWith(mockBitcoinProvider);
-      // hub wallet is derived from the trading address (matches what the relay credits), never the personal one
-      expect(mocks.getUserHubWalletAddress).toHaveBeenCalledWith(TRADING_ADDRESS, ChainKeys.BITCOIN_MAINNET);
-      expect(mocks.getUserHubWalletAddress).not.toHaveBeenCalledWith(SAMPLE_USER_ADDRESS, ChainKeys.BITCOIN_MAINNET);
-      // the spoke deposit must also use the trading address, or the hub executes through a wallet with no BTC
-      expect(depositSpy.mock.calls[0]?.[0]?.srcAddress).toBe(TRADING_ADDRESS);
-    });
   });
 
   it('refuses invalid input before building any tx', async () => {
     // Collaborators are no-op mocks so a guard regression can never reach a real deposit/tx (which costs money).
-    const getEffSpy = vi.spyOn(sodax.spoke.bitcoin, 'getEffectiveWalletAddress').mockResolvedValue('bc1p-trading');
     const depositSpy = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: '0xunused' });
     for (const { label, params, walletProvider, message } of INVALID_INPUTS) {
       const result = await sodax.moneyMarket.createSupplyIntent({
@@ -689,18 +661,6 @@ describe('MoneyMarketService.createSupplyIntent', () => {
       });
       expectRefusal(result, message, label);
     }
-
-    // A non-raw Bitcoin deposit MUST sign via a Bitcoin wallet provider; `undefined` slips past the generic
-    // walletProvider check, so this guard fails it fast, before resolving the trading address.
-    const noBitcoinProvider = await sodax.moneyMarket.createSupplyIntent({
-      raw: false,
-      params: supplyParams(ChainKeys.BITCOIN_MAINNET),
-      // Deliberate cast: the guard under test is exactly the missing-provider case.
-      walletProvider: undefined as unknown as IBitcoinWalletProvider,
-    });
-    const error = expectErr(noBitcoinProvider, 'VALIDATION_FAILED', { field: 'walletProvider' }, 'Bitcoin');
-    expect(String(error)).toMatch(/Expected bitcoin wallet provider/);
-    expect(getEffSpy).not.toHaveBeenCalled();
 
     vi.spyOn(sodax.config, 'isMoneyMarketSupportedToken').mockReturnValueOnce(false);
     const unsupported = await sodax.moneyMarket.createSupplyIntent({
@@ -858,31 +818,6 @@ describe('MoneyMarketService.createBorrowIntent', () => {
       // The relay fails these terminally after the hub has burned the funds, so nothing may be sent.
       expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED', message: /does not exist/ } });
       expect(sendSpy).not.toHaveBeenCalled();
-    });
-
-    it('on Bitcoin source: derives the hub wallet from the trading address but passes the personal srcAddress', async () => {
-      const TRADING = 'bc1p-trading-wallet';
-      const getEffSpy = vi.spyOn(sodax.spoke.bitcoin, 'getEffectiveWalletAddress').mockResolvedValue(TRADING);
-      vi.spyOn(sodax.moneyMarket, 'buildBorrowData').mockReturnValueOnce('0xborrow-data');
-      const sendSpy = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValueOnce({ ok: true, value: '0xsend-hash' });
-
-      const result = await sodax.moneyMarket.createBorrowIntent({
-        raw: false,
-        params: {
-          ...borrowParams(ChainKeys.BITCOIN_MAINNET),
-          dstChainKey: ChainKeys.BSC_MAINNET,
-          dstAddress: SAMPLE_DST_ADDRESS,
-        },
-        walletProvider: mockBitcoinProvider,
-      });
-
-      expectOk(result);
-      expect(getEffSpy).toHaveBeenCalledWith(SAMPLE_USER_ADDRESS);
-      // hub wallet is derived from the trading address (where collateral/debt live)
-      expect(mocks.getUserHubWalletAddress).toHaveBeenCalledWith(TRADING, ChainKeys.BITCOIN_MAINNET);
-      expect(mocks.getUserHubWalletAddress).not.toHaveBeenCalledWith(SAMPLE_USER_ADDRESS, ChainKeys.BITCOIN_MAINNET);
-      // srcAddress stays personal: spoke.sendMessage re-resolves the trading address itself.
-      expect(sendSpy.mock.calls[0]?.[0]?.srcAddress).toBe(SAMPLE_USER_ADDRESS);
     });
   });
 
@@ -1132,30 +1067,6 @@ describe('MoneyMarketService.createWithdrawIntent', () => {
       expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED', message: /no trustline/ } });
       expect(sendSpy).not.toHaveBeenCalled();
     });
-
-    it('on Bitcoin source: derives the hub wallet from the trading address but passes the personal srcAddress', async () => {
-      const TRADING = 'bc1p-trading-wallet';
-      const getEffSpy = vi.spyOn(sodax.spoke.bitcoin, 'getEffectiveWalletAddress').mockResolvedValue(TRADING);
-      vi.spyOn(sodax.moneyMarket, 'buildWithdrawData').mockReturnValueOnce('0xwithdraw-data');
-      const sendSpy = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValueOnce({ ok: true, value: '0xsend-hash' });
-
-      const result = await sodax.moneyMarket.createWithdrawIntent({
-        raw: false,
-        params: {
-          ...withdrawParams(ChainKeys.BITCOIN_MAINNET),
-          dstChainKey: ChainKeys.BSC_MAINNET,
-          dstAddress: SAMPLE_DST_ADDRESS,
-        },
-        walletProvider: mockBitcoinProvider,
-      });
-
-      expectOk(result);
-      expect(getEffSpy).toHaveBeenCalledWith(SAMPLE_USER_ADDRESS);
-      // hub wallet is derived from the trading address (where collateral/debt live)
-      expect(mocks.getUserHubWalletAddress).toHaveBeenCalledWith(TRADING, ChainKeys.BITCOIN_MAINNET);
-      // srcAddress stays personal: spoke.sendMessage re-resolves the trading address itself.
-      expect(sendSpy.mock.calls[0]?.[0]?.srcAddress).toBe(SAMPLE_USER_ADDRESS);
-    });
   });
 
   const withdrawOnBsc = () =>
@@ -1288,6 +1199,46 @@ describe('MoneyMarketService.withdraw', () => {
   });
 });
 
+describe('MoneyMarketService raw deposits from an address that hides its public key', () => {
+  const srcAddress = 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr';
+  const srcPublicKey = '02cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115';
+  const token = spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC.address;
+  const overrides = { srcAddress, token };
+
+  it.each([
+    [
+      'supply',
+      (extras?: { srcPublicKey: string }) =>
+        sodax.moneyMarket.createSupplyIntent({
+          raw: true,
+          params: { ...supplyParams(ChainKeys.BITCOIN_MPC_MAINNET), ...overrides },
+          extras,
+        }),
+    ],
+    [
+      'repay',
+      (extras?: { srcPublicKey: string }) =>
+        sodax.moneyMarket.createRepayIntent({
+          raw: true,
+          params: { ...repayParams(ChainKeys.BITCOIN_MPC_MAINNET), ...overrides },
+          extras,
+        }),
+    ],
+  ])('%s requires extras.srcPublicKey and passes it to the deposit', async (_action, create) => {
+    const deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: '0xunused' });
+
+    const missing = await create();
+    expect(missing).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION_FAILED', context: { field: 'srcPublicKey' } },
+    });
+    expect(deposit).not.toHaveBeenCalled();
+
+    expect((await create({ srcPublicKey })).ok).toBe(true);
+    expect(deposit.mock.calls[0]?.[0]).toMatchObject({ srcPublicKey });
+  });
+});
+
 describe('MoneyMarketService.createRepayIntent', () => {
   describe('happy paths', () => {
     it('on EVM spoke: builds repay data and deposits to the hub wallet, with walletProvider only when raw=false', async () => {
@@ -1320,26 +1271,6 @@ describe('MoneyMarketService.createRepayIntent', () => {
       });
       expect(depositSpy.mock.calls[1]?.[0].raw).toBe(true);
     });
-
-    it('on Bitcoin source: deposits from the Bound Exchange trading address and ensures the session token', async () => {
-      const TRADING = 'bc1p-trading-wallet';
-      const getEffSpy = vi.spyOn(sodax.spoke.bitcoin, 'getEffectiveWalletAddress').mockResolvedValue(TRADING);
-      const ensureSpy = vi.spyOn(sodax.spoke.bitcoin.radfi, 'ensureRadfiAccessToken').mockResolvedValue(undefined);
-      vi.spyOn(sodax.moneyMarket, 'buildRepayData').mockReturnValueOnce('0xrepay-data');
-      const depositSpy = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValueOnce({ ok: true, value: '0xdeposit-hash' });
-
-      const result = await sodax.moneyMarket.createRepayIntent({
-        raw: false,
-        params: repayParams(ChainKeys.BITCOIN_MAINNET),
-        walletProvider: mockBitcoinProvider,
-      });
-
-      expectOk(result);
-      expect(getEffSpy).toHaveBeenCalledWith(SAMPLE_USER_ADDRESS);
-      expect(ensureSpy).toHaveBeenCalledWith(mockBitcoinProvider);
-      expect(mocks.getUserHubWalletAddress).toHaveBeenCalledWith(TRADING, ChainKeys.BITCOIN_MAINNET);
-      expect(depositSpy.mock.calls[0]?.[0]?.srcAddress).toBe(TRADING);
-    });
   });
 
   const repayOnBsc = () =>
@@ -1351,7 +1282,6 @@ describe('MoneyMarketService.createRepayIntent', () => {
 
   it('refuses invalid input before building any tx', async () => {
     // Same fail-fast guards as supply; collaborators are no-op mocks so a regression can never build a real tx.
-    const getEffSpy = vi.spyOn(sodax.spoke.bitcoin, 'getEffectiveWalletAddress').mockResolvedValue('bc1p-trading');
     const depositSpy = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: '0xunused' });
     for (const { label, params, walletProvider, message } of INVALID_INPUTS) {
       const result = await sodax.moneyMarket.createRepayIntent({
@@ -1361,16 +1291,6 @@ describe('MoneyMarketService.createRepayIntent', () => {
       });
       expectRefusal(result, message, label);
     }
-
-    const noBitcoinProvider = await sodax.moneyMarket.createRepayIntent({
-      raw: false,
-      params: repayParams(ChainKeys.BITCOIN_MAINNET),
-      // Deliberate cast: the guard under test is exactly the missing-provider case.
-      walletProvider: undefined as unknown as IBitcoinWalletProvider,
-    });
-    const error = expectErr(noBitcoinProvider, 'VALIDATION_FAILED', { field: 'walletProvider' }, 'Bitcoin');
-    expect(String(error)).toMatch(/Expected bitcoin wallet provider/);
-    expect(getEffSpy).not.toHaveBeenCalled();
 
     vi.spyOn(sodax.config, 'isMoneyMarketSupportedToken').mockReturnValueOnce(false);
     expectRefusal(await repayOnBsc(), /Unsupported spoke chain/, 'unsupported token on srcChain');
@@ -1767,23 +1687,9 @@ describe('MoneyMarketService — outbound result by source chain', () => {
       : sodax.moneyMarket.withdraw({ raw: false, params: withdrawParams(chainKey), walletProvider });
   };
 
-  it('a settlement timeout keeps only the Bitcoin relay ID, or the MPC-relay original tracking ID', async () => {
+  it('a settlement timeout keeps the MPC-relay original tracking ID', async () => {
     const cause = new Error('RELAY_TIMEOUT');
     vi.spyOn(sodax.spoke, 'settle').mockResolvedValue({ ok: false, error: { phase: 'relay', cause } });
-
-    const signature = 'private-authorization-fixture';
-    const bitcoinTx = JSON.stringify({ payload_hex: '0x1234', signature });
-    for (const action of ['borrow', 'withdraw'] as const) {
-      const result = await runOutbound(action, ChainKeys.BITCOIN_MAINNET, bitcoinTx);
-
-      expect(result, action).toMatchObject({
-        ok: false,
-        error: { code: 'RELAY_TIMEOUT', context: { srcTxHash: expect.stringMatching(/^od:[a-f0-9]{64}$/) } },
-      });
-      const serialized = JSON.stringify(result);
-      expect(serialized, action).not.toContain(signature);
-      expect(serialized, action).not.toContain('payload_hex');
-    }
 
     const trackingId = '0xoriginal';
     const mpcCases = [

@@ -28,7 +28,7 @@ const createWalletConfig = (privy: PrivySource | undefined): SodaxWalletConfig =
   SUI: {},
   BITCOIN: {
     chains: {
-      [ChainKeys.BITCOIN_MAINNET]: {
+      [ChainKeys.BITCOIN_MPC_MAINNET]: {
         rpcUrl: 'https://mempool.space/api',
       },
     },

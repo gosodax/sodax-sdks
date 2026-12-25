@@ -46,8 +46,9 @@ export * from './chain-keys.js';
 export * from './chain-info.js';
 
 /** MPC-relay withdraw-auth scheme; pins curve, signature wrapping and identity derivation so a client cannot mix them to
- * forge an identity: `0` EVM, `1` Tron, `2` ed25519, `3` XRP, `4` Aptos, `5` TON, `6` Zcash, `7` Cardano. */
-export type MpcWithdrawScheme = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+ * forge an identity: `0` EVM, `1` Tron, `2` ed25519, `3` XRP, `4` Aptos, `5` TON, `6` Zcash, `7` Cardano,
+ * `8` Bitcoin `signmessage` (BIP-137), `9` Bitcoin BIP-322 simple. */
+export type MpcWithdrawScheme = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 /** A withdraw-auth message as the MPC relay takes it: numeric fields are u64 decimal strings. */
 export type MpcWithdrawMessage = {
@@ -84,6 +85,9 @@ export const MpcRelayChainMap = {
   // Cardano's relay id is 1815 (SLIP-44 ADA; one id for every Cardano network). Scheme 7 is a CIP-30 `signData`
   // over the text `0x<hash>`, submitted with the wallet's COSE_Sign1 and COSE_Key.
   [ChainKeys.CARDANO_MAINNET]: { chainId: 1815n, withdrawScheme: 7 },
+  // Bitcoin's relay id is 322. Scheme 9 is BIP-322 "simple" over the text `0x<hash>`; a wallet that answers with a
+  // 65-byte BIP-137 signature is submitted under scheme 8 instead.
+  [ChainKeys.BITCOIN_MPC_MAINNET]: { chainId: 322n, withdrawScheme: 9 },
 } as const satisfies Partial<Record<ChainKey, MpcRelayChainInfo>>;
 
 export type MpcRelayChainKey = keyof typeof MpcRelayChainMap;
@@ -120,11 +124,15 @@ export const MpcRelayPayoutMinimums: Readonly<Record<MpcRelayChainKey, Readonly<
   },
   [ChainKeys.ZCASH_MAINNET]: { [zcashSupportedTokens.ZEC.address]: 100_000n },
   [ChainKeys.CARDANO_MAINNET]: { [cardanoSupportedTokens.ADA.address]: 0n },
+  // The relay's BTC withdraw fee (2,000 sat); a payout at or below it releases nothing.
+  [ChainKeys.BITCOIN_MPC_MAINNET]: { [bitcoinSupportedTokens.BTC.address]: 2_000n },
 };
 
 /** Smallest payout the relay releases, by chain and token address. The amount may equal this floor. */
 export const MpcRelayPayoutFloors: Partial<Record<ChainKey, Readonly<Record<string, bigint>>>> = {
   [ChainKeys.CARDANO_MAINNET]: { [cardanoSupportedTokens.ADA.address]: 1_000_000n },
+  // The relay refuses a burn that does not cover its fee plus the 546-sat dust output.
+  [ChainKeys.BITCOIN_MPC_MAINNET]: { [bitcoinSupportedTokens.BTC.address]: 2_546n },
 };
 
 export type BaseSpokeChainConfig<T extends ChainType> = {
@@ -212,40 +220,11 @@ export type StellarSpokeChainConfig = BaseSpokeChainConfig<'STELLAR'> & {
   baseFee: string;
 };
 
-export const BOUND_API_HOST = 'https://svc.bound.exchange/api';
-
-/** Auth/transactions hosts per Bound api host (absent → the api host). Kept out of `spokeChainConfig` because `deepMerge`
- * would let an `apiUrl`-only override inherit them and straddle environments. */
-export const BOUND_COMPANION_HOSTS: Record<string, { auth?: string; transactions?: string }> = {
-  [BOUND_API_HOST]: {
-    auth: 'https://auth.bound.exchange/api',
-    transactions: 'https://api.radfi.co/api',
-  },
-};
-
-/** Hosts Bound will retire; `RadfiProvider` refuses to construct with one. No replacement is stored: it depends on which
- * family the host was configured for. */
-export const DEPRECATED_BOUND_HOSTS: readonly string[] = ['https://api.bound.exchange/api'];
-
-export type BitcoinSpokeChainConfig = BaseSpokeChainConfig<'BITCOIN'> & {
-  addresses: {
-    assetManager: string;
+export type BitcoinSpokeChainConfig = BaseSpokeChainConfig<'BITCOIN'> &
+  MpcRelayChainConfig & {
+    /** Esplora REST base URL: UTXOs, fee estimates, broadcast and confirmation status. */
+    rpcUrl: string;
   };
-  rpcUrl: string;
-  network: string;
-  radfi: {
-    apiUrl: string;
-    /** `/auth/*` + `/wallets/*`. Unset resolves via {@link BOUND_COMPANION_HOSTS}[`apiUrl`], then `apiUrl`. */
-    authUrl?: string;
-    /** `/transactions/*`. Unset resolves via {@link BOUND_COMPANION_HOSTS}[`apiUrl`], then `apiUrl`. */
-    transactionsUrl?: string;
-    umsUrl: string;
-    apiKey: string;
-    accessToken: string;
-    refreshToken: string;
-    walletMode?: 'USER' | 'TRADING';
-  };
-};
 
 export type InjectiveNetworkEnv = 'TestNet' | 'DevNet' | 'Mainnet';
 export type InjectiveSpokeChainConfig = BaseSpokeChainConfig<'INJECTIVE'> & {
@@ -591,29 +570,22 @@ export const spokeChainConfig = {
       maxTimeoutMs: 45_000,
     },
   } as const satisfies InjectiveSpokeChainConfig,
-  [ChainKeys.BITCOIN_MAINNET]: {
+  [ChainKeys.BITCOIN_MPC_MAINNET]: {
+    chain: baseChainInfo[ChainKeys.BITCOIN_MPC_MAINNET] satisfies BaseChainInfo<'BITCOIN'>,
+    // Esplora: this public endpoint is rate limited per IP; point this at your own for production traffic.
+    rpcUrl: 'https://blockstream.info/api',
+    // MPC-relay REST endpoint (notify + deposit-address). Not the intent relay.
+    mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com',
     addresses: {
-      assetManager: 'bc1pcz4pyrfgv7v6tx8a404mafyvt73cnm80yuv8tqwrywxmqxpja8ys4pjyl5',
+      // P2WPKH of the bridge contract's derived key; a deposit is refused when the relay returns another one.
+      reserve: 'bc1qmml7kkhmkaxazntnpevs4tjr9jw4r35z2ltcdy',
     },
-    chain: baseChainInfo[ChainKeys.BITCOIN_MAINNET] satisfies BaseChainInfo<'BITCOIN'>,
-    bnUSD: 'no',
-    // Must equal bitcoinSupportedTokens.BTC.address: isNativeToken compares a token's `address`
-    // against this value, so a symbol here classifies native BTC as a contract token.
-    nativeToken: '0:0' as const,
+    nativeToken: '0x0000000000000000000000000000000000000000',
+    bnUSD: '',
     supportedTokens: bitcoinSupportedTokens,
-    radfi: {
-      walletMode: 'TRADING',
-      // authUrl / transactionsUrl are intentionally absent: see BOUND_COMPANION_HOSTS.
-      apiUrl: BOUND_API_HOST,
-      apiKey: '',
-      umsUrl: 'https://api.ums.bound.exchange/api',
-      accessToken: '',
-      refreshToken: '',
-    },
-    network: 'MAINNET',
-    rpcUrl: 'https://mempool.space/api',
     pollingConfig: {
-      pollingIntervalMs: 60_000,
+      pollingIntervalMs: 30_000,
+      // The relay waits for one confirmation; a Bitcoin block can take well over 10 minutes.
       maxTimeoutMs: 3_600_000,
     },
   } as const satisfies BitcoinSpokeChainConfig,

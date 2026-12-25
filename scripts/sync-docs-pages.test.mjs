@@ -50,6 +50,16 @@ test('generates a page with frontmatter and drops the duplicated source H1', t =
   assert.doesNotMatch(page, /# Swaps \(Solver\)/);
 });
 
+test('writes a menu label when the map gives one', t => {
+  const { root, read } = createWorkspace(t, {
+    mirrored: [{ ...ENTRY, sidebarTitle: 'Overview' }],
+    files: { 'packages/sdk/docs/SWAPS.md': '# Swaps\n\nBody.\n' },
+  });
+
+  syncDocsPages({ root });
+  assert.match(read('docs/developers/swaps.md'), /^---\ntitle: "Swaps"\nsidebarTitle: "Overview"\nicon: rotate\n/);
+});
+
 test('the marker is a real frontmatter key, with nothing shown to readers', t => {
   const { root, read } = createWorkspace(t, {
     mirrored: [ENTRY],

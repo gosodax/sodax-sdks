@@ -16,21 +16,17 @@ import {
   useBridgeApprovalStrategy,
   useBridgeWithApproval,
   useStellarGate,
-  useBitcoinBalance,
   useNearStorageGate,
-  ChainKeys,
   type ChainType,
   type SpokeChainKey,
   type XToken,
   type GetWalletProviderType,
-  type IBitcoinWalletProvider,
   type CreateBridgeIntentParams,
   getUnmetMpcPayoutMinimum,
   isMpcRelayChainKey,
   isHubChainKey,
 } from '@sodax/dapp-kit';
 import { useEvmSwitchChain, useWalletProvider, useXAccount } from '@sodax/wallet-sdk-react';
-import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
 import { getChainName } from '@/constants';
 import { formatMutationFailureMessage, rescaleTokenAmount } from '@/lib/utils';
 import { type UnconfirmedBatch, unconfirmedBatchOf } from '@/lib/heldBatch';
@@ -66,8 +62,6 @@ export function BridgeDialog({
   heldBatch,
   onBatchHeld,
 }: BridgeDialogProps) {
-  const [isFromBtcReady, setIsFromBtcReady] = useState(false);
-  const [isToBtcReady, setIsToBtcReady] = useState(false);
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [allowAccountUpgrade, setAllowAccountUpgrade] = useState(true);
   const [upgradeDeclined, setUpgradeDeclined] = useState(false);
@@ -95,11 +89,6 @@ export function BridgeDialog({
   const toWalletProvider = useWalletProvider({ xChainId: toChainKey });
   // Batches are EVM-only; the source chain may have changed since the held one was sent.
   const evmWalletProvider = useWalletProvider({ xChainType: 'EVM' });
-
-  const fromBtcWalletProvider =
-    walletProvider.chainType === 'BITCOIN' ? (walletProvider as IBitcoinWalletProvider) : undefined;
-  const toBtcWalletProvider =
-    toWalletProvider?.chainType === 'BITCOIN' ? (toWalletProvider as IBitcoinWalletProvider) : undefined;
 
   // The gate checks the DESTINATION asset, so the amount must be in its decimals too — Stellar's
   // trustline check works in stroops (7dp). `order.amount` is source-denominated, so an 18dp source
@@ -132,9 +121,6 @@ export function BridgeDialog({
     toToken && order.amount
       ? getUnmetMpcPayoutMinimum({ token: toToken, amount: order.amount, amountDecimals: fromToken?.decimals })
       : undefined;
-
-  const toBtcAddress = toChainKey === ChainKeys.BITCOIN_MAINNET ? toAccount.address : undefined;
-  const { data: toBtcBalance } = useBitcoinBalance({ params: { address: toBtcAddress } });
 
   const handleBridge = async (upgrade = allowAccountUpgrade): Promise<void> => {
     setBridgeError(null);
@@ -220,13 +206,7 @@ export function BridgeDialog({
     (isMpcRelayChainKey(activeOrder.srcChainKey) && !isHubChainKey(activeOrder.dstChainKey));
 
   const isBridgeDisabled =
-    isBridging ||
-    heldBatch !== null ||
-    isBelowDestinationUnit ||
-    (order.srcChainKey === ChainKeys.BITCOIN_MAINNET && !isFromBtcReady) ||
-    (toChainKey === ChainKeys.BITCOIN_MAINNET && !isToBtcReady) ||
-    stellar.blocksAction ||
-    nearStorage.blocksAction;
+    isBridging || heldBatch !== null || isBelowDestinationUnit || stellar.blocksAction || nearStorage.blocksAction;
 
   return (
     <Dialog open={open} onOpenChange={isOpen => !isOpen && onClose()}>
@@ -305,19 +285,6 @@ export function BridgeDialog({
             </div>
           )}
         </div>
-
-        {fromBtcWalletProvider && order.srcChainKey === ChainKeys.BITCOIN_MAINNET && (
-          <BitcoinSetupPanel walletProvider={fromBtcWalletProvider} onReadyChange={setIsFromBtcReady} />
-        )}
-
-        {toBtcWalletProvider && toChainKey === ChainKeys.BITCOIN_MAINNET && toBtcBalance !== undefined && (
-          <BitcoinSetupPanel
-            walletProvider={toBtcWalletProvider}
-            onReadyChange={setIsToBtcReady}
-            nativeBalance={toBtcBalance}
-            isDestination
-          />
-        )}
 
         {bridgeError && <div className="text-red-500 text-sm wrap-anywhere">{bridgeError}</div>}
 

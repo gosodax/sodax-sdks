@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { ChainKeys, type BitcoinRawTransaction } from '@sodax/types';
+import { ChainKeys } from '@sodax/types';
 import { EvmRawTxSchema, InjectiveRawTxSchema, rawTxSchemaForChainKey } from './rawTxSchemas.js';
 
 const evmTxWire = {
@@ -139,29 +139,6 @@ describe('rawTxSchemaForChainKey', () => {
     expect(v.safeParse(rawTxSchemaForChainKey('near'), nearBody).success).toBe(true);
   });
 
-  // Regression: BITCOIN fell through to the permissive fallback, leaving `value` a string where the type declares
-  // `bigint`.
-  it('selects the Bitcoin schema for a Bitcoin chain key (satoshi value → bigint)', () => {
-    const out = v.parse(rawTxSchemaForChainKey(ChainKeys.BITCOIN_MAINNET), {
-      from: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
-      to: 'bc1qassetmanager',
-      value: '546',
-      data: 'cHNidP8BAP0=',
-    }) as BitcoinRawTransaction;
-    expect(out.value).toBe(546n);
-    expect(typeof out.value).toBe('bigint');
-    // The PSBT and addresses are opaque strings — they must survive untouched.
-    expect(out.data).toBe('cHNidP8BAP0=');
-    expect(out.from).toBe('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
-  });
-
-  it('rejects a Bitcoin body with a non-numeric value instead of passing it through', () => {
-    const schema = rawTxSchemaForChainKey(ChainKeys.BITCOIN_MAINNET);
-    expect(v.safeParse(schema, { from: 'bc1q', to: 'bc1q', value: 'not-a-number', data: 'psbt' }).success).toBe(false);
-    // Pre-fix this shape parsed cleanly, since the fallback only checked "is a non-null object".
-    expect(v.safeParse(schema, { unexpected: 'shape' }).success).toBe(false);
-  });
-
   it('falls back to a permissive schema for an unknown key instead of throwing', () => {
     const schema = rawTxSchemaForChainKey('not-a-real-chain');
     // Fallback validates "is a non-null object" and leaves the payload untransformed.
@@ -192,6 +169,30 @@ describe('rawTxSchemaForChainKey — Tron', () => {
     ['a txID that is not 32 bytes', { ...tronTx, txID: 'abcd' }],
     ['a body hex of odd length', { ...tronTx, raw_data_hex: 'abc' }],
     ['an expiration that is not a number', { ...tronTx, raw_data: { ...rawData, expiration: '1700000060000' } }],
+  ])('rejects %s', (_label, body) => {
+    expect(v.safeParse(schema, body).success).toBe(false);
+  });
+});
+
+describe('rawTxSchemaForChainKey — Bitcoin', () => {
+  const tx = {
+    from: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
+    to: 'bc1qreserve',
+    value: '20000',
+    data: 'ab'.repeat(32),
+    token: 'BTC',
+    psbt: 'cHNidP8BAP0=',
+  };
+  const schema = rawTxSchemaForChainKey(ChainKeys.BITCOIN_MPC_MAINNET);
+
+  it('converts the satoshis to a bigint and keeps the PSBT to sign', () => {
+    expect(v.parse(schema, tx)).toEqual({ ...tx, value: 20_000n });
+  });
+
+  it.each([
+    ['a value that is not a number', { ...tx, value: 'abc' }],
+    ['no PSBT', { ...tx, psbt: undefined }],
+    ['no memo', { ...tx, data: undefined }],
   ])('rejects %s', (_label, body) => {
     expect(v.safeParse(schema, body).success).toBe(false);
   });

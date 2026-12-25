@@ -20,15 +20,18 @@ export const SPEED_TIER_SECONDS = {
   default: 35,
   /** Added once when either side is on Ethereum. */
   ethereumPenalty: 10,
+  /** Added once when either side is on Bitcoin: a typical wait for one block. */
+  bitcoinPenalty: 600,
 } as const;
 
-/** Inclusive upper bounds; the rules yield only 15/25/35/45s, bucketed fast/normal/slow/slow. */
+/** Inclusive upper bounds; off Bitcoin the rules yield only 15/25/35/45s, bucketed fast/normal/slow/slow. */
 export const SPEED_TIER_THRESHOLDS = {
   fast: 20,
   normal: 30,
 } as const;
 
 const isEthereumToken = (token: XToken): boolean => token.chainKey === ChainKeys.ETHEREUM_MAINNET;
+const isBitcoinToken = (token: XToken): boolean => token.chainKey === ChainKeys.BITCOIN_MPC_MAINNET;
 
 const secondsToTier = (seconds: number): SwapSpeedTier => {
   if (seconds <= SPEED_TIER_THRESHOLDS.fast) return 'fast';
@@ -50,6 +53,9 @@ export function estimateSwapSpeedTier(
 
   if (isEthereumToken(srcToken) || isEthereumToken(dstToken)) {
     estimatedSeconds += SPEED_TIER_SECONDS.ethereumPenalty;
+  }
+  if (isBitcoinToken(srcToken) || isBitcoinToken(dstToken)) {
+    estimatedSeconds += SPEED_TIER_SECONDS.bitcoinPenalty;
   }
 
   return { tier: secondsToTier(estimatedSeconds), estimatedSeconds };

@@ -147,7 +147,7 @@ const MARK_ORDER: readonly ChainKey[] = [
   ChainKeys.SOLANA_MAINNET,
   ChainKeys.NEAR_MAINNET,
   ChainKeys.SUI_MAINNET,
-  ChainKeys.BITCOIN_MAINNET,
+  ChainKeys.BITCOIN_MPC_MAINNET,
 ];
 
 export function previewNetworks<K extends ChainKey>(networks: readonly K[], count = 4): K[] {

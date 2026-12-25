@@ -20,10 +20,10 @@ const { tx, intent, relayData } = result.value;
 
 ### Chain-specific raw inputs (`extras`)
 
-Some chains need a per-action input on the **raw** path, supplied via the chain-key-gated `extras` slot:
+Some chains need a per-action input on the **raw** path, supplied via the chain-key-gated `extras` slot of swap, bridge, and money-market supply and repay:
 
 - **Stacks** (`raw: true`): `extras.srcPublicKey` is **required** — the unsigned source tx is built from the signer public key (a `SP…` address can't yield it). Omitting it fails fast with a `VALIDATION_FAILED` `SodaxError` before any network call.
-- **Bitcoin** TRADING mode (`raw: true`): `extras.bound.accessToken` carries a Bound Exchange token so the PSBT build authenticates (`bound` is the Bitcoin-gated slot that groups Bound/Radfi inputs). It falls back to the RadfiProvider instance token (`new Sodax({ ... })` with `radfi.accessToken`, or `radfi.setRadfiAccessToken(token)`) when omitted; with no token anywhere the call fails with a legible `RadfiApiError`.
+- **Bitcoin** (`raw: true`): `extras.srcPublicKey` is **required** for a `bc1p…` sender and ignored for the others. Sign, save and send `tx.psbt` as in [`bitcoin-swaps-api.md`](bitcoin-swaps-api.md). Raw withdraw and borrow are refused.
 
 ```ts
 // Stacks raw intent — srcPublicKey is mandatory:
@@ -32,16 +32,7 @@ await sodax.swaps.createIntent({
   extras: { srcPublicKey },
   raw: true,
 });
-
-// Bitcoin raw intent (TRADING) — bound.accessToken (or a seeded radfi token):
-await sodax.swaps.createIntent({
-  params: { ...params, srcChainKey: ChainKeys.BITCOIN_MAINNET },
-  extras: { bound: { accessToken } },
-  raw: true,
-});
 ```
-
-> **Note (Bitcoin):** even on the `raw: true` path, a Bitcoin TRADING intent makes a live Bound Exchange call to resolve the trading-wallet address (`getEffectiveWalletAddress`) before the PSBT is built. The unsigned PSBT is returned for you to sign offline, but the address lookup is **not** offline — Bound must be reachable, and a valid `accessToken` (per-action or seeded) is required for it.
 
 Submit the raw tx via your own signing infrastructure. For an intent-relay source, use the original spoke hash and relay payload to complete the cross-chain flow:
 

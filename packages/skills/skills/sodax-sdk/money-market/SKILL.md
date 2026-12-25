@@ -32,6 +32,7 @@ Granular skill for the lending/borrowing feature of `@sodax/sdk` v2. Access via 
 
 ### Money-market-specific anti-patterns
 
+- **Treating BTC like any other source.** `supply` from Bitcoin returns its hash only after the confirmation, up to an hour later. Send, save the ID, then settle: [`../integration/knowledge/recipes/bitcoin.md`](../integration/knowledge/recipes/bitcoin.md).
 - **Passing the hub asset address as `token`.** `MoneyMarketParams<K>.token` is the user's spoke-chain original asset address (e.g. `USDC_ARBITRUM.address` with `srcChainKey: ARBITRUM_MAINNET`), validated via `getSpokeTokenFromOriginalAssetAddress`; the hub asset is derived internally. Don't substitute a hub (`0x…` on Sonic) address.
 - **Skipping allowance check before `supply` / `repay`.** Use `isAllowanceValid` then `approve` with the action-discriminated args.
 - **Routing reserve-data reads to `sodax.backendApi`.** Those live on `sodax.moneyMarket.data` (`getReservesData`, `getUserReservesData`, `getATokensBalances`, `getReservesHumanized`, `getUserReservesHumanized`, `formatUserSummary`).

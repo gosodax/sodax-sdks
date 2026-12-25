@@ -68,7 +68,6 @@ Full mapping (`RelayChainIdMap` in `@sodax/sdk`):
 | `LIGHTLINK_MAINNET` | `27756n` |
 | `NEAR_MAINNET` | `15n` |
 | `ETHEREUM_MAINNET` | `2n` |
-| `BITCOIN_MAINNET` | `627463n` |
 | `REDBELLY_MAINNET` | `726564n` |
 | `KAIA_MAINNET` | `27489n` |
 | `HEDERA_MAINNET` | `18501n` |
@@ -88,11 +87,11 @@ All requests are JSON `POST` to the relay URL. The `action` field selects the op
 type SubmitTxParams = {
   chain_id: string;   // relay chain ID as a decimal string (e.g. "2" for Ethereum)
   tx_hash: string;    // spoke-chain transaction hash
-  data?: RelayExtraData; // required only for Solana and Bitcoin (split-tx chains)
+  data?: RelayExtraData; // required only for Solana (a split-tx chain)
 };
 ```
 
-`RelayExtraData` (`{ address: Hex; payload: Hex }`) carries the hub destination address and the full call payload. Solana and Bitcoin use split transactions: the on-chain tx stores only a verification hash; the full call data is submitted off-chain here.
+`RelayExtraData` (`{ address: Hex; payload: Hex }`) carries the hub destination address and the full call payload. Solana uses split transactions: the on-chain tx stores only a verification hash; the full call data is submitted off-chain here.
 
 ```
 curl --location 'https://api.sodax.com/v1/relay/' \
@@ -214,16 +213,12 @@ All functions return `Promise<Result<T>>` — no throws across service boundarie
 ```ts
 type RelayAndWaitParams = {
   srcTxHash: string;
-  // `RelayExtraData` ({ address, payload }) for split-tx chains. Bitcoin on-demand
-  // borrow/withdraw instead passes the signed payload as an `OnDemandRelayData` JSON object.
-  // Required for Solana and Bitcoin (checked at runtime); any other tx is relayed by its hash.
-  data?: RelayExtraData | OnDemandRelayData;
+  // `RelayExtraData` ({ address, payload }) for split-tx chains.
+  // Required for Solana (checked at runtime); any other tx is relayed by its hash.
+  data?: RelayExtraData;
   chainKey: SpokeChainKey;      // e.g. ChainKeys.ETHEREUM_MAINNET
   relayerApiEndpoint: HttpUrl;  // relay base URL
   timeout: number | undefined;  // ms; defaults to DEFAULT_RELAY_TX_TIMEOUT (120 000 ms)
-  // Identity used to poll `get_transaction_packets` when it differs from the submit `srcTxHash`
-  // (Bitcoin on-demand). Defaults to `srcTxHash` for every other flow.
-  pollTxHash?: string;
 };
 ```
 
@@ -234,7 +229,7 @@ import { relayTxAndWaitPacket, getIntentRelayChainId } from '@sodax/sdk';
 import { ChainKeys, DEFAULT_RELAY_TX_TIMEOUT } from '@sodax/sdk';
 
 // relayData comes from the preceding spoke operation (createIntent / createBridgeIntent).
-// It is always required — for non-Solana/Bitcoin chains it is accepted but not forwarded
+// It is always required — for non-Solana chains it is accepted but not forwarded
 // to the relay submit payload.
 const result = await relayTxAndWaitPacket({
   srcTxHash: '0x...',

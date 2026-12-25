@@ -220,7 +220,7 @@ These route through the configured logger:
 - `SpokeService`, `StellarSpokeService`, `BitcoinSpokeService` and the spoke balance helpers
 
 Staking, migration, recovery and the DEX `AssetService` emit nothing today. Some pure utility and
-static-helper functions — `shared/utils/*`, `chains/bitcoin/RadfiProvider`, `chains/solana/utils`,
+static-helper functions — `shared/utils/*`, `chains/solana/utils`,
 `swap/IntentDataService` — still call `console.*` directly because they hold no instance logger;
 threading it through is tracked as follow-up.
 

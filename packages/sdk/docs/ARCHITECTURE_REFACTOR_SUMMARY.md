@@ -416,7 +416,7 @@ Integrators upgrading from v1 will encounter these breaking changes:
 - **`XToken.xChainId` → `XToken.chainKey`** — the field on tokens now matches the `ChainKey` vocabulary.
 - **`AddressType` renamed to `BtcAddressType`** — Bitcoin-specific address-type union (`'P2PKH' | 'P2SH' | 'P2WPKH' | 'P2TR'`). Bitcoin wallet-provider implementations must import the new name.
 - **Wallet-provider `chainType` discriminants** — every `I*WalletProvider` now declares `readonly chainType: '<CHAIN>'` as a literal field. Custom implementations must add the field.
-- **`RpcConfig` shape** — now a mapped type keyed by `ChainKey` **values** (`rpcConfig[ChainKeys.SONIC_MAINNET]`), with `BitcoinRpcConfig` for Bitcoin, `StellarRpcConfig` for Stellar, and `string` (the RPC URL) for every other chain.
+- **`RpcConfig` shape** — now a mapped type keyed by `ChainKey` **values** (`rpcConfig[ChainKeys.SONIC_MAINNET]`), with `StellarRpcConfig` for Stellar, and `string` (the RPC URL) for every other chain.
 - **`IConfigApiV1` now returns `Promise<Result<T>>`** — every method on the backend-API contract (`getChains`, `getSwapTokens`, `getSwapTokensByChainId`, `getMoneyMarketTokens`, `getMoneyMarketTokensByChainId`). External implementers must update method signatures.
 - **Module error types deleted** — `MoneyMarketError<Code>`, `IntentError<Code>`, `StakingError<Code>`, `BridgeError<Code>`, `MigrationError<Code>`, `AssetServiceError<Code>`, `ConcentratedLiquidityError<Code>`, `RelayError`, plus five Partner error types and their type-guard helpers. See [Concept 5](#concept-5-resultt) for the `Result<T>` replacement and [Concept 6](#concept-6-error-convention) for the `SodaxError<C>` shape that replaced them.
 

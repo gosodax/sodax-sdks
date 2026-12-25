@@ -29,6 +29,7 @@ Granular skill for the bridge hooks of `@sodax/dapp-kit` v2. queryKey/mutationKe
 
 ### Bridge-specific anti-patterns (dapp-kit)
 
+- **Treating BTC like any other source.** `useBridge` from Bitcoin returns its hash only after the confirmation, up to an hour later. Send, save the ID, then settle: use the [`bitcoin`](../bitcoin/SKILL.md) skill.
 - **Destructuring `useBridge` `data` as an array or single hash.** It resolves to `TxHashPair = { srcChainTxHash, dstChainTxHash }` — destructure by name.
 - **Treating `useGetBridgeableAmount` `data` as a bare bigint.** It's a `BridgeLimit = { amount, decimals, type }` — read `data.amount` / `data.decimals`.
 - **Passing addresses + chain ids to `useGetBridgeableAmount`.** It takes two `XToken` objects (each carries its own `chainKey`); v1's 4-arg shape is gone.

@@ -728,18 +728,9 @@ Address encoding: `utf8`
 
 ### Bitcoin
 
-Address encoding: `utf8`
-
-| Contract | Address |
-|----------|---------|
-| AssetManager (Staging) | [bc1pcz4pyrfgv7v6tx8a404mafyvt73cnm80yuv8tqwrywxmqxpja8ys4pjyl5](https://mempool.space/address/bc1pcz4pyrfgv7v6tx8a404mafyvt73cnm80yuv8tqwrywxmqxpja8ys4pjyl5) |
-| BTC_Registry | [0xe242683faACEB5D2586a6c89e30c533D41FAA2a2](https://sonicscan.org/address/0xe242683faACEB5D2586a6c89e30c533D41FAA2a2) |
-
-#### Assets
-| Token | Radfi Id | Address |
-|-------|---------|---------|
-| BTC(8) | 0:0 |[0xeB0393893b5bf98a50073d6740738B08e575058b](https://sonicscan.org/address/0xeB0393893b5bf98a50073d6740738B08e575058b)  |
-| BUSD(6) | 897442:43 |[0xdb41c7d09406026d4582bc2fc6d6319c323fe1bb](https://sonicscan.org/address/0xdb41c7d09406026d4582bc2fc6d6319c323fe1bb) 
+<Note>
+Bitcoin is in `ChainKeys` as `BITCOIN_MPC_MAINNET` (chain type `'BITCOIN'`), **native BTC only**. It has **no spoke contracts**: it settles through the MPC relay in memo mode (see [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts) for its relay id and withdraw schemes). The SDK address is a mainnet `1…`, `bc1q…` or `bc1p…` address. A deposit is one payment to the relay's reserve at output 0 that carries the payload hash in an `OP_RETURN`. The relay charges a 2,000 sat release fee, so a payout to Bitcoin needs at least 2,546 sat.
+</Note>
 
 ### Stacks
 

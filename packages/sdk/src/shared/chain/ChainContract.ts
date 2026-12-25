@@ -38,11 +38,14 @@ export type ChainOperations<K extends SpokeChainKey> = {
   ) => Promise<SendMessageReturnType<K, Raw>>;
 };
 
-/** How a chain's transactions reach the hub. Only a chain the intent relay serves can be simulated on the hub first. */
+/**
+ * How a chain's transactions reach the hub. An intent-relay deposit is always simulated on the hub first;
+ * an MPC-relay chain opts in with `simulatesDeposit`.
+ */
 export type ChainSettlement =
   | { readonly via: 'hub' }
   | { readonly via: 'intentRelay' }
-  | { readonly via: 'mpcRelay'; readonly relay: MpcRelaySettlement };
+  | { readonly via: 'mpcRelay'; readonly relay: MpcRelaySettlement; readonly simulatesDeposit?: boolean };
 
 /**
  * What a chain family provides for one of its chain keys. `SpokeService` looks it up by chain key, which keeps the

@@ -256,8 +256,8 @@ describe('swap execution', () => {
     expect(canExecute(ChainKeys.NEAR_MAINNET)).toBe(true);
     expect(canExecute(ChainKeys.STACKS_MAINNET)).toBe(true);
     expect(canExecute(ChainKeys.INJECTIVE_MAINNET)).toBe(true);
-    // Bitcoin settles through a funded Bound trading wallet, not a signed swaps-API payload.
-    expect(canExecute(ChainKeys.BITCOIN_MAINNET)).toBe(false);
+    // Bitcoin wallets only sign, and the widget does not broadcast.
+    expect(canExecute(ChainKeys.BITCOIN_MPC_MAINNET)).toBe(false);
   });
   it('refuses a transaction built for another signing account', async () => {
     const send = vi.fn();

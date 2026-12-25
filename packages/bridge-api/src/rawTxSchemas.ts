@@ -1,5 +1,5 @@
 // Per-chain schemas for the unsigned `tx`, picked by source chain key because several are identical on the wire. A copy
-// of swaps-api's file, which lacks the Bitcoin branch; nothing keeps the two in step.
+// of swaps-api's file; nothing keeps the two in step.
 
 import { getChainType } from '@sodax/types';
 import type { Address, ContractArgs, Hex, RawTxReturnType, SpokeChainKey } from '@sodax/types';
@@ -52,14 +52,14 @@ const StellarRawTxSchema = v.object({
   data: v.string(),
 });
 
-/**
- * Separate from the identical Solana and Stellar schemas so chain dispatch stays explicit; `data` is the base64 PSBT.
- */
+/** A deposit to the MPC relay: `to` is the reserve, `data` the OP_RETURN memo, `psbt` the unsigned payment (Base64). */
 const BitcoinRawTxSchema = v.object({
   from: v.string(),
   to: v.string(),
   value: BigintFromString,
   data: v.string(),
+  token: v.string(),
+  psbt: v.string(),
 });
 
 export const InjectiveRawTxSchema = v.object({

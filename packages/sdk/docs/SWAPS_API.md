@@ -80,9 +80,8 @@ the depositor as `owner`:
 await sodax.api.swaps.cancelIntent({ srcChainKey, intent, owner: srcAddress });
 ```
 
-`owner` is the address on EVM and most chains, the personal wallet on Bitcoin, and the signer
-public key (not the address) on Stacks. A Bitcoin TRADING-mode cancel needs `owner` too, refund
-address or not: its `intent.srcAddress` is the trading wallet.
+`owner` is the address on EVM and most chains, and the signer public key (not the address) on
+Stacks.
 
 ## Delivery hooks
 
@@ -153,14 +152,28 @@ exactly as before — it just cannot rescue a wallet stuck on a guarded token.
 and resolves with `{ approveTxHash, resetTxHash? }` only once the approval has landed — the ordering
 above lives in the package rather than in every integration.
 
+## Stacks and Bitcoin sources
+
+- **`srcPublicKey`** (hex) is required on `createIntent` from Stacks and from a Bitcoin `bc1p…`
+  address, because the address does not reveal the key. A wallet provider returns it from `getPublicKey()`.
+- **Bitcoin (`bitcoin-mpc`):** `tx.psbt` is the unsigned payment. Sign it with
+  `walletProvider.signTransaction(tx.psbt, true)`, then `readSignedBitcoinTx(signed)` from `@sodax/sdk` gives
+  the `{ txHash, rawTx }` to submit and broadcast.
+- **Deadline from Bitcoin:** ask for 2 hours, `getDeadline({ offsetSeconds: 7200 })`. The default 5 minutes passes
+  before the payment confirms.
+
+[Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api) is a complete example.
+
 ## Wire shapes — `bigint` vs decimal strings
 
 Request bodies that carry an `intent` struct (`cancelIntent`, `getIntentHash`,
-`getIntentSubmitTxExtraData`, `submitTx`) take `IntentRequestV2`, whose numeric fields (`intentId`,
+`getIntentSubmitTxExtraData`) take `IntentRequestV2`, whose numeric fields (`intentId`,
 `inputAmount`, `minOutputAmount`, `deadline`, `srcChain`, `dstChain`) are **`bigint`**; the client
 serializes them to decimal strings on the wire. Server-returned intents (`IntentResponseV2`) come back
 with those fields as decimal **`string`**. The `amount` / `inputAmount` fields on the quote /
 create-intent bodies are already decimal strings.
+
+`submitTx` takes either shape, so pass the `intent` from `createIntent` back unchanged.
 
 > **Never pass `bigint` to `JSON.stringify`** in your own code — it throws. The client uses a bigint-safe
 > serializer internally; pass the `IntentRequestV2` through unmodified.
@@ -177,7 +190,7 @@ Call it once and `await` the result — do **not** poll it client-side in a loop
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY }); // server-side only
 
 // Quote
 const quote = await sodax.api.swaps.getQuote({
@@ -189,29 +202,21 @@ const quote = await sodax.api.swaps.getQuote({
 if (!quote.ok) return;
 quote.value.quotedAmount; // decimal string
 
-// Create intent → submit tx → poll status
+// Deadline → create intent → submit tx → poll status
+const deadline = await sodax.api.swaps.getDeadline();
+if (!deadline.ok) return;
 const created = await sodax.api.swaps.createIntent({
   srcChainKey, dstChainKey, inputToken, outputToken,
-  inputAmount: '1000000', minOutputAmount: '990000', deadline: '0',
+  inputAmount: '1000000', minOutputAmount: '990000',
+  deadline: deadline.value.deadline,
   allowPartialFill: false, srcAddress, dstAddress,
   partnerFee,
 });
 if (!created.ok) return;
-const { tx, intent, relayData } = created.value;
-
-// createIntent returns IntentResponseV2 (decimal strings); submitTx takes IntentRequestV2 (bigint).
-const intentRequest: IntentRequestV2 = {
-  ...intent,
-  intentId: BigInt(intent.intentId),
-  inputAmount: BigInt(intent.inputAmount),
-  minOutputAmount: BigInt(intent.minOutputAmount),
-  deadline: BigInt(intent.deadline),
-  srcChain: BigInt(intent.srcChain),
-  dstChain: BigInt(intent.dstChain),
-};
+const { tx, intent, relayData } = created.value; // sign and broadcast `tx` to get txHash
 
 const submit = await sodax.api.swaps.submitTx({
-  txHash, srcChainKey, walletAddress, intent: intentRequest,
+  txHash, srcChainKey, walletAddress, intent,
   relayData: relayData.payload, // string payload, not the RelayExtraData object
 });
 if (!submit.ok) return;
@@ -231,6 +236,10 @@ These are unrelated; don't treat one as another:
 | `getStatus` | `StatusResponseV2.status` | **number** (`SwapIntentStatusCodeV2`) | `-1` NOT_FOUND · `1` NOT_STARTED_YET · `2` STARTED_NOT_FINISHED · `3` SOLVED (terminal) · `4` FAILED (terminal). `fillTxHash` set only when `status === 3`. |
 | `submitTx` | `SubmitTxResponseV2.data.status` | string | `'inserted'` (new) or `'duplicate'` (already submitted — idempotent on `(txHash, srcChainKey)`). |
 | `getSubmitTxStatus` | `SubmitTxStatusResponseV2.data.status` | string | `'pending'` / `'relaying'` / `'relayed'` / `'posting_execution'` / `'posted_execution'` / `'solved'` / `'failed'` (`'solved'` / `'failed'` terminal). |
+
+When the destination settles through the MPC relay (`isMpcRelayChainKey`: Bitcoin, Tron, XRP, Monad, TON, Zcash,
+Cardano), `getSubmitTxStatus` also returns `result.releaseTxHash`, the payout transaction. It is set some time after
+`'solved'`.
 
 This record tracks the backend submit path only. It answers **404** when no record exists
 (`useBackendSubmitTx: false`, or the submit never landed), and returns a **stale or abandoned** record for a

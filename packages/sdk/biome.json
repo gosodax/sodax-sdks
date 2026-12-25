@@ -97,7 +97,6 @@
         "!**/*.test.ts",
         "!src/e2e-tests/**",
         "!src/shared/logger.ts",
-        "!src/chains/bitcoin/RadfiProvider.ts",
         "!src/chains/solana/utils/utils.ts",
         "!src/shared/utils/constant-utils.ts",
         "!src/shared/utils/retry.ts",

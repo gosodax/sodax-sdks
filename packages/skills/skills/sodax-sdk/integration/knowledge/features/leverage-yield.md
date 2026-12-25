@@ -12,7 +12,7 @@ Access: `sodax.leverageYield`. Service class: `LeverageYieldService`. Feature ta
 
 - A vault holds `asset` (a Sodax vault token like the weETH vault, `SodaTokens.sodaWEETH`) as collateral, borrows `borrowToken` (e.g. sodaETH) from the Sodax-forked AAVE pool, swaps it back into the asset, and re-supplies — to a `targetLTV`.
 - The ERC-4626 **share token is the vault proxy address itself** (`lsoda*`). Holding shares = holding the leveraged position.
-- **Deposit** = swap any spoke token → `lsoda*`, delivered to the user's **hub wallet** on Sonic. **Withdraw** = swap `lsoda*` (held in the hub wallet) → any token on any chain. Bitcoin is refused on either side with `VALIDATION_FAILED`, and so is a Tron source anywhere in leverage yield.
+- **Deposit** = swap any spoke token → `lsoda*`, delivered to the user's **hub wallet** on Sonic. **Withdraw** = swap `lsoda*` (held in the hub wallet) → any token on any chain. An MPC-relay source, such as Bitcoin or Tron, is refused anywhere in leverage yield with `VALIDATION_FAILED`.
 - **Steady-state APR**: `netAprRay = supplyAprRay + leverageMultiplier × (supplyAprRay − borrowAprRay)`, where `leverageMultiplier = targetLTV / (1 − targetLTV)` — the **borrowed** multiple of equity (debt ÷ equity), not total exposure. Exposure (collateral ÷ equity) is `1 + leverageMultiplier` = `1 / (1 − targetLTV)`: at `targetLtvBps` 8200 that is 4.56× borrowed, 5.56× exposure, so a UI label reading "Leverage" shows `1 + multiplier`. Rates are RAY (`1e27`); the multiplier and `healthFactor` are WAD (`1e18`); `targetLtvBps` and the position `ltv` are basis points (`10_000` = 100%). `netAprRay` goes **negative** when the borrow rate exceeds supply — for LSD-backed vaults the LSD's native staking yield (folded in by `getEffectiveApr`) is the real alpha.
 
 ## Public methods
@@ -267,7 +267,7 @@ approval can take two transactions" in [`architecture.md`](../architecture.md).
 | `approve` | `VALIDATION_FAILED \| APPROVE_FAILED \| UNKNOWN` |
 | `isAllowanceValid` | `VALIDATION_FAILED \| ALLOWANCE_CHECK_FAILED \| UNKNOWN` (action `'allowanceCheck'`) |
 | Read methods | `VALIDATION_FAILED \| LOOKUP_FAILED \| UNKNOWN` (with `method` discriminator) |
-| `openPosition`, `openPositionFromDebtToken`, `openLeveragePosition` | `LeverageYieldSwapError \| LeverageYieldLookupError` — the swap subset plus `LOOKUP_FAILED` (hub-wallet / factory resolution). `VALIDATION_FAILED` with `field: 'srcChainKey'` is the Bitcoin or Tron refusal |
+| `openPosition`, `openPositionFromDebtToken`, `openLeveragePosition` | `LeverageYieldSwapError \| LeverageYieldLookupError` — the swap subset plus `LOOKUP_FAILED` (hub-wallet / factory resolution). `VALIDATION_FAILED` with `field: 'srcChainKey'` is the refusal of an MPC-relay source, such as Bitcoin or Tron |
 | `operatePosition`, `submitLeveragePositionIntent`, `runLeveragePositionOperation` | `LeverageYieldSwapError` |
 | `getPositionLegQuote` | same as `getQuote` — a `SolverErrorResponse` arm plus the lookup subset; guard with `isSodaxError` |
 | `isPositionFundingAllowanceValid` / `approvePositionFunding` | `ALLOWANCE_CHECK_FAILED` / `APPROVE_FAILED` subsets (actions `'allowanceCheck'` / `'approve'`) |
@@ -283,7 +283,7 @@ One AAVE account per position, cloned by `LeveragePositionFactory`. AAVE allows 
 
 The factory ships as a packaged default, so `new Sodax()` drives positions with no configuration. Override only to point at a fork or staging deployment (`new Sodax({ leverageYield: { positionFactory: '0x…' } })`). Blanking it deliberately is honoured and factory-backed methods then fail closed with `LOOKUP_FAILED` rather than guessing an address. Position-only reads (`getPositionInfo`, `getPositionAccount`, `getPositionCollateralBalance`, `getPositionPendingState`) target the position directly and never need the factory.
 
-> **`@experimental` off the hub.** Proven end to end on Sonic only. From a spoke the inbound half is verified by a fork replay of a real relayed message; the outbound half (an exit or cancel delivering the underlying back to the source chain) has never run on mainnet. **Bitcoin is refused outright** — in TRADING mode the deposit is pulled from the Bound trading wallet and these paths do not derive the hub wallet from it, so a Bitcoin `srcChainKey` returns `VALIDATION_FAILED` (`field: 'srcChainKey'`) instead of funding the wrong wallet.
+> **`@experimental` off the hub.** Proven end to end on Sonic only. From a spoke the inbound half is verified by a fork replay of a real relayed message; the outbound half (an exit or cancel delivering the underlying back to the source chain) has never run on mainnet. **An MPC-relay source, such as Bitcoin or Tron, is refused** with `VALIDATION_FAILED` (`field: 'srcChainKey'`).
 
 ### Reads
 

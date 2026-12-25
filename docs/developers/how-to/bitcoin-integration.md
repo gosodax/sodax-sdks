@@ -1,388 +1,235 @@
 ---
-title: "Bitcoin Integration"
+title: "SODAX for Bitcoin"
+sidebarTitle: "Overview"
 icon: bitcoin-sign
 generatedFrom: packages/sdk/docs/BITCOIN_INTEGRATION.md
 ---
 
-### Why Bitcoin is different
+Use native BTC in swaps, bridges and the money market. Users pay straight from their own Bitcoin address: no sign-in and no deposit into another wallet.
 
-Bitcoin's UTXO model and \~10-minute block time make it behave very differently from account-based chains like EVM. A naive integration would require a fresh on-chain Bitcoin transaction for every swap — slow (10+ minutes per operation) and expensive (miner fees per swap). To deliver an EVM-like UX, SODAX routes every Bitcoin operation through a per-user **trading wallet**: a 2-of-2 multisig the user controls jointly with a transaction-signing partner.
-
-The trading wallet amortizes Bitcoin's settlement cost. Users sign in once (BIP322 signature), fund the trading wallet once (\~10-minute on-chain BTC tx), and from then on every swap or bridge executes immediately on the hub chain without waiting for new Bitcoin block confirmations. The multisig commitment is what enables this: because the partner co-signs every outgoing transaction, the SDK can trust the deposit signal before the on-chain BTC transaction confirms — the user retains full custody (the partner cannot move funds alone), but settlement on the hub is decoupled from Bitcoin's block time.
-
-The trade-off is the one-time setup (sign in + fund) and a custody disclosure to end-users (the partner is one of two multisig keys). Once that's done, the dApp UX matches any other spoke chain.
-
-The transaction-signing partner is [**Bound Exchange**](https://bound.exchange) (formerly Radfi). SDK hook and config names still use the `Radfi*` prefix for API-compatibility (`useRadfiSession`, `useRadfiWithdraw`, `radfi.apiUrl`, etc.), but the live endpoints now resolve to Bound's own hosts. For the rest of this guide, "the partner" refers to Bound Exchange.
-
-For the generic intent flow, see [SWAPS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md) and [BRIDGE.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE.md). This guide only covers Bitcoin-specific differences.
-
-> **IMPORTANT — Before you start**
->
-> * **Local development:** the Bitcoin transaction-signing partner only accepts requests from `http://localhost:1993`. Run your dApp dev server on port `1993` (e.g. `vite --port 1993`). Other localhost ports are rejected at the API layer.
-> * **Production release:** before deploying to a production domain, the partner must whitelist your origin. Submit your production URL to the SODAX team ahead of release — non-whitelisted origins are rejected and Bitcoin features will appear broken to end-users.
-
-### Integration Scope
-
-The trading-wallet flow described in this guide is the only Bitcoin path currently supported end-to-end by the SDK frontend layer (`@sodax/dapp-kit`, `@sodax/wallet-sdk-react`).
-
-A second flow — **direct deposit** from the user's personal wallet without an intermediate trading wallet — exists at the SDK core level but does not yet have frontend hooks or production usage. In that flow, every swap requires its own on-chain Bitcoin transaction and a fresh \~10-minute block confirmation, with miner fees paid each time.
-
-**For builders evaluating Bitcoin today:** only the trading-wallet flow is production-ready. Plan against it; the direct-deposit path will be additive when released and will not break existing integrations.
-
-### Prerequisites
-
-* An app already using `@sodax/sdk`, `@sodax/dapp-kit`, and `@sodax/wallet-sdk-react`
-* React Query installed and `QueryClientProvider` mounted
-* A Bitcoin wallet extension installed (Unisat, Xverse, or OKX)
-
-### Step 1: Enable Bitcoin in your wallet provider
-
-Add `BITCOIN: {}` to `SodaxWalletProvider`. Defaults already point at production endpoints — no API key, no contract addresses, no per-dApp registration.
-
-```tsx
-import { SodaxProvider } from "@sodax/dapp-kit";
-import { SodaxWalletProvider } from "@sodax/wallet-sdk-react";
-
-<SodaxProvider>
-  <QueryClientProvider client={queryClient}>
-    <SodaxWalletProvider config={{ BITCOIN: {} }}>
-      {children}
-    </SodaxWalletProvider>
-  </QueryClientProvider>
-</SodaxProvider>
-```
-
-### Bound hosts
-
-Bound serves its API from four hosts. The SDK routes three of them by path family; UMS is called
-directly on `umsUrl` and is never routed. You do not need to configure any of this — the packaged
-defaults are correct:
-
-| Path family | Host |
+| You want to | Go to |
 | --- | --- |
-| `/sodax/*` | `svc.bound.exchange` |
-| `/auth/*`, `/wallets/*` | `auth.bound.exchange` |
-| `/transactions/*` | `api.radfi.co` |
-| `/wallets/balance`, `/utxos` | `api.ums.bound.exchange` |
+| Swap BTC and you have a server | [Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api): SODAX prepares the payment |
+| Swap BTC in a browser app | [Swap BTC with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk): the SDK builds the payment |
+| Bridge BTC, or use it in the money market | [Bridge or use the money market](#bridge-or-use-the-money-market) |
+| Move an app from v2, where Bitcoin used a trading wallet | [Migrating from v2 to v3](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATION_V2_TO_V3.md#bitcoin-without-a-trading-wallet) |
 
-**`api.radfi.co` is a different registrable domain.** If your app sets a Content-Security-Policy
-`connect-src`, or runs behind an egress allowlist, allow it explicitly — a rule written as
-`https://*.bound.exchange` will block BTC withdrawal and UTXO renewal, and a rule naming
-`https://api.bound.exchange` will block everything.
+## At a glance
 
-To point the SDK somewhere else — a proxy, or a test environment — set `apiUrl` on the SDK
-config (**not** on the wallet provider):
+| | |
+| --- | --- |
+| Chain key | `ChainKeys.BITCOIN_MPC_MAINNET`, which is `'bitcoin-mpc'` in the API |
+| Token | Native BTC only, amounts in sats |
+| Time per deposit | One Bitcoin confirmation: about 10 minutes, sometimes an hour |
+| Approval | None from Bitcoin |
+| Paying address | `1…`, `bc1q…` (native SegWit) or `bc1p…`. `3…` and P2WSH are refused before any BTC moves |
+| Not supported as a source | Staking, concentrated liquidity, leverage yield |
+| Bitcoin endpoint | The public `https://blockstream.info/api`, which is rate limited per IP. In production, set your own Esplora endpoint as this chain's [`rpcUrl`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#per-chain-rpc-and-endpoints-chains) |
 
-```tsx
-new Sodax({
-  chains: {
-    [ChainKeys.BITCOIN_MAINNET]: {
-      radfi: { apiUrl: "https://my-proxy.internal/bound" },
-    },
-  },
-});
-```
+Offer BTC swaps only when the token list returns BTC: `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)`. Bridges and the money market do not depend on that list.
 
-**Setting `apiUrl` to a host of your own sends all three routed families there** — `/sodax/*`,
-`/auth/*` + `/wallets/*`, and `/transactions/*`. The split above is registered against Bound's own
-service host, so it applies only while `apiUrl` is that host. That is deliberate: it keeps a
-single-host setup working, and it makes it impossible to half-migrate and have auth traffic
-silently land in a different environment from the rest. To keep the split while changing one
-family, set that family's host explicitly with `authUrl` or `transactionsUrl`.
+## Limits
 
-**`api.bound.exchange` is refused.** This SDK routes to the split hosts, so a `radfi.apiUrl`,
-`authUrl` or `transactionsUrl` still naming the retired host throws at construction with the
-replacement for that field. Remove the setting to take the packaged default, or point it at the
-new host. Migrating from an older SDK:
+| | |
+| --- | --- |
+| Smallest deposit | 546 sat, plus the miner fee |
+| Largest bridge, supply or repay | Set by the hub's BTC vault, which all users share |
+| Smallest payout to Bitcoin | 2,546 sat before the relay fee, of which 546 sat arrive |
+| Relay fee on a payout to Bitcoin | 2,000 sat. A swap quote already includes it; in a bridge, withdraw, borrow or refund it comes off the amount |
+| Smallest swap from Bitcoin, after your partner fee | 2,546 sat, because a refund is a payout too |
+
+Check a payout with the SDK instead of copying these numbers:
 
 ```ts
-// before — retired, now throws
-radfi: { apiUrl: 'https://api.bound.exchange/api' }
+import { ChainKeys, getUnmetMpcPayoutMinimum, spokeChainConfig } from '@sodax/sdk';
 
-// after — either of these
-radfi: { }                                              // packaged default
-radfi: { apiUrl: 'https://svc.bound.exchange/api' }     // explicit
+const btc = spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC;
+const unmet = getUnmetMpcPayoutMinimum({ token: btc, amount });
+if (unmet) showError(`Too small to pay out in ${unmet.symbol}`);
 ```
 
-Moving to a test environment stays two lines, and both are needed — `apiUrl` does not carry UMS:
+Below the 2,546 sat limits the SDK refuses with `VALIDATION_FAILED` and `context.reason: 'mpc-payout-below-minimum'`, before anything is signed.
 
-```ts
-radfi: {
-  apiUrl: 'https://staging.api.bound.exchange/api',
-  umsUrl: 'https://staging.api.ums.bound.exchange/api',
-}
-```
+Read that largest amount with [`sodax.bridge.getBridgeableAmount(btc, to)`](https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/bridge#getbridgeableamount), in the `decimals` it returns. `to` is the destination token, or `SodaTokens.sodaBTC` for a supply or repay. Above it the SDK refuses with `INTENT_CREATION_FAILED`, also before anything is signed.
 
-**UMS is not routed by `apiUrl`.** `/wallets/balance` and `/utxos` always use `umsUrl`, so a
-proxy or test environment that must capture *all* Bound traffic has to override `umsUrl` too.
+## Connect a wallet
 
-To override RPC endpoints (canary, signet), pass them under `BITCOIN.chains[ChainKeys.BITCOIN_MAINNET]`:
+This is for a React app. Start from the [dapp-kit setup](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/README.md) and add the `BITCOIN` slot to its wallet config:
 
 ```tsx
-import { ChainKeys } from "@sodax/types";
-
-<SodaxWalletProvider
-  config={{
-    BITCOIN: {
-      chains: {
-        [ChainKeys.BITCOIN_MAINNET]: {
-          rpcUrl: "https://mempool.space/api",
-        },
-      },
-    },
-  }}
->
-  {children}
-</SodaxWalletProvider>
+const walletConfig: SodaxWalletConfig = {
+  BITCOIN: {},
+  // keep the EVM slot if users also connect a wallet on Base or another EVM chain
+};
 ```
 
-That block used to accept `radfiApiUrl` and `radfiUmsUrl` as well. Both are removed: nothing
-ever read them, so setting one silently did nothing. If they fail to compile after upgrading,
-delete them — the Bound hosts they looked like they configured are the `radfi` block on the SDK
-config shown above, which is where they have always actually lived.
-
-### Step 2: Connect a Bitcoin wallet
-
-`useBitcoinXConnectors()` returns the wallets installed in the browser. Pass one to `useXConnect`:
+Then connect, and read the address and provider:
 
 ```tsx
-import { useBitcoinXConnectors } from "@sodax/wallet-sdk-react/xchains/bitcoin";
-import { useXConnect } from "@sodax/wallet-sdk-react";
+import { useWalletProvider, useXAccount, useXConnect } from '@sodax/wallet-sdk-react';
+import {
+  BitcoinHanaXConnector,
+  type BitcoinXConnector,
+  useBitcoinXConnectors,
+  XverseXConnector,
+} from '@sodax/wallet-sdk-react/xchains/bitcoin';
+import { ChainKeys } from '@sodax/sdk';
 
-const connectors = useBitcoinXConnectors();
+const wallets = useBitcoinXConnectors().filter(wallet => wallet.isInstalled);
 const { mutateAsync: connect } = useXConnect();
 
-await connect(connectors[0]);   // user picks one in your UI
+const onPick = async (wallet: BitcoinXConnector) => {
+  // These two connect the Ordinals address by default. Ask for the payment address.
+  if (wallet instanceof XverseXConnector || wallet instanceof BitcoinHanaXConnector) {
+    wallet.setAddressPurpose('segwit');
+  }
+  await connect(wallet);
+};
+// Show the list: wallets.map(w => <button key={w.id} onClick={() => onPick(w)}>{w.name}</button>)
+
+const { address } = useXAccount({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
+const walletProvider = useWalletProvider({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
 ```
 
-After connect, get the wallet provider:
+`address` and `walletProvider` are `undefined` until a wallet is connected. Keep your action button disabled until then. If the address starts with `3`, ask the user to switch address type.
+
+## Show the spendable balance
 
 ```tsx
-import { useWalletProvider } from "@sodax/wallet-sdk-react";
-import { ChainKeys } from "@sodax/types";
+import { useBalances } from '@sodax/dapp-kit';
+import { ChainKeys, spokeChainConfig } from '@sodax/sdk';
 
-const walletProvider = useWalletProvider(ChainKeys.BITCOIN_MAINNET);
-```
-
-### Step 3: Sign in and provision the trading wallet
-
-The user signs a BIP322 (or ECDSA) message proving control of their personal Bitcoin address. The server provisions a multisig trading wallet on first sign-in and returns its address. `useRadfiSession` handles the signature, JWT lifecycle, and `localStorage` persistence:
-
-```tsx
-import { useRadfiSession } from "@sodax/dapp-kit";
-
-const { isAuthed, tradingAddress, login, isLoginPending } =
-  useRadfiSession(walletProvider);
-
-if (!isAuthed) {
-  await login();              // user signs in their wallet
-}
-
-// tradingAddress is now defined
-```
-
-The session is silently refreshed every 5 minutes. After 7 days of inactivity the user must sign in again.
-
-### Step 4: Fund the trading wallet
-
-The user sends BTC from their personal wallet to the trading-wallet address. This is a normal on-chain BTC transaction — wallet selects UTXOs, computes change, and pays the network fee.
-
-```tsx
-import { useFundTradingWallet } from "@sodax/dapp-kit";
-import { parseUnits } from "viem";
-
-const { mutateAsync: fund } = useFundTradingWallet();
-
-const txId = await fund({
-  amount: parseUnits("0.001", 8),   // 100,000 sats
-  walletProvider,
+const btc = spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC;
+const { data: balances } = useBalances({
+  params: { chainKey: ChainKeys.BITCOIN_MPC_MAINNET, address, tokens: [btc] },
 });
+const spendable = balances?.[btc.address] ?? 0n;
 ```
 
-**Confirmation takes \~10 minutes.** Until confirmed, the deposit appears in `tradingBalance.externalPendingSatoshi`. Surface this pending state in your UI so users do not double-fund.
+This is the most **one deposit** can spend, miner fee included. If the amount plus the fee is more than this, the SDK refuses before anything is signed.
 
-This is a **one-time wait per top-up** — once the trading wallet has a confirmed balance, subsequent swaps and bridges execute immediately without further Bitcoin block confirmations.
+It can be lower than the wallet's own balance, because it leaves out:
 
-### Step 5: Build the readiness gate
+* unconfirmed BTC, including the change from a deposit just made;
+* anything beyond the 50 largest UTXOs;
+* UTXOs of 1,000 sat or less (10,000 at a `bc1p…` address), which may carry an inscription.
 
-Before submitting any swap or bridge, verify the user is ready. Compose three hooks into a boolean:
+**Inscriptions in larger UTXOs are not protected.** Ask users to pay from an address that holds none.
 
-```tsx
-import {
-  useRadfiSession,
-  useTradingWalletBalance,
-  useExpiredUtxos,
-} from "@sodax/dapp-kit";
+Do not use `useXBalances` as a deposit limit: it counts every UTXO.
 
-const { isAuthed, tradingAddress } = useRadfiSession(walletProvider);
-const { data: tradingBalance } = useTradingWalletBalance({
-  params: { walletProvider, tradingAddress },
-});
-const { data: expiredUtxos } = useExpiredUtxos({
-  params: { walletProvider, tradingAddress },
-});
+## Rules for swaps from Bitcoin
 
-const isReady =
-  isAuthed &&
-  !!tradingAddress &&
-  (isDestination ||
-    ((tradingBalance?.btcSatoshi ?? 0n) > 0n &&
-      (!expiredUtxos || expiredUtxos.length === 0)));
-```
+* **Deadline.** Set it 2 hours ahead. The default 5 minutes passes before the deposit confirms, and one hour can be too short. A deadline of `0n`, which limit orders use, is refused.
+* **Price.** It can move while the deposit confirms, so allow for that in `minOutputAmount`.
+* **No cancel.** Users cannot cancel a swap from Bitcoin.
+* **Refund.** If a swap expires, SODAX cancels it and sends the BTC back to the paying address, or to `refundAddress` if you set one. The 2,000 sat relay fee and your partner fee are not returned.
 
-| Unmet condition           | User action | Hook to invoke                        |
-| ------------------------- | ----------- | ------------------------------------- |
-| `!isAuthed`               | Sign In     | `useRadfiSession.login` (Step 3)      |
-| `tradingBalance === 0n`   | Top Up      | `useFundTradingWallet` (Step 4)       |
-| `expiredUtxos.length > 0` | Renew UTXOs | `useRenewUtxos` (see Auxiliary Flows) |
+Do not use `sodax.swaps.swap()` from Bitcoin in an app: it waits for Bitcoin in the browser, and stops if the page closes. The two swap pages above hand the swap to SODAX instead.
 
-Destination-side readiness (Bitcoin is being received) only requires `isAuthed && tradingAddress`. The trading wallet does not need a balance to receive.
+## Bridge or use the money market
 
-### Step 6: Build `CreateIntentParams` with Bitcoin-specific overrides
+Here `sodax` is `useSodaxContext().sodax` in React, or `new Sodax()` in a script. Use `BITCOIN_MPC_MAINNET` as the source or the destination, as on any other chain. For a bridge, `sodax.bridge.getBridgeableTokens` lists the tokens BTC can arrive as. See [BRIDGE.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE.md) and [MONEY_MARKET.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MONEY_MARKET.md).
 
-Three fields differ from the standard intent params when source or destination is Bitcoin:
+* **Bridge, supply and repay** send a Bitcoin transaction and pay a miner fee.
+* **Withdraw and borrow** from a Bitcoin account only ask for a message signature, with no miner fee.
+* **Payouts to Bitcoin** arrive less the [relay fee](#limits).
 
-```tsx
-import { loadRadfiSession } from "@sodax/dapp-kit";
-import { ChainKeys, type CreateIntentParams } from "@sodax/sdk";
+The one-call methods, such as `supply()` and `bridge()`, wait for Bitcoin and stop if the user closes the page. Use two calls instead: send, then settle. This supplies BTC:
 
-const DUST_LIMIT = 546n;
+```ts
+import { ChainKeys, type IBitcoinWalletProvider, type Sodax, spokeChainConfig } from '@sodax/sdk';
 
-const srcAddress = await sourceWalletProvider.getWalletAddress();   // personal address
+const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
+const BTC = spokeChainConfig[BITCOIN].supportedTokens.BTC;
 
-const rawMinOutput = (quote.quoted_amount * (100n - slippageBps)) / 100n;
+/** Your own storage, such as localStorage or a database row. */
+export type ActionStore = {
+  load: () => { id?: string } | undefined;
+  save: (action: { id?: string }) => void;
+  clear: () => void;
+};
 
-const params = {
-  inputToken: src.token.address,
-  outputToken: dst.token.address,
-  inputAmount: parseUnits(amount, src.token.decimals),
+/** Asks the user to sign, sends the BTC, and saves its ID. */
+export async function sendSupply(
+  sodax: Sodax,
+  walletProvider: IBitcoinWalletProvider,
+  amount: bigint, // sats
+  store: ActionStore,
+) {
+  const srcAddress = await walletProvider.getWalletAddress();
 
-  // dstAddress: trading wallet when destination is Bitcoin, personal otherwise
-  dstAddress:
-    dst.chain === ChainKeys.BITCOIN_MAINNET
-      ? loadRadfiSession(destAccount.address)?.tradingAddress
-      : destAccount.address,
-
-  // srcAddress: personal wallet (the SDK derives the trading wallet internally)
-  srcAddress,
-
-  // minOutputAmount: clamp to 546 sats when destination is BTC
-  minOutputAmount:
-    dst.chain === ChainKeys.BITCOIN_MAINNET && dst.token.symbol === "BTC"
-      ? rawMinOutput > DUST_LIMIT ? rawMinOutput : DUST_LIMIT
-      : rawMinOutput,
-
-  srcChainKey: src.chain,
-  dstChainKey: dst.chain,
-  deadline: BigInt(Math.floor(Date.now() / 1000) + 60 * 5),
-  allowPartialFill: false,
-  solver: "0x0000000000000000000000000000000000000000",
-  data: "0x",
-} satisfies CreateIntentParams;
-```
-
-**Three rules to remember:**
-
-1. `srcAddress` = personal wallet (not trading). The SDK derives the trading address internally for hub wallet derivation.
-2. `dstAddress` = trading wallet (not personal) when destination is Bitcoin. Forgetting this is the most common Bitcoin integration bug — the swap submits successfully but settles to an address the user cannot interpret.
-3. `minOutputAmount` ≥ 546 satoshis when destination is BTC. The SDK throws an invariant otherwise.
-
-### Step 7: Submit the swap
-
-Use `sodax.swaps.swap()` (or the equivalent bridge call) — same as any other spoke chain:
-
-```tsx
-const swapResult = await sodax.swaps.swap({
-  params,
-  walletProvider,   // IBitcoinWalletProvider — the personal-wallet provider
-});
-
-if (!swapResult.ok) {
-  // handle error — see SWAPS.md Error Handling
-  return;
-}
-
-const { solverExecutionResponse, intent, intentDeliveryInfo } = swapResult.value;
-```
-
-**Constraints when source is Bitcoin:**
-
-* `walletProvider` must be `IBitcoinWalletProvider` — the SDK throws `Invalid wallet provider for chain key` otherwise.
-* Raw mode (`raw: true`) is **not supported**. Only `raw: false` execution. Server-side flows that emit raw transactions cannot use Bitcoin as source.
-* The session access token is auto-refreshed inside `swap` / `createIntent` — no manual token handling needed.
-
-### Auxiliary Flows
-
-These are not part of the swap path but commonly required.
-
-#### Withdraw from the trading wallet
-
-PSBT round-trip: server builds, user signs, server co-signs and broadcasts.
-
-```tsx
-import { useRadfiWithdraw } from "@sodax/dapp-kit";
-
-const { mutateAsync: withdraw } = useRadfiWithdraw();
-
-const result = await withdraw({
-  amount: "50000",              // sats as string
-  tokenId: "0:0",               // native BTC
-  withdrawTo: "bc1q...",        // any valid BTC address
-  walletProvider,               // IBitcoinWalletProvider
-});
-// { txId, fee }
-```
-
-For a "Max" button that nets out fees:
-
-```tsx
-import { useSodaxContext, loadRadfiSession } from "@sodax/dapp-kit";
-
-const { sodax } = useSodaxContext();
-const session = loadRadfiSession(walletAddress);
-
-const max = await sodax.spoke.bitcoin.radfi.getMaxWithdrawable(
-  { userAddress: walletAddress, amount, tokenId: "0:0", withdrawTo },
-  session.accessToken,
-);
-// { maxSatsAmt, feeRate, fee }
-```
-
-#### Renew expired UTXOs
-
-Trading-wallet UTXOs have a time-bounded script. `useExpiredUtxos` polls every 60s and includes UTXOs within two weeks of expiry:
-
-```tsx
-import { useExpiredUtxos, useRenewUtxos } from "@sodax/dapp-kit";
-
-const { data: expiredUtxos } = useExpiredUtxos({
-  params: { walletProvider, tradingAddress },
-});
-const { mutateAsync: renew } = useRenewUtxos();
-
-if (expiredUtxos?.length) {
-  await renew({
-    txIdVouts: expiredUtxos.map((u) => u.txidVout ?? `${u.txid}:${u.vout}`),
+  // Check and save with no `await` in between, so that two tabs cannot both pay.
+  if (store.load()) throw new Error('Finish the saved supply first');
+  store.save({}); // before the wallet opens
+  const created = await sodax.moneyMarket.createSupplyIntent<typeof BITCOIN, false>({
+    params: { srcChainKey: BITCOIN, srcAddress, token: BTC.address, amount, action: 'supply' },
     walletProvider,
   });
+
+  // An error that carries an ID means the BTC may have been sent. Without one, nothing was sent.
+  const id = created.ok ? created.value.tx : created.error.context?.srcTxHash;
+  if (id) store.save({ id });
+  else store.clear();
+  if (!created.ok) throw created.error;
+}
+
+/** Waits for Bitcoin and finishes the supply. Safe to repeat: it never sends BTC. */
+export async function finishSupply(sodax: Sodax, store: ActionStore) {
+  const { id } = store.load() ?? {};
+  if (!id) throw new Error('Interrupted while signing. Check the paying address in a block explorer.');
+
+  const settled = await sodax.spoke.settle({
+    chainKey: BITCOIN,
+    tx: id,
+    direction: 'inbound',
+    relayData: { address: '0x', payload: '0x' }, // unused from Bitcoin
+  });
+  if (!settled.ok) throw settled.error.cause;
+  store.clear();
 }
 ```
 
-### Special Considerations
+Call `sendSupply`, then `finishSupply`, which can take an hour. If the page closes, or either one throws after an ID is saved, call only `finishSupply` again. After `Interrupted while signing`, look up the paying address in a block explorer: if there is a new transaction, save its ID and call `finishSupply`; if not, clear the store and start again.
 
-* **Custody.** Funds in the trading wallet sit in a 2-of-2 multisig: the user holds one key, the Bitcoin transaction-signing partner holds the other. The partner's co-signing authority on each trading wallet expires three months after creation. Disclose this in your UI copy.
-* **No `approve()` step.** Bitcoin uses a UTXO model — `useSwapAllowance` / `useSwapApprove` short-circuit when source is Bitcoin. Hide the approve button in your UI.
-* **Chain ID is a string** (`'bitcoin'`, not numeric). Any chain-id branching, switch statement, or dictionary key in your code must handle this.
-* **Wallet switching.** `useRadfiSession` resets `isAuthed` immediately when `walletProvider` changes. Trading-wallet addresses persist in `localStorage` keyed by personal wallet address — they do not transfer across wallets.
-* **Address types.** P2WPKH and P2TR sign with BIP322; P2SH and P2PKH sign with ECDSA. The SDK auto-dispatches; builders do not need to choose. Xverse can switch between Taproot and Segwit at runtime via `setAddressPurpose()` (requires reconnect).
-* **API availability.** Trading-wallet operations (sign in, withdraw, UTXO renewal) depend on the partner's API. Personal-wallet → trading-wallet top-up via `walletProvider.sendBitcoin` works without the API. Plan a degraded-state UI for outages.
+The other actions start with their own first call: `sodax.bridge.createBridgeIntent`, or `createRepayIntent`, `createWithdrawIntent` and `createBorrowIntent` on `sodax.moneyMarket`. The table below shows where each one keeps its ID on an error, and what to pass to `settle`.
 
-### Reference Implementation
+## Resume if it fails
 
-A complete working example is in [`apps/demo/src/components/swaps/SwapCard.tsx`](https://github.com/gosodax/sodax-sdks/blob/main/apps/demo/src/components/swaps/SwapCard.tsx) — it composes the readiness gate, applies the three intent-param overrides, and gates the swap button. The demo's default dev script binds port 3000 (`pnpm dev:demo`); for end-to-end Bitcoin testing against the partner API, start it on the whitelisted port instead — e.g. `pnpm --filter sodax-demo-v2 exec vite --port 1993 --host` (see the IMPORTANT note at the top of this guide).
+This is for bridges and money market actions **from** `BITCOIN_MPC_MAINNET`. For a swap, send and submit the saved one again, or [finish it yourself](https://docs.sodax.com/bitcoin/swap-with-sdk#finish-a-swap-yourself). For another source chain, follow its feature guide.
 
+A failed or timed-out call may already have moved funds. **Do not start the action again.** Take the ID you saved, or read it from `error.context`, and pass it to `settle`:
 
----
+| Action | ID in `error.context` | `direction` | `dstChainKey` |
+| --- | --- | --- | --- |
+| Supply, repay | `srcTxHash` | `'inbound'` | Leave out |
+| Bridge | `srcTxHash` | `'inbound'` | The original destination |
+| Withdraw, borrow | `trackingId` | `'outbound'` | The chain that receives the payout |
+
+```ts
+const settled = await sodax.spoke.settle({
+  chainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+  tx: id,
+  direction: 'inbound',
+  relayData: { address: '0x', payload: '0x' }, // unused from Bitcoin, in both directions
+});
+if (!settled.ok) throw settled.error.cause;
+```
+
+* **Timed out again?** Repeat the same call with the same ID.
+* **Settled but nothing changed, or a bridge never settles?** The hub may have refused the last step, for example because the vault filled up while the deposit confirmed. The BTC is then in the user's hub wallet. Find it and send it back with [`sodax.recovery`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/RECOVERY.md), less the [relay fee](#limits).
+* **`withdrawal … failed`?** The relay gave up on that withdraw or borrow, so repeating will not help. Contact SODAX with the ID.
+* **No ID in the error?** Nothing was sent, and you can start again. If the app closed before it returned, look up the paying address in a block explorer for a new transaction first. Withdraw and borrow never show one, so check the user's position instead.
+
+## Custom wallet providers
+
+Skip this if you use the built-in connectors. Your own `IBitcoinWalletProvider` must:
+
+* **`signTransaction(psbt, true)`**: accept a Base64 PSBT, sign it without changing or broadcasting it, and return a raw transaction in hex, or a signed PSBT in hex or Base64. The SDK does not broadcast a transaction that differs from what it built.
+* **`getPublicKey()`**: for a `bc1p…` address, return its internal public key in hex (32 or 33 bytes).
+* **`signBip322Message(text)`**: used by withdraw and borrow. Return Base64: BIP-137 for `1…`, BIP-322 for `bc1p…`, either for `bc1q…`.
+
+A `1…` and a `bc1q…` address of the same key share one hub wallet. A `bc1p…` address has its own. A `1…` address made from an uncompressed key (old wallets) is refused before any BTC moves: it could deposit but never withdraw.
 
 # Agent Instructions: Querying This Documentation
 

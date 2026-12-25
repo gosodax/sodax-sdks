@@ -47,7 +47,7 @@ import { ChainKeys } from '@sodax/sdk';
 
 // relayData ({ address, payload }) comes from the preceding spoke operation,
 // e.g. createIntent() or createBridgeIntent() returns { tx, relayData }. Pass it through when you
-// have it: Solana and Bitcoin require it, and any other chain's tx is relayed by its hash alone.
+// have it: Solana requires it, and any other chain's tx is relayed by its hash alone.
 const result = await relayTxAndWaitPacket({
   srcTxHash: '0x123...',
   data: relayData,          // RelayExtraData from the preceding spoke operation
@@ -68,12 +68,12 @@ const packet = result.value; // PacketData — status === 'executed'
 console.log('hub tx hash:', packet.dst_tx_hash);
 ```
 
-**Solana and Bitcoin note:** These chains use split transactions — the on-chain tx carries only a verification hash, while the full call data is submitted off-chain via the relayer. Pass a `RelayExtraData` object as `data`:
+**Solana note:** Solana uses split transactions — the on-chain tx carries only a verification hash, while the full call data is submitted off-chain via the relayer. Pass a `RelayExtraData` object as `data`:
 
 ```typescript
 const result = await relayTxAndWaitPacket({
   srcTxHash: '5xL...',
-  data: { address: '0xabc...', payload: '0xcafe...' }, // required for Solana/Bitcoin
+  data: { address: '0xabc...', payload: '0xcafe...' }, // required for Solana
   chainKey: ChainKeys.SOLANA_MAINNET,
   relayerApiEndpoint: 'https://api.example.com/relay' as HttpUrl,
   timeout: undefined, // use default
@@ -192,7 +192,7 @@ export type RelayAction = 'submit' | 'get_transaction_packets' | 'get_packet';
 export type IntentRelayRequest<T extends RelayAction> = {
   action: T;
   params: T extends 'submit'
-    ? { chain_id: string; tx_hash: string; data?: RelayExtraData | OnDemandRelayData }
+    ? { chain_id: string; tx_hash: string; data?: RelayExtraData }
     : T extends 'get_transaction_packets'
       ? { chain_id: string; tx_hash: string }
       : T extends 'get_packet'
@@ -200,12 +200,9 @@ export type IntentRelayRequest<T extends RelayAction> = {
         : never;
 };
 
-// Extra data required for Solana and Bitcoin split-tx chains
+// Extra data required for Solana, a split-tx chain
 export type RelayExtraData = { address: Hex; payload: Hex };
 
-// Signed Bitcoin on-demand payload (money-market borrow/withdraw), carried as a JSON object.
-// public_key is required by the relay to verify the BIP-322 signature (not key-recoverable).
-export type OnDemandRelayData = { payload_hex: string; signature?: string; public_key?: string };
 
 export type PacketData = {
   src_chain_id: number;    // IntentRelayChainId as number (not a SpokeChainKey)
@@ -236,11 +233,10 @@ export type GetPacketResponse =
 
 export type RelayAndWaitParams = {
   srcTxHash: string;
-  data?: RelayExtraData | OnDemandRelayData;  // required for Solana/Bitcoin (checked at runtime); others relay by hash
+  data?: RelayExtraData;  // required for Solana (checked at runtime); others relay by hash
   chainKey: SpokeChainKey;
   relayerApiEndpoint: HttpUrl;
   timeout: number | undefined;
-  pollTxHash?: string;          // identity used to poll get_transaction_packets when it differs from srcTxHash (Bitcoin on-demand); defaults to srcTxHash
 };
 
 export type IntentDeliveryInfo = {

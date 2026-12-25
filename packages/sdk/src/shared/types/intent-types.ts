@@ -38,27 +38,16 @@ export type CreateLimitOrderParams<K extends SpokeChainKey = SpokeChainKey> = Om
   'deadline' | 'refundAddress'
 > & { deadline?: bigint };
 
-// Only Stacks needs srcPublicKey (its `SP…` address can't be derived at raw-tx build time).
-type SrcPublicKeySlot<K extends SpokeChainKey> =
-  GetChainType<K> extends 'STACKS' ? { srcPublicKey?: string } : { srcPublicKey?: never };
-
-/** Bound Exchange (Radfi) inputs for raw Bitcoin TRADING-mode swap intents. */
-export type BitcoinBoundExtras = {
-  /** Falls back to the RadfiProvider instance token when omitted. */
-  accessToken?: string;
-};
-
-// Grouped so future Bound inputs extend BitcoinBoundExtras instead of adding top-level extras slots.
-type BitcoinBoundSlot<K extends SpokeChainKey> =
-  GetChainType<K> extends 'BITCOIN' ? { bound?: BitcoinBoundExtras } : { bound?: never };
+// For addresses that do not reveal the key a raw tx is built from: Stacks, and Bitcoin `bc1p…`.
+export type SrcPublicKeySlot<K extends SpokeChainKey> =
+  GetChainType<K> extends 'STACKS' | 'BITCOIN' ? { srcPublicKey?: string } : { srcPublicKey?: never };
 
 export type SwapExtras<K extends SpokeChainKey = SpokeChainKey> = {
   /** Falls back to the configured swap partner fee when omitted. */
   partnerFee?: PartnerFee;
   /** Sent as `x-api-key` on this action's backend submit-tx leg; falls back to config when omitted. */
   apiKey?: string;
-} & SrcPublicKeySlot<K> &
-  BitcoinBoundSlot<K>;
+} & SrcPublicKeySlot<K>;
 
 export type Intent = {
   intentId: bigint;

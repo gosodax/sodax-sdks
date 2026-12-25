@@ -20,7 +20,6 @@ import {
   type IntentDeliveryInfo,
   type IntentRelayRequest,
   type PacketData,
-  isBitcoinChainKeyType,
   isHubChainKeyType,
   reverseEncodeAddress,
   type SendMessageParams,
@@ -32,13 +31,12 @@ import {
   relayTxAndWaitPacket,
   isOptionalEvmWalletProviderType,
   isOptionalStellarWalletProviderType,
-  isBitcoinWalletProviderType,
   isEvmWalletProviderType,
   type RelayExtraData,
   type TxHashPair,
   isStacksChainKeyType,
+  rawTxNeedsPublicKey,
   isXrpChainKeyType,
-  isNativeBitcoinTransfer,
   assertMpcPayoutAboveMinimum,
   encodeRecipient,
   assertMpcSwapRoute,
@@ -47,7 +45,6 @@ import {
   RELAY_FALLBACK_FLOOR_MS,
   encodeAddress,
 } from '../shared/index.js';
-import { RadfiApiError } from '../chains/bitcoin/RadfiProvider.js';
 import { readIntentJournalOutcome, resolveDeliveredHubTxHash } from '../backendApi/detailedStatusRouting.js';
 import { SolverApiService } from './SolverApiService.js';
 import { EvmSolverService } from './EvmSolverService.js';
@@ -111,7 +108,6 @@ export type {
   IntentData,
   IntentState,
   SwapExtras,
-  BitcoinBoundExtras,
 } from '../shared/types/intent-types.js';
 export { IntentDataType } from '../shared/types/intent-types.js';
 import type {
@@ -158,7 +154,6 @@ import {
   type SpokeExecActionParams,
   type SonicChainKey,
   type EvmRawTransaction,
-  BITCOIN_DUST_SATS,
   type DepositReturnType,
   type SendMessageReturnType,
   getChainType,
@@ -222,7 +217,7 @@ export type CancelIntentParams<K extends SpokeChainKey> = {
   intent: Intent;
   /**
    * Defaults to `intent.srcAddress` when it owns the intent, else (non-raw) to the wallet's address. A raw cancel must
-   * pass the owner on Bitcoin (personal wallet), on Stacks (signer public key) and with a `refundAddress`.
+   * pass the owner on Stacks (signer public key) and with a `refundAddress`.
    */
   srcAddress?: GetAddressType<K>;
   skipSimulation?: boolean;
@@ -288,28 +283,14 @@ const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
 const APPROVAL_VISIBLE_TIMEOUT_MS = 15_000;
 const APPROVAL_VISIBLE_POLL_MS = 500;
 
-const CANCEL_OWNER_LOOKUP_METHODS: ReadonlySet<unknown> = new Set(['getUserHubWalletAddress', 'getTradingWallet']);
-
 /** A failed read in the cancel owner check: passed through by `createCancelIntent` instead of re-wrapped. */
 function isCancelOwnerLookupError(error: unknown): error is SodaxError<'LOOKUP_FAILED'> {
   return (
     isSodaxError(error) &&
     error.code === 'LOOKUP_FAILED' &&
     error.context?.action === 'cancelIntent' &&
-    CANCEL_OWNER_LOOKUP_METHODS.has(error.context?.method)
+    error.context?.method === 'getUserHubWalletAddress'
   );
-}
-
-/**
- * Bound Exchange's trading-wallet read failed; its HTTP status is kept when there is one. No reply, not even a 404,
- * proves that the sender has no trading wallet.
- */
-function cancelTradingWalletError(error: unknown, srcChainKey: SpokeChainKey): SodaxError<'LOOKUP_FAILED'> {
-  return lookupFailed('swap', 'getTradingWallet', error, {
-    srcChainKey,
-    action: 'cancelIntent',
-    ...(error instanceof RadfiApiError && { status: error.status }),
-  });
 }
 
 /** A cancel sender that does not encode on the source chain: the caller's input, refused before any read. */
@@ -1063,14 +1044,10 @@ export class SwapService {
     }
   }
 
-  /**
-   * Drops a `refundAddress` that encodes as the depositor's own address, since that is the default. Bitcoin TRADING
-   * deposits from the trading address, so a personal-wallet refund there is a real redirect and is kept.
-   */
+  /** Drops a `refundAddress` that encodes as the depositor's own address, since that is the default. */
   private withoutSelfRefund<K extends SpokeChainKey>(params: CreateIntentParams<K>): CreateIntentParams<K> {
     const { refundAddress, ...rest } = params;
     if (refundAddress === undefined) return params;
-    if (isBitcoinChainKeyType(params.srcChainKey) && this.spoke.bitcoin.walletMode === 'TRADING') return params;
     try {
       const same =
         encodeRecipient(params.srcChainKey, refundAddress).toLowerCase() ===
@@ -1335,24 +1312,8 @@ export class SwapService {
       if (params.refundAddress !== undefined) {
         swapInvariant(params.deadline > 0n, REFUND_NEEDS_DEADLINE, { ...baseCtx, field: 'refundAddress' });
       }
-      // Native BTC (address '0:0', in sats) must clear the dust limit on both source and destination;
-      // resolve to token descriptors rather than comparing the address against 'BTC'.
       const inputTokenInfo = this.config.getSpokeTokenFromOriginalAssetAddress(params.srcChainKey, params.inputToken);
-      if (isNativeBitcoinTransfer(this.config, params.srcChainKey, inputTokenInfo)) {
-        swapInvariant(
-          params.inputAmount >= BITCOIN_DUST_SATS,
-          `Invalid inputAmount (${params.inputAmount}): below the Bitcoin dust limit of ${BITCOIN_DUST_SATS} sats`,
-          { ...baseCtx, field: 'inputAmount' },
-        );
-      }
       const outputTokenInfo = this.config.getSpokeTokenFromOriginalAssetAddress(params.dstChainKey, params.outputToken);
-      if (isNativeBitcoinTransfer(this.config, params.dstChainKey, outputTokenInfo)) {
-        swapInvariant(
-          params.minOutputAmount >= BITCOIN_DUST_SATS,
-          `Invalid minOutputAmount (${params.minOutputAmount}): below the Bitcoin dust limit of ${BITCOIN_DUST_SATS} sats`,
-          { ...baseCtx, field: 'minOutputAmount' },
-        );
-      }
       assertProductionSwapRoute(this.solver.solverApiEndpoint, params);
       assertMpcSwapRoute({ ...params, outputToken: outputTokenInfo });
       const refundAmount = params.inputAmount - calculateFeeAmount(params.inputAmount, partnerFee);
@@ -1395,34 +1356,18 @@ export class SwapService {
       if (!readiness.ready) {
         swapInvariant(false, readiness.message, { ...baseCtx, field: readiness.field, reason: readiness.reason });
       }
-      if (isStacksChainKeyType(params.srcChainKey) && _params.raw === true) {
+      if (_params.raw === true && rawTxNeedsPublicKey(params.srcChainKey, params.srcAddress)) {
         swapInvariant(
           extras?.srcPublicKey !== undefined,
-          'srcPublicKey is required for Stacks createIntent (raw) — the source tx is built unsigned and needs the signer public key',
+          `srcPublicKey is required for createIntent (raw) from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
           { ...baseCtx, field: 'srcPublicKey' },
         );
       }
 
-      const personalAddress = params.srcAddress;
-
-      // Bitcoin TRADING mode: deposits originate from the trading wallet, so derive the hub wallet from it.
-      let walletAddress: string = personalAddress;
-      if (isBitcoinChainKeyType(params.srcChainKey)) {
-        if (_params.raw === false) {
-          // Non-raw needs a provider to sign; only TRADING mode needs Bound auth (USER is self-custody).
-          swapInvariant(
-            isBitcoinWalletProviderType(_params.walletProvider),
-            `Invalid wallet provider for chain key: ${params.srcChainKey}`,
-            baseCtx,
-          );
-          if (this.spoke.bitcoin.walletMode === 'TRADING') {
-            await this.spoke.bitcoin.radfi.ensureRadfiAccessToken(_params.walletProvider);
-          }
-        }
-        walletAddress = await this.spoke.bitcoin.getEffectiveWalletAddress(personalAddress);
-      }
-
-      const creatorHubWalletAddress = await this.hubProvider.getUserHubWalletAddress(walletAddress, params.srcChainKey);
+      const creatorHubWalletAddress = await this.hubProvider.getUserHubWalletAddress(
+        params.srcAddress,
+        params.srcChainKey,
+      );
 
       if (isHubChainKeyType(params.srcChainKey) && isSonicChainKeyType(params.srcChainKey)) {
         const coreSonicParams = {
@@ -1458,7 +1403,7 @@ export class SwapService {
       const [data, intent, feeAmount] = EvmSolverService.constructCreateIntentData(
         {
           ...params,
-          srcAddress: params.refundAddress ?? walletAddress,
+          srcAddress: params.refundAddress ?? params.srcAddress,
         },
         creatorHubWalletAddress,
         this.config,
@@ -1467,10 +1412,8 @@ export class SwapService {
 
       const coreDepositParams = {
         srcChainKey: params.srcChainKey,
-        srcAddress: walletAddress as GetAddressType<K>,
+        srcAddress: params.srcAddress as GetAddressType<K>,
         srcPublicKey: extras?.srcPublicKey,
-        // Bitcoin Bound token; BitcoinSpokeService.deposit falls back to the RadfiProvider instance token when undefined.
-        accessToken: extras?.bound?.accessToken,
         to: creatorHubWalletAddress,
         token: params.inputToken as GetTokenAddressType<K>,
         amount: params.inputAmount,
@@ -1621,7 +1564,6 @@ export class SwapService {
     }
   }
 
-  /** For Bitcoin, `srcChainTxHash` is the relay's derived `od:<hash>` id (on-demand cancels broadcast no spoke tx). */
   public async cancelIntent<K extends SpokeChainKey>(
     _params: CancelIntentActionParams<K, false>,
   ): Promise<Result<TxHashPair>> {
@@ -1642,9 +1584,9 @@ export class SwapService {
         return { ok: true, value: { srcChainTxHash: cancelTxHash, dstChainTxHash: cancelTxHash } };
       }
 
-      const relayIdentity = this.buildCancelRelayIdentity(params.srcChainKey, cancelTxHash, params.intent);
       const packet = await relayTxAndWaitPacket({
-        ...relayIdentity,
+        srcTxHash: cancelTxHash,
+        data: this.buildCancelRelayData(params.intent),
         chainKey: params.srcChainKey,
         relayerApiEndpoint: this.relayerApiEndpoint,
         timeout: _params.timeout,
@@ -1654,7 +1596,7 @@ export class SwapService {
       return {
         ok: true,
         value: {
-          srcChainTxHash: relayIdentity.pollTxHash ?? cancelTxHash,
+          srcChainTxHash: cancelTxHash,
           dstChainTxHash: packet.value.dst_tx_hash,
         },
       };
@@ -1665,8 +1607,8 @@ export class SwapService {
   }
 
   /**
-   * Who sends the cancel: the owner, whose hub wallet (`intent.creator`) runs it. Bitcoin TRADING intents store the
-   * trading address, so the personal wallet signs; with a `refundAddress` the owner is not on the intent.
+   * Who sends the cancel: the owner, whose hub wallet (`intent.creator`) runs it. With a `refundAddress` the owner is
+   * not on the intent.
    */
   private async resolveCancelSrcAddress<K extends SpokeChainKey, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
@@ -1674,15 +1616,6 @@ export class SwapService {
     const { params } = _params;
 
     if (params.srcAddress !== undefined) return this.requireIntentOwner(params.srcAddress, _params);
-
-    if (isBitcoinChainKeyType(params.srcChainKey) && this.spoke.bitcoin.walletMode === 'TRADING') {
-      const walletProvider = _params.walletProvider;
-      invariant(
-        walletProvider !== undefined && isBitcoinWalletProviderType(walletProvider),
-        'Bitcoin TRADING-mode cancel needs the personal wallet address: pass params.srcAddress for raw: true',
-      );
-      return this.requireIntentOwner((await walletProvider.getWalletAddress()) as GetAddressType<K>, _params);
-    }
 
     let intentSrcAddress: GetAddressType<K>;
     try {
@@ -1717,7 +1650,7 @@ export class SwapService {
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<GetAddressType<K>> {
     const { params } = _params;
-    // Before any read, Bound's included. A raw Stacks `srcAddress` is a public key, checked where it is converted.
+    // Before any read. A raw Stacks `srcAddress` is a public key, checked where it is converted.
     if (!(isStacksChainKeyType(params.srcChainKey) && _params.raw)) {
       this.assertCancelSenderEncodes(params.srcChainKey, srcAddress, 'srcAddress');
     }
@@ -1732,23 +1665,13 @@ export class SwapService {
   }
 
   /**
-   * The address the sender's hub wallet derives from, as `createIntent` derives the depositor's: Bitcoin's effective
-   * (TRADING-mode) wallet, and for a raw Stacks cancel the mainnet address of the signer public key in `srcAddress`.
+   * The address the sender's hub wallet derives from, as `createIntent` derives the depositor's: for a raw Stacks
+   * cancel, the mainnet address of the signer public key in `srcAddress`.
    */
   private async cancelHubWalletIdentity<K extends SpokeChainKey, Raw extends boolean>(
     srcAddress: GetAddressType<K>,
     { params, raw }: CancelIntentActionParams<K, Raw>,
   ): Promise<string> {
-    if (isBitcoinChainKeyType(params.srcChainKey)) {
-      try {
-        const effective = await this.spoke.bitcoin.getEffectiveWalletAddress(srcAddress);
-        // A 2xx Bound reply without a usable trading address is a failed read too, not the caller's input.
-        encodeAddress(params.srcChainKey, effective);
-        return effective;
-      } catch (error) {
-        throw cancelTradingWalletError(error, params.srcChainKey);
-      }
-    }
     if (!isStacksChainKeyType(params.srcChainKey) || !raw) return srcAddress;
     try {
       return getAddressFromPublicKey(srcAddress, 'mainnet');
@@ -1795,10 +1718,7 @@ export class SwapService {
     }
   }
 
-  /**
-   * For self-relayed cancels: Solana commits only the payload hash on-chain, so the relayer needs it.
-   * Bitcoin cancels are on-demand instead (`BitcoinSpokeService.getOnDemandRelayIdentity`).
-   */
+  /** For self-relayed cancels: Solana commits only the payload hash on-chain, so the relayer needs it. */
   public getCancelIntentRelayData(intent: Intent): Result<RelayExtraData> {
     try {
       invariant(this.config.isValidIntentRelayChainId(intent.srcChain), `Invalid intent.srcChain: ${intent.srcChain}`);
@@ -1815,14 +1735,7 @@ export class SwapService {
     };
   }
 
-  /** Bitcoin cancels broadcast no spoke tx: relayed under `withdraw` and tracked under a derived `od:<hash>` id. */
-  private buildCancelRelayIdentity(srcChainKey: SpokeChainKey, tx: string, intent: Intent) {
-    return isBitcoinChainKeyType(srcChainKey)
-      ? this.spoke.bitcoin.getOnDemandRelayIdentity(tx)
-      : { srcTxHash: tx, data: this.buildCancelRelayData(intent), pollTxHash: undefined };
-  }
-
-  /** Relay extra data for Solana/Bitcoin sources, whose deposits commit only a hash of the payload; see {@link reconstructRelayData}. */
+  /** Relay extra data for Solana sources, whose deposits commit only a hash of the payload; see {@link reconstructRelayData}. */
   public async getIntentSubmitTxExtraData(params: GetIntentSubmitTxExtraDataParams): Promise<Result<RelayExtraData>> {
     if ('txHash' in params) {
       const intentResult = await this.getIntent(params.txHash);

@@ -321,7 +321,7 @@ hooks/
 ├── bridge/     # useBridge, useBridgeAllowance, useBridgeApprove, bridgeable amounts/tokens
 ├── staking/    # useStake, useUnstake, useInstantUnstake, useClaim, staking info hooks
 ├── dex/        # usePools, useDexDeposit, useDexWithdraw, liquidity hooks
-├── bitcoin/    # useRadfiSession, fund/withdraw, UTXO management
+├── bitcoin/    # useBitcoinBalance
 ├── backend/    # Intent tracking, swap submission, orderbook, money market position queries
 ├── partner/    # Partner fee claim, auto-swap preferences, token approval
 ├── recovery/   # useHubAssetBalances, useWithdrawHubAsset

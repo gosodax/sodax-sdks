@@ -137,7 +137,7 @@ const XVERSE_ADDRESS_TYPE_KEY = 'xverse-address-type';
 export class XverseXConnector extends BitcoinXConnector {
   private walletProvider: XverseWalletProvider | undefined;
 
-  /** Address purpose used when connecting. Taproot (Ordinals) by default to match Bound Exchange. */
+  /** Address purpose used when connecting. Taproot (Ordinals) by default, as in v2, so a returning user keeps their address. */
   public addressPurpose: AddressPurpose;
 
   constructor(defaults?: BitcoinWalletDefaults) {

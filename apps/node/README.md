@@ -44,8 +44,7 @@ These also run without a key, but do read from mainnet:
 | Command | What it does |
 | --- | --- |
 | `pnpm approve-guard-check` | Read-only allowance check for the USDT-class approve guard |
-| `pnpm bitcoin-raw-intent` | Encodes the `createIntent` calldata offline from a source address |
-| `pnpm bitcoin-raw-intent-check` `pnpm stacks-raw-intent` `pnpm injective-raw-intent` `pnpm sui-raw-intent` `pnpm bridge-raw` | Build the **unsigned** source tx via `raw: true` — never signed, never broadcast |
+| `pnpm stacks-raw-intent` `pnpm injective-raw-intent` `pnpm sui-raw-intent` `pnpm bridge-raw` | Build the **unsigned** source tx via `raw: true` — never signed, never broadcast |
 
 The five regression scripts under `src/tests/` are commented out in full, so they are inert too (see
 [below](#regression-scripts--currently-inert)).
@@ -61,14 +60,13 @@ its chain prefix, and each script reads the variables for the chain it drives:
 | Variable | Used by |
 | --- | --- |
 | `EVM_PRIVATE_KEY` | `swap`, `moneyMarket`, `moneymarket-ops`, `staking`, `evm`, `flint-deposit`, `sonic`, `leverage-yield`, `injective`, `spoke-mm injective` (Injective derives its `inj1` address from the same key) |
-| `BTC_PRIVATE_KEY` | `btc` |
+| `BTC_PRIVATE_KEY`, `BTC_ADDRESS_TYPE` (optional) | `bitcoin` |
 | `STACKS_PRIVATE_KEY` | `stacks` |
 | `SOLANA_PRIVATE_KEY` | `solana` |
 | `STELLAR_PRIVATE_KEY` | `stellar`, `spoke-mm stellar` |
 | `TON_PRIVATE_KEY`, `TON_TONCENTER_API_KEY` (optional) | `ton` |
 | `SUI_MNEMONICS` | `sui` |
 | `NEAR_PRIVATE_KEY`, `NEAR_ACCOUNT_ID` | `near` |
-| `BITCOIN_RADFI_PRIVATE_KEY`, `RADFI_API_KEY` | `bitcoin-radfi` |
 | `IS_TESTNET` | Testnet toggle, read by most chain scripts |
 
 Open the script before running it — several take extra RPC URLs, addresses or amounts. The
@@ -100,11 +98,10 @@ provider:
 ```bash
 pnpm evm        pnpm sonic      pnpm icon       pnpm near
 pnpm solana     pnpm sui        pnpm stellar    pnpm stacks
-pnpm injective  pnpm btc        pnpm bitcoin-radfi
+pnpm injective  pnpm bitcoin
 ```
 
-`bitcoin-radfi` drives the RadFi trading-wallet provider and reads its secrets from the environment;
-see [Bitcoin Integration](https://docs.sodax.com/developers/how-to/bitcoin-integration).
+`bitcoin` prints its usage without arguments: a deposit or a withdrawal, each with `--dry-run` or `--send`.
 `stellar` additionally needs a funded account with the right trustline — see
 [Handle Stellar Trustline](https://docs.sodax.com/developers/how-to/stellar_trustline).
 
@@ -114,8 +111,6 @@ Build an unsigned intent without the spoke-provider abstraction, for debugging a
 integration. `raw: true` returns the transaction — these never sign and never broadcast:
 
 ```bash
-pnpm bitcoin-raw-intent
-pnpm bitcoin-raw-intent-check
 pnpm stacks-raw-intent
 pnpm injective-raw-intent
 pnpm sui-raw-intent

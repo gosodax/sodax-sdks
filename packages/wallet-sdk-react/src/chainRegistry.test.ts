@@ -227,12 +227,12 @@ describe('chainRegistry — defaults forwarding to provider constructors', () =>
     const withDefaults = getChainEntry('BITCOIN').defaultConnectors({
       BITCOIN: {
         chains: {
-          [ChainKeys.BITCOIN_MAINNET]: { rpcUrl: 'https://mempool.space/api', defaults: { defaultFinalize: true } },
+          [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: 'https://mempool.space/api', defaults: { defaultFinalize: true } },
         },
       },
     });
     const withoutDefaults = getChainEntry('BITCOIN').defaultConnectors({
-      BITCOIN: { chains: { [ChainKeys.BITCOIN_MAINNET]: { rpcUrl: 'https://mempool.space/api' } } },
+      BITCOIN: { chains: { [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: 'https://mempool.space/api' } } },
     });
 
     expect(withDefaults.map(defaultsOf)).toEqual(Array(4).fill({ defaultFinalize: true }));
@@ -319,7 +319,7 @@ describe('chainRegistry — rpcUrl/network forwarding to XService.getInstance', 
     const bitcoin = vi.spyOn(BitcoinXService, 'getInstance').mockReturnValue({} as never);
     const near = vi.spyOn(NearXService, 'getInstance').mockReturnValue({} as never);
     const walletConfig: SodaxWalletConfig = {
-      BITCOIN: { chains: { [ChainKeys.BITCOIN_MAINNET]: { rpcUrl: 'https://mempool.example/api' } } },
+      BITCOIN: { chains: { [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: 'https://mempool.example/api' } } },
       NEAR: { chains: { [ChainKeys.NEAR_MAINNET]: { rpcUrl: 'https://near.example' } } },
     };
 

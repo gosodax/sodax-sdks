@@ -44,7 +44,7 @@ export function getBalancesQueryOptions(sodax: Sodax, { chainKey, tokens, addres
 
 /**
  * Balances keyed by token address. An unreadable token reports `0n`; the query errors only when the
- * whole batch fails. Stellar XLM is the spendable amount; Bitcoin Runes read `0n`.
+ * whole batch fails. Stellar XLM is the spendable amount.
  */
 export function useBalances({ params, queryOptions }: UseBalancesParams = {}): UseQueryResult<Record<string, bigint>> {
   const { sodax } = useSodaxContext();

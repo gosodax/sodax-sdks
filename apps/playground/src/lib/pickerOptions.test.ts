@@ -263,7 +263,7 @@ const PREFERRED = [
   ChainKeys.SOLANA_MAINNET,
   ChainKeys.NEAR_MAINNET,
   ChainKeys.SUI_MAINNET,
-  ChainKeys.BITCOIN_MAINNET,
+  ChainKeys.BITCOIN_MPC_MAINNET,
 ] as const;
 
 describe('previewNetworks', () => {
@@ -284,8 +284,8 @@ describe('previewNetworks', () => {
   });
 
   it('keeps an EVM chain out of the preview while a decided chain is still unplaced', () => {
-    const marked = previewNetworks([ChainKeys.BASE_MAINNET, ChainKeys.ARBITRUM_MAINNET, ChainKeys.BITCOIN_MAINNET], 2);
-    expect(marked[0]).toBe(ChainKeys.BITCOIN_MAINNET);
+    const marked = previewNetworks([ChainKeys.BASE_MAINNET, ChainKeys.ARBITRUM_MAINNET, ChainKeys.BITCOIN_MPC_MAINNET], 2);
+    expect(marked[0]).toBe(ChainKeys.BITCOIN_MPC_MAINNET);
   });
 
   it('fills from the remaining list when a preferred chain is absent', () => {

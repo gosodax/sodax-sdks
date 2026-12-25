@@ -696,32 +696,6 @@ describe('relayTxAndWaitPacket', () => {
         tx_hash: SPOKE_TX_HASH,
         data,
       });
-
-      mockFetch.mockReset();
-      // On-demand payloads are submitted under the literal "withdraw", but the relay tracks them under `pollTxHash`.
-      const onDemandPayload = { payload_hex: '7b22737263', signature: 'aabbcc' };
-      const btcPacket = buildPacket({ status: 'executed', src_tx_hash: 'od:deadbeef', src_chain_id: 627463 }); // Bitcoin → 627463n
-      mockFetch
-        .mockResolvedValueOnce(okResponse({ success: true, message: 'ok' } satisfies SubmitTxResponse))
-        .mockResolvedValueOnce(
-          okResponse({ success: true, data: [btcPacket] } satisfies GetTransactionPacketsResponse),
-        );
-
-      const result = await relayTxAndWaitPacket({
-        srcTxHash: 'withdraw',
-        data: onDemandPayload,
-        chainKey: ChainKeys.BITCOIN_MAINNET,
-        relayerApiEndpoint: API_URL,
-        timeout: undefined,
-        pollTxHash: 'od:deadbeef',
-      });
-
-      expect(result).toEqual({ ok: true, value: btcPacket });
-      const btcSubmitBody = JSON.parse(mockFetch.mock.calls[0]?.[1].body);
-      expect(btcSubmitBody.params).toEqual({ chain_id: '627463', tx_hash: 'withdraw', data: onDemandPayload });
-      // polling uses the relay-derived id, NOT the submit "withdraw"
-      const pollBody = JSON.parse(mockFetch.mock.calls[1]?.[1].body);
-      expect(pollBody.params.tx_hash).toBe('od:deadbeef');
     });
   });
 

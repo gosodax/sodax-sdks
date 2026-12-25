@@ -76,10 +76,10 @@ describe('toCreateBridgeIntentParamsV2', () => {
     expect('bound' in wire).toBe(false);
   });
 
-  it('threads optional srcPublicKey / Bitcoin bound / per-request partnerFee extras', () => {
+  it('threads optional srcPublicKey / per-request partnerFee extras', () => {
     const wire = toCreateBridgeIntentParamsV2(
       {
-        srcChainKey: 'bitcoin',
+        srcChainKey: 'bitcoin-mpc',
         dstChainKey: '0x2105.base',
         srcToken: '0xsrc',
         dstToken: '0xdst',
@@ -87,10 +87,9 @@ describe('toCreateBridgeIntentParamsV2', () => {
         srcAddress: 'bc1qfrom',
         recipient: '0xto',
       },
-      { srcPublicKey: '0xpub', bound: { accessToken: 'tok' }, partnerFee: { address: '0xfee', percentage: 30 } },
+      { srcPublicKey: '0xpub', partnerFee: { address: '0xfee', percentage: 30 } },
     );
     expect(wire.srcPublicKey).toBe('0xpub');
-    expect(wire.bound).toEqual({ accessToken: 'tok' });
     expect(wire.partnerFee).toEqual({ address: '0xfee', percentage: 30 });
   });
 });

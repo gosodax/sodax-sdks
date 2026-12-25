@@ -1,6 +1,11 @@
 import { Buffer } from 'buffer';
 import type { XAccount } from '@/types/index.js';
-import { detectBitcoinAddressType, type IBitcoinWalletProvider, type BtcAddressType } from '@sodax/types';
+import {
+  detectBitcoinAddressType,
+  usesBip322MessageSigning,
+  type IBitcoinWalletProvider,
+  type BtcAddressType,
+} from '@sodax/types';
 import type { BitcoinWalletDefaults } from '@sodax/wallet-sdk-core';
 import { WALLET_METADATA } from '@/constants.js';
 import { BitcoinXConnector } from './BitcoinXConnector.js';
@@ -68,8 +73,10 @@ class UnisatWalletProvider implements IBitcoinWalletProvider {
     return this.unisat.signMessage(message, 'ecdsa');
   }
 
+  /** The wallet cannot sign BIP-322 for a legacy `1…` address, so that one gets a BIP-137 signature instead. */
   async signBip322Message(message: string): Promise<string> {
-    return this.unisat.signMessage(message, 'bip322-simple');
+    const addressType = detectBitcoinAddressType(await this.getWalletAddress());
+    return this.unisat.signMessage(message, usesBip322MessageSigning(addressType) ? 'bip322-simple' : 'ecdsa');
   }
 
   async sendBitcoin(toAddress: string, satoshis: bigint): Promise<string> {

@@ -380,10 +380,6 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.NEAR_MAINNET].supportedTokens.USDT,
     spokeChainConfig[ChainKeys.NEAR_MAINNET].supportedTokens.ZEC,
   ] as const satisfies XToken[],
-  [ChainKeys.BITCOIN_MAINNET]: [
-    spokeChainConfig[ChainKeys.BITCOIN_MAINNET].supportedTokens.BTC,
-    // TODO: re-add BUSD when the trading wallet balance is ready.
-  ] as const satisfies XToken[],
   [ChainKeys.ETHEREUM_MAINNET]: [
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.ETH,
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.bnUSD,
@@ -647,6 +643,8 @@ export const swapSupportedTokens = {
     spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.TON,
     spokeChainConfig[ChainKeys.TON_MAINNET].supportedTokens.USDT,
   ] as const satisfies XToken[],
+  // Staging until the solver routes relay chain 322.
+  [ChainKeys.BITCOIN_MPC_MAINNET]: [],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
 // Staging-only tokens, disjoint per chain from swapSupportedTokens; full staging set is `getStagingSolverTokens`.
@@ -680,7 +678,6 @@ export const stagingSwapSupportedTokens = {
   [ChainKeys.SUI_MAINNET]: [spokeChainConfig[ChainKeys.SUI_MAINNET].supportedTokens.USDT] as const satisfies XToken[],
   [ChainKeys.INJECTIVE_MAINNET]: [] as const satisfies XToken[],
   [ChainKeys.NEAR_MAINNET]: [],
-  [ChainKeys.BITCOIN_MAINNET]: [],
   [ChainKeys.ETHEREUM_MAINNET]: [
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.wstETH,
     spokeChainConfig[ChainKeys.ETHEREUM_MAINNET].supportedTokens.weETH,
@@ -704,6 +701,9 @@ export const stagingSwapSupportedTokens = {
   [ChainKeys.TON_MAINNET]: [],
   [ChainKeys.ZCASH_MAINNET]: [],
   [ChainKeys.CARDANO_MAINNET]: [],
+  [ChainKeys.BITCOIN_MPC_MAINNET]: [
+    spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC,
+  ] as const satisfies XToken[],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
 export type SwapsOptions = {

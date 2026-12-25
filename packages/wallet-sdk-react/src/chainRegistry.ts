@@ -164,11 +164,11 @@ export const chainRegistry: Record<string, ChainServiceFactory> = {
   }),
   BITCOIN: defineChain({
     createService: walletConfig =>
-      BitcoinXService.getInstance(getRpcUrl(walletConfig?.BITCOIN?.chains?.[ChainKeys.BITCOIN_MAINNET])),
+      BitcoinXService.getInstance(getRpcUrl(walletConfig?.BITCOIN?.chains?.[ChainKeys.BITCOIN_MPC_MAINNET])),
     displayName: 'Bitcoin',
     defaultConnectors: (walletConfig?: SodaxWalletConfig) => {
-      const defaults = getEntryDefaults<typeof ChainKeys.BITCOIN_MAINNET>(
-        walletConfig?.BITCOIN?.chains?.[ChainKeys.BITCOIN_MAINNET],
+      const defaults = getEntryDefaults<typeof ChainKeys.BITCOIN_MPC_MAINNET>(
+        walletConfig?.BITCOIN?.chains?.[ChainKeys.BITCOIN_MPC_MAINNET],
       );
       return [
         new UnisatXConnector(defaults),

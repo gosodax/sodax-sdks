@@ -9,26 +9,23 @@ import {
   encodeContractCalls,
   assertMpcPayoutAboveMinimum,
   calculateFeeAmount,
-  isNativeBitcoinTransfer,
   encodeRecipient,
   wrappedSonicAbi,
   isHubChainKeyType,
-  isStacksChainKeyType,
+  rawTxNeedsPublicKey,
   isStellarChainKeyType,
   type SpokeIsAllowanceValidParamsHub,
   type SpokeIsAllowanceValidParamsEvmSpoke,
   type SpokeIsAllowanceValidParamsStellar,
   isEvmSpokeOnlyChainKeyType,
-  isBitcoinChainKeyType,
-  isBitcoinWalletProviderType,
   isUndefinedOrValidWalletProviderForChainKey,
   isOptionalEvmWalletProviderType,
   isOptionalStellarWalletProviderType,
   isEvmWalletProviderType,
   type SpokeApproveParams,
-  type BitcoinBoundExtras,
 } from '../shared/index.js';
 import type { IntentTxResult, TxHashPair } from '../shared/types/types.js';
+import type { SrcPublicKeySlot } from '../shared/types/intent-types.js';
 import type { ApprovalTxs } from '../shared/types/spoke-types.js';
 import type { BackendApiService, RequestOverrideConfig } from '../backendApi/index.js';
 import { runBackendSubmitTx } from '../backendApi/runBackendSubmitTx.js';
@@ -73,10 +70,8 @@ import {
   type EvmSpokeOnlyChainKey,
   type GetTokenAddressType,
   type SpokeExecActionParams,
-  type GetChainType,
   type EvmRawTransaction,
   DEFAULT_RELAY_TX_TIMEOUT,
-  BITCOIN_DUST_SATS,
   type DepositReturnType,
 } from '@sodax/types';
 import { encodeFunctionData } from 'viem';
@@ -120,18 +115,15 @@ export type CreateBridgeIntentParams<K extends SpokeChainKey = SpokeChainKey> = 
 };
 
 /**
- * Per-action bridge extras. `srcPublicKey` is Stacks-only (the address can't yield the signer key at raw-tx
- * build time); `bound` is Bound Exchange (Radfi) input for raw Bitcoin TRADING-mode sources.
+ * Per-action bridge extras. `srcPublicKey` is for raw Stacks and Bitcoin `bc1p…` sources (the address can't yield
+ * the signer key).
  */
-export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = (GetChainType<K> extends 'STACKS'
-  ? { srcPublicKey?: string }
-  : { srcPublicKey?: never }) &
-  (GetChainType<K> extends 'BITCOIN' ? { bound?: BitcoinBoundExtras } : { bound?: never }) & {
-    /** Per-action partner fee; takes precedence over the config-level `bridgePartnerFee`. */
-    partnerFee?: PartnerFee;
-    /** Overrides the configured backend API key (`x-api-key`) for this action's submit-tx leg. */
-    apiKey?: string;
-  };
+export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = SrcPublicKeySlot<K> & {
+  /** Per-action partner fee; takes precedence over the config-level `bridgePartnerFee`. */
+  partnerFee?: PartnerFee;
+  /** Overrides the configured backend API key (`x-api-key`) for this action's submit-tx leg. */
+  apiKey?: string;
+};
 
 export type BridgeParams<ChainKey extends SpokeChainKey, Raw extends boolean> = SpokeExecActionParams<
   ChainKey,
@@ -789,10 +781,7 @@ export class BridgeService {
     }
   }
 
-  /**
-   * Spoke deposit only; the caller relays (`spoke.settle` inbound when either end is an MPC-relay chain).
-   * Bitcoin supports only `raw: false` (Bound trading-wallet derivation flow).
-   */
+  /** Spoke deposit only; the caller relays (`spoke.settle` inbound when either end is an MPC-relay chain). */
   async createBridgeIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: BridgeParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>, BridgeCreateIntentError>> {
@@ -830,23 +819,8 @@ export class BridgeService {
         { ...baseCtx, field: 'dstChainKey' },
       );
 
-      // Vault-1:1 across 8-dp BTC-family tokens, so `amount` is the satoshi value on both sides.
-      if (isNativeBitcoinTransfer(this.config, params.srcChainKey, srcToken)) {
-        bridgeInvariant(
-          params.amount >= BITCOIN_DUST_SATS,
-          `Invalid amount (${params.amount}): below the Bitcoin dust limit of ${BITCOIN_DUST_SATS} sats`,
-          { ...baseCtx, field: 'amount' },
-        );
-      }
       // Post-fee delivery in destination units; the fee is deducted in 18-dp vault units, so reuse buildBridgeData's math.
       const { delivered } = this.computeBridgeAmounts(params.amount, srcToken, dstToken, partnerFee);
-      if (isNativeBitcoinTransfer(this.config, params.dstChainKey, dstToken)) {
-        bridgeInvariant(
-          delivered >= BITCOIN_DUST_SATS,
-          `Post-fee BTC delivery (${delivered}) is below the Bitcoin dust limit of ${BITCOIN_DUST_SATS} sats`,
-          { ...baseCtx, field: 'amount' },
-        );
-      }
       if (isMpcRelayChainKey(params.dstChainKey)) {
         assertMpcPayoutAboveMinimum({
           feature: 'bridge',
@@ -865,49 +839,28 @@ export class BridgeService {
         context: { ...baseCtx, field: 'recipient' },
       });
 
-      // Stacks addresses can't yield the signer public key at raw-tx build time; fail early, not deep in deposit.
-      if (isStacksChainKeyType(params.srcChainKey) && _params.raw === true) {
+      // Fail early, not deep in deposit.
+      if (_params.raw === true && rawTxNeedsPublicKey(params.srcChainKey, params.srcAddress)) {
         bridgeInvariant(
           extras?.srcPublicKey !== undefined,
-          'srcPublicKey is required for Stacks createBridgeIntent (raw) — the source tx is built unsigned and needs the signer public key',
+          `srcPublicKey is required for createBridgeIntent (raw) from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
           { ...baseCtx, field: 'srcPublicKey' },
         );
       }
 
-      const personalAddress = params.srcAddress;
-      // Bound trading-wallet derivation is a public GET, so raw too; Radfi auth stays non-raw only.
-      let walletAddress: string = personalAddress;
-      if (isBitcoinChainKeyType(params.srcChainKey)) {
-        if (_params.raw === false) {
-          bridgeInvariant(
-            isBitcoinWalletProviderType(_params.walletProvider),
-            `Invalid wallet provider for chain key: ${params.srcChainKey}. Expected bitcoin wallet provider.`,
-            { ...baseCtx, field: 'walletProvider' },
-          );
-          if (this.spoke.bitcoin.walletMode === 'TRADING') {
-            await this.spoke.bitcoin.radfi.ensureRadfiAccessToken(_params.walletProvider);
-          }
-        }
-        walletAddress = await this.spoke.bitcoin.getEffectiveWalletAddress(personalAddress);
-      }
-
-      const hubWallet = await this.hubProvider.getUserHubWalletAddress(walletAddress, params.srcChainKey);
-      const effectiveSkipSimulation =
-        skipSimulation || (isBitcoinChainKeyType(params.srcChainKey) && this.spoke.bitcoin.walletMode === 'USER');
+      const hubWallet = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey);
 
       const data: Hex = this.buildBridgeData(params, srcToken, dstToken, partnerFee);
 
       const coreParams = {
         srcChainKey: params.srcChainKey,
-        srcAddress: walletAddress as GetAddressType<K>,
+        srcAddress: params.srcAddress as GetAddressType<K>,
         srcPublicKey: extras?.srcPublicKey,
-        // Undefined falls back to the RadfiProvider instance token.
-        accessToken: extras?.bound?.accessToken,
         to: hubWallet,
         token: params.srcToken as GetTokenAddressType<K>,
         amount: params.amount,
         data,
-        skipSimulation: effectiveSkipSimulation,
+        skipSimulation,
       } as const;
 
       const txResult = await this.spoke.deposit(

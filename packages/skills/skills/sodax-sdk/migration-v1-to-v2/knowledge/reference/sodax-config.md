@@ -105,7 +105,7 @@ Migration:
 +   chains: {
 +     [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://…' },
 +     [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: 'https://…' },
-+     [ChainKeys.BITCOIN_MAINNET]: { /* BitcoinSpokeChainConfig shape */ },
++     [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: 'https://…' },
 +     // …
 +   },
 + });
@@ -117,7 +117,7 @@ Migration:
 `SodaxConfig.chains` is keyed by `SpokeChainKey`; each entry's value type varies by chain family. The user-overridable surface (`rpcUrl`, polling config, chain-specific extras) is the same set of fields `RpcConfig` covers in v1, but nested inside `SpokeChainConfig` rather than flat. Inspect the type at:
 
 - `packages/types/src/chains/chains.ts` — `SpokeChainConfig` discriminated union
-- `packages/types/src/common/common.ts` — `BitcoinRpcConfig`, `StellarRpcConfig`, `InjectiveRpcConfig` (used inside the EVM-non-EVM branches)
+- `packages/types/src/common/common.ts` — `StellarRpcConfig`, `InjectiveRpcConfig` (used inside the EVM-non-EVM branches)
 
 See [`../breaking-changes/type-system.md`](../breaking-changes/type-system.md) § 5 for the chain-family-specific entry shapes.
 
