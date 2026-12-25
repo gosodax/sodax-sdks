@@ -12,7 +12,6 @@ import {
   SonicSpokeService,
   isSonicChainKeyType,
   isHubChainKeyType,
-  isXrpChainKeyType,
   isEvmWalletProviderType,
   isPartnerFeeAmount,
   isPartnerFeePercentage,
@@ -92,6 +91,7 @@ import {
   type ApprovalStrategyError,
 } from '../shared/utils/approvalBatch.js';
 import { intentDepositSpender } from '../swap/intentDepositSpender.js';
+import { payoutNeedsUpperBound } from '../delivery/destination-rules.js';
 import type { ApprovalRequest } from '../shared/chain/ChainContract.js';
 import { walletNameOf } from '../shared/chain/signer.js';
 import { encodeFunctionData, erc20Abi, isAddressEqual, isHex, parseAbi, zeroAddress } from 'viem';
@@ -738,8 +738,11 @@ export class LeverageYieldService {
           context: { ...baseCtx, field: 'minOutputAmount' },
         });
         if (
-          isXrpChainKeyType(params.dstChainKey) &&
-          outputTokenInfo.address !== this.config.getChainConfig(params.dstChainKey).nativeToken
+          payoutNeedsUpperBound(
+            params.dstChainKey,
+            outputTokenInfo.address,
+            this.config.getChainConfig(params.dstChainKey).nativeToken,
+          )
         ) {
           const quote = await this.getQuote({
             token_src: params.inputToken,

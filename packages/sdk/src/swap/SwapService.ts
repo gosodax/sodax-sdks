@@ -1,6 +1,6 @@
 import { SOLVED_PAYOUT_HEADROOM_FACTOR } from '../shared/utils/solved-payout.js';
 import { pollUntil } from '../shared/utils/pollUntil.js';
-import { isAddress, isHex } from 'viem';
+import { isHex } from 'viem';
 import { invariant } from '../shared/utils/tiny-invariant.js';
 import {
   submitTransaction,
@@ -28,7 +28,6 @@ import {
   type RelayExtraData,
   type TxHashPair,
   rawTxNeedsPublicKey,
-  isXrpChainKeyType,
   assertMpcPayoutAboveMinimum,
   encodeRecipient,
   assertMpcSwapRoute,
@@ -57,6 +56,7 @@ import type { ApprovalTxs } from '../shared/types/spoke-types.js';
 import { selectSolvedIntentPacket } from './selectSolvedIntentPacket.js';
 import type { HubRelease } from '../shared/services/mpcRelay/MpcRelayApiService.js';
 import { intentDepositSpender } from './intentDepositSpender.js';
+import { isRefundAddress, payoutNeedsUpperBound } from '../delivery/destination-rules.js';
 import type { ApprovalRequest } from '../shared/chain/ChainContract.js';
 import { walletNameOf } from '../shared/chain/signer.js';
 import { estimateSwapSpeedTier, type SwapSpeedTierParams, type SwapSpeedTierResult } from './speed-tier.js';
@@ -143,7 +143,6 @@ import {
   type SonicChainKey,
   type DepositReturnType,
   type SendMessageReturnType,
-  getChainType,
 } from '@sodax/types';
 
 export type GetIntentSubmitTxExtraDataParams = { txHash: Hash } | { intent: Intent };
@@ -249,17 +248,6 @@ type SwapReadiness =
 
 const REFUND_NEEDS_DEADLINE =
   'refundAddress needs a deadline: only the intent owner can cancel, and SODAX refunds the refund address only once the deadline passes (limit orders cannot take one)';
-
-/** Encodes as a source-chain recipient; EVM is checked here because `encodeAddress` passes it through unchecked. */
-function isValidRefundAddress(chainKey: SpokeChainKey, address: string): boolean {
-  if (getChainType(chainKey) === 'EVM' && (!isAddress(address) || /^0x0{40}$/i.test(address))) return false;
-  try {
-    encodeRecipient(chainKey, address);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
   if (settled.status === 'rejected') throw settled.reason;
@@ -1052,7 +1040,7 @@ export class SwapService {
     const params = this.withoutSelfRefund(_swapParams);
     if (params.refundAddress !== undefined) {
       swapInvariant(
-        isValidRefundAddress(params.srcChainKey, params.refundAddress),
+        isRefundAddress(params.srcChainKey, params.refundAddress),
         `Invalid refundAddress for ${params.srcChainKey}: ${params.refundAddress}`,
         { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey, field: 'refundAddress' },
       );
@@ -1232,8 +1220,11 @@ export class SwapService {
       }
       if (outputTokenInfo) {
         if (
-          isXrpChainKeyType(params.dstChainKey) &&
-          outputTokenInfo.address !== this.config.getChainConfig(params.dstChainKey).nativeToken
+          payoutNeedsUpperBound(
+            params.dstChainKey,
+            outputTokenInfo.address,
+            this.config.getChainConfig(params.dstChainKey).nativeToken,
+          )
         ) {
           const quote = await this.getQuote({
             token_src: params.inputToken,
