@@ -7,7 +7,12 @@ import {
   type Address,
   type Hex,
 } from 'viem';
-import { leverageYieldConfig, tronSupportedTokens, xrpSupportedTokens } from '@sodax/types';
+import {
+  leverageYieldConfig,
+  tronSupportedTokens,
+  xrpSupportedTokens,
+  type EvmRawTransactionReceipt,
+} from '@sodax/types';
 // Import the barrel by relative path: `@sodax/sdk` resolves into `dist/`, which would make this test depend on a build
 // artifact.
 import {
@@ -1593,9 +1598,9 @@ describe('LeverageYieldService.approve', () => {
     stubReadContract({ asset: SODA_ASSET });
     mocks.erc20PlanApproval.mockResolvedValueOnce({ resetAmount: 0n, approveAmount: 100n, reason: 'reset-required' });
     mocks.erc20Approve.mockResolvedValueOnce('0xresetTx').mockResolvedValueOnce('0xapproveTx');
-    vi.spyOn(sodax.spoke, 'waitForTxReceipt').mockResolvedValue({
+    vi.spyOn(sodax.spoke.sonic, 'waitForTransactionReceipt').mockResolvedValue({
       ok: true,
-      value: { status: 'success', receipt: {} },
+      value: { status: 'success', receipt: {} as EvmRawTransactionReceipt },
     });
 
     const result = await sodax.leverageYield.approve({ vault: VAULT, amount: 100n, walletProvider: mockEvmProvider });

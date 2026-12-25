@@ -8,13 +8,15 @@ import type {
   EvmRawTransaction,
   Hex,
   IStellarWalletProvider,
+  Result,
   TronRawTransaction,
   TronRawWithdraw,
+  WalletProviderSlot,
 } from '@sodax/types';
 import type { StellarSpokeService } from '../../chains/stellar/StellarSpokeService.js';
 import type { Sodax } from '../entities/Sodax.js';
 import type { DepositParams, GetDepositParams } from '../types/spoke-types.js';
-import type { ChainContract, ChainContracts, ChainOperations } from './ChainContract.js';
+import type { ChainContract, ChainContracts, ChainOperations, ChainQuestions } from './ChainContract.js';
 
 type Arbitrum = typeof ChainKeys.ARBITRUM_MAINNET;
 type Solana = typeof ChainKeys.SOLANA_MAINNET;
@@ -66,6 +68,46 @@ async function mismatches(given: Mismatches): Promise<Hex[]> {
   return hashes;
 }
 
+type Answered = ChainContract<Stellar>;
+type Without<Q extends keyof ChainQuestions<Stellar>> = Omit<Answered, Q>;
+
+/** Compiled and never run, like `mismatches`: every line is a contract that must not compile. */
+function unanswered(given: {
+  contract: Answered;
+  withoutApproval: Without<'approval'>;
+  withoutConfirmBeforeRelay: Without<'confirmBeforeRelay'>;
+  withoutWithdrawalLimits: Without<'withdrawalLimits'>;
+  withoutSimulationEncoding: Without<'simulationEncoding'>;
+  withoutRawSender: Without<'rawSender'>;
+}): Answered[] {
+  const { contract } = given;
+  return [
+    // @ts-expect-error a chain that leaves a question out is not a contract
+    given.withoutApproval,
+    // @ts-expect-error
+    given.withoutConfirmBeforeRelay,
+    // @ts-expect-error
+    given.withoutWithdrawalLimits,
+    // @ts-expect-error
+    given.withoutSimulationEncoding,
+    // @ts-expect-error
+    given.withoutRawSender,
+
+    // @ts-expect-error an answer left `undefined` is not the answer "nothing to do", which is `null`
+    { ...contract, approval: undefined },
+    // @ts-expect-error a grant answers with a result, not with a bare yes
+    { ...contract, approval: { ...contract.approval, isGranted: async () => true } },
+    // @ts-expect-error a confirmation answers with a result
+    { ...contract, confirmBeforeRelay: async () => true },
+    // @ts-expect-error a limit is an amount, not a display string
+    { ...contract, withdrawalLimits: { getLimit: async () => '5', getAvailable: async () => 6n } },
+    // @ts-expect-error both the token and the asset manager are encoded
+    { ...contract, simulationEncoding: () => ({ encodedToken: '0x' }) },
+    // @ts-expect-error the sender behind a raw caller is an address, not a lookup
+    { ...contract, rawSender: async (srcAddress: string) => srcAddress },
+  ];
+}
+
 describe('a chain contract is typed by its chain key', () => {
   it("refuses another family's wallet provider or address, a raw result read as a hash, and an unknown chain key", () => {
     expectTypeOf(mismatches).toBeFunction();
@@ -75,6 +117,17 @@ describe('a chain contract is typed by its chain key', () => {
     expectTypeOf<ChainContracts[Stellar]>().toEqualTypeOf<ChainContract<Stellar>>();
     expectTypeOf<ChainContract<Stellar>['service']>().toEqualTypeOf<StellarSpokeService>();
     expectTypeOf<Parameters<ChainOperations<Stellar>['getDeposit']>[0]>().toEqualTypeOf<GetDepositParams<Stellar>>();
+  });
+
+  it('refuses a contract that leaves a question out or answers it in another shape', () => {
+    expectTypeOf(unanswered).toBeFunction();
+  });
+
+  it('types a grant by its chain key and the raw flag', () => {
+    type Grant<K extends Stellar | Arbitrum> = NonNullable<ChainContract<K>['approval']>['grant'];
+    expectTypeOf<Parameters<Grant<Stellar>>[1]>().toEqualTypeOf<WalletProviderSlot<Stellar, boolean>>();
+    expectTypeOf<Awaited<ReturnType<Grant<Arbitrum>>>>().toEqualTypeOf<Result<EvmRawTransaction | Hex>>();
+    expectTypeOf<ChainContract<Stellar>['approval']>().toBeNullable();
   });
 
   it('ties the result of deposit and sendMessage to the raw flag', () => {

@@ -21,6 +21,7 @@
     "sourceMap": true,
     "declaration": true,
     "declarationMap": true,
+    "stripInternal": true,
     "noUnusedLocals": true,
     "noUnusedParameters": false // TODO turn on and fix all the issues
   },

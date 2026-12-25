@@ -535,10 +535,8 @@
   },
   "sonic": {
     "isAllowanceValid": {
-      "calls": [
-        "sonic.isAllowanceValid({\"chainKey\":\"sonic\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
-      ],
-      "outcome": "ok true"
+      "calls": [],
+      "outcome": "error Error: Invariant failed: A grant on sonic names its spender: no contract takes its deposits"
     },
     "isAllowanceValid, spender given": {
       "calls": [

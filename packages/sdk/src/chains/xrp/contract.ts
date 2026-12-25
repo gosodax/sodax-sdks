@@ -7,4 +7,9 @@ export const xrpContract = (service: XrpSpokeService) =>
     service,
     operations: service,
     settlement: { via: 'mpcRelay', relay: service },
+    approval: null,
+    confirmBeforeRelay: null,
+    withdrawalLimits: null,
+    simulationEncoding: null,
+    rawSender: null,
   }) satisfies ChainContract<XrpChainKey>;

@@ -71,11 +71,11 @@ export function connectChains(config: ConfigService) {
     cardano: new CardanoSpokeService(config),
   };
   const contracts: ChainContracts<Exclude<SpokeChainKey, HubChainKey>> = {
-    ...contractsFor(EVM_SPOKE_ONLY_CHAIN_KEYS, evmContract(services.evm)),
+    ...contractsFor(EVM_SPOKE_ONLY_CHAIN_KEYS, evmContract(services.evm, config)),
     [ChainKeys.MONAD_MAINNET]: monadContract(services.monad),
     ...contractsFor(INJECTIVE_CHAIN_KEYS, injectiveContract(services.injective)),
     ...contractsFor(SUI_CHAIN_KEYS, suiContract(services.sui)),
-    ...contractsFor(SOLANA_CHAIN_KEYS, solanaContract(services.solana)),
+    ...contractsFor(SOLANA_CHAIN_KEYS, solanaContract(services.solana, config.logger)),
     ...contractsFor(STELLAR_CHAIN_KEYS, stellarContract(services.stellar)),
     ...contractsFor(BITCOIN_CHAIN_KEYS, bitcoinContract(services.bitcoin)),
     ...contractsFor(NEAR_CHAIN_KEYS, nearContract(services.near)),

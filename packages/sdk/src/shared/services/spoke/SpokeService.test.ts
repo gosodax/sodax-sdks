@@ -4,7 +4,15 @@
  */
 import { decodeFunctionData, fromRlp, parseAbi } from 'viem';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ChainKeys, spokeChainConfig, type Address, type Hex, type SpokeChainKey, type XToken } from '@sodax/types';
+import {
+  ChainKeys,
+  spokeChainConfig,
+  type Address,
+  type EvmRawTransactionReceipt,
+  type Hex,
+  type SpokeChainKey,
+  type XToken,
+} from '@sodax/types';
 import { Sodax } from '../../entities/Sodax.js';
 import { Erc20Service } from '../erc-20/Erc20Service.js';
 import type { WalletBalanceMap } from './balance-utils.js';
@@ -43,10 +51,10 @@ const approveInput = {
   spender: SPENDER,
 } as const;
 
-/** `waitForTxReceipt` never throws — it reports the outcome in `value.status`. */
+/** The chain's receipt wait never throws — it reports the outcome in `value.status`. */
 function receipt(status: 'success' | 'failure' | 'timeout') {
   return status === 'success'
-    ? { ok: true as const, value: { status, receipt: {} } }
+    ? { ok: true as const, value: { status, receipt: {} as EvmRawTransactionReceipt } }
     : { ok: true as const, value: { status, error: new Error(status) } };
 }
 
@@ -65,7 +73,7 @@ describe('SpokeService.approve — sequential plan execution', () => {
       .spyOn(Erc20Service, 'approve')
       .mockResolvedValueOnce(RESET_HASH)
       .mockResolvedValueOnce(APPROVE_HASH);
-    const wait = vi.spyOn(sodax.spoke, 'waitForTxReceipt').mockResolvedValue(receipt('success'));
+    const wait = vi.spyOn(sodax.spoke.evm, 'waitForTransactionReceipt').mockResolvedValue(receipt('success'));
 
     const result = await sodax.spoke.approve({ ...approveInput, raw: false, walletProvider });
 
@@ -75,14 +83,14 @@ describe('SpokeService.approve — sequential plan execution', () => {
     expect(approve.mock.calls[1]?.[0]).toMatchObject({ amount: AMOUNT });
     // The reset has to be on-chain before the second approve is even valid.
     expect(wait).toHaveBeenCalledTimes(1);
-    expect(wait).toHaveBeenCalledWith({ txHash: RESET_HASH, chainKey: ARBITRUM });
+    expect(wait).toHaveBeenCalledWith(expect.objectContaining({ txHash: RESET_HASH, chainKey: ARBITRUM }));
   });
 
   it('does not send the second approve when the reset ends in failure or timeout', async () => {
     stubPlan({ resetAmount: 0n, approveAmount: AMOUNT });
     for (const status of ['failure', 'timeout'] as const) {
       const approve = vi.spyOn(Erc20Service, 'approve').mockResolvedValueOnce(RESET_HASH);
-      vi.spyOn(sodax.spoke, 'waitForTxReceipt').mockResolvedValue(receipt(status));
+      vi.spyOn(sodax.spoke.evm, 'waitForTransactionReceipt').mockResolvedValue(receipt(status));
 
       const result = await sodax.spoke.approve({ ...approveInput, raw: false, walletProvider });
 
@@ -100,7 +108,7 @@ describe('SpokeService.approve — sequential plan execution', () => {
   it('sends one transaction and never waits when no reset is needed', async () => {
     stubPlan({ approveAmount: AMOUNT }, 'zero-allowance');
     const approve = vi.spyOn(Erc20Service, 'approve').mockResolvedValueOnce(APPROVE_HASH);
-    const wait = vi.spyOn(sodax.spoke, 'waitForTxReceipt');
+    const wait = vi.spyOn(sodax.spoke.evm, 'waitForTransactionReceipt');
 
     const result = await sodax.spoke.approve({ ...approveInput, raw: false, walletProvider });
 
