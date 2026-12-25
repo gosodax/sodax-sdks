@@ -122,6 +122,7 @@ EVM chain: no new per-chain test **files**, but you MUST add the chain to **`TES
 - Spoke contracts + hub assets/vaults deployed on-chain; backend chain config + solver/relayer recognition; RPC endpoints. SDK code only makes the SDK *aware* of the chain.
 ```bash
 pnpm build:packages && pnpm checkTs
+pnpm update:api                      # commit the updated public-api.txt files
 pnpm test                            # unit — NOTE: excludes apps/node AND sdk e2e-tests
 pnpm --filter @sodax/sdk test:e2e    # the e2e you updated is a SEPARATE runner
 # apps/node `test` is a no-op → run the chain's smoke directly, e.g. tsx apps/node/src/<chain>.ts

@@ -1,12 +1,6 @@
 import { ScVal } from "../../xdr/generated/sc-val.js";
 import { XdrLargeInt, type ScIntType } from "./xdr_large_int.js";
 
-// Re-export the new-layer DX wide-int wrappers under their familiar names.
-// These replace the legacy `LargeInt`-based classes that used to live here.
-export { Uint128 } from "../../xdr/dx/uint128.js";
-export { Int128 } from "../../xdr/dx/int128.js";
-export { Uint256 } from "../../xdr/dx/uint256.js";
-export { Int256 } from "../../xdr/dx/int256.js";
 export { ScInt } from "./sc_int.js";
 export { XdrLargeInt };
 export type { ScIntType };

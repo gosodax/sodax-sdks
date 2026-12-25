@@ -77,9 +77,8 @@
     "clean": "rm -rf dist && rm -rf node_modules && rm -rf .turbo",
     "pretty": "biome format . --write",
     "checkTs": "tsc --noEmit && node ../../scripts/check-tests-typechecked.mjs",
-    "check-exports": "attw --pack --profile esm-only",
+    "check-exports": "publint --strict && attw --pack --profile esm-only",
     "test": "vitest run",
-    "check:knip": "knip",
     "lint": "biome lint . --write"
   },
   "dependencies": {
@@ -121,6 +120,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
+    "publint": "catalog:",
     "@privy-io/react-auth": "3.40.0",
     "@sodax/injective-sdk": "workspace:*",
     "@sodax/solana-sdk": "workspace:*",
@@ -132,7 +132,6 @@
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
     "happy-dom": "^20.8.9",
-    "knip": "catalog:",
     "react-dom": "19.1.4",
     "tslib": "catalog:",
     "tsdown": "catalog:",

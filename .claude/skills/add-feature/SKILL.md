@@ -51,5 +51,6 @@ If consumers call it from React, add a `packages/dapp-kit/src/hooks/<feature>/` 
 - **`packages/skills` is separate** — it teaches *partner* agents how to call the public API, not how we add the feature. After the feature is wired, update the consumer skills so integrators' agents can use it, then run `pnpm check:ai`. That does not satisfy Docs Drift.
 
 ## Verify
+- `pnpm build:packages && pnpm update:api`, and commit the updated `public-api.txt`: its diff is the feature's public surface.
 - `cd packages/sdk && pnpm test && pnpm checkTs` (and `pnpm test:e2e` if you added a cross-chain e2e).
 - Confirm the facade field + ctor wiring in `Sodax.ts` and the barrel export in `src/index.ts` — a feature that compiles but is not wired into the facade is unreachable.

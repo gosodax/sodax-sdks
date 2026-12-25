@@ -24,6 +24,8 @@ This package contains modified copies of the following third-party software.
    - The XDR classes in xdr/generated/ were copied from upstream's committed
      generator output (tools/xdrgen) and pruned, not regenerated: unreachable
      files were deleted and unused `*Wire` type aliases removed.
+   - Removed the XDR array and stream helpers (encodeArray, decodeArray,
+     decodeStream) and the bigint wrappers Int128, Uint128, Int256 and Uint256.
    - Removed RpcServer.getTransaction and moved sendTransaction into the
      subclass in rpc/submit_server.ts.
    - Moved work done at load time (the Ed25519 hash setup, JSON overrides

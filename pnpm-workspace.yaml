@@ -68,7 +68,8 @@ catalog:
   react-dom: "19.1.1"
   "@vitest/coverage-v8": "4.1.11"
   "tsdown": "0.23.10"
-  "@arethetypeswrong/cli": "0.17.4"
+  "@arethetypeswrong/cli": "0.18.5"
+  "publint": "0.3.25"
   "vitest": "4.1.11"
   vite: "7.3.6"
   "@vitejs/plugin-react": "5.1.4"
@@ -98,10 +99,7 @@ catalog:
   "@stacks/network": "7.3.1"
   "@stacks/connect": "8.2.6"
   "near-api-js": "7.2.0"
-  # Held on 5.x: knip 6 resolves the pnpm catalog only from its own cwd, and every package runs
-  # `knip` in its own directory, so 6.x reports all 109 `catalog:` specifiers as unresolved.
-  # Moving to 6 needs a single root-level knip run first.
-  "knip": "5.88.1"
+  "knip": "6.55.0"
   "tslib": "2.8.1"
   "cross-env": "7.0.3"
   "valibot": "1.4.2"
@@ -136,7 +134,7 @@ overrides:
   "js-yaml@4": "^4.3.2"
   # Clears six fast-uri host-confusion/IDN advisories (GHSA-jqff-g426-hqxp et al); only the 3.x line is in the tree, via ajv.
   fast-uri: "^3.1.6"
-  # Clears smol-toml GHSA-7w5x-hrqm-74c2; reached only via knip, held on 5.x (see the catalog note).
+  # Clears smol-toml GHSA-7w5x-hrqm-74c2; reached only via knip.
   smol-toml: "^1.7.1"
   # Clears ip-address GHSA-mwp4-54f8-5fhr; via @trezor/blockchain-link -> socks-proxy-agent -> socks (^10.1.1).
   "ip-address": "^10.3.1"
@@ -161,11 +159,3 @@ overrides:
   # 19.0.8, and the two `ReactNode` declarations make SolanaProvider/SuiProvider
   # children fail to typecheck. Update together with the catalog entry.
   "@types/react": "19.0.8"
-
-patchedDependencies:
-  # Fixes a multi-chunk tarball-extraction bug in @arethetypeswrong/core (used by
-  # `check-exports`) — triggered by @sodax/libs's ~6.5MB injective bundle. The
-  # upstream `extractTarball` overwrites `unzipped` on each Gunzip chunk callback
-  # instead of accumulating; large tarballs lose data. Drop the patch once
-  # arethetypeswrong/arethetypeswrong.github.io ships the fix.
-  "@arethetypeswrong/core@0.17.4": "patches/@arethetypeswrong__core@0.17.4.patch"

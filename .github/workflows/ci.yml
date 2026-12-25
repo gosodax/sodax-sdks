@@ -171,18 +171,23 @@ jobs:
       - name: Check Type Casts
         run: pnpm check:type-casts
 
-      - name: Knip (unused files / exports / deps)
-        run: pnpm check:knip
-
       - name: Build Packages
         run: pnpm build:packages
+
+      # After the build: knip follows the private packages' dist to see which dependencies the bundled code needs.
+      - name: Knip (unused files / exports / deps)
+        run: pnpm check:knip
 
       # After the build: `noFloatingPromises` reads other packages' types from their dist.
       - name: Lint
         run: pnpm check:lint
 
-      - name: Check Package Types & Exports (attw)
+      - name: Check Package Types & Exports (publint, attw)
         run: pnpm check-exports
+
+      # Fails when a package's exports or types differ from its committed `public-api.txt`.
+      - name: Check Public API Record
+        run: pnpm check:api
 
       - name: SDK tarball size check
         # Refresh the baseline from a known-good build (`pnpm --filter @sodax/sdk size:check`)

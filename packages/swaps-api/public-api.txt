@@ -1,0 +1,454 @@
+// Public API of this package, recorded from its build. Update with `pnpm update:api`.
+
+// === @sodax/swaps-api ===
+
+export { API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE };
+export { AllowanceCheckResponseSchema };
+export { DeadlineResponseSchema };
+export { FeeResponseSchema };
+export { GasEstimateResponseSchema };
+export { GetIntentResponseSchema as IntentResponseSchema };
+export { ISwapsApiV2 } from '@sodax/types';
+export { IntentExtraDataResponseSchema as RelayExtraDataResponseSchema };
+export { IntentHashResponseSchema };
+export { IntentPacketResponseSchema };
+export { IntentStateSchema };
+export { StatusResponseSchema };
+export { SubmitIntentResponseSchema };
+export { SubmitTxResponseSchema };
+export { SubmitTxStatusResponseSchema };
+export { SwapsApi };
+export { SwapsApiConfig };
+export { SwapsApiError };
+export { SwapsApiErrorCode };
+export { SwapsApiErrorContext };
+export { makeApproveResponseSchema };
+export { makeCancelIntentResponseSchema };
+export { makeCreateIntentResponseSchema };
+export { makeQuoteResponseSchema };
+export { rawTxSchemaForChainKey };
+
+// === declarations ===
+
+class SwapsApi implements import('@sodax/types').ISwapsApiV2 {
+    constructor(config: SwapsApiConfig);
+    getTokens(): Promise<{
+        [x: string]: {
+            symbol: string;
+            name: string;
+            decimals: number;
+            address: string;
+            chainKey: string;
+            hubAsset: string;
+            vault: string;
+        }[];
+    }>;
+    getTokensByChain(chainKey: string): Promise<{
+        symbol: string;
+        name: string;
+        decimals: number;
+        address: string;
+        chainKey: string;
+        hubAsset: string;
+        vault: string;
+    }[]>;
+    getQuote(body: import('@sodax/types').QuoteRequestV2, query?: import('@sodax/types').QuoteQueryV2): Promise<{
+        quotedAmount: string;
+        txData?: {
+            tx: import("@sodax/types").RawTxReturnType;
+            intent: {
+                intentId: string;
+                creator: string;
+                inputToken: string;
+                outputToken: string;
+                inputAmount: string;
+                minOutputAmount: string;
+                deadline: string;
+                allowPartialFill: boolean;
+                srcChain: string;
+                dstChain: string;
+                srcAddress: string;
+                dstAddress: string;
+                solver: string;
+                data: string;
+            };
+            relayData: {
+                address: string;
+                payload: string;
+            };
+        } | undefined;
+    }>;
+    getDeadline(query?: import('@sodax/types').DeadlineQueryV2): Promise<{
+        deadline: string;
+    }>;
+    checkAllowance(body: import('@sodax/types').CreateIntentParamsV2): Promise<{
+        valid: boolean;
+    }>;
+    approve(body: import('@sodax/types').CreateIntentParamsV2): Promise<{
+        tx: import("@sodax/types").RawTxReturnType;
+        resetTx?: import("@sodax/types").RawTxReturnType | undefined;
+    }>;
+    createIntent(body: import('@sodax/types').CreateIntentParamsV2): Promise<{
+        tx: import("@sodax/types").RawTxReturnType;
+        intent: {
+            intentId: string;
+            creator: string;
+            inputToken: string;
+            outputToken: string;
+            inputAmount: string;
+            minOutputAmount: string;
+            deadline: string;
+            allowPartialFill: boolean;
+            srcChain: string;
+            dstChain: string;
+            srcAddress: string;
+            dstAddress: string;
+            solver: string;
+            data: string;
+        };
+        relayData: {
+            address: string;
+            payload: string;
+        };
+    }>;
+    submitIntent(body: import('@sodax/types').SubmitIntentRequestV2): Promise<{
+        result: unknown;
+    }>;
+    getStatus(body: import('@sodax/types').StatusRequestV2): Promise<{
+        status: -1 | 1 | 2 | 3 | 4;
+        fillTxHash?: string | undefined;
+    }>;
+    cancelIntent(body: import('@sodax/types').CancelIntentRequestV2): Promise<{
+        tx: import("@sodax/types").RawTxReturnType;
+    }>;
+    getIntentHash(body: import('@sodax/types').IntentHashRequestV2): Promise<{
+        hash: string;
+    }>;
+    getSolvedIntentPacket(body: import('@sodax/types').IntentPacketRequestV2): Promise<{
+        srcChainId: number;
+        srcTxHash: string;
+        srcAddress: string;
+        status: string;
+        dstChainId: number;
+        connSn: number;
+        dstAddress: string;
+        dstTxHash: string;
+        signatures: string[];
+        payload: string;
+    }>;
+    getIntentSubmitTxExtraData(body: import('@sodax/types').IntentExtraDataRequestV2): Promise<{
+        address: string;
+        payload: string;
+    }>;
+    getFilledIntent(txHash: string): Promise<{
+        exists: boolean;
+        remainingInput: string;
+        receivedOutput: string;
+        pendingPayment: boolean;
+    }>;
+    getIntent(txHash: string): Promise<{
+        intentId: string;
+        creator: string;
+        inputToken: string;
+        outputToken: string;
+        inputAmount: string;
+        minOutputAmount: string;
+        deadline: string;
+        allowPartialFill: boolean;
+        srcChain: string;
+        dstChain: string;
+        srcAddress: string;
+        dstAddress: string;
+        solver: string;
+        data: string;
+    }>;
+    createLimitOrderIntent(body: import('@sodax/types').CreateLimitOrderParamsV2): Promise<{
+        tx: import("@sodax/types").RawTxReturnType;
+        intent: {
+            intentId: string;
+            creator: string;
+            inputToken: string;
+            outputToken: string;
+            inputAmount: string;
+            minOutputAmount: string;
+            deadline: string;
+            allowPartialFill: boolean;
+            srcChain: string;
+            dstChain: string;
+            srcAddress: string;
+            dstAddress: string;
+            solver: string;
+            data: string;
+        };
+        relayData: {
+            address: string;
+            payload: string;
+        };
+    }>;
+    estimateGas(body: import('@sodax/types').GasEstimateRequestV2): Promise<{
+        gas: unknown;
+    }>;
+    getPartnerFee(query: import('@sodax/types').FeeQueryV2): Promise<{
+        fee: string;
+    }>;
+    getSolverFee(query: import('@sodax/types').FeeQueryV2): Promise<{
+        fee: string;
+    }>;
+    submitTx(body: import('@sodax/types').SubmitTxRequestV2): Promise<{
+        success: boolean;
+        data: {
+            status: "duplicate" | "inserted";
+            message: string;
+        };
+    }>;
+    getSubmitTxStatus(query: import('@sodax/types').SubmitTxStatusQueryV2): Promise<{
+        success: boolean;
+        data: {
+            txHash: string;
+            srcChainKey: string;
+            status: "failed" | "pending" | "posted_execution" | "posting_execution" | "relayed" | "relaying" | "solved";
+            operation?: "leverage_deposit" | "leverage_withdraw" | "swap" | undefined;
+            failedAtStep?: "failed" | "pending" | "posted_execution" | "posting_execution" | "relayed" | "relaying" | "solved" | undefined;
+            failureReason?: string | undefined;
+            processingAttempts: number;
+            abandonedAt?: string | undefined;
+            relayedForRefundAt?: string | undefined;
+            result?: {
+                dstIntentTxHash: string;
+                packetData?: {
+                    src_chain_id: number;
+                    src_tx_hash: string;
+                    src_address: string;
+                    status: "executed" | "executing" | "pending" | "validating";
+                    dst_chain_id: number;
+                    conn_sn: number;
+                    dst_address: string;
+                    dst_tx_hash: string;
+                    signatures: string[];
+                    payload: string;
+                } | undefined;
+                intent_hash?: string | undefined;
+                fillTxHash?: string | undefined;
+                releaseTxHash?: string | undefined;
+            } | undefined;
+            userMessage?: string | undefined;
+            intentCancelled?: boolean | undefined;
+        };
+    }>;
+}
+class SwapsApiError extends Error {
+    readonly code: SwapsApiErrorCode;
+    readonly context: SwapsApiErrorContext;
+    constructor(code: SwapsApiErrorCode, message: string, context?: SwapsApiErrorContext, options?: {
+        cause?: unknown;
+    });
+}
+const API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE: "API key verification is temporarily unavailable";
+const AllowanceCheckResponseSchema: import('valibot').ObjectSchema<{
+    readonly valid: import('valibot').BooleanSchema<undefined>;
+}, undefined>;
+const DeadlineResponseSchema: import('valibot').ObjectSchema<{
+    readonly deadline: import('valibot').StringSchema<undefined>;
+}, undefined>;
+const FeeResponseSchema: import('valibot').ObjectSchema<{
+    readonly fee: import('valibot').StringSchema<undefined>;
+}, undefined>;
+const GasEstimateResponseSchema: import('valibot').ObjectSchema<{
+    readonly gas: import('valibot').UnknownSchema;
+}, undefined>;
+const GetIntentResponseSchema: import('valibot').ObjectSchema<{
+    readonly intentId: import('valibot').StringSchema<undefined>;
+    readonly creator: import('valibot').StringSchema<undefined>;
+    readonly inputToken: import('valibot').StringSchema<undefined>;
+    readonly outputToken: import('valibot').StringSchema<undefined>;
+    readonly inputAmount: import('valibot').StringSchema<undefined>;
+    readonly minOutputAmount: import('valibot').StringSchema<undefined>;
+    readonly deadline: import('valibot').StringSchema<undefined>;
+    readonly allowPartialFill: import('valibot').BooleanSchema<undefined>;
+    readonly srcChain: import('valibot').StringSchema<undefined>;
+    readonly dstChain: import('valibot').StringSchema<undefined>;
+    readonly srcAddress: import('valibot').StringSchema<undefined>;
+    readonly dstAddress: import('valibot').StringSchema<undefined>;
+    readonly solver: import('valibot').StringSchema<undefined>;
+    readonly data: import('valibot').StringSchema<undefined>;
+}, undefined>;
+const IntentExtraDataResponseSchema: import('valibot').ObjectSchema<{
+    readonly address: import('valibot').StringSchema<undefined>;
+    readonly payload: import('valibot').StringSchema<undefined>;
+}, undefined>;
+const IntentHashResponseSchema: import('valibot').ObjectSchema<{
+    readonly hash: import('valibot').StringSchema<undefined>;
+}, undefined>;
+const IntentPacketResponseSchema: import('valibot').ObjectSchema<{
+    readonly srcChainId: import('valibot').NumberSchema<undefined>;
+    readonly srcTxHash: import('valibot').StringSchema<undefined>;
+    readonly srcAddress: import('valibot').StringSchema<undefined>;
+    readonly status: import('valibot').StringSchema<undefined>;
+    readonly dstChainId: import('valibot').NumberSchema<undefined>;
+    readonly connSn: import('valibot').NumberSchema<undefined>;
+    readonly dstAddress: import('valibot').StringSchema<undefined>;
+    readonly dstTxHash: import('valibot').StringSchema<undefined>;
+    readonly signatures: import('valibot').ArraySchema<import('valibot').StringSchema<undefined>, undefined>;
+    readonly payload: import('valibot').StringSchema<undefined>;
+}, undefined>;
+const IntentStateSchema: import('valibot').ObjectSchema<{
+    readonly exists: import('valibot').BooleanSchema<undefined>;
+    readonly remainingInput: import('valibot').StringSchema<undefined>;
+    readonly receivedOutput: import('valibot').StringSchema<undefined>;
+    readonly pendingPayment: import('valibot').BooleanSchema<undefined>;
+}, undefined>;
+const StatusResponseSchema: import('valibot').ObjectSchema<{
+    readonly status: import('valibot').PicklistSchema<[
+        -1,
+        1,
+        2,
+        3,
+        4
+    ], undefined>;
+    readonly fillTxHash: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
+}, undefined>;
+const SubmitIntentResponseSchema: import('valibot').ObjectSchema<{
+    readonly result: import('valibot').UnknownSchema;
+}, undefined>;
+const SubmitTxResponseSchema: import('valibot').ObjectSchema<{
+    readonly success: import('valibot').BooleanSchema<undefined>;
+    readonly data: import('valibot').ObjectSchema<{
+        readonly status: import('valibot').PicklistSchema<[
+            "inserted",
+            "duplicate"
+        ], undefined>;
+        readonly message: import('valibot').StringSchema<undefined>;
+    }, undefined>;
+}, undefined>;
+const SubmitTxStatusResponseSchema: import('valibot').ObjectSchema<{
+    readonly success: import('valibot').BooleanSchema<undefined>;
+    readonly data: import('valibot').ObjectSchema<{
+        readonly txHash: import('valibot').StringSchema<undefined>;
+        readonly srcChainKey: import('valibot').StringSchema<undefined>;
+        readonly status: import('valibot').PicklistSchema<[
+            "pending",
+            "relaying",
+            "relayed",
+            "posting_execution",
+            "posted_execution",
+            "solved",
+            "failed"
+        ], undefined>;
+        readonly operation: import('valibot').OptionalSchema<import('valibot').PicklistSchema<[
+            "swap",
+            "leverage_deposit",
+            "leverage_withdraw"
+        ], undefined>, undefined>;
+        readonly failedAtStep: import('valibot').OptionalSchema<import('valibot').PicklistSchema<[
+            "pending",
+            "relaying",
+            "relayed",
+            "posting_execution",
+            "posted_execution",
+            "solved",
+            "failed"
+        ], undefined>, undefined>;
+        readonly failureReason: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
+        readonly processingAttempts: import('valibot').NumberSchema<undefined>;
+        readonly abandonedAt: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
+        readonly relayedForRefundAt: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
+        readonly result: import('valibot').OptionalSchema<import('valibot').ObjectSchema<{
+            readonly dstIntentTxHash: import('valibot').StringSchema<undefined>;
+            readonly packetData: import('valibot').OptionalSchema<import('valibot').ObjectSchema<{
+                readonly src_chain_id: import('valibot').NumberSchema<undefined>;
+                readonly src_tx_hash: import('valibot').StringSchema<undefined>;
+                readonly src_address: import('valibot').StringSchema<undefined>;
+                readonly status: import('valibot').PicklistSchema<[
+                    "pending",
+                    "validating",
+                    "executing",
+                    "executed"
+                ], undefined>;
+                readonly dst_chain_id: import('valibot').NumberSchema<undefined>;
+                readonly conn_sn: import('valibot').NumberSchema<undefined>;
+                readonly dst_address: import('valibot').StringSchema<undefined>;
+                readonly dst_tx_hash: import('valibot').StringSchema<undefined>;
+                readonly signatures: import('valibot').ArraySchema<import('valibot').StringSchema<undefined>, undefined>;
+                readonly payload: import('valibot').StringSchema<undefined>;
+            }, undefined>, undefined>;
+            readonly intent_hash: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
+            readonly fillTxHash: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
+            readonly releaseTxHash: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
+        }, undefined>, undefined>;
+        readonly userMessage: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
+        readonly intentCancelled: import('valibot').OptionalSchema<import('valibot').BooleanSchema<undefined>, undefined>;
+    }, undefined>;
+}, undefined>;
+const makeApproveResponseSchema: (txSchema: import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>) => import('valibot').ObjectSchema<{
+    readonly tx: import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>;
+    readonly resetTx: import('valibot').OptionalSchema<import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>, undefined>;
+}, undefined>;
+const makeCancelIntentResponseSchema: (txSchema: import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>) => import('valibot').ObjectSchema<{
+    readonly tx: import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>;
+}, undefined>;
+const makeCreateIntentResponseSchema: (txSchema: import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>) => import('valibot').ObjectSchema<{
+    readonly tx: import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>;
+    readonly intent: import('valibot').ObjectSchema<{
+        readonly intentId: import('valibot').StringSchema<undefined>;
+        readonly creator: import('valibot').StringSchema<undefined>;
+        readonly inputToken: import('valibot').StringSchema<undefined>;
+        readonly outputToken: import('valibot').StringSchema<undefined>;
+        readonly inputAmount: import('valibot').StringSchema<undefined>;
+        readonly minOutputAmount: import('valibot').StringSchema<undefined>;
+        readonly deadline: import('valibot').StringSchema<undefined>;
+        readonly allowPartialFill: import('valibot').BooleanSchema<undefined>;
+        readonly srcChain: import('valibot').StringSchema<undefined>;
+        readonly dstChain: import('valibot').StringSchema<undefined>;
+        readonly srcAddress: import('valibot').StringSchema<undefined>;
+        readonly dstAddress: import('valibot').StringSchema<undefined>;
+        readonly solver: import('valibot').StringSchema<undefined>;
+        readonly data: import('valibot').StringSchema<undefined>;
+    }, undefined>;
+    readonly relayData: import('valibot').ObjectSchema<{
+        readonly address: import('valibot').StringSchema<undefined>;
+        readonly payload: import('valibot').StringSchema<undefined>;
+    }, undefined>;
+}, undefined>;
+const makeQuoteResponseSchema: (txSchema: import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>) => import('valibot').ObjectSchema<{
+    readonly quotedAmount: import('valibot').StringSchema<undefined>;
+    readonly txData: import('valibot').OptionalSchema<import('valibot').ObjectSchema<{
+        readonly tx: import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>;
+        readonly intent: import('valibot').ObjectSchema<{
+            readonly intentId: import('valibot').StringSchema<undefined>;
+            readonly creator: import('valibot').StringSchema<undefined>;
+            readonly inputToken: import('valibot').StringSchema<undefined>;
+            readonly outputToken: import('valibot').StringSchema<undefined>;
+            readonly inputAmount: import('valibot').StringSchema<undefined>;
+            readonly minOutputAmount: import('valibot').StringSchema<undefined>;
+            readonly deadline: import('valibot').StringSchema<undefined>;
+            readonly allowPartialFill: import('valibot').BooleanSchema<undefined>;
+            readonly srcChain: import('valibot').StringSchema<undefined>;
+            readonly dstChain: import('valibot').StringSchema<undefined>;
+            readonly srcAddress: import('valibot').StringSchema<undefined>;
+            readonly dstAddress: import('valibot').StringSchema<undefined>;
+            readonly solver: import('valibot').StringSchema<undefined>;
+            readonly data: import('valibot').StringSchema<undefined>;
+        }, undefined>;
+        readonly relayData: import('valibot').ObjectSchema<{
+            readonly address: import('valibot').StringSchema<undefined>;
+            readonly payload: import('valibot').StringSchema<undefined>;
+        }, undefined>;
+    }, undefined>, undefined>;
+}, undefined>;
+function rawTxSchemaForChainKey(chainKey: string): import('valibot').GenericSchema<unknown, import('@sodax/types').RawTxReturnType>;
+interface SwapsApiConfig {
+    baseUrl: string;
+    timeout?: number;
+    fetch?: typeof globalThis.fetch;
+    headers?: Record<string, string>;
+    apiKey?: string;
+}
+interface SwapsApiErrorContext {
+    endpoint?: string;
+    method?: string;
+    path?: string;
+    status?: number;
+    body?: unknown;
+    issues?: unknown;
+}
+type SwapsApiErrorCode = 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'HTTP_ERROR' | 'PARSE_ERROR' | 'VALIDATION_ERROR';

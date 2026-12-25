@@ -8,7 +8,7 @@ import {
   uint8ArrayToBase64,
 } from "../../base/util/base64.js";
 import type { XdrType } from "@stellar/js-xdr";
-import { array, Reader, UNBOUNDED_MAX_LENGTH, XdrError } from "@stellar/js-xdr";
+import { XdrError } from "@stellar/js-xdr";
 import { walkToJson, walkFromJson } from "./to-json.js";
 
 export type XdrFormat = "raw" | "hex" | "base64";
@@ -248,137 +248,6 @@ export abstract class XdrValue {
 }
 
 /**
- * Decode a buffer containing several XDR values of one type, concatenated
- * back-to-back (e.g. a contract spec's `ScSpecEntry` stream). Throws
- * `XdrError` if the buffer ends mid-value.
- *
- * @throws a `TypeError` when `type` carries no static schema, or no static
- * `fromXdrObject` to build values with
- */
-export function decodeStream<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  input: Uint8Array,
-): Instance[];
-export function decodeStream<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  input: string,
-  format: "hex" | "base64",
-): Instance[];
-export function decodeStream<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  input: Uint8Array | string,
-  format?: "hex" | "base64",
-): Instance[] {
-  assertXdrType(type, "decodeStream", true);
-  const reader = new Reader(decodeBytes(input, format), MAX_XDR_DEPTH);
-  const path = type.schema.name ?? type.name;
-  const out: Instance[] = [];
-  while (reader.remaining > 0) {
-    out.push(type.fromXdrObject(type.schema._read(reader, path)));
-  }
-  return out;
-}
-
-/** Options shared by {@link encodeArray} and {@link decodeArray}. */
-export interface XdrArrayOptions {
-  /**
-   * Largest element count to accept, defaulting to the XDR maximum of
-   * 2^32 - 1. Both encoding and decoding throw `XdrError` past this many
-   * elements. Pass the bound from the XDR definition, so a field declared
-   * `TimeSlicedPeerData peers<25>` decodes with `maxLength: 25`, or any cap
-   * you want to enforce, to reject an oversized array before its elements are
-   * decoded.
-   */
-  maxLength?: number;
-  /**
-   * How many nested schemas may be entered, counting the array itself as the
-   * first level. Defaults to 1550.
-   */
-  maxDepth?: number;
-}
-
-/**
- * Encode a list of XDR values as a single length-prefixed XDR variable-length
- * array (`T values<>` — a 4-byte count followed by the elements). This is the
- * wire format of the removed array typedef classes (`LedgerEntryChanges`,
- * `SorobanAuthorizationEntries`, …); use it where a protocol expects the whole
- * list as one blob, such as Horizon's `fee_meta_xdr`. For lists exchanged as
- * one string per element, encode each element with `value.toXdr(format)`
- * instead.
- *
- * @throws a `TypeError` when `type` carries no static schema
- */
-export function encodeArray<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  values: readonly Instance[],
-  options?: XdrArrayOptions,
-): Uint8Array;
-export function encodeArray<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  values: readonly Instance[],
-  format: "raw",
-  options?: XdrArrayOptions,
-): Uint8Array;
-export function encodeArray<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  values: readonly Instance[],
-  format: "hex" | "base64",
-  options?: XdrArrayOptions,
-): string;
-export function encodeArray<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  values: readonly Instance[],
-  formatOrOptions?: XdrFormat | XdrArrayOptions,
-  maybeOptions?: XdrArrayOptions,
-): Uint8Array | string {
-  const [format, options] = splitArrayArgs(formatOrOptions, maybeOptions);
-  assertXdrType(type, "encodeArray");
-  const codec = array(type.schema, options.maxLength ?? UNBOUNDED_MAX_LENGTH);
-  const bytes = codec.encode(
-    values.map((v) => v.toXdrObject() as Wire),
-    { maxDepth: options.maxDepth ?? MAX_XDR_DEPTH },
-  );
-  return encodeBytes(bytes, format ?? "raw");
-}
-
-/**
- * Decode a single length-prefixed XDR variable-length array (`T values<>`)
- * into a list of values — the inverse of {@link encodeArray}. Throws
- * `XdrError` on a short buffer, trailing bytes, or a count that doesn't match
- * the payload. For a buffer of values concatenated with no length prefix, use
- * {@link decodeStream}.
- *
- * @throws a `TypeError` when `type` carries no static schema, or no static
- * `fromXdrObject` to build values with
- */
-export function decodeArray<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  input: Uint8Array,
-  options?: XdrArrayOptions,
-): Instance[];
-export function decodeArray<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  input: string,
-  format: "hex" | "base64",
-  options?: XdrArrayOptions,
-): Instance[];
-export function decodeArray<Wire, Instance extends XdrValue>(
-  type: XdrValueConstructor<Wire, Instance>,
-  input: Uint8Array | string,
-  formatOrOptions?: "hex" | "base64" | XdrArrayOptions,
-  maybeOptions?: XdrArrayOptions,
-): Instance[] {
-  const [format, options] = splitArrayArgs(formatOrOptions, maybeOptions);
-  assertXdrType(type, "decodeArray", true);
-  const codec = array(type.schema, options.maxLength ?? UNBOUNDED_MAX_LENGTH);
-  const wires = codec.decode(
-    decodeBytes(input, format as "hex" | "base64" | undefined),
-    { maxDepth: options.maxDepth ?? MAX_XDR_DEPTH },
-  );
-  return wires.map((w) => type.fromXdrObject(w));
-}
-
-/**
  * A `type` argument before it has been checked. The generated classes satisfy
  * {@link XdrValueConstructor}, but nothing stops a plain-JS caller passing a
  * primitive shim, an abstract base, or something that is not a type at all.
@@ -413,16 +282,13 @@ function describeType(type: unknown): string {
 /**
  * Reject a `type` that cannot encode or decode, naming the helper and the
  * argument. Runs before any codec work, because otherwise the mistake surfaces
- * as an internal `TypeError` about an undefined property — or not at all:
- * `array()` accepts an `undefined` element schema and reads it only once per
- * element, so an empty list encoded as a valid-looking 4-byte count.
+ * as an internal `TypeError` about an undefined property.
  *
  * Only a bad *type* throws here. Thin or malformed *data* keeps its existing
- * behaviour, so an empty list still round-trips and `validateXdr` still
- * returns `false` rather than throwing.
+ * behaviour, so `validateXdr` still returns `false` rather than throwing.
  *
  * The requirement differs by direction, so `needsFromXdrObject` is set only by
- * the decode paths. `encodeArray` and `validateXdr` never call
+ * the decode paths. `validateXdr` never calls
  * `fromXdrObject`, and a class that declares a schema without one encodes
  * correctly — requiring it there would reject a type that works.
  */
@@ -445,19 +311,6 @@ function assertXdrType(
         "`static fromXdrObject(wire)` on it.",
     );
   }
-}
-
-/**
- * Sort out the trailing `(format?, options?)` arguments of the array helpers,
- * where the format may be omitted and the options object take its place.
- */
-function splitArrayArgs(
-  formatOrOptions?: XdrFormat | XdrArrayOptions,
-  maybeOptions?: XdrArrayOptions,
-): [XdrFormat | undefined, XdrArrayOptions] {
-  return typeof formatOrOptions === "string"
-    ? [formatOrOptions, maybeOptions ?? {}]
-    : [undefined, formatOrOptions ?? maybeOptions ?? {}];
 }
 
 /**

@@ -61,7 +61,6 @@
     "test": "vitest run",
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
-    "check:knip": "knip",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
   },
   "dependencies": {
@@ -85,7 +84,6 @@
     "@types/react": "catalog:",
     "esbuild": "^0.28.0",
     "happy-dom": "^20.8.9",
-    "knip": "catalog:",
     "react": "19.1.4",
     "react-dom": "19.1.4",
     "@typescript/native": "catalog:",

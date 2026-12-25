@@ -45,8 +45,7 @@
     "clean": "rm -rf dist && rm -rf node_modules && rm -rf .turbo",
     "pretty": "biome format . --write",
     "checkTs": "tsc --noEmit && node ../../scripts/check-tests-typechecked.mjs",
-    "check-exports": "attw --pack --profile esm-only",
-    "check:knip": "knip",
+    "check-exports": "publint --strict && attw --pack --profile esm-only",
     "lint": "biome lint . --write"
   },
   "dependencies": {
@@ -55,9 +54,9 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
+    "publint": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@types/react": "catalog:",
-    "knip": "catalog:",
     "tslib": "catalog:",
     "tsdown": "catalog:",
     "@typescript/native": "catalog:",

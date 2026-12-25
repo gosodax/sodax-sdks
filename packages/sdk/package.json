@@ -67,8 +67,7 @@
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
     "size:check": "node ./scripts/size-check.mjs",
-    "check-exports": "attw --pack --ignore-rules=cjs-resolves-to-esm",
-    "check:knip": "knip",
+    "check-exports": "publint --strict && attw --pack --ignore-rules=cjs-resolves-to-esm",
     "prepublishOnly": "pnpm run ci",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
   },
@@ -98,6 +97,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
+    "publint": "catalog:",
     "@coral-xyz/anchor": "catalog:",
     "@sodax/bitcoin-sdk": "workspace:*",
     "@sodax/injective-sdk": "workspace:*",
@@ -114,7 +114,6 @@
     "bn.js": "^5.2.1",
     "@vitest/coverage-v8": "catalog:",
     "esbuild": "^0.28.0",
-    "knip": "catalog:",
     "tsdown": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",
