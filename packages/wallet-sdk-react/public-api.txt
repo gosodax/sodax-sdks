@@ -204,20 +204,20 @@ export { privy };
 // === declarations ===
 
 abstract class BitcoinXConnector extends XConnector {
-    protected readonly defaults: BitcoinWalletDefaults | undefined;
-    constructor(name: string, id: string, defaults?: BitcoinWalletDefaults);
+    protected readonly defaults: import('@sodax/wallet-sdk-core').BitcoinWalletDefaults | undefined;
+    constructor(name: string, id: string, defaults?: import('@sodax/wallet-sdk-core').BitcoinWalletDefaults);
     getXService(): BitcoinXService;
     abstract connect(): Promise<XAccount | undefined>;
     abstract disconnect(): Promise<void>;
-    abstract getWalletProvider(): IBitcoinWalletProvider | undefined;
-    abstract recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+    abstract getWalletProvider(): import('@sodax/types').IBitcoinWalletProvider | undefined;
+    abstract recreateWalletProvider(xAccount: XAccount): import('@sodax/types').IBitcoinWalletProvider | undefined;
 }
 abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
+    readonly xChainType: import('@sodax/types').ChainType;
     readonly name: string;
     readonly _id: string;
     readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
+    constructor(xChainType: import('@sodax/types').ChainType, name: string, id: string);
     abstract connect(): Promise<XAccount | undefined>;
     abstract disconnect(): Promise<void>;
     get id(): string;
@@ -225,32 +225,78 @@ abstract class XConnector implements IXConnector {
     get isInstalled(): boolean;
     get installUrl(): string | undefined;
 }
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
+abstract class XService implements import('@sodax/types').IXServiceBase {
+    readonly xChainType: import('@sodax/types').ChainType;
+    constructor(xChainType: import('@sodax/types').ChainType);
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
+    getBalances(address: string | undefined, xTokens: readonly import('@sodax/types').XToken[]): Promise<Record<string, bigint>>;
     getXConnectors(): IXConnector[];
     setXConnectors(xConnectors: IXConnector[]): void;
     getXConnectorById(xConnectorId: string): IXConnector | undefined;
 }
+class Asset {
+    readonly code: string;
+    readonly issuer: string | undefined;
+    constructor(code: string, issuer?: string);
+    static native(): Asset;
+    static fromOperation(assetXdr: Asset_2): Asset;
+    toXdrObject(): Asset_2;
+    toChangeTrustXdrObject(): ChangeTrustAsset;
+    toTrustLineXdrObject(): TrustLineAsset;
+    toXDRObject(): Asset_2;
+    toChangeTrustXDRObject(): ChangeTrustAsset;
+    toTrustLineXDRObject(): TrustLineAsset;
+    contractId(networkPassphrase: string): string;
+    getCode(): string;
+    getIssuer(): string | undefined;
+    getAssetType(): AssetType_2;
+    getRawAssetType(): AssetType;
+    isNative(): boolean;
+    equals(asset: Asset): boolean;
+    toString(): string;
+    static compare(assetA: Asset, assetB: Asset): -1 | 0 | 1;
+}
+class AssetType extends EnumValue<AssetTypeName> {
+    static readonly assetTypeNative: AssetType;
+    static readonly assetTypeCreditAlphanum4: AssetType;
+    static readonly assetTypeCreditAlphanum12: AssetType;
+    static readonly assetTypePoolShare: AssetType;
+    static readonly schema: import("@stellar/js-xdr").XdrType<import("@stellar/js-xdr").EnumMember<{
+        readonly assetTypeNative: 0;
+        readonly assetTypeCreditAlphanum4: 1;
+        readonly assetTypeCreditAlphanum12: 2;
+        readonly assetTypePoolShare: 3;
+    }>> & {
+        readonly kind: 'enum';
+        readonly name: "AssetType";
+        readonly nameByValue: ReadonlyMap<number, "assetTypeCreditAlphanum12" | "assetTypeCreditAlphanum4" | "assetTypeNative" | "assetTypePoolShare">;
+    } & {
+        readonly assetTypeNative: 0;
+        readonly assetTypeCreditAlphanum4: 1;
+        readonly assetTypeCreditAlphanum12: 2;
+        readonly assetTypePoolShare: 3;
+    } & PrefixedEnumSchema;
+    static fromValue(value: number): AssetType;
+    static fromName(name: AssetTypeName): AssetType;
+    static fromXdrObject(wire: number): AssetType;
+}
 class BitcoinHanaXConnector extends BitcoinXConnector {
-    addressPurpose: AddressPurpose;
-    constructor(defaults?: BitcoinWalletDefaults);
-    setAddressPurpose(type: BtcWalletAddressType): void;
+    addressPurpose: import('sats-connect').AddressPurpose;
+    constructor(defaults?: import('@sodax/wallet-sdk-core').BitcoinWalletDefaults);
+    setAddressPurpose(type: import('@sodax/types').BtcWalletAddressType): void;
     static isAvailable(): boolean;
     get isInstalled(): boolean;
     get installUrl(): string;
     get icon(): string;
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
-    getWalletProvider(): IBitcoinWalletProvider | undefined;
-    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+    getWalletProvider(): import('@sodax/types').IBitcoinWalletProvider | undefined;
+    recreateWalletProvider(xAccount: XAccount): import('@sodax/types').IBitcoinWalletProvider | undefined;
 }
 class BitcoinXService extends XService {
     private constructor();
     static getInstance(rpcUrl?: string): BitcoinXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
 class CardanoXConnector extends XConnector {
     constructor();
@@ -259,7 +305,7 @@ class CardanoXConnector extends XConnector {
     get icon(): string;
     get isInstalled(): boolean;
     get installUrl(): string;
-    getWallet(): CardanoWalletLike;
+    getWallet(): import('@sodax/wallet-sdk-core').CardanoWalletLike;
 }
 class CardanoXService extends XService {
     rpcUrl: string | undefined;
@@ -267,7 +313,107 @@ class CardanoXService extends XService {
     static getInstance(config?: {
         rpcUrl?: string;
     }): CardanoXService;
-    getBalance(address: string | undefined, _xToken: XToken): Promise<bigint>;
+    getBalance(address: string | undefined, _xToken: import('@sodax/types').XToken): Promise<bigint>;
+}
+class Claimant {
+    constructor(destination: string, predicate?: ClaimPredicate);
+    static predicateUnconditional(): ClaimPredicate;
+    static predicateAnd(left: ClaimPredicate, right: ClaimPredicate): ClaimPredicate;
+    static predicateOr(left: ClaimPredicate, right: ClaimPredicate): ClaimPredicate;
+    static predicateNot(predicate: ClaimPredicate): ClaimPredicate;
+    static predicateBeforeAbsoluteTime(absBefore: string): ClaimPredicate;
+    static predicateBeforeRelativeTime(seconds: string): ClaimPredicate;
+    static fromXdr(claimantXdr: Claimant_2): Claimant;
+    static fromXDR(claimantXdr: Claimant_2): Claimant;
+    toXdrObject(): Claimant_2;
+    toXDRObject(): Claimant_2;
+    get destination(): string;
+    set destination(_value: string);
+    get predicate(): ClaimPredicate;
+    set predicate(_value: ClaimPredicate);
+}
+class ConfigSettingId extends EnumValue<ConfigSettingIdName> {
+    static readonly configSettingContractMaxSizeBytes: ConfigSettingId;
+    static readonly configSettingContractComputeV0: ConfigSettingId;
+    static readonly configSettingContractLedgerCostV0: ConfigSettingId;
+    static readonly configSettingContractHistoricalDataV0: ConfigSettingId;
+    static readonly configSettingContractEventsV0: ConfigSettingId;
+    static readonly configSettingContractBandwidthV0: ConfigSettingId;
+    static readonly configSettingContractCostParamsCpuInstructions: ConfigSettingId;
+    static readonly configSettingContractCostParamsMemoryBytes: ConfigSettingId;
+    static readonly configSettingContractDataKeySizeBytes: ConfigSettingId;
+    static readonly configSettingContractDataEntrySizeBytes: ConfigSettingId;
+    static readonly configSettingStateArchival: ConfigSettingId;
+    static readonly configSettingContractExecutionLanes: ConfigSettingId;
+    static readonly configSettingLiveSorobanStateSizeWindow: ConfigSettingId;
+    static readonly configSettingEvictionIterator: ConfigSettingId;
+    static readonly configSettingContractParallelComputeV0: ConfigSettingId;
+    static readonly configSettingContractLedgerCostExtV0: ConfigSettingId;
+    static readonly configSettingScpTiming: ConfigSettingId;
+    static readonly configSettingFrozenLedgerKeys: ConfigSettingId;
+    static readonly configSettingFrozenLedgerKeysDelta: ConfigSettingId;
+    static readonly configSettingFreezeBypassTxs: ConfigSettingId;
+    static readonly configSettingFreezeBypassTxsDelta: ConfigSettingId;
+    static readonly schema: import("@stellar/js-xdr").XdrType<import("@stellar/js-xdr").EnumMember<{
+        readonly configSettingContractMaxSizeBytes: 0;
+        readonly configSettingContractComputeV0: 1;
+        readonly configSettingContractLedgerCostV0: 2;
+        readonly configSettingContractHistoricalDataV0: 3;
+        readonly configSettingContractEventsV0: 4;
+        readonly configSettingContractBandwidthV0: 5;
+        readonly configSettingContractCostParamsCpuInstructions: 6;
+        readonly configSettingContractCostParamsMemoryBytes: 7;
+        readonly configSettingContractDataKeySizeBytes: 8;
+        readonly configSettingContractDataEntrySizeBytes: 9;
+        readonly configSettingStateArchival: 10;
+        readonly configSettingContractExecutionLanes: 11;
+        readonly configSettingLiveSorobanStateSizeWindow: 12;
+        readonly configSettingEvictionIterator: 13;
+        readonly configSettingContractParallelComputeV0: 14;
+        readonly configSettingContractLedgerCostExtV0: 15;
+        readonly configSettingScpTiming: 16;
+        readonly configSettingFrozenLedgerKeys: 17;
+        readonly configSettingFrozenLedgerKeysDelta: 18;
+        readonly configSettingFreezeBypassTxs: 19;
+        readonly configSettingFreezeBypassTxsDelta: 20;
+    }>> & {
+        readonly kind: 'enum';
+        readonly name: "ConfigSettingId";
+        readonly nameByValue: ReadonlyMap<number, "configSettingContractBandwidthV0" | "configSettingContractComputeV0" | "configSettingContractCostParamsCpuInstructions" | "configSettingContractCostParamsMemoryBytes" | "configSettingContractDataEntrySizeBytes" | "configSettingContractDataKeySizeBytes" | "configSettingContractEventsV0" | "configSettingContractExecutionLanes" | "configSettingContractHistoricalDataV0" | "configSettingContractLedgerCostExtV0" | "configSettingContractLedgerCostV0" | "configSettingContractMaxSizeBytes" | "configSettingContractParallelComputeV0" | "configSettingEvictionIterator" | "configSettingFreezeBypassTxs" | "configSettingFreezeBypassTxsDelta" | "configSettingFrozenLedgerKeys" | "configSettingFrozenLedgerKeysDelta" | "configSettingLiveSorobanStateSizeWindow" | "configSettingScpTiming" | "configSettingStateArchival">;
+    } & {
+        readonly configSettingContractMaxSizeBytes: 0;
+        readonly configSettingContractComputeV0: 1;
+        readonly configSettingContractLedgerCostV0: 2;
+        readonly configSettingContractHistoricalDataV0: 3;
+        readonly configSettingContractEventsV0: 4;
+        readonly configSettingContractBandwidthV0: 5;
+        readonly configSettingContractCostParamsCpuInstructions: 6;
+        readonly configSettingContractCostParamsMemoryBytes: 7;
+        readonly configSettingContractDataKeySizeBytes: 8;
+        readonly configSettingContractDataEntrySizeBytes: 9;
+        readonly configSettingStateArchival: 10;
+        readonly configSettingContractExecutionLanes: 11;
+        readonly configSettingLiveSorobanStateSizeWindow: 12;
+        readonly configSettingEvictionIterator: 13;
+        readonly configSettingContractParallelComputeV0: 14;
+        readonly configSettingContractLedgerCostExtV0: 15;
+        readonly configSettingScpTiming: 16;
+        readonly configSettingFrozenLedgerKeys: 17;
+        readonly configSettingFrozenLedgerKeysDelta: 18;
+        readonly configSettingFreezeBypassTxs: 19;
+        readonly configSettingFreezeBypassTxsDelta: 20;
+    } & PrefixedEnumSchema;
+    static fromValue(value: number): ConfigSettingId;
+    static fromName(name: ConfigSettingIdName): ConfigSettingId;
+    static fromXdrObject(wire: number): ConfigSettingId;
+}
+class Contract {
+    constructor(contractId: string);
+    contractId(): string;
+    toString(): string;
+    address(): Address;
+    call(method: string, ...params: ScVal[]): Operation;
+    getFootprint(): LedgerKey;
 }
 class CustomSorobanServer extends RpcServer {
     constructor(serverUrl: string, customHeaders: Record<string, string>);
@@ -276,23 +422,23 @@ class CustomSorobanServer extends RpcServer {
     getTransaction(hash: string): Promise<Api.GetTransactionResponse>;
 }
 class EvmXConnector extends XConnector {
-    connector: Connector;
-    constructor(connector: Connector);
+    connector: import('wagmi').Connector;
+    constructor(connector: import('wagmi').Connector);
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
     get id(): string;
     get icon(): string | undefined;
 }
 class EvmXService extends XService {
-    wagmiConfig: Config | undefined;
+    wagmiConfig: import('wagmi').Config | undefined;
     private constructor();
     static getInstance(): EvmXService;
     _getTokenBalance(address: string | undefined, chainId: number, tokenAddress: string): Promise<bigint>;
     _getChainBalance(address: string | undefined, chainId: number): Promise<bigint>;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: XToken[]): Promise<Record<string, bigint>>;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
+    getBalances(address: string | undefined, xTokens: import('@sodax/types').XToken[]): Promise<Record<string, bigint>>;
 }
-class FeeBumpTransaction extends TransactionBase<FeeBumpTransaction> {
+class FeeBumpTransaction extends TransactionBase<FeeBumpTransaction_2> {
     constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
     get innerTransaction(): Transaction;
     get operations(): OperationRecord[];
@@ -314,8 +460,8 @@ class InjectiveXService extends XService {
     chainGrpcWasmApi: ChainGrpcWasmApi;
     msgBroadcaster: MsgBroadcaster;
     private constructor();
-    static getInstance(rpcConfig?: InjectiveRpcConfig): InjectiveXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    static getInstance(rpcConfig?: import('@sodax/types').InjectiveRpcConfig): InjectiveXService;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
 class Memo<T extends MemoType = MemoType> {
     constructor(type: MemoType.None, value?: null);
@@ -331,36 +477,110 @@ class Memo<T extends MemoType = MemoType> {
     static id(id: string): Memo<MemoTypeID>;
     static hash(hash: Uint8Array | string): Memo<MemoTypeHash>;
     static return(hash: Uint8Array | string): Memo<MemoTypeReturn>;
-    toXdrObject(): Memo;
-    static fromXdrObject(object: Memo): Memo;
-    toXDRObject(): Memo;
-    static fromXDRObject(object: Memo): Memo;
+    toXdrObject(): Memo_2;
+    static fromXdrObject(object: Memo_2): Memo;
+    toXDRObject(): Memo_2;
+    static fromXDRObject(object: Memo_2): Memo;
+}
+class MsgExecuteContract extends MsgBase<ExecuteContractParams, MsgExecuteContract_2, MsgExecuteContractAmino> {
+    static fromJSON(params: ExecuteContractParams): MsgExecuteContract;
+    toProto(): MsgExecuteContract_2;
+    toAmino(): {
+        type: string;
+        value: MsgExecuteContractAmino;
+    };
+    toWeb3Gw(): MsgExecuteContractAmino & {
+        '@type': string;
+    };
+    toDirectSign(): {
+        type: string;
+        message: MsgExecuteContract_2;
+    };
+    toBinary(): Uint8Array;
+}
+class MsgExecuteContractCompat extends MsgBase<ExecuteContractParams, MsgExecuteContractCompat_2, MsgExecuteContractCompatAmino> {
+    static fromJSON(params: ExecuteContractParams): MsgExecuteContractCompat;
+    toProto(): MsgExecuteContractCompat_2;
+    toAmino(): {
+        type: string;
+        value: MsgExecuteContractCompatAmino;
+    };
+    toWeb3Gw(): MsgExecuteContractCompatAmino & {
+        '@type': string;
+    };
+    toDirectSign(): {
+        type: string;
+        message: MsgExecuteContractCompat_2;
+    };
+    toBinary(): Uint8Array;
 }
 class NearXConnector extends XConnector {
-    _wallet: NearWalletBase;
-    constructor(wallet: NearWalletBase);
+    _wallet: import('@hot-labs/near-connect').NearWalletBase;
+    constructor(wallet: import('@hot-labs/near-connect').NearWalletBase);
     getXService(): NearXService;
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
     get icon(): string;
 }
 class NearXService extends XService {
-    walletSelector: NearConnector;
+    walletSelector: import('@hot-labs/near-connect').NearConnector;
     rpcUrl: string;
     private constructor();
     static getInstance(rpcUrl?: string): NearXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
 class OKXXConnector extends BitcoinXConnector {
-    constructor(defaults?: BitcoinWalletDefaults);
+    constructor(defaults?: import('@sodax/wallet-sdk-core').BitcoinWalletDefaults);
     static isAvailable(): boolean;
     get isInstalled(): boolean;
     get installUrl(): string;
     get icon(): string;
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
-    getWalletProvider(): IBitcoinWalletProvider | undefined;
-    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+    getWalletProvider(): import('@sodax/types').IBitcoinWalletProvider | undefined;
+    recreateWalletProvider(xAccount: XAccount): import('@sodax/types').IBitcoinWalletProvider | undefined;
+}
+class ScErrorCode extends EnumValue<ScErrorCodeName> {
+    static readonly scecArithDomain: ScErrorCode;
+    static readonly scecIndexBounds: ScErrorCode;
+    static readonly scecInvalidInput: ScErrorCode;
+    static readonly scecMissingValue: ScErrorCode;
+    static readonly scecExistingValue: ScErrorCode;
+    static readonly scecExceededLimit: ScErrorCode;
+    static readonly scecInvalidAction: ScErrorCode;
+    static readonly scecInternalError: ScErrorCode;
+    static readonly scecUnexpectedType: ScErrorCode;
+    static readonly scecUnexpectedSize: ScErrorCode;
+    static readonly schema: import("@stellar/js-xdr").XdrType<import("@stellar/js-xdr").EnumMember<{
+        readonly scecArithDomain: 0;
+        readonly scecIndexBounds: 1;
+        readonly scecInvalidInput: 2;
+        readonly scecMissingValue: 3;
+        readonly scecExistingValue: 4;
+        readonly scecExceededLimit: 5;
+        readonly scecInvalidAction: 6;
+        readonly scecInternalError: 7;
+        readonly scecUnexpectedType: 8;
+        readonly scecUnexpectedSize: 9;
+    }>> & {
+        readonly kind: 'enum';
+        readonly name: "ScErrorCode";
+        readonly nameByValue: ReadonlyMap<number, "scecArithDomain" | "scecExceededLimit" | "scecExistingValue" | "scecIndexBounds" | "scecInternalError" | "scecInvalidAction" | "scecInvalidInput" | "scecMissingValue" | "scecUnexpectedSize" | "scecUnexpectedType">;
+    } & {
+        readonly scecArithDomain: 0;
+        readonly scecIndexBounds: 1;
+        readonly scecInvalidInput: 2;
+        readonly scecMissingValue: 3;
+        readonly scecExistingValue: 4;
+        readonly scecExceededLimit: 5;
+        readonly scecInvalidAction: 6;
+        readonly scecInternalError: 7;
+        readonly scecUnexpectedType: 8;
+        readonly scecUnexpectedSize: 9;
+    } & PrefixedEnumSchema;
+    static fromValue(value: number): ScErrorCode;
+    static fromName(name: ScErrorCodeName): ScErrorCode;
+    static fromXdrObject(wire: number): ScErrorCode;
 }
 class SolanaXConnector extends XConnector {
     wallet: SolanaWallet;
@@ -377,8 +597,8 @@ class SolanaXService extends XService {
     wallet: SolanaWalletState | undefined;
     private constructor();
     static getInstance(): SolanaXService;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    getBalances(address: string | undefined, xTokens: readonly import('@sodax/types').XToken[]): Promise<Record<string, bigint>>;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
 class StacksXConnector extends XConnector {
     constructor(config: StacksProviderConfig);
@@ -387,13 +607,13 @@ class StacksXConnector extends XConnector {
     get icon(): string;
     get isInstalled(): boolean;
     get installUrl(): string | undefined;
-    getProvider(): StacksProvider | undefined;
+    getProvider(): import('@sodax/libs/stacks/connect').StacksProvider | undefined;
 }
 class StacksXService extends XService {
-    network: StacksNetwork;
+    network: import('@sodax/libs/stacks/core').StacksNetwork;
     private constructor();
-    static getInstance(network?: StacksNetworkName | StacksNetwork): StacksXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    static getInstance(network?: import('@sodax/types').StacksNetworkName | import('@sodax/libs/stacks/core').StacksNetwork): StacksXService;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
 class StellarWalletsKitXConnector extends XConnector {
     _wallet: StellarWalletType;
@@ -411,8 +631,8 @@ class StellarXService extends XService {
     sorobanServer: CustomSorobanServer;
     private constructor();
     static getInstance(horizonRpcUrl?: string, sorobanRpcUrl?: string): StellarXService;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    getBalances(address: string | undefined, xTokens: readonly import('@sodax/types').XToken[]): Promise<Record<string, bigint>>;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
 class SuiXConnector extends XConnector {
     readonly wallet: {
@@ -420,7 +640,7 @@ class SuiXConnector extends XConnector {
         name: string;
         icon?: string;
     };
-    constructor(wallet: UiWallet);
+    constructor(wallet: import('@mysten/dapp-kit-react').UiWallet);
     getXService(): SuiXService;
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
@@ -432,7 +652,7 @@ class SuiXService extends XService {
     suiAccount: unknown;
     private constructor();
     static getInstance(): SuiXService;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
+    getBalances(address: string | undefined, xTokens: readonly import('@sodax/types').XToken[]): Promise<Record<string, bigint>>;
 }
 class TonXConnector extends XConnector {
     constructor();
@@ -440,7 +660,7 @@ class TonXConnector extends XConnector {
     disconnect(): Promise<void>;
     get icon(): string;
     get isInstalled(): boolean;
-    getTonConnect(): TonConnectLike;
+    getTonConnect(): import('@sodax/wallet-sdk-core').TonConnectLike;
 }
 class TonXService extends XService {
     rpcUrl: string;
@@ -449,9 +669,9 @@ class TonXService extends XService {
     static getInstance(config?: TonXServiceConfig): TonXService;
     tonConnect(): Promise<NonNullable<TonXService['ui']>>;
     get connectedUi(): TonXService['ui'];
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
-class Transaction extends TransactionBase<Transaction | TransactionV0> {
+class Transaction extends TransactionBase<Transaction_2 | TransactionV0> {
     constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
     get timeBounds(): {
         minTime: string;
@@ -489,6 +709,27 @@ class Transaction extends TransactionBase<Transaction | TransactionV0> {
     toEnvelope(): TransactionEnvelope;
     getClaimableBalanceId(opIndex: number): string;
 }
+class TransactionEventStage extends EnumValue<TransactionEventStageName> {
+    static readonly transactionEventStageBeforeAllTxs: TransactionEventStage;
+    static readonly transactionEventStageAfterTx: TransactionEventStage;
+    static readonly transactionEventStageAfterAllTxs: TransactionEventStage;
+    static readonly schema: import("@stellar/js-xdr").XdrType<import("@stellar/js-xdr").EnumMember<{
+        readonly transactionEventStageBeforeAllTxs: 0;
+        readonly transactionEventStageAfterTx: 1;
+        readonly transactionEventStageAfterAllTxs: 2;
+    }>> & {
+        readonly kind: 'enum';
+        readonly name: "TransactionEventStage";
+        readonly nameByValue: ReadonlyMap<number, "transactionEventStageAfterAllTxs" | "transactionEventStageAfterTx" | "transactionEventStageBeforeAllTxs">;
+    } & {
+        readonly transactionEventStageBeforeAllTxs: 0;
+        readonly transactionEventStageAfterTx: 1;
+        readonly transactionEventStageAfterAllTxs: 2;
+    } & PrefixedEnumSchema;
+    static fromValue(value: number): TransactionEventStage;
+    static fromName(name: TransactionEventStageName): TransactionEventStage;
+    static fromXdrObject(wire: number): TransactionEventStage;
+}
 class TronXConnector extends XConnector {
     constructor();
     connect(): Promise<XAccount | undefined>;
@@ -497,7 +738,7 @@ class TronXConnector extends XConnector {
     get isInstalled(): boolean;
     get installUrl(): string | undefined;
     getProvider(): TronProvider | undefined;
-    getTronWeb(): TronWebLike | undefined;
+    getTronWeb(): import('@sodax/wallet-sdk-core').TronWebLike | undefined;
     signMessage(message: string, address: string): Promise<string>;
 }
 class TronXService extends XService {
@@ -506,18 +747,18 @@ class TronXService extends XService {
     static getInstance(config?: {
         rpcUrl?: string;
     }): TronXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
 class UnisatXConnector extends BitcoinXConnector {
-    constructor(defaults?: BitcoinWalletDefaults);
+    constructor(defaults?: import('@sodax/wallet-sdk-core').BitcoinWalletDefaults);
     static isAvailable(): boolean;
     get isInstalled(): boolean;
     get installUrl(): string;
     get icon(): string;
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
-    getWalletProvider(): IBitcoinWalletProvider | undefined;
-    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+    getWalletProvider(): import('@sodax/types').IBitcoinWalletProvider | undefined;
+    recreateWalletProvider(xAccount: XAccount): import('@sodax/types').IBitcoinWalletProvider | undefined;
 }
 class XrpXConnector extends XConnector {
     constructor();
@@ -527,7 +768,7 @@ class XrpXConnector extends XConnector {
     get icon(): string;
     get isInstalled(): boolean;
     get installUrl(): string | undefined;
-    getGemWallet(): GemWalletLike;
+    getGemWallet(): import('@sodax/wallet-sdk-core').GemWalletLike;
 }
 class XrpXService extends XService {
     rpcUrl: string;
@@ -535,20 +776,20 @@ class XrpXService extends XService {
     static getInstance(config?: {
         rpcUrl?: string;
     }): XrpXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    getBalance(address: string | undefined, xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
 class XverseXConnector extends BitcoinXConnector {
-    addressPurpose: AddressPurpose;
-    constructor(defaults?: BitcoinWalletDefaults);
-    setAddressPurpose(type: BtcWalletAddressType): void;
+    addressPurpose: import('sats-connect').AddressPurpose;
+    constructor(defaults?: import('@sodax/wallet-sdk-core').BitcoinWalletDefaults);
+    setAddressPurpose(type: import('@sodax/types').BtcWalletAddressType): void;
     static isAvailable(): boolean;
     get isInstalled(): boolean;
     get installUrl(): string;
     get icon(): string;
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
-    getWalletProvider(): IBitcoinWalletProvider | undefined;
-    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+    getWalletProvider(): import('@sodax/types').IBitcoinWalletProvider | undefined;
+    recreateWalletProvider(xAccount: XAccount): import('@sodax/types').IBitcoinWalletProvider | undefined;
 }
 class ZcashXConnector extends XConnector {
     constructor();
@@ -557,7 +798,7 @@ class ZcashXConnector extends XConnector {
     get icon(): string;
     get isInstalled(): boolean;
     get installUrl(): string;
-    getWallet(): ZcashWalletLike;
+    getWallet(): import('@sodax/wallet-sdk-core').ZcashWalletLike;
 }
 class ZcashXService extends XService {
     rpcUrl: string | undefined;
@@ -565,58 +806,86 @@ class ZcashXService extends XService {
     static getInstance(config?: {
         rpcUrl?: string;
     }): ZcashXService;
-    getBalance(address: string | undefined, _xToken: XToken): Promise<bigint>;
+    getBalance(address: string | undefined, _xToken: import('@sodax/types').XToken): Promise<bigint>;
 }
+const AccountId: (abstract new () => {
+    readonly type: PublicKeyVariantName;
+    toXdrObject(): PublicKeyWire;
+    toXdr(): Uint8Array;
+    toXdr(format: "raw"): Uint8Array;
+    toXdr(format: "hex" | "base64"): string;
+    toXDR(): Uint8Array;
+    toXDR(format: "raw"): Uint8Array;
+    toXDR(format: "hex" | "base64"): string;
+    toString(): string;
+    toJson(): JsonValue;
+    toJSON(): JsonValue;
+    equals(other: XdrValue): boolean;
+}) & {
+    readonly schema: import("@stellar/js-xdr").XdrType<PublicKeyWire>;
+    publicKeyTypeEd25519(ed25519: Uint256Bytes | Uint8Array | string): PublicKeyEd25519;
+    fromXdrObject(wire: PublicKeyWire): PublicKey_2;
+    is(value: unknown): value is PublicKey_2;
+    fromXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): Instance;
+    fromXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): Instance;
+    fromXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): Instance;
+    fromXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): Instance;
+    validateXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): boolean;
+    validateXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): boolean;
+    validateXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): boolean;
+    validateXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): boolean;
+    fromJson<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, json: JsonValue): Instance;
+};
 const PRIVY_CONNECTOR_ID: "privy";
 const STACKS_PROVIDERS: StacksProviderConfig[];
 const SodaxWalletProvider: ({ children, config }: SodaxWalletProviderProps) => import("react/jsx-runtime").JSX.Element;
 const WalletConfigProvider: import("react").Provider<SodaxWalletConfig | null>;
 const createWagmiConfig: (evmChains?: EvmTypeConfig['chains'], options?: WagmiOptions & {
-    connectors?: CreateConnectorFn[];
-}) => Config;
-const getWagmiChainId: (xChainId: SpokeChainKey) => number;
-const isNativeToken: (xToken: XToken) => boolean;
-function getEntryDefaults<K extends ChainKey>(entry: ChainEntry<K> | undefined): WalletDefaultsByKey<K> | undefined;
-function getRpcUrl<K extends ChainKey>(entry: ChainEntry<K> | undefined): string | undefined;
-function getXChainType<K extends SpokeChainKey>(xChainId: K | undefined): GetXChainReturnType<K | undefined>;
-function getXService(xChainType: ChainType): XService;
+    connectors?: import('wagmi').CreateConnectorFn[];
+}) => import('wagmi').Config;
+const getWagmiChainId: (xChainId: import('@sodax/types').SpokeChainKey) => number;
+const isNativeToken: (xToken: import('@sodax/types').XToken) => boolean;
+function getEntryDefaults<K extends import('@sodax/types').ChainKey>(entry: ChainEntry<K> | undefined): WalletDefaultsByKey<K> | undefined;
+function getRpcUrl<K extends import('@sodax/types').ChainKey>(entry: ChainEntry<K> | undefined): string | undefined;
+function getXChainType<K extends import('@sodax/types').SpokeChainKey>(xChainId: K | undefined): GetXChainReturnType<K | undefined>;
+function getXService(xChainType: import('@sodax/types').ChainType): XService;
 function privy(options: PrivyOptions): PrivySource;
-function resolveEvmDefaults(activeChainId: number | undefined, evmChains: Partial<Record<EvmChainKey, EvmChainEntry>> | undefined): EvmWalletDefaults | undefined;
+function resolveEvmDefaults(activeChainId: number | undefined, evmChains: Partial<Record<import('@sodax/types').EvmChainKey, EvmChainEntry>> | undefined): import('@sodax/wallet-sdk-core').EvmWalletDefaults | undefined;
 function sortConnectors<T extends IXConnector>(connectors: readonly T[], options?: SortConnectorsOptions): T[];
-function tryCookieToInitialState(config: Config, cookie: string | null | undefined): State | undefined;
+function tryCookieToInitialState(config: import('wagmi').Config, cookie: string | null | undefined): import('wagmi').State | undefined;
 function useBatchConnect({ connectors, skipConnected, onProgress }: UseBatchConnectOptions): UseBatchConnectResult;
 function useBatchDisconnect({ connectors, onProgress }?: UseBatchDisconnectOptions): UseBatchDisconnectResult;
 function useBitcoinXConnectors(): BitcoinXConnector[];
 function useChainGroups({ order }?: UseChainGroupsOptions): ChainGroup[];
 function useConnectedChains({ order }?: UseConnectedChainsOptions): UseConnectedChainsResult;
 function useConnectionFlow(): UseConnectionFlowResult;
-function useEnabledChainTypes(): ChainType[];
-function useEnabledChains(): ChainType[];
+function useEnabledChainTypes(): import('@sodax/types').ChainType[];
+function useEnabledChains(): import('@sodax/types').ChainType[];
 function useEvmSwitchChain({ xChainId }: UseEvmSwitchChainOptions): UseEvmSwitchChainReturn;
-function useIsChainEnabled(chainType: ChainType): boolean;
+function useIsChainEnabled(chainType: import('@sodax/types').ChainType): boolean;
 function useIsWalletInstalled(options: UseIsWalletInstalledOptions): boolean;
 function useStacksXConnectors(): StacksXConnector[];
 function useWalletConfig(): SodaxWalletConfig;
 function useWalletModal({ onConnected, hydrationTimeoutMs }?: UseWalletModalOptions): UseWalletModalResult;
-function useWalletProvider<S extends SpokeChainKey>(options: {
+function useWalletProvider<S extends import('@sodax/types').SpokeChainKey>(options: {
     xChainId: S;
     xChainType?: never;
-}): GetWalletProviderType<GetChainType<S>> | undefined;
-function useWalletProvider<K extends ChainType | undefined>(options?: {
+}): import('@sodax/types').GetWalletProviderType<import('@sodax/types').GetChainType<S>> | undefined;
+function useWalletProvider<K extends import('@sodax/types').ChainType | undefined>(options?: {
     xChainId?: never;
     xChainType?: K;
 }): GetWalletProviderReturnType<K> | undefined;
 function useXAccount({ xChainId, xChainType }: UseXAccountOptions): XAccount;
 function useXAccounts(): Partial<Record<"BITCOIN" | "CARDANO" | "EVM" | "INJECTIVE" | "NEAR" | "SOLANA" | "STACKS" | "STELLAR" | "SUI" | "TON" | "TRON" | "XRP" | "ZCASH", XAccount>>;
-function useXConnect(): UseMutationResult<XAccount | undefined, Error, IXConnector>;
+function useXConnect(): import('@tanstack/react-query').UseMutationResult<XAccount | undefined, Error, IXConnector>;
 function useXConnection({ xChainType }?: UseXConnectionOptions): XConnection | undefined;
-function useXConnections(): Partial<Record<ChainType, XConnection>>;
+function useXConnections(): Partial<Record<import('@sodax/types').ChainType, XConnection>>;
 function useXConnectors({ xChainType }?: UseXConnectorsOptions): IXConnector[];
-function useXConnectorsByChain(): Partial<Record<ChainType, IXConnector[]>>;
+function useXConnectorsByChain(): Partial<Record<import('@sodax/types').ChainType, IXConnector[]>>;
 function useXDisconnect(): (args: UseXDisconnectArgs) => Promise<void>;
 function useXService({ xChainType }?: UseXServiceOptions): XService | undefined;
-function useXServices(): Partial<Record<ChainType, XService>>;
-function useXSignMessage(): UseMutationResult<SignMessageReturnType, Error, XSignMessageVariables, unknown>;
+function useXServices(): Partial<Record<import('@sodax/types').ChainType, XService>>;
+function useXSignMessage(): import('@tanstack/react-query').UseMutationResult<SignMessageReturnType, Error, XSignMessageVariables, unknown>;
 global {
     interface Window {
         okxwallet?: {
@@ -630,7 +899,7 @@ global {
     }
 }
 interface IXConnector {
-    readonly xChainType: ChainType;
+    readonly xChainType: import('@sodax/types').ChainType;
     readonly name: string;
     readonly _id: string;
     readonly _icon?: string;
@@ -641,7 +910,7 @@ interface IXConnector {
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
 }
-interface IXService extends IXServiceBase {
+interface IXService extends import('@sodax/types').IXServiceBase {
     getXConnectors(): IXConnector[];
     getXConnectorById(xConnectorId: string): IXConnector | undefined;
 }
@@ -681,7 +950,7 @@ interface TronProvider {
         method: string;
         params?: unknown;
     }) => Promise<unknown>;
-    tronWeb?: TronWebLike;
+    tronWeb?: import('@sodax/wallet-sdk-core').TronWebLike;
 }
 interface UnisatWallet {
     getAccounts(): Promise<string[]>;
@@ -693,46 +962,331 @@ interface UnisatWallet {
     requestAccounts(): Promise<string[]>;
     sendBitcoin(address: string, satoshis: number): Promise<string>;
 }
+namespace ServerApi {
+    type OfferRecord = OfferRecord;
+    type AccountRecordSigners = AccountRecordSigners;
+    type AssetRecord = AssetRecord;
+    interface CollectionPage<T extends HorizonApi.BaseResponse = HorizonApi.BaseResponse> {
+        records: T[];
+        next: () => Promise<CollectionPage<T>>;
+        prev: () => Promise<CollectionPage<T>>;
+    }
+    interface CallFunctionTemplateOptions {
+        cursor?: string | number;
+        limit?: number;
+        order?: "asc" | "desc";
+    }
+    type CallFunction<T extends HorizonApi.BaseResponse = HorizonApi.BaseResponse> = () => Promise<T>;
+    type CallCollectionFunction<T extends HorizonApi.BaseResponse = HorizonApi.BaseResponse> = (options?: CallFunctionTemplateOptions) => Promise<CollectionPage<T>>;
+    type BaseEffectRecordFromTypes = AccountCreated | AccountCredited | AccountDebited | AccountThresholdsUpdated | AccountHomeDomainUpdated | AccountFlagsUpdated | DataCreated | DataRemoved | DataUpdated | SequenceBumped | SignerCreated | SignerRemoved | SignerUpdated | TrustlineCreated | TrustlineRemoved | TrustlineUpdated | TrustlineAuthorized | TrustlineDeauthorized | TrustlineAuthorizedToMaintainLiabilities | ClaimableBalanceCreated | ClaimableBalanceClaimed | ClaimableBalanceClaimantCreated | AccountSponsorshipCreated | AccountSponsorshipRemoved | AccountSponsorshipUpdated | TrustlineSponsorshipCreated | TrustlineSponsorshipUpdated | TrustlineSponsorshipRemoved | DateSponsorshipCreated | DateSponsorshipUpdated | DateSponsorshipRemoved | ClaimableBalanceSponsorshipCreated | ClaimableBalanceSponsorshipRemoved | ClaimableBalanceSponsorshipUpdated | SignerSponsorshipCreated | SignerSponsorshipUpdated | SignerSponsorshipRemoved | LiquidityPoolDeposited | LiquidityPoolWithdrew | LiquidityPoolCreated | LiquidityPoolRemoved | LiquidityPoolRevoked | LiquidityPoolTrade | ContractCredited | ContractDebited | Trade;
+    type EffectRecord = BaseEffectRecordFromTypes & EffectRecordMethods;
+    const EffectType: typeof EffectType;
+    interface ClaimableBalanceRecord extends HorizonApi.BaseResponse {
+        id: string;
+        paging_token: string;
+        asset: string;
+        amount: string;
+        sponsor?: string;
+        last_modified_ledger: number;
+        claimants: HorizonApi.Claimant[];
+    }
+    interface AccountRecord extends HorizonApi.BaseResponse {
+        id: string;
+        paging_token: string;
+        account_id: string;
+        sequence: string;
+        sequence_ledger?: number;
+        sequence_time?: string;
+        subentry_count: number;
+        home_domain?: string;
+        inflation_destination?: string;
+        last_modified_ledger: number;
+        last_modified_time: string;
+        thresholds: HorizonApi.AccountThresholds;
+        flags: HorizonApi.Flags;
+        balances: HorizonApi.BalanceLine[];
+        signers: AccountRecordSigners[];
+        data: (options: {
+            value: string;
+        }) => Promise<{
+            value: string;
+        }>;
+        data_attr: {
+            [key: string]: string;
+        };
+        sponsor?: string;
+        num_sponsoring: number;
+        num_sponsored: number;
+        transactions: CallCollectionFunction<TransactionRecord>;
+        effects: CallCollectionFunction<EffectRecord>;
+        offers: CallCollectionFunction<OfferRecord>;
+        operations: CallCollectionFunction<OperationRecord>;
+        payments: CallCollectionFunction<PaymentOperationRecord>;
+        trades: CallCollectionFunction<TradeRecord>;
+    }
+    interface LiquidityPoolRecord extends HorizonApi.BaseResponse {
+        id: string;
+        paging_token: string;
+        fee_bp: number;
+        type: HorizonApi.LiquidityPoolType;
+        total_trustlines: string;
+        total_shares: string;
+        reserves: HorizonApi.Reserve[];
+    }
+    enum TradeType {
+        all = "all",
+        liquidityPools = "liquidity_pool",
+        orderbook = "orderbook"
+    }
+    interface EffectRecordMethods {
+        operation?: CallFunction<OperationRecord>;
+        precedes?: CallFunction<EffectRecord>;
+        succeeds?: CallFunction<EffectRecord>;
+    }
+    interface LedgerRecord extends HorizonApi.BaseResponse {
+        id: string;
+        paging_token: string;
+        hash: string;
+        prev_hash: string;
+        sequence: number;
+        successful_transaction_count: number;
+        failed_transaction_count: number;
+        operation_count: number;
+        tx_set_operation_count: number | null;
+        closed_at: string;
+        total_coins: string;
+        fee_pool: string;
+        max_tx_set_size: number;
+        protocol_version: number;
+        header_xdr: string;
+        base_fee_in_stroops: number;
+        base_reserve_in_stroops: number;
+        effects: CallCollectionFunction<EffectRecord>;
+        operations: CallCollectionFunction<OperationRecord>;
+        self: CallFunction<LedgerRecord>;
+        transactions: CallCollectionFunction<TransactionRecord>;
+    }
+    interface BaseOperationRecord<T extends HorizonApi.OperationResponseType = HorizonApi.OperationResponseType, TI extends HorizonApi.OperationResponseTypeI = HorizonApi.OperationResponseTypeI> extends HorizonApi.BaseOperationResponse<T, TI> {
+        self: CallFunction<OperationRecord>;
+        succeeds: CallFunction<OperationRecord>;
+        precedes: CallFunction<OperationRecord>;
+        effects: CallCollectionFunction<EffectRecord>;
+        transaction: CallFunction<TransactionRecord>;
+    }
+    interface CreateAccountOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.createAccount, HorizonApi.OperationResponseTypeI.createAccount>, HorizonApi.CreateAccountOperationResponse {
+    }
+    interface PaymentOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.payment, HorizonApi.OperationResponseTypeI.payment>, HorizonApi.PaymentOperationResponse {
+        sender: CallFunction<AccountRecord>;
+        receiver: CallFunction<AccountRecord>;
+    }
+    interface PathPaymentOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.pathPayment, HorizonApi.OperationResponseTypeI.pathPayment>, HorizonApi.PathPaymentOperationResponse {
+    }
+    interface PathPaymentStrictSendOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.pathPaymentStrictSend, HorizonApi.OperationResponseTypeI.pathPaymentStrictSend>, HorizonApi.PathPaymentStrictSendOperationResponse {
+    }
+    interface ManageOfferOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.manageOffer, HorizonApi.OperationResponseTypeI.manageOffer>, HorizonApi.ManageOfferOperationResponse {
+    }
+    interface PassiveOfferOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.createPassiveOffer, HorizonApi.OperationResponseTypeI.createPassiveOffer>, HorizonApi.PassiveOfferOperationResponse {
+    }
+    interface SetOptionsOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.setOptions, HorizonApi.OperationResponseTypeI.setOptions>, HorizonApi.SetOptionsOperationResponse {
+    }
+    interface ChangeTrustOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.changeTrust, HorizonApi.OperationResponseTypeI.changeTrust>, HorizonApi.ChangeTrustOperationResponse {
+    }
+    interface AllowTrustOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.allowTrust, HorizonApi.OperationResponseTypeI.allowTrust>, HorizonApi.AllowTrustOperationResponse {
+    }
+    interface AccountMergeOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.accountMerge, HorizonApi.OperationResponseTypeI.accountMerge>, HorizonApi.AccountMergeOperationResponse {
+    }
+    interface InflationOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.inflation, HorizonApi.OperationResponseTypeI.inflation>, HorizonApi.InflationOperationResponse {
+    }
+    interface ManageDataOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.manageData, HorizonApi.OperationResponseTypeI.manageData>, HorizonApi.ManageDataOperationResponse {
+    }
+    interface BumpSequenceOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.bumpSequence, HorizonApi.OperationResponseTypeI.bumpSequence>, HorizonApi.BumpSequenceOperationResponse {
+    }
+    interface CreateClaimableBalanceOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.createClaimableBalance, HorizonApi.OperationResponseTypeI.createClaimableBalance>, HorizonApi.CreateClaimableBalanceOperationResponse {
+    }
+    interface ClaimClaimableBalanceOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.claimClaimableBalance, HorizonApi.OperationResponseTypeI.claimClaimableBalance>, HorizonApi.ClaimClaimableBalanceOperationResponse {
+    }
+    interface BeginSponsoringFutureReservesOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.beginSponsoringFutureReserves, HorizonApi.OperationResponseTypeI.beginSponsoringFutureReserves>, HorizonApi.BeginSponsoringFutureReservesOperationResponse {
+    }
+    interface EndSponsoringFutureReservesOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.endSponsoringFutureReserves, HorizonApi.OperationResponseTypeI.endSponsoringFutureReserves>, HorizonApi.EndSponsoringFutureReservesOperationResponse {
+    }
+    interface RevokeSponsorshipOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.revokeSponsorship, HorizonApi.OperationResponseTypeI.revokeSponsorship>, HorizonApi.RevokeSponsorshipOperationResponse {
+    }
+    interface ClawbackOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.clawback, HorizonApi.OperationResponseTypeI.clawback>, HorizonApi.ClawbackOperationResponse {
+    }
+    interface ClawbackClaimableBalanceOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.clawbackClaimableBalance, HorizonApi.OperationResponseTypeI.clawbackClaimableBalance>, HorizonApi.ClawbackClaimableBalanceOperationResponse {
+    }
+    interface SetTrustLineFlagsOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.setTrustLineFlags, HorizonApi.OperationResponseTypeI.setTrustLineFlags>, HorizonApi.SetTrustLineFlagsOperationResponse {
+    }
+    interface DepositLiquidityOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.liquidityPoolDeposit, HorizonApi.OperationResponseTypeI.liquidityPoolDeposit>, HorizonApi.DepositLiquidityOperationResponse {
+    }
+    interface WithdrawLiquidityOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.liquidityPoolWithdraw, HorizonApi.OperationResponseTypeI.liquidityPoolWithdraw>, HorizonApi.WithdrawLiquidityOperationResponse {
+    }
+    interface InvokeHostFunctionOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.invokeHostFunction, HorizonApi.OperationResponseTypeI.invokeHostFunction>, HorizonApi.InvokeHostFunctionOperationResponse {
+    }
+    interface BumpFootprintExpirationOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.bumpFootprintExpiration, HorizonApi.OperationResponseTypeI.bumpFootprintExpiration>, HorizonApi.BumpFootprintExpirationOperationResponse {
+    }
+    interface RestoreFootprintOperationRecord extends BaseOperationRecord<HorizonApi.OperationResponseType.restoreFootprint, HorizonApi.OperationResponseTypeI.restoreFootprint>, HorizonApi.RestoreFootprintOperationResponse {
+    }
+    type OperationRecord = CreateAccountOperationRecord | PaymentOperationRecord | PathPaymentOperationRecord | ManageOfferOperationRecord | PassiveOfferOperationRecord | SetOptionsOperationRecord | ChangeTrustOperationRecord | AllowTrustOperationRecord | AccountMergeOperationRecord | InflationOperationRecord | ManageDataOperationRecord | BumpSequenceOperationRecord | PathPaymentStrictSendOperationRecord | CreateClaimableBalanceOperationRecord | ClaimClaimableBalanceOperationRecord | BeginSponsoringFutureReservesOperationRecord | EndSponsoringFutureReservesOperationRecord | RevokeSponsorshipOperationRecord | ClawbackClaimableBalanceOperationRecord | ClawbackOperationRecord | SetTrustLineFlagsOperationRecord | DepositLiquidityOperationRecord | WithdrawLiquidityOperationRecord | InvokeHostFunctionOperationRecord | BumpFootprintExpirationOperationRecord | RestoreFootprintOperationRecord;
+    namespace TradeRecord {
+        interface Base extends HorizonApi.BaseResponse {
+            id: string;
+            paging_token: string;
+            ledger_close_time: string;
+            trade_type: TradeType;
+            base_account?: string;
+            base_amount: string;
+            base_asset_type: string;
+            base_asset_code?: string;
+            base_asset_issuer?: string;
+            counter_account?: string;
+            counter_amount: string;
+            counter_asset_type: string;
+            counter_asset_code?: string;
+            counter_asset_issuer?: string;
+            base_is_seller: boolean;
+            price?: {
+                n: string;
+                d: string;
+            };
+            operation: CallFunction<OperationRecord>;
+        }
+        interface Orderbook extends Base {
+            trade_type: TradeType.orderbook;
+            base_offer_id: string;
+            base_account: string;
+            counter_offer_id: string;
+            counter_account: string;
+            base: CallFunction<AccountRecord>;
+            counter: CallFunction<AccountRecord>;
+        }
+        interface LiquidityPool extends Base {
+            trade_type: TradeType.liquidityPools;
+            base_liquidity_pool_id?: string;
+            counter_liquidity_pool_id?: string;
+            liquidity_pool_fee_bp: number;
+            base: CallFunction<AccountRecord | LiquidityPoolRecord>;
+            counter: CallFunction<AccountRecord | LiquidityPoolRecord>;
+        }
+        export {};
+    }
+    type TradeRecord = TradeRecord.Orderbook | TradeRecord.LiquidityPool;
+    interface TransactionRecord extends Omit<HorizonApi.TransactionResponse, "ledger"> {
+        ledger_attr: HorizonApi.TransactionResponse["ledger"];
+        account: CallFunction<AccountRecord>;
+        effects: CallCollectionFunction<EffectRecord>;
+        ledger: CallFunction<LedgerRecord>;
+        operations: CallCollectionFunction<OperationRecord>;
+        precedes: CallFunction<TransactionRecord>;
+        self: CallFunction<TransactionRecord>;
+        succeeds: CallFunction<TransactionRecord>;
+    }
+    interface OrderbookRecord extends HorizonApi.BaseResponse {
+        bids: Array<{
+            price_r: {
+                d: number;
+                n: number;
+            };
+            price: string;
+            amount: string;
+        }>;
+        asks: Array<{
+            price_r: {
+                d: number;
+                n: number;
+            };
+            price: string;
+            amount: string;
+        }>;
+        base: Asset;
+        counter: Asset;
+    }
+    interface PaymentPathRecord extends HorizonApi.BaseResponse {
+        path: Array<{
+            asset_code: string;
+            asset_issuer: string;
+            asset_type: string;
+        }>;
+        source_amount: string;
+        source_asset_type: string;
+        source_asset_code: string;
+        source_asset_issuer: string;
+        destination_amount: string;
+        destination_asset_type: string;
+        destination_asset_code: string;
+        destination_asset_issuer: string;
+    }
+    export {};
+}
+type AccountId = PublicKey_2;
+const AccountId: (abstract new () => {
+    readonly type: PublicKeyVariantName;
+    toXdrObject(): PublicKeyWire;
+    toXdr(): Uint8Array;
+    toXdr(format: "raw"): Uint8Array;
+    toXdr(format: "hex" | "base64"): string;
+    toXDR(): Uint8Array;
+    toXDR(format: "raw"): Uint8Array;
+    toXDR(format: "hex" | "base64"): string;
+    toString(): string;
+    toJson(): JsonValue;
+    toJSON(): JsonValue;
+    equals(other: XdrValue): boolean;
+}) & {
+    readonly schema: import("@stellar/js-xdr").XdrType<PublicKeyWire>;
+    publicKeyTypeEd25519(ed25519: Uint256Bytes | Uint8Array | string): PublicKeyEd25519;
+    fromXdrObject(wire: PublicKeyWire): PublicKey_2;
+    is(value: unknown): value is PublicKey_2;
+    fromXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): Instance;
+    fromXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): Instance;
+    fromXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): Instance;
+    fromXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): Instance;
+    validateXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): boolean;
+    validateXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): boolean;
+    validateXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): boolean;
+    validateXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): boolean;
+    fromJson<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, json: JsonValue): Instance;
+};
 type BatchConnectProgressEvent = {
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
     outcome: 'success';
 } | {
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
     outcome: 'failure';
     error: Error;
 } | {
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
     outcome: 'skipped';
 };
 type BatchConnectResult = {
-    successful: ChainType[];
+    successful: import('@sodax/types').ChainType[];
     failed: Array<{
-        chainType: ChainType;
+        chainType: import('@sodax/types').ChainType;
         error: Error;
     }>;
-    skipped: ChainType[];
+    skipped: import('@sodax/types').ChainType[];
 };
 type BatchDisconnectProgressEvent = {
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
     outcome: 'success';
 } | {
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
     outcome: 'failure';
     error: Error;
 };
 type BatchDisconnectResult = {
-    successful: ChainType[];
+    successful: import('@sodax/types').ChainType[];
     failed: Array<{
-        chainType: ChainType;
+        chainType: import('@sodax/types').ChainType;
         error: Error;
     }>;
 };
 type BatchOperationStatus = 'idle' | 'running' | 'done';
-type BitcoinChainEntry = BitcoinRpcConfig & {
-    defaults?: BitcoinWalletDefaults;
+type BitcoinChainEntry = import('@sodax/types').BitcoinRpcConfig & {
+    defaults?: import('@sodax/wallet-sdk-core').BitcoinWalletDefaults;
 };
 type BitcoinTypeConfig = ChainTypeConfig<'BITCOIN'>;
-type CardanoChainEntry = SimpleChainEntry<CardanoWalletDefaults>;
+type CardanoChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').CardanoWalletDefaults>;
 type CardanoTypeConfig = ChainTypeConfig<'CARDANO'>;
 type ChainActions = {
     connect: (xConnectorId: string) => Promise<XAccount | undefined>;
@@ -741,11 +1295,11 @@ type ChainActions = {
     getConnection: () => XConnection | undefined;
     signMessage?: (message: string) => Promise<string>;
 };
-type ChainActionsRegistry = Partial<Record<ChainType, ChainActions>>;
-type ChainEntry<K extends ChainKey = ChainKey> = ChainMeta[ChainTypeOf<K>]['entry'];
+type ChainActionsRegistry = Partial<Record<import('@sodax/types').ChainType, ChainActions>>;
+type ChainEntry<K extends import('@sodax/types').ChainKey = import('@sodax/types').ChainKey> = ChainMeta[ChainTypeOf<K>]['entry'];
 type ChainGroup = {
-    chainType: ChainType;
-    chainIds: readonly SpokeChainKey[];
+    chainType: import('@sodax/types').ChainType;
+    chainIds: readonly import('@sodax/types').SpokeChainKey[];
     displayName: string;
     iconUrl: string | undefined;
     isConnected: boolean;
@@ -754,91 +1308,91 @@ type ChainGroup = {
 };
 type ChainMeta = {
     EVM: {
-        keys: EvmChainKey;
+        keys: import('@sodax/types').EvmChainKey;
         entry: EvmChainEntry;
-        defaults: EvmWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').EvmWalletDefaults;
         adapter: EvmAdapterFields;
     };
     SOLANA: {
-        keys: SolanaChainKey;
+        keys: import('@sodax/types').SolanaChainKey;
         entry: SolanaChainEntry;
-        defaults: SolanaWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').SolanaWalletDefaults;
         adapter: SolanaAdapterFields;
     };
     SUI: {
-        keys: SuiChainKey;
+        keys: import('@sodax/types').SuiChainKey;
         entry: SuiChainEntry;
-        defaults: SuiWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').SuiWalletDefaults;
         adapter: SuiAdapterFields;
     };
     NEAR: {
-        keys: NearChainKey;
+        keys: import('@sodax/types').NearChainKey;
         entry: NearChainEntry;
-        defaults: NearWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').NearWalletDefaults;
         adapter: {};
     };
     STELLAR: {
-        keys: StellarChainKey;
+        keys: import('@sodax/types').StellarChainKey;
         entry: StellarChainEntry;
-        defaults: StellarWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').StellarWalletDefaults;
         adapter: {};
     };
     BITCOIN: {
-        keys: BitcoinChainKey;
+        keys: import('@sodax/types').BitcoinChainKey;
         entry: BitcoinChainEntry;
-        defaults: BitcoinWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').BitcoinWalletDefaults;
         adapter: {};
     };
     INJECTIVE: {
-        keys: InjectiveChainKey;
+        keys: import('@sodax/types').InjectiveChainKey;
         entry: InjectiveChainEntry;
-        defaults: InjectiveWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').InjectiveWalletDefaults;
         adapter: {};
     };
     STACKS: {
-        keys: StacksChainKey;
+        keys: import('@sodax/types').StacksChainKey;
         entry: StacksChainEntry;
-        defaults: StacksWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').StacksWalletDefaults;
         adapter: {};
     };
     TRON: {
-        keys: TronChainKey;
+        keys: import('@sodax/types').TronChainKey;
         entry: TronChainEntry;
-        defaults: TronWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').TronWalletDefaults;
         adapter: {};
     };
     XRP: {
-        keys: XrpChainKey;
+        keys: import('@sodax/types').XrpChainKey;
         entry: XrpChainEntry;
-        defaults: XrpWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').XrpWalletDefaults;
         adapter: {};
     };
     TON: {
-        keys: TonChainKey;
+        keys: import('@sodax/types').TonChainKey;
         entry: TonChainEntry;
-        defaults: TonWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').TonWalletDefaults;
         adapter: TonAdapterFields;
     };
     ZCASH: {
-        keys: ZcashChainKey;
+        keys: import('@sodax/types').ZcashChainKey;
         entry: ZcashChainEntry;
-        defaults: ZcashWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').ZcashWalletDefaults;
         adapter: {};
     };
     CARDANO: {
-        keys: CardanoChainKey;
+        keys: import('@sodax/types').CardanoChainKey;
         entry: CardanoChainEntry;
-        defaults: CardanoWalletDefaults;
+        defaults: import('@sodax/wallet-sdk-core').CardanoWalletDefaults;
         adapter: {};
     };
 };
-type ChainTypeConfig<T extends ChainType> = Merge<ChainMeta[T]['adapter'], {
+type ChainTypeConfig<T extends import('@sodax/types').ChainType> = Merge<ChainMeta[T]['adapter'], {
     connectors?: IXConnector[];
     chains?: Partial<Record<ChainMeta[T]['keys'], ChainMeta[T]['entry']>>;
 }>;
-type ChainTypeOf<K extends ChainKey> = (typeof baseChainInfo)[K]['type'];
+type ChainTypeOf<K extends import('@sodax/types').ChainKey> = (typeof import('@sodax/types').baseChainInfo)[K]['type'];
 type ConnectedChain = {
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
     account: XAccount;
     connectorId: string;
     connectorName: string | undefined;
@@ -849,31 +1403,37 @@ type EvmAdapterFields = {
     reconnectOnMount?: boolean;
     ssr?: boolean;
     persistKey?: string;
-    initialState?: State;
-    walletConnect?: WalletConnectParameters;
+    initialState?: import('wagmi').State;
+    walletConnect?: import('wagmi/connectors').WalletConnectParameters;
     privy?: PrivySource;
 };
-type EvmChainEntry = SimpleChainEntry<EvmWalletDefaults>;
+type EvmChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').EvmWalletDefaults>;
 type EvmTypeConfig = ChainTypeConfig<'EVM'>;
-type GetWalletProviderReturnType<K extends ChainType | undefined> = K extends ChainType ? GetWalletProviderType<K> | undefined : undefined;
-type GetXChainReturnType<K extends SpokeChainKey | undefined> = K extends SpokeChainKey ? GetChainType<K> : K extends undefined ? undefined : ChainType | undefined;
-type InjectiveChainEntry = InjectiveRpcConfig & {
-    defaults?: InjectiveWalletDefaults;
+type GetWalletProviderReturnType<K extends import('@sodax/types').ChainType | undefined> = K extends import('@sodax/types').ChainType ? import('@sodax/types').GetWalletProviderType<K> | undefined : undefined;
+type GetXChainReturnType<K extends import('@sodax/types').SpokeChainKey | undefined> = K extends import('@sodax/types').SpokeChainKey ? import('@sodax/types').GetChainType<K> : K extends undefined ? undefined : import('@sodax/types').ChainType | undefined;
+type InjectiveChainEntry = import('@sodax/types').InjectiveRpcConfig & {
+    defaults?: import('@sodax/wallet-sdk-core').InjectiveWalletDefaults;
 };
 type InjectiveTypeConfig = ChainTypeConfig<'INJECTIVE'>;
 type Merge<A, B> = {
     [K in keyof (A & B)]: (A & B)[K];
 };
-type NearChainEntry = SimpleChainEntry<NearWalletDefaults>;
+type MsgExecuteContractAmino = {
+    sender: string;
+    contract: string;
+    msg: object;
+    funds: Coin_2[];
+};
+type NearChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').NearWalletDefaults>;
 type NearTypeConfig = ChainTypeConfig<'NEAR'>;
 type PrivyOptions = {
     appId: string;
     clientId?: string;
-    defaultChain?: EvmChainKey;
+    defaultChain?: import('@sodax/types').EvmChainKey;
     showWalletUIs?: boolean;
     disconnectBehavior?: 'logout' | 'detach';
-    appearance?: Omit<NonNullable<PrivyClientConfig['appearance']>, 'walletList'>;
-    legal?: PrivyClientConfig['legal'];
+    appearance?: Omit<NonNullable<import('@privy-io/react-auth').PrivyClientConfig['appearance']>, 'walletList'>;
+    legal?: import('@privy-io/react-auth').PrivyClientConfig['legal'];
 };
 type PrivySource = {
     readonly kind: 'privy';
@@ -884,27 +1444,27 @@ type SimpleChainEntry<D> = {
     defaults?: D;
 };
 type SodaxWalletConfig = {
-    [T in ChainType]?: ChainTypeConfig<T>;
+    [T in import('@sodax/types').ChainType]?: ChainTypeConfig<T>;
 };
 type SodaxWalletProviderProps = {
-    children: ReactNode;
+    children: import('react').ReactNode;
     config: SodaxWalletConfig;
 };
 type SolanaAdapterFields = {
     autoConnect?: boolean;
 };
-type SolanaChainEntry = SimpleChainEntry<SolanaWalletDefaults>;
-type SolanaConnection = InstalledWeb3Or<SolanaWeb3Connection, Connection>;
+type SolanaChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').SolanaWalletDefaults>;
+type SolanaConnection = InstalledWeb3Or<import('@sodax/types').SolanaWeb3Connection, import('@solana/web3.js').Connection>;
 type SolanaTypeConfig = ChainTypeConfig<'SOLANA'>;
 type SortConnectorsOptions = {
     preferred?: readonly string[];
 };
-type StacksChainEntry = StacksNetworkName | (StacksNetworkLike & {
-    defaults?: StacksWalletDefaults;
+type StacksChainEntry = import('@sodax/types').StacksNetworkName | (import('@sodax/types').StacksNetworkLike & {
+    defaults?: import('@sodax/wallet-sdk-core').StacksWalletDefaults;
 });
 type StacksTypeConfig = ChainTypeConfig<'STACKS'>;
-type StellarChainEntry = StellarRpcConfig & {
-    defaults?: StellarWalletDefaults;
+type StellarChainEntry = import('@sodax/types').StellarRpcConfig & {
+    defaults?: import('@sodax/wallet-sdk-core').StellarWalletDefaults;
 };
 type StellarTypeConfig = ChainTypeConfig<'STELLAR'>;
 type StellarWalletType = {
@@ -920,7 +1480,7 @@ type SuiAdapterFields = {
     network?: 'mainnet' | 'testnet';
 };
 type SuiChainEntry = {
-    defaults?: SuiWalletDefaults;
+    defaults?: import('@sodax/wallet-sdk-core').SuiWalletDefaults;
 } & ({
     grpcUrl?: string;
     rpcUrl?: never;
@@ -932,14 +1492,20 @@ type SuiTypeConfig = ChainTypeConfig<'SUI'>;
 type TonAdapterFields = {
     manifestUrl?: string;
 };
-type TonChainEntry = SimpleChainEntry<TonWalletDefaults>;
+type TonChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').TonWalletDefaults>;
 type TonTypeConfig = ChainTypeConfig<'TON'>;
 type TonXServiceConfig = {
     rpcUrl?: string;
     manifestUrl?: string;
 };
-type TronChainEntry = SimpleChainEntry<TronWalletDefaults>;
+type TronChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').TronWalletDefaults>;
 type TronTypeConfig = ChainTypeConfig<'TRON'>;
+type TxResponse_2 = Omit<TxResponse, 'height' | 'gasWanted' | 'gasUsed'> & {
+    height: number;
+    gasWanted: number;
+    gasUsed: number;
+    txHash: string;
+};
 type UseBatchConnectOptions = {
     connectors: readonly string[];
     skipConnected?: boolean;
@@ -962,10 +1528,10 @@ type UseBatchDisconnectResult = {
     reset: () => void;
 };
 type UseChainGroupsOptions = {
-    order?: readonly ChainType[];
+    order?: readonly import('@sodax/types').ChainType[];
 };
 type UseConnectedChainsOptions = {
-    order?: readonly ChainType[];
+    order?: readonly import('@sodax/types').ChainType[];
 };
 type UseConnectedChainsResult = {
     chains: ConnectedChain[];
@@ -976,14 +1542,14 @@ type UseConnectionFlowResult = {
     status: ConnectionStatus;
     error: Error | null;
     activeConnector: XConnector | null;
-    activeChainType: ChainType | null;
+    activeChainType: import('@sodax/types').ChainType | null;
     connect: (connector: XConnector) => Promise<XAccount | undefined>;
     disconnect: (args: UseXDisconnectArgs) => Promise<void>;
     retry: () => Promise<XAccount | undefined>;
     reset: () => void;
 };
 type UseEvmSwitchChainOptions = {
-    xChainId: SpokeChainKey;
+    xChainId: import('@sodax/types').SpokeChainKey;
 };
 type UseEvmSwitchChainReturn = {
     isWrongChain: boolean;
@@ -991,13 +1557,13 @@ type UseEvmSwitchChainReturn = {
 };
 type UseIsWalletInstalledOptions = {
     connectors: readonly string[];
-    chainType?: ChainType;
+    chainType?: import('@sodax/types').ChainType;
 } | {
     connectors?: readonly string[];
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
 };
 type UseWalletModalOptions = {
-    onConnected?: (chainType: ChainType, account: XAccount) => void | Promise<void>;
+    onConnected?: (chainType: import('@sodax/types').ChainType, account: XAccount) => void | Promise<void>;
     hydrationTimeoutMs?: number;
 };
 type UseWalletModalResult = {
@@ -1005,64 +1571,64 @@ type UseWalletModalResult = {
     open: () => void;
     close: () => void;
     back: () => void;
-    selectChain: (chainType: ChainType) => void;
+    selectChain: (chainType: import('@sodax/types').ChainType) => void;
     selectWallet: (connector: XConnector) => Promise<XAccount | undefined>;
     retry: () => Promise<XAccount | undefined>;
 };
 type UseWalletProviderOptions = {
-    xChainId?: SpokeChainKey;
-    xChainType?: ChainType;
+    xChainId?: import('@sodax/types').SpokeChainKey;
+    xChainType?: import('@sodax/types').ChainType;
 };
 type UseXAccountOptions = {
-    xChainId: SpokeChainKey;
+    xChainId: import('@sodax/types').SpokeChainKey;
     xChainType?: never;
 } | {
-    xChainType: ChainType;
+    xChainType: import('@sodax/types').ChainType;
     xChainId?: never;
 };
 type UseXConnectionOptions = {
-    xChainType?: ChainType;
+    xChainType?: import('@sodax/types').ChainType;
 };
 type UseXConnectorsOptions = {
-    xChainType?: ChainType;
+    xChainType?: import('@sodax/types').ChainType;
 };
 type UseXDisconnectArgs = {
-    xChainType: ChainType;
+    xChainType: import('@sodax/types').ChainType;
 };
 type UseXServiceOptions = {
-    xChainType?: ChainType;
+    xChainType?: import('@sodax/types').ChainType;
 };
 type WagmiOptions = {
     reconnectOnMount?: boolean;
     ssr?: boolean;
     persistKey?: string;
 };
-type WalletDefaultsByKey<K extends ChainKey> = ChainMeta[ChainTypeOf<K>]['defaults'];
+type WalletDefaultsByKey<K extends import('@sodax/types').ChainKey> = ChainMeta[ChainTypeOf<K>]['defaults'];
 type WalletModalState = {
     kind: 'closed';
 } | {
     kind: 'chainSelect';
 } | {
     kind: 'walletSelect';
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
 } | {
     kind: 'connecting';
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
     connector: XConnector;
 } | {
     kind: 'success';
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
     connector: XConnector;
     account: XAccount;
 } | {
     kind: 'error';
-    chainType: ChainType;
+    chainType: import('@sodax/types').ChainType;
     connector: XConnector;
     error: Error;
 };
 type XAccount = {
     address: string | undefined;
-    xChainType: ChainType | undefined;
+    xChainType: import('@sodax/types').ChainType | undefined;
     publicKey?: string;
 };
 type XConnection = {
@@ -1070,10 +1636,10 @@ type XConnection = {
     xConnectorId: string;
 };
 type XSignMessageVariables = {
-    xChainType: ChainType;
+    xChainType: import('@sodax/types').ChainType;
     message: string;
 };
-type XrpChainEntry = SimpleChainEntry<XrpWalletDefaults>;
+type XrpChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').XrpWalletDefaults>;
 type XrpTypeConfig = ChainTypeConfig<'XRP'>;
-type ZcashChainEntry = SimpleChainEntry<ZcashWalletDefaults>;
+type ZcashChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').ZcashWalletDefaults>;
 type ZcashTypeConfig = ChainTypeConfig<'ZCASH'>;

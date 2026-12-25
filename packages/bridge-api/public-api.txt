@@ -12,7 +12,7 @@ export { IBridgeApiV2 } from '@sodax/types';
 
 // === declarations ===
 
-class BridgeApi implements IBridgeApiV2 {
+class BridgeApi implements import('@sodax/types').IBridgeApiV2 {
     constructor(config: BridgeApiConfig);
     getTokens(): Promise<{
         [x: string]: {
@@ -34,28 +34,28 @@ class BridgeApi implements IBridgeApiV2 {
         hubAsset: string;
         vault: string;
     }[]>;
-    checkAllowance(body: CreateBridgeIntentParamsV2): Promise<{
+    checkAllowance(body: import('@sodax/types').CreateBridgeIntentParamsV2): Promise<{
         valid: boolean;
     }>;
-    approve(body: CreateBridgeIntentParamsV2): Promise<{
+    approve(body: import('@sodax/types').CreateBridgeIntentParamsV2): Promise<{
         tx: import("@sodax/types").RawTxReturnType;
         resetTx?: import("@sodax/types").RawTxReturnType | undefined;
     }>;
-    createBridgeIntent(body: CreateBridgeIntentParamsV2): Promise<{
+    createBridgeIntent(body: import('@sodax/types').CreateBridgeIntentParamsV2): Promise<{
         tx: import("@sodax/types").RawTxReturnType;
         relayData: {
             address: string;
             payload: string;
         };
     }>;
-    submitTx(body: BridgeSubmitTxRequestV2): Promise<{
+    submitTx(body: import('@sodax/types').BridgeSubmitTxRequestV2): Promise<{
         success: boolean;
         data: {
             status: "duplicate" | "inserted";
             message: string;
         };
     }>;
-    getSubmitTxStatus(query: BridgeSubmitTxStatusQueryV2): Promise<{
+    getSubmitTxStatus(query: import('@sodax/types').BridgeSubmitTxStatusQueryV2): Promise<{
         success: boolean;
         data: {
             txHash: string;
@@ -83,17 +83,17 @@ class BridgeApi implements IBridgeApiV2 {
             userMessage?: string | undefined;
         };
     }>;
-    getFee(body: BridgeFeeRequestV2): Promise<{
+    getFee(body: import('@sodax/types').BridgeFeeRequestV2): Promise<{
         fee: string;
     }>;
-    getBridgeableAmount(body: BridgeQuoteRequestV2): Promise<{
+    getBridgeableAmount(body: import('@sodax/types').BridgeQuoteRequestV2): Promise<{
         limit: {
             amount: string;
             decimals: number;
             type: "DEPOSIT_LIMIT" | "WITHDRAWAL_LIMIT";
         };
     }>;
-    isBridgeable(body: BridgeQuoteRequestV2): Promise<{
+    isBridgeable(body: import('@sodax/types').BridgeQuoteRequestV2): Promise<{
         bridgeable: boolean;
     }>;
 }

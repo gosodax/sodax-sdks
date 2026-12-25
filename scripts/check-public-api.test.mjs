@@ -185,6 +185,35 @@ test('keeps the members of a list that a union type is derived from', t => {
   assert.match(record, /KINDS: readonly \[\n? *'a',\n? *'b'\n? *\];/);
 });
 
+test('a type that comes from another package, or under another name, shows', t => {
+  const record = line => describe(t, { 'dist/index.d.ts': `${line}\nexport declare function f(a: A): void;` });
+  const one = record("import { A } from 'one';");
+  assert.match(one, /f\(a: import\('one'\)\.A\): void/);
+  assert.notEqual(one, record("import { A } from 'two';"));
+  assert.notEqual(one, record("import { B as A } from 'one';"));
+});
+
+test('keeps different types that share a name apart, whatever the bundler numbers them', t => {
+  const record = (first, second, parameter) =>
+    describe(t, {
+      'dist/index.d.ts': `type ${first} = 1;\ntype ${second} = 2;\nexport declare function f(a: ${parameter}): void;\nexport declare function g(a: ${first}, b: ${second}): void;\nexport {};`,
+    });
+  const before = record('A', 'A$1', 'A');
+  assert.equal(before, record('A$1', 'A', 'A$1'));
+  assert.notEqual(before, record('A', 'A$1', 'A$1'));
+});
+
+test('the numbers that TypeScript gives inferred parameters do not show', t => {
+  const record = n =>
+    describe(t, { 'dist/index.d.ts': `export declare const is: <K${n}>(e${n}: K${n}) => e${n} is K${n};` });
+  assert.equal(record(''), record('_2'));
+});
+
+test('keeps the types inside a constant that is not a table of values', t => {
+  const record = describe(t, { 'dist/index.d.ts': 'export declare const C: { opts: { timeout: number } };' });
+  assert.match(record, /timeout: number/);
+});
+
 test('records every entry of a subpath pattern', t => {
   const record = describe(
     t,

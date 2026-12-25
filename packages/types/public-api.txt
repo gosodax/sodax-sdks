@@ -769,12 +769,12 @@ class Connection {
     }>>>;
     getLargestAccounts(config?: GetLargestAccountsConfig): Promise<RpcResponseAndContext<Array<AccountBalancePair>>>;
     getTokenLargestAccounts(mintAddress: PublicKey, commitment?: Commitment): Promise<RpcResponseAndContext<Array<TokenAccountBalancePair>>>;
-    getAccountInfoAndContext(publicKey: PublicKey, commitmentOrConfig?: Commitment | GetAccountInfoConfig): Promise<RpcResponseAndContext<AccountInfo<Buffer> | null>>;
-    getParsedAccountInfo(publicKey: PublicKey, commitmentOrConfig?: Commitment | GetAccountInfoConfig): Promise<RpcResponseAndContext<AccountInfo<Buffer | ParsedAccountData> | null>>;
-    getAccountInfo(publicKey: PublicKey, commitmentOrConfig?: Commitment | GetAccountInfoConfig): Promise<AccountInfo<Buffer> | null>;
-    getMultipleParsedAccounts(publicKeys: PublicKey[], rawConfig?: GetMultipleAccountsConfig): Promise<RpcResponseAndContext<(AccountInfo<Buffer | ParsedAccountData> | null)[]>>;
-    getMultipleAccountsInfoAndContext(publicKeys: PublicKey[], commitmentOrConfig?: Commitment | GetMultipleAccountsConfig): Promise<RpcResponseAndContext<(AccountInfo<Buffer> | null)[]>>;
-    getMultipleAccountsInfo(publicKeys: PublicKey[], commitmentOrConfig?: Commitment | GetMultipleAccountsConfig): Promise<(AccountInfo<Buffer> | null)[]>;
+    getAccountInfoAndContext(publicKey: PublicKey, commitmentOrConfig?: Commitment | GetAccountInfoConfig): Promise<RpcResponseAndContext<AccountInfo<import('buffer').Buffer> | null>>;
+    getParsedAccountInfo(publicKey: PublicKey, commitmentOrConfig?: Commitment | GetAccountInfoConfig): Promise<RpcResponseAndContext<AccountInfo<import('buffer').Buffer | ParsedAccountData> | null>>;
+    getAccountInfo(publicKey: PublicKey, commitmentOrConfig?: Commitment | GetAccountInfoConfig): Promise<AccountInfo<import('buffer').Buffer> | null>;
+    getMultipleParsedAccounts(publicKeys: PublicKey[], rawConfig?: GetMultipleAccountsConfig): Promise<RpcResponseAndContext<(AccountInfo<import('buffer').Buffer | ParsedAccountData> | null)[]>>;
+    getMultipleAccountsInfoAndContext(publicKeys: PublicKey[], commitmentOrConfig?: Commitment | GetMultipleAccountsConfig): Promise<RpcResponseAndContext<(AccountInfo<import('buffer').Buffer> | null)[]>>;
+    getMultipleAccountsInfo(publicKeys: PublicKey[], commitmentOrConfig?: Commitment | GetMultipleAccountsConfig): Promise<(AccountInfo<import('buffer').Buffer> | null)[]>;
     getStakeActivation(publicKey: PublicKey, commitmentOrConfig?: Commitment | GetStakeActivationConfig, epoch?: number): Promise<StakeActivationData>;
     getProgramAccounts(programId: PublicKey, configOrCommitment: GetProgramAccountsConfig & Readonly<{
         withContext: true;
@@ -782,7 +782,7 @@ class Connection {
     getProgramAccounts(programId: PublicKey, configOrCommitment?: GetProgramAccountsConfig | Commitment): Promise<GetProgramAccountsResponse>;
     getParsedProgramAccounts(programId: PublicKey, configOrCommitment?: GetParsedProgramAccountsConfig | Commitment): Promise<Array<{
         pubkey: PublicKey;
-        account: AccountInfo<Buffer | ParsedAccountData>;
+        account: AccountInfo<import('buffer').Buffer | ParsedAccountData>;
     }>>;
     confirmTransaction(strategy: TransactionConfirmationStrategy, commitment?: Commitment): Promise<RpcResponseAndContext<SignatureResult>>;
     confirmTransaction(strategy: TransactionSignature, commitment?: Commitment): Promise<RpcResponseAndContext<SignatureResult>>;
@@ -867,7 +867,7 @@ class Connection {
     simulateTransaction(transaction: VersionedTransaction, config?: SimulateTransactionConfig): Promise<RpcResponseAndContext<SimulatedTransactionResponse>>;
     sendTransaction(transaction: Transaction, signers: Array<Signer>, options?: SendOptions): Promise<TransactionSignature>;
     sendTransaction(transaction: VersionedTransaction, options?: SendOptions): Promise<TransactionSignature>;
-    sendRawTransaction(rawTransaction: Buffer | Uint8Array | Array<number>, options?: SendOptions): Promise<TransactionSignature>;
+    sendRawTransaction(rawTransaction: import('buffer').Buffer | Uint8Array | Array<number>, options?: SendOptions): Promise<TransactionSignature>;
     sendEncodedTransaction(encodedTransaction: string, options?: SendOptions): Promise<TransactionSignature>;
     onAccountChange(publicKey: PublicKey, callback: AccountChangeCallback, config?: AccountSubscriptionConfig): ClientSubscriptionId;
     onAccountChange(publicKey: PublicKey, callback: AccountChangeCallback, commitment?: Commitment): ClientSubscriptionId;
@@ -932,8 +932,8 @@ class Message {
     isProgramId(index: number): boolean;
     programIds(): PublicKey[];
     nonProgramIds(): PublicKey[];
-    serialize(): Buffer;
-    static from(buffer: Buffer | Uint8Array | Array<number>): Message;
+    serialize(): import('buffer').Buffer;
+    static from(buffer: import('buffer').Buffer | Uint8Array | Array<number>): Message;
 }
 class MessageAccountKeys {
     staticAccountKeys: Array<PublicKey>;
@@ -965,7 +965,7 @@ class NonceAccount {
     authorizedPubkey: PublicKey;
     nonce: DurableNonce;
     feeCalculator: FeeCalculator;
-    static fromAccountData(buffer: Buffer | Uint8Array | Array<number>): NonceAccount;
+    static fromAccountData(buffer: import('buffer').Buffer | Uint8Array | Array<number>): NonceAccount;
 }
 class PublicKey extends Struct {
     constructor(value: PublicKeyInitData);
@@ -975,17 +975,17 @@ class PublicKey extends Struct {
     toBase58(): string;
     toJSON(): string;
     toBytes(): Uint8Array;
-    toBuffer(): Buffer;
+    toBuffer(): import('buffer').Buffer;
     get [Symbol.toStringTag](): string;
     toString(): string;
     static createWithSeed(fromPublicKey: PublicKey, seed: string, programId: PublicKey): Promise<PublicKey>;
-    static createProgramAddressSync(seeds: Array<Buffer | Uint8Array>, programId: PublicKey): PublicKey;
-    static createProgramAddress(seeds: Array<Buffer | Uint8Array>, programId: PublicKey): Promise<PublicKey>;
-    static findProgramAddressSync(seeds: Array<Buffer | Uint8Array>, programId: PublicKey): [
+    static createProgramAddressSync(seeds: Array<import('buffer').Buffer | Uint8Array>, programId: PublicKey): PublicKey;
+    static createProgramAddress(seeds: Array<import('buffer').Buffer | Uint8Array>, programId: PublicKey): Promise<PublicKey>;
+    static findProgramAddressSync(seeds: Array<import('buffer').Buffer | Uint8Array>, programId: PublicKey): [
         PublicKey,
         number
     ];
-    static findProgramAddress(seeds: Array<Buffer | Uint8Array>, programId: PublicKey): Promise<[
+    static findProgramAddress(seeds: Array<import('buffer').Buffer | Uint8Array>, programId: PublicKey): Promise<[
         PublicKey,
         number
     ]>;
@@ -993,13 +993,13 @@ class PublicKey extends Struct {
 }
 class Struct {
     constructor(properties: any);
-    encode(): Buffer;
-    static decode(data: Buffer): any;
-    static decodeUnchecked(data: Buffer): any;
+    encode(): import('buffer').Buffer;
+    static decode(data: import('buffer').Buffer): any;
+    static decodeUnchecked(data: import('buffer').Buffer): any;
 }
 class Transaction {
     signatures: Array<SignaturePubkeyPair>;
-    get signature(): Buffer | null;
+    get signature(): import('buffer').Buffer | null;
     feePayer?: PublicKey;
     instructions: Array<TransactionInstruction>;
     recentBlockhash?: Blockhash;
@@ -1011,21 +1011,21 @@ class Transaction {
     constructor(opts?: TransactionCtorFields_DEPRECATED);
     add(...items: Array<Transaction | TransactionInstruction | TransactionInstructionCtorFields>): Transaction;
     compileMessage(): Message;
-    serializeMessage(): Buffer;
+    serializeMessage(): import('buffer').Buffer;
     getEstimatedFee(connection: Connection): Promise<number | null>;
     setSigners(...signers: Array<PublicKey>): void;
     sign(...signers: Array<Signer>): void;
     partialSign(...signers: Array<Signer>): void;
-    addSignature(pubkey: PublicKey, signature: Buffer): void;
+    addSignature(pubkey: PublicKey, signature: import('buffer').Buffer): void;
     verifySignatures(requireAllSignatures?: boolean): boolean;
-    serialize(config?: SerializeConfig): Buffer;
-    static from(buffer: Buffer | Uint8Array | Array<number>): Transaction;
+    serialize(config?: SerializeConfig): import('buffer').Buffer;
+    static from(buffer: import('buffer').Buffer | Uint8Array | Array<number>): Transaction;
     static populate(message: Message, signatures?: Array<string>): Transaction;
 }
 class TransactionInstruction {
     keys: Array<AccountMeta>;
     programId: PublicKey;
-    data: Buffer;
+    data: import('buffer').Buffer;
     constructor(opts: TransactionInstructionCtorFields);
 }
 class VersionedTransaction {
@@ -1411,7 +1411,10 @@ const _default: typeof globalThis.fetch;
 const apiConfig: {
     baseURL: "https://api.sodax.com/v1";
     timeout: number;
-    headers: Data;
+    headers: {
+        'Content-Type': string;
+        Accept: string;
+    };
 };
 const arbitrumSupportedTokens: {
     readonly ETH: Data;
@@ -1449,33 +1452,249 @@ const avalancheSupportedTokens: {
     readonly BTCb: Data;
 };
 const baseChainInfo: {
-    readonly sonic: Data;
-    readonly solana: Data;
-    readonly "0xa86a.avax": Data;
-    readonly "0xa4b1.arbitrum": Data;
-    readonly "0x2105.base": Data;
-    readonly "0xa.optimism": Data;
-    readonly "0x38.bsc": Data;
-    readonly "0x89.polygon": Data;
-    readonly hyper: Data;
-    readonly lightlink: Data;
-    readonly "injective-1": Data;
-    readonly stellar: Data;
-    readonly sui: Data;
-    readonly near: Data;
-    readonly ethereum: Data;
-    readonly bitcoin: Data;
-    readonly redbelly: Data;
-    readonly "0x2019.kaia": Data;
-    readonly stacks: Data;
-    readonly hedera: Data;
-    readonly tron: Data;
-    readonly robinhood: Data;
-    readonly xrp: Data;
-    readonly monad: Data;
-    readonly ton: Data;
-    readonly zcash: Data;
-    readonly cardano: Data;
+    readonly sonic: {
+        readonly name: 'Sonic';
+        readonly key: "sonic";
+        readonly type: 'EVM';
+        readonly chainId: 146;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly solana: {
+        readonly name: 'Solana';
+        readonly key: "solana";
+        readonly type: 'SOLANA';
+        readonly chainId: 'solana';
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly "0xa86a.avax": {
+        readonly name: 'Avalanche';
+        readonly key: "0xa86a.avax";
+        readonly type: 'EVM';
+        readonly chainId: 43114;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly "0xa4b1.arbitrum": {
+        readonly name: 'Arbitrum';
+        readonly key: "0xa4b1.arbitrum";
+        readonly type: 'EVM';
+        readonly chainId: 42161;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly "0x2105.base": {
+        readonly name: 'Base';
+        readonly key: "0x2105.base";
+        readonly type: 'EVM';
+        readonly chainId: 8453;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly "0xa.optimism": {
+        readonly name: 'Optimism';
+        readonly key: "0xa.optimism";
+        readonly type: 'EVM';
+        readonly chainId: 10;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly "0x38.bsc": {
+        readonly name: 'BNB Chain';
+        readonly key: "0x38.bsc";
+        readonly type: 'EVM';
+        readonly chainId: 56;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly "0x89.polygon": {
+        readonly name: 'Polygon';
+        readonly key: "0x89.polygon";
+        readonly type: 'EVM';
+        readonly chainId: 137;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly hyper: {
+        readonly name: 'Hyper';
+        readonly key: "hyper";
+        readonly type: 'EVM';
+        readonly chainId: 999;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly lightlink: {
+        readonly name: 'LightLink';
+        readonly key: "lightlink";
+        readonly type: 'EVM';
+        readonly chainId: 1890;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly "injective-1": {
+        readonly name: 'Injective';
+        readonly key: "injective-1";
+        readonly type: 'INJECTIVE';
+        readonly chainId: 'injective-1';
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly stellar: {
+        readonly name: 'Stellar';
+        readonly key: "stellar";
+        readonly type: 'STELLAR';
+        readonly chainId: 'stellar';
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly sui: {
+        readonly name: 'SUI';
+        readonly key: "sui";
+        readonly type: 'SUI';
+        readonly chainId: 'sui';
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly near: {
+        readonly name: 'Near';
+        readonly key: "near";
+        readonly type: 'NEAR';
+        readonly chainId: 'near';
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly ethereum: {
+        readonly name: 'Ethereum';
+        readonly key: "ethereum";
+        readonly type: 'EVM';
+        readonly chainId: 1;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly bitcoin: {
+        readonly name: 'Bitcoin';
+        readonly key: "bitcoin";
+        readonly type: 'BITCOIN';
+        readonly chainId: 'bitcoin';
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly redbelly: {
+        readonly name: 'Redbelly';
+        readonly key: "redbelly";
+        readonly type: 'EVM';
+        readonly chainId: 151;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly "0x2019.kaia": {
+        readonly name: 'Kaia';
+        readonly key: "0x2019.kaia";
+        readonly type: 'EVM';
+        readonly chainId: 8217;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly stacks: {
+        readonly name: 'Stacks';
+        readonly key: "stacks";
+        readonly type: 'STACKS';
+        readonly chainId: 'stacks';
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly hedera: {
+        readonly name: 'Hedera';
+        readonly key: "hedera";
+        readonly type: 'EVM';
+        readonly chainId: 295;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly tron: {
+        readonly name: 'Tron';
+        readonly key: "tron";
+        readonly type: 'TRON';
+        readonly chainId: 728126428;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly robinhood: {
+        readonly name: 'Robinhood Chain';
+        readonly key: "robinhood";
+        readonly type: 'EVM';
+        readonly chainId: 4663;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly xrp: {
+        readonly name: 'XRP Ledger';
+        readonly key: "xrp";
+        readonly type: 'XRP';
+        readonly chainId: 66;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly monad: {
+        readonly name: 'Monad';
+        readonly key: "monad";
+        readonly type: 'EVM';
+        readonly chainId: 143;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly ton: {
+        readonly name: 'TON';
+        readonly key: "ton";
+        readonly type: 'TON';
+        readonly chainId: 607;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly zcash: {
+        readonly name: 'Zcash';
+        readonly key: "zcash";
+        readonly type: 'ZCASH';
+        readonly chainId: 133;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
+    readonly cardano: {
+        readonly name: 'Cardano';
+        readonly key: "cardano";
+        readonly type: 'CARDANO';
+        readonly chainId: 1815;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
 };
 const baseSupportedTokens: {
     readonly ETH: Data;
@@ -1679,7 +1898,15 @@ const hederaSupportedTokens: {
     readonly ANT: Data;
 };
 const hubConfig: {
-    readonly chain: Data;
+    readonly chain: {
+        readonly name: 'Sonic';
+        readonly key: "sonic";
+        readonly type: 'EVM';
+        readonly chainId: 146;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
     readonly addresses: Data;
     readonly nativeToken: '0x0000000000000000000000000000000000000000';
     readonly wrappedNativeToken: '0x039e2fB66102314Ce7b64Ce5Ce3E5183bc94aD38';
@@ -1897,21 +2124,275 @@ const robinhoodSupportedTokens: {
 };
 const sodaxConfig: {
     chains: {
-        readonly sonic: Data;
-        readonly redbelly: Data;
-        readonly solana: Data;
-        readonly "0xa86a.avax": Data;
-        readonly "0xa4b1.arbitrum": Data;
-        readonly "0x2105.base": Data;
-        readonly "0xa.optimism": Data;
-        readonly "0x38.bsc": Data;
-        readonly "0x89.polygon": Data;
-        readonly hyper: Data;
-        readonly lightlink: Data;
-        readonly "injective-1": Data;
-        readonly bitcoin: Data;
-        readonly stellar: Data;
-        readonly sui: Data;
+        readonly sonic: {
+            readonly chain: {
+                readonly name: 'Sonic';
+                readonly key: "sonic";
+                readonly type: 'EVM';
+                readonly chainId: 146;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://rpc.soniclabs.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly redbelly: {
+            readonly chain: {
+                readonly name: 'Redbelly';
+                readonly key: "redbelly";
+                readonly type: 'EVM';
+                readonly chainId: 151;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://governors.mainnet.redbelly.network';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0xF4f7dC27c17470a26d0de9039Cf0EA5045F100E8';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly solana: {
+            readonly addresses: Data;
+            readonly chain: {
+                readonly name: 'Solana';
+                readonly key: "solana";
+                readonly type: 'SOLANA';
+                readonly chainId: 'solana';
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly nativeToken: '11111111111111111111111111111111';
+            readonly bnUSD: '3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5';
+            readonly supportedTokens: Data;
+            readonly gasPrice: '500000';
+            readonly rpcUrl: 'https://api.mainnet-beta.solana.com';
+            readonly walletAddress: '';
+            readonly pollingConfig: Data;
+        };
+        readonly "0xa86a.avax": {
+            readonly chain: {
+                readonly name: 'Avalanche';
+                readonly key: "0xa86a.avax";
+                readonly type: 'EVM';
+                readonly chainId: 43114;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://api.avax.network/ext/bc/C/rpc';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0x6958a4CBFe11406E2a1c1d3a71A1971aD8B3b92F';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly "0xa4b1.arbitrum": {
+            readonly chain: {
+                readonly name: 'Arbitrum';
+                readonly key: "0xa4b1.arbitrum";
+                readonly type: 'EVM';
+                readonly chainId: 42161;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://arb1.arbitrum.io/rpc';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0xA256dd181C3f6E5eC68C6869f5D50a712d47212e';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly "0x2105.base": {
+            readonly chain: {
+                readonly name: 'Base';
+                readonly key: "0x2105.base";
+                readonly type: 'EVM';
+                readonly chainId: 8453;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://mainnet.base.org';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0xAcfab3F31C0a18559D78556BBf297EC29c6cf8aa';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly "0xa.optimism": {
+            readonly chain: {
+                readonly name: 'Optimism';
+                readonly key: "0xa.optimism";
+                readonly type: 'EVM';
+                readonly chainId: 10;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://mainnet.optimism.io';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0xF4f7dC27c17470a26d0de9039Cf0EA5045F100E8';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly "0x38.bsc": {
+            readonly chain: {
+                readonly name: 'BNB Chain';
+                readonly key: "0x38.bsc";
+                readonly type: 'EVM';
+                readonly chainId: 56;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://56.rpc.thirdweb.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0x8428FedC020737a5A2291F46cB1B80613eD71638';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly "0x89.polygon": {
+            readonly chain: {
+                readonly name: 'Polygon';
+                readonly key: "0x89.polygon";
+                readonly type: 'EVM';
+                readonly chainId: 137;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://polygon-rpc.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly hyper: {
+            readonly chain: {
+                readonly name: 'Hyper';
+                readonly key: "hyper";
+                readonly type: 'EVM';
+                readonly chainId: 999;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://rpc.hyperliquid.xyz/evm';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0x506Ba7C8d91dAdf7a91eE677a205D9687b751579';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly lightlink: {
+            readonly chain: {
+                readonly name: 'LightLink';
+                readonly key: "lightlink";
+                readonly type: 'EVM';
+                readonly chainId: 1890;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://replicator.phoenix.lightlink.io/rpc/v1';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0x36134A03dcD03Bbe858B8F7ED28a71AAC608F9E7';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly "injective-1": {
+            readonly addresses: Data;
+            readonly chain: {
+                readonly name: 'Injective';
+                readonly key: "injective-1";
+                readonly type: 'INJECTIVE';
+                readonly chainId: 'injective-1';
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly nativeToken: 'inj';
+            readonly bnUSD: 'factory/inj1d036ftaatxpkqsu9hja8r24rv3v33chz3appxp/bnUSD';
+            readonly networkId: 'injective-1';
+            readonly supportedTokens: Data;
+            readonly gasPrice: '500000000inj';
+            readonly network: 'Mainnet';
+            readonly prefix: 'inj';
+            readonly isBrowser: false;
+            readonly rpcUrl: 'https://injective-rpc.publicnode.com:443';
+            readonly walletAddress: '';
+            readonly pollingConfig: Data;
+        };
+        readonly bitcoin: {
+            readonly addresses: Data;
+            readonly chain: {
+                readonly name: 'Bitcoin';
+                readonly key: "bitcoin";
+                readonly type: 'BITCOIN';
+                readonly chainId: 'bitcoin';
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly bnUSD: 'no';
+            readonly nativeToken: '0:0';
+            readonly supportedTokens: Data;
+            readonly radfi: Data;
+            readonly network: 'MAINNET';
+            readonly rpcUrl: 'https://mempool.space/api';
+            readonly pollingConfig: Data;
+        };
+        readonly stellar: {
+            readonly addresses: Data;
+            readonly trustlineConfigs: Data;
+            readonly supportedTokens: Data;
+            readonly nativeToken: 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA';
+            readonly bnUSD: 'CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX';
+            readonly horizonRpcUrl: 'https://horizon.stellar.org';
+            readonly sorobanRpcUrl: 'https://rpc.ankr.com/stellar_soroban';
+            readonly chain: {
+                readonly name: 'Stellar';
+                readonly key: "stellar";
+                readonly type: 'STELLAR';
+                readonly chainId: 'stellar';
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly pollingConfig: Data;
+            readonly priorityFee: '10000';
+            readonly baseFee: '100';
+        };
+        readonly sui: {
+            readonly addresses: Data;
+            readonly supportedTokens: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI';
+            readonly bnUSD: '0xff4de2b2b57dd7611d2812d231a467d007b702a101fd5c7ad3b278257cddb507::bnusd::BNUSD';
+            readonly grpc_url: 'https://fullnode.mainnet.sui.io';
+            readonly chain: {
+                readonly name: 'SUI';
+                readonly key: "sui";
+                readonly type: 'SUI';
+                readonly chainId: 'sui';
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly pollingConfig: Data;
+        };
         readonly near: {
             readonly rpcUrl: 'https://free.rpc.fastnear.com';
             readonly chain: import("../chains/chain-info.js").BaseChainInfo<'NEAR'>;
@@ -1921,25 +2402,242 @@ const sodaxConfig: {
             readonly bnUSD: 'bnusd.sodax.near';
             readonly pollingConfig: Data;
         };
-        readonly ethereum: Data;
-        readonly "0x2019.kaia": Data;
-        readonly stacks: Data;
-        readonly hedera: Data;
-        readonly tron: Data;
-        readonly robinhood: Data;
-        readonly xrp: Data;
-        readonly monad: Data;
-        readonly ton: Data;
-        readonly zcash: Data;
-        readonly cardano: Data;
+        readonly ethereum: {
+            readonly chain: {
+                readonly name: 'Ethereum';
+                readonly key: "ethereum";
+                readonly type: 'EVM';
+                readonly chainId: 1;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://eth.merkle.io';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0x1f22279C89B213944b7Ea41daCB0a868DdCDFd13';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly "0x2019.kaia": {
+            readonly chain: {
+                readonly name: 'Kaia';
+                readonly key: "0x2019.kaia";
+                readonly type: 'EVM';
+                readonly chainId: 8217;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://public-en.node.kaia.io';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0xF8D13cAcb8E2B6BA8396DbA35a7365EF6b603cd6';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly stacks: {
+            readonly addresses: Data;
+            readonly chain: {
+                readonly name: 'Stacks';
+                readonly key: "stacks";
+                readonly type: 'STACKS';
+                readonly chainId: 'stacks';
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly nativeToken: 'ST000000000000000000002AMW42H.nativetoken';
+            readonly bnUSD: 'SP3031RGK734636C8KGW2Y76TEQBTVX59Q472EQH0.bnusd';
+            readonly supportedTokens: Data;
+            readonly rpcUrl: 'https://api.mainnet.hiro.so';
+            readonly pollingConfig: Data;
+        };
+        readonly hedera: {
+            readonly chain: {
+                readonly name: 'Hedera';
+                readonly key: "hedera";
+                readonly type: 'EVM';
+                readonly chainId: 295;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://mainnet.hashio.io/api';
+            readonly mirrorNodeUrl: 'https://mainnet-public.mirrornode.hedera.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0x0000000000000000000000000000000000a0286a';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly tron: {
+            readonly chain: {
+                readonly name: 'Tron';
+                readonly key: "tron";
+                readonly type: 'TRON';
+                readonly chainId: 728126428;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://api.trongrid.io';
+            readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly robinhood: {
+            readonly chain: {
+                readonly name: 'Robinhood Chain';
+                readonly key: "robinhood";
+                readonly type: 'EVM';
+                readonly chainId: 4663;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://rpc.mainnet.chain.robinhood.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '0x3cd95C469be0EDFD12Bd4F3a4436B132B7908DF4';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly xrp: {
+            readonly chain: {
+                readonly name: 'XRP Ledger';
+                readonly key: "xrp";
+                readonly type: 'XRP';
+                readonly chainId: 66;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://xrplcluster.com';
+            readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly monad: {
+            readonly chain: {
+                readonly name: 'Monad';
+                readonly key: "monad";
+                readonly type: 'EVM';
+                readonly chainId: 143;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://rpc.monad.xyz';
+            readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly ton: {
+            readonly chain: {
+                readonly name: 'TON';
+                readonly key: "ton";
+                readonly type: 'TON';
+                readonly chainId: 607;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://toncenter.com/api/v2/jsonRPC';
+            readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly zcash: {
+            readonly chain: {
+                readonly name: 'Zcash';
+                readonly key: "zcash";
+                readonly type: 'ZCASH';
+                readonly chainId: 133;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: '';
+            readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
+        readonly cardano: {
+            readonly chain: {
+                readonly name: 'Cardano';
+                readonly key: "cardano";
+                readonly type: 'CARDANO';
+                readonly chainId: 1815;
+                readonly mainnet: true;
+                readonly logo: string;
+                readonly explorer: Data;
+            };
+            readonly rpcUrl: 'https://api.koios.rest/api/v1';
+            readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '';
+            readonly supportedTokens: Data;
+            readonly pollingConfig: Data;
+        };
     };
     swaps: Data;
-    moneyMarket: Data;
+    moneyMarket: {
+        readonly partnerFee: undefined;
+        readonly lendingPool: '0x553434896D39F867761859D0FE7189d2Af70514E';
+        readonly uiPoolDataProvider: '0xC04d746C38f1E51C8b3A3E2730250bbAC2F271bf';
+        readonly poolAddressesProvider: '0x036aDe0aBAA4c82445Cb7597f2d6d6130C118c7b';
+        readonly bnUSD: '0x94dC79ce9C515ba4AE4D195da8E6AB86c69BFc38';
+        readonly bnUSDAToken: '0xa2cDA49735e42f0905496E40a66B3C5475Ed69dF';
+        readonly bnUSDVault: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131';
+        readonly supportedTokens: Data;
+        readonly supportedReserveAssets: Data;
+    };
     bridge: Data;
     dex: Data;
     leverageYield: Data;
-    hub: Data;
-    api: Data;
+    hub: {
+        readonly chain: {
+            readonly name: 'Sonic';
+            readonly key: "sonic";
+            readonly type: 'EVM';
+            readonly chainId: 146;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly wrappedNativeToken: '0x039e2fB66102314Ce7b64Ce5Ce3E5183bc94aD38';
+        readonly supportedTokens: Data;
+        readonly bnUSD: "0xE801CA34E19aBCbFeA12025378D19c4FBE250131";
+        readonly pollingConfig: Data;
+        readonly rpcUrl: 'https://rpc.soniclabs.com';
+    };
+    api: {
+        baseURL: "https://api.sodax.com/v1";
+        timeout: number;
+        headers: {
+            'Content-Type': string;
+            Accept: string;
+        };
+    };
     solver: Data;
     relay: Data;
 };
@@ -2101,21 +2799,275 @@ const sonicSupportedTokens: {
     readonly USSD: Data;
 };
 const spokeChainConfig: {
-    readonly sonic: Data;
-    readonly redbelly: Data;
-    readonly solana: Data;
-    readonly "0xa86a.avax": Data;
-    readonly "0xa4b1.arbitrum": Data;
-    readonly "0x2105.base": Data;
-    readonly "0xa.optimism": Data;
-    readonly "0x38.bsc": Data;
-    readonly "0x89.polygon": Data;
-    readonly hyper: Data;
-    readonly lightlink: Data;
-    readonly "injective-1": Data;
-    readonly bitcoin: Data;
-    readonly stellar: Data;
-    readonly sui: Data;
+    readonly sonic: {
+        readonly chain: {
+            readonly name: 'Sonic';
+            readonly key: "sonic";
+            readonly type: 'EVM';
+            readonly chainId: 146;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://rpc.soniclabs.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly redbelly: {
+        readonly chain: {
+            readonly name: 'Redbelly';
+            readonly key: "redbelly";
+            readonly type: 'EVM';
+            readonly chainId: 151;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://governors.mainnet.redbelly.network';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0xF4f7dC27c17470a26d0de9039Cf0EA5045F100E8';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly solana: {
+        readonly addresses: Data;
+        readonly chain: {
+            readonly name: 'Solana';
+            readonly key: "solana";
+            readonly type: 'SOLANA';
+            readonly chainId: 'solana';
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly nativeToken: '11111111111111111111111111111111';
+        readonly bnUSD: '3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5';
+        readonly supportedTokens: Data;
+        readonly gasPrice: '500000';
+        readonly rpcUrl: 'https://api.mainnet-beta.solana.com';
+        readonly walletAddress: '';
+        readonly pollingConfig: Data;
+    };
+    readonly "0xa86a.avax": {
+        readonly chain: {
+            readonly name: 'Avalanche';
+            readonly key: "0xa86a.avax";
+            readonly type: 'EVM';
+            readonly chainId: 43114;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://api.avax.network/ext/bc/C/rpc';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0x6958a4CBFe11406E2a1c1d3a71A1971aD8B3b92F';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly "0xa4b1.arbitrum": {
+        readonly chain: {
+            readonly name: 'Arbitrum';
+            readonly key: "0xa4b1.arbitrum";
+            readonly type: 'EVM';
+            readonly chainId: 42161;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://arb1.arbitrum.io/rpc';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0xA256dd181C3f6E5eC68C6869f5D50a712d47212e';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly "0x2105.base": {
+        readonly chain: {
+            readonly name: 'Base';
+            readonly key: "0x2105.base";
+            readonly type: 'EVM';
+            readonly chainId: 8453;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://mainnet.base.org';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0xAcfab3F31C0a18559D78556BBf297EC29c6cf8aa';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly "0xa.optimism": {
+        readonly chain: {
+            readonly name: 'Optimism';
+            readonly key: "0xa.optimism";
+            readonly type: 'EVM';
+            readonly chainId: 10;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://mainnet.optimism.io';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0xF4f7dC27c17470a26d0de9039Cf0EA5045F100E8';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly "0x38.bsc": {
+        readonly chain: {
+            readonly name: 'BNB Chain';
+            readonly key: "0x38.bsc";
+            readonly type: 'EVM';
+            readonly chainId: 56;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://56.rpc.thirdweb.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0x8428FedC020737a5A2291F46cB1B80613eD71638';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly "0x89.polygon": {
+        readonly chain: {
+            readonly name: 'Polygon';
+            readonly key: "0x89.polygon";
+            readonly type: 'EVM';
+            readonly chainId: 137;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://polygon-rpc.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly hyper: {
+        readonly chain: {
+            readonly name: 'Hyper';
+            readonly key: "hyper";
+            readonly type: 'EVM';
+            readonly chainId: 999;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://rpc.hyperliquid.xyz/evm';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0x506Ba7C8d91dAdf7a91eE677a205D9687b751579';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly lightlink: {
+        readonly chain: {
+            readonly name: 'LightLink';
+            readonly key: "lightlink";
+            readonly type: 'EVM';
+            readonly chainId: 1890;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://replicator.phoenix.lightlink.io/rpc/v1';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0x36134A03dcD03Bbe858B8F7ED28a71AAC608F9E7';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly "injective-1": {
+        readonly addresses: Data;
+        readonly chain: {
+            readonly name: 'Injective';
+            readonly key: "injective-1";
+            readonly type: 'INJECTIVE';
+            readonly chainId: 'injective-1';
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly nativeToken: 'inj';
+        readonly bnUSD: 'factory/inj1d036ftaatxpkqsu9hja8r24rv3v33chz3appxp/bnUSD';
+        readonly networkId: 'injective-1';
+        readonly supportedTokens: Data;
+        readonly gasPrice: '500000000inj';
+        readonly network: 'Mainnet';
+        readonly prefix: 'inj';
+        readonly isBrowser: false;
+        readonly rpcUrl: 'https://injective-rpc.publicnode.com:443';
+        readonly walletAddress: '';
+        readonly pollingConfig: Data;
+    };
+    readonly bitcoin: {
+        readonly addresses: Data;
+        readonly chain: {
+            readonly name: 'Bitcoin';
+            readonly key: "bitcoin";
+            readonly type: 'BITCOIN';
+            readonly chainId: 'bitcoin';
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly bnUSD: 'no';
+        readonly nativeToken: '0:0';
+        readonly supportedTokens: Data;
+        readonly radfi: Data;
+        readonly network: 'MAINNET';
+        readonly rpcUrl: 'https://mempool.space/api';
+        readonly pollingConfig: Data;
+    };
+    readonly stellar: {
+        readonly addresses: Data;
+        readonly trustlineConfigs: Data;
+        readonly supportedTokens: Data;
+        readonly nativeToken: 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA';
+        readonly bnUSD: 'CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX';
+        readonly horizonRpcUrl: 'https://horizon.stellar.org';
+        readonly sorobanRpcUrl: 'https://rpc.ankr.com/stellar_soroban';
+        readonly chain: {
+            readonly name: 'Stellar';
+            readonly key: "stellar";
+            readonly type: 'STELLAR';
+            readonly chainId: 'stellar';
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly pollingConfig: Data;
+        readonly priorityFee: '10000';
+        readonly baseFee: '100';
+    };
+    readonly sui: {
+        readonly addresses: Data;
+        readonly supportedTokens: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI';
+        readonly bnUSD: '0xff4de2b2b57dd7611d2812d231a467d007b702a101fd5c7ad3b278257cddb507::bnusd::BNUSD';
+        readonly grpc_url: 'https://fullnode.mainnet.sui.io';
+        readonly chain: {
+            readonly name: 'SUI';
+            readonly key: "sui";
+            readonly type: 'SUI';
+            readonly chainId: 'sui';
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly pollingConfig: Data;
+    };
     readonly near: {
         readonly rpcUrl: 'https://free.rpc.fastnear.com';
         readonly chain: BaseChainInfo<'NEAR'>;
@@ -2125,17 +3077,200 @@ const spokeChainConfig: {
         readonly bnUSD: 'bnusd.sodax.near';
         readonly pollingConfig: Data;
     };
-    readonly ethereum: Data;
-    readonly "0x2019.kaia": Data;
-    readonly stacks: Data;
-    readonly hedera: Data;
-    readonly tron: Data;
-    readonly robinhood: Data;
-    readonly xrp: Data;
-    readonly monad: Data;
-    readonly ton: Data;
-    readonly zcash: Data;
-    readonly cardano: Data;
+    readonly ethereum: {
+        readonly chain: {
+            readonly name: 'Ethereum';
+            readonly key: "ethereum";
+            readonly type: 'EVM';
+            readonly chainId: 1;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://eth.merkle.io';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0x1f22279C89B213944b7Ea41daCB0a868DdCDFd13';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly "0x2019.kaia": {
+        readonly chain: {
+            readonly name: 'Kaia';
+            readonly key: "0x2019.kaia";
+            readonly type: 'EVM';
+            readonly chainId: 8217;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://public-en.node.kaia.io';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0xF8D13cAcb8E2B6BA8396DbA35a7365EF6b603cd6';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly stacks: {
+        readonly addresses: Data;
+        readonly chain: {
+            readonly name: 'Stacks';
+            readonly key: "stacks";
+            readonly type: 'STACKS';
+            readonly chainId: 'stacks';
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly nativeToken: 'ST000000000000000000002AMW42H.nativetoken';
+        readonly bnUSD: 'SP3031RGK734636C8KGW2Y76TEQBTVX59Q472EQH0.bnusd';
+        readonly supportedTokens: Data;
+        readonly rpcUrl: 'https://api.mainnet.hiro.so';
+        readonly pollingConfig: Data;
+    };
+    readonly hedera: {
+        readonly chain: {
+            readonly name: 'Hedera';
+            readonly key: "hedera";
+            readonly type: 'EVM';
+            readonly chainId: 295;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://mainnet.hashio.io/api';
+        readonly mirrorNodeUrl: 'https://mainnet-public.mirrornode.hedera.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0x0000000000000000000000000000000000a0286a';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly tron: {
+        readonly chain: {
+            readonly name: 'Tron';
+            readonly key: "tron";
+            readonly type: 'TRON';
+            readonly chainId: 728126428;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://api.trongrid.io';
+        readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly robinhood: {
+        readonly chain: {
+            readonly name: 'Robinhood Chain';
+            readonly key: "robinhood";
+            readonly type: 'EVM';
+            readonly chainId: 4663;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://rpc.mainnet.chain.robinhood.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '0x3cd95C469be0EDFD12Bd4F3a4436B132B7908DF4';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly xrp: {
+        readonly chain: {
+            readonly name: 'XRP Ledger';
+            readonly key: "xrp";
+            readonly type: 'XRP';
+            readonly chainId: 66;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://xrplcluster.com';
+        readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly monad: {
+        readonly chain: {
+            readonly name: 'Monad';
+            readonly key: "monad";
+            readonly type: 'EVM';
+            readonly chainId: 143;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://rpc.monad.xyz';
+        readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly ton: {
+        readonly chain: {
+            readonly name: 'TON';
+            readonly key: "ton";
+            readonly type: 'TON';
+            readonly chainId: 607;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://toncenter.com/api/v2/jsonRPC';
+        readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly zcash: {
+        readonly chain: {
+            readonly name: 'Zcash';
+            readonly key: "zcash";
+            readonly type: 'ZCASH';
+            readonly chainId: 133;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: '';
+        readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
+    readonly cardano: {
+        readonly chain: {
+            readonly name: 'Cardano';
+            readonly key: "cardano";
+            readonly type: 'CARDANO';
+            readonly chainId: 1815;
+            readonly mainnet: true;
+            readonly logo: string;
+            readonly explorer: Data;
+        };
+        readonly rpcUrl: 'https://api.koios.rest/api/v1';
+        readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '';
+        readonly supportedTokens: Data;
+        readonly pollingConfig: Data;
+    };
 };
 const spokeChainKeysSet: Set<"0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash">;
 const spokeHooks: {
@@ -3626,7 +4761,7 @@ type AccountBalancePair = {
     address: PublicKey;
     lamports: number;
 };
-type AccountChangeCallback = (accountInfo: AccountInfo<Buffer>, context: Context) => void;
+type AccountChangeCallback = (accountInfo: AccountInfo<import('buffer').Buffer>, context: Context) => void;
 type AccountId = string;
 type AccountInfo<T> = {
     executable: boolean;
@@ -3677,12 +4812,12 @@ type ActionErrorKind = {
 } | {
     DeleteKeyDoesNotExist: {
         account_id: AccountId;
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | {
     AddKeyAlreadyExists: {
         account_id: AccountId;
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | {
     DeleteAccountStaking: {
@@ -3746,12 +4881,12 @@ type ActionErrorKind = {
 } | {
     GasKeyDoesNotExist: {
         account_id: AccountId;
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | {
     GasKeyAlreadyExists: {
         account_id: AccountId;
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 };
 type ActionView = 'CreateAccount' | {
@@ -3771,17 +4906,17 @@ type ActionView = 'CreateAccount' | {
     };
 } | {
     Stake: {
-        public_key: PublicKey;
+        public_key: PublicKey_2;
         stake: NearToken;
     };
 } | {
     AddKey: {
         access_key: AccessKeyView;
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | {
     DeleteKey: {
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | {
     DeleteAccount: {
@@ -3820,16 +4955,16 @@ type ActionView = 'CreateAccount' | {
     AddGasKey: {
         num_nonces: number;
         permission: AccessKeyPermissionView;
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | {
     DeleteGasKey: {
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | {
     TransferToGasKey: {
         amount: NearToken;
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 };
 type ActionsValidationError = 'DeleteActionMustBeFinal' | {
@@ -3873,7 +5008,7 @@ type ActionsValidationError = 'DeleteActionMustBeFinal' | {
     };
 } | {
     UnsuitableStakingKey: {
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | 'FunctionCallZeroAttachedGas' | 'DelegateActionMustBeOnlyOne' | {
     UnsupportedProtocolFeature: {
@@ -3908,11 +5043,11 @@ type ActionsValidationError = 'DeleteActionMustBeFinal' | {
 type AddGasKeyAction = {
     num_nonces: number;
     permission: AccessKeyPermission;
-    public_key: PublicKey;
+    public_key: PublicKey_2;
 };
 type AddKeyAction = {
     access_key: AccessKey;
-    public_key: PublicKey;
+    public_key: PublicKey_2;
 };
 type Address = `0x${string}`;
 type AddressLookupTableAccountArgs = {
@@ -4224,7 +5359,7 @@ type ConfirmedTransactionMeta = {
     computeUnitsConsumed?: number;
 };
 type ConnectionConfig = {
-    httpAgent?: Agent | Agent | false;
+    httpAgent?: import('http').Agent | import('https').Agent | false;
     commitment?: Commitment;
     wsEndpoint?: string;
     httpHeaders?: HttpHeaders;
@@ -4296,7 +5431,7 @@ type DelegateAction = {
     actions: Array<NonDelegateAction>;
     max_block_height: number;
     nonce: number;
-    public_key: PublicKey;
+    public_key: PublicKey_2;
     receiver_id: AccountId;
     sender_id: AccountId;
 };
@@ -4304,10 +5439,10 @@ type DeleteAccountAction = {
     beneficiary_id: AccountId;
 };
 type DeleteGasKeyAction = {
-    public_key: PublicKey;
+    public_key: PublicKey_2;
 };
 type DeleteKeyAction = {
-    public_key: PublicKey;
+    public_key: PublicKey_2;
 };
 type DeployContractAction = {
     code: string;
@@ -4661,7 +5796,7 @@ type GetProgramAccountsConfig = {
 };
 type GetProgramAccountsFilter = MemcmpFilter | DataSizeFilter;
 type GetProgramAccountsResponse = readonly Readonly<{
-    account: AccountInfo<Buffer>;
+    account: AccountInfo<import('buffer').Buffer>;
     pubkey: PublicKey;
 }>[];
 type GetRecentPrioritizationFeesConfig = {
@@ -4973,7 +6108,7 @@ type IntentRelayChainIdMap = Record<ChainKey, IntentRelayChainId>;
 type InvalidAccessKeyError = {
     AccessKeyNotFound: {
         account_id: AccountId;
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | {
     ReceiverMismatch: {
@@ -4989,7 +6124,7 @@ type InvalidAccessKeyError = {
         account_id: AccountId;
         allowance: NearToken;
         cost: NearToken;
-        public_key: PublicKey;
+        public_key: PublicKey_2;
     };
 } | 'DepositWithFunctionCall';
 type InvalidTxError = {
@@ -5054,7 +6189,7 @@ type IsBlockhashValidConfig = {
 type JsonObject = unknown;
 type KeyedAccountInfo = {
     accountId: PublicKey;
-    accountInfo: AccountInfo<Buffer>;
+    accountInfo: AccountInfo<import('buffer').Buffer>;
 };
 type LargestAccountsFilter = 'circulating' | 'nonCirculating';
 type LeaderSchedule = {
@@ -5424,9 +6559,9 @@ type ProgramAccountSubscriptionConfig = Readonly<{
     encoding?: 'base58' | 'base64' | 'base64+zstd' | 'jsonParsed';
     filters?: GetProgramAccountsFilter[];
 }>;
-type PublicKey = string;
 type PublicKeyData = {};
 type PublicKeyInitData = number | string | Uint8Array | Array<number> | PublicKeyData;
+type PublicKey_2 = string;
 type QuoteType = 'exact_input';
 type QuoteTypeV2 = 'exact_input';
 type RadfiConfig = {
@@ -5480,7 +6615,7 @@ type ReceiptEnumView = {
         output_data_receivers: Array<DataReceiverView>;
         refund_to?: AccountId | null;
         signer_id: AccountId;
-        signer_public_key: PublicKey;
+        signer_public_key: PublicKey_2;
     };
 } | {
     Data: {
@@ -5597,7 +6732,7 @@ type SerializeConfig = {
 type ShardId = number;
 type Signature = string;
 type SignaturePubkeyPair = {
-    signature: Buffer | null;
+    signature: import('buffer').Buffer | null;
     publicKey: PublicKey;
 };
 type SignatureReceivedNotification = {
@@ -5636,7 +6771,7 @@ type SignedTransactionView = {
     hash: CryptoHash;
     nonce: number;
     priority_fee?: number;
-    public_key: PublicKey;
+    public_key: PublicKey_2;
     receiver_id: AccountId;
     signature: Signature;
     signer_id: AccountId;
@@ -5965,7 +7100,7 @@ type StacksTransactionParams = {
     postConditions?: PostCondition[];
 };
 type StakeAction = {
-    public_key: PublicKey;
+    public_key: PublicKey_2;
     stake: NearToken;
 };
 type StakeActivationData = {
@@ -6522,7 +7657,7 @@ type TransactionError = {} | string;
 type TransactionInstructionCtorFields = {
     keys: Array<AccountMeta>;
     programId: PublicKey;
-    data?: Buffer;
+    data?: import('buffer').Buffer;
 };
 type TransactionNonceCtor = {
     feePayer?: PublicKey | null;
@@ -6554,7 +7689,7 @@ type TransferAction = {
 };
 type TransferToGasKeyAction = {
     deposit: NearToken;
-    public_key: PublicKey;
+    public_key: PublicKey_2;
 };
 type TronChainKey = ChainKeysByType<'TRON'>;
 type TronDepositReturnType<Raw extends boolean> = Raw extends true ? TronRawTransaction : Raw extends false ? string : TronRawTransaction | string;

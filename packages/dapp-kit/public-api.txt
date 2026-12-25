@@ -513,109 +513,109 @@ export { useXrpTrustlineReserveCheck };
 
 // === declarations ===
 
-const SodaxProvider: ({ children, config }: SodaxProviderProps) => ReactElement;
-const hederaDestinationCheckQueryKey: (chainId: SpokeChainKey | undefined, token: string | undefined, address: string | undefined) => readonly [
+const SodaxProvider: ({ children, config }: SodaxProviderProps) => import('react').ReactElement;
+const hederaDestinationCheckQueryKey: (chainId: import('@sodax/sdk').SpokeChainKey | undefined, token: string | undefined, address: string | undefined) => readonly [
     'shared',
     'hederaDestinationCheck',
     "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
     string | undefined,
     string | undefined
 ];
-const isTerminalSwapIntentStatus: (status: SwapIntentStatusCodeV2 | undefined) => boolean;
+const isTerminalSwapIntentStatus: (status: import('@sodax/sdk').SwapIntentStatusCodeV2 | undefined) => boolean;
 const retryUnlessAuthFailure: (failureCount: number, error: unknown) => boolean;
-const useBackendAllMoneyMarketAssets: ({ queryOptions }?: UseBackendAllMoneyMarketAssetsParams) => UseQueryResult<MoneyMarketAsset[], Error>;
-const useBackendAllMoneyMarketBorrowers: ({ params, queryOptions }?: UseBackendAllMoneyMarketBorrowersParams) => UseQueryResult<MoneyMarketBorrowers | undefined>;
-const useBackendIntentByHash: ({ params, queryOptions }?: UseBackendIntentByHashParams) => UseQueryResult<IntentResponse | undefined, Error>;
-const useBackendIntentByTxHash: ({ params, queryOptions }?: UseBackendIntentByTxHashParams) => UseQueryResult<IntentResponse | undefined, Error>;
-const useBackendMoneyMarketAsset: ({ params, queryOptions }?: UseBackendMoneyMarketAssetParams) => UseQueryResult<MoneyMarketAsset | undefined, Error>;
-const useBackendMoneyMarketAssetBorrowers: ({ params, queryOptions }?: UseBackendMoneyMarketAssetBorrowersParams) => UseQueryResult<MoneyMarketAssetBorrowers | undefined, Error>;
-const useBackendMoneyMarketAssetSuppliers: ({ params, queryOptions }?: UseBackendMoneyMarketAssetSuppliersParams) => UseQueryResult<MoneyMarketAssetSuppliers | undefined, Error>;
-const useBackendMoneyMarketPosition: ({ params, queryOptions }?: UseBackendMoneyMarketPositionParams) => UseQueryResult<MoneyMarketPosition | undefined, Error>;
-const useBackendOracleCandles: ({ params, queryOptions }?: UseBackendOracleCandlesParams) => UseQueryResult<OracleCandlesResponse, Error>;
-const useBackendOracleMarkets: ({ queryOptions }?: UseBackendOracleMarketsParams) => UseQueryResult<OracleMarketsResponse, Error>;
-const useBackendOrderbook: ({ params, queryOptions }?: UseBackendOrderbookParams) => UseQueryResult<OrderbookResponse>;
-const useBackendUserIntents: ({ params, queryOptions }?: UseBackendUserIntentsParams) => UseQueryResult<UserIntentsResponse | undefined, Error>;
-const useBridgeApiAllowance: ({ params, queryOptions }?: UseBridgeApiAllowanceParams) => UseQueryResult<BridgeAllowanceCheckResponseV2 | undefined, Error>;
-const useBridgeApiApprove: ({ mutationOptions }?: MutationHookParams<BridgeApproveResponseV2, UseBridgeApiApproveVars>) => SafeUseMutationResult<BridgeApproveResponseV2, Error, UseBridgeApiApproveVars>;
-const useBridgeApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<BridgeApiApprovalHashes, UseBridgeApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<BridgeApiApprovalHashes, Error, UseBridgeApiApproveAndBroadcastVars<K>>;
-const useBridgeApiBridgeableAmount: ({ params, queryOptions }?: UseBridgeApiBridgeableAmountParams) => UseQueryResult<BridgeableAmountResponseV2 | undefined, Error>;
-const useBridgeApiCreateBridgeIntent: ({ mutationOptions }?: MutationHookParams<CreateBridgeIntentResponseV2, UseBridgeApiCreateBridgeIntentVars>) => SafeUseMutationResult<CreateBridgeIntentResponseV2, Error, UseBridgeApiCreateBridgeIntentVars>;
-const useBridgeApiFee: ({ params, queryOptions }?: UseBridgeApiFeeParams) => UseQueryResult<BridgeFeeResponseV2 | undefined, Error>;
-const useBridgeApiIsBridgeable: ({ params, queryOptions }?: UseBridgeApiIsBridgeableParams) => UseQueryResult<BridgeableCheckResponseV2 | undefined, Error>;
-const useBridgeApiSubmitTx: ({ mutationOptions }?: MutationHookParams<BridgeSubmitTxResponseV2, UseBridgeApiSubmitTxVars>) => SafeUseMutationResult<BridgeSubmitTxResponseV2, Error, UseBridgeApiSubmitTxVars>;
-const useBridgeApiSubmitTxStatus: ({ params, queryOptions }?: UseBridgeApiSubmitTxStatusParams) => UseQueryResult<BridgeSubmitTxStatusResponseV2 | undefined, Error>;
-const useBridgeApiTokens: ({ params, queryOptions }?: UseBridgeApiTokensParams) => UseQueryResult<GetBridgeTokensResponseV2, Error>;
-const useBridgeApiTokensByChain: ({ params, queryOptions }?: UseBridgeApiTokensByChainParams) => UseQueryResult<GetBridgeTokensByChainResponseV2 | undefined, Error>;
-const useBridgeDetailedStatus: ({ params, queryOptions }?: UseBridgeDetailedStatusParams) => UseQueryResult<UseBridgeDetailedStatusResult>;
-const useDetailedStatus: ({ params, queryOptions }?: UseDetailedStatusParams) => UseQueryResult<UseDetailedStatusResult>;
-const useLeverageYieldApiAllowance: ({ params, queryOptions }?: UseLeverageYieldApiAllowanceParams) => UseQueryResult<AllowanceCheckResponseV2 | undefined, Error>;
-const useLeverageYieldApiApprove: ({ mutationOptions }?: MutationHookParams<ApproveResponseV2, UseLeverageYieldApiApproveVars>) => SafeUseMutationResult<ApproveResponseV2, Error, UseLeverageYieldApiApproveVars>;
-const useLeverageYieldApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeverageYieldApiApprovalHashes, UseLeverageYieldApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<LeverageYieldApiApprovalHashes, Error, UseLeverageYieldApiApproveAndBroadcastVars<K>>;
-const useLeverageYieldApiApr: ({ params, queryOptions }?: UseLeverageYieldApiAprParams) => UseQueryResult<LeverageYieldAprV2 | undefined, Error>;
-const useLeverageYieldApiAsset: ({ params, queryOptions }?: UseLeverageYieldApiAssetParams) => UseQueryResult<VaultAssetResponseV2 | undefined, Error>;
-const useLeverageYieldApiCancelIntent: ({ mutationOptions }?: MutationHookParams<CancelIntentResponseV2, UseLeverageYieldApiCancelIntentVars>) => SafeUseMutationResult<CancelIntentResponseV2, Error, UseLeverageYieldApiCancelIntentVars>;
-const useLeverageYieldApiCreateDepositIntent: ({ mutationOptions }?: MutationHookParams<CreateIntentResponseV2, UseLeverageYieldApiCreateDepositIntentVars>) => SafeUseMutationResult<CreateIntentResponseV2, Error, UseLeverageYieldApiCreateDepositIntentVars>;
-const useLeverageYieldApiCreateWithdrawIntent: ({ mutationOptions }?: MutationHookParams<CreateIntentResponseV2, UseLeverageYieldApiCreateWithdrawIntentVars>) => SafeUseMutationResult<CreateIntentResponseV2, Error, UseLeverageYieldApiCreateWithdrawIntentVars>;
-const useLeverageYieldApiDeadline: ({ params, queryOptions }?: UseLeverageYieldApiDeadlineParams) => UseQueryResult<DeadlineResponseV2, Error>;
-const useLeverageYieldApiDepositQuote: ({ params, queryOptions }?: UseLeverageYieldApiDepositQuoteParams) => UseQueryResult<QuoteResponseV2 | undefined, Error>;
-const useLeverageYieldApiEffectiveApr: ({ params, queryOptions }?: UseLeverageYieldApiEffectiveAprParams) => UseQueryResult<LeverageYieldEffectiveAprV2 | undefined, Error>;
-const useLeverageYieldApiEstimateGas: ({ params, queryOptions }?: UseLeverageYieldApiEstimateGasParams) => UseQueryResult<GasEstimateResponseV2 | undefined, Error>;
-const useLeverageYieldApiFilledIntent: ({ params, queryOptions }?: UseLeverageYieldApiFilledIntentParams) => UseQueryResult<IntentStateV2 | undefined, Error>;
-const useLeverageYieldApiIntent: ({ params, queryOptions }?: UseLeverageYieldApiIntentParams) => UseQueryResult<GetIntentResponseV2 | undefined, Error>;
-const useLeverageYieldApiIntentExtraData: ({ params, queryOptions }?: UseLeverageYieldApiIntentExtraDataParams) => UseQueryResult<IntentExtraDataResponseV2 | undefined, Error>;
-const useLeverageYieldApiIntentHash: ({ params, queryOptions }?: UseLeverageYieldApiIntentHashParams) => UseQueryResult<IntentHashResponseV2 | undefined, Error>;
-const useLeverageYieldApiIntentPacket: ({ params, queryOptions }?: UseLeverageYieldApiIntentPacketParams) => UseQueryResult<IntentPacketResponseV2 | undefined, Error>;
-const useLeverageYieldApiLsdApr: ({ params, queryOptions }?: UseLeverageYieldApiLsdAprParams) => UseQueryResult<LeverageYieldLsdAprV2 | undefined, Error>;
-const useLeverageYieldApiMaxWithdraw: ({ params, queryOptions }?: UseLeverageYieldApiMaxWithdrawParams) => UseQueryResult<MaxWithdrawResponseV2 | undefined, Error>;
-const useLeverageYieldApiPartnerFee: ({ params, queryOptions }?: UseLeverageYieldApiPartnerFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
-const useLeverageYieldApiPosition: ({ params, queryOptions }?: UseLeverageYieldApiPositionParams) => UseQueryResult<LeverageYieldPositionV2 | undefined, Error>;
-const useLeverageYieldApiPreviewDeposit: ({ params, queryOptions }?: UseLeverageYieldApiPreviewDepositParams) => UseQueryResult<PreviewDepositResponseV2 | undefined, Error>;
-const useLeverageYieldApiPreviewRedeem: ({ params, queryOptions }?: UseLeverageYieldApiPreviewRedeemParams) => UseQueryResult<PreviewRedeemResponseV2 | undefined, Error>;
-const useLeverageYieldApiPreviewWithdraw: ({ params, queryOptions }?: UseLeverageYieldApiPreviewWithdrawParams) => UseQueryResult<PreviewWithdrawResponseV2 | undefined, Error>;
-const useLeverageYieldApiShareBalance: ({ params, queryOptions }?: UseLeverageYieldApiShareBalanceParams) => UseQueryResult<ShareBalanceResponseV2 | undefined, Error>;
-const useLeverageYieldApiSolverFee: ({ params, queryOptions }?: UseLeverageYieldApiSolverFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
-const useLeverageYieldApiStatus: ({ params, queryOptions }?: UseLeverageYieldApiStatusParams) => UseQueryResult<StatusResponseV2 | undefined, Error>;
-const useLeverageYieldApiSubmitIntent: ({ mutationOptions }?: MutationHookParams<SubmitIntentResponseV2, UseLeverageYieldApiSubmitIntentVars>) => SafeUseMutationResult<SubmitIntentResponseV2, Error, UseLeverageYieldApiSubmitIntentVars>;
-const useLeverageYieldApiSubmitTx: ({ mutationOptions }?: MutationHookParams<SubmitTxResponseV2, UseLeverageYieldApiSubmitTxVars>) => SafeUseMutationResult<SubmitTxResponseV2, Error, UseLeverageYieldApiSubmitTxVars>;
-const useLeverageYieldApiSubmitTxStatus: ({ params, queryOptions }?: UseLeverageYieldApiSubmitTxStatusParams) => UseQueryResult<SubmitTxStatusResponseV2 | undefined, Error>;
-const useLeverageYieldApiTotalAssets: ({ params, queryOptions }?: UseLeverageYieldApiTotalAssetsParams) => UseQueryResult<VaultTotalAssetsResponseV2 | undefined, Error>;
-const useLeverageYieldApiVault: ({ params, queryOptions }?: UseLeverageYieldApiVaultParams) => UseQueryResult<GetLeverageVaultResponseV2 | undefined, Error>;
-const useLeverageYieldApiVaults: ({ params, queryOptions }?: UseLeverageYieldApiVaultsParams) => UseQueryResult<GetLeverageVaultsResponseV2, Error>;
-const useLeverageYieldApiWithdrawQuote: ({ params, queryOptions }?: UseLeverageYieldApiWithdrawQuoteParams) => UseQueryResult<QuoteResponseV2 | undefined, Error>;
-const useLeverageYieldDetailedStatus: ({ params, queryOptions }?: UseLeverageYieldDetailedStatusParams) => UseQueryResult<UseLeverageYieldDetailedStatusResult>;
-const useQuote: ({ params, queryOptions }?: UseQuoteParams) => UseQueryResult<SwapQuote>;
+const useBackendAllMoneyMarketAssets: ({ queryOptions }?: UseBackendAllMoneyMarketAssetsParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').MoneyMarketAsset[], Error>;
+const useBackendAllMoneyMarketBorrowers: ({ params, queryOptions }?: UseBackendAllMoneyMarketBorrowersParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').MoneyMarketBorrowers | undefined>;
+const useBackendIntentByHash: ({ params, queryOptions }?: UseBackendIntentByHashParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentResponse | undefined, Error>;
+const useBackendIntentByTxHash: ({ params, queryOptions }?: UseBackendIntentByTxHashParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentResponse | undefined, Error>;
+const useBackendMoneyMarketAsset: ({ params, queryOptions }?: UseBackendMoneyMarketAssetParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').MoneyMarketAsset | undefined, Error>;
+const useBackendMoneyMarketAssetBorrowers: ({ params, queryOptions }?: UseBackendMoneyMarketAssetBorrowersParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').MoneyMarketAssetBorrowers | undefined, Error>;
+const useBackendMoneyMarketAssetSuppliers: ({ params, queryOptions }?: UseBackendMoneyMarketAssetSuppliersParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').MoneyMarketAssetSuppliers | undefined, Error>;
+const useBackendMoneyMarketPosition: ({ params, queryOptions }?: UseBackendMoneyMarketPositionParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').MoneyMarketPosition | undefined, Error>;
+const useBackendOracleCandles: ({ params, queryOptions }?: UseBackendOracleCandlesParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').OracleCandlesResponse, Error>;
+const useBackendOracleMarkets: ({ queryOptions }?: UseBackendOracleMarketsParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').OracleMarketsResponse, Error>;
+const useBackendOrderbook: ({ params, queryOptions }?: UseBackendOrderbookParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').OrderbookResponse>;
+const useBackendUserIntents: ({ params, queryOptions }?: UseBackendUserIntentsParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').UserIntentsResponse | undefined, Error>;
+const useBridgeApiAllowance: ({ params, queryOptions }?: UseBridgeApiAllowanceParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').BridgeAllowanceCheckResponseV2 | undefined, Error>;
+const useBridgeApiApprove: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').BridgeApproveResponseV2, UseBridgeApiApproveVars>) => SafeUseMutationResult<import('@sodax/sdk').BridgeApproveResponseV2, Error, UseBridgeApiApproveVars>;
+const useBridgeApiApproveAndBroadcast: <K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<BridgeApiApprovalHashes, UseBridgeApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<BridgeApiApprovalHashes, Error, UseBridgeApiApproveAndBroadcastVars<K>>;
+const useBridgeApiBridgeableAmount: ({ params, queryOptions }?: UseBridgeApiBridgeableAmountParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').BridgeableAmountResponseV2 | undefined, Error>;
+const useBridgeApiCreateBridgeIntent: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').CreateBridgeIntentResponseV2, UseBridgeApiCreateBridgeIntentVars>) => SafeUseMutationResult<import('@sodax/sdk').CreateBridgeIntentResponseV2, Error, UseBridgeApiCreateBridgeIntentVars>;
+const useBridgeApiFee: ({ params, queryOptions }?: UseBridgeApiFeeParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').BridgeFeeResponseV2 | undefined, Error>;
+const useBridgeApiIsBridgeable: ({ params, queryOptions }?: UseBridgeApiIsBridgeableParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').BridgeableCheckResponseV2 | undefined, Error>;
+const useBridgeApiSubmitTx: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').BridgeSubmitTxResponseV2, UseBridgeApiSubmitTxVars>) => SafeUseMutationResult<import('@sodax/sdk').BridgeSubmitTxResponseV2, Error, UseBridgeApiSubmitTxVars>;
+const useBridgeApiSubmitTxStatus: ({ params, queryOptions }?: UseBridgeApiSubmitTxStatusParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').BridgeSubmitTxStatusResponseV2 | undefined, Error>;
+const useBridgeApiTokens: ({ params, queryOptions }?: UseBridgeApiTokensParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetBridgeTokensResponseV2, Error>;
+const useBridgeApiTokensByChain: ({ params, queryOptions }?: UseBridgeApiTokensByChainParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetBridgeTokensByChainResponseV2 | undefined, Error>;
+const useBridgeDetailedStatus: ({ params, queryOptions }?: UseBridgeDetailedStatusParams) => import('@tanstack/react-query').UseQueryResult<UseBridgeDetailedStatusResult>;
+const useDetailedStatus: ({ params, queryOptions }?: UseDetailedStatusParams) => import('@tanstack/react-query').UseQueryResult<UseDetailedStatusResult>;
+const useLeverageYieldApiAllowance: ({ params, queryOptions }?: UseLeverageYieldApiAllowanceParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').AllowanceCheckResponseV2 | undefined, Error>;
+const useLeverageYieldApiApprove: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').ApproveResponseV2, UseLeverageYieldApiApproveVars>) => SafeUseMutationResult<import('@sodax/sdk').ApproveResponseV2, Error, UseLeverageYieldApiApproveVars>;
+const useLeverageYieldApiApproveAndBroadcast: <K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeverageYieldApiApprovalHashes, UseLeverageYieldApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<LeverageYieldApiApprovalHashes, Error, UseLeverageYieldApiApproveAndBroadcastVars<K>>;
+const useLeverageYieldApiApr: ({ params, queryOptions }?: UseLeverageYieldApiAprParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeverageYieldAprV2 | undefined, Error>;
+const useLeverageYieldApiAsset: ({ params, queryOptions }?: UseLeverageYieldApiAssetParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').VaultAssetResponseV2 | undefined, Error>;
+const useLeverageYieldApiCancelIntent: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').CancelIntentResponseV2, UseLeverageYieldApiCancelIntentVars>) => SafeUseMutationResult<import('@sodax/sdk').CancelIntentResponseV2, Error, UseLeverageYieldApiCancelIntentVars>;
+const useLeverageYieldApiCreateDepositIntent: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').CreateIntentResponseV2, UseLeverageYieldApiCreateDepositIntentVars>) => SafeUseMutationResult<import('@sodax/sdk').CreateIntentResponseV2, Error, UseLeverageYieldApiCreateDepositIntentVars>;
+const useLeverageYieldApiCreateWithdrawIntent: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').CreateIntentResponseV2, UseLeverageYieldApiCreateWithdrawIntentVars>) => SafeUseMutationResult<import('@sodax/sdk').CreateIntentResponseV2, Error, UseLeverageYieldApiCreateWithdrawIntentVars>;
+const useLeverageYieldApiDeadline: ({ params, queryOptions }?: UseLeverageYieldApiDeadlineParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').DeadlineResponseV2, Error>;
+const useLeverageYieldApiDepositQuote: ({ params, queryOptions }?: UseLeverageYieldApiDepositQuoteParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').QuoteResponseV2 | undefined, Error>;
+const useLeverageYieldApiEffectiveApr: ({ params, queryOptions }?: UseLeverageYieldApiEffectiveAprParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeverageYieldEffectiveAprV2 | undefined, Error>;
+const useLeverageYieldApiEstimateGas: ({ params, queryOptions }?: UseLeverageYieldApiEstimateGasParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GasEstimateResponseV2 | undefined, Error>;
+const useLeverageYieldApiFilledIntent: ({ params, queryOptions }?: UseLeverageYieldApiFilledIntentParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentStateV2 | undefined, Error>;
+const useLeverageYieldApiIntent: ({ params, queryOptions }?: UseLeverageYieldApiIntentParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetIntentResponseV2 | undefined, Error>;
+const useLeverageYieldApiIntentExtraData: ({ params, queryOptions }?: UseLeverageYieldApiIntentExtraDataParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentExtraDataResponseV2 | undefined, Error>;
+const useLeverageYieldApiIntentHash: ({ params, queryOptions }?: UseLeverageYieldApiIntentHashParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentHashResponseV2 | undefined, Error>;
+const useLeverageYieldApiIntentPacket: ({ params, queryOptions }?: UseLeverageYieldApiIntentPacketParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentPacketResponseV2 | undefined, Error>;
+const useLeverageYieldApiLsdApr: ({ params, queryOptions }?: UseLeverageYieldApiLsdAprParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeverageYieldLsdAprV2 | undefined, Error>;
+const useLeverageYieldApiMaxWithdraw: ({ params, queryOptions }?: UseLeverageYieldApiMaxWithdrawParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').MaxWithdrawResponseV2 | undefined, Error>;
+const useLeverageYieldApiPartnerFee: ({ params, queryOptions }?: UseLeverageYieldApiPartnerFeeParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').FeeResponseV2 | undefined, Error>;
+const useLeverageYieldApiPosition: ({ params, queryOptions }?: UseLeverageYieldApiPositionParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeverageYieldPositionV2 | undefined, Error>;
+const useLeverageYieldApiPreviewDeposit: ({ params, queryOptions }?: UseLeverageYieldApiPreviewDepositParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').PreviewDepositResponseV2 | undefined, Error>;
+const useLeverageYieldApiPreviewRedeem: ({ params, queryOptions }?: UseLeverageYieldApiPreviewRedeemParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').PreviewRedeemResponseV2 | undefined, Error>;
+const useLeverageYieldApiPreviewWithdraw: ({ params, queryOptions }?: UseLeverageYieldApiPreviewWithdrawParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').PreviewWithdrawResponseV2 | undefined, Error>;
+const useLeverageYieldApiShareBalance: ({ params, queryOptions }?: UseLeverageYieldApiShareBalanceParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').ShareBalanceResponseV2 | undefined, Error>;
+const useLeverageYieldApiSolverFee: ({ params, queryOptions }?: UseLeverageYieldApiSolverFeeParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').FeeResponseV2 | undefined, Error>;
+const useLeverageYieldApiStatus: ({ params, queryOptions }?: UseLeverageYieldApiStatusParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').StatusResponseV2 | undefined, Error>;
+const useLeverageYieldApiSubmitIntent: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SubmitIntentResponseV2, UseLeverageYieldApiSubmitIntentVars>) => SafeUseMutationResult<import('@sodax/sdk').SubmitIntentResponseV2, Error, UseLeverageYieldApiSubmitIntentVars>;
+const useLeverageYieldApiSubmitTx: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SubmitTxResponseV2, UseLeverageYieldApiSubmitTxVars>) => SafeUseMutationResult<import('@sodax/sdk').SubmitTxResponseV2, Error, UseLeverageYieldApiSubmitTxVars>;
+const useLeverageYieldApiSubmitTxStatus: ({ params, queryOptions }?: UseLeverageYieldApiSubmitTxStatusParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').SubmitTxStatusResponseV2 | undefined, Error>;
+const useLeverageYieldApiTotalAssets: ({ params, queryOptions }?: UseLeverageYieldApiTotalAssetsParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').VaultTotalAssetsResponseV2 | undefined, Error>;
+const useLeverageYieldApiVault: ({ params, queryOptions }?: UseLeverageYieldApiVaultParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetLeverageVaultResponseV2 | undefined, Error>;
+const useLeverageYieldApiVaults: ({ params, queryOptions }?: UseLeverageYieldApiVaultsParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetLeverageVaultsResponseV2, Error>;
+const useLeverageYieldApiWithdrawQuote: ({ params, queryOptions }?: UseLeverageYieldApiWithdrawQuoteParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').QuoteResponseV2 | undefined, Error>;
+const useLeverageYieldDetailedStatus: ({ params, queryOptions }?: UseLeverageYieldDetailedStatusParams) => import('@tanstack/react-query').UseQueryResult<UseLeverageYieldDetailedStatusResult>;
+const useQuote: ({ params, queryOptions }?: UseQuoteParams) => import('@tanstack/react-query').UseQueryResult<SwapQuote>;
 const useSodaxContext: () => SodaxContextType;
-const useStatus: ({ params, queryOptions }?: UseStatusParams) => UseQueryResult<Result<SolverIntentStatusResponse, SolverErrorResponse> | undefined>;
-const useSwapsApiAllowance: ({ params, queryOptions }?: UseSwapsApiAllowanceParams) => UseQueryResult<AllowanceCheckResponseV2 | undefined, Error>;
-const useSwapsApiApprove: ({ mutationOptions }?: MutationHookParams<ApproveResponseV2, UseSwapsApiApproveVars>) => SafeUseMutationResult<ApproveResponseV2, Error, UseSwapsApiApproveVars>;
-const useSwapsApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapsApiApprovalHashes, UseSwapsApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<SwapsApiApprovalHashes, Error, UseSwapsApiApproveAndBroadcastVars<K>>;
+const useStatus: ({ params, queryOptions }?: UseStatusParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').Result<import('@sodax/sdk').SolverIntentStatusResponse, import('@sodax/sdk').SolverErrorResponse> | undefined>;
+const useSwapsApiAllowance: ({ params, queryOptions }?: UseSwapsApiAllowanceParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').AllowanceCheckResponseV2 | undefined, Error>;
+const useSwapsApiApprove: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').ApproveResponseV2, UseSwapsApiApproveVars>) => SafeUseMutationResult<import('@sodax/sdk').ApproveResponseV2, Error, UseSwapsApiApproveVars>;
+const useSwapsApiApproveAndBroadcast: <K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapsApiApprovalHashes, UseSwapsApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<SwapsApiApprovalHashes, Error, UseSwapsApiApproveAndBroadcastVars<K>>;
 const useSwapsApiBroadcastWithApproval: ({ mutationOptions }?: MutationHookParams<SwapsApiBroadcastWithApprovalResult, UseSwapsApiBroadcastWithApprovalVars>) => SafeUseMutationResult<SwapsApiBroadcastWithApprovalResult, Error, UseSwapsApiBroadcastWithApprovalVars>;
-const useSwapsApiCancelIntent: ({ mutationOptions }?: MutationHookParams<CancelIntentResponseV2, UseSwapsApiCancelIntentVars>) => SafeUseMutationResult<CancelIntentResponseV2, Error, UseSwapsApiCancelIntentVars>;
-const useSwapsApiCreateIntent: ({ mutationOptions }?: MutationHookParams<CreateIntentResponseV2, UseSwapsApiCreateIntentVars>) => SafeUseMutationResult<CreateIntentResponseV2, Error, UseSwapsApiCreateIntentVars>;
-const useSwapsApiCreateLimitOrder: ({ mutationOptions }?: MutationHookParams<CreateLimitOrderResponseV2, UseSwapsApiCreateLimitOrderVars>) => SafeUseMutationResult<CreateLimitOrderResponseV2, Error, UseSwapsApiCreateLimitOrderVars>;
-const useSwapsApiDeadline: ({ params, queryOptions }?: UseSwapsApiDeadlineParams) => UseQueryResult<DeadlineResponseV2, Error>;
-const useSwapsApiEstimateGas: ({ params, queryOptions }?: UseSwapsApiEstimateGasParams) => UseQueryResult<GasEstimateResponseV2 | undefined, Error>;
-const useSwapsApiFilledIntent: ({ params, queryOptions }?: UseSwapsApiFilledIntentParams) => UseQueryResult<IntentStateV2 | undefined, Error>;
-const useSwapsApiIntent: ({ params, queryOptions }?: UseSwapsApiIntentParams) => UseQueryResult<GetIntentResponseV2 | undefined, Error>;
-const useSwapsApiIntentExtraData: ({ params, queryOptions }?: UseSwapsApiIntentExtraDataParams) => UseQueryResult<IntentExtraDataResponseV2 | undefined, Error>;
-const useSwapsApiIntentHash: ({ params, queryOptions }?: UseSwapsApiIntentHashParams) => UseQueryResult<IntentHashResponseV2 | undefined, Error>;
-const useSwapsApiIntentPacket: ({ params, queryOptions }?: UseSwapsApiIntentPacketParams) => UseQueryResult<IntentPacketResponseV2 | undefined, Error>;
-const useSwapsApiPartnerFee: ({ params, queryOptions }?: UseSwapsApiPartnerFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
-const useSwapsApiQuote: ({ params, queryOptions }?: UseSwapsApiQuoteParams) => UseQueryResult<QuoteResponseV2 | undefined, Error>;
-const useSwapsApiSolverFee: ({ params, queryOptions }?: UseSwapsApiSolverFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
-const useSwapsApiStatus: ({ params, queryOptions }?: UseSwapsApiStatusParams) => UseQueryResult<StatusResponseV2 | undefined, Error>;
-const useSwapsApiSubmitIntent: ({ mutationOptions }?: MutationHookParams<SubmitIntentResponseV2, UseSwapsApiSubmitIntentVars>) => SafeUseMutationResult<SubmitIntentResponseV2, Error, UseSwapsApiSubmitIntentVars>;
-const useSwapsApiSubmitTx: ({ mutationOptions }?: MutationHookParams<SubmitTxResponseV2, UseSwapsApiSubmitTxVars>) => SafeUseMutationResult<SubmitTxResponseV2, Error, UseSwapsApiSubmitTxVars>;
-const useSwapsApiSubmitTxStatus: ({ params, queryOptions }?: UseSwapsApiSubmitTxStatusParams) => UseQueryResult<SubmitTxStatusResponseV2 | undefined, Error>;
-const useSwapsApiTokens: ({ params, queryOptions }?: UseSwapsApiTokensParams) => UseQueryResult<GetSwapTokensResponseV2, Error>;
-const useSwapsApiTokensByChain: ({ params, queryOptions }?: UseSwapsApiTokensByChainParams) => UseQueryResult<GetSwapTokensByChainResponseV2 | undefined, Error>;
+const useSwapsApiCancelIntent: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').CancelIntentResponseV2, UseSwapsApiCancelIntentVars>) => SafeUseMutationResult<import('@sodax/sdk').CancelIntentResponseV2, Error, UseSwapsApiCancelIntentVars>;
+const useSwapsApiCreateIntent: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').CreateIntentResponseV2, UseSwapsApiCreateIntentVars>) => SafeUseMutationResult<import('@sodax/sdk').CreateIntentResponseV2, Error, UseSwapsApiCreateIntentVars>;
+const useSwapsApiCreateLimitOrder: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').CreateLimitOrderResponseV2, UseSwapsApiCreateLimitOrderVars>) => SafeUseMutationResult<import('@sodax/sdk').CreateLimitOrderResponseV2, Error, UseSwapsApiCreateLimitOrderVars>;
+const useSwapsApiDeadline: ({ params, queryOptions }?: UseSwapsApiDeadlineParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').DeadlineResponseV2, Error>;
+const useSwapsApiEstimateGas: ({ params, queryOptions }?: UseSwapsApiEstimateGasParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GasEstimateResponseV2 | undefined, Error>;
+const useSwapsApiFilledIntent: ({ params, queryOptions }?: UseSwapsApiFilledIntentParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentStateV2 | undefined, Error>;
+const useSwapsApiIntent: ({ params, queryOptions }?: UseSwapsApiIntentParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetIntentResponseV2 | undefined, Error>;
+const useSwapsApiIntentExtraData: ({ params, queryOptions }?: UseSwapsApiIntentExtraDataParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentExtraDataResponseV2 | undefined, Error>;
+const useSwapsApiIntentHash: ({ params, queryOptions }?: UseSwapsApiIntentHashParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentHashResponseV2 | undefined, Error>;
+const useSwapsApiIntentPacket: ({ params, queryOptions }?: UseSwapsApiIntentPacketParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').IntentPacketResponseV2 | undefined, Error>;
+const useSwapsApiPartnerFee: ({ params, queryOptions }?: UseSwapsApiPartnerFeeParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').FeeResponseV2 | undefined, Error>;
+const useSwapsApiQuote: ({ params, queryOptions }?: UseSwapsApiQuoteParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').QuoteResponseV2 | undefined, Error>;
+const useSwapsApiSolverFee: ({ params, queryOptions }?: UseSwapsApiSolverFeeParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').FeeResponseV2 | undefined, Error>;
+const useSwapsApiStatus: ({ params, queryOptions }?: UseSwapsApiStatusParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').StatusResponseV2 | undefined, Error>;
+const useSwapsApiSubmitIntent: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SubmitIntentResponseV2, UseSwapsApiSubmitIntentVars>) => SafeUseMutationResult<import('@sodax/sdk').SubmitIntentResponseV2, Error, UseSwapsApiSubmitIntentVars>;
+const useSwapsApiSubmitTx: ({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SubmitTxResponseV2, UseSwapsApiSubmitTxVars>) => SafeUseMutationResult<import('@sodax/sdk').SubmitTxResponseV2, Error, UseSwapsApiSubmitTxVars>;
+const useSwapsApiSubmitTxStatus: ({ params, queryOptions }?: UseSwapsApiSubmitTxStatusParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').SubmitTxStatusResponseV2 | undefined, Error>;
+const useSwapsApiTokens: ({ params, queryOptions }?: UseSwapsApiTokensParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetSwapTokensResponseV2, Error>;
+const useSwapsApiTokensByChain: ({ params, queryOptions }?: UseSwapsApiTokensByChainParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetSwapTokensByChainResponseV2 | undefined, Error>;
 function clearRadfiSession(address: string): void;
 function createDecreaseLiquidityParamsProps({ poolKey, tokenId, percentage, positionInfo, slippageTolerance }: UseCreateDecreaseLiquidityParamsProps): DecreaseLiquidityParamsCore;
 function createDepositParamsProps({ tokenIndex, amount, poolData, poolSpokeAssets }: UseCreateDepositParamsProps): DepositParamsCore;
-function createSodaxQueryClient({ onMutationError, config }?: CreateSodaxQueryClientOptions): QueryClient;
+function createSodaxQueryClient({ onMutationError, config }?: CreateSodaxQueryClientOptions): import('@tanstack/react-query').QueryClient;
 function createSupplyLiquidityParamsProps({ poolData, poolKey, minPrice, maxPrice, liquidityToken0Amount, liquidityToken1Amount, slippageTolerance, positionId, isValidPosition }: UseCreateSupplyLiquidityParamsProps): UseCreateSupplyLiquidityParamsResult;
 function createWithdrawParamsProps({ tokenIndex, amount, poolData, poolSpokeAssets, dst }: UseCreateWithdrawParamsProps): WithdrawParamsCore;
-function getBalancesQueryOptions(sodax: Sodax, { chainKey, tokens, address, accountAddress }: BalancesInputs): {
+function getBalancesQueryOptions(sodax: import('@sodax/sdk').Sodax, { chainKey, tokens, address, accountAddress }: BalancesInputs): {
     queryKey: readonly [
         "shared",
         "balances",
@@ -634,7 +634,7 @@ function getBalancesQueryOptions(sodax: Sodax, { chainKey, tokens, address, acco
 function getBridgeDetailedStatusRefetchInterval(data: DetailedBridgeStatusRead, consecutiveNotFound: number): number | false;
 function getHederaDestinationCheckQueryOptions({ sodax, chainId, token, address }: {
     sodax: HederaDestinationReader;
-    chainId: SpokeChainKey | undefined;
+    chainId: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
 }): {
@@ -645,12 +645,12 @@ function getHederaDestinationCheckQueryOptions({ sodax, chainId, token, address 
         string | undefined,
         string | undefined
     ];
-    queryFn: () => Promise<HederaDestinationReadiness>;
+    queryFn: () => Promise<import('@sodax/sdk').HederaDestinationReadiness>;
     enabled: boolean;
 };
 function getLeverageYieldQuoteQueryOptions({ sodax, payload }: {
     sodax: LeverageYieldQuoteReader;
-    payload: LeverageYieldQuoteParams | undefined;
+    payload: import('@sodax/sdk').LeverageYieldQuoteParams | undefined;
 }): {
     queryKey: (string | {
         token_src: string;
@@ -675,7 +675,7 @@ function getSponsorConfigQueryOptions({ sodax }: {
         'sponsoring',
         'sponsorConfig'
     ];
-    queryFn: () => Promise<StellarSponsorConfig>;
+    queryFn: () => Promise<import('@sodax/sdk').StellarSponsorConfig>;
     staleTime: number;
 };
 function getStellarAccountActiveQueryOptions({ sodax, address }: {
@@ -699,12 +699,12 @@ function getStellarAccountStatusQueryOptions({ sodax, address }: {
         'stellarAccountStatus',
         string | undefined
     ];
-    queryFn: () => Promise<StellarAccountStatus>;
+    queryFn: () => Promise<import('@sodax/sdk').StellarAccountStatus>;
     enabled: boolean;
 };
 function getStellarDestinationCheckQueryOptions({ sodax, chainId, token, address, amount }: {
     sodax: StellarDestinationReader;
-    chainId: SpokeChainKey | undefined;
+    chainId: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
     amount: bigint | undefined;
@@ -717,14 +717,14 @@ function getStellarDestinationCheckQueryOptions({ sodax, chainId, token, address
         string | undefined,
         string | undefined
     ];
-    queryFn: () => Promise<StellarDestinationReadiness>;
+    queryFn: () => Promise<import('@sodax/sdk').StellarDestinationReadiness>;
     enabled: boolean;
 };
 function getStellarTrustlineCheckQueryOptions({ sodax, token, amount, chainId, walletAddress }: {
     sodax: StellarTrustlineReader;
     token: string | undefined;
     amount: bigint | undefined;
-    chainId: SpokeChainKey | undefined;
+    chainId: import('@sodax/sdk').SpokeChainKey | undefined;
     walletAddress: string | undefined;
 }): {
     queryKey: readonly [
@@ -740,7 +740,7 @@ function getStellarTrustlineCheckQueryOptions({ sodax, token, amount, chainId, w
 };
 function getSwapQuoteQueryOptions({ sodax, payload }: {
     sodax: SwapQuoteReader;
-    payload: SolverIntentQuoteRequest | undefined;
+    payload: import('@sodax/sdk').SolverIntentQuoteRequest | undefined;
 }): {
     queryKey: (string | {
         token_src: string;
@@ -775,7 +775,7 @@ function getXBalancesQueryOptions({ xService, xChainId, xTokens, address }: XBal
 };
 function getXrpDestinationCheckQueryOptions({ sodax, chainId, token, address, amount, maxAmount }: {
     sodax: XrpDestinationReader;
-    chainId: SpokeChainKey | undefined;
+    chainId: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
     amount: bigint | undefined;
@@ -790,7 +790,7 @@ function getXrpDestinationCheckQueryOptions({ sodax, chainId, token, address, am
         string | undefined,
         string | undefined
     ];
-    queryFn: () => Promise<XrpDestinationReadiness>;
+    queryFn: () => Promise<import('@sodax/sdk').XrpDestinationReadiness>;
     enabled: boolean;
 };
 function getXrpTrustlineReserveCheckQueryOptions({ sodax, token, address }: {
@@ -807,197 +807,197 @@ function getXrpTrustlineReserveCheckQueryOptions({ sodax, token, address }: {
     queryFn: () => Promise<boolean>;
     enabled: boolean;
 };
-function invalidateBalances(queryClient: QueryClient, ...chainKeys: readonly (SpokeChainKey | undefined)[]): void;
+function invalidateBalances(queryClient: import('@tanstack/react-query').QueryClient, ...chainKeys: readonly (import('@sodax/sdk').SpokeChainKey | undefined)[]): void;
 function isBridgeMpcRelayRead(data: DetailedBridgeStatusRead): boolean;
 function isBridgeNotDelivered(data: DetailedBridgeStatusRead): boolean;
 function isUserRejectedError(error: unknown): boolean;
 function loadRadfiSession(address: string): RadfiSession | null;
-function resolveHederaGate(chainKey: SpokeChainKey | undefined, inputs: HederaGateInputs): HederaGateState;
-function resolveNearStorageGate(chainKey: SpokeChainKey | undefined, check: NearStorageCheckResult): NearStorageGateState;
-function resolveStellarGate(chainKey: SpokeChainKey | undefined, inputs: StellarGateInputs): StellarGateState;
-function resolveXrpGate(chainKey: SpokeChainKey | undefined, inputs: XrpGateInputs): XrpGateState;
+function resolveHederaGate(chainKey: import('@sodax/sdk').SpokeChainKey | undefined, inputs: HederaGateInputs): HederaGateState;
+function resolveNearStorageGate(chainKey: import('@sodax/sdk').SpokeChainKey | undefined, check: NearStorageCheckResult): NearStorageGateState;
+function resolveStellarGate(chainKey: import('@sodax/sdk').SpokeChainKey | undefined, inputs: StellarGateInputs): StellarGateState;
+function resolveXrpGate(chainKey: import('@sodax/sdk').SpokeChainKey | undefined, inputs: XrpGateInputs): XrpGateState;
 function runApprovalPlan({ plan, srcChainKey, walletProvider, hookName, onProgress }: {
     plan: ApprovalPlan;
-    srcChainKey: SpokeChainKey;
-    walletProvider: GetWalletProviderType<SpokeChainKey>;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<import('@sodax/sdk').SpokeChainKey>;
     hookName: string;
     onProgress?: ApprovalProgressListener;
 }): Promise<ApprovalHashes>;
 function saveRadfiSession(address: string, session: RadfiSession): void;
-function switchWalletToHedera(walletProvider: GetWalletProviderType<SpokeChainKey> | undefined): Promise<Result<void> | undefined>;
-function toResult<T>(promise: Promise<T>): Promise<Result<T>>;
-function unwrapResult<T>(result: Result<T>): T;
-function useAToken({ params, queryOptions }?: UseATokenParams): UseQueryResult<ATokenData, Error>;
-function useATokensBalances({ params, queryOptions }?: UseATokensBalancesParams): UseQueryResult<Map<Address, bigint>, Error>;
-function useActivateStellarAccount({ mutationOptions }?: MutationHookParams<ActivateStellarAccountResult, UseActivateStellarAccountVars>): SafeUseMutationResult<ActivateStellarAccountResult, Error, UseActivateStellarAccountVars>;
-function useApproveLeveragePositionFunding<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseApproveLeveragePositionFundingVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseApproveLeveragePositionFundingVars<K>>;
+function switchWalletToHedera(walletProvider: import('@sodax/sdk').GetWalletProviderType<import('@sodax/sdk').SpokeChainKey> | undefined): Promise<import('@sodax/sdk').Result<void> | undefined>;
+function toResult<T>(promise: Promise<T>): Promise<import('@sodax/sdk').Result<T>>;
+function unwrapResult<T>(result: import('@sodax/sdk').Result<T>): T;
+function useAToken({ params, queryOptions }?: UseATokenParams): import('@tanstack/react-query').UseQueryResult<ATokenData, Error>;
+function useATokensBalances({ params, queryOptions }?: UseATokensBalancesParams): import('@tanstack/react-query').UseQueryResult<Map<import('viem').Address, bigint>, Error>;
+function useActivateStellarAccount({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').ActivateStellarAccountResult, UseActivateStellarAccountVars>): SafeUseMutationResult<import('@sodax/sdk').ActivateStellarAccountResult, Error, UseActivateStellarAccountVars>;
+function useApproveLeveragePositionFunding<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseApproveLeveragePositionFundingVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseApproveLeveragePositionFundingVars<K>>;
 function useApproveToken({ mutationOptions }?: MutationHookParams<ApproveTokenData, UseApproveTokenVars>): SafeUseMutationResult<ApproveTokenData, Error, UseApproveTokenVars>;
-function useBalances({ params, queryOptions }?: UseBalancesParams): UseQueryResult<Record<string, bigint>>;
-function useBitcoinBalance({ params, queryOptions }?: UseBitcoinBalanceParams): UseQueryResult<bigint, Error>;
+function useBalances({ params, queryOptions }?: UseBalancesParams): import('@tanstack/react-query').UseQueryResult<Record<string, bigint>>;
+function useBitcoinBalance({ params, queryOptions }?: UseBitcoinBalanceParams): import('@tanstack/react-query').UseQueryResult<bigint, Error>;
 function useBitcoinTradingSetup({ chainKey, walletProvider, address }: UseBitcoinTradingSetupParams): BitcoinTradingSetup;
-function useBorrow<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<OutboundSettlement<K>, UseBorrowVars<K>>): SafeUseMutationResult<OutboundSettlement<K>, Error, UseBorrowVars<K>>;
-function useBridge<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseBridgeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseBridgeVars<K>>;
-function useBridgeAllowance<K extends SpokeChainKey>({ params, queryOptions }?: UseBridgeAllowanceParams<K>): UseQueryResult<boolean, Error>;
-function useBridgeApprovalStrategy<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseBridgeApprovalStrategyParams<K>): UseQueryResult<ApprovalStrategy, Error>;
-function useBridgeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseBridgeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseBridgeApproveVars<K>>;
-function useBridgeWithApproval<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<BridgeWithApprovalResponse, UseBridgeWithApprovalVars<K>>): SafeUseMutationResult<BridgeWithApprovalResponse, Error, UseBridgeWithApprovalVars<K>>;
-function useCancelLimitOrder({ mutationOptions }?: MutationHookParams<TxHashPair, CancelLimitOrderParams>): SafeUseMutationResult<TxHashPair, Error, CancelLimitOrderParams>;
-function useCancelSwap({ mutationOptions }?: MutationHookParams<TxHashPair, CancelIntentParams>): SafeUseMutationResult<TxHashPair, Error, CancelIntentParams>;
-function useCancelUnstake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseCancelUnstakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseCancelUnstakeVars<K>>;
-function useClaim<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseClaimVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseClaimVars<K>>;
-function useClaimRewards<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseClaimRewardsVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseClaimRewardsVars<K>>;
-function useConvertedAssets({ params, queryOptions }?: UseConvertedAssetsParams): UseQueryResult<bigint, Error>;
+function useBorrow<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').OutboundSettlement<K>, UseBorrowVars<K>>): SafeUseMutationResult<import('@sodax/sdk').OutboundSettlement<K>, Error, UseBorrowVars<K>>;
+function useBridge<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseBridgeVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseBridgeVars<K>>;
+function useBridgeAllowance<K extends import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseBridgeAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useBridgeApprovalStrategy<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseBridgeApprovalStrategyParams<K>): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').ApprovalStrategy, Error>;
+function useBridgeApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseBridgeApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseBridgeApproveVars<K>>;
+function useBridgeWithApproval<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').BridgeWithApprovalResponse, UseBridgeWithApprovalVars<K>>): SafeUseMutationResult<import('@sodax/sdk').BridgeWithApprovalResponse, Error, UseBridgeWithApprovalVars<K>>;
+function useCancelLimitOrder({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, CancelLimitOrderParams>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, CancelLimitOrderParams>;
+function useCancelSwap({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, CancelIntentParams>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, CancelIntentParams>;
+function useCancelUnstake<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseCancelUnstakeVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseCancelUnstakeVars<K>>;
+function useClaim<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseClaimVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseClaimVars<K>>;
+function useClaimRewards<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseClaimRewardsVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseClaimRewardsVars<K>>;
+function useConvertedAssets({ params, queryOptions }?: UseConvertedAssetsParams): import('@tanstack/react-query').UseQueryResult<bigint, Error>;
 function useCreateDecreaseLiquidityParams({ poolKey, tokenId, percentage, positionInfo, slippageTolerance }: UseCreateDecreaseLiquidityParamsProps): DecreaseLiquidityParamsCore;
 function useCreateDepositParams({ tokenIndex, amount, poolData, poolSpokeAssets }: UseCreateDepositParamsProps): DepositParamsCore | undefined;
-function useCreateLimitOrder<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapResponse, UseCreateLimitOrderVars<K>>): SafeUseMutationResult<SwapResponse, Error, UseCreateLimitOrderVars<K>>;
+function useCreateLimitOrder<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SwapResponse, UseCreateLimitOrderVars<K>>): SafeUseMutationResult<import('@sodax/sdk').SwapResponse, Error, UseCreateLimitOrderVars<K>>;
 function useCreateSupplyLiquidityParams({ poolData, poolKey, minPrice, maxPrice, liquidityToken0Amount, liquidityToken1Amount, slippageTolerance, positionId, isValidPosition }: UseCreateSupplyLiquidityParamsProps): UseCreateSupplyLiquidityParamsResult;
 function useCreateWithdrawParams({ tokenIndex, amount, poolData, poolSpokeAssets, dst }: UseCreateWithdrawParamsProps): WithdrawParamsCore | undefined;
-function useDecreaseLiquidity<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseDecreaseLiquidityVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseDecreaseLiquidityVars<K>>;
-function useDeriveUserWalletAddress({ params, queryOptions }?: UseDeriveUserWalletAddressParams): UseQueryResult<Address, Error>;
-function useDexAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseDexAllowanceParams<K>): UseQueryResult<boolean, Error>;
-function useDexApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseDexApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseDexApproveVars<K>>;
-function useDexDeposit<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseDexDepositVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseDexDepositVars<K>>;
-function useDexWithdraw<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<OutboundSettlement<K>, UseDexWithdrawVars<K>>): SafeUseMutationResult<OutboundSettlement<K>, Error, UseDexWithdrawVars<K>>;
-function useEModes({ queryOptions }?: UseEModesParams): UseQueryResult<EmodeDataHumanized[], Error>;
+function useDecreaseLiquidity<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseDecreaseLiquidityVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseDecreaseLiquidityVars<K>>;
+function useDeriveUserWalletAddress({ params, queryOptions }?: UseDeriveUserWalletAddressParams): import('@tanstack/react-query').UseQueryResult<import('viem').Address, Error>;
+function useDexAllowance<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseDexAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useDexApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseDexApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseDexApproveVars<K>>;
+function useDexDeposit<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseDexDepositVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseDexDepositVars<K>>;
+function useDexWithdraw<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').OutboundSettlement<K>, UseDexWithdrawVars<K>>): SafeUseMutationResult<import('@sodax/sdk').OutboundSettlement<K>, Error, UseDexWithdrawVars<K>>;
+function useEModes({ queryOptions }?: UseEModesParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').EmodeDataHumanized[], Error>;
 function useEnsureRadfiAccessToken({ mutationOptions }?: MutationHookParams<string, UseEnsureRadfiAccessTokenVars>): SafeUseMutationResult<string, Error, UseEnsureRadfiAccessTokenVars>;
-function useEstablishHederaAssociation({ mutationOptions }?: MutationHookParams<Hash, UseEstablishHederaAssociationVars>): SafeUseMutationResult<Hash, Error, UseEstablishHederaAssociationVars>;
+function useEstablishHederaAssociation({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').Hash, UseEstablishHederaAssociationVars>): SafeUseMutationResult<import('@sodax/sdk').Hash, Error, UseEstablishHederaAssociationVars>;
 function useEstablishTrustline({ mutationOptions }?: MutationHookParams<string, UseEstablishTrustlineVars>): SafeUseMutationResult<string, Error, UseEstablishTrustlineVars>;
 function useEstablishXrpTrustline({ mutationOptions }?: MutationHookParams<string, UseEstablishXrpTrustlineVars>): SafeUseMutationResult<string, Error, UseEstablishXrpTrustlineVars>;
-function useEstimateGas<C extends SpokeChainKey>({ mutationOptions }?: MutationHookParams<GetEstimateGasReturnType<C>, EstimateGasParams<C>>): SafeUseMutationResult<GetEstimateGasReturnType<C>, Error, EstimateGasParams<C>>;
-function useExpiredUtxos({ params, queryOptions }?: UseExpiredUtxosParams): UseQueryResult<RadfiUtxo[], Error>;
-function useFeeClaimSwap({ mutationOptions }?: MutationHookParams<IntentAutoSwapResult, UseFeeClaimSwapVars>): SafeUseMutationResult<IntentAutoSwapResult, Error, UseFeeClaimSwapVars>;
-function useFeeClaimWithdraw({ mutationOptions }?: MutationHookParams<TxHashPair, UseFeeClaimWithdrawVars>): SafeUseMutationResult<TxHashPair, Error, UseFeeClaimWithdrawVars>;
-function useFetchAssetsBalances({ params, queryOptions }?: UseFetchAssetsBalancesParams): UseQueryResult<Map<string, PartnerFeeClaimAssetBalance>, Error>;
+function useEstimateGas<C extends import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').GetEstimateGasReturnType<C>, import('@sodax/sdk').EstimateGasParams<C>>): SafeUseMutationResult<import('@sodax/sdk').GetEstimateGasReturnType<C>, Error, import('@sodax/sdk').EstimateGasParams<C>>;
+function useExpiredUtxos({ params, queryOptions }?: UseExpiredUtxosParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').RadfiUtxo[], Error>;
+function useFeeClaimSwap({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').IntentAutoSwapResult, UseFeeClaimSwapVars>): SafeUseMutationResult<import('@sodax/sdk').IntentAutoSwapResult, Error, UseFeeClaimSwapVars>;
+function useFeeClaimWithdraw({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseFeeClaimWithdrawVars>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseFeeClaimWithdrawVars>;
+function useFetchAssetsBalances({ params, queryOptions }?: UseFetchAssetsBalancesParams): import('@tanstack/react-query').UseQueryResult<Map<string, import('@sodax/sdk').PartnerFeeClaimAssetBalance>, Error>;
 function useFundTradingWallet({ mutationOptions }?: MutationHookParams<string, UseFundTradingWalletVars>): SafeUseMutationResult<string, Error, UseFundTradingWalletVars>;
-function useGetAutoSwapPreferences({ params, queryOptions }?: UseGetAutoSwapPreferencesParams): UseQueryResult<AutoSwapPreferences, Error>;
-function useGetBridgeableAmount({ params, queryOptions }?: UseGetBridgeableAmountParams): UseQueryResult<BridgeLimit, Error>;
-function useGetBridgeableTokens({ params, queryOptions }?: UseGetBridgeableTokensParams): UseQueryResult<XToken[], Error>;
-function useGetIntentDetails({ params, queryOptions }?: UseGetIntentDetailsParams): UseQueryResult<Intent, Error>;
-function useGetUserHubWalletAddress({ params, queryOptions }?: UseGetUserHubWalletAddressParams): UseQueryResult<Address, Error>;
-function useGetUserIntent({ params, queryOptions }?: UseGetUserIntentParams): UseQueryResult<Hex, Error>;
-function useHederaDestinationCheck({ params, queryOptions }?: UseHederaDestinationCheckParams): UseQueryResult<HederaDestinationReadiness, Error>;
+function useGetAutoSwapPreferences({ params, queryOptions }?: UseGetAutoSwapPreferencesParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').AutoSwapPreferences, Error>;
+function useGetBridgeableAmount({ params, queryOptions }?: UseGetBridgeableAmountParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').BridgeLimit, Error>;
+function useGetBridgeableTokens({ params, queryOptions }?: UseGetBridgeableTokensParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').XToken[], Error>;
+function useGetIntentDetails({ params, queryOptions }?: UseGetIntentDetailsParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').Intent, Error>;
+function useGetUserHubWalletAddress({ params, queryOptions }?: UseGetUserHubWalletAddressParams): import('@tanstack/react-query').UseQueryResult<import('viem').Address, Error>;
+function useGetUserIntent({ params, queryOptions }?: UseGetUserIntentParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').Hex, Error>;
+function useHederaDestinationCheck({ params, queryOptions }?: UseHederaDestinationCheckParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').HederaDestinationReadiness, Error>;
 function useHederaGate({ dstChainKey, token, address, walletProvider }: UseHederaGateParams): HederaGate;
-function useHubAssetBalances({ params, queryOptions }?: UseHubAssetBalancesParams): UseQueryResult<HubAssetBalance[], Error>;
-function useHubProvider(): EvmHubProvider;
-function useInstantUnstake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseInstantUnstakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseInstantUnstakeVars<K>>;
-function useInstantUnstakeAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseInstantUnstakeAllowanceParams<K>): UseQueryResult<boolean, Error>;
-function useInstantUnstakeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseInstantUnstakeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseInstantUnstakeApproveVars<K>>;
-function useInstantUnstakeRatio({ params, queryOptions }?: UseInstantUnstakeRatioParams): UseQueryResult<bigint, Error>;
-function useIsTokenApproved({ params, queryOptions }?: UseIsTokenApprovedParams): UseQueryResult<boolean, Error>;
-function useLeveragePositionAccount({ params, queryOptions }?: UseLeveragePositionAccountParams): UseQueryResult<LeveragePositionAccount, Error>;
-function useLeveragePositionCollateral({ params, queryOptions }?: UseLeveragePositionCollateralParams): UseQueryResult<LeveragePositionCollateral, Error>;
-function useLeveragePositionFundingAllowance({ params, queryOptions }?: UseLeveragePositionFundingAllowanceParams): UseQueryResult<boolean, Error>;
-function useLeveragePositionInfo({ params, queryOptions }?: UseLeveragePositionInfoParams): UseQueryResult<LeveragePosition, Error>;
+function useHubAssetBalances({ params, queryOptions }?: UseHubAssetBalancesParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').HubAssetBalance[], Error>;
+function useHubProvider(): import('@sodax/sdk').EvmHubProvider;
+function useInstantUnstake<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseInstantUnstakeVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseInstantUnstakeVars<K>>;
+function useInstantUnstakeAllowance<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseInstantUnstakeAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useInstantUnstakeApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseInstantUnstakeApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseInstantUnstakeApproveVars<K>>;
+function useInstantUnstakeRatio({ params, queryOptions }?: UseInstantUnstakeRatioParams): import('@tanstack/react-query').UseQueryResult<bigint, Error>;
+function useIsTokenApproved({ params, queryOptions }?: UseIsTokenApprovedParams): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useLeveragePositionAccount({ params, queryOptions }?: UseLeveragePositionAccountParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeveragePositionAccount, Error>;
+function useLeveragePositionCollateral({ params, queryOptions }?: UseLeveragePositionCollateralParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeveragePositionCollateral, Error>;
+function useLeveragePositionFundingAllowance({ params, queryOptions }?: UseLeveragePositionFundingAllowanceParams): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useLeveragePositionInfo({ params, queryOptions }?: UseLeveragePositionInfoParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeveragePosition, Error>;
 function useLeveragePositionPayoutAddress({ params }?: {
     params?: UseLeveragePositionPayoutAddressParams;
-}): Address | undefined;
-function useLeveragePositionPending({ params, queryOptions }?: UseLeveragePositionPendingParams): UseQueryResult<LeveragePositionPendingState, Error>;
-function useLeveragePositions({ params, queryOptions }?: UseLeveragePositionsParams): UseQueryResult<readonly Address[], Error>;
-function useLeveragePositionsForUser({ params, queryOptions }?: UseLeveragePositionsForUserParams): UseQueryResult<readonly Address[], Error>;
-function useLeverageYieldApprovalStrategy<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseLeverageYieldApprovalStrategyParams<K>): UseQueryResult<ApprovalStrategy, Error>;
-function useLeverageYieldDeposit({ mutationOptions }?: MutationHookParams<LeverageYieldSwapPayload, UseLeverageYieldDepositVars>): SafeUseMutationResult<LeverageYieldSwapPayload, Error, UseLeverageYieldDepositVars>;
-function useLeverageYieldEffectiveApr({ params, queryOptions }?: UseLeverageYieldEffectiveAprParams): UseQueryResult<LeverageYieldEffectiveApr, Error>;
-function useLeverageYieldNotifySolver({ mutationOptions }?: MutationHookParams<SolverExecutionResponse, UseLeverageYieldNotifySolverVars>): SafeUseMutationResult<SolverExecutionResponse, Error, UseLeverageYieldNotifySolverVars>;
-function useLeverageYieldPosition({ params, queryOptions }?: UseLeverageYieldPositionParams): UseQueryResult<LeverageYieldPosition, Error>;
-function useLeverageYieldPreviewRedeem({ params, queryOptions }?: UseLeverageYieldPreviewRedeemParams): UseQueryResult<bigint, Error>;
-function useLeverageYieldQuote({ params, queryOptions }?: UseLeverageYieldQuoteParams): UseQueryResult<LeverageYieldQuote, Error>;
-function useLeverageYieldShareBalances({ params, queryOptions }?: UseLeverageYieldShareBalancesParams): UseQueryResult<LeverageYieldShareHolding, Error>[];
-function useLeverageYieldTotalAssets({ params, queryOptions }?: UseLeverageYieldTotalAssetsParams): UseQueryResult<bigint, Error>;
-function useLeverageYieldVaultSwap<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<VaultSwapResponse, UseLeverageYieldVaultSwapVars<K>>): SafeUseMutationResult<VaultSwapResponse, Error, UseLeverageYieldVaultSwapVars<K>>;
-function useLeverageYieldVaultSwapWithApproval<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<VaultSwapWithApprovalResponse, UseLeverageYieldVaultSwapWithApprovalVars<K>>): SafeUseMutationResult<VaultSwapWithApprovalResponse, Error, UseLeverageYieldVaultSwapWithApprovalVars<K>>;
-function useLeverageYieldWithdraw({ mutationOptions }?: MutationHookParams<LeverageYieldSwapPayload, UseLeverageYieldWithdrawVars>): SafeUseMutationResult<LeverageYieldSwapPayload, Error, UseLeverageYieldWithdrawVars>;
-function useLiquidityAmounts(minPrice: string, maxPrice: string, poolData: PoolData | null): UseLiquidityAmountsResult;
-function useMMAllowance<K extends SpokeChainKey>({ params, queryOptions }?: UseMMAllowanceParams<K>): UseQueryResult<boolean, Error>;
-function useMMApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseMMApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseMMApproveVars<K>>;
-function useMigratebnUSD<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseMigratebnUSDVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseMigratebnUSDVars<K>>;
-function useMigrationAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseMigrationAllowanceParams<K>): UseQueryResult<boolean, Error>;
-function useMigrationApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseMigrationApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseMigrationApproveVars<K>>;
-function useNearStorageCheck({ params, queryOptions }?: UseNearStorageCheckParams): UseQueryResult<boolean, Error>;
+}): import('@sodax/sdk').Address | undefined;
+function useLeveragePositionPending({ params, queryOptions }?: UseLeveragePositionPendingParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeveragePositionPendingState, Error>;
+function useLeveragePositions({ params, queryOptions }?: UseLeveragePositionsParams): import('@tanstack/react-query').UseQueryResult<readonly import('@sodax/sdk').Address[], Error>;
+function useLeveragePositionsForUser({ params, queryOptions }?: UseLeveragePositionsForUserParams): import('@tanstack/react-query').UseQueryResult<readonly import('@sodax/sdk').Address[], Error>;
+function useLeverageYieldApprovalStrategy<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseLeverageYieldApprovalStrategyParams<K>): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').ApprovalStrategy, Error>;
+function useLeverageYieldDeposit({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').LeverageYieldSwapPayload, UseLeverageYieldDepositVars>): SafeUseMutationResult<import('@sodax/sdk').LeverageYieldSwapPayload, Error, UseLeverageYieldDepositVars>;
+function useLeverageYieldEffectiveApr({ params, queryOptions }?: UseLeverageYieldEffectiveAprParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeverageYieldEffectiveApr, Error>;
+function useLeverageYieldNotifySolver({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SolverExecutionResponse, UseLeverageYieldNotifySolverVars>): SafeUseMutationResult<import('@sodax/sdk').SolverExecutionResponse, Error, UseLeverageYieldNotifySolverVars>;
+function useLeverageYieldPosition({ params, queryOptions }?: UseLeverageYieldPositionParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').LeverageYieldPosition, Error>;
+function useLeverageYieldPreviewRedeem({ params, queryOptions }?: UseLeverageYieldPreviewRedeemParams): import('@tanstack/react-query').UseQueryResult<bigint, Error>;
+function useLeverageYieldQuote({ params, queryOptions }?: UseLeverageYieldQuoteParams): import('@tanstack/react-query').UseQueryResult<LeverageYieldQuote, Error>;
+function useLeverageYieldShareBalances({ params, queryOptions }?: UseLeverageYieldShareBalancesParams): import('@tanstack/react-query').UseQueryResult<LeverageYieldShareHolding, Error>[];
+function useLeverageYieldTotalAssets({ params, queryOptions }?: UseLeverageYieldTotalAssetsParams): import('@tanstack/react-query').UseQueryResult<bigint, Error>;
+function useLeverageYieldVaultSwap<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').VaultSwapResponse, UseLeverageYieldVaultSwapVars<K>>): SafeUseMutationResult<import('@sodax/sdk').VaultSwapResponse, Error, UseLeverageYieldVaultSwapVars<K>>;
+function useLeverageYieldVaultSwapWithApproval<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').VaultSwapWithApprovalResponse, UseLeverageYieldVaultSwapWithApprovalVars<K>>): SafeUseMutationResult<import('@sodax/sdk').VaultSwapWithApprovalResponse, Error, UseLeverageYieldVaultSwapWithApprovalVars<K>>;
+function useLeverageYieldWithdraw({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').LeverageYieldSwapPayload, UseLeverageYieldWithdrawVars>): SafeUseMutationResult<import('@sodax/sdk').LeverageYieldSwapPayload, Error, UseLeverageYieldWithdrawVars>;
+function useLiquidityAmounts(minPrice: string, maxPrice: string, poolData: import('@sodax/sdk').PoolData | null): UseLiquidityAmountsResult;
+function useMMAllowance<K extends import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseMMAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useMMApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseMMApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseMMApproveVars<K>>;
+function useMigratebnUSD<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseMigratebnUSDVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseMigratebnUSDVars<K>>;
+function useMigrationAllowance<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseMigrationAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useMigrationApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseMigrationApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseMigrationApproveVars<K>>;
+function useNearStorageCheck({ params, queryOptions }?: UseNearStorageCheckParams): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
 function useNearStorageGate({ dstChainKey, token, accountId, walletProvider }: UseNearStorageGateParams): NearStorageGate;
-function useOpenLeveragePosition<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeveragePositionIntentResult, UseOpenLeveragePositionVars<K>>): SafeUseMutationResult<LeveragePositionIntentResult, Error, UseOpenLeveragePositionVars<K>>;
-function usePartnerCancelIntent({ mutationOptions }?: MutationHookParams<TxReturnType<HubChainKey, false>, UsePartnerCancelIntentVars>): SafeUseMutationResult<TxReturnType<HubChainKey, false>, Error, UsePartnerCancelIntentVars>;
-function usePoolBalances({ params, queryOptions }?: UsePoolBalancesParams): UseQueryResult<UsePoolBalancesResponse, Error>;
-function usePoolData({ params, queryOptions }?: UsePoolDataParams): UseQueryResult<PoolData, Error>;
-function usePools({ queryOptions }?: UsePoolsParams): UseQueryResult<PoolKey[], Error>;
-function usePositionInfo({ params, queryOptions }?: UsePositionInfoParams): UseQueryResult<UsePositionInfoResponse, Error>;
+function useOpenLeveragePosition<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').LeveragePositionIntentResult, UseOpenLeveragePositionVars<K>>): SafeUseMutationResult<import('@sodax/sdk').LeveragePositionIntentResult, Error, UseOpenLeveragePositionVars<K>>;
+function usePartnerCancelIntent({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<import('@sodax/sdk').HubChainKey, false>, UsePartnerCancelIntentVars>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<import('@sodax/sdk').HubChainKey, false>, Error, UsePartnerCancelIntentVars>;
+function usePoolBalances({ params, queryOptions }?: UsePoolBalancesParams): import('@tanstack/react-query').UseQueryResult<UsePoolBalancesResponse, Error>;
+function usePoolData({ params, queryOptions }?: UsePoolDataParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').PoolData, Error>;
+function usePools({ queryOptions }?: UsePoolsParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').PoolKey[], Error>;
+function usePositionInfo({ params, queryOptions }?: UsePositionInfoParams): import('@tanstack/react-query').UseQueryResult<UsePositionInfoResponse, Error>;
 function useRadfiAuth({ mutationOptions }?: MutationHookParams<RadfiAuthResult, UseRadfiAuthVars>): SafeUseMutationResult<RadfiAuthResult, Error, UseRadfiAuthVars>;
-function useRadfiSession(walletProvider: IBitcoinWalletProvider | undefined): UseRadfiSessionReturn;
+function useRadfiSession(walletProvider: import('@sodax/sdk').IBitcoinWalletProvider | undefined): UseRadfiSessionReturn;
 function useRadfiWithdraw({ mutationOptions }?: MutationHookParams<WithdrawResult, UseRadfiWithdrawVars>): SafeUseMutationResult<WithdrawResult, Error, UseRadfiWithdrawVars>;
 function useRegisterNearStorage({ mutationOptions }?: MutationHookParams<string, UseRegisterNearStorageVars>): SafeUseMutationResult<string, Error, UseRegisterNearStorageVars>;
 function useRenewUtxos({ mutationOptions }?: MutationHookParams<string, UseRenewUtxosVars>): SafeUseMutationResult<string, Error, UseRenewUtxosVars>;
-function useRepay<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseRepayVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseRepayVars<K>>;
+function useRepay<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseRepayVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseRepayVars<K>>;
 function useRequestTrustline(token?: string | undefined): ReleasedRequestTrustline;
-function useReservesData({ queryOptions }?: UseReservesDataParams): UseQueryResult<readonly [
-    readonly AggregatedReserveData[],
-    BaseCurrencyInfo
+function useReservesData({ queryOptions }?: UseReservesDataParams): import('@tanstack/react-query').UseQueryResult<readonly [
+    readonly import('@sodax/sdk').AggregatedReserveData[],
+    import('@sodax/sdk').BaseCurrencyInfo
 ], Error>;
-function useReservesHumanized({ queryOptions }?: UseReservesHumanizedParams): UseQueryResult<ReservesDataHumanized, Error>;
-function useReservesList({ queryOptions }?: UseReservesListParams): UseQueryResult<readonly Address[], Error>;
-function useReservesUsdFormat({ queryOptions }?: UseReservesUsdFormatParams): UseQueryResult<ReserveUsdFormat[], Error>;
-function useRunLeveragePositionOperation<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseRunLeveragePositionOperationVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseRunLeveragePositionOperationVars<K>>;
-function useSafeMutation<TData, TError, TVars, TContext = unknown>(options: UseMutationOptions<TData, TError, TVars, TContext>): SafeUseMutationResult<TData, TError, TVars, TContext>;
-function useSetSwapPreference<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseSetSwapPreferenceVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseSetSwapPreferenceVars<K>>;
-function useSponsorConfig({ queryOptions }?: UseSponsorConfigParams): UseQueryResult<StellarSponsorConfig, Error>;
-function useStake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseStakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseStakeVars<K>>;
-function useStakeAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseStakeAllowanceParams<K>): UseQueryResult<boolean, Error>;
-function useStakeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseStakeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseStakeApproveVars<K>>;
-function useStakeRatio({ params, queryOptions }?: UseStakeRatioParams): UseQueryResult<[
+function useReservesHumanized({ queryOptions }?: UseReservesHumanizedParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').ReservesDataHumanized, Error>;
+function useReservesList({ queryOptions }?: UseReservesListParams): import('@tanstack/react-query').UseQueryResult<readonly import('@sodax/sdk').Address[], Error>;
+function useReservesUsdFormat({ queryOptions }?: UseReservesUsdFormatParams): import('@tanstack/react-query').UseQueryResult<ReserveUsdFormat[], Error>;
+function useRunLeveragePositionOperation<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseRunLeveragePositionOperationVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseRunLeveragePositionOperationVars<K>>;
+function useSafeMutation<TData, TError, TVars, TContext = unknown>(options: import('@tanstack/react-query').UseMutationOptions<TData, TError, TVars, TContext>): SafeUseMutationResult<TData, TError, TVars, TContext>;
+function useSetSwapPreference<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseSetSwapPreferenceVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseSetSwapPreferenceVars<K>>;
+function useSponsorConfig({ queryOptions }?: UseSponsorConfigParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').StellarSponsorConfig, Error>;
+function useStake<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseStakeVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseStakeVars<K>>;
+function useStakeAllowance<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseStakeAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useStakeApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseStakeApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseStakeApproveVars<K>>;
+function useStakeRatio({ params, queryOptions }?: UseStakeRatioParams): import('@tanstack/react-query').UseQueryResult<[
     bigint,
     bigint
 ], Error>;
-function useStakingConfig({ queryOptions }?: UseStakingConfigParams): UseQueryResult<StakingConfig, Error>;
-function useStakingInfo({ params, queryOptions }?: UseStakingInfoParams): UseQueryResult<StakingInfo, Error>;
-function useStellarAccountActive({ params, queryOptions }?: UseStellarAccountActiveParams): UseQueryResult<boolean, Error>;
-function useStellarAccountStatus({ params, queryOptions }?: UseStellarAccountStatusParams): UseQueryResult<StellarAccountStatus, Error>;
-function useStellarDestinationCheck({ params, queryOptions }?: UseStellarDestinationCheckParams): UseQueryResult<StellarDestinationReadiness, Error>;
+function useStakingConfig({ queryOptions }?: UseStakingConfigParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').StakingConfig, Error>;
+function useStakingInfo({ params, queryOptions }?: UseStakingInfoParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').StakingInfo, Error>;
+function useStellarAccountActive({ params, queryOptions }?: UseStellarAccountActiveParams): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useStellarAccountStatus({ params, queryOptions }?: UseStellarAccountStatusParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').StellarAccountStatus, Error>;
+function useStellarDestinationCheck({ params, queryOptions }?: UseStellarDestinationCheckParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').StellarDestinationReadiness, Error>;
 function useStellarGate({ dstChainKey, token, amount, address, walletProvider }: UseStellarGateParams): StellarGate;
-function useStellarTrustlineCheck({ params, queryOptions }?: UseStellarTrustlineCheckParams): UseQueryResult<boolean, Error>;
-function useSubmitLeveragePositionIntent<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeveragePositionIntentResult, UseSubmitLeveragePositionIntentVars<K>>): SafeUseMutationResult<LeveragePositionIntentResult, Error, UseSubmitLeveragePositionIntentVars<K>>;
-function useSupply<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseSupplyVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseSupplyVars<K>>;
-function useSupplyLiquidity<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseSupplyLiquidityVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseSupplyLiquidityVars<K>>;
-function useSwap<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapResponse, UseSwapVars<K>>): SafeUseMutationResult<SwapResponse, Error, UseSwapVars<K>>;
-function useSwapAllowance<K extends SpokeChainKey>({ params, queryOptions }?: UseSwapAllowanceParams<K>): UseQueryResult<boolean, Error>;
-function useSwapApprovalStrategy<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseSwapApprovalStrategyParams<K>): UseQueryResult<SwapApprovalStrategy, Error>;
-function useSwapApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseSwapApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseSwapApproveVars<K>>;
-function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({ intentParams, srcWalletProvider, dstWalletProvider, chainSwitch, dstChainSwitch, externalBlocked, allowAccountUpgrade, extras, timeout, mutationOptions }: UseSwapLifecycleParams<K>): SwapLifecycle<K>;
-function useSwapWithApproval<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapWithApprovalResponse, UseSwapWithApprovalVars<K>>): SafeUseMutationResult<SwapWithApprovalResponse, Error, UseSwapWithApprovalVars<K>>;
+function useStellarTrustlineCheck({ params, queryOptions }?: UseStellarTrustlineCheckParams): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useSubmitLeveragePositionIntent<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').LeveragePositionIntentResult, UseSubmitLeveragePositionIntentVars<K>>): SafeUseMutationResult<import('@sodax/sdk').LeveragePositionIntentResult, Error, UseSubmitLeveragePositionIntentVars<K>>;
+function useSupply<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseSupplyVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseSupplyVars<K>>;
+function useSupplyLiquidity<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseSupplyLiquidityVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseSupplyLiquidityVars<K>>;
+function useSwap<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SwapResponse, UseSwapVars<K>>): SafeUseMutationResult<import('@sodax/sdk').SwapResponse, Error, UseSwapVars<K>>;
+function useSwapAllowance<K extends import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseSwapAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useSwapApprovalStrategy<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseSwapApprovalStrategyParams<K>): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').SwapApprovalStrategy, Error>;
+function useSwapApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseSwapApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseSwapApproveVars<K>>;
+function useSwapLifecycle<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ intentParams, srcWalletProvider, dstWalletProvider, chainSwitch, dstChainSwitch, externalBlocked, allowAccountUpgrade, extras, timeout, mutationOptions }: UseSwapLifecycleParams<K>): SwapLifecycle<K>;
+function useSwapWithApproval<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SwapWithApprovalResponse, UseSwapWithApprovalVars<K>>): SafeUseMutationResult<import('@sodax/sdk').SwapWithApprovalResponse, Error, UseSwapWithApprovalVars<K>>;
 function useTradingWallet(walletAddress: string | undefined): UseTradingWalletReturn;
-function useTradingWalletBalance({ params, queryOptions }?: UseTradingWalletBalanceParams): UseQueryResult<RadfiWalletBalance, Error>;
-function useUnstake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseUnstakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseUnstakeVars<K>>;
-function useUnstakeAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseUnstakeAllowanceParams<K>): UseQueryResult<boolean, Error>;
-function useUnstakeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseUnstakeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseUnstakeApproveVars<K>>;
-function useUnstakingInfo({ params, queryOptions }?: UseUnstakingInfoParams): UseQueryResult<UnstakingInfo, Error>;
-function useUnstakingInfoWithPenalty({ params, queryOptions }?: UseUnstakingInfoWithPenaltyParams): UseQueryResult<UnstakingInfoWithPenalty, Error>;
-function useUserFormattedSummary({ params, queryOptions }?: UseUserFormattedSummaryParams): UseQueryResult<FormatUserSummaryResponse<FormatReserveUSDResponse>, Error>;
-function useUserReservesData({ params, queryOptions }?: UseUserReservesDataParams): UseQueryResult<readonly [
-    readonly UserReserveData[],
+function useTradingWalletBalance({ params, queryOptions }?: UseTradingWalletBalanceParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').RadfiWalletBalance, Error>;
+function useUnstake<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseUnstakeVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseUnstakeVars<K>>;
+function useUnstakeAllowance<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseUnstakeAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
+function useUnstakeApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseUnstakeApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseUnstakeApproveVars<K>>;
+function useUnstakingInfo({ params, queryOptions }?: UseUnstakingInfoParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').UnstakingInfo, Error>;
+function useUnstakingInfoWithPenalty({ params, queryOptions }?: UseUnstakingInfoWithPenaltyParams): import('@tanstack/react-query').UseQueryResult<UnstakingInfoWithPenalty, Error>;
+function useUserFormattedSummary({ params, queryOptions }?: UseUserFormattedSummaryParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').FormatUserSummaryResponse<import('@sodax/sdk').FormatReserveUSDResponse>, Error>;
+function useUserReservesData({ params, queryOptions }?: UseUserReservesDataParams): import('@tanstack/react-query').UseQueryResult<readonly [
+    readonly import('@sodax/sdk').UserReserveData[],
     number
 ], Error>;
-function useWithdraw<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<OutboundSettlement<K>, UseWithdrawVars<K>>): SafeUseMutationResult<OutboundSettlement<K>, Error, UseWithdrawVars<K>>;
-function useWithdrawHubAsset<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SendMessageReturnType<K, false>, UseWithdrawHubAssetVars<K>>): SafeUseMutationResult<SendMessageReturnType<K, false>, Error, UseWithdrawHubAssetVars<K>>;
-function useXBalances({ params, queryOptions }?: UseXBalancesParams): UseQueryResult<Record<string, bigint>>;
-function useXrpDestinationCheck({ params, queryOptions }?: UseXrpDestinationCheckParams): UseQueryResult<XrpDestinationReadiness, Error>;
+function useWithdraw<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').OutboundSettlement<K>, UseWithdrawVars<K>>): SafeUseMutationResult<import('@sodax/sdk').OutboundSettlement<K>, Error, UseWithdrawVars<K>>;
+function useWithdrawHubAsset<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SendMessageReturnType<K, false>, UseWithdrawHubAssetVars<K>>): SafeUseMutationResult<import('@sodax/sdk').SendMessageReturnType<K, false>, Error, UseWithdrawHubAssetVars<K>>;
+function useXBalances({ params, queryOptions }?: UseXBalancesParams): import('@tanstack/react-query').UseQueryResult<Record<string, bigint>>;
+function useXrpDestinationCheck({ params, queryOptions }?: UseXrpDestinationCheckParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').XrpDestinationReadiness, Error>;
 function useXrpGate({ dstChainKey, token, address, amount, maxAmount, walletProvider }: UseXrpGateParams): XrpGate;
-function useXrpTrustlineReserveCheck({ params, queryOptions }?: UseXrpTrustlineReserveCheckParams): UseQueryResult<boolean, Error>;
+function useXrpTrustlineReserveCheck({ params, queryOptions }?: UseXrpTrustlineReserveCheckParams): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
 interface BalancesInputs {
-    chainKey: SpokeChainKey | undefined;
-    tokens: readonly XToken[];
+    chainKey: import('@sodax/sdk').SpokeChainKey | undefined;
+    tokens: readonly import('@sodax/sdk').XToken[];
     address: string | undefined;
     accountAddress?: string;
 }
 interface BitcoinTradingSetup {
-    wallet: IBitcoinWalletProvider | undefined;
-    tradingBalance: RadfiWalletBalance | undefined;
+    wallet: import('@sodax/sdk').IBitcoinWalletProvider | undefined;
+    tradingBalance: import('@sodax/sdk').RadfiWalletBalance | undefined;
 }
 interface HederaGate extends HederaGateState {
     isChecking: boolean;
     error: Error | undefined;
     retry: () => void;
     isRequestingAssociation: boolean;
-    requestAssociation: () => Promise<Result<Hash> | undefined>;
+    requestAssociation: () => Promise<import('@sodax/sdk').Result<import('@sodax/sdk').Hash> | undefined>;
 }
 interface HederaGateInputs {
-    readinessCheck: HederaCheckResult<HederaDestinationReadiness>;
+    readinessCheck: HederaCheckResult<import('@sodax/sdk').HederaDestinationReadiness>;
     requiresAssociation: boolean;
 }
 interface HederaGateState {
@@ -1015,7 +1015,7 @@ interface NearStorageGate {
     checkFailed: boolean;
     retry: () => void;
     isRegistering: boolean;
-    registerStorage: () => Promise<Result<string> | undefined>;
+    registerStorage: () => Promise<import('@sodax/sdk').Result<string> | undefined>;
 }
 interface NearStorageGateState {
     isNear: boolean;
@@ -1023,11 +1023,11 @@ interface NearStorageGateState {
     blocksAction: boolean;
 }
 interface SodaxContextType {
-    sodax: Sodax;
+    sodax: import('@sodax/sdk').Sodax;
 }
 interface SodaxProviderProps {
-    children: ReactNode;
-    config?: SodaxOptions;
+    children: import('react').ReactNode;
+    config?: import('@sodax/sdk').SodaxOptions;
 }
 interface StellarGate extends StellarGateState {
     isChecking: boolean;
@@ -1035,11 +1035,11 @@ interface StellarGate extends StellarGateState {
     retry: () => void;
     isActivating: boolean;
     isRequestingTrustline: boolean;
-    activate: () => Promise<Result<ActivateStellarAccountResult> | undefined>;
-    requestTrustline: () => Promise<Result<string> | undefined>;
+    activate: () => Promise<import('@sodax/sdk').Result<import('@sodax/sdk').ActivateStellarAccountResult> | undefined>;
+    requestTrustline: () => Promise<import('@sodax/sdk').Result<string> | undefined>;
 }
 interface StellarGateInputs {
-    statusCheck: StellarCheckResult<StellarAccountStatus>;
+    statusCheck: StellarCheckResult<import('@sodax/sdk').StellarAccountStatus>;
     trustlineCheck: StellarCheckResult<boolean>;
     isNativeToken: boolean;
     trustlineUnauthorized?: boolean;
@@ -1054,41 +1054,41 @@ interface StellarGateState {
     blocksAction: boolean;
 }
 interface UseBitcoinTradingSetupParams {
-    chainKey: SpokeChainKey;
-    walletProvider: IWalletProvider | undefined;
+    chainKey: import('@sodax/sdk').SpokeChainKey;
+    walletProvider: import('@sodax/sdk').IWalletProvider | undefined;
     address: string | undefined;
 }
 interface UseHederaGateParams {
-    dstChainKey: SpokeChainKey | undefined;
+    dstChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
-    walletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<import('@sodax/sdk').SpokeChainKey> | undefined;
 }
 interface UseNearStorageGateParams {
-    dstChainKey: SpokeChainKey | undefined;
+    dstChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     accountId: string | undefined;
-    walletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<import('@sodax/sdk').SpokeChainKey> | undefined;
 }
 interface UseStellarGateParams {
-    dstChainKey: SpokeChainKey | undefined;
+    dstChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     amount: bigint | undefined;
     address: string | undefined;
-    walletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<import('@sodax/sdk').SpokeChainKey> | undefined;
 }
 interface UseXrpGateParams {
-    dstChainKey: SpokeChainKey | undefined;
+    dstChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
     amount: bigint | undefined;
     maxAmount?: bigint;
-    walletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<import('@sodax/sdk').SpokeChainKey> | undefined;
 }
 interface XBalancesInputs {
-    xService: IXServiceBase | undefined;
-    xChainId: SpokeChainKey | undefined;
-    xTokens: readonly XToken[];
+    xService: import('@sodax/sdk').IXServiceBase | undefined;
+    xChainId: import('@sodax/sdk').SpokeChainKey | undefined;
+    xTokens: readonly import('@sodax/sdk').XToken[];
     address: string | undefined;
 }
 interface XrpGate extends XrpGateState {
@@ -1096,10 +1096,10 @@ interface XrpGate extends XrpGateState {
     error: Error | undefined;
     retry: () => void;
     isRequestingTrustline: boolean;
-    requestTrustline: () => Promise<Result<string> | undefined>;
+    requestTrustline: () => Promise<import('@sodax/sdk').Result<string> | undefined>;
 }
 interface XrpGateInputs {
-    readinessCheck: XrpCheckResult<XrpDestinationReadiness>;
+    readinessCheck: XrpCheckResult<import('@sodax/sdk').XrpDestinationReadiness>;
     reserveCheck: XrpCheckResult<boolean>;
     requiresTrustline: boolean;
 }
@@ -1111,8 +1111,8 @@ interface XrpGateState {
     checkFailed: boolean;
     blocksAction: boolean;
 }
-type ATokenData = Erc20Token & {
-    chainKey: ChainKey;
+type ATokenData = import('@sodax/sdk').Erc20Token & {
+    chainKey: import('@sodax/sdk').ChainKey;
 };
 type ApprovalHashes = {
     readonly resetTxHash?: string;
@@ -1120,8 +1120,8 @@ type ApprovalHashes = {
 };
 type ApprovalPhase = 'signing' | 'broadcast' | 'confirmed' | 'failed';
 type ApprovalPlan = {
-    readonly tx: RawTxReturnType;
-    readonly resetTx?: RawTxReturnType;
+    readonly tx: import('@sodax/sdk').RawTxReturnType;
+    readonly resetTx?: import('@sodax/sdk').RawTxReturnType;
 };
 type ApprovalProgress = {
     readonly step: ApprovalStepId;
@@ -1133,59 +1133,59 @@ type ApprovalProgress = {
 };
 type ApprovalProgressListener = (progress: ApprovalProgress) => void;
 type ApprovalStepId = 'allowance-reset' | 'approve';
-type ApproveTokenData = TxReturnType<HubChainKey, false>;
+type ApproveTokenData = import('@sodax/sdk').TxReturnType<import('@sodax/sdk').HubChainKey, false>;
 type BackendPaginationParams = {
     offset: string;
     limit: string;
 };
 type BridgeApiApprovalHashes = ApprovalHashes;
-type CancelIntentParams<K extends SpokeChainKey = SpokeChainKey> = {
+type CancelIntentParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
     srcChainKey: K;
-    walletProvider: GetWalletProviderType<K>;
-    intent: Intent;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
+    intent: import('@sodax/sdk').Intent;
 };
-type CancelLimitOrderParams<K extends SpokeChainKey = SpokeChainKey> = {
+type CancelLimitOrderParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
     srcChainKey: K;
-    walletProvider: GetWalletProviderType<K>;
-    intent: Intent;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
+    intent: import('@sodax/sdk').Intent;
     timeout?: number;
 };
 type CreateSodaxQueryClientOptions = {
     onMutationError?: (error: unknown) => void;
-    config?: QueryClientConfig;
+    config?: import('@tanstack/react-query').QueryClientConfig;
 };
-type DecreaseLiquidityParamsCore = Omit<ClDecreaseLiquidityParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
-type DepositParamsCore = Omit<CreateAssetDepositParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
-type DetailedBridgeStatusRead = Result<DetailedBridgeStatus, BridgeDetailedStatusError> | undefined;
-type HederaBlockedReason = Exclude<Extract<HederaDestinationReadiness, {
+type DecreaseLiquidityParamsCore = Omit<import('@sodax/sdk').ClDecreaseLiquidityParams<import('@sodax/sdk').SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
+type DepositParamsCore = Omit<import('@sodax/sdk').CreateAssetDepositParams<import('@sodax/sdk').SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
+type DetailedBridgeStatusRead = import('@sodax/sdk').Result<import('@sodax/sdk').DetailedBridgeStatus, import('@sodax/sdk').BridgeDetailedStatusError> | undefined;
+type HederaBlockedReason = Exclude<Extract<import('@sodax/sdk').HederaDestinationReadiness, {
     ready: false;
 }>['reason'], 'not_associated'>;
-type HederaCheckResult<T> = Pick<UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
+type HederaCheckResult<T> = Pick<import('@tanstack/react-query').UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
 type HederaDestinationReader = {
     spoke: {
-        hedera: Pick<Sodax['spoke']['hedera'], 'checkDestination'>;
+        hedera: Pick<import('@sodax/sdk').Sodax['spoke']['hedera'], 'checkDestination'>;
     };
 };
 type LeverageYieldApiApprovalHashes = ApprovalHashes;
-type LeverageYieldQuote = Awaited<ReturnType<Sodax['leverageYield']['getQuote']>> | undefined;
+type LeverageYieldQuote = Awaited<ReturnType<import('@sodax/sdk').Sodax['leverageYield']['getQuote']>> | undefined;
 type LeverageYieldQuoteReader = {
-    config: Pick<Sodax['config'], 'leverageYieldPartnerFee'>;
-    leverageYield: Pick<Sodax['leverageYield'], 'getQuote'>;
+    config: Pick<import('@sodax/sdk').Sodax['config'], 'leverageYieldPartnerFee'>;
+    leverageYield: Pick<import('@sodax/sdk').Sodax['leverageYield'], 'getQuote'>;
 };
 type LeverageYieldShareHolder = {
-    chainKey: SpokeChainKey;
+    chainKey: import('@sodax/sdk').SpokeChainKey;
     address: string;
 };
 type LeverageYieldShareHolding = {
-    chainKey: SpokeChainKey;
-    holder: Address;
+    chainKey: import('@sodax/sdk').SpokeChainKey;
+    holder: import('@sodax/sdk').Address;
     shares: bigint;
 };
-type MutationHookOptions<TData, TVars, TError = Error, TContext = unknown> = Omit<UseMutationOptions<TData, TError, TVars, TContext>, 'mutationFn'>;
+type MutationHookOptions<TData, TVars, TError = Error, TContext = unknown> = Omit<import('@tanstack/react-query').UseMutationOptions<TData, TError, TVars, TContext>, 'mutationFn'>;
 type MutationHookParams<TData, TVars, TError = Error, TContext = unknown> = {
     mutationOptions?: MutationHookOptions<TData, TVars, TError, TContext>;
 };
-type NearStorageCheckResult = Pick<UseQueryResult<boolean>, 'isLoading' | 'data'>;
+type NearStorageCheckResult = Pick<import('@tanstack/react-query').UseQueryResult<boolean>, 'isLoading' | 'data'>;
 type RadfiAuthResult = {
     accessToken: string;
     refreshToken: string;
@@ -1201,7 +1201,7 @@ type ReadHookParams<TData, TParams = Record<string, never>, TError = Error> = {
     params?: TParams;
     queryOptions?: ReadQueryOptions<TData, TError>;
 };
-type ReadQueryOptions<TData, TError = Error> = Omit<UseQueryOptions<TData, TError>, 'queryKey' | 'queryFn' | 'enabled'>;
+type ReadQueryOptions<TData, TError = Error> = Omit<import('@tanstack/react-query').UseQueryOptions<TData, TError>, 'queryKey' | 'queryFn' | 'enabled'>;
 type ReleasedRequestTrustline = {
     requestTrustline: (params: UseEstablishTrustlineVars) => Promise<string>;
     isLoading: boolean;
@@ -1209,38 +1209,38 @@ type ReleasedRequestTrustline = {
     error: Error | null;
     data: string | null;
 };
-type ReserveUsdFormat = ReserveDataHumanized & FormatReserveUSDResponse;
-type SafeUseMutationResult<TData, TError, TVars, TContext = unknown> = UseMutationResult<TData, TError, TVars, TContext> & {
-    mutateAsyncSafe: (vars: TVars, options?: MutateOptions<TData, TError, TVars, TContext>) => Promise<Result<TData>>;
+type ReserveUsdFormat = import('@sodax/sdk').ReserveDataHumanized & import('@sodax/sdk').FormatReserveUSDResponse;
+type SafeUseMutationResult<TData, TError, TVars, TContext = unknown> = import('@tanstack/react-query').UseMutationResult<TData, TError, TVars, TContext> & {
+    mutateAsyncSafe: (vars: TVars, options?: import('@tanstack/react-query').MutateOptions<TData, TError, TVars, TContext>) => Promise<import('@sodax/sdk').Result<TData>>;
 };
 type SponsorConfigReader = {
-    sponsoring: Pick<Sodax['sponsoring'], 'getStellarSponsorConfig'>;
+    sponsoring: Pick<import('@sodax/sdk').Sodax['sponsoring'], 'getStellarSponsorConfig'>;
 };
 type StellarAccountReader = {
-    sponsoring: Pick<Sodax['sponsoring'], 'isStellarAccountActive'>;
+    sponsoring: Pick<import('@sodax/sdk').Sodax['sponsoring'], 'isStellarAccountActive'>;
 };
 type StellarAccountStatusReader = {
-    sponsoring: Pick<Sodax['sponsoring'], 'getStellarAccountStatus'>;
+    sponsoring: Pick<import('@sodax/sdk').Sodax['sponsoring'], 'getStellarAccountStatus'>;
 };
-type StellarCheckResult<T> = Pick<UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
+type StellarCheckResult<T> = Pick<import('@tanstack/react-query').UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
 type StellarDestinationReader = {
     spoke: {
-        stellar: Pick<Sodax['spoke']['stellar'], 'checkDestination'>;
+        stellar: Pick<import('@sodax/sdk').Sodax['spoke']['stellar'], 'checkDestination'>;
     };
 };
 type StellarTrustlineReader = {
     spoke: {
-        stellar: Pick<Sodax['spoke']['stellar'], 'hasSufficientTrustline'>;
+        stellar: Pick<import('@sodax/sdk').Sodax['spoke']['stellar'], 'hasSufficientTrustline'>;
     };
 };
-type SwapLifecycle<K extends SpokeChainKey = SpokeChainKey> = {
+type SwapLifecycle<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
     state: SwapLifecycleState;
     error: Error | undefined;
-    next: () => Promise<Result<unknown> | undefined>;
+    next: () => Promise<import('@sodax/sdk').Result<unknown> | undefined>;
     reset: () => void;
-    approvalStrategy: UseQueryResult<SwapApprovalStrategy, Error>;
-    swap: SafeUseMutationResult<SwapWithApprovalResponse, Error, UseSwapWithApprovalVars<K>>;
-    status: UseQueryResult<UseDetailedStatusResult>;
+    approvalStrategy: import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').SwapApprovalStrategy, Error>;
+    swap: SafeUseMutationResult<import('@sodax/sdk').SwapWithApprovalResponse, Error, UseSwapWithApprovalVars<K>>;
+    status: import('@tanstack/react-query').UseQueryResult<UseDetailedStatusResult>;
     stellar: StellarGate;
     nearStorage: NearStorageGate;
     xrp: XrpGate;
@@ -1257,17 +1257,17 @@ type SwapLifecycleState = {
     reason: SwapSetupReason;
 } | {
     kind: 'ready';
-    approvalStrategy: SwapApprovalStrategy;
+    approvalStrategy: import('@sodax/sdk').SwapApprovalStrategy;
 } | {
     kind: 'submitting';
 } | {
     kind: 'pending';
-    srcChainKey: SpokeChainKey;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey;
     srcTxHash: string;
     error?: Error;
 } | {
     kind: 'pending';
-    srcChainKey: SpokeChainKey;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey;
     srcTxHash?: never;
     recovery: unknown;
     error: Error;
@@ -1278,82 +1278,82 @@ type SwapLifecycleState = {
     error: Error;
 } | {
     kind: 'settled';
-    srcChainKey: SpokeChainKey;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey;
     srcTxHash: string;
-    fillTxHash?: Hex;
+    fillTxHash?: import('@sodax/sdk').Hex;
 } | {
     kind: 'failed';
     error: Error;
-    srcChainKey?: SpokeChainKey;
+    srcChainKey?: import('@sodax/sdk').SpokeChainKey;
     srcTxHash?: string;
 };
-type SwapQuote = Awaited<ReturnType<Sodax['swaps']['getQuote']>> | undefined;
+type SwapQuote = Awaited<ReturnType<import('@sodax/sdk').Sodax['swaps']['getQuote']>> | undefined;
 type SwapQuoteReader = {
-    swaps: Pick<Sodax['swaps'], 'getQuote' | 'partnerFee'>;
+    swaps: Pick<import('@sodax/sdk').Sodax['swaps'], 'getQuote' | 'partnerFee'>;
 };
 type SwapSetupReason = 'stellarActivation' | 'stellarFunding' | 'stellarTrustline' | 'stellarCheckFailed' | 'stellarBlocked' | 'nearStorage' | 'nearStorageCheckFailed' | 'xrpTrustline' | 'xrpFunding' | 'xrpBlocked' | 'xrpCheckFailed' | 'hederaAssociation' | 'hederaBlocked' | 'hederaCheckFailed' | 'external';
 type SwapsApiApprovalHashes = ApprovalHashes;
 type SwapsApiBroadcastWithApprovalResult = {
-    txHash: Hash;
-    approvalStrategy: Exclude<ApprovalStrategy, 'not-required'>;
+    txHash: import('@sodax/sdk').Hash;
+    approvalStrategy: Exclude<import('@sodax/sdk').ApprovalStrategy, 'not-required'>;
     approval?: ApprovalHashes;
 };
-type UnstakingInfoWithPenalty = UnstakingInfo & {
-    requestsWithPenalty: UnstakeRequestWithPenalty[];
+type UnstakingInfoWithPenalty = import('@sodax/sdk').UnstakingInfo & {
+    requestsWithPenalty: import('@sodax/sdk').UnstakeRequestWithPenalty[];
 };
 type UseATokenParams = ReadHookParams<ATokenData, {
-    aToken: Address | string | undefined;
+    aToken: import('viem').Address | string | undefined;
 }>;
-type UseATokensBalancesParams = ReadHookParams<Map<Address, bigint>, {
-    aTokens: readonly Address[];
-    spokeChainKey: SpokeChainKey | undefined;
+type UseATokensBalancesParams = ReadHookParams<Map<import('viem').Address, bigint>, {
+    aTokens: readonly import('viem').Address[];
+    spokeChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     userAddress: string | undefined;
 }>;
-type UseActivateStellarAccountVars = ActivateStellarAccountParams;
-type UseApproveLeveragePositionFundingVars<K extends SpokeChainKey = SpokeChainKey> = {
+type UseActivateStellarAccountVars = import('@sodax/sdk').ActivateStellarAccountParams;
+type UseApproveLeveragePositionFundingVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
     srcChainKey: K;
     srcAddress: string;
     token: string;
     amount: bigint;
-    walletProvider?: GetWalletProviderType<K>;
+    walletProvider?: import('@sodax/sdk').GetWalletProviderType<K>;
 };
-type UseApproveTokenVars = Omit<FeeTokenApproveAction<HubChainKey, false>, 'raw'>;
-type UseBackendAllMoneyMarketAssetsParams = ReadHookParams<MoneyMarketAsset[]>;
-type UseBackendAllMoneyMarketBorrowersParams = ReadHookParams<MoneyMarketBorrowers | undefined, {
+type UseApproveTokenVars = Omit<import('@sodax/sdk').FeeTokenApproveAction<import('@sodax/sdk').HubChainKey, false>, 'raw'>;
+type UseBackendAllMoneyMarketAssetsParams = ReadHookParams<import('@sodax/sdk').MoneyMarketAsset[]>;
+type UseBackendAllMoneyMarketBorrowersParams = ReadHookParams<import('@sodax/sdk').MoneyMarketBorrowers | undefined, {
     pagination: BackendPaginationParams;
 }>;
-type UseBackendIntentByHashParams = ReadHookParams<IntentResponse | undefined, {
+type UseBackendIntentByHashParams = ReadHookParams<import('@sodax/sdk').IntentResponse | undefined, {
     intentHash: string | undefined;
 }>;
-type UseBackendIntentByTxHashParams = ReadHookParams<IntentResponse | undefined, {
+type UseBackendIntentByTxHashParams = ReadHookParams<import('@sodax/sdk').IntentResponse | undefined, {
     txHash: string | undefined;
 }>;
-type UseBackendMoneyMarketAssetBorrowersParams = ReadHookParams<MoneyMarketAssetBorrowers | undefined, {
+type UseBackendMoneyMarketAssetBorrowersParams = ReadHookParams<import('@sodax/sdk').MoneyMarketAssetBorrowers | undefined, {
     reserveAddress: string | undefined;
     pagination: BackendPaginationParams;
 }>;
-type UseBackendMoneyMarketAssetParams = ReadHookParams<MoneyMarketAsset | undefined, {
+type UseBackendMoneyMarketAssetParams = ReadHookParams<import('@sodax/sdk').MoneyMarketAsset | undefined, {
     reserveAddress: string | undefined;
 }>;
-type UseBackendMoneyMarketAssetSuppliersParams = ReadHookParams<MoneyMarketAssetSuppliers | undefined, {
+type UseBackendMoneyMarketAssetSuppliersParams = ReadHookParams<import('@sodax/sdk').MoneyMarketAssetSuppliers | undefined, {
     reserveAddress: string | undefined;
     pagination: BackendPaginationParams;
 }>;
-type UseBackendMoneyMarketPositionParams = ReadHookParams<MoneyMarketPosition | undefined, {
+type UseBackendMoneyMarketPositionParams = ReadHookParams<import('@sodax/sdk').MoneyMarketPosition | undefined, {
     userAddress: string | undefined;
 }>;
-type UseBackendOracleCandlesParams = ReadHookParams<OracleCandlesResponse, {
+type UseBackendOracleCandlesParams = ReadHookParams<import('@sodax/sdk').OracleCandlesResponse, {
     symbol: string;
-    interval: OracleCandleInterval;
+    interval: import('@sodax/sdk').OracleCandleInterval;
     from: number;
     to: number;
 }>;
-type UseBackendOracleMarketsParams = ReadHookParams<OracleMarketsResponse>;
-type UseBackendOrderbookParams = ReadHookParams<OrderbookResponse, {
+type UseBackendOracleMarketsParams = ReadHookParams<import('@sodax/sdk').OracleMarketsResponse>;
+type UseBackendOrderbookParams = ReadHookParams<import('@sodax/sdk').OrderbookResponse, {
     pagination: BackendPaginationParams;
 }>;
-type UseBackendUserIntentsParams = ReadHookParams<UserIntentsResponse | undefined, {
-    userAddress: Address | undefined;
+type UseBackendUserIntentsParams = ReadHookParams<import('@sodax/sdk').UserIntentsResponse | undefined, {
+    userAddress: import('@sodax/sdk').Address | undefined;
     startDate?: number;
     endDate?: number;
 }>;
@@ -1362,95 +1362,95 @@ type UseBitcoinBalanceParams = ReadHookParams<bigint, {
     address: string | undefined;
     rpcUrl?: string;
 }>;
-type UseBorrowVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketBorrowActionParams<K, false>, 'raw'>;
-type UseBridgeAllowanceParams<K extends SpokeChainKey> = ReadHookParams<boolean, {
-    payload: CreateBridgeIntentParams<K> | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
+type UseBorrowVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').MoneyMarketBorrowActionParams<K, false>, 'raw'>;
+type UseBridgeAllowanceParams<K extends import('@sodax/sdk').SpokeChainKey> = ReadHookParams<boolean, {
+    payload: import('@sodax/sdk').CreateBridgeIntentParams<K> | undefined;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K> | undefined;
 }>;
-type UseBridgeApiAllowanceParams = ReadHookParams<BridgeAllowanceCheckResponseV2 | undefined, {
-    body: CreateBridgeIntentParamsV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseBridgeApiAllowanceParams = ReadHookParams<import('@sodax/sdk').BridgeAllowanceCheckResponseV2 | undefined, {
+    body: import('@sodax/sdk').CreateBridgeIntentParamsV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseBridgeApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeChainKey> = {
-    body: CreateBridgeIntentParamsV2;
-    walletProvider: GetWalletProviderType<K>;
-    apiConfig?: RequestOverrideConfig;
+type UseBridgeApiApproveAndBroadcastVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
+    body: import('@sodax/sdk').CreateBridgeIntentParamsV2;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
     onProgress?: ApprovalProgressListener;
 };
 type UseBridgeApiApproveVars = {
-    body: CreateBridgeIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CreateBridgeIntentParamsV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseBridgeApiBridgeableAmountParams = ReadHookParams<BridgeableAmountResponseV2 | undefined, {
-    body: BridgeQuoteRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseBridgeApiBridgeableAmountParams = ReadHookParams<import('@sodax/sdk').BridgeableAmountResponseV2 | undefined, {
+    body: import('@sodax/sdk').BridgeQuoteRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
 type UseBridgeApiCreateBridgeIntentVars = {
-    body: CreateBridgeIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CreateBridgeIntentParamsV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseBridgeApiFeeParams = ReadHookParams<BridgeFeeResponseV2 | undefined, {
-    body: BridgeFeeRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseBridgeApiFeeParams = ReadHookParams<import('@sodax/sdk').BridgeFeeResponseV2 | undefined, {
+    body: import('@sodax/sdk').BridgeFeeRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseBridgeApiIsBridgeableParams = ReadHookParams<BridgeableCheckResponseV2 | undefined, {
-    body: BridgeQuoteRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseBridgeApiIsBridgeableParams = ReadHookParams<import('@sodax/sdk').BridgeableCheckResponseV2 | undefined, {
+    body: import('@sodax/sdk').BridgeQuoteRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseBridgeApiSubmitTxStatusParams = ReadHookParams<BridgeSubmitTxStatusResponseV2 | undefined, {
+type UseBridgeApiSubmitTxStatusParams = ReadHookParams<import('@sodax/sdk').BridgeSubmitTxStatusResponseV2 | undefined, {
     txHash: string | undefined;
     srcChainKey?: string;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
 type UseBridgeApiSubmitTxVars = {
-    request: BridgeSubmitTxRequestV2;
-    apiConfig?: RequestOverrideConfig;
+    request: import('@sodax/sdk').BridgeSubmitTxRequestV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseBridgeApiTokensByChainParams = ReadHookParams<GetBridgeTokensByChainResponseV2 | undefined, {
+type UseBridgeApiTokensByChainParams = ReadHookParams<import('@sodax/sdk').GetBridgeTokensByChainResponseV2 | undefined, {
     chainKey: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseBridgeApiTokensParams = ReadHookParams<GetBridgeTokensResponseV2, {
-    apiConfig?: RequestOverrideConfig;
+type UseBridgeApiTokensParams = ReadHookParams<import('@sodax/sdk').GetBridgeTokensResponseV2, {
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseBridgeApprovalStrategyParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<ApprovalStrategy, {
-    payload: CreateBridgeIntentParams<K> | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
+type UseBridgeApprovalStrategyParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ReadHookParams<import('@sodax/sdk').ApprovalStrategy, {
+    payload: import('@sodax/sdk').CreateBridgeIntentParams<K> | undefined;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K> | undefined;
     allowAccountUpgrade?: boolean;
 }>;
-type UseBridgeApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<BridgeParams<K, false>, 'raw'>;
+type UseBridgeApproveVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').BridgeParams<K, false>, 'raw'>;
 type UseBridgeDetailedStatusParams = ReadHookParams<UseBridgeDetailedStatusResult, {
-    srcChainKey: SpokeChainKey | undefined;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     srcTxHash: string | undefined;
-    dstChainKey?: SpokeChainKey;
-    apiConfig?: RequestOverrideConfig;
+    dstChainKey?: import('@sodax/sdk').SpokeChainKey;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseBridgeDetailedStatusResult = Result<DetailedBridgeStatus, BridgeDetailedStatusError> | undefined;
-type UseBridgeVars<K extends SpokeChainKey = SpokeChainKey> = Omit<BridgeParams<K, false>, 'raw'>;
-type UseBridgeWithApprovalVars<K extends SpokeChainKey = SpokeChainKey> = Omit<BridgeWithApprovalParams<K>, 'raw'>;
-type UseCancelUnstakeVars<K extends SpokeChainKey = SpokeChainKey> = Omit<CancelUnstakeAction<K, false>, 'raw'>;
-type UseClaimRewardsVars<K extends SpokeChainKey = SpokeChainKey> = Omit<ClLiquidityClaimRewardsAction<K, false>, 'raw'>;
-type UseClaimVars<K extends SpokeChainKey = SpokeChainKey> = Omit<ClaimAction<K, false>, 'raw'>;
+type UseBridgeDetailedStatusResult = import('@sodax/sdk').Result<import('@sodax/sdk').DetailedBridgeStatus, import('@sodax/sdk').BridgeDetailedStatusError> | undefined;
+type UseBridgeVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').BridgeParams<K, false>, 'raw'>;
+type UseBridgeWithApprovalVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').BridgeWithApprovalParams<K>, 'raw'>;
+type UseCancelUnstakeVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').CancelUnstakeAction<K, false>, 'raw'>;
+type UseClaimRewardsVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').ClLiquidityClaimRewardsAction<K, false>, 'raw'>;
+type UseClaimVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').ClaimAction<K, false>, 'raw'>;
 type UseConvertedAssetsParams = ReadHookParams<bigint, {
     amount: bigint | undefined;
 }>;
 type UseCreateDecreaseLiquidityParamsProps = {
-    poolKey: PoolKey;
+    poolKey: import('@sodax/sdk').PoolKey;
     tokenId: string | bigint;
     percentage: string | number;
-    positionInfo: ClPositionInfo;
+    positionInfo: import('@sodax/sdk').ClPositionInfo;
     slippageTolerance: string | number;
 };
 type UseCreateDepositParamsProps = {
     tokenIndex: 0 | 1;
     amount: string | number;
-    poolData: PoolData;
-    poolSpokeAssets: PoolSpokeAssets;
+    poolData: import('@sodax/sdk').PoolData;
+    poolSpokeAssets: import('@sodax/sdk').PoolSpokeAssets;
 };
-type UseCreateLimitOrderVars<K extends SpokeChainKey = SpokeChainKey> = Omit<LimitOrderActionParams<K, false>, 'raw'>;
+type UseCreateLimitOrderVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').LimitOrderActionParams<K, false>, 'raw'>;
 type UseCreateSupplyLiquidityParamsProps = {
-    poolData: PoolData;
-    poolKey: PoolKey;
+    poolData: import('@sodax/sdk').PoolData;
+    poolKey: import('@sodax/sdk').PoolKey;
     minPrice: string;
     maxPrice: string;
     liquidityToken0Amount: string;
@@ -1459,7 +1459,7 @@ type UseCreateSupplyLiquidityParamsProps = {
     positionId?: string | null;
     isValidPosition?: boolean;
 };
-type UseCreateSupplyLiquidityParamsResult = Omit<ClSupplyParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'> & Omit<ClIncreaseLiquidityParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress' | 'tokenId'> & {
+type UseCreateSupplyLiquidityParamsResult = Omit<import('@sodax/sdk').ClSupplyParams<import('@sodax/sdk').SpokeChainKey>, 'srcChainKey' | 'srcAddress'> & Omit<import('@sodax/sdk').ClIncreaseLiquidityParams<import('@sodax/sdk').SpokeChainKey>, 'srcChainKey' | 'srcAddress' | 'tokenId'> & {
     tokenId?: string | bigint;
     positionId?: string | null;
     isValidPosition?: boolean;
@@ -1467,324 +1467,324 @@ type UseCreateSupplyLiquidityParamsResult = Omit<ClSupplyParams<SpokeChainKey>, 
 type UseCreateWithdrawParamsProps = {
     tokenIndex: 0 | 1;
     amount: string | number;
-    poolData: PoolData;
-    poolSpokeAssets: PoolSpokeAssets;
-    dst?: DestinationParamsType;
+    poolData: import('@sodax/sdk').PoolData;
+    poolSpokeAssets: import('@sodax/sdk').PoolSpokeAssets;
+    dst?: import('@sodax/sdk').DestinationParamsType;
 };
-type UseDecreaseLiquidityVars<K extends SpokeChainKey = SpokeChainKey> = Omit<ClLiquidityDecreaseLiquidityAction<K, false>, 'raw'>;
-type UseDeriveUserWalletAddressParams = ReadHookParams<Address, {
-    spokeChainId?: SpokeChainKey;
+type UseDecreaseLiquidityVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').ClLiquidityDecreaseLiquidityAction<K, false>, 'raw'>;
+type UseDeriveUserWalletAddressParams = ReadHookParams<import('viem').Address, {
+    spokeChainId?: import('@sodax/sdk').SpokeChainKey;
     spokeAddress?: string;
 }>;
 type UseDetailedStatusParams = ReadHookParams<UseDetailedStatusResult, {
-    srcChainKey: SpokeChainKey | undefined;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     srcTxHash: string | undefined;
 }>;
-type UseDetailedStatusResult = Result<DetailedSwapStatus, DetailedStatusError> | undefined;
-type UseDexAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, {
-    payload: CreateAssetDepositParams<K> | undefined;
+type UseDetailedStatusResult = import('@sodax/sdk').Result<import('@sodax/sdk').DetailedSwapStatus, import('@sodax/sdk').DetailedStatusError> | undefined;
+type UseDexAllowanceParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ReadHookParams<boolean, {
+    payload: import('@sodax/sdk').CreateAssetDepositParams<K> | undefined;
 }>;
-type UseDexApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<AssetDepositAction<K, false>, 'raw'>;
-type UseDexDepositVars<K extends SpokeChainKey = SpokeChainKey> = Omit<AssetDepositAction<K, false>, 'raw'>;
-type UseDexWithdrawVars<K extends SpokeChainKey = SpokeChainKey> = Omit<AssetWithdrawAction<K, false>, 'raw'>;
-type UseEModesParams = ReadHookParams<EmodeDataHumanized[]>;
+type UseDexApproveVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').AssetDepositAction<K, false>, 'raw'>;
+type UseDexDepositVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').AssetDepositAction<K, false>, 'raw'>;
+type UseDexWithdrawVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').AssetWithdrawAction<K, false>, 'raw'>;
+type UseEModesParams = ReadHookParams<import('@sodax/sdk').EmodeDataHumanized[]>;
 type UseEnsureRadfiAccessTokenVars = {
-    walletProvider: IBitcoinWalletProvider;
+    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
 };
 type UseEstablishHederaAssociationVars = {
     token: string;
     address?: string;
-    walletProvider: IEvmWalletProvider;
+    walletProvider: import('@sodax/sdk').IEvmWalletProvider;
 };
 type UseEstablishTrustlineVars = {
     token: string;
     amount: bigint;
-    srcChainKey: StellarChainKey;
-    walletProvider: IStellarWalletProvider;
+    srcChainKey: import('@sodax/sdk').StellarChainKey;
+    walletProvider: import('@sodax/sdk').IStellarWalletProvider;
 };
 type UseEstablishXrpTrustlineVars = {
     token: string;
     address?: string;
-    walletProvider: IXrpWalletProvider;
+    walletProvider: import('@sodax/sdk').IXrpWalletProvider;
 };
-type UseExpiredUtxosParams = ReadHookParams<RadfiUtxo[], {
-    walletProvider: IBitcoinWalletProvider | undefined;
+type UseExpiredUtxosParams = ReadHookParams<import('@sodax/sdk').RadfiUtxo[], {
+    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider | undefined;
     tradingAddress: string | undefined;
 }>;
-type UseFeeClaimSwapVars = Omit<PartnerFeeClaimSwapAction<HubChainKey, false>, 'raw'>;
+type UseFeeClaimSwapVars = Omit<import('@sodax/sdk').PartnerFeeClaimSwapAction<import('@sodax/sdk').HubChainKey, false>, 'raw'>;
 type UseFeeClaimWithdrawVars = {
     params: {
         srcAddress: string;
-        feeToken: Address;
+        feeToken: import('@sodax/sdk').Address;
         amount: bigint;
-        dstChainKey: SpokeChainKey;
+        dstChainKey: import('@sodax/sdk').SpokeChainKey;
         dstToken: string;
         recipient: string;
     };
-    walletProvider: GetWalletProviderType<HubChainKey>;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<import('@sodax/sdk').HubChainKey>;
 };
-type UseFetchAssetsBalancesParams = ReadHookParams<Map<string, PartnerFeeClaimAssetBalance>, {
+type UseFetchAssetsBalancesParams = ReadHookParams<Map<string, import('@sodax/sdk').PartnerFeeClaimAssetBalance>, {
     queryAddress: string | undefined;
 }>;
 type UseFundTradingWalletVars = {
     amount: bigint;
-    walletProvider: IBitcoinWalletProvider;
+    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
 };
-type UseGetAutoSwapPreferencesParams = ReadHookParams<AutoSwapPreferences, {
+type UseGetAutoSwapPreferencesParams = ReadHookParams<import('@sodax/sdk').AutoSwapPreferences, {
     queryAddress: string | undefined;
 }>;
-type UseGetBridgeableAmountParams = ReadHookParams<BridgeLimit, {
-    from: XToken | undefined;
-    to: XToken | undefined;
+type UseGetBridgeableAmountParams = ReadHookParams<import('@sodax/sdk').BridgeLimit, {
+    from: import('@sodax/sdk').XToken | undefined;
+    to: import('@sodax/sdk').XToken | undefined;
 }>;
-type UseGetBridgeableTokensParams = ReadHookParams<XToken[], {
-    from: SpokeChainKey | undefined;
-    to: SpokeChainKey | undefined;
+type UseGetBridgeableTokensParams = ReadHookParams<import('@sodax/sdk').XToken[], {
+    from: import('@sodax/sdk').SpokeChainKey | undefined;
+    to: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
 }>;
-type UseGetIntentDetailsParams = ReadHookParams<Intent, {
-    intentHash: Hex | undefined;
+type UseGetIntentDetailsParams = ReadHookParams<import('@sodax/sdk').Intent, {
+    intentHash: import('@sodax/sdk').Hex | undefined;
 }>;
-type UseGetUserHubWalletAddressParams = ReadHookParams<Address, {
-    spokeChainId?: SpokeChainKey;
+type UseGetUserHubWalletAddressParams = ReadHookParams<import('viem').Address, {
+    spokeChainId?: import('@sodax/sdk').SpokeChainKey;
     spokeAddress?: string;
 }>;
-type UseGetUserIntentParams = ReadHookParams<Hex, Partial<GetUserIntentParams>>;
-type UseHederaDestinationCheckParams = ReadHookParams<HederaDestinationReadiness, {
-    chainId: SpokeChainKey | undefined;
+type UseGetUserIntentParams = ReadHookParams<import('@sodax/sdk').Hex, Partial<import('@sodax/sdk').GetUserIntentParams>>;
+type UseHederaDestinationCheckParams = ReadHookParams<import('@sodax/sdk').HederaDestinationReadiness, {
+    chainId: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
 }>;
-type UseHubAssetBalancesParams = ReadHookParams<HubAssetBalance[], {
-    chainKey: SpokeChainKey | undefined;
+type UseHubAssetBalancesParams = ReadHookParams<import('@sodax/sdk').HubAssetBalance[], {
+    chainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     srcAddress: string | undefined;
 }>;
-type UseInstantUnstakeAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, {
-    payload: Omit<InstantUnstakeParams<K>, 'action'> | undefined;
+type UseInstantUnstakeAllowanceParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ReadHookParams<boolean, {
+    payload: Omit<import('@sodax/sdk').InstantUnstakeParams<K>, 'action'> | undefined;
 }>;
-type UseInstantUnstakeApproveVars<K extends SpokeChainKey = SpokeChainKey> = {
-    params: Omit<InstantUnstakeParams<K>, 'action'>;
-    walletProvider: GetWalletProviderType<K>;
+type UseInstantUnstakeApproveVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
+    params: Omit<import('@sodax/sdk').InstantUnstakeParams<K>, 'action'>;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
 };
 type UseInstantUnstakeRatioParams = ReadHookParams<bigint, {
     amount: bigint | undefined;
 }>;
-type UseInstantUnstakeVars<K extends SpokeChainKey = SpokeChainKey> = Omit<InstantUnstakeAction<K, false>, 'raw'>;
+type UseInstantUnstakeVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').InstantUnstakeAction<K, false>, 'raw'>;
 type UseIsTokenApprovedParams = ReadHookParams<boolean, {
-    payload: FeeTokenApproveParams | undefined;
+    payload: import('@sodax/sdk').FeeTokenApproveParams | undefined;
 }>;
-type UseLeveragePositionAccountParams = ReadHookParams<LeveragePositionAccount, {
-    position: Address | undefined;
+type UseLeveragePositionAccountParams = ReadHookParams<import('@sodax/sdk').LeveragePositionAccount, {
+    position: import('@sodax/sdk').Address | undefined;
 }>;
-type UseLeveragePositionCollateralParams = ReadHookParams<LeveragePositionCollateral, {
-    position: Address | undefined;
-    collateral?: Address;
+type UseLeveragePositionCollateralParams = ReadHookParams<import('@sodax/sdk').LeveragePositionCollateral, {
+    position: import('@sodax/sdk').Address | undefined;
+    collateral?: import('@sodax/sdk').Address;
 }>;
 type UseLeveragePositionFundingAllowanceParams = ReadHookParams<boolean, {
-    srcChainKey: SpokeChainKey;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey;
     srcAddress: string | undefined;
     token: string | undefined;
     amount: bigint | undefined;
 }>;
-type UseLeveragePositionInfoParams = ReadHookParams<LeveragePosition, {
-    position: Address | undefined;
+type UseLeveragePositionInfoParams = ReadHookParams<import('@sodax/sdk').LeveragePosition, {
+    position: import('@sodax/sdk').Address | undefined;
 }>;
 type UseLeveragePositionPayoutAddressParams = {
-    chainKey: SpokeChainKey;
-    signerAddress: Address | undefined;
-    owner: Address | undefined;
+    chainKey: import('@sodax/sdk').SpokeChainKey;
+    signerAddress: import('@sodax/sdk').Address | undefined;
+    owner: import('@sodax/sdk').Address | undefined;
 };
-type UseLeveragePositionPendingParams = ReadHookParams<LeveragePositionPendingState, {
-    position: Address | undefined;
+type UseLeveragePositionPendingParams = ReadHookParams<import('@sodax/sdk').LeveragePositionPendingState, {
+    position: import('@sodax/sdk').Address | undefined;
 }>;
-type UseLeveragePositionsForUserParams = ReadHookParams<readonly Address[], {
-    spokeChainKey: SpokeChainKey | undefined;
+type UseLeveragePositionsForUserParams = ReadHookParams<readonly import('@sodax/sdk').Address[], {
+    spokeChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     spokeAddress: string | undefined;
 }>;
-type UseLeveragePositionsParams = ReadHookParams<readonly Address[], {
-    owner: Address | undefined;
+type UseLeveragePositionsParams = ReadHookParams<readonly import('@sodax/sdk').Address[], {
+    owner: import('@sodax/sdk').Address | undefined;
 }>;
-type UseLeverageYieldApiAllowanceParams = ReadHookParams<AllowanceCheckResponseV2 | undefined, {
-    body: CreateDepositIntentParamsV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiAllowanceParams = ReadHookParams<import('@sodax/sdk').AllowanceCheckResponseV2 | undefined, {
+    body: import('@sodax/sdk').CreateDepositIntentParamsV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeChainKey> = {
-    body: CreateDepositIntentParamsV2;
-    walletProvider: GetWalletProviderType<K>;
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiApproveAndBroadcastVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
+    body: import('@sodax/sdk').CreateDepositIntentParamsV2;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
     onProgress?: ApprovalProgressListener;
 };
 type UseLeverageYieldApiApproveVars = {
-    body: CreateDepositIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CreateDepositIntentParamsV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseLeverageYieldApiAprParams = ReadHookParams<LeverageYieldAprV2 | undefined, {
+type UseLeverageYieldApiAprParams = ReadHookParams<import('@sodax/sdk').LeverageYieldAprV2 | undefined, {
     vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiAssetParams = ReadHookParams<VaultAssetResponseV2 | undefined, {
+type UseLeverageYieldApiAssetParams = ReadHookParams<import('@sodax/sdk').VaultAssetResponseV2 | undefined, {
     vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
 type UseLeverageYieldApiCancelIntentVars = {
-    body: CancelIntentRequestV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CancelIntentRequestV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
 type UseLeverageYieldApiCreateDepositIntentVars = {
-    body: CreateDepositIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CreateDepositIntentParamsV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
 type UseLeverageYieldApiCreateWithdrawIntentVars = {
-    body: CreateWithdrawIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CreateWithdrawIntentParamsV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseLeverageYieldApiDeadlineParams = ReadHookParams<DeadlineResponseV2, {
-    query?: DeadlineQueryV2;
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiDeadlineParams = ReadHookParams<import('@sodax/sdk').DeadlineResponseV2, {
+    query?: import('@sodax/sdk').DeadlineQueryV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiDepositQuoteParams = ReadHookParams<QuoteResponseV2 | undefined, {
-    body: LeverageYieldDepositQuoteRequestV2 | undefined;
-    query?: QuoteQueryV2;
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiDepositQuoteParams = ReadHookParams<import('@sodax/sdk').QuoteResponseV2 | undefined, {
+    body: import('@sodax/sdk').LeverageYieldDepositQuoteRequestV2 | undefined;
+    query?: import('@sodax/sdk').QuoteQueryV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiEffectiveAprParams = ReadHookParams<LeverageYieldEffectiveAprV2 | undefined, {
+type UseLeverageYieldApiEffectiveAprParams = ReadHookParams<import('@sodax/sdk').LeverageYieldEffectiveAprV2 | undefined, {
     vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiEstimateGasParams = ReadHookParams<GasEstimateResponseV2 | undefined, {
-    body: GasEstimateRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiEstimateGasParams = ReadHookParams<import('@sodax/sdk').GasEstimateResponseV2 | undefined, {
+    body: import('@sodax/sdk').GasEstimateRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiFilledIntentParams = ReadHookParams<IntentStateV2 | undefined, {
+type UseLeverageYieldApiFilledIntentParams = ReadHookParams<import('@sodax/sdk').IntentStateV2 | undefined, {
     txHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiIntentExtraDataParams = ReadHookParams<IntentExtraDataResponseV2 | undefined, {
-    body: IntentExtraDataRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiIntentExtraDataParams = ReadHookParams<import('@sodax/sdk').IntentExtraDataResponseV2 | undefined, {
+    body: import('@sodax/sdk').IntentExtraDataRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiIntentHashParams = ReadHookParams<IntentHashResponseV2 | undefined, {
-    intent: IntentRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiIntentHashParams = ReadHookParams<import('@sodax/sdk').IntentHashResponseV2 | undefined, {
+    intent: import('@sodax/sdk').IntentRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiIntentPacketParams = ReadHookParams<IntentPacketResponseV2 | undefined, {
-    body: IntentPacketRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiIntentPacketParams = ReadHookParams<import('@sodax/sdk').IntentPacketResponseV2 | undefined, {
+    body: import('@sodax/sdk').IntentPacketRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiIntentParams = ReadHookParams<GetIntentResponseV2 | undefined, {
+type UseLeverageYieldApiIntentParams = ReadHookParams<import('@sodax/sdk').GetIntentResponseV2 | undefined, {
     txHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiLsdAprParams = ReadHookParams<LeverageYieldLsdAprV2 | undefined, {
+type UseLeverageYieldApiLsdAprParams = ReadHookParams<import('@sodax/sdk').LeverageYieldLsdAprV2 | undefined, {
     vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiMaxWithdrawParams = ReadHookParams<MaxWithdrawResponseV2 | undefined, {
+type UseLeverageYieldApiMaxWithdrawParams = ReadHookParams<import('@sodax/sdk').MaxWithdrawResponseV2 | undefined, {
     vault: string | undefined;
     owner: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiPartnerFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
+type UseLeverageYieldApiPartnerFeeParams = ReadHookParams<import('@sodax/sdk').FeeResponseV2 | undefined, {
     amount: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiPositionParams = ReadHookParams<LeverageYieldPositionV2 | undefined, {
+type UseLeverageYieldApiPositionParams = ReadHookParams<import('@sodax/sdk').LeverageYieldPositionV2 | undefined, {
     vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiPreviewDepositParams = ReadHookParams<PreviewDepositResponseV2 | undefined, {
+type UseLeverageYieldApiPreviewDepositParams = ReadHookParams<import('@sodax/sdk').PreviewDepositResponseV2 | undefined, {
     vault: string | undefined;
     assets: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiPreviewRedeemParams = ReadHookParams<PreviewRedeemResponseV2 | undefined, {
+type UseLeverageYieldApiPreviewRedeemParams = ReadHookParams<import('@sodax/sdk').PreviewRedeemResponseV2 | undefined, {
     vault: string | undefined;
     shares: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiPreviewWithdrawParams = ReadHookParams<PreviewWithdrawResponseV2 | undefined, {
+type UseLeverageYieldApiPreviewWithdrawParams = ReadHookParams<import('@sodax/sdk').PreviewWithdrawResponseV2 | undefined, {
     vault: string | undefined;
     assets: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiShareBalanceParams = ReadHookParams<ShareBalanceResponseV2 | undefined, {
+type UseLeverageYieldApiShareBalanceParams = ReadHookParams<import('@sodax/sdk').ShareBalanceResponseV2 | undefined, {
     vault: string | undefined;
     owner: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiSolverFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
+type UseLeverageYieldApiSolverFeeParams = ReadHookParams<import('@sodax/sdk').FeeResponseV2 | undefined, {
     amount: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiStatusParams = ReadHookParams<StatusResponseV2 | undefined, {
+type UseLeverageYieldApiStatusParams = ReadHookParams<import('@sodax/sdk').StatusResponseV2 | undefined, {
     intentTxHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
 type UseLeverageYieldApiSubmitIntentVars = {
-    body: SubmitIntentRequestV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').SubmitIntentRequestV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseLeverageYieldApiSubmitTxStatusParams = ReadHookParams<SubmitTxStatusResponseV2 | undefined, {
+type UseLeverageYieldApiSubmitTxStatusParams = ReadHookParams<import('@sodax/sdk').SubmitTxStatusResponseV2 | undefined, {
     txHash: string | undefined;
     srcChainKey?: string;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
 type UseLeverageYieldApiSubmitTxVars = {
-    request: LeverageYieldSubmitTxRequestV2;
-    apiConfig?: RequestOverrideConfig;
+    request: import('@sodax/sdk').LeverageYieldSubmitTxRequestV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseLeverageYieldApiTotalAssetsParams = ReadHookParams<VaultTotalAssetsResponseV2 | undefined, {
+type UseLeverageYieldApiTotalAssetsParams = ReadHookParams<import('@sodax/sdk').VaultTotalAssetsResponseV2 | undefined, {
     vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiVaultParams = ReadHookParams<GetLeverageVaultResponseV2 | undefined, {
+type UseLeverageYieldApiVaultParams = ReadHookParams<import('@sodax/sdk').GetLeverageVaultResponseV2 | undefined, {
     name: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiVaultsParams = ReadHookParams<GetLeverageVaultsResponseV2, {
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiVaultsParams = ReadHookParams<import('@sodax/sdk').GetLeverageVaultsResponseV2, {
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApiWithdrawQuoteParams = ReadHookParams<QuoteResponseV2 | undefined, {
-    body: LeverageYieldWithdrawQuoteRequestV2 | undefined;
-    query?: QuoteQueryV2;
-    apiConfig?: RequestOverrideConfig;
+type UseLeverageYieldApiWithdrawQuoteParams = ReadHookParams<import('@sodax/sdk').QuoteResponseV2 | undefined, {
+    body: import('@sodax/sdk').LeverageYieldWithdrawQuoteRequestV2 | undefined;
+    query?: import('@sodax/sdk').QuoteQueryV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldApprovalStrategyParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<ApprovalStrategy, {
-    payload: LeverageYieldSwapPayload | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
+type UseLeverageYieldApprovalStrategyParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ReadHookParams<import('@sodax/sdk').ApprovalStrategy, {
+    payload: import('@sodax/sdk').LeverageYieldSwapPayload | undefined;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K> | undefined;
     allowAccountUpgrade?: boolean;
 }>;
-type UseLeverageYieldDepositVars = LeverageYieldSwapDepositParams;
+type UseLeverageYieldDepositVars = import('@sodax/sdk').LeverageYieldSwapDepositParams;
 type UseLeverageYieldDetailedStatusParams = ReadHookParams<UseLeverageYieldDetailedStatusResult, {
-    srcChainKey: SpokeChainKey | undefined;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     srcTxHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseLeverageYieldDetailedStatusResult = Result<DetailedLeverageYieldStatus, LeverageYieldDetailedStatusError> | undefined;
-type UseLeverageYieldEffectiveAprParams = ReadHookParams<LeverageYieldEffectiveApr, {
-    vault: Address | undefined;
+type UseLeverageYieldDetailedStatusResult = import('@sodax/sdk').Result<import('@sodax/sdk').DetailedLeverageYieldStatus, import('@sodax/sdk').LeverageYieldDetailedStatusError> | undefined;
+type UseLeverageYieldEffectiveAprParams = ReadHookParams<import('@sodax/sdk').LeverageYieldEffectiveApr, {
+    vault: import('@sodax/sdk').Address | undefined;
 }>;
-type UseLeverageYieldNotifySolverVars = SolverExecutionRequest;
-type UseLeverageYieldPositionParams = ReadHookParams<LeverageYieldPosition, {
-    vault: Address | undefined;
+type UseLeverageYieldNotifySolverVars = import('@sodax/sdk').SolverExecutionRequest;
+type UseLeverageYieldPositionParams = ReadHookParams<import('@sodax/sdk').LeverageYieldPosition, {
+    vault: import('@sodax/sdk').Address | undefined;
 }>;
 type UseLeverageYieldPreviewRedeemParams = ReadHookParams<bigint, {
-    vault: Address | undefined;
+    vault: import('@sodax/sdk').Address | undefined;
     shares: bigint | undefined;
 }>;
 type UseLeverageYieldQuoteParams = ReadHookParams<LeverageYieldQuote, {
-    payload: LeverageYieldQuoteParams | undefined;
+    payload: import('@sodax/sdk').LeverageYieldQuoteParams | undefined;
 }>;
 type UseLeverageYieldShareBalancesParams = ReadHookParams<LeverageYieldShareHolding, {
-    vault: Address | undefined;
+    vault: import('@sodax/sdk').Address | undefined;
     holders: readonly LeverageYieldShareHolder[] | undefined;
 }>;
 type UseLeverageYieldTotalAssetsParams = ReadHookParams<bigint, {
-    vault: Address | undefined;
+    vault: import('@sodax/sdk').Address | undefined;
 }>;
-type UseLeverageYieldVaultSwapVars<K extends SpokeChainKey = SpokeChainKey> = Omit<VaultSwapActionParams<K, false>, 'raw'>;
-type UseLeverageYieldVaultSwapWithApprovalVars<K extends SpokeChainKey = SpokeChainKey> = Omit<VaultSwapWithApprovalParams<K>, 'raw'>;
-type UseLeverageYieldWithdrawVars = LeverageYieldSwapWithdrawParams;
+type UseLeverageYieldVaultSwapVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').VaultSwapActionParams<K, false>, 'raw'>;
+type UseLeverageYieldVaultSwapWithApprovalVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').VaultSwapWithApprovalParams<K>, 'raw'>;
+type UseLeverageYieldWithdrawVars = import('@sodax/sdk').LeverageYieldSwapWithdrawParams;
 type UseLiquidityAmountsResult = {
     liquidityToken0Amount: string;
     liquidityToken1Amount: string;
@@ -1794,57 +1794,57 @@ type UseLiquidityAmountsResult = {
     handleToken0AmountChange: (value: string) => void;
     handleToken1AmountChange: (value: string) => void;
 };
-type UseMMAllowanceParams<K extends SpokeChainKey> = ReadHookParams<boolean, {
-    payload: MoneyMarketParams<K> | undefined;
+type UseMMAllowanceParams<K extends import('@sodax/sdk').SpokeChainKey> = ReadHookParams<boolean, {
+    payload: import('@sodax/sdk').MoneyMarketParams<K> | undefined;
 }>;
-type UseMMApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketApproveActionParams<K, false>, 'raw'>;
-type UseMigratebnUSDVars<K extends SpokeChainKey = SpokeChainKey> = Omit<UnifiedBnUSDMigrateAction<K, false>, 'raw'>;
-type UseMigrationAllowanceInputs<K extends SpokeChainKey = SpokeChainKey> = {
-    params: UnifiedBnUSDMigrateParams<K> | undefined;
-    action: MigrationAction | undefined;
+type UseMMApproveVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').MoneyMarketApproveActionParams<K, false>, 'raw'>;
+type UseMigratebnUSDVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').UnifiedBnUSDMigrateAction<K, false>, 'raw'>;
+type UseMigrationAllowanceInputs<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
+    params: import('@sodax/sdk').UnifiedBnUSDMigrateParams<K> | undefined;
+    action: import('@sodax/sdk').MigrationAction | undefined;
 };
-type UseMigrationAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, UseMigrationAllowanceInputs<K>>;
-type UseMigrationApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<UnifiedBnUSDMigrateAction<K, false>, 'raw'> & {
-    action: MigrationAction;
+type UseMigrationAllowanceParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ReadHookParams<boolean, UseMigrationAllowanceInputs<K>>;
+type UseMigrationApproveVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').UnifiedBnUSDMigrateAction<K, false>, 'raw'> & {
+    action: import('@sodax/sdk').MigrationAction;
 };
 type UseNearStorageCheckParams = ReadHookParams<boolean, {
     token: string | undefined;
     accountId: string | undefined;
-    chainId: SpokeChainKey | undefined;
+    chainId: import('@sodax/sdk').SpokeChainKey | undefined;
 }>;
-type UseOpenLeveragePositionVars<K extends SpokeChainKey = SpokeChainKey> = ({
+type UseOpenLeveragePositionVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ({
     side?: 'collateral';
-} & Omit<SpokeExecActionParams<K, false, OpenPositionParams<K>>, 'raw'>) | ({
+} & Omit<import('@sodax/sdk').SpokeExecActionParams<K, false, import('@sodax/sdk').OpenPositionParams<K>>, 'raw'>) | ({
     side: 'debt';
-} & Omit<SpokeExecActionParams<K, false, OpenPositionFromDebtTokenParams<K>>, 'raw'>);
-type UsePartnerCancelIntentVars = Omit<PartnerFeeClaimCancelAction<HubChainKey, false>, 'raw'>;
+} & Omit<import('@sodax/sdk').SpokeExecActionParams<K, false, import('@sodax/sdk').OpenPositionFromDebtTokenParams<K>>, 'raw'>);
+type UsePartnerCancelIntentVars = Omit<import('@sodax/sdk').PartnerFeeClaimCancelAction<import('@sodax/sdk').HubChainKey, false>, 'raw'>;
 type UsePoolBalancesParams = ReadHookParams<UsePoolBalancesResponse, {
-    poolData: PoolData | null;
-    poolKey: PoolKey | null;
-    spokeChainKey: SpokeChainKey | undefined;
+    poolData: import('@sodax/sdk').PoolData | null;
+    poolKey: import('@sodax/sdk').PoolKey | null;
+    spokeChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     userAddress: string | undefined;
 }>;
 type UsePoolBalancesResponse = {
     token0Balance: bigint;
     token1Balance: bigint;
 };
-type UsePoolDataParams = ReadHookParams<PoolData, {
-    poolKey: PoolKey | null;
+type UsePoolDataParams = ReadHookParams<import('@sodax/sdk').PoolData, {
+    poolKey: import('@sodax/sdk').PoolKey | null;
 }>;
-type UsePoolsParams = ReadHookParams<PoolKey[]>;
+type UsePoolsParams = ReadHookParams<import('@sodax/sdk').PoolKey[]>;
 type UsePositionInfoParams = ReadHookParams<UsePositionInfoResponse, {
     tokenId: string | null;
-    poolKey: PoolKey | null;
+    poolKey: import('@sodax/sdk').PoolKey | null;
 }>;
 type UsePositionInfoResponse = {
-    positionInfo: ClPositionInfo;
+    positionInfo: import('@sodax/sdk').ClPositionInfo;
     isValid: boolean;
 };
 type UseQuoteParams = ReadHookParams<SwapQuote, {
-    payload: SolverIntentQuoteRequest | undefined;
+    payload: import('@sodax/sdk').SolverIntentQuoteRequest | undefined;
 }>;
 type UseRadfiAuthVars = {
-    walletProvider: IBitcoinWalletProvider;
+    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
 };
 type UseRadfiSessionReturn = {
     walletAddress: string | undefined;
@@ -1857,36 +1857,36 @@ type UseRadfiWithdrawVars = {
     amount: string;
     tokenId: string;
     withdrawTo: string;
-    walletProvider: IBitcoinWalletProvider;
+    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
 };
 type UseRegisterNearStorageVars = {
     token: string;
     accountId: string;
-    walletProvider: INearWalletProvider;
+    walletProvider: import('@sodax/sdk').INearWalletProvider;
     deposit?: bigint;
 };
 type UseRenewUtxosVars = {
     txIdVouts: string[];
-    walletProvider: IBitcoinWalletProvider;
+    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
 };
-type UseRepayVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketRepayActionParams<K, false>, 'raw'>;
+type UseRepayVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').MoneyMarketRepayActionParams<K, false>, 'raw'>;
 type UseReservesDataParams = ReadHookParams<readonly [
-    readonly AggregatedReserveData[],
-    BaseCurrencyInfo
+    readonly import('@sodax/sdk').AggregatedReserveData[],
+    import('@sodax/sdk').BaseCurrencyInfo
 ]>;
-type UseReservesHumanizedParams = ReadHookParams<ReservesDataHumanized>;
-type UseReservesListParams = ReadHookParams<readonly Address[]>;
+type UseReservesHumanizedParams = ReadHookParams<import('@sodax/sdk').ReservesDataHumanized>;
+type UseReservesListParams = ReadHookParams<readonly import('@sodax/sdk').Address[]>;
 type UseReservesUsdFormatParams = ReadHookParams<ReserveUsdFormat[]>;
-type UseRunLeveragePositionOperationVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SpokeExecActionParams<K, false, PositionOperationParams<K, PositionDirectCall>>, 'raw'>;
-type UseSetSwapPreferenceVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SetSwapPreferenceAction<K, false>, 'raw'>;
-type UseSetSwapPreferenceVarsHub = UseSetSwapPreferenceVars<HubChainKey>;
-type UseSponsorConfigParams = ReadHookParams<StellarSponsorConfig>;
-type UseStakeAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, {
-    payload: Omit<StakeParams<K>, 'action'> | undefined;
+type UseRunLeveragePositionOperationVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').SpokeExecActionParams<K, false, import('@sodax/sdk').PositionOperationParams<K, import('@sodax/sdk').PositionDirectCall>>, 'raw'>;
+type UseSetSwapPreferenceVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').SetSwapPreferenceAction<K, false>, 'raw'>;
+type UseSetSwapPreferenceVarsHub = UseSetSwapPreferenceVars<import('@sodax/sdk').HubChainKey>;
+type UseSponsorConfigParams = ReadHookParams<import('@sodax/sdk').StellarSponsorConfig>;
+type UseStakeAllowanceParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ReadHookParams<boolean, {
+    payload: Omit<import('@sodax/sdk').StakeParams<K>, 'action'> | undefined;
 }>;
-type UseStakeApproveVars<K extends SpokeChainKey = SpokeChainKey> = {
-    params: Omit<StakeParams<K>, 'action'>;
-    walletProvider: GetWalletProviderType<K>;
+type UseStakeApproveVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
+    params: Omit<import('@sodax/sdk').StakeParams<K>, 'action'>;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
 };
 type UseStakeRatioParams = ReadHookParams<[
     bigint,
@@ -1894,23 +1894,23 @@ type UseStakeRatioParams = ReadHookParams<[
 ], {
     amount: bigint | undefined;
 }>;
-type UseStakeVars<K extends SpokeChainKey = SpokeChainKey> = Omit<StakeAction<K, false>, 'raw'>;
-type UseStakingConfigParams = ReadHookParams<StakingConfig>;
-type UseStakingInfoParams = ReadHookParams<StakingInfo, {
+type UseStakeVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').StakeAction<K, false>, 'raw'>;
+type UseStakingConfigParams = ReadHookParams<import('@sodax/sdk').StakingConfig>;
+type UseStakingInfoParams = ReadHookParams<import('@sodax/sdk').StakingInfo, {
     srcAddress: `0x${string}` | undefined;
-    srcChainKey: SpokeChainKey | undefined;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
 }>;
-type UseStatusParams = ReadHookParams<Result<SolverIntentStatusResponse, SolverErrorResponse> | undefined, {
-    intentTxHash: Hex | undefined;
+type UseStatusParams = ReadHookParams<import('@sodax/sdk').Result<import('@sodax/sdk').SolverIntentStatusResponse, import('@sodax/sdk').SolverErrorResponse> | undefined, {
+    intentTxHash: import('@sodax/sdk').Hex | undefined;
 }>;
 type UseStellarAccountActiveParams = ReadHookParams<boolean, {
     address: string | undefined;
 }>;
-type UseStellarAccountStatusParams = ReadHookParams<StellarAccountStatus, {
+type UseStellarAccountStatusParams = ReadHookParams<import('@sodax/sdk').StellarAccountStatus, {
     address: string | undefined;
 }>;
-type UseStellarDestinationCheckParams = ReadHookParams<StellarDestinationReadiness, {
-    chainId: SpokeChainKey | undefined;
+type UseStellarDestinationCheckParams = ReadHookParams<import('@sodax/sdk').StellarDestinationReadiness, {
+    chainId: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
     amount: bigint | undefined;
@@ -1918,37 +1918,37 @@ type UseStellarDestinationCheckParams = ReadHookParams<StellarDestinationReadine
 type UseStellarTrustlineCheckParams = ReadHookParams<boolean, {
     token: string | undefined;
     amount: bigint | undefined;
-    chainId: SpokeChainKey | undefined;
+    chainId: import('@sodax/sdk').SpokeChainKey | undefined;
     walletAddress: string | undefined;
 }>;
-type UseSubmitLeveragePositionIntentVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SpokeExecActionParams<K, false, PositionOperationParams<K, PositionBatchCall>>, 'raw'>;
-type UseSupplyLiquidityVars<K extends SpokeChainKey = SpokeChainKey> = {
+type UseSubmitLeveragePositionIntentVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').SpokeExecActionParams<K, false, import('@sodax/sdk').PositionOperationParams<K, import('@sodax/sdk').PositionBatchCall>>, 'raw'>;
+type UseSupplyLiquidityVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
     params: UseCreateSupplyLiquidityParamsResult & {
         srcChainKey: K;
         srcAddress: string;
     };
-    walletProvider: GetWalletProviderType<K>;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
     timeout?: number;
 };
-type UseSupplyVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketSupplyActionParams<K, false>, 'raw'>;
-type UseSwapAllowanceParams<K extends SpokeChainKey> = ReadHookParams<boolean, {
-    payload: CreateIntentParams | CreateLimitOrderParams | undefined;
+type UseSupplyVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').MoneyMarketSupplyActionParams<K, false>, 'raw'>;
+type UseSwapAllowanceParams<K extends import('@sodax/sdk').SpokeChainKey> = ReadHookParams<boolean, {
+    payload: import('@sodax/sdk').CreateIntentParams | import('@sodax/sdk').CreateLimitOrderParams | undefined;
     srcChainKey: K | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K> | undefined;
 }>;
-type UseSwapApprovalStrategyParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<SwapApprovalStrategy, {
-    payload: CreateIntentParams<K> | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
+type UseSwapApprovalStrategyParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ReadHookParams<import('@sodax/sdk').SwapApprovalStrategy, {
+    payload: import('@sodax/sdk').CreateIntentParams<K> | undefined;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K> | undefined;
     allowAccountUpgrade?: boolean;
 }>;
-type UseSwapApproveVars<K extends SpokeChainKey = SpokeChainKey> = {
-    params: CreateIntentParams<K> | CreateLimitOrderParams<K>;
-    walletProvider: GetWalletProviderType<K>;
+type UseSwapApproveVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
+    params: import('@sodax/sdk').CreateIntentParams<K> | import('@sodax/sdk').CreateLimitOrderParams<K>;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
 };
-type UseSwapLifecycleParams<K extends SpokeChainKey = SpokeChainKey> = {
-    intentParams: CreateIntentParams<K> | undefined;
-    srcWalletProvider: GetWalletProviderType<K> | undefined;
-    dstWalletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
+type UseSwapLifecycleParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
+    intentParams: import('@sodax/sdk').CreateIntentParams<K> | undefined;
+    srcWalletProvider: import('@sodax/sdk').GetWalletProviderType<K> | undefined;
+    dstWalletProvider: import('@sodax/sdk').GetWalletProviderType<import('@sodax/sdk').SpokeChainKey> | undefined;
     chainSwitch?: {
         isWrongChain: boolean;
         switchChain: () => void | Promise<void>;
@@ -1959,151 +1959,151 @@ type UseSwapLifecycleParams<K extends SpokeChainKey = SpokeChainKey> = {
     };
     externalBlocked?: boolean;
     allowAccountUpgrade?: boolean;
-    extras?: SwapExtras<K>;
+    extras?: import('@sodax/sdk').SwapExtras<K>;
     timeout?: number;
-    mutationOptions?: MutationHookOptions<SwapWithApprovalResponse, UseSwapWithApprovalVars<K>>;
+    mutationOptions?: MutationHookOptions<import('@sodax/sdk').SwapWithApprovalResponse, UseSwapWithApprovalVars<K>>;
 };
-type UseSwapVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SwapActionParams<K, false>, 'raw'>;
-type UseSwapWithApprovalVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SwapWithApprovalParams<K>, 'raw'>;
-type UseSwapsApiAllowanceParams = ReadHookParams<AllowanceCheckResponseV2 | undefined, {
-    body: CreateIntentParamsV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseSwapVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').SwapActionParams<K, false>, 'raw'>;
+type UseSwapWithApprovalVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').SwapWithApprovalParams<K>, 'raw'>;
+type UseSwapsApiAllowanceParams = ReadHookParams<import('@sodax/sdk').AllowanceCheckResponseV2 | undefined, {
+    body: import('@sodax/sdk').CreateIntentParamsV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeChainKey> = {
-    body: CreateIntentParamsV2;
-    walletProvider: GetWalletProviderType<K>;
-    apiConfig?: RequestOverrideConfig;
+type UseSwapsApiApproveAndBroadcastVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
+    body: import('@sodax/sdk').CreateIntentParamsV2;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
     onProgress?: ApprovalProgressListener;
 };
 type UseSwapsApiApproveVars = {
-    body: CreateIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CreateIntentParamsV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseSwapsApiBroadcastWithApprovalVars = ApprovalOptions & {
-    body: CreateIntentParamsV2;
-    intentTx: EvmRawTransaction;
-    walletProvider: IEvmWalletProvider;
-    apiConfig?: RequestOverrideConfig;
+type UseSwapsApiBroadcastWithApprovalVars = import('@sodax/sdk').ApprovalOptions & {
+    body: import('@sodax/sdk').CreateIntentParamsV2;
+    intentTx: import('@sodax/sdk').EvmRawTransaction;
+    walletProvider: import('@sodax/sdk').IEvmWalletProvider;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
     onProgress?: ApprovalProgressListener;
     onBatchSent?: (batchId: string, callCount: number) => void;
     fallbackOnRefusal?: boolean;
 };
 type UseSwapsApiCancelIntentVars = {
-    body: CancelIntentRequestV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CancelIntentRequestV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
 type UseSwapsApiCreateIntentVars = {
-    body: CreateIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CreateIntentParamsV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
 type UseSwapsApiCreateLimitOrderVars = {
-    body: CreateLimitOrderParamsV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').CreateLimitOrderParamsV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseSwapsApiDeadlineParams = ReadHookParams<DeadlineResponseV2, {
-    query?: DeadlineQueryV2;
-    apiConfig?: RequestOverrideConfig;
+type UseSwapsApiDeadlineParams = ReadHookParams<import('@sodax/sdk').DeadlineResponseV2, {
+    query?: import('@sodax/sdk').DeadlineQueryV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiEstimateGasParams = ReadHookParams<GasEstimateResponseV2 | undefined, {
-    body: GasEstimateRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseSwapsApiEstimateGasParams = ReadHookParams<import('@sodax/sdk').GasEstimateResponseV2 | undefined, {
+    body: import('@sodax/sdk').GasEstimateRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiFilledIntentParams = ReadHookParams<IntentStateV2 | undefined, {
+type UseSwapsApiFilledIntentParams = ReadHookParams<import('@sodax/sdk').IntentStateV2 | undefined, {
     txHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiIntentExtraDataParams = ReadHookParams<IntentExtraDataResponseV2 | undefined, {
-    body: IntentExtraDataRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseSwapsApiIntentExtraDataParams = ReadHookParams<import('@sodax/sdk').IntentExtraDataResponseV2 | undefined, {
+    body: import('@sodax/sdk').IntentExtraDataRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiIntentHashParams = ReadHookParams<IntentHashResponseV2 | undefined, {
-    intent: IntentRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseSwapsApiIntentHashParams = ReadHookParams<import('@sodax/sdk').IntentHashResponseV2 | undefined, {
+    intent: import('@sodax/sdk').IntentRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiIntentPacketParams = ReadHookParams<IntentPacketResponseV2 | undefined, {
-    body: IntentPacketRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
+type UseSwapsApiIntentPacketParams = ReadHookParams<import('@sodax/sdk').IntentPacketResponseV2 | undefined, {
+    body: import('@sodax/sdk').IntentPacketRequestV2 | undefined;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiIntentParams = ReadHookParams<GetIntentResponseV2 | undefined, {
+type UseSwapsApiIntentParams = ReadHookParams<import('@sodax/sdk').GetIntentResponseV2 | undefined, {
     txHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiPartnerFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
+type UseSwapsApiPartnerFeeParams = ReadHookParams<import('@sodax/sdk').FeeResponseV2 | undefined, {
     amount: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiQuoteParams = ReadHookParams<QuoteResponseV2 | undefined, {
-    body: QuoteRequestV2 | undefined;
-    query?: QuoteQueryV2;
-    apiConfig?: RequestOverrideConfig;
+type UseSwapsApiQuoteParams = ReadHookParams<import('@sodax/sdk').QuoteResponseV2 | undefined, {
+    body: import('@sodax/sdk').QuoteRequestV2 | undefined;
+    query?: import('@sodax/sdk').QuoteQueryV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiSolverFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
+type UseSwapsApiSolverFeeParams = ReadHookParams<import('@sodax/sdk').FeeResponseV2 | undefined, {
     amount: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiStatusParams = ReadHookParams<StatusResponseV2 | undefined, {
+type UseSwapsApiStatusParams = ReadHookParams<import('@sodax/sdk').StatusResponseV2 | undefined, {
     intentTxHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
 type UseSwapsApiSubmitIntentVars = {
-    body: SubmitIntentRequestV2;
-    apiConfig?: RequestOverrideConfig;
+    body: import('@sodax/sdk').SubmitIntentRequestV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseSwapsApiSubmitTxStatusParams = ReadHookParams<SubmitTxStatusResponseV2 | undefined, {
+type UseSwapsApiSubmitTxStatusParams = ReadHookParams<import('@sodax/sdk').SubmitTxStatusResponseV2 | undefined, {
     txHash: string | undefined;
     srcChainKey?: string;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
 type UseSwapsApiSubmitTxVars = {
-    request: SubmitTxRequestV2;
-    apiConfig?: RequestOverrideConfig;
+    request: import('@sodax/sdk').SubmitTxRequestV2;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 };
-type UseSwapsApiTokensByChainParams = ReadHookParams<GetSwapTokensByChainResponseV2 | undefined, {
+type UseSwapsApiTokensByChainParams = ReadHookParams<import('@sodax/sdk').GetSwapTokensByChainResponseV2 | undefined, {
     chainKey: string | undefined;
-    apiConfig?: RequestOverrideConfig;
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseSwapsApiTokensParams = ReadHookParams<GetSwapTokensResponseV2, {
-    apiConfig?: RequestOverrideConfig;
+type UseSwapsApiTokensParams = ReadHookParams<import('@sodax/sdk').GetSwapTokensResponseV2, {
+    apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseTradingWalletBalanceParams = ReadHookParams<RadfiWalletBalance, {
-    walletProvider: IBitcoinWalletProvider | undefined;
+type UseTradingWalletBalanceParams = ReadHookParams<import('@sodax/sdk').RadfiWalletBalance, {
+    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider | undefined;
     tradingAddress: string | undefined;
 }>;
 type UseTradingWalletReturn = {
     tradingAddress: string | undefined;
 };
-type UseUnstakeAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, {
-    payload: Omit<UnstakeParams<K>, 'action'> | undefined;
+type UseUnstakeAllowanceParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ReadHookParams<boolean, {
+    payload: Omit<import('@sodax/sdk').UnstakeParams<K>, 'action'> | undefined;
 }>;
-type UseUnstakeApproveVars<K extends SpokeChainKey = SpokeChainKey> = {
-    params: Omit<UnstakeParams<K>, 'action'>;
-    walletProvider: GetWalletProviderType<K>;
+type UseUnstakeApproveVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = {
+    params: Omit<import('@sodax/sdk').UnstakeParams<K>, 'action'>;
+    walletProvider: import('@sodax/sdk').GetWalletProviderType<K>;
 };
-type UseUnstakeVars<K extends SpokeChainKey = SpokeChainKey> = Omit<UnstakeAction<K, false>, 'raw'>;
-type UseUnstakingInfoParams = ReadHookParams<UnstakingInfo, {
+type UseUnstakeVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').UnstakeAction<K, false>, 'raw'>;
+type UseUnstakingInfoParams = ReadHookParams<import('@sodax/sdk').UnstakingInfo, {
     srcAddress: `0x${string}` | undefined;
-    srcChainKey: SpokeChainKey | undefined;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
 }>;
 type UseUnstakingInfoWithPenaltyParams = ReadHookParams<UnstakingInfoWithPenalty, {
     srcAddress: `0x${string}` | undefined;
-    srcChainKey: SpokeChainKey | undefined;
+    srcChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
 }>;
-type UseUserFormattedSummaryParams = ReadHookParams<FormatUserSummaryResponse<FormatReserveUSDResponse>, {
-    spokeChainKey: SpokeChainKey | undefined;
+type UseUserFormattedSummaryParams = ReadHookParams<import('@sodax/sdk').FormatUserSummaryResponse<import('@sodax/sdk').FormatReserveUSDResponse>, {
+    spokeChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     userAddress: string | undefined;
 }>;
 type UseUserReservesDataParams = ReadHookParams<readonly [
-    readonly UserReserveData[],
+    readonly import('@sodax/sdk').UserReserveData[],
     number
 ], {
-    spokeChainKey: SpokeChainKey | undefined;
+    spokeChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
     userAddress: string | undefined;
 }>;
-type UseWithdrawHubAssetVars<K extends SpokeChainKey = SpokeChainKey> = Omit<WithdrawHubAssetAction<K, false>, 'raw'>;
-type UseWithdrawVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketWithdrawActionParams<K, false>, 'raw'>;
+type UseWithdrawHubAssetVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').WithdrawHubAssetAction<K, false>, 'raw'>;
+type UseWithdrawVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').MoneyMarketWithdrawActionParams<K, false>, 'raw'>;
 type UseXBalancesParams = ReadHookParams<Record<string, bigint>, XBalancesInputs>;
-type UseXrpDestinationCheckParams = ReadHookParams<XrpDestinationReadiness, {
-    chainId: SpokeChainKey | undefined;
+type UseXrpDestinationCheckParams = ReadHookParams<import('@sodax/sdk').XrpDestinationReadiness, {
+    chainId: import('@sodax/sdk').SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
     amount: bigint | undefined;
@@ -2113,22 +2113,22 @@ type UseXrpTrustlineReserveCheckParams = ReadHookParams<boolean, {
     token: string | undefined;
     address: string | undefined;
 }>;
-type WithdrawParamsCore = Omit<CreateAssetWithdrawParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
+type WithdrawParamsCore = Omit<import('@sodax/sdk').CreateAssetWithdrawParams<import('@sodax/sdk').SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
 type WithdrawResult = {
     txId: string;
     fee: number;
 };
-type XrpBlockedReason = Exclude<Extract<XrpDestinationReadiness, {
+type XrpBlockedReason = Exclude<Extract<import('@sodax/sdk').XrpDestinationReadiness, {
     ready: false;
 }>['reason'], 'no_trustline' | 'trustline_limit'>;
-type XrpCheckResult<T> = Pick<UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
+type XrpCheckResult<T> = Pick<import('@tanstack/react-query').UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
 type XrpDestinationReader = {
     spoke: {
-        xrp: Pick<Sodax['spoke']['xrp'], 'checkDestination'>;
+        xrp: Pick<import('@sodax/sdk').Sodax['spoke']['xrp'], 'checkDestination'>;
     };
 };
 type XrpReserveReader = {
     spoke: {
-        xrp: Pick<Sodax['spoke']['xrp'], 'canAffordTrustline'>;
+        xrp: Pick<import('@sodax/sdk').Sodax['spoke']['xrp'], 'canAffordTrustline'>;
     };
 };
