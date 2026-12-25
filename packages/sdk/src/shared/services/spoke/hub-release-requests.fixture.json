@@ -1,5 +1,5 @@
 {
-  "recordedFrom": "feat/sdks-v3 at eb03b1d, with the hub release methods of each chain service. afterMs is the time since the call began.",
+  "recordedFrom": "feat/sdks-v3 at eb03b1d (bitcoin-mpc at 0cf4db7), with the hub release methods of each chain service. afterMs is the time since the call began.",
   "releases": {
     "tron": {
       "submit: the relay accepts the notice": {
@@ -3156,6 +3156,348 @@
           "afterMs": 30000
         },
         "lastNotifyAfterMs": 1200000,
+        "outcome": {
+          "ok": false,
+          "error": {
+            "phase": "relay",
+            "cause": {
+              "message": "RELAY_TIMEOUT",
+              "cause": {
+                "message": "mpc-relay: timed out waiting for release 146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7"
+              }
+            }
+          }
+        }
+      },
+      "read: the record of a paid release": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "value": {
+            "status": "pending",
+            "txs": {
+              "release": {
+                "chain": "x",
+                "hash": "payout-tx-hash",
+                "ts": 1
+              }
+            }
+          }
+        }
+      },
+      "read: the relay does not know the release": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "status": 404,
+          "error": {
+            "message": "mpc-relay: 404 not found"
+          }
+        }
+      }
+    },
+    "bitcoin-mpc": {
+      "submit: the relay accepts the notice": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "value": {
+            "dstChainKey": "bitcoin-mpc",
+            "hubChainId": "146",
+            "hubTxHash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+            "logIndex": 7
+          }
+        }
+      },
+      "submit: the relay fails twice, then accepts": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 2000
+          },
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 4000
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "value": {
+            "dstChainKey": "bitcoin-mpc",
+            "hubChainId": "146",
+            "hubTxHash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+            "logIndex": 7
+          }
+        }
+      },
+      "submit: the relay refuses the notice": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 2000
+          },
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 4000
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "phase": "relay",
+            "cause": {
+              "message": "mpc-relay: hub tx 0xAAAA000000000000000000000000000000000000000000000000000000000001 was not notified — re-notify it to release",
+              "cause": {
+                "message": "mpc-relay: notify rejected: unknown tx"
+              }
+            }
+          }
+        }
+      },
+      "submit: the relay cannot be reached": {
+        "sent": [
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 0
+          },
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 2000
+          },
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 4000
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "phase": "relay",
+            "cause": {
+              "message": "mpc-relay: hub tx 0xAAAA000000000000000000000000000000000000000000000000000000000001 was not notified — re-notify it to release",
+              "cause": {
+                "message": "fetch failed"
+              }
+            }
+          }
+        }
+      },
+      "wait: the release is already paid": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+            "afterMs": 0
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "value": {
+            "srcChainTxHash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+            "dstChainTxHash": "payout-tx-hash"
+          }
+        }
+      },
+      "wait: the release is paid after 70 seconds": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+            "afterMs": 30000
+          },
+          {
+            "method": "POST",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+            "body": {
+              "chain_id": "146",
+              "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+              "type": "withdrawal"
+            },
+            "afterMs": 60000
+          },
+          {
+            "method": "GET",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+            "afterMs": 60000
+          },
+          {
+            "method": "GET",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+            "afterMs": 90000
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "value": {
+            "srcChainTxHash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+            "dstChainTxHash": "payout-tx-hash"
+          }
+        }
+      },
+      "wait: the relay answers 500 for 20 seconds, then the release is paid": {
+        "sent": [
+          {
+            "method": "GET",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+            "afterMs": 0
+          },
+          {
+            "method": "GET",
+            "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+            "afterMs": 30000
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "value": {
+            "srcChainTxHash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+            "dstChainTxHash": "payout-tx-hash"
+          }
+        }
+      },
+      "wait: the release is never paid, with a timeout below the floor": {
+        "polls": 121,
+        "firstPoll": {
+          "method": "GET",
+          "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+          "afterMs": 0
+        },
+        "lastPollAfterMs": 3600000,
+        "notifies": 60,
+        "firstNotify": {
+          "method": "POST",
+          "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+          "body": {
+            "chain_id": "146",
+            "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+            "type": "withdrawal"
+          },
+          "afterMs": 60000
+        },
+        "lastNotifyAfterMs": 3600000,
+        "outcome": {
+          "ok": false,
+          "error": {
+            "phase": "relay",
+            "cause": {
+              "message": "RELAY_TIMEOUT",
+              "cause": {
+                "message": "mpc-relay: timed out waiting for release 146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7"
+              }
+            }
+          }
+        }
+      },
+      "wait: the release is never paid, with a timeout of 20 minutes": {
+        "polls": 121,
+        "firstPoll": {
+          "method": "GET",
+          "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/deposit/146-0xaaaa000000000000000000000000000000000000000000000000000000000001-7",
+          "afterMs": 0
+        },
+        "lastPollAfterMs": 3600000,
+        "notifies": 60,
+        "firstNotify": {
+          "method": "POST",
+          "url": "https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com/notify",
+          "body": {
+            "chain_id": "146",
+            "tx_hash": "0xAAAA000000000000000000000000000000000000000000000000000000000001",
+            "type": "withdrawal"
+          },
+          "afterMs": 60000
+        },
+        "lastNotifyAfterMs": 3600000,
         "outcome": {
           "ok": false,
           "error": {
