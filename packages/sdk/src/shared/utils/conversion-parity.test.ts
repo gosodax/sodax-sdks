@@ -5,10 +5,12 @@ import { decodePacketIntentTarget } from '../../swap/selectSolvedIntentPacket.js
 import { SpokeService } from '../services/spoke/SpokeService.js';
 import { encodeAddress, encodeRecipient, encodeTokenIdentifier, reverseEncodeAddress } from './shared-utils.js';
 import fixture from './conversion-parity.fixture.json' with { type: 'json' };
+import addressKinds from './address-kinds-parity.fixture.json' with { type: 'json' };
 
 /**
- * Replays inputs recorded from the `rlp` and `Buffer` based conversions (see `recordedFrom` in the fixture).
- * These bytes derive hub wallets and release recipients, so a changed fixture row is a changed encoding.
+ * Replays inputs recorded from the `rlp` and `Buffer` based conversions, and from each chain type's library for
+ * every address kind (see `recordedFrom` in each fixture). These bytes derive hub wallets and release recipients,
+ * so a changed fixture row is a changed encoding. The one decided difference is marked `notAPrincipal`.
  */
 type Outcome = { result?: string | null; throws?: boolean };
 
@@ -70,7 +72,7 @@ describe('conversion parity with the recorded rlp and Buffer results', () => {
   });
 
   it('encodes addresses, token identifiers and release recipients of every chain family to the recorded bytes', () => {
-    for (const row of fixture.addresses) {
+    for (const row of [...fixture.addresses, ...addressKinds.addresses]) {
       const chainKey = chainKeyOf(row.chainKey);
       const label = `${row.chainKey} ${JSON.stringify(row.address)}`;
       expect(
@@ -89,12 +91,14 @@ describe('conversion parity with the recorded rlp and Buffer results', () => {
   });
 
   it('decodes encoded addresses of every chain family to the recorded text, including invalid UTF-8', () => {
-    for (const row of fixture.decodes) {
+    for (const row of [...fixture.decodes, ...addressKinds.decodes]) {
       const chainKey = chainKeyOf(row.chainKey);
+      // Stacks bytes of another Clarity value were printed as that value. They are no address, so they are refused.
+      const expected = 'notAPrincipal' in row && row.notAPrincipal ? { throws: true } : recorded(row);
       expect(
         outcomeOf(() => reverseEncodeAddress(chainKey, hexOf(row.encoded))),
         `${row.chainKey} ${row.encoded}`,
-      ).toEqual(recorded(row));
+      ).toEqual(expected);
     }
   });
 });

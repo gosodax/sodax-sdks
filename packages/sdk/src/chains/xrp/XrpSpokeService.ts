@@ -39,9 +39,7 @@ import {
   submitWithdraw,
   submitFreshWithdrawWithBackoff,
   toDepositId,
-  toHubReleaseId,
   waitForDeposit,
-  waitForHubRelease,
   waitForWithdrawal,
   type DepositRecord,
   type HubRelease,
@@ -50,35 +48,29 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
+import {
+  notifyRelayOfHubRelease,
+  readHubReleaseRecord,
+  waitForPaidHubRelease,
+} from '../../shared/services/mpcRelay/hubRelease.js';
 import { computeSignedMessageHash, randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
+import { XRP_RENOTIFY_INTERVAL_MS, XRP_SETTLEMENT_FLOOR_MS } from '../../delivery/xrp.js';
+import { checkXrpDestination, type XrpDestinationReadiness } from '../../delivery/xrp-destination.js';
+import {
+  orIfMissing,
+  parseXrplDecimal,
+  readXrpTrustline,
+  XRP_RPC_TIMEOUT_MS,
+  xrplRpc,
+} from '../../delivery/xrp-ledger.js';
 import { xrpIdentityBytes, xrpTokenRef } from './xrp-utils.js';
+
+export type { XrpDestinationReadiness } from '../../delivery/xrp-destination.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
   type WalletBalanceMap,
 } from '../../shared/services/spoke/balance-utils.js';
-
-const XRP_RPC_TIMEOUT_MS = 15_000;
-
-/** Floor over the caller's settlement timeout: aggregation, the NEAR submit and the hub tx (and a release) must still clear. */
-const XRP_SETTLEMENT_FLOOR_MS = 300_000;
-
-/** Relay re-notify interval while waiting for a deposit — a couple of ledger closes. */
-const RENOTIFY_INTERVAL_MS = 6_000;
-
-/** AccountRoot flags that make rippled refuse a Payment carrying no DestinationTag, or from an unauthorized sender. */
-const LSF_REQUIRE_DEST_TAG = 0x00020000;
-const LSF_DEPOSIT_AUTH = 0x01000000;
-/** RippleState flags for a deep freeze set by either side, which stops the holder receiving from anyone but the issuer. */
-const LSF_DEEP_FREEZE = 0x02000000 | 0x04000000;
-/** Issuer AccountRoot flags: holders need its authorization, or its tokens move only to and from it. */
-const LSF_REQUIRE_AUTH = 0x00040000;
-const LSF_GLOBAL_FREEZE = 0x00400000;
-// RippleState flags: the low or high account has an owner reserve locked for this line.
-const LSF_LOW_RESERVE = 0x00010000;
-const LSF_HIGH_RESERVE = 0x00020000;
-/** `TransferRate` billionths meaning no issuer transfer fee; an absent or 0 rate means none too. */
-const TRANSFER_RATE_NONE = 1_000_000_000;
 
 /** TrustSet flag that sets NoRipple on the holder's side, so the line cannot be used to ripple other holders' balances. */
 const TF_SET_NO_RIPPLE = 0x00020000;
@@ -92,21 +84,9 @@ export type RequestXrpTrustlineParams<Raw extends boolean> = {
 
 export type RequestXrpTrustlineReturnType<Raw extends boolean> = Raw extends true ? XrpUnsignedTrustSet : string;
 
-type XrpTrustLine = { currency: string; account: string; balance: string; limit: string; peer_authorized?: boolean };
-
 /** rippled's error for an address that has never been funded. */
 function isAccountNotFound(error: unknown): boolean {
   return error instanceof Error && error.message.includes('actNotFound');
-}
-
-/** `fallback` when rippled reports the account or ledger entry does not exist; any other error still throws. */
-async function orIfMissing<T>(read: Promise<T>, fallback: T): Promise<T> {
-  try {
-    return await read;
-  } catch (error) {
-    if (error instanceof Error && /actNotFound|entryNotFound/.test(error.message)) return fallback;
-    throw error;
-  }
 }
 
 async function signedBlobHash(blob: string): Promise<Hex> {
@@ -120,26 +100,6 @@ function toRelayTxHash(txHash: string): string {
   const bare = txHash.replace(/^0x/i, '').toLowerCase();
   return bare && `0x${bare}`;
 }
-
-/**
- * Whether an XRPL account can receive a release. The relay treats an unpayable destination as TERMINAL after
- * the hub already burned the funds, so check this before withdrawing or borrowing to an XRPL address.
- */
-export type XrpDestinationReadiness =
-  | { ready: true }
-  | {
-      ready: false;
-      reason:
-        | 'account_not_found'
-        | 'destination_tag_required'
-        | 'deposit_auth'
-        | 'issuer_frozen'
-        | 'issuer_transfer_fee'
-        | 'no_trustline'
-        | 'trustline_unauthorized'
-        | 'trustline_frozen'
-        | 'trustline_limit';
-    };
 
 /**
  * XRPL spoke: deposits ride the MPC relay in memo mode (32-byte payload-hash memo). Withdrawals use auth scheme 3:
@@ -170,32 +130,8 @@ export class XrpSpokeService implements MpcRelaySettlement {
     return getMpcRelayChainInfo(ChainKeys.XRP_MAINNET).chainId.toString();
   }
 
-  /** The timeout signal covers the body read too: a node can send headers and then stall the stream. */
-  private async rpc<T>(method: string, params: Record<string, unknown>, timeoutMs = XRP_RPC_TIMEOUT_MS): Promise<T> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(this.rpcUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ method, params: [params] }),
-        signal: controller.signal,
-      });
-      if (!res.ok) throw new Error(`xrpl rpc ${method}: ${res.status}`);
-      const body = (await res.json()) as { result?: T & { error?: string; error_message?: string } };
-      if (!body.result) throw new Error(`xrpl rpc ${method}: no result`);
-      if (body.result.error) {
-        throw new Error(`xrpl rpc ${method}: ${body.result.error} ${body.result.error_message ?? ''}`.trim());
-      }
-      return body.result as T;
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error(`xrpl rpc ${method}: timed out after ${timeoutMs}ms`, { cause: error });
-      }
-      throw error;
-    } finally {
-      clearTimeout(timer);
-    }
+  private rpc<T>(method: string, params: Record<string, unknown>, timeoutMs?: number): Promise<T> {
+    return xrplRpc<T>(this.rpcUrl, method, params, timeoutMs);
   }
 
   /**
@@ -388,7 +324,7 @@ export class XrpSpokeService implements MpcRelaySettlement {
     // `/notify` accepts a tx before its ledger validates and never re-checks, so re-notify (idempotent).
     const renotify = setInterval(() => {
       void notify(this.relayApiUrl, this.chainId, hash);
-    }, RENOTIFY_INTERVAL_MS);
+    }, XRP_RENOTIFY_INTERVAL_MS);
 
     try {
       return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash), {
@@ -471,45 +407,7 @@ export class XrpSpokeService implements MpcRelaySettlement {
     amount: bigint;
     maxAmount?: bigint;
   }): Promise<XrpDestinationReadiness> {
-    const { address, token, amount, maxAmount = amount } = params;
-    const iou =
-      token === this.chainConfig.nativeToken
-        ? undefined
-        : Object.values(this.chainConfig.supportedTokens).find(t => t.address === token);
-    if (token !== this.chainConfig.nativeToken && !iou) {
-      throw new Error(`[XrpSpokeService.checkDestination] unknown XRPL token ${token}`);
-    }
-    const ref = iou ? xrpTokenRef(iou) : undefined;
-    const needsTrustline = ref !== undefined && address !== ref.issuer;
-
-    // Independent reads, so they run together; only creating an account needs one more.
-    const [account, trustline] = await Promise.all([
-      this.readAccountRoot(address),
-      needsTrustline ? this.readTrustline(address, ref.issuer, ref.currency) : undefined,
-    ]);
-    if (account === undefined) {
-      if (!iou && amount >= (await this.readBaseReserveDrops())) return { ready: true };
-      return { ready: false, reason: 'account_not_found' };
-    }
-    if (account.flags & LSF_REQUIRE_DEST_TAG) return { ready: false, reason: 'destination_tag_required' };
-    if (account.flags & LSF_DEPOSIT_AUTH) return { ready: false, reason: 'deposit_auth' };
-    if (!iou || !trustline) return { ready: true };
-
-    const { line, stateFlags, issuer } = trustline;
-    // The relay holds a release through a global freeze, past any wait the caller can make (forever under NoFreeze).
-    if (issuer.flags & LSF_GLOBAL_FREEZE) return { ready: false, reason: 'issuer_frozen' };
-    const rate = issuer.transferRate;
-    if (rate && rate !== TRANSFER_RATE_NONE) return { ready: false, reason: 'issuer_transfer_fee' };
-    // Before `no_trustline`: a holder's own TrustSet cannot satisfy an issuer that requires authorization.
-    if (issuer.flags & LSF_REQUIRE_AUTH && !line?.peer_authorized) {
-      return { ready: false, reason: 'trustline_unauthorized' };
-    }
-    if (!line) return { ready: false, reason: 'no_trustline' };
-    if (stateFlags & LSF_DEEP_FREEZE) return { ready: false, reason: 'trustline_frozen' };
-    if (maxAmount > trustlineRoom(line.limit, line.balance, iou.decimals)) {
-      return { ready: false, reason: 'trustline_limit' };
-    }
-    return { ready: true };
+    return checkXrpDestination(this.chainConfig, params);
   }
 
   public requiresTrustline(token: string): boolean {
@@ -626,26 +524,6 @@ export class XrpSpokeService implements MpcRelaySettlement {
     );
   }
 
-  /** `undefined` for an address nobody has funded yet. */
-  private async readAccountRoot(account: string): Promise<{ flags: number; transferRate?: number } | undefined> {
-    const info = await orIfMissing(
-      this.rpc<{ account_data?: { Flags?: number; TransferRate?: number } }>('account_info', {
-        account,
-        ledger_index: 'validated',
-      }),
-      undefined,
-    );
-    return info && { flags: info.account_data?.Flags ?? 0, transferRate: info.account_data?.TransferRate };
-  }
-
-  /** The least a Payment can carry to create an account. */
-  private async readBaseReserveDrops(): Promise<bigint> {
-    const res = await this.rpc<{ state?: { validated_ledger?: { reserve_base?: number } } }>('server_state', {});
-    const reserve = res.state?.validated_ledger?.reserve_base;
-    if (typeof reserve !== 'number') throw new Error('[XrpSpokeService] server_state returned no reserve_base');
-    return BigInt(reserve);
-  }
-
   private async readReservesDrops(): Promise<{ base: bigint; increment: bigint }> {
     const res = await this.rpc<{ state?: { validated_ledger?: { reserve_base?: number; reserve_inc?: number } } }>(
       'server_state',
@@ -657,36 +535,8 @@ export class XrpSpokeService implements MpcRelaySettlement {
     return { base: BigInt(base), increment: BigInt(increment) };
   }
 
-  private async readTrustline(holder: string, issuer: string, currency: string) {
-    const [lines, state, issuerRoot] = await Promise.all([
-      orIfMissing(
-        this.rpc<{ lines?: XrpTrustLine[] }>('account_lines', {
-          account: holder,
-          peer: issuer,
-          ledger_index: 'validated',
-        }),
-        { lines: [] },
-      ),
-      // account_lines reports only the ordinary freeze, which still lets the holder receive; a deep freeze does not.
-      orIfMissing(
-        this.rpc<{ node?: { Flags?: number; LowLimit?: { issuer?: string } } }>('ledger_entry', {
-          ripple_state: { accounts: [holder, issuer], currency },
-          ledger_index: 'validated',
-        }),
-        {},
-      ),
-      this.readAccountRoot(issuer),
-    ]);
-    const stateFlags = state.node?.Flags ?? 0;
-    // RippleState names its low account in LowLimit.issuer; each side has its own reserve flag.
-    const holderIsLow = state.node?.LowLimit?.issuer === holder;
-    return {
-      // The two reads can land on different ledgers; a line whose RippleState is gone no longer exists.
-      line: state.node && lines.lines?.find(l => l.currency === currency && l.account === issuer),
-      stateFlags,
-      holderReserved: (stateFlags & (holderIsLow ? LSF_LOW_RESERVE : LSF_HIGH_RESERVE)) !== 0,
-      issuer: issuerRoot ?? { flags: 0 },
-    };
+  private readTrustline(holder: string, issuer: string, currency: string) {
+    return readXrpTrustline(this.rpcUrl, holder, issuer, currency);
   }
 
   /** Open-ledger Payment fee in drops, falling back to the base fee. */
@@ -796,37 +646,16 @@ export class XrpSpokeService implements MpcRelaySettlement {
 
   /** Notify the relay of a hub tx releasing to XRPL; it has no hub watcher and learns of it only through `/notify`. */
   public async submitHubRelease(release: HubRelease): Promise<Result<void>> {
-    const { hubChainId, hubTxHash } = release;
-    try {
-      await retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
-      return { ok: true, value: undefined };
-    } catch (error) {
-      // The hub has already burned the tokens; the hash is what a retry has to re-notify.
-      return {
-        ok: false,
-        error: new Error(`mpc-relay: hub tx ${hubTxHash} was not notified — re-notify it to release`, { cause: error }),
-      };
-    }
+    return notifyRelayOfHubRelease(this.config, release);
   }
 
   /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
   public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
-    const { hubChainId, hubTxHash } = release;
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
-    }, RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForHubRelease(this.relayApiUrl, release, {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), XRP_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitForPaidHubRelease(this.config, release, timeout);
   }
 
   public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {
-    return getDeposit(this.relayApiUrl, toHubReleaseId(release));
+    return readHubReleaseRecord(this.config, release);
   }
 
   public async waitForTransactionReceipt(
@@ -876,26 +705,4 @@ function toBaseUnits(value: string, decimals: number): bigint {
   const { mantissa, exponent } = parseXrplDecimal(value);
   const shift = exponent + decimals;
   return shift >= 0 ? mantissa * 10n ** BigInt(shift) : mantissa / 10n ** BigInt(-shift);
-}
-
-/** Subtracted exactly and then floored, so dust in either value never adds room. */
-function trustlineRoom(limit: string, balance: string, decimals: number): bigint {
-  const parsedLimit = parseXrplDecimal(limit);
-  const parsedBalance = parseXrplDecimal(balance);
-  const exponent = Math.min(parsedLimit.exponent, parsedBalance.exponent);
-  const room =
-    parsedLimit.mantissa * 10n ** BigInt(parsedLimit.exponent - exponent) -
-    parsedBalance.mantissa * 10n ** BigInt(parsedBalance.exponent - exponent);
-  const shift = exponent + decimals;
-  if (shift >= 0) return room * 10n ** BigInt(shift);
-  const divisor = 10n ** BigInt(-shift);
-  return room / divisor - (room < 0n && room % divisor !== 0n ? 1n : 0n);
-}
-
-function parseXrplDecimal(value: string): { mantissa: bigint; exponent: number } {
-  const match = /^(-?)(\d*)(?:\.(\d*))?(?:e([+-]?\d{1,3}))?$/i.exec(value);
-  const [, sign = '', whole = '', frac = '', exponent = '0'] = match ?? [];
-  if (!match || (whole === '' && frac === '')) throw new Error(`[XrpSpokeService] unreadable XRPL amount: ${value}`);
-  const digits = BigInt(`${whole}${frac}` || '0');
-  return { mantissa: sign === '-' ? -digits : digits, exponent: Number(exponent) - frac.length };
 }

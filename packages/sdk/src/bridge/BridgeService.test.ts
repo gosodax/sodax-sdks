@@ -42,6 +42,10 @@ import { ATOMIC_BATCH_UNCONFIRMED } from '../shared/utils/approvalBatch.js';
 import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../test-utils/walletProviders.js';
+import * as xrpDestination from '../delivery/xrp-destination.js';
+import * as hederaDestination from '../delivery/hedera.js';
+import * as stellarDestination from '../delivery/stellar-destination.js';
+import * as nearStorage from '../delivery/near-storage.js';
 
 const mocks = {
   relayTxAndWaitPacket: vi.fn(),
@@ -1472,7 +1476,7 @@ describe('BridgeService.createBridgeIntent — XRPL recipient', () => {
     vi.spyOn(resolver, 'resolveBridgeEndpointToken').mockImplementation(chainKey =>
       chainKey === ChainKeys.XRP_MAINNET ? dst : src,
     );
-    const checkSpy = vi.spyOn(sodaxBE.spoke.xrp, 'checkDestination').mockResolvedValue(readiness);
+    const checkSpy = vi.spyOn(xrpDestination, 'checkXrpDestination').mockResolvedValue(readiness);
     const pastValidation = vi
       .spyOn(sodaxBE.hubProvider, 'getUserHubWalletAddress')
       .mockRejectedValue(new Error('past validation'));
@@ -1489,7 +1493,10 @@ describe('BridgeService.createBridgeIntent — XRPL recipient', () => {
 
     const error = expectErr(result, 'VALIDATION_FAILED');
     expect(error.context).toMatchObject({ field: 'recipient', reason: 'xrpl-destination_tag_required' });
-    expect(checkSpy).toHaveBeenCalledWith(expect.objectContaining({ address: XRPL_ADDRESS, token: dst.address }));
+    expect(checkSpy).toHaveBeenCalledWith(
+      sodaxBE.config.getChainConfig(ChainKeys.XRP_MAINNET),
+      expect.objectContaining({ address: XRPL_ADDRESS, token: dst.address }),
+    );
     expect(pastValidation).not.toHaveBeenCalled();
 
     expect((await run({ ready: true })).pastValidation).toHaveBeenCalled();
@@ -1509,7 +1516,7 @@ describe('BridgeService.createBridgeIntent — Hedera recipient', () => {
       chainKey === ChainKeys.HEDERA_MAINNET ? dst : src,
     );
     const checkSpy = vi
-      .spyOn(sodaxBE.spoke.hedera, 'checkDestination')
+      .spyOn(hederaDestination, 'checkHederaDestination')
       .mockResolvedValue(ready ? { ready: true } : { ready: false, reason: 'not_associated' });
     vi.spyOn(sodaxBE.hubProvider, 'getUserHubWalletAddress').mockResolvedValue(HUB_WALLET);
     vi.spyOn(sodaxBE.bridge, 'buildBridgeData').mockReturnValue('0x');
@@ -1529,14 +1536,20 @@ describe('BridgeService.createBridgeIntent — Hedera recipient', () => {
     invariant(!result.ok, 'expected a refusal');
     expect(result.error.code).toBe('VALIDATION_FAILED');
     expect(result.error.context).toMatchObject({ reason: 'hedera-not_associated' });
-    expect(checkSpy).toHaveBeenCalledWith(expect.objectContaining({ address: SAMPLE_DST, token: dst.address }));
+    expect(checkSpy).toHaveBeenCalledWith(
+      sodaxBE.config.getChainConfig(ChainKeys.HEDERA_MAINNET),
+      expect.objectContaining({ address: SAMPLE_DST, token: dst.address }),
+    );
   });
 
   it('deposits on the source chain for an associated Hedera recipient', async () => {
     const { result, checkSpy, depositSpy } = await run(true);
 
     expect(result.ok).toBe(true);
-    expect(checkSpy).toHaveBeenCalledWith(expect.objectContaining({ address: SAMPLE_DST, token: dst.address }));
+    expect(checkSpy).toHaveBeenCalledWith(
+      sodaxBE.config.getChainConfig(ChainKeys.HEDERA_MAINNET),
+      expect.objectContaining({ address: SAMPLE_DST, token: dst.address }),
+    );
     expect(depositSpy).toHaveBeenCalledOnce();
   });
 });
@@ -1568,25 +1581,28 @@ describe('BridgeService.createBridgeIntent — Stellar and NEAR recipients', () 
 
   it('refuses a Stellar recipient without a trustline before depositing on the source chain', async () => {
     const checkSpy = vi
-      .spyOn(sodaxBE.spoke.stellar, 'checkDestination')
+      .spyOn(stellarDestination, 'checkStellarDestination')
       .mockResolvedValue({ ready: false, reason: 'no_trustline' });
 
     const { result, depositSpy } = await run(STELLAR, STELLAR_ADDRESS);
 
     const error = expectErr(result, 'VALIDATION_FAILED');
     expect(error.context).toMatchObject({ field: 'recipient', reason: 'stellar-no_trustline' });
-    expect(checkSpy).toHaveBeenCalledWith(expect.objectContaining({ address: STELLAR_ADDRESS, token: 'dst-token' }));
+    expect(checkSpy).toHaveBeenCalledWith(
+      sodaxBE.config.getChainConfig(STELLAR),
+      expect.objectContaining({ address: STELLAR_ADDRESS, token: 'dst-token' }),
+    );
     expect(depositSpy).not.toHaveBeenCalled();
   });
 
   it('refuses a NEAR recipient without storage registration before depositing on the source chain', async () => {
-    const registered = vi.spyOn(sodaxBE.spoke.near, 'isStorageRegistered').mockResolvedValue(false);
+    const registered = vi.spyOn(nearStorage, 'isNearStorageRegistered').mockResolvedValue(false);
 
     const { result, depositSpy } = await run(NEAR, NEAR_ACCOUNT);
 
     const error = expectErr(result, 'VALIDATION_FAILED');
     expect(error.context).toMatchObject({ field: 'recipient', reason: 'near-storage_unregistered' });
-    expect(registered).toHaveBeenCalledWith('dst-token', NEAR_ACCOUNT);
+    expect(registered).toHaveBeenCalledWith(sodaxBE.config.getChainConfig(NEAR).rpcUrl, 'dst-token', NEAR_ACCOUNT);
     expect(depositSpy).not.toHaveBeenCalled();
   });
 });

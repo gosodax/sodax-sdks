@@ -12,6 +12,10 @@ import { encodeRecipient } from '../../utils/shared-utils.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 import { isSodaxError } from '../../../errors/SodaxError.js';
 import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
+import * as xrpDestination from '../../../delivery/xrp-destination.js';
+import * as hederaDestination from '../../../delivery/hedera.js';
+import * as stellarDestination from '../../../delivery/stellar-destination.js';
+import * as nearStorage from '../../../delivery/near-storage.js';
 
 const sodax = new Sodax();
 const spoke = sodax.spoke;
@@ -478,11 +482,15 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
     });
 
   it('reads the XRPL account the padded release word decodes to', async () => {
-    const checkSpy = vi.spyOn(spoke.xrp, 'checkDestination').mockResolvedValue({ ready: true });
+    const checkSpy = vi.spyOn(xrpDestination, 'checkXrpDestination').mockResolvedValue({ ready: true });
 
     await check(ChainKeys.XRP_MAINNET, encodeRecipient(ChainKeys.XRP_MAINNET, XRP_ADDRESS));
 
-    expect(checkSpy).toHaveBeenCalledWith({ address: XRP_ADDRESS, token: 'xrpl-token', amount: 5n });
+    expect(checkSpy).toHaveBeenCalledWith(spokeChainConfig[ChainKeys.XRP_MAINNET], {
+      address: XRP_ADDRESS,
+      token: 'xrpl-token',
+      amount: 5n,
+    });
   });
 
   it("refuses with the caller's feature, a reason it can branch on, and the SDK call that fixes a trustline refusal", async () => {
@@ -493,7 +501,7 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
     ] as const;
 
     for (const { reason, message } of rows) {
-      vi.spyOn(spoke.xrp, 'checkDestination').mockResolvedValue({ ready: false, reason });
+      vi.spyOn(xrpDestination, 'checkXrpDestination').mockResolvedValue({ ready: false, reason });
 
       const error = await check(ChainKeys.XRP_MAINNET, encodeRecipient(ChainKeys.XRP_MAINNET, XRP_ADDRESS)).catch(
         (e: unknown) => e,
@@ -512,8 +520,8 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
   });
 
   it('does not look up a recipient on a chain that cannot refuse a release', async () => {
-    const checkSpy = vi.spyOn(spoke.xrp, 'checkDestination');
-    const hederaSpy = vi.spyOn(spoke.hedera, 'checkDestination');
+    const checkSpy = vi.spyOn(xrpDestination, 'checkXrpDestination');
+    const hederaSpy = vi.spyOn(hederaDestination, 'checkHederaDestination');
 
     await check(ARB, encodeRecipient(ARB, SRC));
 
@@ -536,17 +544,20 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
       });
 
     it('reads the Hedera account the release pays, for that one token', async () => {
-      const checkSpy = vi.spyOn(spoke.hedera, 'checkDestination').mockResolvedValue({ ready: true });
-      const xrpSpy = vi.spyOn(spoke.xrp, 'checkDestination');
+      const checkSpy = vi.spyOn(hederaDestination, 'checkHederaDestination').mockResolvedValue({ ready: true });
+      const xrpSpy = vi.spyOn(xrpDestination, 'checkXrpDestination');
 
       await expect(checkHedera()).resolves.toBeUndefined();
 
-      expect(checkSpy).toHaveBeenCalledWith({ address: HEDERA_ADDRESS, token: HTS_TOKEN });
+      expect(checkSpy).toHaveBeenCalledWith(spokeChainConfig[HEDERA], { address: HEDERA_ADDRESS, token: HTS_TOKEN });
       expect(xrpSpy).not.toHaveBeenCalled();
     });
 
     it('refuses an unassociated account and names the SDK call that fixes it', async () => {
-      vi.spyOn(spoke.hedera, 'checkDestination').mockResolvedValue({ ready: false, reason: 'not_associated' });
+      vi.spyOn(hederaDestination, 'checkHederaDestination').mockResolvedValue({
+        ready: false,
+        reason: 'not_associated',
+      });
 
       const error = await checkHedera().catch((e: unknown) => e);
 
@@ -561,7 +572,7 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
     it.each(['account_missing', 'frozen', 'kyc_not_granted'] as const)(
       'refuses a %s account without offering an association',
       async reason => {
-        vi.spyOn(spoke.hedera, 'checkDestination').mockResolvedValue({ ready: false, reason });
+        vi.spyOn(hederaDestination, 'checkHederaDestination').mockResolvedValue({ ready: false, reason });
 
         const error = await checkHedera().catch((e: unknown) => e);
 
@@ -572,7 +583,9 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
     );
 
     it('fails closed when the mirror node cannot be read', async () => {
-      vi.spyOn(spoke.hedera, 'checkDestination').mockRejectedValue(new Error('hedera mirror node: HTTP 503'));
+      vi.spyOn(hederaDestination, 'checkHederaDestination').mockRejectedValue(
+        new Error('hedera mirror node: HTTP 503'),
+      );
 
       await expect(checkHedera()).rejects.toThrow(/HTTP 503/);
     });
@@ -594,13 +607,21 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
       });
 
     it('reads the decoded Stellar account, sized by maxAmount when the payout can exceed amount', async () => {
-      const checkSpy = vi.spyOn(spoke.stellar, 'checkDestination').mockResolvedValue({ ready: true });
+      const checkSpy = vi.spyOn(stellarDestination, 'checkStellarDestination').mockResolvedValue({ ready: true });
 
       await expect(checkStellar()).resolves.toBeUndefined();
       await expect(checkStellar(10n)).resolves.toBeUndefined();
 
-      expect(checkSpy).toHaveBeenNthCalledWith(1, { address: STELLAR_ADDRESS, token: USDC, amount: 5n });
-      expect(checkSpy).toHaveBeenNthCalledWith(2, { address: STELLAR_ADDRESS, token: USDC, amount: 10n });
+      expect(checkSpy).toHaveBeenNthCalledWith(1, spokeChainConfig[STELLAR], {
+        address: STELLAR_ADDRESS,
+        token: USDC,
+        amount: 5n,
+      });
+      expect(checkSpy).toHaveBeenNthCalledWith(2, spokeChainConfig[STELLAR], {
+        address: STELLAR_ADDRESS,
+        token: USDC,
+        amount: 10n,
+      });
     });
 
     it.each([
@@ -609,7 +630,7 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
       ['trustline_unauthorized', /issuer must authorize/],
       ['trustline_limit', /sodax\.spoke\.stellar\.requestTrustline/],
     ] as const)('refuses a %s recipient before the hub burns the funds', async (reason, message) => {
-      vi.spyOn(spoke.stellar, 'checkDestination').mockResolvedValue({ ready: false, reason });
+      vi.spyOn(stellarDestination, 'checkStellarDestination').mockResolvedValue({ ready: false, reason });
 
       const error = await checkStellar().catch((e: unknown) => e);
 
@@ -621,7 +642,7 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
     });
 
     it('fails closed when Horizon cannot be read', async () => {
-      vi.spyOn(spoke.stellar, 'checkDestination').mockRejectedValue(new Error('horizon 503'));
+      vi.spyOn(stellarDestination, 'checkStellarDestination').mockRejectedValue(new Error('horizon 503'));
 
       await expect(checkStellar()).rejects.toThrow(/horizon 503/);
     });
@@ -642,15 +663,15 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
       });
 
     it('passes an account with NEP-141 storage for the token', async () => {
-      const registered = vi.spyOn(spoke.near, 'isStorageRegistered').mockResolvedValue(true);
+      const registered = vi.spyOn(nearStorage, 'isNearStorageRegistered').mockResolvedValue(true);
 
       await expect(checkNear()).resolves.toBeUndefined();
 
-      expect(registered).toHaveBeenCalledWith(TOKEN_ID, ACCOUNT);
+      expect(registered).toHaveBeenCalledWith(spokeChainConfig[NEAR].rpcUrl, TOKEN_ID, ACCOUNT);
     });
 
     it('refuses an account without storage and names the SDK call that fixes it', async () => {
-      vi.spyOn(spoke.near, 'isStorageRegistered').mockResolvedValue(false);
+      vi.spyOn(nearStorage, 'isNearStorageRegistered').mockResolvedValue(false);
 
       const error = await checkNear().catch((e: unknown) => e);
 

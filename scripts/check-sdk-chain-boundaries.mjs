@@ -4,6 +4,9 @@
 // src/chains/<family>/ may load its own family and shared code, and never another family:
 //   1. no import of another family's folder or of an index that lists every family, in any form;
 //   2. no path of run-time imports from a shipped file to another family through shared code.
+// Core delivers to every chain type from src/delivery/, so that folder must hold no chain's code:
+//   3. no import of a chain folder or of a package outside DELIVERY_PACKAGES, in any form;
+//   4. no path of run-time imports from a shipped delivery file to either.
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -11,6 +14,9 @@ import { fileURLToPath } from 'node:url';
 
 const SRC = 'src';
 const CHAINS_DIR = path.join(SRC, 'chains');
+const DELIVERY_DIR = path.join(SRC, 'delivery');
+/** The only packages delivery may load: every app pays for them, so no chain library and no `buffer`. */
+export const DELIVERY_PACKAGES = ['@scure/base', '@sodax/types', 'valibot', 'viem'];
 const SOURCE = /\.(?:ts|tsx|mts|cts)$/;
 const TEST = /\.test\.(?:ts|tsx)$/;
 const MOCK_CALLS = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock']);
@@ -21,18 +27,26 @@ export function familyOf(file) {
   return parts.length > 1 && parts[0] !== '..' ? parts[0] : undefined;
 }
 
+const inDelivery = file => !path.relative(DELIVERY_DIR, file).startsWith('..');
+
+/** The package a bare specifier names: `viem/chains` is `viem`, `@scure/base/x` is `@scure/base`. */
+const packageOf = specifier =>
+  specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/');
+
 /** True for the two index files that export every family. */
 const listsEveryFamily = file => path.dirname(file) === CHAINS_DIR || path.dirname(file) === SRC;
 
 /**
- * Relative module specifiers in `source`: imports, re-exports, `import()`, `require`, type imports and
+ * Module specifiers in `source`: imports, re-exports, `import()`, `require`, type imports and
  * `vi.*` module mocks. `runtime` is false where TypeScript erases the import.
  */
-export function relativeSpecifiers(ts, file, source) {
+export function moduleSpecifiers(ts, file, source) {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const found = [];
   const add = (literal, runtime) => {
-    if (!literal.text.startsWith('.')) return;
     const line = tree.getLineAndCharacterOfPosition(literal.getStart(tree)).line + 1;
     found.push({ specifier: literal.text, line, runtime });
   };
@@ -79,10 +93,11 @@ export function findViolations(ts, sources) {
   for (const [file, source] of sources) {
     imports.set(
       file,
-      relativeSpecifiers(ts, file, source).map(found => ({
-        ...found,
-        target: resolveSpecifier(sources, file, found.specifier),
-      })),
+      moduleSpecifiers(ts, file, source).map(found =>
+        found.specifier.startsWith('.')
+          ? { ...found, target: resolveSpecifier(sources, file, found.specifier) }
+          : { ...found, package: packageOf(found.specifier) },
+      ),
     );
   }
 
@@ -123,6 +138,50 @@ export function findViolations(ts, sources) {
       }
     }
   }
+  return [...violations, ...findDeliveryViolations(imports)];
+}
+
+/** Violations of rules 3 and 4 in `imports`, a map from file path to what the file imports. */
+function findDeliveryViolations(imports) {
+  const refused = found => found.package !== undefined && !DELIVERY_PACKAGES.includes(found.package);
+  const violations = [];
+  for (const [file, found] of imports) {
+    if (!inDelivery(file)) continue;
+
+    let direct = false;
+    for (const each of found) {
+      const family = each.target && familyOf(each.target);
+      if (family) {
+        violations.push(`${file}:${each.line} delivery imports chain family "${family}" through '${each.specifier}'`);
+      } else if (each.target && listsEveryFamily(each.target)) {
+        violations.push(`${file}:${each.line} delivery imports every family through '${each.specifier}'`);
+      } else if (refused(each) && !TEST.test(file)) {
+        violations.push(`${file}:${each.line} delivery imports the package "${each.package}"`);
+      } else continue;
+      direct = true;
+    }
+    // A delivery test is not shipped: it may use any package, and what shared code loads is not its concern.
+    if (direct || TEST.test(file)) continue;
+
+    const cameFrom = new Map([[file, undefined]]);
+    const queue = [file];
+    for (let current = queue.shift(); current; current = queue.shift()) {
+      const runtime = (imports.get(current) ?? []).filter(each => each.runtime);
+      const loaded = familyOf(current) ? `chain family "${familyOf(current)}"` : runtime.find(refused)?.package;
+      if (loaded) {
+        const chain = [];
+        for (let step = current; step; step = cameFrom.get(step)) chain.unshift(step);
+        const what = familyOf(current) ? loaded : `the package "${loaded}"`;
+        violations.push(`${file} delivery loads ${what}: ${chain.join(' -> ')}`);
+        break;
+      }
+      for (const { target } of runtime) {
+        if (!target || cameFrom.has(target)) continue;
+        cameFrom.set(target, current);
+        queue.push(target);
+      }
+    }
+  }
   return violations;
 }
 
@@ -140,10 +199,13 @@ if (isMain) {
   for (const violation of violations) console.error(violation);
   if (violations.length > 0) {
     console.error(
-      `check-sdk-chain-boundaries: ${violations.length} violation(s). Move what two families need into src/shared, and keep shared code a chain file loads free of other chains.`,
+      `check-sdk-chain-boundaries: ${violations.length} violation(s). Move what two families need into src/shared, keep shared code a chain file loads free of other chains, and keep src/delivery free of chain folders and of packages outside ${DELIVERY_PACKAGES.join(', ')}.`,
     );
     process.exit(1);
   }
   const chainFiles = [...sources.keys()].filter(familyOf).length;
-  console.log(`check-sdk-chain-boundaries: ${chainFiles} files in src/chains load no other chain family`);
+  const deliveryFiles = [...sources.keys()].filter(inDelivery).length;
+  console.log(
+    `check-sdk-chain-boundaries: ${chainFiles} files in src/chains load no other chain family, and ${deliveryFiles} files in src/delivery load no chain`,
+  );
 }

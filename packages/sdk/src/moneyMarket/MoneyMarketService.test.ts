@@ -39,6 +39,7 @@ import {
 } from './MoneyMarketService.js';
 import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import type { ReserveDataLegacy } from './MoneyMarketTypes.js';
+import * as xrpDestination from '../delivery/xrp-destination.js';
 
 const sodax = new Sodax();
 
@@ -761,7 +762,7 @@ describe('MoneyMarketService.createBorrowIntent', () => {
 
   describe('happy paths', () => {
     it('on EVM spoke (BSC): builds borrow data and sends message to the hub, without an XRPL destination check', async () => {
-      const checkSpy = vi.spyOn(sodax.spoke.xrp, 'checkDestination');
+      const checkSpy = vi.spyOn(xrpDestination, 'checkXrpDestination');
       vi.spyOn(sodax.moneyMarket, 'buildBorrowData').mockReturnValueOnce('0xborrow-data');
       const sendSpy = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValueOnce({ ok: true, value: '0xsend-hash' });
 
@@ -786,7 +787,7 @@ describe('MoneyMarketService.createBorrowIntent', () => {
 
     it('on an XRPL destination: encodes the recipient the asset-manager release expects', async () => {
       const { chainKey, address, word } = XRPL_RECIPIENT;
-      vi.spyOn(sodax.spoke.xrp, 'checkDestination').mockResolvedValue({ ready: true });
+      vi.spyOn(xrpDestination, 'checkXrpDestination').mockResolvedValue({ ready: true });
       const buildSpy = vi.spyOn(sodax.moneyMarket, 'buildBorrowData').mockReturnValueOnce('0xborrow-data');
       vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValueOnce({ ok: true, value: '0xsend-hash' });
 
@@ -802,7 +803,7 @@ describe('MoneyMarketService.createBorrowIntent', () => {
     });
 
     it('refuses an XRPL destination that cannot receive the release before sending anything', async () => {
-      vi.spyOn(sodax.spoke.xrp, 'checkDestination').mockResolvedValue({ ready: false, reason: 'account_not_found' });
+      vi.spyOn(xrpDestination, 'checkXrpDestination').mockResolvedValue({ ready: false, reason: 'account_not_found' });
       const sendSpy = vi.spyOn(sodax.spoke, 'sendMessage');
 
       const result = await sodax.moneyMarket.createBorrowIntent({
@@ -1013,7 +1014,7 @@ describe('MoneyMarketService.borrow', () => {
 describe('MoneyMarketService.createWithdrawIntent', () => {
   describe('happy paths', () => {
     it('on EVM spoke: builds withdraw data and sends message to the hub, without an XRPL destination check', async () => {
-      const checkSpy = vi.spyOn(sodax.spoke.xrp, 'checkDestination');
+      const checkSpy = vi.spyOn(xrpDestination, 'checkXrpDestination');
       vi.spyOn(sodax.moneyMarket, 'buildWithdrawData').mockReturnValueOnce('0xwithdraw-data');
       const sendSpy = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValueOnce({ ok: true, value: '0xsend-hash' });
 
@@ -1051,7 +1052,7 @@ describe('MoneyMarketService.createWithdrawIntent', () => {
     });
 
     it('refuses an XRPL destination that cannot receive the release before sending anything', async () => {
-      vi.spyOn(sodax.spoke.xrp, 'checkDestination').mockResolvedValue({ ready: false, reason: 'no_trustline' });
+      vi.spyOn(xrpDestination, 'checkXrpDestination').mockResolvedValue({ ready: false, reason: 'no_trustline' });
       const sendSpy = vi.spyOn(sodax.spoke, 'sendMessage');
 
       const result = await sodax.moneyMarket.createWithdrawIntent({
@@ -1786,7 +1787,7 @@ describe('MoneyMarketService — small payout to an MPC-relay chain', () => {
       percentage: 1_000,
     });
     const check = vi
-      .spyOn(sodax.spoke.xrp, 'checkDestination')
+      .spyOn(xrpDestination, 'checkXrpDestination')
       .mockResolvedValue({ ready: false, reason: 'account_not_found' });
 
     await sodax.moneyMarket.createBorrowIntent({
@@ -1800,6 +1801,9 @@ describe('MoneyMarketService — small payout to an MPC-relay chain', () => {
     });
 
     // 10% off 1 XRP: a missing account would be sent 0.9 XRP, which is what must clear its reserve.
-    expect(check).toHaveBeenCalledWith(expect.objectContaining({ amount: 900_000n }));
+    expect(check).toHaveBeenCalledWith(
+      spokeChainConfig[ChainKeys.XRP_MAINNET],
+      expect.objectContaining({ amount: 900_000n }),
+    );
   });
 });

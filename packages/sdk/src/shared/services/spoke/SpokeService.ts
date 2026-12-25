@@ -13,7 +13,6 @@ import {
   type TransactionReceipt,
 } from 'viem';
 import {
-  ChainKeys,
   HUB_CHAIN_KEY,
   type Hex,
   type BitcoinChainKey,
@@ -47,7 +46,10 @@ import {
 } from '@sodax/types';
 import type { WalletBalanceMap } from './balance-utils.js';
 import { assetManagerAbi } from '../../abis/index.js';
-import { encodeAddress, encodeTokenIdentifier, reverseEncodeAddress } from '../../utils/shared-utils.js';
+import type { ReleaseRecipientReadiness } from '../../../delivery/Delivery.js';
+import { delivery } from '../../../delivery/index.js';
+import { notifyRelayOfHubRelease, readHubReleaseRecord, waitForPaidHubRelease } from '../mpcRelay/hubRelease.js';
+import { encodeAddress, encodeTokenIdentifier } from '../../utils/shared-utils.js';
 import { getEvmViemChain } from '../../utils/constant-utils.js';
 import type { StacksSpokeService } from '../../../chains/stacks/StacksSpokeService.js';
 import type { BitcoinSpokeService } from '../../../chains/bitcoin/BitcoinSpokeService.js';
@@ -59,8 +61,8 @@ import type { SolanaSpokeService } from '../../../chains/solana/SolanaSpokeServi
 import type { EvmSpokeService } from '../../../chains/evm/EvmSpokeService.js';
 import type { InjectiveSpokeService } from '../../../chains/injective/InjectiveSpokeService.js';
 import type { TronSpokeService } from '../../../chains/tron/TronSpokeService.js';
-import type { XrpSpokeService, XrpDestinationReadiness } from '../../../chains/xrp/XrpSpokeService.js';
-import type { HederaSpokeService, HederaDestinationReadiness } from '../../../chains/evm/HederaSpokeService.js';
+import type { XrpSpokeService } from '../../../chains/xrp/XrpSpokeService.js';
+import type { HederaSpokeService } from '../../../chains/evm/HederaSpokeService.js';
 import type { MonadSpokeService } from '../../../chains/evm/MonadSpokeService.js';
 import type { TonSpokeService } from '../../../chains/ton/TonSpokeService.js';
 import type { ZcashSpokeService } from '../../../chains/zcash/ZcashSpokeService.js';
@@ -81,7 +83,6 @@ import {
   isMpcRelayChainKeyType,
   isEvmWalletProviderType,
   isUndefinedOrValidWalletProviderForChainKey,
-  isXrpChainKeyType,
 } from '../../guards.js';
 import type { SodaxErrorContext, SodaxFeature } from '../../../errors/codes.js';
 import { sodaxInvariant } from '../../../errors/invariant.js';
@@ -119,10 +120,7 @@ import type {
 } from '../mpcRelay/MpcRelayApiService.js';
 import { EvmAssetManagerService } from '../hub/EvmAssetManagerService.js';
 import { Erc20Service, type Erc20ApprovalPlan, type Erc20ApproveParams } from '../erc-20/Erc20Service.js';
-import type {
-  RequestTrustlineParams,
-  StellarDestinationReadiness,
-} from '../../../chains/stellar/StellarSpokeService.js';
+import type { RequestTrustlineParams } from '../../../chains/stellar/StellarSpokeService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 import { connectChains } from '../../../chains/chain-contracts.js';
 import type { ChainContract } from '../../chain/ChainContract.js';
@@ -241,66 +239,7 @@ function missingFarSideHash(detail: string): { ok: false; error: SettlementFailu
   return { ok: false, error: { phase: 'relay', cause: new Error(`mpc-relay: ${detail}`) } };
 }
 
-/** Why an XRPL release to `address` would be refused, worded for whoever picked the destination. */
-function xrpRefusalMessage(
-  reason: Extract<XrpDestinationReadiness, { ready: false }>['reason'],
-  address: string,
-  token: string,
-): string {
-  const refusals = {
-    account_not_found: `XRPL destination ${address} does not exist — fund it with the XRP base reserve first (and add a trustline for an IOU)`,
-    destination_tag_required: `XRPL destination ${address} requires a destination tag, which a release cannot carry — use an account without one`,
-    deposit_auth: `XRPL destination ${address} has Deposit Authorization enabled and would refuse the release`,
-    issuer_frozen: `XRPL token ${token} is globally frozen by its issuer, so a release of it cannot be paid`,
-    issuer_transfer_fee: `XRPL token ${token} carries an issuer transfer fee, which a release cannot pay`,
-    no_trustline: `XRPL destination ${address} has no trustline for ${token} — its owner must set one up (sodax.spoke.xrp.requestTrustline)`,
-    trustline_unauthorized: `XRPL destination ${address} is not yet authorized by the issuer to hold ${token} — the issuer must authorize its trustline`,
-    trustline_frozen: `XRPL destination ${address} trustline for ${token} is deep-frozen and cannot receive the release`,
-    trustline_limit: `XRPL destination ${address} trustline limit for ${token} is too low for this amount — its owner must raise it (sodax.spoke.xrp.requestTrustline)`,
-  } satisfies Record<typeof reason, string>;
-  return refusals[reason];
-}
-
-/** Whether a release recipient can receive; a refusal names a `<chain>-<reason>` code and a message for whoever picked it. */
-export type ReleaseRecipientReadiness = { ready: true } | { ready: false; reason: string; message: string };
-
-const READY: ReleaseRecipientReadiness = { ready: true };
-const refusal = (reason: string, message: string): ReleaseRecipientReadiness => ({ ready: false, reason, message });
-
-/** Why a Stellar release to `address` would be refused, worded for whoever picked the destination. */
-function stellarRefusalMessage(
-  reason: Extract<StellarDestinationReadiness, { ready: false }>['reason'],
-  address: string,
-  token: string,
-): string {
-  const refusals = {
-    account_not_found: `Stellar destination ${address} does not exist — fund it with the XLM base reserve first (and add a trustline for a non-XLM asset)`,
-    no_trustline: `Stellar destination ${address} has no trustline for ${token} — its owner must set one up (sodax.spoke.stellar.requestTrustline)`,
-    trustline_unauthorized: `Stellar destination ${address} is not authorized by the issuer to hold ${token} — the issuer must authorize its trustline`,
-    trustline_limit: `Stellar destination ${address} trustline limit for ${token} is too low for this amount — its owner must raise it (sodax.spoke.stellar.requestTrustline)`,
-  } satisfies Record<typeof reason, string>;
-  return refusals[reason];
-}
-
-/** Why a NEAR release to `accountId` would be refused, worded for whoever picked the destination. */
-function nearRefusalMessage(accountId: string, token: string): string {
-  return `NEAR destination ${accountId} cannot hold ${token}: the account does not exist or has no storage registration for it — create the account if needed, then register storage (sodax.spoke.near.registerStorage)`;
-}
-
-/** Why a Hedera release to `address` would be refused, worded for whoever picked the destination. */
-function hederaRefusalMessage(
-  reason: Extract<HederaDestinationReadiness, { ready: false }>['reason'],
-  address: string,
-  token: string,
-): string {
-  const refusals = {
-    account_missing: `Hedera destination ${address} has no Hedera account — create it (send it HBAR) and associate ${token} first`,
-    not_associated: `Hedera destination ${address} is not associated with ${token} — its owner must associate it (sodax.spoke.hedera.requestAssociation)`,
-    frozen: `Hedera destination ${address} is frozen for ${token} and cannot receive the release`,
-    kyc_not_granted: `Hedera destination ${address} has no KYC grant for ${token} — the token's KYC authority must grant it`,
-  } satisfies Record<typeof reason, string>;
-  return refusals[reason];
-}
+export type { ReleaseRecipientReadiness } from '../../../delivery/Delivery.js';
 
 export class SpokeService {
   private readonly hubProvider: EvmHubProvider;
@@ -1051,7 +990,7 @@ export class SpokeService {
   }
 
   private async notifyHubRelease(release: HubRelease): Promise<Result<HubRelease, SettlementFailure>> {
-    const submitted = await this.getMpcRelaySettlement(release.dstChainKey).submitHubRelease(release);
+    const submitted = await notifyRelayOfHubRelease(this.config, release);
     if (!submitted.ok) return { ok: false, error: { phase: 'relay', cause: submitted.error } };
     return { ok: true, value: release };
   }
@@ -1077,7 +1016,7 @@ export class SpokeService {
   /** One read of a release's record. It notifies nothing; the release is paid once `txs.release` is set. */
   public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {
     try {
-      return await this.getMpcRelaySettlement(release.dstChainKey).getHubReleaseRecord(release);
+      return await readHubReleaseRecord(this.config, release);
     } catch (error) {
       return { ok: false, error };
     }
@@ -1092,7 +1031,7 @@ export class SpokeService {
     timeout?: number;
   }): Promise<Result<TxHashPair, SettlementFailure>> {
     try {
-      const released = await this.getMpcRelaySettlement(release.dstChainKey).waitForHubRelease(release, timeout);
+      const released = await waitForPaidHubRelease(this.config, release, timeout);
       if (!released.ok) return { ok: false, error: { phase: 'relay', cause: released.error } };
       const payout = released.value.txs?.release?.hash;
       if (!payout) return missingFarSideHash(`release from hub tx ${release.hubTxHash} settled without a payout tx`);
@@ -1160,34 +1099,14 @@ export class SpokeService {
     amount: bigint;
     maxAmount?: bigint;
   }): Promise<ReleaseRecipientReadiness> {
-    if (chainKey === ChainKeys.HEDERA_MAINNET) {
-      const address = reverseEncodeAddress(chainKey, recipient);
-      const readiness = await this.hedera.checkDestination({ address, token });
-      return readiness.ready
-        ? READY
-        : refusal(`hedera-${readiness.reason}`, hederaRefusalMessage(readiness.reason, address, token));
-    }
-    if (isStellarChainKeyType(chainKey)) {
-      const address = reverseEncodeAddress(chainKey, recipient);
-      const readiness = await this.stellar.checkDestination({ address, token, amount: maxAmount ?? amount });
-      return readiness.ready
-        ? READY
-        : refusal(`stellar-${readiness.reason}`, stellarRefusalMessage(readiness.reason, address, token));
-    }
-    if (isNearChainKeyType(chainKey)) {
-      const accountId = reverseEncodeAddress(chainKey, recipient);
-      return (await this.near.isStorageRegistered(token, accountId))
-        ? READY
-        : refusal('near-storage_unregistered', nearRefusalMessage(accountId, token));
-    }
-    if (isXrpChainKeyType(chainKey)) {
-      const address = reverseEncodeAddress(chainKey, recipient);
-      const readiness = await this.xrp.checkDestination({ address, token, amount, maxAmount });
-      return readiness.ready
-        ? READY
-        : refusal(`xrpl-${readiness.reason}`, xrpRefusalMessage(readiness.reason, address, token));
-    }
-    return READY;
+    return delivery[getChainType(chainKey)].checkRecipient({
+      config: this.config,
+      chainKey,
+      recipient,
+      token,
+      amount,
+      maxAmount,
+    });
   }
 
   /** {@link checkReleaseRecipient}, refusing with `VALIDATION_FAILED` and `context.reason` set to the refusal code. */

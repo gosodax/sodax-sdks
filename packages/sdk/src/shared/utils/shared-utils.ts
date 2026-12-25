@@ -16,11 +16,11 @@ import {
   isMpcRelayChainKey,
   type SodaxFeature,
 } from '@sodax/types';
-import { formatUnits, isAddress } from 'viem';
-import { addressCodecs } from '../../chains/address-codecs.js';
-import type { AddressCodec } from '../chain/AddressCodec.js';
+import { formatUnits } from 'viem';
+import type { AddressCodec } from '../../delivery/Delivery.js';
+import { delivery } from '../../delivery/index.js';
 
-export { parseToStroops } from '../../chains/stellar/stellar-utils.js';
+export { parseToStroops } from '../../delivery/stellar-destination.js';
 export { retry } from './retry.js';
 export { sleep } from './sleep.js';
 
@@ -134,26 +134,11 @@ export function assertMpcPayoutAboveMinimum({
 }
 
 /**
- * Recipient bytes for a hub release (`AssetManager.transfer` `to`), NOT the {@link encodeAddress} identity. Non-EVM
- * MPC chains get a left-padded 20-byte hash, EVM MPC a plain address; TON pays its wallet hash, Cardano the raw address,
- * Bitcoin the output scriptPubKey.
+ * Recipient bytes for a hub release (`AssetManager.transfer` `to`), NOT the {@link encodeAddress} identity. Each
+ * chain type states its own in `src/delivery`.
  */
 export function encodeRecipient(spokeChainId: SpokeChainKey, address: string): Hex {
-  const codec = addressCodecOf(spokeChainId);
-  if (codec.encodeRecipient) return codec.encodeRecipient(address);
-  if (!isMpcRelayChainKey(spokeChainId)) return codec.encode(address);
-  if (getChainType(spokeChainId) === 'EVM') {
-    // `encodeAddress` passes EVM input through unchecked and a malformed recipient is released as-is.
-    if (!isAddress(address) || /^0x0{40}$/i.test(address)) {
-      throw new Error(`[encodeRecipient] invalid EVM recipient for ${spokeChainId}: ${address}`);
-    }
-    return address.toLowerCase() as Hex;
-  }
-  const hash = codec.encode(address).replace(/^0x/, '');
-  if (!/^[0-9a-fA-F]{40}$/.test(hash)) {
-    throw new Error(`[encodeRecipient] expected a 20-byte identity for ${spokeChainId}, got ${hash.length / 2} bytes`);
-  }
-  return `0x${'00'.repeat(12)}${hash}`;
+  return addressCodecOf(spokeChainId).encodeRecipient(address, spokeChainId);
 }
 
 export function assertProductionSwapRoute(
@@ -237,16 +222,15 @@ export function assertMpcSwapRoute({
   });
 }
 
-const addressCodecOf = (chainKey: SpokeChainKey): AddressCodec => addressCodecs[getChainType(chainKey)];
+const addressCodecOf = (chainKey: SpokeChainKey): AddressCodec => delivery[getChainType(chainKey)].address;
 
 export function encodeAddress(spokeChainId: SpokeChainKey, address: string): Hex {
   return addressCodecOf(spokeChainId).encode(address);
 }
 
-/** A token is encoded like an address, except where the family names tokens by text ('0:0', 'inj', 'factory/…'). */
+/** A token is encoded like an address, except where the chain type names tokens by text ('0:0', 'inj', 'factory/…'). */
 export function encodeTokenIdentifier(spokeChainId: SpokeChainKey, token: string): Hex {
-  const codec = addressCodecOf(spokeChainId);
-  return codec.encodeToken ? codec.encodeToken(token) : codec.encode(token);
+  return addressCodecOf(spokeChainId).encodeToken(token);
 }
 
 /** Inverse of {@link encodeAddress}. */

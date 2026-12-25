@@ -6,6 +6,7 @@ import { encodeAbiParameters, pad, toEventSelector, toHex, toRlp, type Transacti
 import { Sodax } from '../../entities/Sodax.js';
 import * as IntentRelayApiService from '../intentRelay/IntentRelayApiService.js';
 import type { HubRelease } from '../mpcRelay/MpcRelayApiService.js';
+import * as hubRelease from '../mpcRelay/hubRelease.js';
 
 const sodax = new Sodax();
 const spoke = sodax.spoke;
@@ -265,8 +266,8 @@ describe('SpokeService.settle — destination legs', () => {
   }
 
   function stubRelease() {
-    vi.spyOn(spoke.tron, 'submitHubRelease').mockResolvedValue({ ok: true, value: undefined });
-    return vi.spyOn(spoke.tron, 'waitForHubRelease').mockResolvedValue({
+    vi.spyOn(hubRelease, 'notifyRelayOfHubRelease').mockResolvedValue({ ok: true, value: undefined });
+    return vi.spyOn(hubRelease, 'waitForPaidHubRelease').mockResolvedValue({
       ok: true,
       value: {
         depositId: 'id',
@@ -292,8 +293,8 @@ describe('SpokeService.settle — destination legs', () => {
     });
 
     const ref = { dstChainKey: TRON, hubChainId: '146', hubTxHash: HUB_TX, logIndex: 4 };
-    expect(spoke.tron.submitHubRelease).toHaveBeenCalledWith(ref);
-    expect(release).toHaveBeenCalledWith(ref, 1_000);
+    expect(hubRelease.notifyRelayOfHubRelease).toHaveBeenCalledWith(sodax.config, ref);
+    expect(release).toHaveBeenCalledWith(sodax.config, ref, 1_000);
     expect(relay).not.toHaveBeenCalled();
     expect(result).toEqual({ ok: true, value: { srcChainTxHash: HUB_TX, dstChainTxHash: PAYOUT } });
   });
@@ -313,7 +314,11 @@ describe('SpokeService.settle — destination legs', () => {
     });
 
     expect(receipt).toHaveBeenCalledWith({ hash: HUB_TX });
-    expect(release).toHaveBeenCalledWith(expect.objectContaining({ hubTxHash: HUB_TX, logIndex: 0 }), undefined);
+    expect(release).toHaveBeenCalledWith(
+      sodax.config,
+      expect.objectContaining({ hubTxHash: HUB_TX, logIndex: 0 }),
+      undefined,
+    );
     expect(result).toEqual({ ok: true, value: { srcChainTxHash: SRC_TX, dstChainTxHash: PAYOUT } });
   });
 
@@ -377,7 +382,11 @@ describe('SpokeService.settle — destination legs', () => {
       dstChainKey: TRON,
       relayData: RELAY_DATA,
     });
-    expect(release).toHaveBeenCalledWith(expect.objectContaining({ hubTxHash: HUB_TX, dstChainKey: TRON }), undefined);
+    expect(release).toHaveBeenCalledWith(
+      sodax.config,
+      expect.objectContaining({ hubTxHash: HUB_TX, dstChainKey: TRON }),
+      undefined,
+    );
     expect(result).toEqual({ ok: true, value: { srcChainTxHash: SRC_TX, dstChainTxHash: PAYOUT } });
   });
 
@@ -477,7 +486,7 @@ describe('SpokeService.settle — destination legs', () => {
 
       const ref = { dstChainKey: TRON, hubChainId: '146', hubTxHash: HUB_TX, logIndex: 4 };
       expect(submitted).toEqual({ ok: true, value: ref });
-      expect(spoke.tron.submitHubRelease).toHaveBeenCalledWith(ref);
+      expect(hubRelease.notifyRelayOfHubRelease).toHaveBeenCalledWith(sodax.config, ref);
       expect(wait).not.toHaveBeenCalled();
     });
 
@@ -496,7 +505,7 @@ describe('SpokeService.settle — destination legs', () => {
         dstChainKey: TRON,
       });
       expect(!result.ok && result.error.phase).toBe('verification');
-      expect(spoke.tron.submitHubRelease).not.toHaveBeenCalled();
+      expect(hubRelease.notifyRelayOfHubRelease).not.toHaveBeenCalled();
       expect(release).not.toHaveBeenCalled();
     });
 
@@ -511,8 +520,8 @@ describe('SpokeService.settle — destination legs', () => {
       const forBob = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON, recipient: BOB });
       const ref = { dstChainKey: TRON, hubChainId: '146', hubTxHash: HUB_TX, logIndex: 7 };
       expect(forBob).toEqual({ ok: true, value: ref });
-      expect(spoke.tron.submitHubRelease).toHaveBeenCalledTimes(1);
-      expect(spoke.tron.submitHubRelease).toHaveBeenCalledWith(ref);
+      expect(hubRelease.notifyRelayOfHubRelease).toHaveBeenCalledTimes(1);
+      expect(hubRelease.notifyRelayOfHubRelease).toHaveBeenCalledWith(sodax.config, ref);
 
       const byAmount = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON, amount: 500_000_000n });
       expect(byAmount.ok && byAmount.value.logIndex).toBe(3);
@@ -528,7 +537,7 @@ describe('SpokeService.settle — destination legs', () => {
       const recipient = ALICE.toUpperCase().replace('0X', '0x') as Hex;
       const picked = await spoke.submitHubRelease({ hubTxHash: HUB_TX, dstChainKey: TRON, recipient, amount: 9n });
       expect(picked.ok && picked.value.logIndex).toBe(2);
-      expect(spoke.tron.submitHubRelease).toHaveBeenCalledTimes(1);
+      expect(hubRelease.notifyRelayOfHubRelease).toHaveBeenCalledTimes(1);
     });
 
     it("refuses rather than notifying another recipient's release, even when it is the only one", async () => {
@@ -539,7 +548,7 @@ describe('SpokeService.settle — destination legs', () => {
 
       expect(!submitted.ok && submitted.error.phase).toBe('relay');
       expect(!submitted.ok && String(submitted.error.cause)).toContain('no release matching recipient');
-      expect(spoke.tron.submitHubRelease).not.toHaveBeenCalled();
+      expect(hubRelease.notifyRelayOfHubRelease).not.toHaveBeenCalled();
     });
 
     it('decodes the recipient and amount of a BridgeRequest as the hub AssetManager emits it on mainnet', async () => {
@@ -581,15 +590,15 @@ describe('SpokeService.settle — destination legs', () => {
 
       const alice = await spoke.submitHubReleases({ hubTxHash: HUB_TX, dstChainKey: TRON, recipient: ALICE });
       expect(alice).toEqual({ ok: true, value: [ref(1), ref(3)] });
-      expect(spoke.tron.submitHubRelease).toHaveBeenCalledTimes(2);
+      expect(hubRelease.notifyRelayOfHubRelease).toHaveBeenCalledTimes(2);
 
       const all = await spoke.submitHubReleases({ hubTxHash: HUB_TX, dstChainKey: TRON });
       expect(all.ok && all.value.map(release => release.logIndex)).toEqual([1, 2, 3]);
 
-      vi.mocked(spoke.tron.submitHubRelease).mockClear();
+      vi.mocked(hubRelease.notifyRelayOfHubRelease).mockClear();
       const none = await spoke.submitHubReleases({ hubTxHash: HUB_TX, dstChainKey: TRON, amount: 1n });
       expect(!none.ok && String(none.error.cause)).toContain('no release matching amount 1');
-      expect(spoke.tron.submitHubRelease).not.toHaveBeenCalled();
+      expect(hubRelease.notifyRelayOfHubRelease).not.toHaveBeenCalled();
     });
 
     it('settleHubRelease takes one object with a selector, and keeps its positional form', async () => {
@@ -605,7 +614,7 @@ describe('SpokeService.settle — destination legs', () => {
 
       const ref = { dstChainKey: TRON, hubChainId: '146', hubTxHash: HUB_TX, logIndex: 7 };
       expect(settled).toEqual({ ok: true, value: { srcChainTxHash: HUB_TX, dstChainTxHash: PAYOUT } });
-      expect(wait).toHaveBeenCalledWith(ref, 1_000);
+      expect(wait).toHaveBeenCalledWith(sodax.config, ref, 1_000);
 
       const positional = await spoke.settleHubRelease(HUB_TX, TRON, 1_000);
       expect(!positional.ok && String(positional.error.cause)).toContain('2 releases');
@@ -618,7 +627,7 @@ describe('SpokeService.settle — destination legs', () => {
 
       const settled = await spoke.waitForHubRelease({ release: ref, timeout: 1_000 });
 
-      expect(wait).toHaveBeenCalledWith(ref, 1_000);
+      expect(wait).toHaveBeenCalledWith(sodax.config, ref, 1_000);
       expect(settled).toEqual({ ok: true, value: { srcChainTxHash: HUB_TX, dstChainTxHash: PAYOUT } });
     });
   });
@@ -636,17 +645,22 @@ describe('SpokeService.settle — destination legs', () => {
         ok: true as const,
         value: { depositId: 'id', status: 'pending' as const, createdAt: null, txs: {} },
       };
-      const read = vi.spyOn(spoke.tron, 'getHubReleaseRecord').mockResolvedValue(record);
+      const read = vi.spyOn(hubRelease, 'readHubReleaseRecord').mockResolvedValue(record);
       const wait = stubRelease();
 
       expect(await spoke.getHubRelease(HUB_TX)).toEqual(record);
-      expect(read).toHaveBeenCalledWith({ dstChainKey: TRON, hubChainId: '146', hubTxHash: HUB_TX, logIndex: 4 });
+      expect(read).toHaveBeenCalledWith(sodax.config, {
+        dstChainKey: TRON,
+        hubChainId: '146',
+        hubTxHash: HUB_TX,
+        logIndex: 4,
+      });
       expect(wait).not.toHaveBeenCalled();
     });
 
     it('is undefined for a hub tx with a BridgeRequest from another contract, leaving it to the intent relay', async () => {
       readReceipt([bridgeRequest(2, TRON_TOPIC, '0x1111111111111111111111111111111111111111')]);
-      const read = vi.spyOn(spoke.tron, 'getHubReleaseRecord');
+      const read = vi.spyOn(hubRelease, 'readHubReleaseRecord');
 
       expect(await spoke.getHubRelease(HUB_TX)).toBeUndefined();
       expect(read).not.toHaveBeenCalled();
@@ -654,7 +668,7 @@ describe('SpokeService.settle — destination legs', () => {
 
     it('fails rather than guessing between two releases to the same chain, or on an unreadable receipt', async () => {
       readReceipt([bridgeRequest(1), bridgeRequest(2)]);
-      const read = vi.spyOn(spoke.tron, 'getHubReleaseRecord').mockResolvedValue({
+      const read = vi.spyOn(hubRelease, 'readHubReleaseRecord').mockResolvedValue({
         ok: true,
         value: { depositId: 'id', status: 'minted', createdAt: null, txs: {} },
       });

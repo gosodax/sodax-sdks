@@ -16,12 +16,15 @@ import {
   nativeToScVal,
   scValToBigInt,
 } from '@sodax/stellar-sdk';
+import { Server as HorizonServer } from '@sodax/stellar-sdk/horizon';
 import type * as rpc from '@sodax/stellar-sdk/rpc';
 import type * as stellarXdr from '@sodax/stellar-sdk/xdr';
 import { ChainKeys, spokeChainConfig, type Hex, type IStellarWalletProvider } from '@sodax/types';
+import { checkStellarDestination } from '../../delivery/stellar-destination.js';
 import { Sodax } from '../../shared/entities/Sodax.js';
 import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
+import { serve, type Reply } from '../../test-utils/scriptedFetch.js';
 import { mockStellarWalletProvider } from '../../test-utils/walletProviders.js';
 import { CustomStellarAccount } from './StellarSpokeService.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
@@ -478,8 +481,6 @@ describe('StellarSpokeService.estimateGas', () => {
 
 const horizonBalances = (balances: unknown[]) =>
   ({ accountId: () => ({ call: vi.fn().mockResolvedValueOnce({ balances }) }) }) as never;
-const horizonRejecting = (error: unknown) =>
-  ({ accountId: () => ({ call: vi.fn().mockRejectedValueOnce(error) }) }) as never;
 const usdcLine = (limit: string, balance: string, isAuthorized = true) => ({
   limit,
   balance,
@@ -523,47 +524,80 @@ describe('StellarSpokeService.hasSufficientTrustline', () => {
 });
 
 describe('StellarSpokeService.checkDestination', () => {
-  const horizonMissing = () => horizonRejecting({ response: { status: 404 } });
+  const HORIZON = spokeChainConfig[STELLAR].horizonRpcUrl;
+  const account = (balances: unknown[]): Reply => ({ status: 200, json: { balances } });
+  const missing: Reply = { status: 404, json: { status: 404 } };
   const check = (token: string, amount = 100n, address: string = SRC_ADDR) =>
     stellarSpoke.checkDestination({ address, token, amount });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('passes a contract address without reading Horizon, since it holds assets without a trustline', async () => {
-    const accounts = vi.spyOn(stellarSpoke.server, 'accounts');
+    const sent = serve(() => missing);
     expect(await check(STELLAR_USDC, 100n, STELLAR_USDC)).toEqual({ ready: true });
-    expect(accounts).not.toHaveBeenCalled();
+    expect(sent).toEqual([]);
   });
 
   it('refuses a missing account for every token, native XLM included', async () => {
-    vi.spyOn(stellarSpoke.server, 'accounts')
-      .mockReturnValueOnce(horizonMissing())
-      .mockReturnValueOnce(horizonMissing());
+    serve(() => missing);
     expect(await check(STELLAR_NATIVE)).toEqual({ ready: false, reason: 'account_not_found' });
     expect(await check(STELLAR_USDC)).toEqual({ ready: false, reason: 'account_not_found' });
   });
 
   it('passes native XLM to an existing account, and legacy bnUSD to any account without reading Horizon', async () => {
-    const accounts = vi.spyOn(stellarSpoke.server, 'accounts').mockReturnValueOnce(horizonBalances([]));
+    const sent = serve(() => account([]));
     expect(await check(STELLAR_NATIVE)).toEqual({ ready: true });
     expect(await check(STELLAR_LEGACY_BNUSD)).toEqual({ ready: true });
-    expect(accounts).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(1);
   });
 
   it('reads the base account of a muxed address', async () => {
     const muxed = new MuxedAccount(new Account(SRC_ADDR, '0'), '42').accountId();
-    const accountId = vi.fn().mockReturnValueOnce({ call: vi.fn().mockResolvedValueOnce({ balances: [] }) });
-    vi.spyOn(stellarSpoke.server, 'accounts').mockReturnValueOnce({ accountId } as never);
+    const sent = serve(() => account([]));
 
     expect(await check(STELLAR_NATIVE, 100n, muxed)).toEqual({ ready: true });
-    expect(accountId).toHaveBeenCalledWith(SRC_ADDR);
+    expect(sent.map(({ method, url }) => ({ method, url }))).toEqual([
+      { method: 'GET', url: `${HORIZON}/accounts/${SRC_ADDR}` },
+    ]);
+  });
+
+  it('asks Horizon at the address the Stellar SDK asks, whatever path or query the Horizon URL carries', async () => {
+    const horizonUrls = [
+      'https://horizon.example',
+      'https://horizon.example/',
+      'https://horizon.example/v1/horizon',
+      'https://horizon.example/v1/horizon/',
+      'https://horizon.example?apikey=K',
+      'https://horizon.example/v1/?apikey=K&region=eu',
+    ];
+    for (const horizonRpcUrl of horizonUrls) {
+      const bySdk = serve(() => account([]));
+      await new HorizonServer(horizonRpcUrl).accounts().accountId(SRC_ADDR).call();
+      const byDelivery = serve(() => account([]));
+      await checkStellarDestination(
+        { ...spokeChainConfig[STELLAR], horizonRpcUrl },
+        { address: SRC_ADDR, token: STELLAR_NATIVE, amount: 1n },
+      );
+
+      expect(
+        byDelivery.map(({ method, url }) => ({ method, url })),
+        horizonRpcUrl,
+      ).toEqual(bySdk.map(({ method, url }) => ({ method, url })));
+      expect(byDelivery, horizonRpcUrl).toHaveLength(1);
+    }
   });
 
   it('classifies a missing, unauthorized, full or roomy trustline', async () => {
-    vi.spyOn(stellarSpoke.server, 'accounts')
-      .mockReturnValueOnce(horizonBalances([]))
-      .mockReturnValueOnce(horizonBalances([usdcLine('1000.0000000', '0.0000000', false)]))
+    const lines = [
+      [],
+      [usdcLine('1000.0000000', '0.0000000', false)],
       // limit=10 stroops, balance=9 stroops → 1 stroop of room.
-      .mockReturnValueOnce(horizonBalances([usdcLine('0.0000010', '0.0000009')]))
-      .mockReturnValueOnce(horizonBalances([usdcLine('1000.0000000', '0.0000000')]));
+      [usdcLine('0.0000010', '0.0000009')],
+      [usdcLine('1000.0000000', '0.0000000')],
+    ];
+    serve((_sent, nth) => account(lines[nth - 1] ?? []));
 
     expect(await check(STELLAR_USDC)).toEqual({ ready: false, reason: 'no_trustline' });
     expect(await check(STELLAR_USDC)).toEqual({ ready: false, reason: 'trustline_unauthorized' });
@@ -572,8 +606,8 @@ describe('StellarSpokeService.checkDestination', () => {
   });
 
   it('fails closed on a Horizon read that is not a 404', async () => {
-    vi.spyOn(stellarSpoke.server, 'accounts').mockReturnValueOnce(horizonRejecting(new Error('horizon 503')));
-    await expect(check(STELLAR_USDC)).rejects.toThrow(/horizon 503/);
+    serve(() => ({ status: 503 }));
+    await expect(check(STELLAR_USDC)).rejects.toThrow(/HTTP 503/);
   });
 });
 

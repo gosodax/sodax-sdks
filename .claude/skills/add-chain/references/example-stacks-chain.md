@@ -14,8 +14,9 @@ Use it as the template shape for a new non-EVM family; confirm each file in `src
 - `common/common.ts` — a `STACKS` branch in each per-family conditional type (`GetChainType`/`GetAddressType`/`GetTokenAddressType`/`GetWalletProviderType`/`TxReturnType`/estimate-gas); `utils/utils.ts` — `isStacksChainKey`; `backend/backendApiV2.ts` if chain-specific. Plus chain-type guards.
 
 ## `@sodax/sdk`
-- `chains/stacks/` — `StacksSpokeService.ts` (+ `StacksSpokeService.test.ts`), `stacks-utils.ts`, `address.ts` (`stacksAddressCodec`), `contract.ts` (`stacksContract`) and the `index.ts` that `chains/index.ts` lists. Nothing in it imports another family's folder.
-- `chains/chain-contracts.ts` — `stacks: new StacksSpokeService(config)` and `...contractsFor(STACKS_CHAIN_KEYS, stacksContract(services.stacks))`; `chains/address-codecs.ts` — `STACKS: stacksAddressCodec`.
+- `chains/stacks/` — `StacksSpokeService.ts` (+ `StacksSpokeService.test.ts`), `stacks-utils.ts`, `delivery-parity.test.ts`, `contract.ts` (`stacksContract`) and the `index.ts` that `chains/index.ts` lists. Nothing in it imports another family's folder.
+- `chains/chain-contracts.ts` — `stacks: new StacksSpokeService(config)` and `...contractsFor(STACKS_CHAIN_KEYS, stacksContract(services.stacks))`.
+- `delivery/stacks.ts` — `stacksDelivery`: the c32 address codec without the Stacks library, `noRecipientCheck` and an empty `hubRelease`; `delivery/index.ts` — `STACKS: stacksDelivery`.
 - `shared/services/spoke/SpokeService.ts` — `type StacksChainKey`, add `| StacksSpokeService` to the union, the `GetSpokeServiceType` conditional (`C extends StacksChainKey ? StacksSpokeService`), a `public readonly stacks: StacksSpokeService` field, and `this.stacks = services.stacks` in the ctor. No `case` per operation.
 - `shared/guards.ts`; `shared/types/spoke-types.ts` (DepositParams/SendMessage + the Stacks raw-receipt type).
 - **NOT touched (generic, verified 0 chain refs):** hub services (`EvmHubProvider`, `EvmAssetManagerService`) and intent-relay (`IntentRelayApiService`).

@@ -33,9 +33,7 @@ import {
   submitFreshWithdrawWithBackoff,
   submitWithdraw,
   toDepositId,
-  toHubReleaseId,
   waitForDeposit,
-  waitForHubRelease,
   waitForWithdrawal,
   type DepositRecord,
   type HubRelease,
@@ -44,6 +42,12 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
+import { CARDANO_RENOTIFY_INTERVAL_MS, CARDANO_SETTLEMENT_FLOOR_MS } from '../../delivery/cardano.js';
+import {
+  notifyRelayOfHubRelease,
+  readHubReleaseRecord,
+  waitForPaidHubRelease,
+} from '../../shared/services/mpcRelay/hubRelease.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
@@ -68,12 +72,6 @@ import {
   parseCardanoAddress,
 } from './cardano-utils.js';
 import { computeSignedMessageHash, randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
-
-/** Floor over the caller's settlement timeout: the relay waits 15 confirmations (~5 min), then submits to NEAR and mints. */
-const CARDANO_SETTLEMENT_FLOOR_MS = 900_000;
-
-/** How often to re-notify the relay while waiting for a deposit; `/notify` is idempotent. */
-const RENOTIFY_INTERVAL_MS = 30_000;
 
 /** A deposit is built with the reserve payment first, so the relay keys it on output index 0. */
 const DEPOSIT_OUTPUT_INDEX = 0;
@@ -297,7 +295,7 @@ export class CardanoSpokeService implements MpcRelaySettlement {
     // The relay waits for confirmations and never re-checks a notification that arrived first.
     const renotify = setInterval(() => {
       void notify(this.relayApiUrl, this.chainId, hash);
-    }, RENOTIFY_INTERVAL_MS);
+    }, CARDANO_RENOTIFY_INTERVAL_MS);
     try {
       return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash, DEPOSIT_OUTPUT_INDEX), {
         timeout: Math.max(resolveTimeoutMs(timeout, 0), CARDANO_SETTLEMENT_FLOOR_MS),
@@ -407,37 +405,16 @@ export class CardanoSpokeService implements MpcRelaySettlement {
 
   /** Notify the relay of a hub tx releasing to Cardano; it has no hub watcher and learns of it only through `/notify`. */
   public async submitHubRelease(release: HubRelease): Promise<Result<void>> {
-    const { hubChainId, hubTxHash } = release;
-    try {
-      await retryNotify(() => notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal'));
-      return { ok: true, value: undefined };
-    } catch (error) {
-      // The hub has already burned the tokens; the hash is what a retry has to re-notify.
-      return {
-        ok: false,
-        error: new Error(`mpc-relay: hub tx ${hubTxHash} was not notified — re-notify it to release`, { cause: error }),
-      };
-    }
+    return notifyRelayOfHubRelease(this.config, release);
   }
 
   /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
   public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
-    const { hubChainId, hubTxHash } = release;
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
-    }, RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForHubRelease(this.relayApiUrl, release, {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), CARDANO_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitForPaidHubRelease(this.config, release, timeout);
   }
 
   public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {
-    return getDeposit(this.relayApiUrl, toHubReleaseId(release));
+    return readHubReleaseRecord(this.config, release);
   }
 
   public async waitForTransactionReceipt(
