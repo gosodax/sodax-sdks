@@ -605,16 +605,18 @@ For limit orders, pass `deadline: 0n` directly to `createIntent` (or use `create
 
 ## Get Swap Speed Tier
 
-Offline, rule-based estimate of how fast a `srcToken` → `dstToken` swap will settle. It is derived purely from SDK config — **no network, on-chain, or backend call** — so it is safe to call synchronously while rendering a quote. Tokens whose `vault` is a money-market-reserve (sodaAsset) settle faster, and an Ethereum leg adds a fixed penalty.
+Offline, rule-based estimate of how fast a `srcToken` → `dstToken` swap will settle. It is derived purely from SDK config — **no network, on-chain, or backend call** — so it is safe to call synchronously while rendering a quote. Tokens whose `vault` is a money-market-reserve (sodaAsset) settle faster, and some source chains add or remove a fixed number of seconds.
 
 ```typescript
 const { tier, estimatedSeconds } = sodax.swaps.getSwapSpeedTier({ srcToken, dstToken });
 
 console.log(tier); // 'fast' | 'normal' | 'slow'
-console.log(estimatedSeconds); // e.g. 15
+console.log(estimatedSeconds); // e.g. 20
 ```
 
-`estimatedSeconds` is the source of truth; `tier` is bucketed from it. The rules: a fast base (15s) applies when **either** token's `vault` is a money-market reserve that is not a real-world asset (tokenized stock vaults are collateral-only reserves and do not count), otherwise the base is 35s; an Ethereum leg on either side adds a fixed penalty. The check is on `XToken.vault`, not `XToken.hubAsset` — the two differ for most tokens, and only the vault is a reserve address. See `estimateSwapSpeedTier` in the SDK source for the exact constants.
+`estimatedSeconds` is the source of truth; `tier` is bucketed from it. The rules: a fast base (20s) applies when **either** token's `vault` is a money-market reserve that is not a real-world asset (tokenized stock vaults are collateral-only reserves and do not count), otherwise the base is 40s. The source chain then adjusts the base: Ethereum adds 35s, XRP adds 15s and Sonic subtracts 10s. The destination chain does not change the estimate. The reserve check is on `XToken.vault`, not `XToken.hubAsset` — the two differ for most tokens, and only the vault is a reserve address. The values are exported as `SPEED_TIER_SECONDS` and `SPEED_TIER_SOURCE_ADJUSTMENT_SECONDS`.
+
+The estimate is a typical (median) time, not a guarantee: about half of swaps take longer. It runs from the moment the source transaction hash is handed to SODAX until the solver fill. It does not include signing and sending the source transaction, or the payout on the destination chain, so the user waits longer than `estimatedSeconds` in total. Bitcoin as a source chain has not been measured: it gets the plain base, and its confirmations usually take much longer than that.
 
 ---
 
