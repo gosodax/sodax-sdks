@@ -38,6 +38,11 @@ describe('serializeIntentRequest', () => {
     expect(out.data).toBe('0x');
   });
 
+  it('takes the createIntent answer, whose numbers are strings, unchanged', () => {
+    const wire = serializeIntentRequest(intent);
+    expect(serializeIntentRequest(wire)).toEqual(wire);
+  });
+
   it('throws VALIDATION_ERROR when a bigint appears in an unexpected field', () => {
     // Deliberately type-violating input to exercise the runtime guard.
     const bad = { ...intent, creator: 5n as unknown as string };

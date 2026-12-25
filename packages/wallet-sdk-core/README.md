@@ -137,14 +137,15 @@ import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
 const btcPk = new BitcoinWalletProvider({
   type: 'PRIVATE_KEY',
   privateKey: '0x...',
-  network: 'TESTNET',
+  network: 'MAINNET', // SODAX is mainnet only
+  // addressType defaults to 'P2WPKH' (bc1q…)
   defaults: { defaultFinalize: true },
 });
 
 const btcBrowser = new BitcoinWalletProvider({
   type: 'BROWSER_EXTENSION',
   walletsKit: myWalletsKit,
-  network: 'TESTNET',
+  network: 'MAINNET',
 });
 ```
 

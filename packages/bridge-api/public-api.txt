@@ -60,9 +60,11 @@ class BridgeApi implements import('@sodax/types').IBridgeApiV2 {
         data: {
             txHash: string;
             srcChainKey: string;
+            dstChainKey?: string | undefined;
             status: string;
             failedAtStep?: string | undefined;
             failureReason?: string | undefined;
+            hubTxHash?: string | undefined;
             processingAttempts: number;
             abandonedAt?: string | undefined;
             result?: {

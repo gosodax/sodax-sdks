@@ -16,20 +16,12 @@ export type QuoteTypeV2 = 'exact_input';
  * If both are present the backend uses `amount`, matching the SDK. */
 export type PartnerFeeV2 = { address: string; amount: string } | { address: string; percentage: number };
 
-/** Bound Exchange (Radfi) inputs for raw Bitcoin TRADING-mode intents. */
-export interface BitcoinBoundExtrasV2 {
-  /** Sent in the body instead of an `x-bound-access-token` header. */
-  accessToken?: string;
-}
-
 /** Wire mirror of SDK `SwapExtras<K>`; chain applicability is per field since the DTO can't `K`-gate. */
 export interface SwapExtrasV2 {
   /** No default on `/swaps/*`: omit and nothing is charged; SDK `fee` / `swaps.partnerFee` do not apply here. */
   partnerFee?: PartnerFeeV2;
-  /** Compressed hex, for chains whose address can't yield it (e.g. Stacks); only used when building a raw intent. */
+  /** Compressed hex, for chains whose address can't yield it (Stacks, Bitcoin `bc1p…`); only used when building a raw intent. */
   srcPublicKey?: string;
-  /** Only used for raw Bitcoin TRADING-mode intents. */
-  bound?: BitcoinBoundExtrasV2;
   /** Routes output through a registered delivery hook; `dstAddress` stays the credited recipient. Only used when building an
    * intent (`createIntent`, limit orders, `getQuote` with `includeTxData=true`); `checkAllowance`/`approve` ignore it. */
   hook?: HookRequestV2;
@@ -110,7 +102,7 @@ export interface IntentResponseV2 {
   data: string;
 }
 
-/** Required by `POST /swaps/intents/submit` for Solana / Bitcoin sources. */
+/** Required by `POST /swaps/intents/submit` for Solana sources. */
 export interface RelayExtraDataRequestV2 {
   /** Hex. */
   address: string;
@@ -130,7 +122,7 @@ export type GetSwapTokensResponseV2 = Record<string, readonly SwapTokenV2[]>;
 
 export type GetSwapTokensByChainResponseV2 = readonly SwapTokenV2[];
 
-/** Inherited `srcPublicKey`/`bound`/`hook` and `srcAddress`/`dstAddress` are used only when `includeTxData=true`. */
+/** Inherited `srcPublicKey`/`hook` and `srcAddress`/`dstAddress` are used only when `includeTxData=true`. */
 export interface QuoteRequestV2 extends SwapExtrasV2 {
   tokenSrc: string;
   tokenSrcChainKey: string;
@@ -160,7 +152,7 @@ export interface QuoteResponseV2 {
 }
 
 export interface DeadlineQueryV2 {
-  /** Seconds added to the hub timestamp; default 300, minimum 1. */
+  /** Seconds added to the hub timestamp; default 300, minimum 1. Use hours from Bitcoin: a deposit confirms slowly. */
   offsetSeconds?: number;
 }
 
@@ -169,7 +161,7 @@ export interface DeadlineResponseV2 {
   deadline: string;
 }
 
-/** Body of `/swaps/allowance/check`, `/swaps/approve` and `/swaps/intents`; Bitcoin Bound token goes in `bound.accessToken`. */
+/** Body of `/swaps/allowance/check`, `/swaps/approve` and `/swaps/intents`. */
 export interface CreateIntentParamsV2 extends SwapExtrasV2 {
   srcChainKey: string;
   dstChainKey: string;
@@ -228,7 +220,7 @@ export interface SubmitIntentRequestV2 {
   chainId: string;
   /** Source-chain hash of the broadcast intent tx. */
   txHash: string;
-  /** Required for Solana / Bitcoin sources: the `relayData` from `/swaps/intents`, verbatim. */
+  /** Required for Solana sources: the `relayData` from `/swaps/intents`, verbatim. */
   data?: RelayExtraDataRequestV2;
 }
 
@@ -252,8 +244,8 @@ export interface CancelIntentRequestV2 {
   srcChainKey: string;
   intent: IntentRequestV2;
   /**
-   * The depositor; defaults to `intent.srcAddress`. Required with a refund address and on Bitcoin TRADING intents. The
-   * address on most chains, the personal wallet on Bitcoin, the signer public key on Stacks.
+   * The depositor; defaults to `intent.srcAddress`. Required with a refund address. The address on most
+   * chains, the signer public key on Stacks.
    */
   owner?: string;
 }
@@ -337,7 +329,7 @@ export interface GasEstimateRequestV2 {
 }
 
 export interface GasEstimateResponseV2 {
-  /** EVM/Bitcoin/Near/Solana → decimal string; Sui/Stellar/Stacks/Injective → structured object. */
+  /** EVM/Near/Solana → decimal string; Sui/Stellar/Stacks/Injective/Bitcoin → structured object. */
   gas: unknown;
 }
 
@@ -357,8 +349,8 @@ export interface SubmitTxRequestV2 {
   srcChainKey: string;
   /** Submitting wallet; 1–127 chars. */
   walletAddress: string;
-  /** From createIntent. */
-  intent: IntentRequestV2;
+  /** From createIntent; its answer can be passed back unchanged. */
+  intent: IntentRequestV2 | IntentResponseV2;
   /** Hex relay data from createIntent. */
   relayData: string;
 }
@@ -420,6 +412,8 @@ export interface SubmitTxStatusResultV2 {
   intent_hash?: string;
   /** Solver fill tx hash; MAY be absent even when `status === 'solved'` if confirmed via the on-chain journal. */
   fillTxHash?: string;
+  /** Payout tx on an MPC-relay destination (Bitcoin, Tron, XRP, …), set some time after `solved`. */
+  releaseTxHash?: string;
 }
 
 export interface SubmitTxStatusDataV2 {

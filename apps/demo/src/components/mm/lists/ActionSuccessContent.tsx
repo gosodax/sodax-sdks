@@ -38,13 +38,9 @@ export function ActionSuccessContent({ action, data, onClose }: ActionSuccessCon
   const { url: sodaxScanUrl, isLoading: sodaxScanLoading } = useSodaxScanMessageUrl({
     txHash: viaMpcRelay ? undefined : data.txHash,
   });
-  // On-demand relay ids (od:<hash>, e.g. Bitcoin borrow/withdraw) are not a transaction on any chain
-  // explorer — only SodaxScan resolves them — so don't build a broken chain-explorer fallback for them.
-  const isRelayMessageId = data.txHash?.startsWith('od:') ?? false;
-  const explorerUrl =
-    data.txHash && !isRelayMessageId
-      ? getChainExplorerTxUrl(data.txChainId ?? data.sourceChainId, data.txHash)
-      : undefined;
+  const explorerUrl = data.txHash
+    ? getChainExplorerTxUrl(data.txChainId ?? data.sourceChainId, data.txHash)
+    : undefined;
   const txUrl = sodaxScanUrl ?? explorerUrl;
 
   // Copy transaction hash to clipboard and show visual feedback

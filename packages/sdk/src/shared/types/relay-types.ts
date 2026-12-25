@@ -2,12 +2,6 @@ import type { HttpUrl, SpokeChainKey, Hex } from '@sodax/types';
 
 export type RelayExtraData = { address: Hex; payload: Hex };
 
-/**
- * Bitcoin on-demand payload (borrow/withdraw), sent as a JSON object, not a string; there is no broadcast tx.
- * `public_key` is required because BIP-322 signatures are not public-key-recoverable.
- */
-export type OnDemandRelayData = { payload_hex: string; signature?: string; public_key?: string };
-
 export type IntentDeliveryInfo = {
   srcChainKey: SpokeChainKey;
   srcTxHash: string;
@@ -46,7 +40,7 @@ export type RelayAction = 'submit' | 'get_transaction_packets' | 'get_packet';
 export type IntentRelayRequest<T extends RelayAction> = {
   action: T;
   params: T extends 'submit'
-    ? { chain_id: string; tx_hash: string; data?: RelayExtraData | OnDemandRelayData }
+    ? { chain_id: string; tx_hash: string; data?: RelayExtraData }
     : T extends 'get_transaction_packets'
       ? { chain_id: string; tx_hash: string }
       : T extends 'get_packet'

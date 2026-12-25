@@ -60,7 +60,7 @@ v1 exported one constant per chain (`SONIC_MAINNET_CHAIN_ID`, `ARBITRUM_MAINNET_
 | `STACKS_MAINNET_CHAIN_ID` | `ChainKeys.STACKS_MAINNET` | `'stacks'` |
 | `STELLAR_MAINNET_CHAIN_ID` | `ChainKeys.STELLAR_MAINNET` | `'stellar'` |
 | `SUI_MAINNET_CHAIN_ID` | `ChainKeys.SUI_MAINNET` | `'sui'` |
-| `BITCOIN_MAINNET_CHAIN_ID` | `ChainKeys.BITCOIN_MAINNET` | `'bitcoin'` |
+| `BITCOIN_MAINNET_CHAIN_ID` | `ChainKeys.BITCOIN_MPC_MAINNET` (a different chain key, not a rename) | `'bitcoin-mpc'` |
 
 ### Bulk codemod
 
@@ -223,7 +223,6 @@ v1 modeled `RpcConfig` as a flat object with one optional URL field per chain. v
 ```ts
 type RpcConfig = {
   [K in ChainKey]:
-    K extends typeof ChainKeys.BITCOIN_MAINNET ? BitcoinRpcConfig :
     K extends typeof ChainKeys.STELLAR_MAINNET ? StellarRpcConfig :
     string  // RPC URL for every other chain
 };
@@ -235,12 +234,12 @@ Migration:
 - rpcConfig.sonic
 + rpcConfig[ChainKeys.SONIC_MAINNET]
 - rpcConfig.btc
-+ rpcConfig[ChainKeys.BITCOIN_MAINNET]   // BitcoinRpcConfig (shape, not string)
++ rpcConfig[ChainKeys.BITCOIN_MPC_MAINNET]   // Esplora REST API URL
 ```
 
 ### Pitfall
 
-Bitcoin and Stellar have richer RPC needs than other chains (multiple endpoints, network params). Their entries in `RpcConfig` are objects, not strings. If your config builder did `rpcConfig.btc = 'https://…'` in v1, that's a type error in v2 — you need the full `BitcoinRpcConfig` shape.
+Stellar needs more than one endpoint. Its entry in `RpcConfig` is an object (`StellarRpcConfig`), not a string, so a config builder that assigned one URL is a type error in v2.
 
 ---
 

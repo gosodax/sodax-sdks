@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ChainKeys, type SpokeChainKey } from '@sodax/types';
+import { ChainKeys, injectiveSupportedTokens, type SpokeChainKey } from '@sodax/types';
 import { toHex } from 'viem';
 import { encodeAddress, encodeTokenIdentifier, getRandomBytes, randomUint256 } from './shared-utils.js';
 
@@ -34,34 +34,6 @@ describe('encodeAddress destination validation (BRIDGE-M-2)', () => {
       ],
       /Invalid EVM address/,
     );
-  });
-
-  it('utf-8 encodes a checksum-valid P2WPKH, P2TR or P2SH Bitcoin recipient', () => {
-    for (const address of [
-      'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
-      'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0',
-      '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy',
-    ]) {
-      expect(encodeAddress(ChainKeys.BITCOIN_MAINNET, address), address).toBe(utf8Hex(address));
-    }
-  });
-
-  it('rejects a malformed Bitcoin recipient: a bad Base58Check checksum or another bech32 chain', () => {
-    expectAllRejected(
-      ChainKeys.BITCOIN_MAINNET,
-      [
-        ['bad Base58Check checksum', '1BoatSLRHtKNngkdXEeobR76b53LETtpyt'],
-        ['other bech32 chain', 'inj1cml96vmptgw99syqrrz8az79xer2pcgp0a885r'],
-      ],
-      /Invalid Bitcoin address/,
-    );
-  });
-
-  // bech32 is case-insensitive (BIP-173), and these bytes derive the user's hub wallet — the two
-  // cases of one address must not encode differently. Base58Check is case-sensitive (the valid rows above).
-  it('encodes an uppercase bech32 recipient to its lowercase bytes', () => {
-    const address = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
-    expect(encodeAddress(ChainKeys.BITCOIN_MAINNET, address.toUpperCase())).toBe(utf8Hex(address));
   });
 
   it('utf-8 encodes a valid NEAR account id (an implicit account)', () => {
@@ -99,17 +71,17 @@ describe('encodeAddress destination validation (BRIDGE-M-2)', () => {
 });
 
 /**
- * On Bitcoin, NEAR and Injective token identifiers are not addresses, so the recipient validators would reject them.
+ * On NEAR and Injective token identifiers are not addresses, so the recipient validators would reject them.
  */
 describe('encodeTokenIdentifier (BOT-R1)', () => {
   const utf8Hex = (value: string) => toHex(Buffer.from(value, 'utf-8'));
 
   // Real configured identifiers — the exact values the default simulation path feeds through.
-  it('utf-8 encodes the configured Bitcoin identifier, which the recipient validator rejects', () => {
-    const token = '897442:43';
-    expect(encodeTokenIdentifier(ChainKeys.BITCOIN_MAINNET, token)).toBe(utf8Hex(token));
+  it('utf-8 encodes a configured Injective identifier, which the recipient validator rejects', () => {
+    const token = injectiveSupportedTokens.USDC.address;
+    expect(encodeTokenIdentifier(ChainKeys.INJECTIVE_MAINNET, token)).toBe(utf8Hex(token));
     // Companion: the RECIPIENT validators must keep rejecting these — the split is the fix.
-    expect(() => encodeAddress(ChainKeys.BITCOIN_MAINNET, token)).toThrow(/Invalid/);
+    expect(() => encodeAddress(ChainKeys.INJECTIVE_MAINNET, token)).toThrow(/Invalid/);
   });
 
   it('delegates every other family to the validated encodeAddress path', () => {

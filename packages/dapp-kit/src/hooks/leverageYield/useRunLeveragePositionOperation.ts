@@ -20,7 +20,7 @@ export type UseRunLeveragePositionOperationVars<K extends SpokeChainKey = SpokeC
 /**
  * Synchronous position calls (`withdraw`, `settle`, `cancel`) as the hub wallet; does not notify the solver, so
  * use {@link useSubmitLeveragePositionIntent} for leverage changes or the intent expires unfilled.
- * @experimental Off-hub (spoke) origins are unverified on-chain; Bitcoin is refused.
+ * @experimental Off-hub (spoke) origins are unverified on-chain; MPC-relay chains are refused.
  */
 export function useRunLeveragePositionOperation<K extends SpokeChainKey = SpokeChainKey>({
   mutationOptions,

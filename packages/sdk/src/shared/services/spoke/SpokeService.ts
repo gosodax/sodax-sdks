@@ -43,10 +43,10 @@ import {
   type TxReturnType,
   type DepositReturnType,
   type SendMessageReturnType,
-  isBitcoinChainKey,
   type Result,
 } from '@sodax/types';
 import type { WalletBalanceMap } from './balance-utils.js';
+import { assetManagerAbi } from '../../abis/index.js';
 import { encodeAddress, encodeTokenIdentifier, reverseEncodeAddress } from '../../utils/shared-utils.js';
 import { getEvmViemChain } from '../../utils/constant-utils.js';
 import type { StacksSpokeService } from '../../../chains/stacks/StacksSpokeService.js';
@@ -79,7 +79,6 @@ import {
   isStacksChainKeyType,
   isSuiChainKeyType,
   isMpcRelayChainKeyType,
-  isBitcoinChainKeyType,
   isEvmWalletProviderType,
   isUndefinedOrValidWalletProviderForChainKey,
   isXrpChainKeyType,
@@ -118,6 +117,7 @@ import type {
   MpcRelaySettlement,
   WithdrawalRecord,
 } from '../mpcRelay/MpcRelayApiService.js';
+import { EvmAssetManagerService } from '../hub/EvmAssetManagerService.js';
 import { Erc20Service, type Erc20ApprovalPlan, type Erc20ApproveParams } from '../erc-20/Erc20Service.js';
 import type {
   RequestTrustlineParams,
@@ -638,7 +638,10 @@ export class SpokeService {
 
       const chainId = getIntentRelayChainId(params.srcChainKey);
       const hubAssetManager = this.hubProvider.chainConfig.addresses.assetManager;
-      const { encodedToken, encodedSrcAddress } = this.resolveSimulationEncoding(params.srcChainKey, params.token);
+      const { encodedToken, encodedSrcAddress } = await this.resolveSimulationEncoding(
+        params.srcChainKey,
+        params.token,
+      );
 
       const payload = SpokeService.encodeTransfer(
         encodedToken,
@@ -659,21 +662,43 @@ export class SpokeService {
     }
   }
 
-  private resolveSimulationEncoding(
+  private async resolveSimulationEncoding(
     srcChainKey: Exclude<SpokeChainKey, HubChainKey>,
     token: string,
-  ): { encodedToken: Hex; encodedSrcAddress: Hex } {
+  ): Promise<{ encodedToken: Hex; encodedSrcAddress: Hex }> {
+    if (isMpcRelayChainKeyType(srcChainKey)) return this.readMpcSimulationEncoding(srcChainKey, token);
     const assetManager = this.config.getChainConfig(srcChainKey).addresses.assetManager;
     switch (getChainType(srcChainKey)) {
       case 'SUI':
         return this.sui.encodeSimulationParams(token, assetManager);
       default:
         return {
-          // Token identifiers on BITCOIN/NEAR/INJECTIVE are not addresses — recipient validation stays on the address leg only.
+          // Token identifiers on NEAR/INJECTIVE are not addresses — recipient validation stays on the address leg only.
           encodedToken: encodeTokenIdentifier(srcChainKey, token),
           encodedSrcAddress: encodeAddress(srcChainKey, assetManager),
         };
     }
+  }
+
+  /** The MPC relay mints under placeholder ids that only the hub records, so they are read from it. */
+  private async readMpcSimulationEncoding(
+    srcChainKey: MpcRelayChainKey,
+    token: string,
+  ): Promise<{ encodedToken: Hex; encodedSrcAddress: Hex }> {
+    const hubAsset = this.config.getSpokeTokenFromOriginalAssetAddress(srcChainKey, token)?.hubAsset;
+    invariant(hubAsset, `Hub asset not found for token ${token} on ${srcChainKey}`);
+    const { publicClient, chainConfig } = this.hubProvider;
+    const { assetManager } = chainConfig.addresses;
+    const [{ spokeAddress }, encodedSrcAddress] = await Promise.all([
+      EvmAssetManagerService.getAssetInfo(hubAsset, assetManager, publicClient),
+      publicClient.readContract({
+        address: assetManager,
+        abi: assetManagerAbi,
+        functionName: 'spokeAssetManager',
+        args: [getIntentRelayChainId(srcChainKey)],
+      }),
+    ]);
+    return { encodedToken: spokeAddress, encodedSrcAddress };
   }
 
   /** Simulates receiving a message without signature verification; `simulateRecvMessage` always reverts with 'Simulation completed'. */
@@ -721,8 +746,8 @@ export class SpokeService {
   ): Promise<Result<DepositReturnType<K, R>>> {
     try {
       const chain = this.chain(params.srcChainKey);
-      // Only an intent-relay chain has an asset manager whose deposit can be simulated.
-      if (chain.settlement.via === 'intentRelay') {
+      const { settlement } = chain;
+      if (settlement.via === 'intentRelay' || (settlement.via === 'mpcRelay' && settlement.simulatesDeposit)) {
         const verify = await this.verifyDepositSimulation(params);
         if (!verify.ok) return verify;
       }
@@ -799,10 +824,7 @@ export class SpokeService {
         return { ok: true, value };
       }
 
-      const effectiveAddress = isBitcoinChainKey(params.srcChainKey)
-        ? await this.bitcoin.getEffectiveWalletAddress(params.srcAddress)
-        : params.srcAddress;
-      const srcAddress = encodeAddress(params.srcChainKey, effectiveAddress);
+      const srcAddress = encodeAddress(params.srcChainKey, params.srcAddress);
 
       if (!params.skipSimulation) {
         const result = await this.simulateRecvMessage({
@@ -833,10 +855,7 @@ export class SpokeService {
   ): Promise<Result<void>> {
     try {
       if (!params.skipSimulation) {
-        const effectiveAddr = isBitcoinChainKey(params.srcChainKey)
-          ? await this.bitcoin.getEffectiveWalletAddress(params.srcAddress)
-          : params.srcAddress;
-        const srcAddress = encodeAddress(params.srcChainKey, effectiveAddr);
+        const srcAddress = encodeAddress(params.srcChainKey, params.srcAddress);
 
         const result = await this.simulateRecvMessage({
           target: params.dstAddress,
@@ -1297,29 +1316,22 @@ export class SpokeService {
       const verify = await this.verifyTxHash({ txHash: tx, chainKey });
       if (!verify.ok) return { ok: false, error: { phase: 'verification', cause: verify.error } };
 
-      // Bitcoin borrow/withdraw are on-demand: a signed payload, tracked under a derived `od:<hash>`.
-      const identity =
-        direction === 'outbound' && isBitcoinChainKeyType(chainKey)
-          ? this.bitcoin.getOnDemandRelayIdentity(tx)
-          : { srcTxHash: tx, data: relayData, pollTxHash: undefined };
-
       const packet = await relayTxAndWaitPacket({
-        ...identity,
+        srcTxHash: tx,
+        data: relayData,
         chainKey,
         relayerApiEndpoint: this.config.relay.relayerApiEndpoint,
         timeout,
       });
       if (!packet.ok) return { ok: false, error: { phase: 'relay', cause: packet.error } };
 
-      // On-demand relays track the derived poll id, not the opaque payload; others keep the spoke tx.
-      const srcChainTxHash = identity.pollTxHash ?? tx;
       // The intent relay carries its own hub delivery on to an intent-relay spoke, but not to an MPC chain.
       if (mpcDst) {
         const released = await this.settleHubRelease(packet.value.dst_tx_hash, mpcDst, timeout);
         if (!released.ok) return released;
-        return { ok: true, value: { srcChainTxHash, dstChainTxHash: released.value.dstChainTxHash } };
+        return { ok: true, value: { srcChainTxHash: tx, dstChainTxHash: released.value.dstChainTxHash } };
       }
-      return { ok: true, value: { srcChainTxHash, dstChainTxHash: packet.value.dst_tx_hash } };
+      return { ok: true, value: { srcChainTxHash: tx, dstChainTxHash: packet.value.dst_tx_hash } };
     } catch (error) {
       return { ok: false, error: { phase: 'relay', cause: error } };
     }

@@ -23,27 +23,19 @@ export { BACKEND_API_BASE_PATH };
 export { BITCOIN_CHAIN_KEYS };
 export { BITCOIN_CHAIN_KEYS_SET };
 export { BITCOIN_DUST_SATS };
-export { BOUND_API_HOST };
-export { BOUND_COMPANION_HOSTS };
 export { BTC_WALLET_ADDRESS_TYPES };
 export { BackendApiConfig };
 export { Base64String };
 export { BaseApiConfig };
 export { BaseChainInfo };
 export { BaseSpokeChainConfig };
-export { BitcoinBoundExtrasV2 };
 export { BitcoinChainKey };
-export { BitcoinFee };
 export { BitcoinGasEstimate };
 export { BitcoinRawTransaction };
 export { BitcoinRawTransactionReceipt };
 export { BitcoinReturnType };
-export { BitcoinRpcConfig };
 export { BitcoinSharedChainConfig };
 export { BitcoinSpokeChainConfig };
-export { BitcoinTransactionInput };
-export { BitcoinTransactionOutput };
-export { BitcoinTransactionStatus };
 export { BooleanCV };
 export { BridgeAllowanceCheckResponseV2 };
 export { BridgeApproveResponseV2 };
@@ -120,7 +112,6 @@ export { DEFAULT_RELAYER_API_ENDPOINT };
 export { DEFAULT_RELAY_TX_TIMEOUT };
 export { DEFAULT_RETRY_DELAY_MS };
 export { DEFAULT_SPONSORING_API_ENDPOINT };
-export { DEPRECATED_BOUND_HOSTS };
 export { DeadlineQueryV2 };
 export { DeadlineResponseV2 };
 export { DeepPartial };
@@ -360,11 +351,6 @@ export { QuoteRequestV2 };
 export { QuoteResponseV2 };
 export { QuoteType };
 export { QuoteTypeV2 };
-export { RadfiConfig };
-export { RadfiDepositTxResponse };
-export { RadfiOptions };
-export { RadfiSignContext };
-export { RadfiSigner };
 export { RawAction };
 export { RawTransaction };
 export { RawTxReturnType };
@@ -573,7 +559,6 @@ export { TupleData };
 export { TxPollingConfig };
 export { TxReturnType };
 export { UIntCV };
-export { UTXO };
 export { UnstakeSodaRequest };
 export { UserUnstakeInfo };
 export { VAULT_TOKEN_DECIMALS };
@@ -666,7 +651,6 @@ export { isLegacybnUSDChainId };
 export { isLegacybnUSDToken };
 export { isMonadChainKey };
 export { isMpcRelayChainKey };
-export { isNativeBitcoinToken };
 export { isNativeToken };
 export { isNearChainKey };
 export { isNewbnUSDChainId };
@@ -1039,14 +1023,9 @@ class VersionedTransaction {
     addSignature(publicKey: PublicKey, signature: Uint8Array): void;
 }
 const BACKEND_API_BASE_PATH: "/be";
-const BITCOIN_CHAIN_KEYS: "bitcoin"[];
-const BITCOIN_CHAIN_KEYS_SET: Set<"bitcoin">;
+const BITCOIN_CHAIN_KEYS: "bitcoin-mpc"[];
+const BITCOIN_CHAIN_KEYS_SET: Set<"bitcoin-mpc">;
 const BITCOIN_DUST_SATS: 546n;
-const BOUND_API_HOST: "https://svc.bound.exchange/api";
-const BOUND_COMPANION_HOSTS: Record<string, {
-    auth?: string;
-    transactions?: string;
-}>;
 const BTC_ADDRESS_TYPES: readonly [
     'P2PKH',
     'P2SH',
@@ -1059,7 +1038,7 @@ const BTC_WALLET_ADDRESS_TYPES: readonly [
 ];
 const CARDANO_CHAIN_KEYS: "cardano"[];
 const CARDANO_CHAIN_KEYS_SET: Set<"cardano">;
-const CHAIN_KEYS: ("0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash")[];
+const CHAIN_KEYS: ("0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash")[];
 const CHAIN_LOGO_BASE_URL: "https://raw.githubusercontent.com/gosodax/sodax-sdks/main/packages/assets/chain";
 const CONFIG_VERSION: number;
 const ChainKeys: {
@@ -1078,7 +1057,6 @@ const ChainKeys: {
     readonly LIGHTLINK_MAINNET: 'lightlink';
     readonly NEAR_MAINNET: 'near';
     readonly ETHEREUM_MAINNET: 'ethereum';
-    readonly BITCOIN_MAINNET: 'bitcoin';
     readonly REDBELLY_MAINNET: 'redbelly';
     readonly KAIA_MAINNET: '0x2019.kaia';
     readonly STACKS_MAINNET: 'stacks';
@@ -1090,6 +1068,7 @@ const ChainKeys: {
     readonly TON_MAINNET: 'ton';
     readonly ZCASH_MAINNET: 'zcash';
     readonly CARDANO_MAINNET: 'cardano';
+    readonly BITCOIN_MPC_MAINNET: 'bitcoin-mpc';
 };
 const ChainTypeArr: readonly [
     'EVM',
@@ -1119,7 +1098,6 @@ const DEFAULT_RELAYER_API_ENDPOINT: "https://api.sodax.com/v1/relay";
 const DEFAULT_RELAY_TX_TIMEOUT: 120000;
 const DEFAULT_RETRY_DELAY_MS: 2000;
 const DEFAULT_SPONSORING_API_ENDPOINT: "https://api.sodax.com/v1";
-const DEPRECATED_BOUND_HOSTS: readonly string[];
 const Direction: {
     readonly LEFT: 'Left';
     readonly RIGHT: 'Right';
@@ -1223,7 +1201,7 @@ const HubVaultSymbols: readonly [
 ];
 const INJECTIVE_CHAIN_KEYS: "injective-1"[];
 const INJECTIVE_CHAIN_KEYS_SET: Set<"injective-1">;
-const INTENT_CHAIN_IDS: (1n | 2n | 4n | 5n | 6n | 15n | 19n | 21n | 23n | 24n | 27n | 30n | 48n | 60n | 66n | 133n | 146n | 607n | 1815n | 18501n | 21071n | 26745n | 27489n | 27756n | 627463n | 726564n | 728126428n)[];
+const INTENT_CHAIN_IDS: (1n | 2n | 4n | 5n | 6n | 15n | 19n | 21n | 23n | 24n | 27n | 30n | 48n | 60n | 66n | 133n | 146n | 322n | 607n | 1815n | 18501n | 21071n | 26745n | 27489n | 27756n | 726564n | 728126428n)[];
 const IntentRelayChainIdToChainKey: Map<IntentRelayChainId, ChainKey>;
 const LsodaSymbols: readonly [
     'lsodaWEETH',
@@ -1251,6 +1229,7 @@ const MpcRelayChainMap: {
     readonly ton: Data;
     readonly zcash: Data;
     readonly cardano: Data;
+    readonly "bitcoin-mpc": Data;
 };
 const MpcRelayPayoutFloors: Partial<Record<ChainKey, Readonly<Record<string, bigint>>>>;
 const MpcRelayPayoutMinimums: Readonly<Record<MpcRelayChainKey, Readonly<Record<string, bigint>>>> & Partial<Record<ChainKey, Readonly<Record<string, bigint>>>>;
@@ -1272,7 +1251,6 @@ const RelayChainIdMap: {
     readonly lightlink: 27756n;
     readonly near: 15n;
     readonly ethereum: 2n;
-    readonly bitcoin: 627463n;
     readonly redbelly: 726564n;
     readonly "0x2019.kaia": 27489n;
     readonly stacks: 60n;
@@ -1284,6 +1262,7 @@ const RelayChainIdMap: {
     readonly ton: 607n;
     readonly zcash: 133n;
     readonly cardano: 1815n;
+    readonly "bitcoin-mpc": 322n;
 };
 const SDK_VERSION: string;
 const SOLANA_CHAIN_KEYS: "solana"[];
@@ -1587,15 +1566,6 @@ const baseChainInfo: {
         readonly logo: string;
         readonly explorer: Data;
     };
-    readonly bitcoin: {
-        readonly name: 'Bitcoin';
-        readonly key: "bitcoin";
-        readonly type: 'BITCOIN';
-        readonly chainId: 'bitcoin';
-        readonly mainnet: true;
-        readonly logo: string;
-        readonly explorer: Data;
-    };
     readonly redbelly: {
         readonly name: 'Redbelly';
         readonly key: "redbelly";
@@ -1695,6 +1665,15 @@ const baseChainInfo: {
         readonly logo: string;
         readonly explorer: Data;
     };
+    readonly "bitcoin-mpc": {
+        readonly name: 'Bitcoin';
+        readonly key: "bitcoin-mpc";
+        readonly type: 'BITCOIN';
+        readonly chainId: 322;
+        readonly mainnet: true;
+        readonly logo: string;
+        readonly explorer: Data;
+    };
 };
 const baseSupportedTokens: {
     readonly ETH: Data;
@@ -1720,7 +1699,6 @@ const baseSupportedTokens: {
 };
 const bitcoinSupportedTokens: {
     readonly BTC: Data;
-    readonly BUSD: Data;
 };
 const bnUSDLegacySpokeChainIds: readonly [
     "sui",
@@ -2000,7 +1978,6 @@ const moneyMarketSupportedTokens: {
     readonly redbelly: Data;
     readonly "0x2019.kaia": Data;
     readonly stacks: Data;
-    readonly bitcoin: Data;
     readonly hedera: Data;
     readonly robinhood: Data;
     readonly tron: Data;
@@ -2009,6 +1986,7 @@ const moneyMarketSupportedTokens: {
     readonly ton: Data;
     readonly zcash: Data;
     readonly cardano: Data;
+    readonly "bitcoin-mpc": Data;
 };
 const nearSupportedTokens: {
     readonly NEAR: Data;
@@ -2019,7 +1997,7 @@ const nearSupportedTokens: {
     readonly wNEAR: Data;
     readonly ZEC: Data;
 };
-const newbnUSDSpokeChainIds: ("0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash")[];
+const newbnUSDSpokeChainIds: ("0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash")[];
 const optimismSupportedTokens: {
     readonly ETH: Data;
     readonly bnUSD: Data;
@@ -2336,23 +2314,22 @@ const sodaxConfig: {
             readonly walletAddress: '';
             readonly pollingConfig: Data;
         };
-        readonly bitcoin: {
-            readonly addresses: Data;
+        readonly "bitcoin-mpc": {
             readonly chain: {
                 readonly name: 'Bitcoin';
-                readonly key: "bitcoin";
+                readonly key: "bitcoin-mpc";
                 readonly type: 'BITCOIN';
-                readonly chainId: 'bitcoin';
+                readonly chainId: 322;
                 readonly mainnet: true;
                 readonly logo: string;
                 readonly explorer: Data;
             };
-            readonly bnUSD: 'no';
-            readonly nativeToken: '0:0';
+            readonly rpcUrl: 'https://blockstream.info/api';
+            readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+            readonly addresses: Data;
+            readonly nativeToken: '0x0000000000000000000000000000000000000000';
+            readonly bnUSD: '';
             readonly supportedTokens: Data;
-            readonly radfi: Data;
-            readonly network: 'MAINNET';
-            readonly rpcUrl: 'https://mempool.space/api';
             readonly pollingConfig: Data;
         };
         readonly stellar: {
@@ -3011,23 +2988,22 @@ const spokeChainConfig: {
         readonly walletAddress: '';
         readonly pollingConfig: Data;
     };
-    readonly bitcoin: {
-        readonly addresses: Data;
+    readonly "bitcoin-mpc": {
         readonly chain: {
             readonly name: 'Bitcoin';
-            readonly key: "bitcoin";
+            readonly key: "bitcoin-mpc";
             readonly type: 'BITCOIN';
-            readonly chainId: 'bitcoin';
+            readonly chainId: 322;
             readonly mainnet: true;
             readonly logo: string;
             readonly explorer: Data;
         };
-        readonly bnUSD: 'no';
-        readonly nativeToken: '0:0';
+        readonly rpcUrl: 'https://blockstream.info/api';
+        readonly mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
+        readonly addresses: Data;
+        readonly nativeToken: '0x0000000000000000000000000000000000000000';
+        readonly bnUSD: '';
         readonly supportedTokens: Data;
-        readonly radfi: Data;
-        readonly network: 'MAINNET';
-        readonly rpcUrl: 'https://mempool.space/api';
         readonly pollingConfig: Data;
     };
     readonly stellar: {
@@ -3272,7 +3248,7 @@ const spokeChainConfig: {
         readonly pollingConfig: Data;
     };
 };
-const spokeChainKeysSet: Set<"0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash">;
+const spokeChainKeysSet: Set<"0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash">;
 const spokeHooks: {
     readonly hyper: readonly Data;
     readonly ethereum: readonly Data;
@@ -3307,8 +3283,6 @@ const stagingSwapSupportedTokens: {
     ];
     readonly near: readonly [
     ];
-    readonly bitcoin: readonly [
-    ];
     readonly ethereum: Data;
     readonly redbelly: readonly [
     ];
@@ -3331,6 +3305,7 @@ const stagingSwapSupportedTokens: {
     ];
     readonly cardano: readonly [
     ];
+    readonly "bitcoin-mpc": Data;
 };
 const stellarSupportedTokens: {
     readonly bnUSD: Data;
@@ -3436,7 +3411,6 @@ const supportedTokensByChain: {
     readonly hyper: Data;
     readonly lightlink: Data;
     readonly "injective-1": Data;
-    readonly bitcoin: Data;
     readonly stellar: Data;
     readonly sui: Data;
     readonly near: Data;
@@ -3451,6 +3425,7 @@ const supportedTokensByChain: {
     readonly ton: Data;
     readonly zcash: Data;
     readonly cardano: Data;
+    readonly "bitcoin-mpc": Data;
 };
 const swapSupportedTokens: {
     readonly sonic: Data;
@@ -3467,7 +3442,6 @@ const swapSupportedTokens: {
     readonly sui: Data;
     readonly "injective-1": Data;
     readonly near: Data;
-    readonly bitcoin: Data;
     readonly ethereum: readonly Data;
     readonly redbelly: Data;
     readonly "0x2019.kaia": Data;
@@ -3481,6 +3455,8 @@ const swapSupportedTokens: {
     readonly zcash: Data;
     readonly cardano: Data;
     readonly ton: Data;
+    readonly "bitcoin-mpc": readonly [
+    ];
 };
 const swapsConfig: {
     supportedTokens: Data;
@@ -3651,10 +3627,6 @@ function isLegacybnUSDChainId(chainId: SpokeChainKey): boolean;
 function isLegacybnUSDToken(token: XToken | string): boolean;
 function isMonadChainKey(chainId: SpokeChainKey): boolean;
 function isMpcRelayChainKey(chainId: SpokeChainKey): boolean;
-function isNativeBitcoinToken(chainConfig: {
-    nativeToken: string;
-    supportedTokens: Partial<Record<string, XToken>>;
-}, token: string): boolean;
 function isNativeToken(chainId: SpokeChainKey, token: XToken | string): boolean;
 function isNearChainKey(chainId: SpokeChainKey): boolean;
 function isNewbnUSDChainId(chainId: SpokeChainKey): boolean;
@@ -3699,54 +3671,6 @@ interface ApproveResponseV2 {
     tx: RawTxReturnType;
     resetTx?: RawTxReturnType;
 }
-interface BitcoinBoundExtrasV2 {
-    accessToken?: string;
-}
-interface BitcoinFee {
-    feeRate: number;
-    totalFee: number;
-}
-interface BitcoinRawTransactionReceipt {
-    txid: string;
-    version: number;
-    locktime: number;
-    vin: BitcoinTransactionInput[];
-    vout: BitcoinTransactionOutput[];
-    size: number;
-    weight: number;
-    fee?: number;
-    status: BitcoinTransactionStatus;
-}
-interface BitcoinTransactionInput {
-    txid: string;
-    vout: number;
-    prevout?: {
-        scriptpubkey: string;
-        scriptpubkey_asm: string;
-        scriptpubkey_type: string;
-        scriptpubkey_address?: string;
-        value: number;
-    };
-    scriptsig: string;
-    scriptsig_asm: string;
-    witness?: string[];
-    is_coinbase: boolean;
-    sequence: number;
-    inner_redeemscript_asm?: string;
-}
-interface BitcoinTransactionOutput {
-    scriptpubkey: string;
-    scriptpubkey_asm: string;
-    scriptpubkey_type: string;
-    scriptpubkey_address?: string;
-    value: number;
-}
-interface BitcoinTransactionStatus {
-    confirmed: boolean;
-    block_height?: number;
-    block_hash?: string;
-    block_time?: number;
-}
 interface BridgeAllowanceCheckResponseV2 {
     valid: boolean;
 }
@@ -3775,6 +3699,7 @@ interface BridgeQuoteRequestV2 {
 interface BridgeSubmitTxRequestV2 {
     txHash: string;
     srcChainKey: string;
+    dstChainKey?: string;
     walletAddress: string;
     relayData: RelayExtraDataResponseV2;
 }
@@ -3789,9 +3714,11 @@ interface BridgeSubmitTxResponseV2 {
 interface BridgeSubmitTxStatusDataV2 {
     txHash: string;
     srcChainKey: string;
+    dstChainKey?: string;
     status: string;
     failedAtStep?: string;
     failureReason?: string;
+    hubTxHash?: string;
     processingAttempts: number;
     abandonedAt?: string;
     result?: BridgeSubmitTxStatusResultV2;
@@ -3871,7 +3798,6 @@ interface CreateBridgeIntentParamsV2 {
     srcAddress: string;
     dstAddress: string;
     srcPublicKey?: string;
-    bound?: BitcoinBoundExtrasV2;
     partnerFee?: PartnerFeeV2;
 }
 interface CreateBridgeIntentResponseV2 {
@@ -4396,12 +4322,6 @@ interface QuoteResponseV2 {
     quotedAmount: string;
     txData?: CreateIntentResponseV2;
 }
-interface RadfiDepositTxResponse {
-    base64Psbt: string;
-    fee: BitcoinFee;
-    userInputIndexes: number[];
-    txId: string;
-}
 interface RelayExtraDataRequestV2 {
     address: string;
     payload: string;
@@ -4513,7 +4433,7 @@ interface SubmitTxRequestV2 {
     txHash: string;
     srcChainKey: string;
     walletAddress: string;
-    intent: IntentRequestV2;
+    intent: IntentRequestV2 | IntentResponseV2;
     relayData: string;
 }
 interface SubmitTxResponseDataV2 {
@@ -4551,6 +4471,7 @@ interface SubmitTxStatusResultV2 {
     packetData?: PacketDataV2;
     intent_hash?: string;
     fillTxHash?: string;
+    releaseTxHash?: string;
 }
 interface SuiBalance {
     coinObjectCount: number;
@@ -4595,7 +4516,6 @@ interface SuiTransport {
 interface SwapExtrasV2 {
     partnerFee?: PartnerFeeV2;
     srcPublicKey?: string;
-    bound?: BitcoinBoundExtrasV2;
     hook?: HookRequestV2;
 }
 interface SwapTokenV2 {
@@ -4649,17 +4569,6 @@ interface TupleCV<T extends TupleData = TupleData> {
 interface UIntCV {
     readonly type: ClarityType.UInt;
     readonly value: bigint | number | string;
-}
-interface UTXO {
-    txid: string;
-    vout: number;
-    value: number;
-    status: {
-        confirmed: boolean;
-        block_height?: number;
-        block_hash?: string;
-        block_time?: number;
-    };
 }
 interface VaultAssetResponseV2 {
     asset: string;
@@ -5126,39 +5035,29 @@ type BinSlot0 = {
     lpFee: number;
 };
 type BitcoinChainKey = ChainKeysByType<'BITCOIN'>;
-type BitcoinGasEstimate = bigint;
+type BitcoinGasEstimate = {
+    fee: bigint;
+    feeRate: number;
+};
 type BitcoinRawTransaction = {
     from: string;
     to: string;
     value: bigint;
     data: string;
+    token: string;
+    psbt: string;
 };
-type BitcoinReturnType<Raw extends boolean> = Raw extends true ? BitcoinRawTransaction | string : Raw extends false ? string : BitcoinRawTransaction | string;
-type BitcoinRpcConfig = {
-    rpcUrl?: string;
+type BitcoinRawTransactionReceipt = {
+    txid: string;
+    confirmed: boolean;
+    block_height?: number;
 };
+type BitcoinReturnType<Raw extends boolean> = Raw extends true ? BitcoinRawTransaction : Raw extends false ? string : BitcoinRawTransaction | string;
 type BitcoinSharedChainConfig = TxPollingConfig & {
     rpcUrl: string;
-    network: string;
-    radfi: RadfiConfig;
-    walletMode?: 'USER' | 'TRADING';
 };
-type BitcoinSpokeChainConfig = BaseSpokeChainConfig<'BITCOIN'> & {
-    addresses: {
-        assetManager: string;
-    };
+type BitcoinSpokeChainConfig = BaseSpokeChainConfig<'BITCOIN'> & MpcRelayChainConfig & {
     rpcUrl: string;
-    network: string;
-    radfi: {
-        apiUrl: string;
-        authUrl?: string;
-        transactionsUrl?: string;
-        umsUrl: string;
-        apiKey: string;
-        accessToken: string;
-        refreshToken: string;
-        walletMode?: 'USER' | 'TRADING';
-    };
 };
 type BlockProduction = Readonly<{
     byIdentity: Readonly<Record<string, ReadonlyArray<number>>>;
@@ -6349,7 +6248,7 @@ type MpcWithdrawMessage = {
     chainId: string;
     sender: Hex;
 };
-type MpcWithdrawScheme = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+type MpcWithdrawScheme = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 type NearChainKey = ChainKeysByType<'NEAR'>;
 type NearGas = number;
 type NearGasEstimate = bigint;
@@ -6564,24 +6463,6 @@ type PublicKeyInitData = number | string | Uint8Array | Array<number> | PublicKe
 type PublicKey_2 = string;
 type QuoteType = 'exact_input';
 type QuoteTypeV2 = 'exact_input';
-type RadfiConfig = {
-    apiUrl: string;
-    authUrl?: string;
-    transactionsUrl?: string;
-    apiKey: string;
-    umsUrl: string;
-    accessToken: string;
-    refreshToken: string;
-};
-type RadfiOptions = {
-    signRequest?: RadfiSigner;
-};
-type RadfiSignContext = {
-    method: string;
-    path: string;
-    baseUrl: string;
-};
-type RadfiSigner = (ctx: RadfiSignContext) => Record<string, string> | Promise<Record<string, string>>;
 type RawAction<A> = Extract<A, {
     raw: true;
 }>;
@@ -6700,7 +6581,7 @@ type Result<T, E = Error | unknown> = {
 };
 type RootChangeCallback = (root: number) => void;
 type RpcConfig = Partial<{
-    [K in ChainKey]: K extends typeof ChainKeys.STELLAR_MAINNET ? StellarRpcConfig : K extends typeof ChainKeys.BITCOIN_MAINNET ? BitcoinRpcConfig : K extends typeof ChainKeys.INJECTIVE_MAINNET ? InjectiveRpcConfig : K extends typeof ChainKeys.STACKS_MAINNET ? StacksNetworkName | StacksNetworkLike : string;
+    [K in ChainKey]: K extends typeof ChainKeys.STELLAR_MAINNET ? StellarRpcConfig : K extends typeof ChainKeys.INJECTIVE_MAINNET ? InjectiveRpcConfig : K extends typeof ChainKeys.STACKS_MAINNET ? StacksNetworkName | StacksNetworkLike : string;
 }>;
 type RpcFailoverConfig = {
     rpcUrls?: readonly string[];
@@ -6871,7 +6752,6 @@ type SodaxOptionalConfig = {
     analytics?: AnalyticsOption;
     fee?: PartnerFee;
     apiKey?: string;
-    radfi?: RadfiOptions;
     swaps?: SwapsOptions;
     moneyMarket?: MoneyMarketOptions;
     bridge?: BridgeOptions;

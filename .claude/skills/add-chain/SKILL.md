@@ -1,6 +1,6 @@
 ---
 name: add-chain
-description: 'Use when integrating a NEW spoke chain into the SODAX SDK. The footprint branches HARD by chain family: an EVM chain is smaller (reuses the shared EvmSpokeService) but still must update hardcoded viem/wagmi maps across sdk + wallet-sdk-core + wallet-sdk-react; a new non-EVM family (Solana / Sui / Stacks / Near / Stellar / Injective-like) is a full cross-package integration with its own SpokeService; an MPC-relay chain (Tron-like) is that plus settlement through the MPC relay instead of the intent relay; Bitcoin is a special trading-wallet model. Triggers on "add a chain", "integrate <chain>", "support <chain> spoke", "new spoke service", "wallet connect for a new chain". The chain token list is handled by the add-token skill.'
+description: 'Use when integrating a NEW spoke chain into the SODAX SDK. The footprint branches HARD by chain family: an EVM chain is smaller (reuses the shared EvmSpokeService) but still must update hardcoded viem/wagmi maps across sdk + wallet-sdk-core + wallet-sdk-react; a new non-EVM family (Solana / Sui / Stacks / Near / Stellar / Injective-like) is a full cross-package integration with its own SpokeService; an MPC-relay chain (Tron-like) is that plus settlement through the MPC relay instead of the intent relay. Triggers on "add a chain", "integrate <chain>", "support <chain> spoke", "new spoke service", "wallet connect for a new chain". The chain token list is handled by the add-token skill.'
 ---
 
 # Adding a Chain to the SODAX SDK
@@ -28,7 +28,6 @@ Each ✓ feature then drives its own touch points (e.g. money-market token wirin
 | --- | --- | --- |
 | **EVM** | reuses the single shared **`EvmSpokeService`** (`EvmChainKey = ChainKeysByType<'EVM'>`) | **small but NOT config-only** — no new spoke service, yet still the hardcoded viem/wagmi maps across sdk + both wallet packages (see the EVM example) |
 | **New non-EVM** (Solana/Sui/Stacks/Near/Stellar/Injective-like) | a **new `<Chain>SpokeService`** | **large** — full cross-package integration |
-| **Bitcoin-like** | `BitcoinSpokeService` + the RadFi/Bound trading-wallet model, both in `chains/bitcoin/` | **special** — different shape, do not generalize |
 | **MPC-relay** (Tron-like: no intent-relay lane) | a **new `<Chain>SpokeService`** that also implements `MpcRelaySettlement` | **large** — all of §2, plus §2b |
 
 ## Complete coverage — CHECK every package; edit only when required (don't skip, don't over-edit)
@@ -78,7 +77,7 @@ Template: read a recent same-shape chain end-to-end (`Stacks`, `Near`, `Sui`, �
 - **wallet-sdk-core:** a `wallet-providers/<chain>/` folder with `types.ts` (config union, `<Chain>Defaults`), `<Chain>WalletProvider.ts`, its test and an `index.ts` barrel, re-exported from `wallet-providers/index.ts`. Rules: `packages/wallet-sdk-core/AGENTS.md`.
 - **wallet-sdk-react:** `xchains/<chain>/` XService/XConnector with an `index.ts` barrel (the build turns it into a subpath export) + a `chainRegistry.ts` entry; see "Wallet integration" below. Rules: `packages/wallet-sdk-react/AGENTS.md`.
 - **dapp-kit** — `@sodax/dapp-kit` is the React-Query hooks layer over `@sodax/sdk`; feature hooks (`useSwap`/`useBridge`/`useStake`/`useSupply`/…) are **chain-agnostic** — they take a `chainKey` + a `walletProvider` and route to the SDK.
-  **When to add:** by default **nothing** — a chain that uses the same deposit/swap/MM flow as existing chains works automatically. Add a hook **only** for a step the generic hooks don't cover: an extra on-chain pre-step (NEAR storage `useRegisterNearStorage`; Stellar trustline `useEstablishTrustline`), a custodial/exchange flow (Bitcoin Bound: auth/session/trading-wallet/UTXO hooks), or chain-type-specific balance logic (`useXBalances`). (`useSpokeProvider` was removed in a refactor — don't reference it; confirm provider hooks in current `src/`.)
+  **When to add:** by default **nothing** — a chain that uses the same deposit/swap/MM flow as existing chains works automatically. Add a hook **only** for a step the generic hooks don't cover: an extra on-chain pre-step (NEAR storage `useRegisterNearStorage`; Stellar trustline `useEstablishTrustline`), or chain-type-specific balance logic (`useXBalances`). (`useSpokeProvider` was removed in a refactor — don't reference it; confirm provider hooks in current `src/`.)
 - **libs:** a subpath only if the chain SDK needs a build workaround.
 - **Tokens:** run the **`add-token`** skill.
 
@@ -88,8 +87,8 @@ The hub reaches the chain through the MPC relay, not the intent relay. Template:
 - **sdk:** the spoke service implements `MpcRelaySettlement`, and its `contract.ts` says so with `settlement: { via: 'mpcRelay', relay: service }` (an intent-relay chain has `{ via: 'intentRelay' }`). The MPC leg goes through `SpokeService.settle` / `settleHubRelease` behind an `isMpcRelayChainKey` branch, and a path neither can serve must refuse the chain before signing. Joining `MpcRelayChainMap` flips every such branch (refusals, backend-submit bypass, delivery): run `rg -n isMpcRelayChainKey packages/sdk/src` and check each fits the chain. Status readers use `SpokeService.getMpcRelayDeposit` / `getHubRelease` where intent-relay chains read the delivered packet.
 - **Addresses:** encode an address that receives funds with `encodeRecipient`; `encodeAddress` is the identity form (hub wallet derivation, signing). If the chain's release decodes `to` differently, set `encodeRecipient` on the codec in the family's `address.ts`; `encodeRecipient` (`shared/utils/shared-utils.ts`) uses it when it is there.
 
-## 3. Bitcoin — the exception (don't generalize it)
-Bitcoin doesn't follow the non-EVM pattern: it uses a **custodial trading-wallet model (RadFi / Bound Exchange)** instead of direct spoke deposits, and has the heaviest dapp-kit footprint. **Don't apply §2** — read the existing Bitcoin integration directly if you ever touch it.
+## 3. Bitcoin — an MPC-relay chain with a PSBT deposit
+§2 and §2b apply. What differs: the SDK builds the deposit as a PSBT from the sender's UTXOs, and the wallet only signs it. Use `chains/bitcoin/` as the template for another UTXO chain with memo-mode deposits.
 
 ## Wallet integration (two layers — usually the hardest part)
 1. **Signer — `@sodax/wallet-sdk-core`:** a `<Chain>WalletProvider` extending `BaseWalletProvider`, implementing `I<Chain>WalletProvider` (sign / broadcast). EVM reuses the shared `EvmWalletProvider`. On an MPC-relay chain, `signMessage` must sign the digest as the chain's `withdrawScheme` expects (Tron: `ITronWalletProvider.signMessage` in `types/src/tron/tron.ts`, `TronWalletProvider.signMessage`).

@@ -1,7 +1,6 @@
 import type {
   baseChainInfo,
   BitcoinChainKey,
-  BitcoinRpcConfig,
   ChainKey,
   ChainType,
   EvmChainKey,
@@ -53,6 +52,7 @@ export type SuiChainEntry = { defaults?: SuiWalletDefaults } & (
   /** @deprecated Renamed to `grpcUrl`. */
   | { grpcUrl?: never; rpcUrl?: string }
 );
+export type BitcoinChainEntry = SimpleChainEntry<BitcoinWalletDefaults>;
 export type NearChainEntry = SimpleChainEntry<NearWalletDefaults>;
 export type TronChainEntry = SimpleChainEntry<TronWalletDefaults>;
 export type XrpChainEntry = SimpleChainEntry<XrpWalletDefaults>;
@@ -61,7 +61,6 @@ export type ZcashChainEntry = SimpleChainEntry<ZcashWalletDefaults>;
 export type CardanoChainEntry = SimpleChainEntry<CardanoWalletDefaults>;
 
 export type StellarChainEntry = StellarRpcConfig & { defaults?: StellarWalletDefaults };
-export type BitcoinChainEntry = BitcoinRpcConfig & { defaults?: BitcoinWalletDefaults };
 export type InjectiveChainEntry = InjectiveRpcConfig & { defaults?: InjectiveWalletDefaults };
 
 // Stacks also accepts a preset network name, mirroring `RpcConfig[STACKS_MAINNET]` in `@sodax/types`.

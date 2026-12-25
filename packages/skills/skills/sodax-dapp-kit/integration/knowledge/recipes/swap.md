@@ -134,14 +134,14 @@ function SwapStatus({ srcChainKey, srcTxHash }: { srcChainKey: SpokeChainKey; sr
 
 Feed it `intentDeliveryInfo.srcChainKey` / `srcTxHash` on success. A `swap()` that fails **after** broadcast
 (verification, relay or postExecution failure) still carries them on `error.context.srcChainKey` /
-`error.context.srcTxHash`. For an intent-relay source whose deposit the backend accepted, keep polling. For an MPC-relay source whose settlement timed out or failed before solver notification, use the spoke's `waitForDeposit` with the original hash, then `postExecution` with the hub mint hash. Resume polling after notification succeeds. Do not send another deposit.
+`error.context.srcTxHash`. For an intent-relay source whose deposit the backend accepted, keep polling. For an MPC-relay source whose settlement timed out or failed before solver notification, call `sodax.spoke.settle` (`direction: 'inbound'`) with the original hash, then `postExecution` with the hub mint hash it returns as `dstChainTxHash`. Resume polling after notification succeeds. Do not send another deposit.
 
 ## One Hook for the Whole Form
 
 `useSwapLifecycle` composes the approval strategy, the destination gates (Stellar account + trustline, NEAR
 storage, XRPL trustline, Hedera token association), source-chain switching, `useSwapWithApproval` and `useDetailedStatus` into one discriminated `state` and
 one `next()` action. Render from `state.kind`; wire the button to `next()`. Chain switching and app-owned setup
-(e.g. a Bitcoin trading wallet) are passed in — dapp-kit does not depend on the wallet packages.
+(e.g. accepting your terms) are passed in — dapp-kit does not depend on the wallet packages.
 
 ```tsx
 import { useState } from 'react';
@@ -436,8 +436,8 @@ type CreateIntentParams = {
   minOutputAmount: bigint;
   deadline: bigint;            // 0n = no deadline
   allowPartialFill: boolean;
-  srcChain: SpokeChainId;
-  dstChain: SpokeChainId;
+  srcChainKey: SpokeChainKey;
+  dstChainKey: SpokeChainKey;
   srcAddress: string;
   dstAddress: string;
   solver: Address;             // address(0) = any solver

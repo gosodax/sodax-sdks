@@ -28,7 +28,7 @@ const RESPONSE: GetSwapTokensResponseV2 = {
     apiToken('TSLAx', 'XsDoVfqeBuk', 8),
   ],
   [ChainKeys.BASE_MAINNET]: [apiToken('ETH', '0x0000000000000000000000000000000000000000'), apiToken('USDC', '0xusdc')],
-  [ChainKeys.BITCOIN_MAINNET]: [apiToken('BTC', 'bc1q', 8)],
+  [ChainKeys.BITCOIN_MPC_MAINNET]: [apiToken('BTC', 'bc1q', 8)],
 };
 
 describe('readSwapAssets', () => {
@@ -49,7 +49,7 @@ describe('readSwapAssets', () => {
   it('reaches non-EVM chains, which is the whole reason the list comes from the API', () => {
     const { chains } = readSwapAssets(RESPONSE);
     expect(chains).toContain(ChainKeys.SOLANA_MAINNET);
-    expect(chains).toContain(ChainKeys.BITCOIN_MAINNET);
+    expect(chains).toContain(ChainKeys.BITCOIN_MPC_MAINNET);
   });
 
   it('pairs every token with the chain the response filed it under, not the one it claims', () => {
@@ -68,7 +68,7 @@ describe('readSwapAssets', () => {
     expect(readSwapAssets(RESPONSE).chains).toEqual([
       ChainKeys.SOLANA_MAINNET,
       ChainKeys.BASE_MAINNET,
-      ChainKeys.BITCOIN_MAINNET,
+      ChainKeys.BITCOIN_MPC_MAINNET,
     ]);
   });
 
@@ -111,7 +111,7 @@ describe('readSwapAssets', () => {
     const choices = readSwapAssets(onChainSymbols).choices;
 
     expect(choices.filter(({ token }) => token.symbol === 'BTC').map(({ chain }) => chain)).toEqual([
-      ChainKeys.BITCOIN_MAINNET,
+      ChainKeys.BITCOIN_MPC_MAINNET,
     ]);
     expect(choices.some(({ token }) => token.symbol === 'TSLA')).toBe(true);
   });
@@ -145,7 +145,7 @@ describe('pickChain', () => {
   const assets = readSwapAssets(RESPONSE);
 
   it('resolves a chain the loaded list offers', () => {
-    expect(pickChain(assets, ChainKeys.BITCOIN_MAINNET, 0)).toBe(ChainKeys.BITCOIN_MAINNET);
+    expect(pickChain(assets, ChainKeys.BITCOIN_MPC_MAINNET, 0)).toBe(ChainKeys.BITCOIN_MPC_MAINNET);
   });
 
   // The loaded list is the allowlist: a chain key from a URL or a stale default never reaches the

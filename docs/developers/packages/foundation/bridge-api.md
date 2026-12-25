@@ -42,7 +42,7 @@ const { tx, relayData } = await api.createBridgeIntent({
   dstAddress,
 });
 // …sign + broadcast `tx`, then hand the FULL relay envelope back:
-await api.submitTx({ txHash, srcChainKey, walletAddress, relayData });
+await api.submitTx({ txHash, srcChainKey, dstChainKey, walletAddress, relayData });
 ```
 
 `baseUrl` is required and injected by the caller — the package never hardcodes
@@ -57,6 +57,11 @@ Bridge deltas vs the swaps client worth knowing:
   (the bridge is vault-backed, not solver-based).
 - `submitTx` must carry the **full** `relayData { address, payload }` envelope
   received from `createBridgeIntent`, not just the payload.
+- `submitTx` needs `dstChainKey` when the source is Bitcoin (`bitcoin-mpc`), Tron, XRP, Monad, TON, Zcash or
+  Cardano. Always send it.
+- `createBridgeIntent` needs `srcPublicKey` from Stacks and from a Bitcoin `bc1p…` address. From Bitcoin,
+  `tx.psbt` is the unsigned payment to sign; `readSignedBitcoinTx` in `@sodax/sdk` reads the signed one.
+- `getSubmitTxStatus` returns `hubTxHash`, the hub transaction of the first leg, from `relayed` on.
 - `getSubmitTxStatus` `status` is a tolerant `string`; compare against the known
   terminal literals (`'executed'` / `'failed'`).
 - `getFee` / `getBridgeableAmount` / `isBridgeable` are read-only quotes SDK consumers can get from

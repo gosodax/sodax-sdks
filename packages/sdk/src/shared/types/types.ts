@@ -1,5 +1,5 @@
 import type { EvmHubProvider } from '../entities/EvmHubProvider.js';
-export type { RelayExtraData, OnDemandRelayData } from './relay-types.js';
+export type { RelayExtraData } from './relay-types.js';
 import type { RelayExtraData } from './relay-types.js';
 import type { DepositReturnType, MpcRelayChainKey, SendMessageReturnType, SpokeChainKey } from '@sodax/types';
 import type { SettlementDirection } from './spoke-types.js';

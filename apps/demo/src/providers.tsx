@@ -10,7 +10,7 @@ import {
   ChainKeys,
   type RpcConfig,
 } from '@sodax/dapp-kit';
-import { defaultUseBackendSubmitTx, productionSolverConfig, stagingSolverConfig } from './constants';
+import { BITCOIN_RPC_URL, defaultUseBackendSubmitTx, productionSolverConfig, stagingSolverConfig } from './constants';
 import { SolverEnv, useAppStore } from './zustand/useAppStore';
 import { effectiveSodaxApiKey, effectiveSwapsApiBaseUrl, isHttpUrl, nonEmptyEnv } from './lib/sodaxSettings';
 import { createDatadogLogger } from './lib/loggers/datadogLogger';
@@ -30,15 +30,13 @@ const rpcConfig: RpcConfig = {
   [ChainKeys.NEAR_MAINNET]: process.env.NEAR_RPC_URL ?? 'https://free.rpc.fastnear.com',
   [ChainKeys.TRON_MAINNET]: process.env.TRON_RPC_URL ?? 'https://api.trongrid.io',
   [ChainKeys.XRP_MAINNET]: process.env.XRP_RPC_URL ?? 'https://xrplcluster.com',
+  [ChainKeys.BITCOIN_MPC_MAINNET]: BITCOIN_RPC_URL,
   [ChainKeys.TON_MAINNET]: process.env.TON_RPC_URL ?? 'https://toncenter.com/api/v2/jsonRPC',
   // Public Koios sends no CORS headers on responses, so Vite and Vercel both proxy it at `/__koios`.
   [ChainKeys.CARDANO_MAINNET]: process.env.CARDANO_RPC_URL ?? `${window.location.origin}/__koios`,
   [ChainKeys.STELLAR_MAINNET]: {
     horizonRpcUrl: process.env.STELLAR_HORIZON_RPC_URL ?? 'https://horizon.stellar.org',
     sorobanRpcUrl: process.env.STELLAR_SOROBAN_RPC_URL ?? 'https://rpc.ankr.com/stellar_soroban',
-  },
-  [ChainKeys.BITCOIN_MAINNET]: {
-    rpcUrl: process.env.BITCOIN_RPC_URL ?? 'https://mempool.space/api',
   },
 };
 
@@ -111,7 +109,7 @@ export default function Providers({ children, privy }: { children: ReactNode; pr
       },
       BITCOIN: {
         chains: {
-          [ChainKeys.BITCOIN_MAINNET]: rpcConfig[ChainKeys.BITCOIN_MAINNET],
+          [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.BITCOIN_MPC_MAINNET] },
         },
       },
       STELLAR: {
@@ -220,9 +218,9 @@ export default function Providers({ children, privy }: { children: ReactNode; pr
         [ChainKeys.SUI_MAINNET]: { grpc_url: rpcConfig[ChainKeys.SUI_MAINNET] },
         [ChainKeys.NEAR_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.NEAR_MAINNET] },
         [ChainKeys.STELLAR_MAINNET]: rpcConfig[ChainKeys.STELLAR_MAINNET],
-        [ChainKeys.BITCOIN_MAINNET]: rpcConfig[ChainKeys.BITCOIN_MAINNET],
         [ChainKeys.TRON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.TRON_MAINNET] },
         [ChainKeys.XRP_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.XRP_MAINNET] },
+        [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.BITCOIN_MPC_MAINNET] },
         [ChainKeys.TON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.TON_MAINNET] },
         [ChainKeys.CARDANO_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.CARDANO_MAINNET] },
         ...zcashChains,

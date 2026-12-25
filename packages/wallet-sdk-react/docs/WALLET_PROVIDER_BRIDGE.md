@@ -175,7 +175,7 @@ If `xChainType` resolves to a chain that isn't enabled in `SodaxWalletProvider` 
 This is by design — `useWalletProvider` is meant to be called unconditionally inside components, and chains can be disabled without changing the call sites. Always null-check the return value:
 
 ```typescript
-const walletProvider = useWalletProvider({ xChainId: ChainKeys.BITCOIN_MAINNET });
+const walletProvider = useWalletProvider({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
 if (!walletProvider) return null; // chain disabled, or no wallet connected for that chain yet
 ```
 

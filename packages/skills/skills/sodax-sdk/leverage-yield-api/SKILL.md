@@ -50,7 +50,7 @@ this is the leverage-yield sibling of the [`swaps-api`](../swaps-api/SKILL.md) s
 - **Omitting `operation` on `submitTx`.** `LeverageYieldSubmitTxRequestV2` is the swaps body PLUS a required `operation: 'deposit' | 'withdraw'` — the backend records the queued row from it.
 - **Polling for `'executed'`.** A vault swap IS a solver swap, so terminal success is `'solved'` (`'executed'` is the *bridge* API's terminal state). A set `abandonedAt` is terminal too.
 - **Broadcasting `approve`'s `tx` without its `resetTx`.** `ApproveResponseV2` is `{ tx, resetTx? }`; a guarded input token needs `resetTx` MINED first or the approve reverts. In `@sodax/dapp-kit`, prefer `useLeverageYieldApiApproveAndBroadcast`, which owns that ordering.
-- **Passing the create-intent `intent` straight to `submitTx`.** It is `IntentResponseV2` (decimal strings); `submitTx` takes `IntentRequestV2` (bigint). Convert it with `toIntentRequest` ([`features/swaps-api.md`](../integration/knowledge/features/swaps-api.md) § "Submit tx + poll status"); don't stringify bigints yourself.
+- **Converting the create-intent `intent` before `submitTx`.** Pass it unchanged.
 - **Assuming the approve needs its own prompt.** From an EVM spoke, an EIP-5792 wallet can sign `[resetTx?, approve, deposit]` once — see "Approve and deposit in one signature" in the leverage-yield-api feature doc. `useLeverageYieldApiApproveAndBroadcast` above approves separately; batching means running that flow with the SDK.
 - **Checking allowance for a withdraw.** `createWithdrawIntent` is a hub-wallet swap (spends `lsoda*` from the hub wallet) — there is no spoke allowance step. `checkAllowance`/`approve` take the **deposit** params only.
 - **Calling `getSubmitTxStatus` with only `txHash`.** Both `txHash` AND `srcChainKey` are required.
@@ -71,7 +71,7 @@ the swap + backend-api migration docs if you need the deltas:
 2. Every `await sodax.api.leverageYield.<method>(...)` call site has `if (!result.ok)`.
 3. `submitTx.relayData` is `relayData.payload` (string), `submitTx` carries `operation`, and `getSubmitTxStatus` passes both `txHash` and `srcChainKey`.
 4. Submit-tx status polling stops on `'solved'` / `'failed'` / `abandonedAt` — not on `'executed'`.
-5. The `intent` given to `submitTx` is an `IntentRequestV2` (bigint) converted from the create-intent `IntentResponseV2`; no manual `.toString()`.
+5. `submitTx` gets the create-intent `intent` unchanged.
 6. Allowance/approve are used only for the deposit path (withdraw is a hub-wallet swap), and a returned `resetTx` is broadcast and mined before `tx`.
 
 ## Related granular skills (same family)

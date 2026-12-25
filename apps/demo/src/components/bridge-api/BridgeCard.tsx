@@ -17,10 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ChainSelector } from '@/components/shared/ChainSelector';
 import { SelectToken } from '@/components/shared/SelectToken';
 import {
-  loadRadfiSession,
+  isBitcoinWalletProviderType,
   useBalances,
-  useBitcoinBalance,
-  useBitcoinTradingSetup,
   useBridgeApiAllowance,
   useBridgeApiApproveAndBroadcast,
   useBridgeApiBridgeableAmount,
@@ -29,16 +27,11 @@ import {
   useBridgeApiSubmitTx,
   useBridgeApiTokens,
   useNearStorageGate,
-  useSodaxContext,
   useStellarGate,
   ChainKeys,
-  isNativeToken,
-  type BitcoinRawTransaction,
   type BridgeSubmitTxRequestV2,
   type CreateBridgeIntentParamsV2,
-  type Hex,
   type ApprovalProgress,
-  type IBitcoinWalletProvider,
   type RequestOverrideConfig,
   type SpokeChainKey,
   type XToken,
@@ -54,7 +47,6 @@ import { ArrowDownUp, ArrowLeftRight, Loader2 } from 'lucide-react';
 import { formatUnits, parseUnits } from 'viem';
 import { PartnerFeeFields, usePartnerFeeDraft } from '@/components/shared/PartnerFeeFields';
 import { useAppStore } from '@/zustand/useAppStore';
-import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
 import { formatMutationFailureMessage, formatTokenAmount, rescaleTokenAmount } from '@/lib/utils';
 import type { BridgeApiOrder } from '@/components/bridge-api/OrderStatus';
 import { BRIDGE_API_MAX_PARTNER_FEE_BPS, effectiveBridgeApiBaseUrl } from '@/lib/sodaxSettings';
@@ -81,21 +73,9 @@ function parseLimitAmount(amount: string | undefined): bigint | undefined {
   }
 }
 
-/**
- * The balance a side can move, or `undefined` while unknown. A Bitcoin side spends from (or delivers to) the
- * Bound trading wallet, whose balance covers native BTC only, so a Rune there has no balance to show.
- */
-function sideBalance(
-  chainKey: SpokeChainKey,
-  token: XToken | undefined,
-  tradingBalance: { btcSatoshi: bigint } | undefined,
-  balances: Record<string, bigint> | undefined,
-): bigint | undefined {
-  if (!token) return undefined;
-  if (chainKey === ChainKeys.BITCOIN_MAINNET) {
-    return isNativeToken(chainKey, token) ? tradingBalance?.btcSatoshi : undefined;
-  }
-  return balances?.[token.address];
+/** The balance a side can move, or `undefined` while unknown. */
+function sideBalance(token: XToken | undefined, balances: Record<string, bigint> | undefined): bigint | undefined {
+  return token ? balances?.[token.address] : undefined;
 }
 
 /**
@@ -105,7 +85,6 @@ function sideBalance(
  * API too, so the page offers every token the backend lists, including ones the installed SDK does not bundle.
  */
 export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateAction<BridgeApiOrder[]>) => void }) {
-  const { sodax } = useSodaxContext();
   const { openWalletModal, sodaxSettings } = useAppStore();
   const bridgeApiBaseURL = effectiveBridgeApiBaseUrl(sodaxSettings);
   const bridgeApiConfig = useMemo((): RequestOverrideConfig => ({ baseURL: bridgeApiBaseURL }), [bridgeApiBaseURL]);
@@ -145,8 +124,6 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
   // A guarded token needs two signatures; one flat "Approving…" across both looks like a double charge.
   const [approvalProgress, setApprovalProgress] = useState<ApprovalProgress | null>(null);
   const [isBridging, setIsBridging] = useState(false);
-  const [isFromBtcReady, setIsFromBtcReady] = useState(false);
-  const [isToBtcReady, setIsToBtcReady] = useState(false);
   // Optional per-request partner fee (demo): a receiver address + fee percent (0.3 = 0.3%, max 1%).
   const feeDraft = usePartnerFeeDraft({ maxBps: BRIDGE_API_MAX_PARTNER_FEE_BPS });
 
@@ -208,13 +185,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
     }
   }, [fromAmount, fromToken]);
 
-  // Destination address (Bitcoin delivers to the Bound trading wallet, never the personal one).
-  const recipient = useMemo(() => {
-    if (!toAccount.address) return undefined;
-    return toChainKey === ChainKeys.BITCOIN_MAINNET
-      ? (loadRadfiSession(toAccount.address)?.tradingAddress ?? toAccount.address)
-      : toAccount.address;
-  }, [toChainKey, toAccount.address]);
+  const recipient = toAccount.address;
 
   // Optional per-request partnerFee, seeded from Sodax Settings. Omit to use the backend default.
   const partnerFee = feeDraft.partnerFee;
@@ -231,11 +202,6 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
       srcAddress: fromAccount.address,
       dstAddress: recipient,
     };
-    // Bitcoin source via Bound TRADING: thread the access token so the backend can build the PSBT.
-    if (fromChainType === 'BITCOIN') {
-      const accessToken = loadRadfiSession(fromAccount.address)?.accessToken;
-      if (accessToken) body.bound = { accessToken };
-    }
     // Stacks source: the tx is built unsigned and a Stacks address can't yield the signer public key,
     // so it has to travel with the request (same extra the swaps showcase sends).
     if (fromChainType === 'STACKS' && fromAccount.publicKey) {
@@ -319,44 +285,25 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
     walletProvider: toWalletProvider,
   });
 
-  const fromBtcAddress = fromChainKey === ChainKeys.BITCOIN_MAINNET ? fromAccount.address : undefined;
-  const { data: fromBtcBalance } = useBitcoinBalance({ params: { address: fromBtcAddress } });
-  const toBtcAddress = toChainKey === ChainKeys.BITCOIN_MAINNET ? toAccount.address : undefined;
-  const { data: toBtcBalance } = useBitcoinBalance({ params: { address: toBtcAddress } });
-
-  // Bitcoin trading setup — each side routes through a Bound Exchange (Radfi) trading wallet; the
-  // hook is inert unless its chain is Bitcoin. Keyed on the chain, so it does not depend on the
-  // wallet provider carrying a runtime `chainType`.
-  const sourceBitcoin = useBitcoinTradingSetup({
-    chainKey: fromChainKey,
-    walletProvider: sourceWalletProvider,
-    address: fromAccount.address,
-  });
-  const destBitcoin = useBitcoinTradingSetup({
-    chainKey: toChainKey,
-    walletProvider: toWalletProvider,
-    address: toAccount.address,
-  });
-
-  // Wallet-layer reads: the Bridge API has no balance route. A Bitcoin side reads the trading wallet instead.
+  // Wallet-layer reads: the Bridge API has no balance route.
   const { data: fromBalances } = useBalances({
     params: {
       chainKey: fromChainKey,
-      tokens: fromToken && fromChainKey !== ChainKeys.BITCOIN_MAINNET ? [fromToken] : [],
+      tokens: fromToken ? [fromToken] : [],
       address: fromAccount.address,
     },
   });
   const { data: toBalances } = useBalances({
     params: {
       chainKey: toChainKey,
-      tokens: toToken && toChainKey !== ChainKeys.BITCOIN_MAINNET ? [toToken] : [],
+      tokens: toToken ? [toToken] : [],
       address: toAccount.address,
     },
   });
-  const fromBalance = sideBalance(fromChainKey, fromToken, sourceBitcoin.tradingBalance, fromBalances);
-  const toBalance = sideBalance(toChainKey, toToken, destBitcoin.tradingBalance, toBalances);
+  const fromBalance = sideBalance(fromToken, fromBalances);
+  const toBalance = sideBalance(toToken, toBalances);
 
-  const isSourceSignable = isSignableBridgeApiChain(fromChainKey) || fromChainType === 'BITCOIN';
+  const isSourceSignable = isSignableBridgeApiChain(fromChainKey);
 
   const handleOpenDialog = () => {
     setApproveError(null);
@@ -404,7 +351,11 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
     setIsBridging(true);
     try {
       // 1. The API builds the unsigned spoke-deposit tx + relay envelope.
-      const created = await createBridgeIntent({ body: bridgeBody, apiConfig: bridgeApiConfig });
+      // A `bc1p…` address does not reveal the wallet's key, which the payment needs.
+      const srcPublicKey = isBitcoinWalletProviderType(sourceWalletProvider)
+        ? await sourceWalletProvider.getPublicKey?.()
+        : bridgeBody.srcPublicKey;
+      const created = await createBridgeIntent({ body: { ...bridgeBody, srcPublicKey }, apiConfig: bridgeApiConfig });
       if (!created.ok) {
         setBridgeError(formatMutationFailureMessage(created.error, 'Create bridge intent failed'));
         return;
@@ -412,35 +363,18 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
       const { tx, relayData } = created.value;
 
       // 2. Sign + broadcast on the source chain.
-      let spokeTxHash: string;
-      if (getXChainType(fromChainKey) === 'BITCOIN') {
-        // Bitcoin uses a 2-of-2 Bound Exchange trading wallet: the user signs the Bound-built PSBT,
-        // then Bound co-signs + broadcasts — routed through the SDK with the client's Bound session.
-        const session = loadRadfiSession(fromAccount.address);
-        if (!session?.accessToken) {
-          setBridgeError('Bitcoin source requires a Bound Exchange trading wallet — sign in first.');
-          return;
-        }
-        spokeTxHash = await sodax.spoke.getSpokeService(ChainKeys.BITCOIN_MAINNET).signAndSubmitRawTransaction({
-          rawTx: tx as BitcoinRawTransaction,
-          walletProvider: sourceWalletProvider as IBitcoinWalletProvider,
-          // The Bridge API types relayData as plain strings; they are hex at runtime.
-          relayData: { address: relayData.address as Hex, payload: relayData.payload as Hex },
-          accessToken: session.accessToken,
-        });
-      } else {
-        spokeTxHash = await signAndBroadcastBridgeApiTx({
-          chainKey: fromChainKey,
-          tx,
-          walletProvider: sourceWalletProvider,
-        });
-      }
+      const spokeTxHash = await signAndBroadcastBridgeApiTx({
+        chainKey: fromChainKey,
+        tx,
+        walletProvider: sourceWalletProvider,
+      });
 
       // 3. Hand the tx back to the API for relay. The FULL relayData envelope is required (bridge has
       // no intent.creator for the backend to rebuild the relay address).
       const request: BridgeSubmitTxRequestV2 = {
         txHash: spokeTxHash,
         srcChainKey: fromChainKey,
+        dstChainKey: toChainKey,
         walletAddress: fromAccount.address,
         relayData,
       };
@@ -487,8 +421,6 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
     !!feeDraft.error ||
     isBelowDestinationUnit ||
     (fromChainType === 'EVM' && !hasAllowance) ||
-    (fromChainKey === ChainKeys.BITCOIN_MAINNET && !isFromBtcReady) ||
-    (toChainKey === ChainKeys.BITCOIN_MAINNET && !isToBtcReady) ||
     stellar.blocksAction ||
     nearStorage.blocksAction;
 
@@ -550,16 +482,6 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
             </div>
           </div>
 
-          {/* A Bitcoin source spends from the Bound trading wallet, so funding it is a precondition for
-              bridging at all — not a confirmation step. Each panel sits with the side it belongs to. */}
-          {sourceBitcoin.wallet && (
-            <BitcoinSetupPanel
-              walletProvider={sourceBitcoin.wallet}
-              onReadyChange={setIsFromBtcReady}
-              nativeBalance={fromBtcBalance}
-            />
-          )}
-
           <div className="flex justify-center">
             <Button variant="outline" size="icon" onClick={handleSwitch}>
               <ArrowDownUp className="h-4 w-4" />
@@ -603,15 +525,6 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
               )}
             </div>
           </div>
-
-          {destBitcoin.wallet && (
-            <BitcoinSetupPanel
-              walletProvider={destBitcoin.wallet}
-              onReadyChange={setIsToBtcReady}
-              nativeBalance={toBtcBalance}
-              isDestination
-            />
-          )}
         </CardContent>
 
         <CardFooter className="flex flex-col space-y-4">

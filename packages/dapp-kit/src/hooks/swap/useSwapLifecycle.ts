@@ -42,7 +42,7 @@ export type UseSwapLifecycleParams<K extends SpokeChainKey = SpokeChainKey> = {
    * wallet with `getChainId` and `switchChain` switches itself on the first `next()`.
    */
   dstChainSwitch?: { isWrongChain: boolean; switchChain: () => void | Promise<void> };
-  /** An app-owned prerequisite that must hold before swapping (e.g. a Bitcoin trading-wallet setup). */
+  /** An app-owned prerequisite that must hold before swapping (e.g. accepted terms). */
   externalBlocked?: boolean;
   /** `false` approves separately instead of asking a `'ready'` wallet to upgrade the account. Defaults to `true`. */
   allowAccountUpgrade?: boolean;

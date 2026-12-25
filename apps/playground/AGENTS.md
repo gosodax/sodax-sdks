@@ -83,7 +83,7 @@ pnpm check:ai-dev-files
 - Integrator fees come from the portal settings behind the app ID, never the URL, env or a visitor.
   The same fee must reach the quote and intent exactly once. Invalid configuration blocks execution.
 - Adding a wallet family requires its signing path, destination preparation, balance behavior and
-  recovery tests. Bitcoin trading wallets and destination account preparation are distinct flows.
+  recovery tests. Bitcoin broadcasting and destination account preparation are distinct flows.
 - Dispatch signing on the wallet's chain type, never on the payload shape: EVM, Solana, Sui, Stellar
   and Bitcoin raw transactions are all `{ from, to, value, data }` and cannot be told apart.
 - Check the payload's sender against the connected account wherever the family states one — `from`,

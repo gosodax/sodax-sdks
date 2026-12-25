@@ -142,6 +142,7 @@
     {
       "src": "packages/sdk/docs/BITCOIN_INTEGRATION.md",
       "dest": "developers/how-to/bitcoin-integration.md",
+      "sidebarTitle": "Overview",
       "icon": "bitcoin-sign"
     },
     {

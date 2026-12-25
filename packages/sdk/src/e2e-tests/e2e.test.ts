@@ -28,7 +28,6 @@ describe('e2e', () => {
   // Hub-side debt / bridge-only / swap-only tokens that share MM vaults but are not money-market spoke assets.
   const mmTokenSyncExcludedFromTypes = new Set<string>([
     `${ChainKeys.SONIC_MAINNET}|0x94dc79ce9c515ba4ae4d195da8e6ab86c69bfc38`, // bnUSDd
-    `${ChainKeys.BITCOIN_MAINNET}|897442:43`, // BUSD
     `${ChainKeys.ETHEREUM_MAINNET}|0x18084fba666a33d37592fa2633fd49a74dd93a88`, // tBTC
     `${ChainKeys.ETHEREUM_MAINNET}|0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98`, // kBTC
     `${ChainKeys.ETHEREUM_MAINNET}|0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e`, // cirBTC
@@ -223,7 +222,6 @@ describe('e2e', () => {
       '0xac509404f3a3ca3f7766baf65be45a52b1cfccd7', // yapSUI
       '0x514569c788b096595672e0f68ec72387a22ac67b', // trevinSUI
     ],
-    [ChainKeys.BITCOIN_MAINNET]: [],
     [ChainKeys.SONIC_MAINNET]: [],
     [ChainKeys.HYPEREVM_MAINNET]: [],
     [ChainKeys.LIGHTLINK_MAINNET]: [],
@@ -240,6 +238,7 @@ describe('e2e', () => {
     [ChainKeys.TON_MAINNET]: [],
     [ChainKeys.ZCASH_MAINNET]: [],
     [ChainKeys.CARDANO_MAINNET]: [],
+    [ChainKeys.BITCOIN_MPC_MAINNET]: [],
   };
 
   it('Verify money market supported tokens as hub assets are contained in the Soda token vaults', async () => {

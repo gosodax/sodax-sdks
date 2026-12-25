@@ -3,7 +3,7 @@ import type { ChainKey, ChainKeys, ChainType } from '../chains/chain-keys.js';
 import type { GetChainType, SpokeChainConfig, spokeChainConfig, SpokeChainKey } from '../chains/chains.js';
 import type { XToken } from '../chains/tokens.js';
 import type { EvmRawTransaction, EvmReturnType } from '../evm/evm.js';
-import type { BitcoinRawTransaction, BitcoinReturnType } from '../bitcoin/bitcoin.js';
+import type { BitcoinGasEstimate, BitcoinRawTransaction, BitcoinReturnType } from '../bitcoin/bitcoin.js';
 import type { InjectiveRawTransaction, InjectiveReturnType } from '../injective/injective.js';
 import type { NearRawTransaction, NearReturnType } from '../near/near.js';
 import type { SolanaBase58PublicKey, SolanaRawTransaction, SolanaReturnType } from '../solana/solana.js';
@@ -276,8 +276,6 @@ export type InjectiveGasEstimate = {
   gasUsed: number;
 };
 
-export type BitcoinGasEstimate = bigint;
-
 export type StacksFeeEstimation = {
   fee: number;
   fee_rate: number;
@@ -385,11 +383,6 @@ export type StellarRpcConfig = {
   sorobanRpcUrl?: string;
 };
 
-// Bound Exchange hosts do not belong here; they live on `chains[BITCOIN_MAINNET].radfi` in the SDK config.
-export type BitcoinRpcConfig = {
-  rpcUrl?: string;
-};
-
 // Unset fields fall back to Injective's mainnet endpoints.
 export type InjectiveRpcConfig = {
   indexer?: string;
@@ -414,13 +407,11 @@ export type StacksNetworkLike = {
 export type RpcConfig = Partial<{
   [K in ChainKey]: K extends typeof ChainKeys.STELLAR_MAINNET
     ? StellarRpcConfig
-    : K extends typeof ChainKeys.BITCOIN_MAINNET
-      ? BitcoinRpcConfig
-      : K extends typeof ChainKeys.INJECTIVE_MAINNET
-        ? InjectiveRpcConfig
-        : K extends typeof ChainKeys.STACKS_MAINNET
-          ? StacksNetworkName | StacksNetworkLike
-          : string;
+    : K extends typeof ChainKeys.INJECTIVE_MAINNET
+      ? InjectiveRpcConfig
+      : K extends typeof ChainKeys.STACKS_MAINNET
+        ? StacksNetworkName | StacksNetworkLike
+        : string;
 }>;
 
 export type AssetInfo = {

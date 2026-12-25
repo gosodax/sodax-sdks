@@ -229,6 +229,7 @@ class SwapsApi implements import('@sodax/types').ISwapsApiV2 {
                 } | undefined;
                 intent_hash?: string | undefined;
                 fillTxHash?: string | undefined;
+                releaseTxHash?: string | undefined;
             } | undefined;
             userMessage?: string | undefined;
             intentCancelled?: boolean | undefined;
@@ -372,6 +373,7 @@ const SubmitTxStatusResponseSchema: import('valibot').ObjectSchema<{
             }, undefined>, undefined>;
             readonly intent_hash: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
             readonly fillTxHash: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
+            readonly releaseTxHash: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
         }, undefined>, undefined>;
         readonly userMessage: import('valibot').OptionalSchema<import('valibot').StringSchema<undefined>, undefined>;
         readonly intentCancelled: import('valibot').OptionalSchema<import('valibot').BooleanSchema<undefined>, undefined>;

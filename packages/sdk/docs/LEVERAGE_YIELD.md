@@ -93,9 +93,7 @@ The service does **not** expose bespoke "deposit into vault" / "redeem from vaul
 
 `LeverageYieldService`'s job is to build the correct swap payload (the `CreateIntentParams` plus any execution flags) via `deposit()` / `withdraw()`, then execute it via `vaultSwap()` (or `createVaultIntent()` for manual relay control); the solver (plus the vault's ERC-4626 mechanics) does the rest. This is why deposits and withdrawals are cross-chain by default and need no vault-specific approval: a deposit approves its input token the same way a swap does, with `sodax.swaps.isAllowanceValid` / `sodax.swaps.approve`, and a withdraw needs no approval at all.
 
-> Vault swaps do not support Bitcoin yet. `deposit()`, `withdraw()` and `createVaultIntent` (and so `vaultSwap`) return `VALIDATION_FAILED` for a Bitcoin `srcChainKey` or `dstChainKey`, before anything is built or signed.
->
-> They refuse an MPC-relay `srcChainKey` (such as Tron) the same way. The SDK confirms a hub-wallet message from such a chain only by the release back to it, and a vault withdraw's message releases nothing itself, so a deposit from there would have no way out.
+> `deposit()`, `withdraw()` and `createVaultIntent` (and so `vaultSwap`) return `VALIDATION_FAILED` for an MPC-relay `srcChainKey` (such as Tron or Bitcoin), before anything is built or signed. The SDK confirms a hub-wallet message from such a chain only by the release back to it, and a vault withdraw's message releases nothing itself, so a deposit from there would have no way out.
 >
 > A vault withdraw to an MPC-relay `dstChainKey` is refused, with `context.reason: 'mpc-payout-below-minimum'`, when its `minOutputAmount` is at or below `MpcRelayPayoutMinimums`: the relay's release fee comes out of the payout. For the same reason it refuses `allowPartialFill: true`, which would split the payout into smaller releases. The solver notifies the relay of that release; `sodax.swaps.waitForIntentDelivery` waits for the payout once the intent is `SOLVED`.
 
@@ -221,7 +219,7 @@ It approves the same spender as above, keeps the leverage-yield partner fee and 
 
 ### Withdraw (`lsoda*` → any token)
 
-`withdraw()` builds the `LeverageYieldSwapPayload` for swapping the vault's `lsoda*` shares — which sit in the user's hub wallet — back into any solver-supported token on any chain but Bitcoin. The payload carries **`hubWalletSwap: true`**: `vaultSwap()` then authorises the hub wallet to spend the shares via a `Connection.sendMessage` the user signs on `srcChainKey`, instead of a spoke-side asset-manager deposit. `withdraw()` is `async` (it reads the hub block timestamp for the default `deadline`) and returns a `Result` for a call shape uniform with `deposit()`. Size `minOutputAmount` the same way as a deposit — `sodax.leverageYield.getQuote` with the vault address as the **source** token (`token_src`) — then subtract slippage. `withdraw()` also accepts an optional `partnerFee`; withdrawals are charged, and that fee is taken in `lsoda*` shares.
+`withdraw()` builds the `LeverageYieldSwapPayload` for swapping the vault's `lsoda*` shares — which sit in the user's hub wallet — back into any solver-supported token on any chain. The payload carries **`hubWalletSwap: true`**: `vaultSwap()` then authorises the hub wallet to spend the shares via a `Connection.sendMessage` the user signs on `srcChainKey`, instead of a spoke-side asset-manager deposit. `withdraw()` is `async` (it reads the hub block timestamp for the default `deadline`) and returns a `Result` for a call shape uniform with `deposit()`. Size `minOutputAmount` the same way as a deposit — `sodax.leverageYield.getQuote` with the vault address as the **source** token (`token_src`) — then subtract slippage. `withdraw()` also accepts an optional `partnerFee`; withdrawals are charged, and that fee is taken in `lsoda*` shares.
 
 ```typescript
 const intentResult = await sodax.leverageYield.withdraw({
@@ -787,13 +785,9 @@ Four things worth knowing about what comes back:
 > the chain it came from — has never run on mainnet. A non-hub `srcChainKey` is experimental: expect
 > to verify it against your own deployment before putting user funds through it.
 >
-> **Bitcoin is refused outright.** In TRADING mode the deposit is pulled from the Bound trading
-> wallet, so the hub wallet has to be derived from that address rather than the personal one — which
-> these paths do not do. `openPosition`, `openPositionFromDebtToken` and `operatePosition` return
-> `VALIDATION_FAILED` (`field: 'srcChainKey'`) for a Bitcoin source rather than funding the wrong wallet.
->
-> **An MPC-relay source is refused too.** A position operation from such a chain could not be confirmed
-> (see the vault-swap note above), so the same three calls return `VALIDATION_FAILED` before any funds move.
+> **An MPC-relay source, such as Bitcoin, is refused.** A position operation from such a chain could not be
+> confirmed (see the vault-swap note above), so `openPosition`, `openPositionFromDebtToken` and
+> `operatePosition` return `VALIDATION_FAILED` (`field: 'srcChainKey'`) before any funds move.
 
 
 Positions live on the hub, but nothing requires the user to. These carry the work there. They post the

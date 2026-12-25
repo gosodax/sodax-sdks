@@ -2855,27 +2855,6 @@ export const injectiveSupportedTokens = {
   },
 } as const satisfies Record<string, XToken>;
 
-export const bitcoinSupportedTokens = {
-  BTC: {
-    symbol: 'BTC',
-    name: 'Bitcoin',
-    decimals: 8,
-    address: '0:0',
-    chainKey: ChainKeys.BITCOIN_MAINNET,
-    hubAsset: '0xeb0393893b5bf98a50073d6740738b08e575058b',
-    vault: '0x7A1A5555842Ad2D0eD274d09b5c4406a95799D5d',
-  },
-  BUSD: {
-    symbol: 'BUSD',
-    name: 'BUSDSTABLECOIN',
-    decimals: 6,
-    address: '897442:43',
-    chainKey: ChainKeys.BITCOIN_MAINNET,
-    hubAsset: '0xdb41c7d09406026d4582bc2fc6d6319c323fe1bb',
-    vault: '0xE801CA34E19aBCbFeA12025378D19c4FBE250131',
-  },
-} as const satisfies Record<string, XToken>;
-
 /** `address` is the IOU issuer, or `<40-hex currency>:<issuer>` for multi-token issuers (see `xrpTokenRef`); currency codes
  * use the 160-bit form. `decimals` is the spoke scale (6: drops and relay IOUs), not the 18-decimal hub vault's. */
 export const xrpSupportedTokens = {
@@ -3406,6 +3385,20 @@ export const cardanoSupportedTokens = {
     chainKey: ChainKeys.CARDANO_MAINNET,
     hubAsset: '0xB1eE2A6920E335F5544Ec6a8070a1D92dcF25fa6',
     vault: SodaTokens.sodaADA.address,
+  },
+} as const satisfies Record<string, XToken>;
+
+/** Native BTC over the MPC relay (relay id 322). `address` is the EVM-zero native sentinel; `decimals` is sats, and the hub
+ * asset is the MPC wrapped BTC, deposited into the sodaBTC vault. */
+export const bitcoinSupportedTokens = {
+  BTC: {
+    symbol: 'BTC',
+    name: 'Bitcoin',
+    decimals: 8,
+    address: '0x0000000000000000000000000000000000000000',
+    chainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+    hubAsset: '0xaB98DE1d93a192a29406B0a5CD97edE21c30E3F1',
+    vault: SodaTokens.sodaBTC.address,
   },
 } as const satisfies Record<string, XToken>;
 
@@ -6036,7 +6029,6 @@ export const supportedTokensByChain = {
   [ChainKeys.HYPEREVM_MAINNET]: hyperevmSupportedTokens,
   [ChainKeys.LIGHTLINK_MAINNET]: lightlinkSupportedTokens,
   [ChainKeys.INJECTIVE_MAINNET]: injectiveSupportedTokens,
-  [ChainKeys.BITCOIN_MAINNET]: bitcoinSupportedTokens,
   [ChainKeys.STELLAR_MAINNET]: stellarSupportedTokens,
   [ChainKeys.SUI_MAINNET]: suiSupportedTokens,
   [ChainKeys.NEAR_MAINNET]: nearSupportedTokens,
@@ -6051,6 +6043,7 @@ export const supportedTokensByChain = {
   [ChainKeys.TON_MAINNET]: tonSupportedTokens,
   [ChainKeys.ZCASH_MAINNET]: zcashSupportedTokens,
   [ChainKeys.CARDANO_MAINNET]: cardanoSupportedTokens,
+  [ChainKeys.BITCOIN_MPC_MAINNET]: bitcoinSupportedTokens,
 } as const satisfies Record<ChainKey, Record<string, XToken>>;
 
 /** Matches by chain + address only (EVM case-insensitive, non-EVM exact); unknown → false. Does not imply swap support. */

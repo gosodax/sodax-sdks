@@ -41,10 +41,7 @@ export { BaseCurrencyInfo };
 export { BigIntToHex };
 export { BigNumberValue };
 export { BigNumberZeroDecimal };
-export { BitcoinBoundExtras };
 export { BitcoinSpokeService };
-export { BitcoinTransactionResult };
-export { BitcoinUTXO };
 export { BnUSDMigrationService };
 export { BnUSDMigrationServiceConstructorParams };
 export { BnUSDRevertMigrationParams };
@@ -78,7 +75,6 @@ export { BridgeWithApprovalError };
 export { BridgeWithApprovalErrorCode };
 export { BridgeWithApprovalParams };
 export { BridgeWithApprovalResponse };
-export { BtcPayload };
 export { CARDANO_MIN_RELEASE_LOVELACE };
 export { CREATE_INTENT_CODES };
 export { CalculateAllReserveIncentivesRequest };
@@ -362,8 +358,6 @@ export { NEAR_STORAGE_DEPOSIT };
 export { NearSpokeService };
 export { NotifyResponse };
 export { ORACLE_CANDLE_INTERVALS };
-export { OnDemandBtcPayload };
-export { OnDemandRelayData };
 export { OpenPositionFromDebtTokenParams };
 export { OpenPositionParams };
 export { OptionalRaw };
@@ -418,19 +412,6 @@ export { RAY_DECIMALS };
 export { RELAY_ERROR_CODES };
 export { RELAY_FALLBACK_FLOOR_MS };
 export { RELAY_REQUEST_TIMEOUT_MS };
-export { RadfiApiError };
-export { RadfiAuthResult };
-export { RadfiBuildTxResponse };
-export { RadfiErrorBody };
-export { RadfiHost };
-export { RadfiMaxSpentResponse };
-export { RadfiProvider };
-export { RadfiProviderOptions };
-export { RadfiResponseEnvelope };
-export { RadfiTradingWallet };
-export { RadfiUtxo };
-export { RadfiUtxoListResponse };
-export { RadfiWalletBalance };
 export { RateLimitConfig };
 export { RawDestinationParams };
 export { RecoveryAction };
@@ -520,6 +501,7 @@ export { SponsoringLookupErrorCode };
 export { SponsoringOrchestrationError };
 export { SponsoringOrchestrationErrorCode };
 export { SponsoringService };
+export { SrcPublicKeySlot };
 export { StacksSpokeService };
 export { StakeAction };
 export { StakeOrchestrationError };
@@ -625,7 +607,6 @@ export { WaitForTxReceiptParams };
 export { WaitForTxReceiptReturnType };
 export { WaitUntilIntentExecutedPayload };
 export { WalletBalanceMap };
-export { WalletMode };
 export { WalletSimulationParams };
 export { WithdrawHubAssetAction };
 export { WithdrawHubAssetParams };
@@ -654,7 +635,6 @@ export { binomialApproximatedRayPow };
 export { bridgeInvariant };
 export { buildJettonDepositBody };
 export { buildTonCommentBody };
-export { calcOpReturnOutputVbytes };
 export { calculateAllReserveIncentives };
 export { calculateAllUserIncentives };
 export { calculateAvailableBorrowsMarketReferenceCurrency };
@@ -665,7 +645,6 @@ export { calculateHealthFactorFromBalances };
 export { calculateHealthFactorFromBalancesBigUnits };
 export { calculateLinearInterest };
 export { calculatePercentageFeeAmount };
-export { canonicalizeBitcoinAddress };
 export { cardanoAddressFromRecipientBytes };
 export { cardanoDepositMetadata };
 export { cardanoIdentityBytes };
@@ -693,14 +672,12 @@ export { defaultHookAbi };
 export { dexInvariant };
 export { encodeAccountId };
 export { encodeAddress };
-export { encodeBtcPayloadToBytes };
 export { encodeContractCalls };
 export { encodeRecipient };
 export { encodeTokenIdentifier };
 export { encodeTrc20TransferParams };
 export { erc20Abi };
 export { erc4626Abi };
-export { estimateBitcoinTxSize };
 export { estimateSwapSpeedTier };
 export { executionFailed };
 export { formatBasisPoints };
@@ -786,7 +763,6 @@ export { isMoneyMarketError };
 export { isMoneyMarketGasEstimationError };
 export { isMoneyMarketOrchestrationError };
 export { isMpcRelayChainKeyType };
-export { isNativeBitcoinTransfer };
 export { isNearChainKeyType };
 export { isNoRouteRefusal };
 export { isOptionalBitcoinWalletProviderType };
@@ -830,7 +806,6 @@ export { isTonChainKeyType };
 export { isTronChainKeyType };
 export { isUndefinedOrValidWalletProviderForChainKey };
 export { isUnifiedBnUSDMigrateParams };
-export { isValidBitcoinAddress };
 export { isValidInjectiveAddress };
 export { isValidNearAccountId };
 export { isVaultSwapWithApprovalError };
@@ -851,8 +826,6 @@ export { nativeToUSD };
 export { noopAnalytics };
 export { normalize };
 export { normalizeBN };
-export { normalizePsbtToBase64 };
-export { normalizeSignatureToBase64 };
 export { normalizeTonAddress };
 export { normalizedToUsd };
 export { notify };
@@ -872,10 +845,12 @@ export { poolKeyAbi };
 export { projectLeverageLeg };
 export { randomUint256 };
 export { randomWithdrawNonce };
+export { rawTxNeedsPublicKey };
 export { rayDiv };
 export { rayMul };
 export { rayPow };
 export { rayToWad };
+export { readSignedBitcoinTx };
 export { readTrc20TransferCall };
 export { recoveryInvariant };
 export { relayTxAndWaitPacket };
@@ -1082,48 +1057,22 @@ class BackendHttpError extends Error {
     readonly body: unknown;
     constructor(status: number, bodyText: string);
 }
-class BitcoinSpokeService {
-    readonly rpcUrl: string;
-    readonly radfi: RadfiProvider;
-    readonly walletMode: WalletMode;
+class BitcoinSpokeService implements MpcRelaySettlement {
     constructor(config: ConfigService);
-    getBtcNetwork(chainId: import('@sodax/types').BitcoinChainKey): import('bitcoinjs-lib').Network;
-    getBalance(tokenAddress: string, walletAddress: string): Promise<bigint>;
+    deposit<R extends boolean = false>(params: DepositParams<import('@sodax/types').BitcoinChainKey, R>): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').BitcoinChainKey, R>>;
+    submitDeposit(txHash: string): Promise<import('@sodax/types').Result<void>>;
+    waitForDeposit(txHash: string, timeout?: number): Promise<import('@sodax/types').Result<DepositRecord>>;
+    getDepositRecord(txHash: string): Promise<import('@sodax/types').Result<DepositRecord>>;
+    getDeposit(params: GetDepositParams<import('@sodax/types').BitcoinChainKey>): Promise<bigint>;
     getWalletBalance(params: GetBalanceParams<import('@sodax/types').BitcoinChainKey>): Promise<bigint>;
     getWalletBalances(params: GetBalancesParams<import('@sodax/types').BitcoinChainKey>): Promise<WalletBalanceMap>;
-    fetchScriptPubKey(utxo: BitcoinUTXO): Promise<string>;
-    getEffectiveWalletAddress(personalAddress: string): Promise<string>;
-    getTradingWalletAddress(personalAddress: string): Promise<string>;
-    getFeeRateEstimate(targetBlocks?: number): Promise<number>;
-    estimateGas(params: EstimateGasParams<import('@sodax/types').BitcoinChainKey>): Promise<bigint>;
-    getDeposit(params: GetDepositParams<import('@sodax/types').BitcoinChainKey>): Promise<bigint>;
-    fundTradingWallet(amount: bigint, walletAddress: string, walletProvider: import('@sodax/types').IBitcoinWalletProvider): Promise<string>;
-    sendMessage<Raw extends boolean>(params: SendMessageParams<import('@sodax/types').BitcoinChainKey, Raw> & {
-        walletMode?: WalletMode;
-    }): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').BitcoinChainKey, Raw>>;
-    getOnDemandRelayIdentity(tx: string): {
-        srcTxHash: string;
-        data: OnDemandRelayData;
-        pollTxHash: string;
-    };
-    buildBitcoinTransaction(utxos: BitcoinUTXO[], outputs: Array<{
-        address: string;
-        value: number;
-    }>, changeAddress: string, chainId: import('@sodax/types').BitcoinChainKey, walletProvider: import('@sodax/types').IBitcoinWalletProvider, feeRate?: number, opReturnOutputVbytes?: number): Promise<import('bitcoinjs-lib').Psbt>;
-    deposit<Raw extends boolean = false>(params: DepositParams<import('@sodax/types').BitcoinChainKey, Raw>): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').BitcoinChainKey, Raw>>;
-    signAndSubmitRawTransaction(params: {
-        rawTx: import('@sodax/types').BitcoinRawTransaction;
-        walletProvider: import('@sodax/types').IBitcoinWalletProvider;
-        relayData?: RelayExtraData;
-        accessToken?: string;
-    }): Promise<string>;
-    buildDepositPsbt(walletAddress: string, walletProvider: import('@sodax/types').IBitcoinWalletProvider, srcChainKey: import('@sodax/types').BitcoinChainKey, token: string, amount: bigint, data: string, utxos: BitcoinUTXO[]): Promise<import('bitcoinjs-lib').Psbt>;
-    fetchUTXOs(address: string): Promise<BitcoinUTXO[]>;
-    fetchRawTransaction(txid: string): Promise<string>;
-    encodeWithdrawalData<Raw extends boolean>(params: SendMessageParams<import('@sodax/types').BitcoinChainKey, Raw> & {
-        walletMode?: WalletMode;
-    }): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').BitcoinChainKey, Raw>>;
-    signAndBroadcastTransaction(psbt: import('bitcoinjs-lib').Psbt | string, walletProvider: import('@sodax/types').IBitcoinWalletProvider): Promise<string>;
+    estimateGas(params: EstimateGasParams<import('@sodax/types').BitcoinChainKey>): Promise<import('@sodax/types').BitcoinGasEstimate>;
+    sendMessage<Raw extends boolean>(params: SendMessageParams<import('@sodax/types').BitcoinChainKey, Raw>): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').BitcoinChainKey, Raw>>;
+    getWithdrawalRecord(trackingId: string): Promise<import('@sodax/types').Result<WithdrawalRecord>>;
+    waitForWithdrawal(trackingId: string, timeout?: number, until?: WithdrawalSettledOn): Promise<import('@sodax/types').Result<WithdrawalRecord>>;
+    submitHubRelease(release: HubRelease): Promise<import('@sodax/types').Result<void>>;
+    waitForHubRelease(release: HubRelease, timeout?: number): Promise<import('@sodax/types').Result<DepositRecord>>;
+    getHubReleaseRecord(release: HubRelease): Promise<import('@sodax/types').Result<DepositRecord>>;
     waitForTransactionReceipt(params: WaitForTxReceiptParams<import('@sodax/types').BitcoinChainKey>): Promise<import('@sodax/types').Result<WaitForTxReceiptReturnType<import('@sodax/types').BitcoinChainKey>>>;
 }
 class BnUSDMigrationService {
@@ -1240,8 +1189,7 @@ class ConfigService {
     readonly analytics: ResolvedAnalytics;
     readonly fee: import('@sodax/types').PartnerFee | undefined;
     readonly apiKey: string | undefined;
-    readonly radfiSigner: import('@sodax/types').RadfiSigner | undefined;
-    constructor({ api, config, userConfig, logger, analytics, fee, apiKey, radfiSigner }: ConfigServiceConstructorParams);
+    constructor({ api, config, userConfig, logger, analytics, fee, apiKey }: ConfigServiceConstructorParams);
     initialize(): Promise<import('@sodax/types').Result<void>>;
     getChains(): import('@sodax/types').GetChainsApiResponse;
     getSwapTokens(): import('@sodax/types').GetSwapTokensApiResponse;
@@ -1452,7 +1400,7 @@ class EvmHubProvider {
     readonly chainConfig: import('@sodax/types').HubConfig;
     readonly config: ConfigService;
     readonly service: SonicSpokeService;
-    readonly hubAddressMap: Map<`${string}:0x2019.kaia` | `${string}:0x2105.base` | `${string}:0x38.bsc` | `${string}:0x89.polygon` | `${string}:0xa.optimism` | `${string}:0xa4b1.arbitrum` | `${string}:0xa86a.avax` | `${string}:bitcoin` | `${string}:cardano` | `${string}:ethereum` | `${string}:hedera` | `${string}:hyper` | `${string}:injective-1` | `${string}:lightlink` | `${string}:monad` | `${string}:near` | `${string}:redbelly` | `${string}:robinhood` | `${string}:solana` | `${string}:sonic` | `${string}:stacks` | `${string}:stellar` | `${string}:sui` | `${string}:ton` | `${string}:tron` | `${string}:xrp` | `${string}:zcash`, `0x${string}`>;
+    readonly hubAddressMap: Map<`${string}:0x2019.kaia` | `${string}:0x2105.base` | `${string}:0x38.bsc` | `${string}:0x89.polygon` | `${string}:0xa.optimism` | `${string}:0xa4b1.arbitrum` | `${string}:0xa86a.avax` | `${string}:bitcoin-mpc` | `${string}:cardano` | `${string}:ethereum` | `${string}:hedera` | `${string}:hyper` | `${string}:injective-1` | `${string}:lightlink` | `${string}:monad` | `${string}:near` | `${string}:redbelly` | `${string}:robinhood` | `${string}:solana` | `${string}:sonic` | `${string}:stacks` | `${string}:stellar` | `${string}:sui` | `${string}:ton` | `${string}:tron` | `${string}:xrp` | `${string}:zcash`, `0x${string}`>;
     constructor({ config }: EvmHubProviderConstructorParams);
     getUserHubWalletAddress(srcAddress: string, chainKey: import('@sodax/types').SpokeChainKey): Promise<import('@sodax/types').Address>;
     getUserRouter(address: import('@sodax/types').Address): Promise<import('@sodax/types').HubAddress>;
@@ -1942,83 +1890,6 @@ class Permit2Service {
     static encodePermit(permit2: import('viem').Address, owner: import('viem').Address, permitSingle: PermitSingle, signature: `0x${string}`): import('@sodax/types').EvmContractCall;
     static encodeTransferFrom(permit2: import('viem').Address, from: import('viem').Address, to: import('viem').Address, amount: bigint, token: import('viem').Address): import('@sodax/types').EvmContractCall;
     static encodeTransferFromBatch(permit2: import('viem').Address, transferDetails: AllowanceTransferDetails[]): import('@sodax/types').EvmContractCall;
-}
-class RadfiApiError extends Error {
-    readonly status: number;
-    readonly code?: string;
-    readonly details?: string;
-    readonly cause?: unknown;
-    constructor(status: number, body: RadfiErrorBody, fallback: string);
-}
-class RadfiProvider {
-    accessToken: string;
-    refreshToken: string;
-    constructor(config: import('@sodax/types').RadfiConfig, options?: RadfiProviderOptions);
-    authenticateWithWallet(walletProvider: import('@sodax/types').IBitcoinWalletProvider, cachedPublicKey?: string): Promise<{
-        accessToken: string;
-        refreshToken: string;
-        tradingAddress: string;
-        publicKey: string;
-    }>;
-    ensureRadfiAccessToken(walletProvider: import('@sodax/types').IBitcoinWalletProvider): Promise<void>;
-    setRadfiAccessToken(token: string, refreshToken?: string): void;
-    authenticate(params: {
-        message: string;
-        signature: string;
-        address: string;
-        publicKey: string;
-    }): Promise<RadfiAuthResult>;
-    refreshAccessToken(refreshToken: string): Promise<{
-        accessToken: string;
-        refreshToken: string;
-    }>;
-    createTradingWallet(params: {
-        walletAddress: string;
-        publicKey: string;
-    }, accessToken: string): Promise<RadfiTradingWallet>;
-    getTradingWallet(userAddress: string): Promise<RadfiTradingWallet>;
-    getBalance(address: string): Promise<RadfiWalletBalance>;
-    checkIfTradingWalletExists(userAddress: string): Promise<boolean>;
-    createWithdrawTransaction(params: {
-        token: string;
-        amount: bigint;
-        recipient: string;
-        userAddress: string;
-        data: string;
-    }, accessToken: string): Promise<import('@sodax/types').RadfiDepositTxResponse>;
-    requestRadfiSignature(params: {
-        userAddress: string;
-        signedBase64Tx: string;
-        relayData?: RelayExtraData;
-    }, accessToken: string): Promise<string>;
-    getExpiredUtxos(tradingAddress: string, params?: {
-        page?: number;
-        pageSize?: number;
-    }): Promise<RadfiUtxoListResponse>;
-    buildRenewUtxoTransaction(params: {
-        userAddress: string;
-        txIdVouts: string[];
-    }, accessToken: string): Promise<RadfiBuildTxResponse>;
-    signAndBroadcastRenewUtxo(params: {
-        userAddress: string;
-        signedBase64Tx: string;
-    }, accessToken: string): Promise<string>;
-    withdrawToUser(params: {
-        userAddress: string;
-        amount: string;
-        tokenId: string;
-        withdrawTo: string;
-    }, accessToken: string): Promise<RadfiBuildTxResponse>;
-    signAndBroadcastWithdraw(params: {
-        userAddress: string;
-        signedBase64Tx: string;
-    }, accessToken: string): Promise<string>;
-    getMaxWithdrawable(params: {
-        userAddress: string;
-        amount: string;
-        tokenId: string;
-        withdrawTo: string;
-    }, accessToken: string): Promise<RadfiMaxSpentResponse>;
 }
 class RecoveryService {
     constructor({ config, hubProvider, spoke }: RecoveryServiceConstructorParams);
@@ -2791,6 +2662,7 @@ const SPEED_TIER_SECONDS: {
     readonly sodaAsset: 15;
     readonly default: 35;
     readonly ethereumPenalty: 10;
+    readonly bitcoinPenalty: 600;
 };
 const SPEED_TIER_THRESHOLDS: {
     readonly fast: 20;
@@ -3001,7 +2873,6 @@ function buildJettonDepositBody(opts: {
     forwardTon: bigint;
 }): Cell;
 function buildTonCommentBody(payloadHash: string): Cell;
-function calcOpReturnOutputVbytes(payloadByteLength: number): number;
 function calculateAllReserveIncentives({ reserveIncentives, reserves, marketReferenceCurrencyDecimals }: CalculateAllReserveIncentivesRequest): ReserveIncentiveDict;
 function calculateAllUserIncentives({ reserveIncentives, userIncentives, userReserves, currentTimestamp }: CalculateAllUserIncentivesRequest): UserIncentiveDict;
 function calculateAvailableBorrowsMarketReferenceCurrency({ collateralBalanceMarketReferenceCurrency, borrowBalanceMarketReferenceCurrency, currentLtv }: AvailableBorrowsMarketReferenceCurrencyRequest): import('bignumber.js').default;
@@ -3012,7 +2883,6 @@ function calculateHealthFactorFromBalances({ borrowBalanceMarketReferenceCurrenc
 function calculateHealthFactorFromBalancesBigUnits({ collateralBalanceMarketReferenceCurrency, borrowBalanceMarketReferenceCurrency, currentLiquidationThreshold }: HealthFactorFromBalanceBigUnitsRequest): import('bignumber.js').default;
 function calculateLinearInterest({ rate, currentTimestamp, lastUpdateTimestamp }: LinearInterestRequest): import('bignumber.js').default;
 function calculatePercentageFeeAmount(amount: bigint, percentage: number): bigint;
-function canonicalizeBitcoinAddress(address: string): string;
 function cardanoAddressFromRecipientBytes(recipient: string): string;
 function cardanoDepositMetadata(payloadHash: string): import('@sodax/types').CardanoDepositMetadata;
 function cardanoIdentityBytes(address: string): import('viem').Hex;
@@ -3033,12 +2903,10 @@ function decodeAccountId(addr: string): Uint8Array;
 function deepMerge<T extends Record<string, unknown>>(target: T, source: import('@sodax/types').DeepPartial<T>): T;
 function encodeAccountId(accountId: Uint8Array): string;
 function encodeAddress(spokeChainId: import('@sodax/types').SpokeChainKey, address: string): import('@sodax/types').Hex;
-function encodeBtcPayloadToBytes(payload: BtcPayload): string;
 function encodeContractCalls(calls: import('@sodax/types').EvmContractCall[]): import('@sodax/types').Hex;
 function encodeRecipient(spokeChainId: import('@sodax/types').SpokeChainKey, address: string): import('@sodax/types').Hex;
 function encodeTokenIdentifier(spokeChainId: import('@sodax/types').SpokeChainKey, token: string): import('@sodax/types').Hex;
 function encodeTrc20TransferParams(to: string, amount: bigint): string;
-function estimateBitcoinTxSize(inputCount: number, outputCount: number, addressType?: import('@sodax/types').BtcAddressType, opReturnOutputVbytes?: number): number;
 function estimateSwapSpeedTier({ srcToken, dstToken }: SwapSpeedTierParams, isSodaAssetRelated: (vault: import('@sodax/types').Address) => boolean): SwapSpeedTierResult;
 function executionFailed(feature: import('@sodax/types').SodaxFeature, cause: unknown, context?: Ctx): SodaxError<'EXECUTION_FAILED'>;
 function formatBasisPoints(value: bigint): string;
@@ -3102,7 +2970,6 @@ function isHubChainKeyType(value: import('@sodax/types').SpokeChainKey): value i
 function isInjectiveChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').InjectiveChainKey;
 function isMonadChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').MonadChainKey;
 function isMpcRelayChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').MpcRelayChainKey;
-function isNativeBitcoinTransfer(config: ConfigService, chainKey: import('@sodax/types').SpokeChainKey, token: import('@sodax/types').XToken | undefined): boolean;
 function isNearChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').NearChainKey;
 function isNoRouteRefusal(error: unknown): boolean;
 function isOptionalBitcoinWalletProviderType(walletProvider: import('@sodax/types').IWalletProvider | undefined): walletProvider is import('@sodax/types').IBitcoinWalletProvider | undefined;
@@ -3135,7 +3002,6 @@ function isTonChainKeyType(value: import('@sodax/types').SpokeChainKey): value i
 function isTronChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').TronChainKey;
 function isUndefinedOrValidWalletProviderForChainKey<K extends import('@sodax/types').SpokeChainKey>(chainKey: K, walletProvider: import('@sodax/types').IWalletProvider | undefined): walletProvider is import('@sodax/types').GetWalletProviderType<K> | undefined;
 function isUnifiedBnUSDMigrateParams(value: unknown): value is UnifiedBnUSDMigrateParams<import('@sodax/types').SpokeChainKey>;
-function isValidBitcoinAddress(address: string): boolean;
 function isValidInjectiveAddress(address: string): boolean;
 function isValidNearAccountId(accountId: string): boolean;
 function isXrpChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').XrpChainKey;
@@ -3148,8 +3014,6 @@ function messageOf(error: unknown, fallback: string): string;
 function nativeToUSD({ amount, currencyDecimals, priceInMarketReferenceCurrency, marketReferenceCurrencyDecimals, normalizedMarketReferencePriceInUsd }: NativeToUSD): string;
 function normalize(n: BigNumberValue, decimals: number): string;
 function normalizeBN(n: BigNumberValue, decimals: number): BigNumber;
-function normalizePsbtToBase64(signedPsbt: string): string;
-function normalizeSignatureToBase64(signature: string): string;
 function normalizeTonAddress(address: string): string;
 function normalizedToUsd(value: import('bignumber.js').default, marketReferencePriceInUsd: BigNumberValue, marketReferenceCurrencyDecimals: number): import('bignumber.js').default;
 function notify(apiUrl: import('@sodax/types').HttpUrl, chainId: string, txHash: string, type?: 'withdrawal'): Promise<import('@sodax/types').Result<NotifyResponse>>;
@@ -3162,10 +3026,15 @@ function parseZcashV5Outputs(txHex: string): ZcashParsedOutput[];
 function projectLeverageLeg(request: LeverageLegRequest, quote: LeverageLegQuote, risk: ReserveRiskParams, slippagePct: number): LeverageLegProjection;
 function randomUint256(): bigint;
 function randomWithdrawNonce(): bigint;
+function rawTxNeedsPublicKey(chainKey: import('@sodax/types').SpokeChainKey, address: string): boolean;
 function rayDiv(a: BigNumberValue, b: BigNumberValue): import('bignumber.js').default;
 function rayMul(a: BigNumberValue, b: BigNumberValue): import('bignumber.js').default;
 function rayPow(a: BigNumberValue, p: BigNumberValue): import('bignumber.js').default;
 function rayToWad(a: BigNumberValue): import('bignumber.js').default;
+function readSignedBitcoinTx(signed: string): Promise<{
+    txHash: string;
+    rawTx: string;
+}>;
 function readTrc20TransferCall(rawHex: string): Trc20TransferCall | undefined;
 function relayTxAndWaitPacket(params: RelayAndWaitParams): Promise<import('@sodax/types').Result<PacketData>>;
 function reportPositionIntent(notifySolver: PositionIntentNotifier, txHashes: TxHashPair): Promise<LeveragePositionIntentResult>;
@@ -3203,7 +3072,6 @@ function toCreateBridgeIntentParamsV2(params: {
     recipient: string;
 }, extras?: {
     srcPublicKey?: string;
-    bound?: import('@sodax/types').BitcoinBoundExtrasV2;
     partnerFee?: import('@sodax/types').PartnerFeeV2;
 }): import('@sodax/types').CreateBridgeIntentParamsV2;
 function toDepositId(chainId: string, txHash: string, logIndex?: number): string;
@@ -3295,21 +3163,6 @@ interface BalanceCollector {
     ok(tokenAddress: string, value: bigint): void;
     fail(tokenAddress: string, reason: unknown): void;
     finish(): WalletBalanceMap;
-}
-interface BitcoinTransactionResult {
-    txHash: string;
-    fee: number;
-    size: number;
-    virtualSize: number;
-}
-interface BtcPayload {
-    src_address: string;
-    data: string;
-    src_chain_id: number;
-    dst_chain_id: number;
-    wallet_used: WalletMode;
-    timestamp: number;
-    address_type: import('@sodax/types').BtcAddressType;
 }
 interface CalculateAllReserveIncentivesRequest {
     reserveIncentives: ReservesIncentiveDataHumanized[];
@@ -3687,11 +3540,6 @@ interface NotifyResponse {
     chain_id?: string;
     tx_hash?: string;
     error?: string;
-}
-interface OnDemandBtcPayload {
-    payload_hex: string;
-    signature?: string;
-    public_key?: string;
 }
 interface OracleCandle {
     timestamp: number;
@@ -5659,25 +5507,6 @@ type BaseCurrencyInfo = {
     networkBaseTokenPriceDecimals: number;
 };
 type BigNumberValue = string | number | BigNumber;
-type BitcoinBoundExtras = {
-    accessToken?: string;
-};
-type BitcoinBoundSlot<K extends import('@sodax/types').SpokeChainKey> = import('@sodax/types').GetChainType<K> extends 'BITCOIN' ? {
-    bound?: BitcoinBoundExtras;
-} : {
-    bound?: never;
-};
-type BitcoinUTXO = {
-    txid: string;
-    vout: number;
-    value: number;
-    status: {
-        confirmed: boolean;
-        block_height?: number;
-        block_hash?: string;
-        block_time?: number;
-    };
-};
 type BnUSDMigrationServiceConstructorParams = {
     hubProvider: HubProvider;
     config: ConfigService;
@@ -5714,15 +5543,7 @@ type BridgeDetailedStatusError = SodaxError<BridgeDetailedStatusErrorCode>;
 type BridgeDetailedStatusErrorCode = Extract<SodaxErrorCode, 'LOOKUP_FAILED'>;
 type BridgeError = SodaxError<BridgeErrorCode>;
 type BridgeErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'EXECUTION_FAILED' | 'APPROVE_FAILED' | 'ALLOWANCE_CHECK_FAILED' | 'LOOKUP_FAILED' | 'UNKNOWN'>;
-type BridgeExtras<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = (import('@sodax/types').GetChainType<K> extends 'STACKS' ? {
-    srcPublicKey?: string;
-} : {
-    srcPublicKey?: never;
-}) & (import('@sodax/types').GetChainType<K> extends 'BITCOIN' ? {
-    bound?: BitcoinBoundExtras;
-} : {
-    bound?: never;
-}) & {
+type BridgeExtras<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = SrcPublicKeySlot<K> & {
     partnerFee?: import('@sodax/types').PartnerFee;
     apiKey?: string;
 };
@@ -5862,7 +5683,6 @@ type ConfigServiceConstructorParams = {
     analytics?: ResolvedAnalytics;
     fee?: import('@sodax/types').PartnerFee;
     apiKey?: string;
-    radfiSigner?: import('@sodax/types').RadfiSigner;
 };
 type ConfirmApprovalBatchParams = {
     walletProvider: import('@sodax/types').IEvmWalletProvider;
@@ -6560,7 +6380,6 @@ type DepositAddressResponse = MemoDepositAddressResponse | AddressDepositAddress
 type DepositParams<C extends import('@sodax/types').SpokeChainKey, Raw extends boolean = boolean> = {
     srcAddress: import('@sodax/types').GetAddressType<C>;
     srcPublicKey?: string;
-    accessToken?: string;
     srcChainKey: C;
     to: import('@sodax/types').HubAddress;
     token: import('@sodax/types').GetTokenAddressType<C>;
@@ -6908,7 +6727,7 @@ type IntentRelayRequest<T extends RelayAction> = {
     params: T extends 'submit' ? {
         chain_id: string;
         tx_hash: string;
-        data?: RelayExtraData | OnDemandRelayData;
+        data?: RelayExtraData;
     } : T extends 'get_transaction_packets' ? {
         chain_id: string;
         tx_hash: string;
@@ -7162,7 +6981,7 @@ type MoneyMarketGasEstimationErrorCode = GasEstimationErrorCode;
 type MoneyMarketOrchestrationError = SodaxError<MoneyMarketOrchestrationErrorCode>;
 type MoneyMarketOrchestrationErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'EXECUTION_FAILED' | 'UNKNOWN'>;
 type MoneyMarketParams<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = MoneyMarketSupplyParams<K> | MoneyMarketBorrowParams<K> | MoneyMarketWithdrawParams<K> | MoneyMarketRepayParams<K>;
-type MoneyMarketRepayActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, MoneyMarketRepayParams<K>>;
+type MoneyMarketRepayActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, MoneyMarketRepayParams<K>, SrcPublicKeySlot<K>>;
 type MoneyMarketRepayParams<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     srcChainKey: K;
     srcAddress: string;
@@ -7177,7 +6996,7 @@ type MoneyMarketServiceConstructorParams = {
     spoke: SpokeService;
     hubProvider: HubProvider;
 };
-type MoneyMarketSupplyActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, MoneyMarketSupplyParams<K>>;
+type MoneyMarketSupplyActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, MoneyMarketSupplyParams<K>, SrcPublicKeySlot<K>>;
 type MoneyMarketSupplyParams<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     srcChainKey: K;
     srcAddress: string;
@@ -7202,11 +7021,6 @@ type MpcDepositStatus = 'pending' | 'submitted' | 'attested' | 'minted' | 'swept
 type MpcWithdrawalSettlement = {
     trackingId: string;
     dstChainTxHash: string;
-};
-type OnDemandRelayData = {
-    payload_hex: string;
-    signature?: string;
-    public_key?: string;
 };
 type OpenPositionFromDebtTokenParams<K extends import('@sodax/types').SpokeChainKey> = PositionFundingParams<K> & {
     collateral: import('@sodax/types').Address;
@@ -7334,80 +7148,6 @@ type PositionSide = 'collateral' | 'debt';
 type PostExecutionError = SodaxError<PostExecutionErrorCode>;
 type PostExecutionErrorCode = Extract<SodaxErrorCode, 'EXECUTION_FAILED' | 'EXTERNAL_API_ERROR' | 'UNKNOWN'>;
 type QueryResponse = string | number | boolean | object | undefined;
-type RadfiAuthResult = {
-    accessToken: string;
-    refreshToken: string;
-    tradingAddress: string;
-};
-type RadfiBuildTxResponse = {
-    base64Psbt: string;
-    fee: {
-        feeRate: number;
-        totalFee: number;
-    };
-    txId: string;
-};
-type RadfiErrorBody = {
-    code?: string;
-    message?: string;
-    details?: string;
-    error?: {
-        details?: string;
-        message?: string;
-    };
-};
-type RadfiHost = 'api' | 'auth' | 'transactions';
-type RadfiMaxSpentResponse = {
-    maxSatsAmt: number;
-    feeRate: number;
-    fee: number;
-};
-type RadfiProviderOptions = {
-    signer?: import('@sodax/types').RadfiSigner;
-};
-type RadfiResponseEnvelope<T = unknown> = RadfiErrorBody & {
-    data?: T;
-};
-type RadfiTradingWallet = {
-    tradingAddress: string;
-    userAddress: string;
-    userPublicKey: string;
-};
-type RadfiUtxo = {
-    _id: string;
-    txid: string;
-    vout: number;
-    txidVout: string;
-    satoshi: number;
-    amount: string;
-    address: string;
-    isSpent: boolean;
-    status: string;
-    source: string;
-    runes?: Array<{
-        runeid: string;
-        amount: string;
-        divisibility?: number;
-        rune?: string;
-        spacedRune?: string;
-        symbol?: string;
-    }>;
-    height?: number;
-    confirmations?: number;
-    createdAt?: number;
-    updatedAt?: number;
-};
-type RadfiUtxoListResponse = {
-    code: string;
-    message: string;
-    data: RadfiUtxo[];
-};
-type RadfiWalletBalance = {
-    btcSatoshi: bigint;
-    pendingSatoshi: bigint;
-    externalPendingSatoshi: bigint;
-    totalUtxos: number;
-};
 type RateLimitConfig = {
     maxAvailable: number;
     ratePerSecond: number;
@@ -7428,11 +7168,10 @@ type RecoveryServiceConstructorParams = {
 type RelayAction = 'submit' | 'get_transaction_packets' | 'get_packet';
 type RelayAndWaitParams = {
     srcTxHash: string;
-    data?: RelayExtraData | OnDemandRelayData;
+    data?: RelayExtraData;
     chainKey: import('@sodax/types').SpokeChainKey;
     relayerApiEndpoint: import('@sodax/types').HttpUrl;
     timeout: number | undefined;
-    pollTxHash?: string;
 };
 type RelayCode = 'SUBMIT_TX_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_POLLING_FAILED' | 'UNKNOWN';
 type RelayErrorCode = (typeof RELAY_ERROR_CODES)[keyof typeof RELAY_ERROR_CODES];
@@ -7707,7 +7446,7 @@ type SponsoringLookupError = SodaxError<SponsoringLookupErrorCode>;
 type SponsoringLookupErrorCode = LookupErrorCode;
 type SponsoringOrchestrationError = SodaxError<SponsoringOrchestrationErrorCode>;
 type SponsoringOrchestrationErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'LOOKUP_FAILED' | 'EXTERNAL_API_ERROR' | 'EXECUTION_FAILED' | 'UNKNOWN'>;
-type SrcPublicKeySlot<K extends import('@sodax/types').SpokeChainKey> = import('@sodax/types').GetChainType<K> extends 'STACKS' ? {
+type SrcPublicKeySlot<K extends import('@sodax/types').SpokeChainKey> = import('@sodax/types').GetChainType<K> extends 'STACKS' | 'BITCOIN' ? {
     srcPublicKey?: string;
 } : {
     srcPublicKey?: never;
@@ -7798,7 +7537,7 @@ type SwapErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILE
 type SwapExtras<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     partnerFee?: import('@sodax/types').PartnerFee;
     apiKey?: string;
-} & SrcPublicKeySlot<K> & BitcoinBoundSlot<K>;
+} & SrcPublicKeySlot<K>;
 type SwapResponse = {
     solverExecutionResponse: import('@sodax/types').SolverExecutionResponse;
     intent: Intent;
@@ -7958,7 +7697,6 @@ type WaitUntilIntentExecutedPayload = {
     selectPacket?: (packets: PacketData[]) => PacketData | undefined;
 };
 type WalletBalanceMap = Record<string, bigint>;
-type WalletMode = 'USER' | 'TRADING';
 type WalletSimulationParams = {
     target: import('@sodax/types').Address;
     srcChainId: bigint;

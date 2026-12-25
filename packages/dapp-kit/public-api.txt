@@ -10,7 +10,6 @@ export { ApprovalProgress };
 export { ApprovalProgressListener };
 export { BackendPaginationParams };
 export { BalancesInputs };
-export { BitcoinTradingSetup };
 export { BridgeApiApprovalHashes };
 export { CreateSodaxQueryClientOptions };
 export { DecreaseLiquidityParamsCore };
@@ -28,7 +27,6 @@ export { MutationHookParams };
 export { NearStorageCheckResult };
 export { NearStorageGate };
 export { NearStorageGateState };
-export { RadfiSession };
 export { ReadHookParams };
 export { ReadQueryOptions };
 export { ReserveUsdFormat };
@@ -50,7 +48,6 @@ export { UseApproveLeveragePositionFundingVars };
 export { UseApproveTokenVars };
 export { UseBalancesParams };
 export { UseBitcoinBalanceParams };
-export { UseBitcoinTradingSetupParams };
 export { UseBorrowVars };
 export { UseBridgeAllowanceParams };
 export { UseBridgeApiAllowanceParams };
@@ -86,15 +83,12 @@ export { UseDexApproveVars };
 export { UseDexDepositVars };
 export { UseDexWithdrawVars };
 export { UseEModesParams };
-export { UseEnsureRadfiAccessTokenVars };
 export { UseEstablishHederaAssociationVars };
 export { UseEstablishTrustlineVars };
 export { UseEstablishXrpTrustlineVars };
-export { UseExpiredUtxosParams };
 export { UseFeeClaimSwapVars };
 export { UseFeeClaimWithdrawVars };
 export { UseFetchAssetsBalancesParams };
-export { UseFundTradingWalletVars };
 export { UseGetAutoSwapPreferencesParams };
 export { UseGetBridgeableAmountParams };
 export { UseGetBridgeableTokensParams };
@@ -179,11 +173,7 @@ export { UsePoolsParams };
 export { UsePositionInfoParams };
 export { UsePositionInfoResponse };
 export { UseQuoteParams };
-export { UseRadfiAuthVars };
-export { UseRadfiSessionReturn };
-export { UseRadfiWithdrawVars };
 export { UseRegisterNearStorageVars };
-export { UseRenewUtxosVars };
 export { UseRepayVars };
 export { UseReservesDataParams };
 export { UseReservesHumanizedParams };
@@ -231,7 +221,6 @@ export { UseSwapsApiSubmitTxStatusParams };
 export { UseSwapsApiSubmitTxVars };
 export { UseSwapsApiTokensByChainParams };
 export { UseSwapsApiTokensParams };
-export { UseTradingWalletBalanceParams };
 export { UseUserFormattedSummaryParams };
 export { UseUserReservesDataParams };
 export { UseWithdrawHubAssetVars };
@@ -247,7 +236,6 @@ export { XrpCheckResult };
 export { XrpGate };
 export { XrpGateInputs };
 export { XrpGateState };
-export { clearRadfiSession };
 export { createDecreaseLiquidityParamsProps };
 export { createDepositParamsProps };
 export { createSodaxQueryClient };
@@ -272,14 +260,12 @@ export { isBridgeMpcRelayRead };
 export { isBridgeNotDelivered };
 export { isTerminalSwapIntentStatus };
 export { isUserRejectedError };
-export { loadRadfiSession };
 export { resolveHederaGate };
 export { resolveNearStorageGate };
 export { resolveStellarGate };
 export { resolveXrpGate };
 export { retryUnlessAuthFailure };
 export { runApprovalPlan };
-export { saveRadfiSession };
 export { switchWalletToHedera };
 export { toResult };
 export { unwrapResult };
@@ -302,7 +288,6 @@ export { useBackendOrderbook };
 export { useBackendUserIntents };
 export { useBalances };
 export { useBitcoinBalance };
-export { useBitcoinTradingSetup };
 export { useBorrow };
 export { useBridge };
 export { useBridgeAllowance };
@@ -340,16 +325,13 @@ export { useDexApprove };
 export { useDexDeposit };
 export { useDexWithdraw };
 export { useEModes };
-export { useEnsureRadfiAccessToken };
 export { useEstablishHederaAssociation };
 export { useEstablishTrustline };
 export { useEstablishXrpTrustline };
 export { useEstimateGas };
-export { useExpiredUtxos };
 export { useFeeClaimSwap };
 export { useFeeClaimWithdraw };
 export { useFetchAssetsBalances };
-export { useFundTradingWallet };
 export { useGetAutoSwapPreferences };
 export { useGetBridgeableAmount };
 export { useGetBridgeableTokens };
@@ -435,11 +417,7 @@ export { usePoolData };
 export { usePools };
 export { usePositionInfo };
 export { useQuote };
-export { useRadfiAuth };
-export { useRadfiSession };
-export { useRadfiWithdraw };
 export { useRegisterNearStorage };
-export { useRenewUtxos };
 export { useRepay };
 export { useRequestTrustline };
 export { useReservesData };
@@ -495,8 +473,6 @@ export { useSwapsApiSubmitTx };
 export { useSwapsApiSubmitTxStatus };
 export { useSwapsApiTokens };
 export { useSwapsApiTokensByChain };
-export { useTradingWallet };
-export { useTradingWalletBalance };
 export { useUnstake };
 export { useUnstakeAllowance };
 export { useUnstakeApprove };
@@ -517,7 +493,7 @@ const SodaxProvider: ({ children, config }: SodaxProviderProps) => import('react
 const hederaDestinationCheckQueryKey: (chainId: import('@sodax/sdk').SpokeChainKey | undefined, token: string | undefined, address: string | undefined) => readonly [
     'shared',
     'hederaDestinationCheck',
-    "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
+    "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
     string | undefined,
     string | undefined
 ];
@@ -609,7 +585,6 @@ const useSwapsApiSubmitTx: ({ mutationOptions }?: MutationHookParams<import('@so
 const useSwapsApiSubmitTxStatus: ({ params, queryOptions }?: UseSwapsApiSubmitTxStatusParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').SubmitTxStatusResponseV2 | undefined, Error>;
 const useSwapsApiTokens: ({ params, queryOptions }?: UseSwapsApiTokensParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetSwapTokensResponseV2, Error>;
 const useSwapsApiTokensByChain: ({ params, queryOptions }?: UseSwapsApiTokensByChainParams) => import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').GetSwapTokensByChainResponseV2 | undefined, Error>;
-function clearRadfiSession(address: string): void;
 function createDecreaseLiquidityParamsProps({ poolKey, tokenId, percentage, positionInfo, slippageTolerance }: UseCreateDecreaseLiquidityParamsProps): DecreaseLiquidityParamsCore;
 function createDepositParamsProps({ tokenIndex, amount, poolData, poolSpokeAssets }: UseCreateDepositParamsProps): DepositParamsCore;
 function createSodaxQueryClient({ onMutationError, config }?: CreateSodaxQueryClientOptions): import('@tanstack/react-query').QueryClient;
@@ -619,7 +594,7 @@ function getBalancesQueryOptions(sodax: import('@sodax/sdk').Sodax, { chainKey, 
     queryKey: readonly [
         "shared",
         "balances",
-        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
+        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
         (readonly [
             string,
             string
@@ -631,7 +606,7 @@ function getBalancesQueryOptions(sodax: import('@sodax/sdk').Sodax, { chainKey, 
     enabled: boolean;
     refetchInterval: number;
 };
-function getBridgeDetailedStatusRefetchInterval(data: DetailedBridgeStatusRead, consecutiveNotFound: number): number | false;
+function getBridgeDetailedStatusRefetchInterval(data: DetailedBridgeStatusRead, consecutiveNotFound: number, pollMs?: number): number | false;
 function getHederaDestinationCheckQueryOptions({ sodax, chainId, token, address }: {
     sodax: HederaDestinationReader;
     chainId: import('@sodax/sdk').SpokeChainKey | undefined;
@@ -641,7 +616,7 @@ function getHederaDestinationCheckQueryOptions({ sodax, chainId, token, address 
     queryKey: readonly [
         "shared",
         "hederaDestinationCheck",
-        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
+        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
         string | undefined,
         string | undefined
     ];
@@ -654,9 +629,9 @@ function getLeverageYieldQuoteQueryOptions({ sodax, payload }: {
 }): {
     queryKey: (string | {
         token_src: string;
-        token_src_blockchain_id: "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash";
+        token_src_blockchain_id: "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash";
         token_dst: string;
-        token_dst_blockchain_id: "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash";
+        token_dst_blockchain_id: "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash";
         amount: string;
         quote_type: "exact_input";
         partnerFee: import("@sodax/sdk").PartnerFeePercentage | {
@@ -712,7 +687,7 @@ function getStellarDestinationCheckQueryOptions({ sodax, chainId, token, address
     queryKey: readonly [
         'shared',
         'stellarDestinationCheck',
-        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
+        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
         string | undefined,
         string | undefined,
         string | undefined
@@ -730,7 +705,7 @@ function getStellarTrustlineCheckQueryOptions({ sodax, token, amount, chainId, w
     queryKey: readonly [
         'shared',
         'stellarTrustlineCheck',
-        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
+        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
         string | undefined,
         string | undefined,
         string | undefined
@@ -744,9 +719,9 @@ function getSwapQuoteQueryOptions({ sodax, payload }: {
 }): {
     queryKey: (string | {
         token_src: string;
-        token_src_blockchain_id: "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash";
+        token_src_blockchain_id: "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash";
         token_dst: string;
-        token_dst_blockchain_id: "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash";
+        token_dst_blockchain_id: "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash";
         amount: string;
         quote_type: "exact_input";
         partnerFee: import("@sodax/sdk").PartnerFeePercentage | {
@@ -762,7 +737,7 @@ function getXBalancesQueryOptions({ xService, xChainId, xTokens, address }: XBal
     queryKey: readonly [
         'shared',
         'xBalances',
-        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
+        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
         (readonly [
             string,
             string
@@ -784,7 +759,7 @@ function getXrpDestinationCheckQueryOptions({ sodax, chainId, token, address, am
     queryKey: readonly [
         'shared',
         'xrpDestinationCheck',
-        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
+        "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin-mpc" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
         string | undefined,
         string | undefined,
         string | undefined,
@@ -811,7 +786,6 @@ function invalidateBalances(queryClient: import('@tanstack/react-query').QueryCl
 function isBridgeMpcRelayRead(data: DetailedBridgeStatusRead): boolean;
 function isBridgeNotDelivered(data: DetailedBridgeStatusRead): boolean;
 function isUserRejectedError(error: unknown): boolean;
-function loadRadfiSession(address: string): RadfiSession | null;
 function resolveHederaGate(chainKey: import('@sodax/sdk').SpokeChainKey | undefined, inputs: HederaGateInputs): HederaGateState;
 function resolveNearStorageGate(chainKey: import('@sodax/sdk').SpokeChainKey | undefined, check: NearStorageCheckResult): NearStorageGateState;
 function resolveStellarGate(chainKey: import('@sodax/sdk').SpokeChainKey | undefined, inputs: StellarGateInputs): StellarGateState;
@@ -823,7 +797,6 @@ function runApprovalPlan({ plan, srcChainKey, walletProvider, hookName, onProgre
     hookName: string;
     onProgress?: ApprovalProgressListener;
 }): Promise<ApprovalHashes>;
-function saveRadfiSession(address: string, session: RadfiSession): void;
 function switchWalletToHedera(walletProvider: import('@sodax/sdk').GetWalletProviderType<import('@sodax/sdk').SpokeChainKey> | undefined): Promise<import('@sodax/sdk').Result<void> | undefined>;
 function toResult<T>(promise: Promise<T>): Promise<import('@sodax/sdk').Result<T>>;
 function unwrapResult<T>(result: import('@sodax/sdk').Result<T>): T;
@@ -834,7 +807,6 @@ function useApproveLeveragePositionFunding<K extends import('@sodax/sdk').SpokeC
 function useApproveToken({ mutationOptions }?: MutationHookParams<ApproveTokenData, UseApproveTokenVars>): SafeUseMutationResult<ApproveTokenData, Error, UseApproveTokenVars>;
 function useBalances({ params, queryOptions }?: UseBalancesParams): import('@tanstack/react-query').UseQueryResult<Record<string, bigint>>;
 function useBitcoinBalance({ params, queryOptions }?: UseBitcoinBalanceParams): import('@tanstack/react-query').UseQueryResult<bigint, Error>;
-function useBitcoinTradingSetup({ chainKey, walletProvider, address }: UseBitcoinTradingSetupParams): BitcoinTradingSetup;
 function useBorrow<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').OutboundSettlement<K>, UseBorrowVars<K>>): SafeUseMutationResult<import('@sodax/sdk').OutboundSettlement<K>, Error, UseBorrowVars<K>>;
 function useBridge<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseBridgeVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseBridgeVars<K>>;
 function useBridgeAllowance<K extends import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseBridgeAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
@@ -859,16 +831,13 @@ function useDexApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@s
 function useDexDeposit<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseDexDepositVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseDexDepositVars<K>>;
 function useDexWithdraw<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').OutboundSettlement<K>, UseDexWithdrawVars<K>>): SafeUseMutationResult<import('@sodax/sdk').OutboundSettlement<K>, Error, UseDexWithdrawVars<K>>;
 function useEModes({ queryOptions }?: UseEModesParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').EmodeDataHumanized[], Error>;
-function useEnsureRadfiAccessToken({ mutationOptions }?: MutationHookParams<string, UseEnsureRadfiAccessTokenVars>): SafeUseMutationResult<string, Error, UseEnsureRadfiAccessTokenVars>;
 function useEstablishHederaAssociation({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').Hash, UseEstablishHederaAssociationVars>): SafeUseMutationResult<import('@sodax/sdk').Hash, Error, UseEstablishHederaAssociationVars>;
 function useEstablishTrustline({ mutationOptions }?: MutationHookParams<string, UseEstablishTrustlineVars>): SafeUseMutationResult<string, Error, UseEstablishTrustlineVars>;
 function useEstablishXrpTrustline({ mutationOptions }?: MutationHookParams<string, UseEstablishXrpTrustlineVars>): SafeUseMutationResult<string, Error, UseEstablishXrpTrustlineVars>;
 function useEstimateGas<C extends import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').GetEstimateGasReturnType<C>, import('@sodax/sdk').EstimateGasParams<C>>): SafeUseMutationResult<import('@sodax/sdk').GetEstimateGasReturnType<C>, Error, import('@sodax/sdk').EstimateGasParams<C>>;
-function useExpiredUtxos({ params, queryOptions }?: UseExpiredUtxosParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').RadfiUtxo[], Error>;
 function useFeeClaimSwap({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').IntentAutoSwapResult, UseFeeClaimSwapVars>): SafeUseMutationResult<import('@sodax/sdk').IntentAutoSwapResult, Error, UseFeeClaimSwapVars>;
 function useFeeClaimWithdraw({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseFeeClaimWithdrawVars>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseFeeClaimWithdrawVars>;
 function useFetchAssetsBalances({ params, queryOptions }?: UseFetchAssetsBalancesParams): import('@tanstack/react-query').UseQueryResult<Map<string, import('@sodax/sdk').PartnerFeeClaimAssetBalance>, Error>;
-function useFundTradingWallet({ mutationOptions }?: MutationHookParams<string, UseFundTradingWalletVars>): SafeUseMutationResult<string, Error, UseFundTradingWalletVars>;
 function useGetAutoSwapPreferences({ params, queryOptions }?: UseGetAutoSwapPreferencesParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').AutoSwapPreferences, Error>;
 function useGetBridgeableAmount({ params, queryOptions }?: UseGetBridgeableAmountParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').BridgeLimit, Error>;
 function useGetBridgeableTokens({ params, queryOptions }?: UseGetBridgeableTokensParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').XToken[], Error>;
@@ -920,11 +889,7 @@ function usePoolBalances({ params, queryOptions }?: UsePoolBalancesParams): impo
 function usePoolData({ params, queryOptions }?: UsePoolDataParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').PoolData, Error>;
 function usePools({ queryOptions }?: UsePoolsParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').PoolKey[], Error>;
 function usePositionInfo({ params, queryOptions }?: UsePositionInfoParams): import('@tanstack/react-query').UseQueryResult<UsePositionInfoResponse, Error>;
-function useRadfiAuth({ mutationOptions }?: MutationHookParams<RadfiAuthResult, UseRadfiAuthVars>): SafeUseMutationResult<RadfiAuthResult, Error, UseRadfiAuthVars>;
-function useRadfiSession(walletProvider: import('@sodax/sdk').IBitcoinWalletProvider | undefined): UseRadfiSessionReturn;
-function useRadfiWithdraw({ mutationOptions }?: MutationHookParams<WithdrawResult, UseRadfiWithdrawVars>): SafeUseMutationResult<WithdrawResult, Error, UseRadfiWithdrawVars>;
 function useRegisterNearStorage({ mutationOptions }?: MutationHookParams<string, UseRegisterNearStorageVars>): SafeUseMutationResult<string, Error, UseRegisterNearStorageVars>;
-function useRenewUtxos({ mutationOptions }?: MutationHookParams<string, UseRenewUtxosVars>): SafeUseMutationResult<string, Error, UseRenewUtxosVars>;
 function useRepay<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseRepayVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseRepayVars<K>>;
 function useRequestTrustline(token?: string | undefined): ReleasedRequestTrustline;
 function useReservesData({ queryOptions }?: UseReservesDataParams): import('@tanstack/react-query').UseQueryResult<readonly [
@@ -961,8 +926,6 @@ function useSwapApprovalStrategy<K extends import('@sodax/sdk').SpokeChainKey = 
 function useSwapApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseSwapApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseSwapApproveVars<K>>;
 function useSwapLifecycle<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ intentParams, srcWalletProvider, dstWalletProvider, chainSwitch, dstChainSwitch, externalBlocked, allowAccountUpgrade, extras, timeout, mutationOptions }: UseSwapLifecycleParams<K>): SwapLifecycle<K>;
 function useSwapWithApproval<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').SwapWithApprovalResponse, UseSwapWithApprovalVars<K>>): SafeUseMutationResult<import('@sodax/sdk').SwapWithApprovalResponse, Error, UseSwapWithApprovalVars<K>>;
-function useTradingWallet(walletAddress: string | undefined): UseTradingWalletReturn;
-function useTradingWalletBalance({ params, queryOptions }?: UseTradingWalletBalanceParams): import('@tanstack/react-query').UseQueryResult<import('@sodax/sdk').RadfiWalletBalance, Error>;
 function useUnstake<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxHashPair, UseUnstakeVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxHashPair, Error, UseUnstakeVars<K>>;
 function useUnstakeAllowance<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ params, queryOptions }?: UseUnstakeAllowanceParams<K>): import('@tanstack/react-query').UseQueryResult<boolean, Error>;
 function useUnstakeApprove<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey>({ mutationOptions }?: MutationHookParams<import('@sodax/sdk').TxReturnType<K, false>, UseUnstakeApproveVars<K>>): SafeUseMutationResult<import('@sodax/sdk').TxReturnType<K, false>, Error, UseUnstakeApproveVars<K>>;
@@ -984,10 +947,6 @@ interface BalancesInputs {
     tokens: readonly import('@sodax/sdk').XToken[];
     address: string | undefined;
     accountAddress?: string;
-}
-interface BitcoinTradingSetup {
-    wallet: import('@sodax/sdk').IBitcoinWalletProvider | undefined;
-    tradingBalance: import('@sodax/sdk').RadfiWalletBalance | undefined;
 }
 interface HederaGate extends HederaGateState {
     isChecking: boolean;
@@ -1052,11 +1011,6 @@ interface StellarGateState {
     needsIssuerAuthorization: boolean;
     checkFailed: boolean;
     blocksAction: boolean;
-}
-interface UseBitcoinTradingSetupParams {
-    chainKey: import('@sodax/sdk').SpokeChainKey;
-    walletProvider: import('@sodax/sdk').IWalletProvider | undefined;
-    address: string | undefined;
 }
 interface UseHederaGateParams {
     dstChainKey: import('@sodax/sdk').SpokeChainKey | undefined;
@@ -1186,17 +1140,6 @@ type MutationHookParams<TData, TVars, TError = Error, TContext = unknown> = {
     mutationOptions?: MutationHookOptions<TData, TVars, TError, TContext>;
 };
 type NearStorageCheckResult = Pick<import('@tanstack/react-query').UseQueryResult<boolean>, 'isLoading' | 'data'>;
-type RadfiAuthResult = {
-    accessToken: string;
-    refreshToken: string;
-    tradingAddress: string;
-};
-type RadfiSession = {
-    accessToken: string;
-    refreshToken: string;
-    tradingAddress: string;
-    publicKey: string;
-};
 type ReadHookParams<TData, TParams = Record<string, never>, TError = Error> = {
     params?: TParams;
     queryOptions?: ReadQueryOptions<TData, TError>;
@@ -1488,9 +1431,6 @@ type UseDexApproveVars<K extends import('@sodax/sdk').SpokeChainKey = import('@s
 type UseDexDepositVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').AssetDepositAction<K, false>, 'raw'>;
 type UseDexWithdrawVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').AssetWithdrawAction<K, false>, 'raw'>;
 type UseEModesParams = ReadHookParams<import('@sodax/sdk').EmodeDataHumanized[]>;
-type UseEnsureRadfiAccessTokenVars = {
-    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
-};
 type UseEstablishHederaAssociationVars = {
     token: string;
     address?: string;
@@ -1507,10 +1447,6 @@ type UseEstablishXrpTrustlineVars = {
     address?: string;
     walletProvider: import('@sodax/sdk').IXrpWalletProvider;
 };
-type UseExpiredUtxosParams = ReadHookParams<import('@sodax/sdk').RadfiUtxo[], {
-    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider | undefined;
-    tradingAddress: string | undefined;
-}>;
 type UseFeeClaimSwapVars = Omit<import('@sodax/sdk').PartnerFeeClaimSwapAction<import('@sodax/sdk').HubChainKey, false>, 'raw'>;
 type UseFeeClaimWithdrawVars = {
     params: {
@@ -1526,10 +1462,6 @@ type UseFeeClaimWithdrawVars = {
 type UseFetchAssetsBalancesParams = ReadHookParams<Map<string, import('@sodax/sdk').PartnerFeeClaimAssetBalance>, {
     queryAddress: string | undefined;
 }>;
-type UseFundTradingWalletVars = {
-    amount: bigint;
-    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
-};
 type UseGetAutoSwapPreferencesParams = ReadHookParams<import('@sodax/sdk').AutoSwapPreferences, {
     queryAddress: string | undefined;
 }>;
@@ -1843,31 +1775,11 @@ type UsePositionInfoResponse = {
 type UseQuoteParams = ReadHookParams<SwapQuote, {
     payload: import('@sodax/sdk').SolverIntentQuoteRequest | undefined;
 }>;
-type UseRadfiAuthVars = {
-    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
-};
-type UseRadfiSessionReturn = {
-    walletAddress: string | undefined;
-    isAuthed: boolean;
-    tradingAddress: string | undefined;
-    login: () => Promise<void>;
-    isLoginPending: boolean;
-};
-type UseRadfiWithdrawVars = {
-    amount: string;
-    tokenId: string;
-    withdrawTo: string;
-    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
-};
 type UseRegisterNearStorageVars = {
     token: string;
     accountId: string;
     walletProvider: import('@sodax/sdk').INearWalletProvider;
     deposit?: bigint;
-};
-type UseRenewUtxosVars = {
-    txIdVouts: string[];
-    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider;
 };
 type UseRepayVars<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = Omit<import('@sodax/sdk').MoneyMarketRepayActionParams<K, false>, 'raw'>;
 type UseReservesDataParams = ReadHookParams<readonly [
@@ -2065,13 +1977,6 @@ type UseSwapsApiTokensByChainParams = ReadHookParams<import('@sodax/sdk').GetSwa
 type UseSwapsApiTokensParams = ReadHookParams<import('@sodax/sdk').GetSwapTokensResponseV2, {
     apiConfig?: import('@sodax/sdk').RequestOverrideConfig;
 }>;
-type UseTradingWalletBalanceParams = ReadHookParams<import('@sodax/sdk').RadfiWalletBalance, {
-    walletProvider: import('@sodax/sdk').IBitcoinWalletProvider | undefined;
-    tradingAddress: string | undefined;
-}>;
-type UseTradingWalletReturn = {
-    tradingAddress: string | undefined;
-};
 type UseUnstakeAllowanceParams<K extends import('@sodax/sdk').SpokeChainKey = import('@sodax/sdk').SpokeChainKey> = ReadHookParams<boolean, {
     payload: Omit<import('@sodax/sdk').UnstakeParams<K>, 'action'> | undefined;
 }>;
@@ -2114,10 +2019,6 @@ type UseXrpTrustlineReserveCheckParams = ReadHookParams<boolean, {
     address: string | undefined;
 }>;
 type WithdrawParamsCore = Omit<import('@sodax/sdk').CreateAssetWithdrawParams<import('@sodax/sdk').SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
-type WithdrawResult = {
-    txId: string;
-    fee: number;
-};
 type XrpBlockedReason = Exclude<Extract<import('@sodax/sdk').XrpDestinationReadiness, {
     ready: false;
 }>['reason'], 'no_trustline' | 'trustline_limit'>;

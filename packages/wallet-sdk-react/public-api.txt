@@ -1282,9 +1282,7 @@ type BatchDisconnectResult = {
     }>;
 };
 type BatchOperationStatus = 'idle' | 'running' | 'done';
-type BitcoinChainEntry = import('@sodax/types').BitcoinRpcConfig & {
-    defaults?: import('@sodax/wallet-sdk-core').BitcoinWalletDefaults;
-};
+type BitcoinChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').BitcoinWalletDefaults>;
 type BitcoinTypeConfig = ChainTypeConfig<'BITCOIN'>;
 type CardanoChainEntry = SimpleChainEntry<import('@sodax/wallet-sdk-core').CardanoWalletDefaults>;
 type CardanoTypeConfig = ChainTypeConfig<'CARDANO'>;
