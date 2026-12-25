@@ -1,8 +1,8 @@
 // Cardano memo-deposit codec, pinned to the relay's contract vectors (`cardano-test-vectors.ts`). Body is a map with
 // keys ascending; outputs use the legacy [address, lovelace] array (pure ADA: no native token ever moves).
-import { Buffer } from 'buffer';
+import * as ed from '@noble/ed25519';
 import { blake2b } from '@noble/hashes/blake2b';
-import { verify } from '@sodax/stellar-sdk';
+import { sha512 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes } from 'viem';
 import { decodeCbor } from './cardano-cbor.js';
 
@@ -146,6 +146,12 @@ function encodeCardanoPaymentWitness(key: Uint8Array, signature: Uint8Array): Ui
   return concat(Uint8Array.of(0xa1, 0x00, 0xd9, 0x01, 0x02, 0x81, 0x82), bytes(key), bytes(signature));
 }
 
+/** Strict verification: `zip215` would also accept a non-canonical key or signature encoding. */
+function isSignedBy(key: Uint8Array, message: Uint8Array, signature: Uint8Array): boolean {
+  ed.hashes.sha512 ??= data => Uint8Array.from(sha512(data));
+  return ed.verify(signature, message, key, { zip215: false });
+}
+
 /** Returns the witness in the same encoding used to size the fee. */
 export function verifyCardanoPaymentWitness(
   witnessSet: Uint8Array,
@@ -173,7 +179,7 @@ export function verifyCardanoPaymentWitness(
     witness.length !== 2 ||
     !(signature instanceof Uint8Array) ||
     signature.length !== 64 ||
-    !verify(Buffer.from(txId), Buffer.from(signature), Buffer.from(key))
+    !isSignedBy(key, txId, signature)
   ) {
     throw new Error("[CardanoSpokeService.deposit] invalid signature for the owner's payment key");
   }
