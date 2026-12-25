@@ -16,9 +16,11 @@ import {
   nativeToScVal,
   scValToBigInt,
 } from '@sodax/stellar-sdk';
+import { Server as HorizonServer } from '@sodax/stellar-sdk/horizon';
 import type * as rpc from '@sodax/stellar-sdk/rpc';
 import type * as stellarXdr from '@sodax/stellar-sdk/xdr';
 import { ChainKeys, spokeChainConfig, type Hex, type IStellarWalletProvider } from '@sodax/types';
+import { checkStellarDestination } from '../../delivery/stellar-destination.js';
 import { Sodax } from '../../shared/entities/Sodax.js';
 import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
@@ -559,6 +561,32 @@ describe('StellarSpokeService.checkDestination', () => {
     expect(sent.map(({ method, url }) => ({ method, url }))).toEqual([
       { method: 'GET', url: `${HORIZON}/accounts/${SRC_ADDR}` },
     ]);
+  });
+
+  it('asks Horizon at the address the Stellar SDK asks, whatever path or query the Horizon URL carries', async () => {
+    const horizonUrls = [
+      'https://horizon.example',
+      'https://horizon.example/',
+      'https://horizon.example/v1/horizon',
+      'https://horizon.example/v1/horizon/',
+      'https://horizon.example?apikey=K',
+      'https://horizon.example/v1/?apikey=K&region=eu',
+    ];
+    for (const horizonRpcUrl of horizonUrls) {
+      const bySdk = serve(() => account([]));
+      await new HorizonServer(horizonRpcUrl).accounts().accountId(SRC_ADDR).call();
+      const byDelivery = serve(() => account([]));
+      await checkStellarDestination(
+        { ...spokeChainConfig[STELLAR], horizonRpcUrl },
+        { address: SRC_ADDR, token: STELLAR_NATIVE, amount: 1n },
+      );
+
+      expect(
+        byDelivery.map(({ method, url }) => ({ method, url })),
+        horizonRpcUrl,
+      ).toEqual(bySdk.map(({ method, url }) => ({ method, url })));
+      expect(byDelivery, horizonRpcUrl).toHaveLength(1);
+    }
   });
 
   it('classifies a missing, unauthorized, full or roomy trustline', async () => {

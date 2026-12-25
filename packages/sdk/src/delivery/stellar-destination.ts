@@ -69,7 +69,11 @@ export function stellarTrustlineRoom(line: { limit?: string; balance: string }):
 
 /** The account's balance lines from Horizon, or `undefined` for an account that does not exist. */
 async function readBalances(horizonUrl: string, accountId: string): Promise<HorizonBalance[] | undefined> {
-  const res = await fetch(`${horizonUrl.replace(/\/+$/, '')}/accounts/${encodeURIComponent(accountId)}`);
+  // The account goes into the path, so a Horizon URL keeps its own path and its query, such as an API key.
+  const url = new URL(horizonUrl);
+  const ownSegments = url.pathname.split('/').filter(segment => segment.length > 0);
+  url.pathname = [...ownSegments, 'accounts', encodeURIComponent(accountId)].join('/');
+  const res = await fetch(url.href);
   if (res.status === 404) return undefined;
   if (!res.ok) throw new Error(`Horizon account ${accountId}: HTTP ${res.status}`);
   return v.parse(HorizonAccount, await res.json()).balances;
