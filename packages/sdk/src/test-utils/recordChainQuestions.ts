@@ -16,21 +16,39 @@ export type Scenario = {
 };
 export type Recorded = { calls: string[]; outcome: string };
 
-/** What a chain service is asked for approval, confirmation and limits, and what it answers in a recording. */
-const ANSWERS: Record<string, (scenario: Scenario, state: { granted: boolean }) => unknown> = {
-  isAllowanceValid: (_scenario, state) => ({ ok: true, value: state.granted }),
-  hasSufficientTrustline: (_scenario, state) => state.granted,
-  requestTrustline: (_scenario, state) => {
-    state.granted = true;
-    return 'trustline tx';
+/**
+ * What a chain service is asked for approval, confirmation and limits: the fields each call reads, and what it
+ * answers in a recording. Only those fields are logged, so a recording pins what reaches the chain and not the
+ * key order or the extra keys of the object that carried it.
+ */
+const ASKED: Record<
+  string,
+  { reads?: readonly string[]; answer: (scenario: Scenario, state: { granted: boolean }) => unknown }
+> = {
+  isAllowanceValid: {
+    reads: ['chainKey', 'token', 'amount', 'owner', 'spender'],
+    answer: (_scenario, state) => ({ ok: true, value: state.granted }),
   },
-  getLimit: () => 5n,
-  getAvailable: () => 6n,
-  waitForTransactionReceipt: scenario =>
-    scenario.receipt === 'unreadable'
-      ? { ok: false, error: new Error('receipt unreadable') }
-      : { ok: true, value: { status: scenario.receipt ?? 'success' } },
+  hasSufficientTrustline: { answer: (_scenario, state) => state.granted },
+  requestTrustline: {
+    reads: ['srcChainKey', 'srcAddress', 'token', 'amount', 'raw', 'walletProvider'],
+    answer: (_scenario, state) => {
+      state.granted = true;
+      return 'trustline tx';
+    },
+  },
+  getLimit: { answer: () => 5n },
+  getAvailable: { answer: () => 6n },
+  waitForTransactionReceipt: {
+    reads: ['chainKey', 'txHash', 'pollingIntervalMs', 'maxTimeoutMs'],
+    answer: scenario =>
+      scenario.receipt === 'unreadable'
+        ? { ok: false, error: new Error('receipt unreadable') }
+        : { ok: true, value: { status: scenario.receipt ?? 'success' } },
+  },
 };
+const PLAN_READS = ['token', 'owner', 'spender', 'amount', 'nativeToken', 'publicClient'];
+const APPROVE_READS = ['token', 'amount', 'from', 'spender', 'raw', 'walletProvider', 'expectedChainId'];
 
 /** The hub reads a feature makes to pick its spender. */
 const HUB_ANSWERS: Record<string, string> = {
@@ -68,6 +86,12 @@ export function tokenOf(chainKey: SpokeChainKey, symbol: string): string {
 
 export const nativeTokenOf = (chainKey: string): string =>
   chainKey === UNKNOWN_CHAIN_KEY ? SPENDER : spokeChainConfig[chainKeyOf(chainKey)].nativeToken;
+
+/** The `reads` of an object argument in that order; any other argument as it is. */
+const fieldsRead = (value: unknown, reads: readonly string[] | undefined): unknown =>
+  reads && typeof value === 'object' && value !== null
+    ? Object.fromEntries(reads.filter(field => field in value).map(field => [field, Reflect.get(value, field)]))
+    : value;
 
 export const printable = (value: unknown): string =>
   JSON.stringify(value, (_key, item) => {
@@ -130,10 +154,10 @@ export function recordChainQuestions(sodax: Sodax): {
   const state = { granted: true };
 
   for (const [name, service] of Object.entries(services)) {
-    for (const [method, answer] of Object.entries(ANSWERS)) {
+    for (const [method, { reads, answer }] of Object.entries(ASKED)) {
       if (typeof Reflect.get(service, method) !== 'function') continue;
       Reflect.set(service, method, async (...args: unknown[]) => {
-        calls.push(`${name}.${method}(${args.map(printable).join(', ')})`);
+        calls.push(`${name}.${method}(${args.map(arg => printable(fieldsRead(arg, reads))).join(', ')})`);
         if (scenario.serviceFails) throw new Error(`${name}.${method} failed`);
         return answer(scenario, state);
       });
@@ -155,7 +179,7 @@ export function recordChainQuestions(sodax: Sodax): {
   }
 
   vi.spyOn(Erc20Service, 'planApproval').mockImplementation(async params => {
-    calls.push(`Erc20Service.planApproval(${printable(params)})`);
+    calls.push(`Erc20Service.planApproval(${printable(fieldsRead(params, PLAN_READS))})`);
     if (scenario.serviceFails) throw new Error('Erc20Service.planApproval failed');
     return scenario.resetFirst
       ? { resetAmount: 0n, approveAmount: params.amount, reason: 'reset-required' }
@@ -163,7 +187,7 @@ export function recordChainQuestions(sodax: Sodax): {
   });
 
   vi.spyOn(Erc20Service, 'approve').mockImplementation(async params => {
-    calls.push(`Erc20Service.approve(${printable(params)})`);
+    calls.push(`Erc20Service.approve(${printable(fieldsRead(params, APPROVE_READS))})`);
     state.granted = true;
     return untyped(`approve ${params.amount}n tx`);
   });
