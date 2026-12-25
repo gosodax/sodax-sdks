@@ -17,6 +17,8 @@ generatedFrom: packages/sdk/docs/ESTIMATE_GAS.md
 - `sodax.moneyMarket.estimateGas(params)` — for money market transactions
 - `sodax.spoke.estimateGas(params)` — for any raw spoke transaction (approvals, deposits, etc.)
 
+`SpokeService.estimateGas` passes the call to the service of the chain family that `chainKey` belongs to. For the hub (Sonic) that is the hub provider's own service.
+
 ---
 
 #### Method signature

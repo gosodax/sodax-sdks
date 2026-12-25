@@ -14,6 +14,7 @@ import {
 } from 'viem';
 import {
   ChainKeys,
+  HUB_CHAIN_KEY,
   type Hex,
   type BitcoinChainKey,
   type HubChainKey,
@@ -33,7 +34,6 @@ import {
   type CardanoChainKey,
   getChainType,
   type EvmSpokeOnlyChainKey,
-  ChainTypeArr,
   type GetEstimateGasReturnType,
   type EvmChainKey,
   getIntentRelayChainId,
@@ -43,32 +43,28 @@ import {
   type TxReturnType,
   type DepositReturnType,
   type SendMessageReturnType,
-  type TronDepositReturnType,
-  type TronSendMessageReturnType,
-  type XrpDepositReturnType,
-  type XrpSendMessageReturnType,
   isBitcoinChainKey,
   type Result,
 } from '@sodax/types';
 import type { WalletBalanceMap } from './balance-utils.js';
 import { encodeAddress, encodeTokenIdentifier, reverseEncodeAddress } from '../../utils/shared-utils.js';
 import { getEvmViemChain } from '../../utils/constant-utils.js';
-import { StacksSpokeService } from '../../../chains/stacks/StacksSpokeService.js';
-import { BitcoinSpokeService } from '../../../chains/bitcoin/BitcoinSpokeService.js';
-import { NearSpokeService } from '../../../chains/near/NearSpokeService.js';
+import type { StacksSpokeService } from '../../../chains/stacks/StacksSpokeService.js';
+import type { BitcoinSpokeService } from '../../../chains/bitcoin/BitcoinSpokeService.js';
+import type { NearSpokeService } from '../../../chains/near/NearSpokeService.js';
 import { SonicSpokeService } from './SonicSpokeService.js';
-import { SuiSpokeService } from '../../../chains/sui/SuiSpokeService.js';
-import { StellarSpokeService } from '../../../chains/stellar/StellarSpokeService.js';
-import { SolanaSpokeService } from '../../../chains/solana/SolanaSpokeService.js';
-import { EvmSpokeService } from '../../../chains/evm/EvmSpokeService.js';
-import { InjectiveSpokeService } from '../../../chains/injective/InjectiveSpokeService.js';
-import { TronSpokeService } from '../../../chains/tron/TronSpokeService.js';
-import { XrpSpokeService, type XrpDestinationReadiness } from '../../../chains/xrp/XrpSpokeService.js';
-import { HederaSpokeService, type HederaDestinationReadiness } from '../../../chains/evm/HederaSpokeService.js';
-import { MonadSpokeService } from '../../../chains/evm/MonadSpokeService.js';
-import { TonSpokeService } from '../../../chains/ton/TonSpokeService.js';
-import { ZcashSpokeService } from '../../../chains/zcash/ZcashSpokeService.js';
-import { CardanoSpokeService } from '../../../chains/cardano/CardanoSpokeService.js';
+import type { SuiSpokeService } from '../../../chains/sui/SuiSpokeService.js';
+import type { StellarSpokeService } from '../../../chains/stellar/StellarSpokeService.js';
+import type { SolanaSpokeService } from '../../../chains/solana/SolanaSpokeService.js';
+import type { EvmSpokeService } from '../../../chains/evm/EvmSpokeService.js';
+import type { InjectiveSpokeService } from '../../../chains/injective/InjectiveSpokeService.js';
+import type { TronSpokeService } from '../../../chains/tron/TronSpokeService.js';
+import type { XrpSpokeService, XrpDestinationReadiness } from '../../../chains/xrp/XrpSpokeService.js';
+import type { HederaSpokeService, HederaDestinationReadiness } from '../../../chains/evm/HederaSpokeService.js';
+import type { MonadSpokeService } from '../../../chains/evm/MonadSpokeService.js';
+import type { TonSpokeService } from '../../../chains/ton/TonSpokeService.js';
+import type { ZcashSpokeService } from '../../../chains/zcash/ZcashSpokeService.js';
+import type { CardanoSpokeService } from '../../../chains/cardano/CardanoSpokeService.js';
 import {
   isHubChainKeyType,
   isNearChainKeyType,
@@ -83,7 +79,6 @@ import {
   isStacksChainKeyType,
   isSuiChainKeyType,
   isMpcRelayChainKeyType,
-  isMonadChainKeyType,
   isBitcoinChainKeyType,
   isEvmWalletProviderType,
   isUndefinedOrValidWalletProviderForChainKey,
@@ -128,8 +123,10 @@ import type {
   RequestTrustlineParams,
   StellarDestinationReadiness,
 } from '../../../chains/stellar/StellarSpokeService.js';
-import type { WalletMode } from '../../../chains/bitcoin/BitcoinSpokeService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
+import { connectChains } from '../../../chains/chain-contracts.js';
+import type { ChainContract } from '../../chain/ChainContract.js';
+import { hubContract } from './hub-contract.js';
 
 export type SpokeServiceType =
   | EvmSpokeService
@@ -308,6 +305,7 @@ function hederaRefusalMessage(
 export class SpokeService {
   private readonly hubProvider: EvmHubProvider;
   private readonly config: ConfigService;
+  private readonly chains: { readonly [K in SpokeChainKey]?: ChainContract<K> };
 
   public readonly evm: EvmSpokeService; // EVM spoke chains only — use `sonic` for the hub
   public readonly sonic: SonicSpokeService;
@@ -330,81 +328,36 @@ export class SpokeService {
   public constructor({ config, hubProvider }: SpokeServiceConstructorParams) {
     this.config = config;
     this.hubProvider = hubProvider;
-    this.evm = new EvmSpokeService(this.config);
+    const { services, contracts } = connectChains(this.config);
     this.sonic = new SonicSpokeService(this.config);
-    this.injective = new InjectiveSpokeService(this.config);
-    this.sui = new SuiSpokeService(this.config);
-    this.solana = new SolanaSpokeService(this.config);
-    this.stellar = new StellarSpokeService(this.config);
-    this.bitcoin = new BitcoinSpokeService(this.config);
-    this.near = new NearSpokeService(this.config);
-    this.stacks = new StacksSpokeService(this.config);
-    this.tron = new TronSpokeService(this.config);
-    this.xrp = new XrpSpokeService(this.config);
-    this.hedera = new HederaSpokeService(this.config, this.evm);
-    this.monad = new MonadSpokeService(this.config);
-    this.ton = new TonSpokeService(this.config);
-    this.zcash = new ZcashSpokeService(this.config);
-    this.cardano = new CardanoSpokeService(this.config);
+    this.evm = services.evm;
+    this.injective = services.injective;
+    this.sui = services.sui;
+    this.solana = services.solana;
+    this.stellar = services.stellar;
+    this.bitcoin = services.bitcoin;
+    this.near = services.near;
+    this.stacks = services.stacks;
+    this.tron = services.tron;
+    this.xrp = services.xrp;
+    this.hedera = services.hedera;
+    this.monad = services.monad;
+    this.ton = services.ton;
+    this.zcash = services.zcash;
+    this.cardano = services.cardano;
+    this.chains = { ...contracts, [HUB_CHAIN_KEY]: hubContract(this.sonic, hubProvider) };
+  }
+
+  /** The contract that serves `chainKey`, which types every call on it by that key. */
+  private chain<K extends SpokeChainKey>(chainKey: K): ChainContract<K> {
+    const contract = this.chains[chainKey];
+    if (contract) return contract;
+    // Only an untyped caller gets here: `getChainType` throws for a key that is not a chain, as it always did.
+    throw new Error(`[SpokeService] No chain contract for ${chainKey} of type ${getChainType(chainKey)}`);
   }
 
   public getSpokeService<C extends SpokeChainKey>(chainKey: C): GetSpokeServiceType<C> {
-    if (isHubChainKeyType(chainKey)) {
-      // handle hub chain id first (since it is evm type, it is also included in evm chain id set)
-      return this.sonic satisfies GetSpokeServiceType<SonicChainKey> as GetSpokeServiceType<C>;
-    }
-
-    const chainType = getChainType(chainKey);
-    switch (chainType) {
-      case 'EVM': {
-        // Monad is EVM for wallets but settles through the MPC relay, not an EVM spoke's contracts.
-        if (isMonadChainKeyType(chainKey)) {
-          return this.monad satisfies GetSpokeServiceType<MonadChainKey> as GetSpokeServiceType<C>;
-        }
-        return this.evm satisfies GetSpokeServiceType<EvmSpokeOnlyChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'INJECTIVE': {
-        return this.injective satisfies GetSpokeServiceType<InjectiveChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'SUI': {
-        return this.sui satisfies GetSpokeServiceType<SuiChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'SOLANA': {
-        return this.solana satisfies GetSpokeServiceType<SolanaChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'STELLAR': {
-        return this.stellar satisfies GetSpokeServiceType<StellarChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'STACKS': {
-        return this.stacks satisfies GetSpokeServiceType<StacksChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'BITCOIN': {
-        return this.bitcoin satisfies GetSpokeServiceType<BitcoinChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'NEAR': {
-        return this.near satisfies GetSpokeServiceType<NearChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'TRON': {
-        return this.tron satisfies GetSpokeServiceType<TronChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'XRP': {
-        return this.xrp satisfies GetSpokeServiceType<XrpChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'TON': {
-        return this.ton satisfies GetSpokeServiceType<TonChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'ZCASH': {
-        return this.zcash satisfies GetSpokeServiceType<ZcashChainKey> as GetSpokeServiceType<C>;
-      }
-      case 'CARDANO': {
-        return this.cardano satisfies GetSpokeServiceType<CardanoChainKey> as GetSpokeServiceType<C>;
-      }
-      default: {
-        const exhaustiveCheck: never = chainType;
-        this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-        throw new Error(`[getSpokeService] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`);
-      }
-    }
+    return this.chain(chainKey).service;
   }
 
   /** Check ERC-20 allowance (EVM / hub) or Stellar trustline sufficiency. */
@@ -663,109 +616,8 @@ export class SpokeService {
     params: EstimateGasParams<C>,
   ): Promise<Result<GetEstimateGasReturnType<C>>> {
     try {
-      if (isHubChainKeyType(params.chainKey)) {
-        const value = (await this.hubProvider.service.estimateGas(
-          params as EstimateGasParams<HubChainKey>,
-        )) satisfies GetEstimateGasReturnType<HubChainKey> as GetEstimateGasReturnType<C>;
-        return { ok: true, value };
-      }
-
-      const chainType = getChainType(params.chainKey);
-
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.chainKey)) {
-            const value = (await this.monad.estimateGas(
-              params as EstimateGasParams<MonadChainKey>,
-            )) satisfies GetEstimateGasReturnType<EvmChainKey> as GetEstimateGasReturnType<C>;
-            return { ok: true, value };
-          }
-          const value = (await this.evm.estimateGas(
-            params as EstimateGasParams<EvmSpokeOnlyChainKey>,
-          )) satisfies GetEstimateGasReturnType<EvmChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'INJECTIVE': {
-          const value = (await this.injective.estimateGas(
-            params as EstimateGasParams<InjectiveChainKey>,
-          )) satisfies GetEstimateGasReturnType<InjectiveChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'SUI': {
-          const value = (await this.sui.estimateGas(
-            params as EstimateGasParams<SuiChainKey>,
-          )) satisfies GetEstimateGasReturnType<SuiChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'SOLANA': {
-          const value = (await this.solana.estimateGas(
-            params as EstimateGasParams<SolanaChainKey>,
-          )) satisfies GetEstimateGasReturnType<SolanaChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'STELLAR': {
-          const value = (await this.stellar.estimateGas(
-            params as EstimateGasParams<StellarChainKey>,
-          )) satisfies GetEstimateGasReturnType<StellarChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'STACKS': {
-          const value = (await this.stacks.estimateGas(
-            params as EstimateGasParams<StacksChainKey>,
-          )) satisfies GetEstimateGasReturnType<StacksChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'BITCOIN': {
-          const value = (await this.bitcoin.estimateGas(
-            params as EstimateGasParams<BitcoinChainKey>,
-          )) satisfies GetEstimateGasReturnType<BitcoinChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'NEAR': {
-          const value = (await this.near.estimateGas(
-            params as EstimateGasParams<NearChainKey>,
-          )) satisfies GetEstimateGasReturnType<NearChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'TRON': {
-          const value = (await this.tron.estimateGas(
-            params as EstimateGasParams<TronChainKey>,
-          )) satisfies GetEstimateGasReturnType<TronChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'XRP': {
-          const value = (await this.xrp.estimateGas(
-            params as EstimateGasParams<XrpChainKey>,
-          )) satisfies GetEstimateGasReturnType<XrpChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'TON': {
-          const value = (await this.ton.estimateGas(
-            params as EstimateGasParams<TonChainKey>,
-          )) satisfies GetEstimateGasReturnType<TonChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'ZCASH': {
-          const value = (await this.zcash.estimateGas(
-            params as EstimateGasParams<ZcashChainKey>,
-          )) satisfies GetEstimateGasReturnType<ZcashChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        case 'CARDANO': {
-          const value = (await this.cardano.estimateGas(
-            params as EstimateGasParams<CardanoChainKey>,
-          )) satisfies GetEstimateGasReturnType<CardanoChainKey> as GetEstimateGasReturnType<C>;
-          return { ok: true, value };
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return {
-            ok: false,
-            error: new Error(`[estimateGas] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`),
-          };
-        }
-      }
+      const value = await this.chain(params.chainKey).operations.estimateGas(params);
+      return { ok: true, value };
     } catch (error) {
       return { ok: false, error };
     }
@@ -868,133 +720,14 @@ export class SpokeService {
     params: DepositParams<K, R>,
   ): Promise<Result<DepositReturnType<K, R>>> {
     try {
-      if (isHubChainKeyType(params.srcChainKey)) {
-        const value = (await this.sonic.deposit(params as DepositParams<SonicChainKey, R>)) satisfies TxReturnType<
-          SonicChainKey,
-          R
-        > as DepositReturnType<K, R>;
-        return { ok: true, value };
+      const chain = this.chain(params.srcChainKey);
+      // Only an intent-relay chain has an asset manager whose deposit can be simulated.
+      if (chain.settlement.via === 'intentRelay') {
+        const verify = await this.verifyDepositSimulation(params);
+        if (!verify.ok) return verify;
       }
-
-      const chainType = getChainType(params.srcChainKey);
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.srcChainKey)) {
-            // MPC-relay chains, here and below, have no on-chain asset manager, so there is no deposit to simulate.
-            const value = (await this.monad.deposit(params as DepositParams<MonadChainKey, R>)) satisfies TxReturnType<
-              MonadChainKey,
-              R
-            > as DepositReturnType<K, R>;
-            return { ok: true, value };
-          }
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.evm.deposit(
-            params as DepositParams<EvmSpokeOnlyChainKey, R>,
-          )) satisfies TxReturnType<EvmChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'INJECTIVE': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.injective.deposit(
-            params as DepositParams<InjectiveChainKey, R>,
-          )) satisfies TxReturnType<InjectiveChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'STELLAR': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.stellar.deposit(
-            params as DepositParams<StellarChainKey, R>,
-          )) satisfies TxReturnType<StellarChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'SUI': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.sui.deposit(params as DepositParams<SuiChainKey, R>)) satisfies TxReturnType<
-            SuiChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'SOLANA': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.solana.deposit(params as DepositParams<SolanaChainKey, R>)) satisfies TxReturnType<
-            SolanaChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'STACKS': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.stacks.deposit(params as DepositParams<StacksChainKey, R>)) satisfies TxReturnType<
-            StacksChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'BITCOIN': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.bitcoin.deposit(
-            params as DepositParams<BitcoinChainKey, R>,
-          )) satisfies TxReturnType<BitcoinChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'NEAR': {
-          const verify = await this.verifyDepositSimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.near.deposit(params as DepositParams<NearChainKey, R>)) satisfies TxReturnType<
-            NearChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'TRON': {
-          const value = (await this.tron.deposit(
-            params as DepositParams<TronChainKey, R>,
-          )) satisfies TronDepositReturnType<R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'XRP': {
-          const value = (await this.xrp.deposit(
-            params as DepositParams<XrpChainKey, R>,
-          )) satisfies XrpDepositReturnType<R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'TON': {
-          const value = (await this.ton.deposit(params as DepositParams<TonChainKey, R>)) satisfies TxReturnType<
-            TonChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'ZCASH': {
-          const value = (await this.zcash.deposit(params as DepositParams<ZcashChainKey, R>)) satisfies TxReturnType<
-            ZcashChainKey,
-            R
-          > as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        case 'CARDANO': {
-          const value = (await this.cardano.deposit(
-            params as DepositParams<CardanoChainKey, R>,
-          )) satisfies TxReturnType<CardanoChainKey, R> as DepositReturnType<K, R>;
-          return { ok: true, value };
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return {
-            ok: false,
-            error: new Error(`[deposit] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`),
-          };
-        }
-      }
+      const value = await chain.operations.deposit(params);
+      return { ok: true, value };
     } catch (error) {
       return { ok: false, error };
     }
@@ -1023,78 +756,8 @@ export class SpokeService {
    */
   public async getDeposit<C extends SpokeChainKey>(params: GetDepositParams<C>): Promise<Result<bigint>> {
     try {
-      if (isHubChainKeyType(params.srcChainKey)) {
-        const value = await this.sonic.getDeposit(params as GetDepositParams<SonicChainKey>);
-        return { ok: true, value };
-      }
-
-      const chainType = getChainType(params.srcChainKey);
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.srcChainKey)) {
-            const value = await this.monad.getDeposit(params as GetDepositParams<MonadChainKey>);
-            return { ok: true, value };
-          }
-          const value = await this.evm.getDeposit(params as GetDepositParams<EvmSpokeOnlyChainKey>);
-          return { ok: true, value };
-        }
-        case 'INJECTIVE': {
-          const value = await this.injective.getDeposit(params as GetDepositParams<InjectiveChainKey>);
-          return { ok: true, value };
-        }
-        case 'STELLAR': {
-          const value = await this.stellar.getDeposit(params as GetDepositParams<StellarChainKey>);
-          return { ok: true, value };
-        }
-        case 'SUI': {
-          const value = await this.sui.getDeposit(params as GetDepositParams<SuiChainKey>);
-          return { ok: true, value };
-        }
-        case 'SOLANA': {
-          const value = await this.solana.getDeposit(params as GetDepositParams<SolanaChainKey>);
-          return { ok: true, value };
-        }
-        case 'STACKS': {
-          const value = await this.stacks.getDeposit(params as GetDepositParams<StacksChainKey>);
-          return { ok: true, value };
-        }
-        case 'BITCOIN': {
-          const value = await this.bitcoin.getDeposit(params as GetDepositParams<BitcoinChainKey>);
-          return { ok: true, value };
-        }
-        case 'NEAR': {
-          const value = await this.near.getDeposit(params as GetDepositParams<NearChainKey>);
-          return { ok: true, value };
-        }
-        case 'TRON': {
-          const value = await this.tron.getDeposit(params as GetDepositParams<TronChainKey>);
-          return { ok: true, value };
-        }
-        case 'XRP': {
-          const value = await this.xrp.getDeposit(params as GetDepositParams<XrpChainKey>);
-          return { ok: true, value };
-        }
-        case 'TON': {
-          const value = await this.ton.getDeposit(params as GetDepositParams<TonChainKey>);
-          return { ok: true, value };
-        }
-        case 'ZCASH': {
-          const value = await this.zcash.getDeposit(params as GetDepositParams<ZcashChainKey>);
-          return { ok: true, value };
-        }
-        case 'CARDANO': {
-          const value = await this.cardano.getDeposit(params as GetDepositParams<CardanoChainKey>);
-          return { ok: true, value };
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return {
-            ok: false,
-            error: new Error(`[getDeposit] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`),
-          };
-        }
-      }
+      const value = await this.chain(params.srcChainKey).operations.getDeposit(params);
+      return { ok: true, value };
     } catch (error) {
       return { ok: false, error };
     }
@@ -1103,78 +766,8 @@ export class SpokeService {
   /** `srcAddress`'s own wallet balance of a token in smallest units (unlike {@link getDeposit}, not the asset manager). */
   public async getWalletBalance<C extends SpokeChainKey>(params: GetBalanceParams<C>): Promise<Result<bigint>> {
     try {
-      if (isHubChainKeyType(params.srcChainKey)) {
-        const value = await this.sonic.getWalletBalance(params as GetBalanceParams<SonicChainKey>);
-        return { ok: true, value };
-      }
-
-      const chainType = getChainType(params.srcChainKey);
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.srcChainKey)) {
-            const value = await this.monad.getWalletBalance(params as GetBalanceParams<MonadChainKey>);
-            return { ok: true, value };
-          }
-          const value = await this.evm.getWalletBalance(params as GetBalanceParams<EvmSpokeOnlyChainKey>);
-          return { ok: true, value };
-        }
-        case 'INJECTIVE': {
-          const value = await this.injective.getWalletBalance(params as GetBalanceParams<InjectiveChainKey>);
-          return { ok: true, value };
-        }
-        case 'STELLAR': {
-          const value = await this.stellar.getWalletBalance(params as GetBalanceParams<StellarChainKey>);
-          return { ok: true, value };
-        }
-        case 'SUI': {
-          const value = await this.sui.getWalletBalance(params as GetBalanceParams<SuiChainKey>);
-          return { ok: true, value };
-        }
-        case 'SOLANA': {
-          const value = await this.solana.getWalletBalance(params as GetBalanceParams<SolanaChainKey>);
-          return { ok: true, value };
-        }
-        case 'STACKS': {
-          const value = await this.stacks.getWalletBalance(params as GetBalanceParams<StacksChainKey>);
-          return { ok: true, value };
-        }
-        case 'BITCOIN': {
-          const value = await this.bitcoin.getWalletBalance(params as GetBalanceParams<BitcoinChainKey>);
-          return { ok: true, value };
-        }
-        case 'NEAR': {
-          const value = await this.near.getWalletBalance(params as GetBalanceParams<NearChainKey>);
-          return { ok: true, value };
-        }
-        case 'TRON': {
-          const value = await this.tron.getWalletBalance(params as GetBalanceParams<TronChainKey>);
-          return { ok: true, value };
-        }
-        case 'XRP': {
-          const value = await this.xrp.getWalletBalance(params as GetBalanceParams<XrpChainKey>);
-          return { ok: true, value };
-        }
-        case 'TON': {
-          const value = await this.ton.getWalletBalance(params as GetBalanceParams<TonChainKey>);
-          return { ok: true, value };
-        }
-        case 'ZCASH': {
-          const value = await this.zcash.getWalletBalance(params as GetBalanceParams<ZcashChainKey>);
-          return { ok: true, value };
-        }
-        case 'CARDANO': {
-          const value = await this.cardano.getWalletBalance(params as GetBalanceParams<CardanoChainKey>);
-          return { ok: true, value };
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return {
-            ok: false,
-            error: new Error(`[getWalletBalance] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`),
-          };
-        }
-      }
+      const value = await this.chain(params.srcChainKey).operations.getWalletBalance(params);
+      return { ok: true, value };
     } catch (error) {
       return { ok: false, error };
     }
@@ -1188,78 +781,8 @@ export class SpokeService {
     params: GetBalancesParams<C>,
   ): Promise<Result<WalletBalanceMap>> {
     try {
-      if (isHubChainKeyType(params.srcChainKey)) {
-        const value = await this.sonic.getWalletBalances(params as GetBalancesParams<SonicChainKey>);
-        return { ok: true, value };
-      }
-
-      const chainType = getChainType(params.srcChainKey);
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.srcChainKey)) {
-            const value = await this.monad.getWalletBalances(params as GetBalancesParams<MonadChainKey>);
-            return { ok: true, value };
-          }
-          const value = await this.evm.getWalletBalances(params as GetBalancesParams<EvmSpokeOnlyChainKey>);
-          return { ok: true, value };
-        }
-        case 'INJECTIVE': {
-          const value = await this.injective.getWalletBalances(params as GetBalancesParams<InjectiveChainKey>);
-          return { ok: true, value };
-        }
-        case 'STELLAR': {
-          const value = await this.stellar.getWalletBalances(params as GetBalancesParams<StellarChainKey>);
-          return { ok: true, value };
-        }
-        case 'SUI': {
-          const value = await this.sui.getWalletBalances(params as GetBalancesParams<SuiChainKey>);
-          return { ok: true, value };
-        }
-        case 'SOLANA': {
-          const value = await this.solana.getWalletBalances(params as GetBalancesParams<SolanaChainKey>);
-          return { ok: true, value };
-        }
-        case 'STACKS': {
-          const value = await this.stacks.getWalletBalances(params as GetBalancesParams<StacksChainKey>);
-          return { ok: true, value };
-        }
-        case 'BITCOIN': {
-          const value = await this.bitcoin.getWalletBalances(params as GetBalancesParams<BitcoinChainKey>);
-          return { ok: true, value };
-        }
-        case 'NEAR': {
-          const value = await this.near.getWalletBalances(params as GetBalancesParams<NearChainKey>);
-          return { ok: true, value };
-        }
-        case 'TRON': {
-          const value = await this.tron.getWalletBalances(params as GetBalancesParams<TronChainKey>);
-          return { ok: true, value };
-        }
-        case 'XRP': {
-          const value = await this.xrp.getWalletBalances(params as GetBalancesParams<XrpChainKey>);
-          return { ok: true, value };
-        }
-        case 'TON': {
-          const value = await this.ton.getWalletBalances(params as GetBalancesParams<TonChainKey>);
-          return { ok: true, value };
-        }
-        case 'ZCASH': {
-          const value = await this.zcash.getWalletBalances(params as GetBalancesParams<ZcashChainKey>);
-          return { ok: true, value };
-        }
-        case 'CARDANO': {
-          const value = await this.cardano.getWalletBalances(params as GetBalancesParams<CardanoChainKey>);
-          return { ok: true, value };
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return {
-            ok: false,
-            error: new Error(`[getWalletBalances] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`),
-          };
-        }
-      }
+      const value = await this.chain(params.srcChainKey).operations.getWalletBalances(params);
+      return { ok: true, value };
     } catch (error) {
       return { ok: false, error };
     }
@@ -1270,10 +793,9 @@ export class SpokeService {
     params: SendMessageParams<K, Raw>,
   ): Promise<Result<SendMessageReturnType<K, Raw>>> {
     try {
-      if (isHubChainKeyType(params.srcChainKey)) {
-        const value = (await this.sonic.sendMessage(
-          params as SendMessageParams<SonicChainKey, Raw>,
-        )) as SendMessageReturnType<K, Raw>;
+      const chain = this.chain(params.srcChainKey);
+      if (chain.settlement.via === 'hub') {
+        const value = await chain.operations.sendMessage(params);
         return { ok: true, value };
       }
 
@@ -1295,121 +817,12 @@ export class SpokeService {
         }
       }
 
-      const chainType = getChainType(params.srcChainKey);
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.srcChainKey)) {
-            const value = (await this.monad.sendMessage(
-              params as SendMessageParams<MonadChainKey, Raw>,
-            )) as TxReturnType<MonadChainKey, Raw> as SendMessageReturnType<K, Raw>;
-            return { ok: true, value };
-          }
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.evm.sendMessage(
-            params as SendMessageParams<EvmSpokeOnlyChainKey, Raw>,
-          )) as TxReturnType<EvmSpokeOnlyChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'INJECTIVE': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.injective.sendMessage(
-            params as SendMessageParams<InjectiveChainKey, Raw>,
-          )) as TxReturnType<InjectiveChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'SUI': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.sui.sendMessage(params as SendMessageParams<SuiChainKey, Raw>)) as TxReturnType<
-            SuiChainKey,
-            Raw
-          > as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'SOLANA': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.solana.sendMessage(
-            params as SendMessageParams<SolanaChainKey, Raw>,
-          )) as TxReturnType<SolanaChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'STELLAR': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.stellar.sendMessage(
-            params as SendMessageParams<StellarChainKey, Raw>,
-          )) as TxReturnType<StellarChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'STACKS': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.stacks.sendMessage(
-            params as SendMessageParams<StacksChainKey, Raw>,
-          )) as TxReturnType<StacksChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'BITCOIN': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.bitcoin.sendMessage(
-            params as SendMessageParams<BitcoinChainKey, Raw> & { walletMode?: WalletMode },
-          )) as TxReturnType<BitcoinChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'NEAR': {
-          const verify = await this.verifySimulation(params);
-          if (!verify.ok) return verify;
-          const value = (await this.near.sendMessage(params as SendMessageParams<NearChainKey, Raw>)) as TxReturnType<
-            NearChainKey,
-            Raw
-          > as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'TRON': {
-          const value = (await this.tron.sendMessage(
-            params as SendMessageParams<TronChainKey, Raw>,
-          )) satisfies TronSendMessageReturnType<Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'XRP': {
-          const value = (await this.xrp.sendMessage(
-            params as SendMessageParams<XrpChainKey, Raw>,
-          )) satisfies XrpSendMessageReturnType<Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'TON': {
-          const value = (await this.ton.sendMessage(params as SendMessageParams<TonChainKey, Raw>)) as TxReturnType<
-            TonChainKey,
-            Raw
-          > as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'ZCASH': {
-          const value = (await this.zcash.sendMessage(params as SendMessageParams<ZcashChainKey, Raw>)) as TxReturnType<
-            ZcashChainKey,
-            Raw
-          > as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        case 'CARDANO': {
-          const value = (await this.cardano.sendMessage(
-            params as SendMessageParams<CardanoChainKey, Raw>,
-          )) as TxReturnType<CardanoChainKey, Raw> as SendMessageReturnType<K, Raw>;
-          return { ok: true, value };
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return {
-            ok: false,
-            error: new Error(`[sendMessage] Invalid chain type. Valid chain types: ${ChainTypeArr.join(', ')}`),
-          };
-        }
+      if (chain.settlement.via === 'intentRelay') {
+        const verify = await this.verifySimulation(params);
+        if (!verify.ok) return verify;
       }
+      const value = await chain.operations.sendMessage(params);
+      return { ok: true, value };
     } catch (error) {
       return { ok: false, error };
     }
@@ -1778,24 +1191,11 @@ export class SpokeService {
   }
 
   private getMpcRelaySettlement(chainKey: MpcRelayChainKey): MpcRelaySettlement {
-    switch (getChainType(chainKey)) {
-      case 'TRON':
-        return this.tron;
-      case 'XRP':
-        return this.xrp;
-      case 'TON':
-        return this.ton;
-      case 'ZCASH':
-        return this.zcash;
-      case 'CARDANO':
-        return this.cardano;
-      case 'EVM':
-        if (isMonadChainKeyType(chainKey)) return this.monad;
-        throw new Error(`[SpokeService.settle] no MPC relay settlement service for chain ${chainKey}`);
-      default:
-        // Falling through to the intent relay would submit a packet nothing is waiting for.
-        throw new Error(`[SpokeService] no MPC relay settlement service for chain ${chainKey}`);
-    }
+    const { settlement } = this.chain(chainKey);
+    if (settlement.via === 'mpcRelay') return settlement.relay;
+    // Falling through to the intent relay would submit a packet nothing is waiting for.
+    const scope = getChainType(chainKey) === 'EVM' ? 'SpokeService.settle' : 'SpokeService';
+    throw new Error(`[${scope}] no MPC relay settlement service for chain ${chainKey}`);
   }
 
   /** One read of an inbound MPC-relay deposit's record, or `undefined` when the chain rides the intent relay. */
@@ -1962,92 +1362,7 @@ export class SpokeService {
         ...params,
       };
 
-      if (isHubChainKeyType(params.chainKey)) {
-        return (await this.sonic.waitForTransactionReceipt(
-          effectiveParams as WaitForTxReceiptParams<SonicChainKey>,
-        )) satisfies Result<WaitForTxReceiptReturnType<SonicChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-      }
-
-      const chainType = getChainType(params.chainKey);
-      switch (chainType) {
-        case 'EVM': {
-          if (isMonadChainKeyType(params.chainKey)) {
-            return (await this.monad.waitForTransactionReceipt(
-              effectiveParams as WaitForTxReceiptParams<MonadChainKey>,
-            )) satisfies Result<WaitForTxReceiptReturnType<MonadChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-          }
-          return (await this.evm.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<EvmSpokeOnlyChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<EvmSpokeOnlyChainKey>> as Result<
-            WaitForTxReceiptReturnType<C>
-          >;
-        }
-        case 'INJECTIVE': {
-          return (await this.injective.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<InjectiveChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<InjectiveChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'SUI': {
-          return (await this.sui.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<SuiChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<SuiChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'SOLANA': {
-          return (await this.solana.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<SolanaChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<SolanaChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'STELLAR': {
-          return (await this.stellar.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<StellarChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<StellarChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'STACKS': {
-          return (await this.stacks.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<StacksChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<StacksChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'BITCOIN': {
-          return (await this.bitcoin.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<BitcoinChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<BitcoinChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'NEAR': {
-          return (await this.near.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<NearChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<NearChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'TRON': {
-          return (await this.tron.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<TronChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<TronChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'XRP': {
-          return (await this.xrp.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<XrpChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<XrpChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'TON': {
-          return (await this.ton.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<TonChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<TonChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'ZCASH': {
-          return (await this.zcash.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<ZcashChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<ZcashChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        case 'CARDANO': {
-          return (await this.cardano.waitForTransactionReceipt(
-            effectiveParams as WaitForTxReceiptParams<CardanoChainKey>,
-          )) satisfies Result<WaitForTxReceiptReturnType<CardanoChainKey>> as Result<WaitForTxReceiptReturnType<C>>;
-        }
-        default: {
-          const exhaustiveCheck: never = chainType;
-          this.config.logger.debug('Unhandled exhaustive case', { value: exhaustiveCheck });
-          return { ok: false, error: new Error(`waitForTransactionReceipt not supported for ${params.chainKey}`) };
-        }
-      }
+      return await this.chain(params.chainKey).operations.waitForTransactionReceipt(effectiveParams);
     } catch (error) {
       return { ok: false, error };
     }

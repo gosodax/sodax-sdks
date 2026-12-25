@@ -1,0 +1,3596 @@
+{
+  "0xa86a.avax": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xc019b286f90447663bdfbafc097914f8bcc5888fe997d4c0ab7f8c1995488f3a)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xc019b286f90447663bdfbafc097914f8bcc5888fe997d4c0ab7f8c1995488f3a)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xc019b286f90447663bdfbafc097914f8bcc5888fe997d4c0ab7f8c1995488f3a)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xc019b286f90447663bdfbafc097914f8bcc5888fe997d4c0ab7f8c1995488f3a)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8ae29320d9b0b0db19a11410813f95eaa86bb27a88c2949797c7c212bd0dc8f7)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8ae29320d9b0b0db19a11410813f95eaa86bb27a88c2949797c7c212bd0dc8f7)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8ae29320d9b0b0db19a11410813f95eaa86bb27a88c2949797c7c212bd0dc8f7)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8ae29320d9b0b0db19a11410813f95eaa86bb27a88c2949797c7c212bd0dc8f7)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8ae29320d9b0b0db19a11410813f95eaa86bb27a88c2949797c7c212bd0dc8f7)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8ae29320d9b0b0db19a11410813f95eaa86bb27a88c2949797c7c212bd0dc8f7)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8ae29320d9b0b0db19a11410813f95eaa86bb27a88c2949797c7c212bd0dc8f7)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"chainKey\":\"0xa86a.avax\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"0xa86a.avax\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"chainKey\":\"0xa86a.avax\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0xa86a.avax"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0xa86a.avax"
+    }
+  },
+  "0xa4b1.arbitrum": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xc287fc89e497ca24ac8011624936d32c16eafff0951a7c9338e26b1d4f60a474)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xc287fc89e497ca24ac8011624936d32c16eafff0951a7c9338e26b1d4f60a474)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xc287fc89e497ca24ac8011624936d32c16eafff0951a7c9338e26b1d4f60a474)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xc287fc89e497ca24ac8011624936d32c16eafff0951a7c9338e26b1d4f60a474)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf2fd57a9055e7d8a53000d462e3f9a01a49943755fe09410feefe06e776a6bf4)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf2fd57a9055e7d8a53000d462e3f9a01a49943755fe09410feefe06e776a6bf4)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf2fd57a9055e7d8a53000d462e3f9a01a49943755fe09410feefe06e776a6bf4)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf2fd57a9055e7d8a53000d462e3f9a01a49943755fe09410feefe06e776a6bf4)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf2fd57a9055e7d8a53000d462e3f9a01a49943755fe09410feefe06e776a6bf4)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf2fd57a9055e7d8a53000d462e3f9a01a49943755fe09410feefe06e776a6bf4)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf2fd57a9055e7d8a53000d462e3f9a01a49943755fe09410feefe06e776a6bf4)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"0xa4b1.arbitrum\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"0xa4b1.arbitrum\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"0xa4b1.arbitrum\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0xa4b1.arbitrum"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0xa4b1.arbitrum"
+    }
+  },
+  "0x2105.base": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe23f98405decd7ef1be4970f0b2a777de388007a680a5ea2fe93e5e2d243300d)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe23f98405decd7ef1be4970f0b2a777de388007a680a5ea2fe93e5e2d243300d)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe23f98405decd7ef1be4970f0b2a777de388007a680a5ea2fe93e5e2d243300d)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe23f98405decd7ef1be4970f0b2a777de388007a680a5ea2fe93e5e2d243300d)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa826b5aa1acea07484ea847875483d9dc222c19856125a59fc4976894ef8b0c2)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa826b5aa1acea07484ea847875483d9dc222c19856125a59fc4976894ef8b0c2)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa826b5aa1acea07484ea847875483d9dc222c19856125a59fc4976894ef8b0c2)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa826b5aa1acea07484ea847875483d9dc222c19856125a59fc4976894ef8b0c2)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa826b5aa1acea07484ea847875483d9dc222c19856125a59fc4976894ef8b0c2)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa826b5aa1acea07484ea847875483d9dc222c19856125a59fc4976894ef8b0c2)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa826b5aa1acea07484ea847875483d9dc222c19856125a59fc4976894ef8b0c2)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"0x2105.base\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"0x2105.base\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"0x2105.base\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0x2105.base"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0x2105.base"
+    }
+  },
+  "0x38.bsc": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xee114d6c5ef4ec64b247e6352f12b5258ff5096a9ea979bbcea2540f6b5a4841)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xee114d6c5ef4ec64b247e6352f12b5258ff5096a9ea979bbcea2540f6b5a4841)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xee114d6c5ef4ec64b247e6352f12b5258ff5096a9ea979bbcea2540f6b5a4841)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xee114d6c5ef4ec64b247e6352f12b5258ff5096a9ea979bbcea2540f6b5a4841)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x66007b8b0c913d06d764b0a194e98b3820fa13170a4f1061215220b551c43012)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x66007b8b0c913d06d764b0a194e98b3820fa13170a4f1061215220b551c43012)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x66007b8b0c913d06d764b0a194e98b3820fa13170a4f1061215220b551c43012)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x66007b8b0c913d06d764b0a194e98b3820fa13170a4f1061215220b551c43012)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x66007b8b0c913d06d764b0a194e98b3820fa13170a4f1061215220b551c43012)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x66007b8b0c913d06d764b0a194e98b3820fa13170a4f1061215220b551c43012)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x66007b8b0c913d06d764b0a194e98b3820fa13170a4f1061215220b551c43012)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"0x38.bsc\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"0x38.bsc\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"0x38.bsc\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0x38.bsc"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0x38.bsc"
+    }
+  },
+  "injective-1": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"injective\""
+    },
+    "estimateGas": {
+      "calls": ["injective.estimateGas(<params>)"],
+      "outcome": "ok \"injective.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["injective.estimateGas(<params>)"],
+      "outcome": "error Error: injective.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["injective.getDeposit(<params>)"],
+      "outcome": "ok \"injective.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["injective.getDeposit(<params>)"],
+      "outcome": "error Error: injective.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["injective.getWalletBalance(<params>)"],
+      "outcome": "ok \"injective.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["injective.getWalletBalance(<params>)"],
+      "outcome": "error Error: injective.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["injective.getWalletBalances(<params>)"],
+      "outcome": "ok \"injective.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["injective.getWalletBalances(<params>)"],
+      "outcome": "error Error: injective.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xaf40b009999038169976ef4247de231b490304de85754f3f3b7f0f84276b194d)",
+        "injective.deposit(<params>)"
+      ],
+      "outcome": "ok \"injective.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xaf40b009999038169976ef4247de231b490304de85754f3f3b7f0f84276b194d)",
+        "injective.deposit(<params>)"
+      ],
+      "outcome": "ok \"injective.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["injective.deposit(<params>)"],
+      "outcome": "ok \"injective.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xaf40b009999038169976ef4247de231b490304de85754f3f3b7f0f84276b194d)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xaf40b009999038169976ef4247de231b490304de85754f3f3b7f0f84276b194d)",
+        "injective.deposit(<params>)"
+      ],
+      "outcome": "error Error: injective.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x2af05edd7151830a3757876ad2fb42e04f1953a385cc9339b1b20629063e8ec9)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x2af05edd7151830a3757876ad2fb42e04f1953a385cc9339b1b20629063e8ec9)",
+        "injective.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"injective.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x2af05edd7151830a3757876ad2fb42e04f1953a385cc9339b1b20629063e8ec9)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x2af05edd7151830a3757876ad2fb42e04f1953a385cc9339b1b20629063e8ec9)",
+        "injective.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"injective.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["injective.sendMessage(<params>)"],
+      "outcome": "ok \"injective.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x2af05edd7151830a3757876ad2fb42e04f1953a385cc9339b1b20629063e8ec9)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x2af05edd7151830a3757876ad2fb42e04f1953a385cc9339b1b20629063e8ec9)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x2af05edd7151830a3757876ad2fb42e04f1953a385cc9339b1b20629063e8ec9)",
+        "injective.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: injective.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "injective.waitForTransactionReceipt({\"pollingIntervalMs\":750,\"maxTimeoutMs\":45000,\"chainKey\":\"injective-1\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"injective.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "injective.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"injective-1\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"injective.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "injective.waitForTransactionReceipt({\"pollingIntervalMs\":750,\"maxTimeoutMs\":45000,\"chainKey\":\"injective-1\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: injective.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain injective-1"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain injective-1"
+    }
+  },
+  "sonic": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"sonic\""
+    },
+    "estimateGas": {
+      "calls": ["hubProvider.estimateGas(<params>)"],
+      "outcome": "ok \"hubProvider.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["hubProvider.estimateGas(<params>)"],
+      "outcome": "error Error: hubProvider.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["sonic.getDeposit(<params>)"],
+      "outcome": "ok \"sonic.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["sonic.getDeposit(<params>)"],
+      "outcome": "error Error: sonic.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["sonic.getWalletBalance(<params>)"],
+      "outcome": "ok \"sonic.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["sonic.getWalletBalance(<params>)"],
+      "outcome": "error Error: sonic.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["sonic.getWalletBalances(<params>)"],
+      "outcome": "ok \"sonic.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["sonic.getWalletBalances(<params>)"],
+      "outcome": "error Error: sonic.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": ["sonic.deposit(<params>)"],
+      "outcome": "ok \"sonic.deposit result\""
+    },
+    "deposit signed": {
+      "calls": ["sonic.deposit(<params>)"],
+      "outcome": "ok \"sonic.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["sonic.deposit(<params>)"],
+      "outcome": "ok \"sonic.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": ["sonic.deposit(<params>)"],
+      "outcome": "ok \"sonic.deposit result\""
+    },
+    "deposit raw, service fails": {
+      "calls": ["sonic.deposit(<params>)"],
+      "outcome": "error Error: sonic.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": ["sonic.sendMessage(<params>)"],
+      "outcome": "ok \"sonic.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": ["sonic.sendMessage(<params>)"],
+      "outcome": "ok \"sonic.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["sonic.sendMessage(<params>)"],
+      "outcome": "ok \"sonic.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": ["sonic.sendMessage(<params>)"],
+      "outcome": "ok \"sonic.sendMessage result\""
+    },
+    "sendMessage raw, service fails": {
+      "calls": ["sonic.sendMessage(<params>)"],
+      "outcome": "error Error: sonic.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "sonic.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"chainKey\":\"sonic\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"sonic.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "sonic.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"sonic\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"sonic.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "sonic.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"chainKey\":\"sonic\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: sonic.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain sonic"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain sonic"
+    }
+  },
+  "sui": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"sui\""
+    },
+    "estimateGas": {
+      "calls": ["sui.estimateGas(<params>)"],
+      "outcome": "ok \"sui.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["sui.estimateGas(<params>)"],
+      "outcome": "error Error: sui.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["sui.getDeposit(<params>)"],
+      "outcome": "ok \"sui.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["sui.getDeposit(<params>)"],
+      "outcome": "error Error: sui.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["sui.getWalletBalance(<params>)"],
+      "outcome": "ok \"sui.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["sui.getWalletBalance(<params>)"],
+      "outcome": "error Error: sui.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["sui.getWalletBalances(<params>)"],
+      "outcome": "ok \"sui.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["sui.getWalletBalances(<params>)"],
+      "outcome": "error Error: sui.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x72245277180e5dbcf0305f56674c78c25ef1dc5643ce17862d69f95e3d12e6b6)",
+        "sui.deposit(<params>)"
+      ],
+      "outcome": "ok \"sui.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x72245277180e5dbcf0305f56674c78c25ef1dc5643ce17862d69f95e3d12e6b6)",
+        "sui.deposit(<params>)"
+      ],
+      "outcome": "ok \"sui.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["sui.deposit(<params>)"],
+      "outcome": "ok \"sui.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x72245277180e5dbcf0305f56674c78c25ef1dc5643ce17862d69f95e3d12e6b6)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x72245277180e5dbcf0305f56674c78c25ef1dc5643ce17862d69f95e3d12e6b6)",
+        "sui.deposit(<params>)"
+      ],
+      "outcome": "error Error: sui.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x79c864af5fb0b2babc8d63fe899761900f8e6488d29ad4d6b85dedb0d7436928)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x79c864af5fb0b2babc8d63fe899761900f8e6488d29ad4d6b85dedb0d7436928)",
+        "sui.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"sui.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x79c864af5fb0b2babc8d63fe899761900f8e6488d29ad4d6b85dedb0d7436928)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x79c864af5fb0b2babc8d63fe899761900f8e6488d29ad4d6b85dedb0d7436928)",
+        "sui.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"sui.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["sui.sendMessage(<params>)"],
+      "outcome": "ok \"sui.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x79c864af5fb0b2babc8d63fe899761900f8e6488d29ad4d6b85dedb0d7436928)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x79c864af5fb0b2babc8d63fe899761900f8e6488d29ad4d6b85dedb0d7436928)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x79c864af5fb0b2babc8d63fe899761900f8e6488d29ad4d6b85dedb0d7436928)",
+        "sui.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: sui.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "sui.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":15000,\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"sui.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "sui.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"sui.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "sui.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":15000,\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: sui.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain sui"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain sui"
+    }
+  },
+  "0xa.optimism": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x0c006aa58eb45fb21344cf2cab3b8cc9067f8bd39e6cd91526d4ecc4d797b80d)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x0c006aa58eb45fb21344cf2cab3b8cc9067f8bd39e6cd91526d4ecc4d797b80d)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x0c006aa58eb45fb21344cf2cab3b8cc9067f8bd39e6cd91526d4ecc4d797b80d)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x0c006aa58eb45fb21344cf2cab3b8cc9067f8bd39e6cd91526d4ecc4d797b80d)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x03ef733fbf9678b9b6eb485c065b9dad4515b60e0d0d148930daa702153c8047)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x03ef733fbf9678b9b6eb485c065b9dad4515b60e0d0d148930daa702153c8047)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x03ef733fbf9678b9b6eb485c065b9dad4515b60e0d0d148930daa702153c8047)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x03ef733fbf9678b9b6eb485c065b9dad4515b60e0d0d148930daa702153c8047)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x03ef733fbf9678b9b6eb485c065b9dad4515b60e0d0d148930daa702153c8047)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x03ef733fbf9678b9b6eb485c065b9dad4515b60e0d0d148930daa702153c8047)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x03ef733fbf9678b9b6eb485c065b9dad4515b60e0d0d148930daa702153c8047)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":12000,\"maxTimeoutMs\":60000,\"chainKey\":\"0xa.optimism\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"0xa.optimism\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":12000,\"maxTimeoutMs\":60000,\"chainKey\":\"0xa.optimism\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0xa.optimism"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0xa.optimism"
+    }
+  },
+  "0x89.polygon": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xa3339b4183b3fd0b96123e15c1ee562325e0f0f570f035744b42bc1bead904db)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xa3339b4183b3fd0b96123e15c1ee562325e0f0f570f035744b42bc1bead904db)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xa3339b4183b3fd0b96123e15c1ee562325e0f0f570f035744b42bc1bead904db)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xa3339b4183b3fd0b96123e15c1ee562325e0f0f570f035744b42bc1bead904db)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x05ad4509393839cdfffbc2485007660c6be1e74472d8731a55267d4fe1acf357)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x05ad4509393839cdfffbc2485007660c6be1e74472d8731a55267d4fe1acf357)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x05ad4509393839cdfffbc2485007660c6be1e74472d8731a55267d4fe1acf357)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x05ad4509393839cdfffbc2485007660c6be1e74472d8731a55267d4fe1acf357)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x05ad4509393839cdfffbc2485007660c6be1e74472d8731a55267d4fe1acf357)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x05ad4509393839cdfffbc2485007660c6be1e74472d8731a55267d4fe1acf357)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x05ad4509393839cdfffbc2485007660c6be1e74472d8731a55267d4fe1acf357)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":60000,\"chainKey\":\"0x89.polygon\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"0x89.polygon\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":60000,\"chainKey\":\"0x89.polygon\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0x89.polygon"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0x89.polygon"
+    }
+  },
+  "solana": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"solana\""
+    },
+    "estimateGas": {
+      "calls": ["solana.estimateGas(<params>)"],
+      "outcome": "ok \"solana.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["solana.estimateGas(<params>)"],
+      "outcome": "error Error: solana.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["solana.getDeposit(<params>)"],
+      "outcome": "ok \"solana.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["solana.getDeposit(<params>)"],
+      "outcome": "error Error: solana.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["solana.getWalletBalance(<params>)"],
+      "outcome": "ok \"solana.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["solana.getWalletBalance(<params>)"],
+      "outcome": "error Error: solana.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["solana.getWalletBalances(<params>)"],
+      "outcome": "ok \"solana.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["solana.getWalletBalances(<params>)"],
+      "outcome": "error Error: solana.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3d120086a91f679b50531766048c1a250c6da7dc4b53c892ebc4cf7a778de0d)",
+        "solana.deposit(<params>)"
+      ],
+      "outcome": "ok \"solana.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3d120086a91f679b50531766048c1a250c6da7dc4b53c892ebc4cf7a778de0d)",
+        "solana.deposit(<params>)"
+      ],
+      "outcome": "ok \"solana.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["solana.deposit(<params>)"],
+      "outcome": "ok \"solana.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3d120086a91f679b50531766048c1a250c6da7dc4b53c892ebc4cf7a778de0d)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3d120086a91f679b50531766048c1a250c6da7dc4b53c892ebc4cf7a778de0d)",
+        "solana.deposit(<params>)"
+      ],
+      "outcome": "error Error: solana.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xcbfe6a85dea2ddb476c402bd2bee851a5683e752cf27a8fa18a88a46ffda0bac)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xcbfe6a85dea2ddb476c402bd2bee851a5683e752cf27a8fa18a88a46ffda0bac)",
+        "solana.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"solana.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xcbfe6a85dea2ddb476c402bd2bee851a5683e752cf27a8fa18a88a46ffda0bac)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xcbfe6a85dea2ddb476c402bd2bee851a5683e752cf27a8fa18a88a46ffda0bac)",
+        "solana.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"solana.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["solana.sendMessage(<params>)"],
+      "outcome": "ok \"solana.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xcbfe6a85dea2ddb476c402bd2bee851a5683e752cf27a8fa18a88a46ffda0bac)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xcbfe6a85dea2ddb476c402bd2bee851a5683e752cf27a8fa18a88a46ffda0bac)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xcbfe6a85dea2ddb476c402bd2bee851a5683e752cf27a8fa18a88a46ffda0bac)",
+        "solana.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: solana.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "solana.waitForTransactionReceipt({\"pollingIntervalMs\":750,\"maxTimeoutMs\":15000,\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"solana.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "solana.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"solana.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "solana.waitForTransactionReceipt({\"pollingIntervalMs\":750,\"maxTimeoutMs\":15000,\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: solana.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain solana"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain solana"
+    }
+  },
+  "stellar": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"stellar\""
+    },
+    "estimateGas": {
+      "calls": ["stellar.estimateGas(<params>)"],
+      "outcome": "ok \"stellar.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["stellar.estimateGas(<params>)"],
+      "outcome": "error Error: stellar.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["stellar.getDeposit(<params>)"],
+      "outcome": "ok \"stellar.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["stellar.getDeposit(<params>)"],
+      "outcome": "error Error: stellar.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["stellar.getWalletBalance(<params>)"],
+      "outcome": "ok \"stellar.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["stellar.getWalletBalance(<params>)"],
+      "outcome": "error Error: stellar.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["stellar.getWalletBalances(<params>)"],
+      "outcome": "ok \"stellar.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["stellar.getWalletBalances(<params>)"],
+      "outcome": "error Error: stellar.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe1a993728752681f3117b36040a8a94e1055178886d75041d5c457be5c1ec081)",
+        "stellar.deposit(<params>)"
+      ],
+      "outcome": "ok \"stellar.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe1a993728752681f3117b36040a8a94e1055178886d75041d5c457be5c1ec081)",
+        "stellar.deposit(<params>)"
+      ],
+      "outcome": "ok \"stellar.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["stellar.deposit(<params>)"],
+      "outcome": "ok \"stellar.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe1a993728752681f3117b36040a8a94e1055178886d75041d5c457be5c1ec081)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe1a993728752681f3117b36040a8a94e1055178886d75041d5c457be5c1ec081)",
+        "stellar.deposit(<params>)"
+      ],
+      "outcome": "error Error: stellar.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x9e0f51e1a77646b530f4608d3f6a63c442a998e3ec4f7b628f774506dcc288bf)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x9e0f51e1a77646b530f4608d3f6a63c442a998e3ec4f7b628f774506dcc288bf)",
+        "stellar.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"stellar.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x9e0f51e1a77646b530f4608d3f6a63c442a998e3ec4f7b628f774506dcc288bf)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x9e0f51e1a77646b530f4608d3f6a63c442a998e3ec4f7b628f774506dcc288bf)",
+        "stellar.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"stellar.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["stellar.sendMessage(<params>)"],
+      "outcome": "ok \"stellar.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x9e0f51e1a77646b530f4608d3f6a63c442a998e3ec4f7b628f774506dcc288bf)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x9e0f51e1a77646b530f4608d3f6a63c442a998e3ec4f7b628f774506dcc288bf)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x9e0f51e1a77646b530f4608d3f6a63c442a998e3ec4f7b628f774506dcc288bf)",
+        "stellar.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: stellar.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "stellar.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"stellar.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "stellar.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"stellar.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "stellar.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: stellar.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain stellar"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain stellar"
+    }
+  },
+  "hyper": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x1841f37e0f0ff8f99355f1b40c2daa4d14d062e48f78322bd5219b8ebb950e6d)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x1841f37e0f0ff8f99355f1b40c2daa4d14d062e48f78322bd5219b8ebb950e6d)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x1841f37e0f0ff8f99355f1b40c2daa4d14d062e48f78322bd5219b8ebb950e6d)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x1841f37e0f0ff8f99355f1b40c2daa4d14d062e48f78322bd5219b8ebb950e6d)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x10106d2a989034482f8e1e02abb882b3a3e52a0c69d42f756424957af156ae87)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x10106d2a989034482f8e1e02abb882b3a3e52a0c69d42f756424957af156ae87)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x10106d2a989034482f8e1e02abb882b3a3e52a0c69d42f756424957af156ae87)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x10106d2a989034482f8e1e02abb882b3a3e52a0c69d42f756424957af156ae87)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x10106d2a989034482f8e1e02abb882b3a3e52a0c69d42f756424957af156ae87)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x10106d2a989034482f8e1e02abb882b3a3e52a0c69d42f756424957af156ae87)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x10106d2a989034482f8e1e02abb882b3a3e52a0c69d42f756424957af156ae87)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"chainKey\":\"hyper\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"hyper\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"chainKey\":\"hyper\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain hyper"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain hyper"
+    }
+  },
+  "lightlink": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x154ad04f91b77d1cada883b55839cf721c44e06351183e4367fecd66004bf8ac)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x154ad04f91b77d1cada883b55839cf721c44e06351183e4367fecd66004bf8ac)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x154ad04f91b77d1cada883b55839cf721c44e06351183e4367fecd66004bf8ac)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x154ad04f91b77d1cada883b55839cf721c44e06351183e4367fecd66004bf8ac)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf801b0faa1b702c99d6f8951341e8009ed1e620c8b95e7c258bcc0c648874e09)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf801b0faa1b702c99d6f8951341e8009ed1e620c8b95e7c258bcc0c648874e09)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf801b0faa1b702c99d6f8951341e8009ed1e620c8b95e7c258bcc0c648874e09)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf801b0faa1b702c99d6f8951341e8009ed1e620c8b95e7c258bcc0c648874e09)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf801b0faa1b702c99d6f8951341e8009ed1e620c8b95e7c258bcc0c648874e09)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf801b0faa1b702c99d6f8951341e8009ed1e620c8b95e7c258bcc0c648874e09)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xf801b0faa1b702c99d6f8951341e8009ed1e620c8b95e7c258bcc0c648874e09)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"lightlink\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"lightlink\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"lightlink\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain lightlink"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain lightlink"
+    }
+  },
+  "near": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"near\""
+    },
+    "estimateGas": {
+      "calls": ["near.estimateGas(<params>)"],
+      "outcome": "ok \"near.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["near.estimateGas(<params>)"],
+      "outcome": "error Error: near.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["near.getDeposit(<params>)"],
+      "outcome": "ok \"near.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["near.getDeposit(<params>)"],
+      "outcome": "error Error: near.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["near.getWalletBalance(<params>)"],
+      "outcome": "ok \"near.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["near.getWalletBalance(<params>)"],
+      "outcome": "error Error: near.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["near.getWalletBalances(<params>)"],
+      "outcome": "ok \"near.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["near.getWalletBalances(<params>)"],
+      "outcome": "error Error: near.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3fdffe7822ea0ee0631e953b10a42c1e2c825ab66bbd42e1f1f8208747a9b2a)",
+        "near.deposit(<params>)"
+      ],
+      "outcome": "ok \"near.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3fdffe7822ea0ee0631e953b10a42c1e2c825ab66bbd42e1f1f8208747a9b2a)",
+        "near.deposit(<params>)"
+      ],
+      "outcome": "ok \"near.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["near.deposit(<params>)"],
+      "outcome": "ok \"near.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3fdffe7822ea0ee0631e953b10a42c1e2c825ab66bbd42e1f1f8208747a9b2a)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3fdffe7822ea0ee0631e953b10a42c1e2c825ab66bbd42e1f1f8208747a9b2a)",
+        "near.deposit(<params>)"
+      ],
+      "outcome": "error Error: near.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x7d4f4087a875136572ea163d1b8f9fcaaf2f3e48feeee405922c6329661e3489)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x7d4f4087a875136572ea163d1b8f9fcaaf2f3e48feeee405922c6329661e3489)",
+        "near.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"near.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x7d4f4087a875136572ea163d1b8f9fcaaf2f3e48feeee405922c6329661e3489)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x7d4f4087a875136572ea163d1b8f9fcaaf2f3e48feeee405922c6329661e3489)",
+        "near.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"near.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["near.sendMessage(<params>)"],
+      "outcome": "ok \"near.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x7d4f4087a875136572ea163d1b8f9fcaaf2f3e48feeee405922c6329661e3489)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x7d4f4087a875136572ea163d1b8f9fcaaf2f3e48feeee405922c6329661e3489)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x7d4f4087a875136572ea163d1b8f9fcaaf2f3e48feeee405922c6329661e3489)",
+        "near.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: near.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "near.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":45000,\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"near.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "near.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"near.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "near.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":45000,\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: near.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain near"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain near"
+    }
+  },
+  "ethereum": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x74a474672d51d91f3b6ed8a584a2ff1f21912618c67041d434d534d91010e5c4)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x74a474672d51d91f3b6ed8a584a2ff1f21912618c67041d434d534d91010e5c4)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x74a474672d51d91f3b6ed8a584a2ff1f21912618c67041d434d534d91010e5c4)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x74a474672d51d91f3b6ed8a584a2ff1f21912618c67041d434d534d91010e5c4)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x29edff2156a13d4f6cf5fd1789d2a6bea176cc7a46b6b3fc5a2e16ce5407af08)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x29edff2156a13d4f6cf5fd1789d2a6bea176cc7a46b6b3fc5a2e16ce5407af08)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x29edff2156a13d4f6cf5fd1789d2a6bea176cc7a46b6b3fc5a2e16ce5407af08)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x29edff2156a13d4f6cf5fd1789d2a6bea176cc7a46b6b3fc5a2e16ce5407af08)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x29edff2156a13d4f6cf5fd1789d2a6bea176cc7a46b6b3fc5a2e16ce5407af08)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x29edff2156a13d4f6cf5fd1789d2a6bea176cc7a46b6b3fc5a2e16ce5407af08)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x29edff2156a13d4f6cf5fd1789d2a6bea176cc7a46b6b3fc5a2e16ce5407af08)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":12000,\"maxTimeoutMs\":300000,\"chainKey\":\"ethereum\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"ethereum\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":12000,\"maxTimeoutMs\":300000,\"chainKey\":\"ethereum\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain ethereum"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain ethereum"
+    }
+  },
+  "bitcoin": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"bitcoin\""
+    },
+    "estimateGas": {
+      "calls": ["bitcoin.estimateGas(<params>)"],
+      "outcome": "ok \"bitcoin.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["bitcoin.estimateGas(<params>)"],
+      "outcome": "error Error: bitcoin.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["bitcoin.getDeposit(<params>)"],
+      "outcome": "ok \"bitcoin.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["bitcoin.getDeposit(<params>)"],
+      "outcome": "error Error: bitcoin.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["bitcoin.getWalletBalance(<params>)"],
+      "outcome": "ok \"bitcoin.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["bitcoin.getWalletBalance(<params>)"],
+      "outcome": "error Error: bitcoin.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["bitcoin.getWalletBalances(<params>)"],
+      "outcome": "ok \"bitcoin.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["bitcoin.getWalletBalances(<params>)"],
+      "outcome": "error Error: bitcoin.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3ae643bf9eb543f9e429fe9760c0d2289b1c0ba0122249a8583f44f8537106b)",
+        "bitcoin.deposit(<params>)"
+      ],
+      "outcome": "ok \"bitcoin.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3ae643bf9eb543f9e429fe9760c0d2289b1c0ba0122249a8583f44f8537106b)",
+        "bitcoin.deposit(<params>)"
+      ],
+      "outcome": "ok \"bitcoin.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["bitcoin.deposit(<params>)"],
+      "outcome": "ok \"bitcoin.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3ae643bf9eb543f9e429fe9760c0d2289b1c0ba0122249a8583f44f8537106b)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3ae643bf9eb543f9e429fe9760c0d2289b1c0ba0122249a8583f44f8537106b)",
+        "bitcoin.deposit(<params>)"
+      ],
+      "outcome": "error Error: bitcoin.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
+        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
+        "bitcoin.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"bitcoin.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
+        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
+        "bitcoin.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"bitcoin.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": [
+        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
+        "bitcoin.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"bitcoin.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
+        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
+        "bitcoin.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: bitcoin.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "bitcoin.waitForTransactionReceipt({\"pollingIntervalMs\":60000,\"maxTimeoutMs\":3600000,\"chainKey\":\"bitcoin\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"bitcoin.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "bitcoin.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"bitcoin\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"bitcoin.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "bitcoin.waitForTransactionReceipt({\"pollingIntervalMs\":60000,\"maxTimeoutMs\":3600000,\"chainKey\":\"bitcoin\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: bitcoin.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain bitcoin"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain bitcoin"
+    }
+  },
+  "redbelly": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x9d868e55a7b2c913c80c2a7a32a611bb95b7829ca01396d402666d308c22b189)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x9d868e55a7b2c913c80c2a7a32a611bb95b7829ca01396d402666d308c22b189)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x9d868e55a7b2c913c80c2a7a32a611bb95b7829ca01396d402666d308c22b189)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x9d868e55a7b2c913c80c2a7a32a611bb95b7829ca01396d402666d308c22b189)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8d61964fb10d63b195f666c15520f11e31fee5d1b413bcf619692d06e298ac31)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8d61964fb10d63b195f666c15520f11e31fee5d1b413bcf619692d06e298ac31)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8d61964fb10d63b195f666c15520f11e31fee5d1b413bcf619692d06e298ac31)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8d61964fb10d63b195f666c15520f11e31fee5d1b413bcf619692d06e298ac31)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8d61964fb10d63b195f666c15520f11e31fee5d1b413bcf619692d06e298ac31)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8d61964fb10d63b195f666c15520f11e31fee5d1b413bcf619692d06e298ac31)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x8d61964fb10d63b195f666c15520f11e31fee5d1b413bcf619692d06e298ac31)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"redbelly\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"redbelly\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"redbelly\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain redbelly"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain redbelly"
+    }
+  },
+  "0x2019.kaia": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xda4d0114a5a879c9279da7dc98f3dfb6a4a17d678ed1859dc3cce80260dc66d3)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xda4d0114a5a879c9279da7dc98f3dfb6a4a17d678ed1859dc3cce80260dc66d3)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xda4d0114a5a879c9279da7dc98f3dfb6a4a17d678ed1859dc3cce80260dc66d3)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xda4d0114a5a879c9279da7dc98f3dfb6a4a17d678ed1859dc3cce80260dc66d3)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x3fe0d5f3252987a92433467ed135d81ac9f396ec42847d8a9d42eda850434af8)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x3fe0d5f3252987a92433467ed135d81ac9f396ec42847d8a9d42eda850434af8)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x3fe0d5f3252987a92433467ed135d81ac9f396ec42847d8a9d42eda850434af8)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x3fe0d5f3252987a92433467ed135d81ac9f396ec42847d8a9d42eda850434af8)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x3fe0d5f3252987a92433467ed135d81ac9f396ec42847d8a9d42eda850434af8)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x3fe0d5f3252987a92433467ed135d81ac9f396ec42847d8a9d42eda850434af8)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x3fe0d5f3252987a92433467ed135d81ac9f396ec42847d8a9d42eda850434af8)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"0x2019.kaia\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"0x2019.kaia\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"0x2019.kaia\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0x2019.kaia"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain 0x2019.kaia"
+    }
+  },
+  "stacks": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"stacks\""
+    },
+    "estimateGas": {
+      "calls": ["stacks.estimateGas(<params>)"],
+      "outcome": "ok \"stacks.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["stacks.estimateGas(<params>)"],
+      "outcome": "error Error: stacks.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["stacks.getDeposit(<params>)"],
+      "outcome": "ok \"stacks.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["stacks.getDeposit(<params>)"],
+      "outcome": "error Error: stacks.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["stacks.getWalletBalance(<params>)"],
+      "outcome": "ok \"stacks.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["stacks.getWalletBalance(<params>)"],
+      "outcome": "error Error: stacks.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["stacks.getWalletBalances(<params>)"],
+      "outcome": "ok \"stacks.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["stacks.getWalletBalances(<params>)"],
+      "outcome": "error Error: stacks.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x54a73cc5ea9e3c1a18b57bedc9eb0534f1376613a03e7e2890c5ca8264e4e33f)",
+        "stacks.deposit(<params>)"
+      ],
+      "outcome": "ok \"stacks.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x54a73cc5ea9e3c1a18b57bedc9eb0534f1376613a03e7e2890c5ca8264e4e33f)",
+        "stacks.deposit(<params>)"
+      ],
+      "outcome": "ok \"stacks.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["stacks.deposit(<params>)"],
+      "outcome": "ok \"stacks.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x54a73cc5ea9e3c1a18b57bedc9eb0534f1376613a03e7e2890c5ca8264e4e33f)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x54a73cc5ea9e3c1a18b57bedc9eb0534f1376613a03e7e2890c5ca8264e4e33f)",
+        "stacks.deposit(<params>)"
+      ],
+      "outcome": "error Error: stacks.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x4ffa358d6588063beb49af07c3a0a0dfb932bd91aa388b6ed39d05efc488e84a)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x4ffa358d6588063beb49af07c3a0a0dfb932bd91aa388b6ed39d05efc488e84a)",
+        "stacks.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"stacks.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x4ffa358d6588063beb49af07c3a0a0dfb932bd91aa388b6ed39d05efc488e84a)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x4ffa358d6588063beb49af07c3a0a0dfb932bd91aa388b6ed39d05efc488e84a)",
+        "stacks.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"stacks.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["stacks.sendMessage(<params>)"],
+      "outcome": "ok \"stacks.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x4ffa358d6588063beb49af07c3a0a0dfb932bd91aa388b6ed39d05efc488e84a)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x4ffa358d6588063beb49af07c3a0a0dfb932bd91aa388b6ed39d05efc488e84a)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x4ffa358d6588063beb49af07c3a0a0dfb932bd91aa388b6ed39d05efc488e84a)",
+        "stacks.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: stacks.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "stacks.waitForTransactionReceipt({\"pollingIntervalMs\":10000,\"maxTimeoutMs\":120000,\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"stacks.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "stacks.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"stacks.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "stacks.waitForTransactionReceipt({\"pollingIntervalMs\":10000,\"maxTimeoutMs\":120000,\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: stacks.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain stacks"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain stacks"
+    }
+  },
+  "hedera": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x88866bcb357aacccefd5178dd35f9799fdf51e91715f0ba314eaf47b45a29e94)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x88866bcb357aacccefd5178dd35f9799fdf51e91715f0ba314eaf47b45a29e94)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x88866bcb357aacccefd5178dd35f9799fdf51e91715f0ba314eaf47b45a29e94)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x88866bcb357aacccefd5178dd35f9799fdf51e91715f0ba314eaf47b45a29e94)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x948f7fdadd234414ae20d57c522b394a025c6151188f4bec6bc5b58e812b2c8a)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x948f7fdadd234414ae20d57c522b394a025c6151188f4bec6bc5b58e812b2c8a)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x948f7fdadd234414ae20d57c522b394a025c6151188f4bec6bc5b58e812b2c8a)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x948f7fdadd234414ae20d57c522b394a025c6151188f4bec6bc5b58e812b2c8a)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x948f7fdadd234414ae20d57c522b394a025c6151188f4bec6bc5b58e812b2c8a)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x948f7fdadd234414ae20d57c522b394a025c6151188f4bec6bc5b58e812b2c8a)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x948f7fdadd234414ae20d57c522b394a025c6151188f4bec6bc5b58e812b2c8a)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":60000,\"chainKey\":\"hedera\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"hedera\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":60000,\"chainKey\":\"hedera\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain hedera"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain hedera"
+    }
+  },
+  "tron": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"tron\""
+    },
+    "estimateGas": {
+      "calls": ["tron.estimateGas(<params>)"],
+      "outcome": "ok \"tron.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["tron.estimateGas(<params>)"],
+      "outcome": "error Error: tron.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["tron.getDeposit(<params>)"],
+      "outcome": "ok \"tron.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["tron.getDeposit(<params>)"],
+      "outcome": "error Error: tron.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["tron.getWalletBalance(<params>)"],
+      "outcome": "ok \"tron.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["tron.getWalletBalance(<params>)"],
+      "outcome": "error Error: tron.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["tron.getWalletBalances(<params>)"],
+      "outcome": "ok \"tron.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["tron.getWalletBalances(<params>)"],
+      "outcome": "error Error: tron.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": ["tron.deposit(<params>)"],
+      "outcome": "ok \"tron.deposit result\""
+    },
+    "deposit signed": {
+      "calls": ["tron.deposit(<params>)"],
+      "outcome": "ok \"tron.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["tron.deposit(<params>)"],
+      "outcome": "ok \"tron.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": ["tron.deposit(<params>)"],
+      "outcome": "ok \"tron.deposit result\""
+    },
+    "deposit raw, service fails": {
+      "calls": ["tron.deposit(<params>)"],
+      "outcome": "error Error: tron.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa2e0f3da43e599b73e5bc0b3fbc9ad9be0853151947c52cbce6fc33980378bfb)",
+        "tron.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"tron.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa2e0f3da43e599b73e5bc0b3fbc9ad9be0853151947c52cbce6fc33980378bfb)",
+        "tron.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"tron.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["tron.sendMessage(<params>)"],
+      "outcome": "ok \"tron.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa2e0f3da43e599b73e5bc0b3fbc9ad9be0853151947c52cbce6fc33980378bfb)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa2e0f3da43e599b73e5bc0b3fbc9ad9be0853151947c52cbce6fc33980378bfb)",
+        "tron.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: tron.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "tron.waitForTransactionReceipt({\"pollingIntervalMs\":3000,\"maxTimeoutMs\":90000,\"chainKey\":\"tron\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"tron.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "tron.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"tron\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"tron.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "tron.waitForTransactionReceipt({\"pollingIntervalMs\":3000,\"maxTimeoutMs\":90000,\"chainKey\":\"tron\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: tron.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": ["tron.getDepositRecord(\"0xabc\")"],
+      "outcome": "returns \"tron.getDepositRecord result\""
+    },
+    "submitMpcDeposit": {
+      "calls": ["tron.submitDeposit(\"0xabc\")"],
+      "outcome": "returns \"tron.submitDeposit result\""
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": ["tron.getWithdrawalRecord(\"tracking-1\")"],
+      "outcome": "returns \"tron.getWithdrawalRecord result\""
+    }
+  },
+  "robinhood": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"evm\""
+    },
+    "estimateGas": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "ok \"evm.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["evm.estimateGas(<params>)"],
+      "outcome": "error Error: evm.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "ok \"evm.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["evm.getDeposit(<params>)"],
+      "outcome": "error Error: evm.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "ok \"evm.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["evm.getWalletBalance(<params>)"],
+      "outcome": "error Error: evm.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "ok \"evm.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["evm.getWalletBalances(<params>)"],
+      "outcome": "error Error: evm.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xcdef77098f021356a34da318d225d0cd4d9e015540fd1625f166c90b44f17a94)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xcdef77098f021356a34da318d225d0cd4d9e015540fd1625f166c90b44f17a94)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["evm.deposit(<params>)"],
+      "outcome": "ok \"evm.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xcdef77098f021356a34da318d225d0cd4d9e015540fd1625f166c90b44f17a94)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xcdef77098f021356a34da318d225d0cd4d9e015540fd1625f166c90b44f17a94)",
+        "evm.deposit(<params>)"
+      ],
+      "outcome": "error Error: evm.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6a3bd7916e3e132e456c62da4a0fa532a195b57ffe1fc2e1013309fa00f09152)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6a3bd7916e3e132e456c62da4a0fa532a195b57ffe1fc2e1013309fa00f09152)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6a3bd7916e3e132e456c62da4a0fa532a195b57ffe1fc2e1013309fa00f09152)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6a3bd7916e3e132e456c62da4a0fa532a195b57ffe1fc2e1013309fa00f09152)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["evm.sendMessage(<params>)"],
+      "outcome": "ok \"evm.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6a3bd7916e3e132e456c62da4a0fa532a195b57ffe1fc2e1013309fa00f09152)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6a3bd7916e3e132e456c62da4a0fa532a195b57ffe1fc2e1013309fa00f09152)",
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6a3bd7916e3e132e456c62da4a0fa532a195b57ffe1fc2e1013309fa00f09152)",
+        "evm.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: evm.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"robinhood\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"robinhood\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"evm.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"chainKey\":\"robinhood\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: evm.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain robinhood"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain robinhood"
+    }
+  },
+  "xrp": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"xrp\""
+    },
+    "estimateGas": {
+      "calls": ["xrp.estimateGas(<params>)"],
+      "outcome": "ok \"xrp.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["xrp.estimateGas(<params>)"],
+      "outcome": "error Error: xrp.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["xrp.getDeposit(<params>)"],
+      "outcome": "ok \"xrp.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["xrp.getDeposit(<params>)"],
+      "outcome": "error Error: xrp.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["xrp.getWalletBalance(<params>)"],
+      "outcome": "ok \"xrp.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["xrp.getWalletBalance(<params>)"],
+      "outcome": "error Error: xrp.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["xrp.getWalletBalances(<params>)"],
+      "outcome": "ok \"xrp.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["xrp.getWalletBalances(<params>)"],
+      "outcome": "error Error: xrp.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": ["xrp.deposit(<params>)"],
+      "outcome": "ok \"xrp.deposit result\""
+    },
+    "deposit signed": {
+      "calls": ["xrp.deposit(<params>)"],
+      "outcome": "ok \"xrp.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["xrp.deposit(<params>)"],
+      "outcome": "ok \"xrp.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": ["xrp.deposit(<params>)"],
+      "outcome": "ok \"xrp.deposit result\""
+    },
+    "deposit raw, service fails": {
+      "calls": ["xrp.deposit(<params>)"],
+      "outcome": "error Error: xrp.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x376a8bdbe4b88ca990476c190570b5374113ce66f4f45e65d97777625403d767)",
+        "xrp.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"xrp.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x376a8bdbe4b88ca990476c190570b5374113ce66f4f45e65d97777625403d767)",
+        "xrp.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"xrp.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["xrp.sendMessage(<params>)"],
+      "outcome": "ok \"xrp.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x376a8bdbe4b88ca990476c190570b5374113ce66f4f45e65d97777625403d767)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x376a8bdbe4b88ca990476c190570b5374113ce66f4f45e65d97777625403d767)",
+        "xrp.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: xrp.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "xrp.waitForTransactionReceipt({\"pollingIntervalMs\":3000,\"maxTimeoutMs\":90000,\"chainKey\":\"xrp\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"xrp.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "xrp.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"xrp\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"xrp.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "xrp.waitForTransactionReceipt({\"pollingIntervalMs\":3000,\"maxTimeoutMs\":90000,\"chainKey\":\"xrp\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: xrp.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": ["xrp.getDepositRecord(\"0xabc\")"],
+      "outcome": "returns \"xrp.getDepositRecord result\""
+    },
+    "submitMpcDeposit": {
+      "calls": ["xrp.submitDeposit(\"0xabc\")"],
+      "outcome": "returns \"xrp.submitDeposit result\""
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": ["xrp.getWithdrawalRecord(\"tracking-1\")"],
+      "outcome": "returns \"xrp.getWithdrawalRecord result\""
+    }
+  },
+  "monad": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"monad\""
+    },
+    "estimateGas": {
+      "calls": ["monad.estimateGas(<params>)"],
+      "outcome": "ok \"monad.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["monad.estimateGas(<params>)"],
+      "outcome": "error Error: monad.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["monad.getDeposit(<params>)"],
+      "outcome": "ok \"monad.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["monad.getDeposit(<params>)"],
+      "outcome": "error Error: monad.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["monad.getWalletBalance(<params>)"],
+      "outcome": "ok \"monad.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["monad.getWalletBalance(<params>)"],
+      "outcome": "error Error: monad.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["monad.getWalletBalances(<params>)"],
+      "outcome": "ok \"monad.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["monad.getWalletBalances(<params>)"],
+      "outcome": "error Error: monad.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": ["monad.deposit(<params>)"],
+      "outcome": "ok \"monad.deposit result\""
+    },
+    "deposit signed": {
+      "calls": ["monad.deposit(<params>)"],
+      "outcome": "ok \"monad.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["monad.deposit(<params>)"],
+      "outcome": "ok \"monad.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": ["monad.deposit(<params>)"],
+      "outcome": "ok \"monad.deposit result\""
+    },
+    "deposit raw, service fails": {
+      "calls": ["monad.deposit(<params>)"],
+      "outcome": "error Error: monad.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xc8c8d7deca6dfd7ab63671e6b9b0a6ad8fb2621a74eaf905a278e88b2a912fbe)",
+        "monad.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"monad.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xc8c8d7deca6dfd7ab63671e6b9b0a6ad8fb2621a74eaf905a278e88b2a912fbe)",
+        "monad.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"monad.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["monad.sendMessage(<params>)"],
+      "outcome": "ok \"monad.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xc8c8d7deca6dfd7ab63671e6b9b0a6ad8fb2621a74eaf905a278e88b2a912fbe)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xc8c8d7deca6dfd7ab63671e6b9b0a6ad8fb2621a74eaf905a278e88b2a912fbe)",
+        "monad.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: monad.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "monad.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":90000,\"chainKey\":\"monad\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"monad.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "monad.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"monad\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"monad.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "monad.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":90000,\"chainKey\":\"monad\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: monad.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": ["monad.getDepositRecord(\"0xabc\")"],
+      "outcome": "returns \"monad.getDepositRecord result\""
+    },
+    "submitMpcDeposit": {
+      "calls": ["monad.submitDeposit(\"0xabc\")"],
+      "outcome": "returns \"monad.submitDeposit result\""
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": ["monad.getWithdrawalRecord(\"tracking-1\")"],
+      "outcome": "returns \"monad.getWithdrawalRecord result\""
+    }
+  },
+  "ton": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"ton\""
+    },
+    "estimateGas": {
+      "calls": ["ton.estimateGas(<params>)"],
+      "outcome": "ok \"ton.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["ton.estimateGas(<params>)"],
+      "outcome": "error Error: ton.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["ton.getDeposit(<params>)"],
+      "outcome": "ok \"ton.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["ton.getDeposit(<params>)"],
+      "outcome": "error Error: ton.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["ton.getWalletBalance(<params>)"],
+      "outcome": "ok \"ton.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["ton.getWalletBalance(<params>)"],
+      "outcome": "error Error: ton.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["ton.getWalletBalances(<params>)"],
+      "outcome": "ok \"ton.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["ton.getWalletBalances(<params>)"],
+      "outcome": "error Error: ton.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": ["ton.deposit(<params>)"],
+      "outcome": "ok \"ton.deposit result\""
+    },
+    "deposit signed": {
+      "calls": ["ton.deposit(<params>)"],
+      "outcome": "ok \"ton.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["ton.deposit(<params>)"],
+      "outcome": "ok \"ton.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": ["ton.deposit(<params>)"],
+      "outcome": "ok \"ton.deposit result\""
+    },
+    "deposit raw, service fails": {
+      "calls": ["ton.deposit(<params>)"],
+      "outcome": "error Error: ton.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x1fb4d53beb888c7536876681768d5d0ac91db2e3f7640cbe57700f1104e701d0)",
+        "ton.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"ton.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x1fb4d53beb888c7536876681768d5d0ac91db2e3f7640cbe57700f1104e701d0)",
+        "ton.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"ton.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["ton.sendMessage(<params>)"],
+      "outcome": "ok \"ton.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x1fb4d53beb888c7536876681768d5d0ac91db2e3f7640cbe57700f1104e701d0)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x1fb4d53beb888c7536876681768d5d0ac91db2e3f7640cbe57700f1104e701d0)",
+        "ton.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: ton.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "ton.waitForTransactionReceipt({\"pollingIntervalMs\":5000,\"maxTimeoutMs\":120000,\"chainKey\":\"ton\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"ton.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "ton.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"ton\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"ton.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "ton.waitForTransactionReceipt({\"pollingIntervalMs\":5000,\"maxTimeoutMs\":120000,\"chainKey\":\"ton\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: ton.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": ["ton.getDepositRecord(\"0xabc\")"],
+      "outcome": "returns \"ton.getDepositRecord result\""
+    },
+    "submitMpcDeposit": {
+      "calls": ["ton.submitDeposit(\"0xabc\")"],
+      "outcome": "returns \"ton.submitDeposit result\""
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": ["ton.getWithdrawalRecord(\"tracking-1\")"],
+      "outcome": "returns \"ton.getWithdrawalRecord result\""
+    }
+  },
+  "zcash": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"zcash\""
+    },
+    "estimateGas": {
+      "calls": ["zcash.estimateGas(<params>)"],
+      "outcome": "ok \"zcash.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["zcash.estimateGas(<params>)"],
+      "outcome": "error Error: zcash.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["zcash.getDeposit(<params>)"],
+      "outcome": "ok \"zcash.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["zcash.getDeposit(<params>)"],
+      "outcome": "error Error: zcash.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["zcash.getWalletBalance(<params>)"],
+      "outcome": "ok \"zcash.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["zcash.getWalletBalance(<params>)"],
+      "outcome": "error Error: zcash.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["zcash.getWalletBalances(<params>)"],
+      "outcome": "ok \"zcash.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["zcash.getWalletBalances(<params>)"],
+      "outcome": "error Error: zcash.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": ["zcash.deposit(<params>)"],
+      "outcome": "ok \"zcash.deposit result\""
+    },
+    "deposit signed": {
+      "calls": ["zcash.deposit(<params>)"],
+      "outcome": "ok \"zcash.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["zcash.deposit(<params>)"],
+      "outcome": "ok \"zcash.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": ["zcash.deposit(<params>)"],
+      "outcome": "ok \"zcash.deposit result\""
+    },
+    "deposit raw, service fails": {
+      "calls": ["zcash.deposit(<params>)"],
+      "outcome": "error Error: zcash.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x1fb2f0c7d9ef5e20f4ced0914c83e8e058a5f3ceb72f956fef3fe8bdbe551d5b)",
+        "zcash.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"zcash.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x1fb2f0c7d9ef5e20f4ced0914c83e8e058a5f3ceb72f956fef3fe8bdbe551d5b)",
+        "zcash.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"zcash.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["zcash.sendMessage(<params>)"],
+      "outcome": "ok \"zcash.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x1fb2f0c7d9ef5e20f4ced0914c83e8e058a5f3ceb72f956fef3fe8bdbe551d5b)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x1fb2f0c7d9ef5e20f4ced0914c83e8e058a5f3ceb72f956fef3fe8bdbe551d5b)",
+        "zcash.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: zcash.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "zcash.waitForTransactionReceipt({\"pollingIntervalMs\":15000,\"maxTimeoutMs\":600000,\"chainKey\":\"zcash\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"zcash.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "zcash.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"zcash\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"zcash.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "zcash.waitForTransactionReceipt({\"pollingIntervalMs\":15000,\"maxTimeoutMs\":600000,\"chainKey\":\"zcash\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: zcash.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": ["zcash.getDepositRecord(\"0xabc\")"],
+      "outcome": "returns \"zcash.getDepositRecord result\""
+    },
+    "submitMpcDeposit": {
+      "calls": ["zcash.submitDeposit(\"0xabc\")"],
+      "outcome": "returns \"zcash.submitDeposit result\""
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": ["zcash.getWithdrawalRecord(\"tracking-1\")"],
+      "outcome": "returns \"zcash.getWithdrawalRecord result\""
+    }
+  },
+  "cardano": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"cardano\""
+    },
+    "estimateGas": {
+      "calls": ["cardano.estimateGas(<params>)"],
+      "outcome": "ok \"cardano.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["cardano.estimateGas(<params>)"],
+      "outcome": "error Error: cardano.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["cardano.getDeposit(<params>)"],
+      "outcome": "ok \"cardano.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["cardano.getDeposit(<params>)"],
+      "outcome": "error Error: cardano.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["cardano.getWalletBalance(<params>)"],
+      "outcome": "ok \"cardano.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["cardano.getWalletBalance(<params>)"],
+      "outcome": "error Error: cardano.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["cardano.getWalletBalances(<params>)"],
+      "outcome": "ok \"cardano.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["cardano.getWalletBalances(<params>)"],
+      "outcome": "error Error: cardano.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": ["cardano.deposit(<params>)"],
+      "outcome": "ok \"cardano.deposit result\""
+    },
+    "deposit signed": {
+      "calls": ["cardano.deposit(<params>)"],
+      "outcome": "ok \"cardano.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["cardano.deposit(<params>)"],
+      "outcome": "ok \"cardano.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": ["cardano.deposit(<params>)"],
+      "outcome": "ok \"cardano.deposit result\""
+    },
+    "deposit raw, service fails": {
+      "calls": ["cardano.deposit(<params>)"],
+      "outcome": "error Error: cardano.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x57264db4615c7b31d0e0930672d3084d79a78b2f615b3a210a01f517a913ba6b)",
+        "cardano.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"cardano.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x57264db4615c7b31d0e0930672d3084d79a78b2f615b3a210a01f517a913ba6b)",
+        "cardano.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"cardano.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["cardano.sendMessage(<params>)"],
+      "outcome": "ok \"cardano.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x57264db4615c7b31d0e0930672d3084d79a78b2f615b3a210a01f517a913ba6b)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x57264db4615c7b31d0e0930672d3084d79a78b2f615b3a210a01f517a913ba6b)",
+        "cardano.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: cardano.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "cardano.waitForTransactionReceipt({\"pollingIntervalMs\":15000,\"maxTimeoutMs\":900000,\"chainKey\":\"cardano\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"cardano.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "cardano.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"cardano\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"cardano.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "cardano.waitForTransactionReceipt({\"pollingIntervalMs\":15000,\"maxTimeoutMs\":900000,\"chainKey\":\"cardano\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: cardano.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": ["cardano.getDepositRecord(\"0xabc\")"],
+      "outcome": "returns \"cardano.getDepositRecord result\""
+    },
+    "submitMpcDeposit": {
+      "calls": ["cardano.submitDeposit(\"0xabc\")"],
+      "outcome": "returns \"cardano.submitDeposit result\""
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": ["cardano.getWithdrawalRecord(\"tracking-1\")"],
+      "outcome": "returns \"cardano.getWithdrawalRecord result\""
+    }
+  },
+  "not-a-chain": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "throws TypeError"
+    },
+    "estimateGas": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "estimateGas, service fails": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "getDeposit": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "getDeposit, service fails": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "getWalletBalance": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "getWalletBalance, service fails": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "getWalletBalances": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "getWalletBalances, service fails": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "deposit raw": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "deposit signed": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "deposit raw, skipSimulation": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "deposit raw, simulation refused": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "deposit raw, service fails": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "sendMessage raw": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "sendMessage signed": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "waitForTxReceipt": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "getMpcRelayDeposit": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "submitMpcDeposit": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": [],
+      "outcome": "error TypeError"
+    }
+  }
+}
