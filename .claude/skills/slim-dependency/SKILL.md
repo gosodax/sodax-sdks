@@ -58,7 +58,7 @@ Name it `packages/<name>-sdk`, package name `@sodax/<name>-sdk`. Start from the 
 - `package.json`: `"private": true`, `"version": "0.0.0"`, `"type": "module"`, `"sideEffects": false`,
   `exports` per entry, the `license` of the upstream code, and an `upstream` object recording each
   source package's `repository`, `version` and full `commit`. Scripts: `build`, `checkTs`, `test`,
-  `lint`, `pretty`, `check:knip`, `clean`. Runtime `dependencies` only for what the kept code
+  `lint`, `pretty`, `clean`. Runtime `dependencies` only for what the kept code
   needs, preferring what consumers already ship. Never add it to `sdks-publish.yml`.
 - `LICENSE`: the upstream license text verbatim (one per upstream license when they differ).
 - `NOTICE`: the package name, upstream copyright lines, each source package with version and short
@@ -67,8 +67,8 @@ Name it `packages/<name>-sdk`, package name `@sodax/<name>-sdk`. Start from the 
   carry over the upstream `NOTICE` contents too.
 - `AGENTS.md` (what it holds, then the rules no check enforces) and a 5-line `CLAUDE.md` shim; `README.md` stating it
   is private and never installed directly, with absolute GitHub links.
-- `biome.json` extending the root, `knip.json`, `tsconfig.json`, `tsconfig.check.json` (adds
-  `test/`), `vitest.config.ts`.
+- `biome.json` extending the root, `tsconfig.json`, `tsconfig.check.json` (adds `test/`),
+  `vitest.config.ts`, and a `workspaces` entry in the root `knip.json`.
 
 Layout, by case:
 
@@ -129,8 +129,9 @@ For each `@sodax/*` package that imported the upstream code:
   npm), and add its name to `PRIVATE_PACKAGES` in the consumer's `tsdown.config.ts`, which bundles its
   code and declarations. A consumer `dist` must never import the package.
 - Declare the private package's runtime dependencies on every consumer that bundles code reaching them.
-- Add it to the consumer's `knip.json` `ignoreDependencies`, and add the package to
-  `NO_SKILL_PACKAGES` in `scripts/ai-drift-scope.mjs`.
+- When a consumer declares a dependency only for the bundled code, list it in that consumer's
+  `ignoreDependencies` in the root `knip.json`. Add the package to `NO_SKILL_PACKAGES` in
+  `scripts/ai-drift-scope.mjs`.
 - Route it from the root `AGENTS.md` package table. That file has a hard line cap
   (`pnpm check:ai-dev-files`), so private slim packages share one row: extend that row's role and
   guide links instead of adding a row. If the row does not exist yet, creating it means merging or
@@ -154,7 +155,8 @@ For each `@sodax/*` package that imported the upstream code:
 
 ## 8. Verify and open the pull request
 
-- Package gates: `cd packages/<name>-sdk && pnpm build && pnpm checkTs && pnpm test && pnpm lint && pnpm check:knip`.
+- Package gates: `cd packages/<name>-sdk && pnpm build && pnpm checkTs && pnpm test && pnpm lint`, then
+  `pnpm check:knip` and `pnpm check:api` from the root.
 - Repo gates and review loop: follow `.github/pr-readiness.md`.
 - Dist check: grep every consumer `dist` (`.mjs`, `.cjs`, `.d.ts`) for the upstream package names
   and `@sodax/<name>-sdk`; expect none, and expect the public types inlined. `apps/node-cjs` still loads.
@@ -171,5 +173,5 @@ For each `@sodax/*` package that imported the upstream code:
 - PR body: a before/after table (slice, package, install closure), what the parity suite covers,
   licensing notes, type-level and runtime breaks, the live checks not run here with exact
   commands (`apps/node` smoke script, `apps/demo` wallet flow), and the other in-flight slimming
-  pull requests it conflicts with on shared files (`pnpm-workspace.yaml`, tsdown and knip configs,
+  pull requests it conflicts with on shared files (`pnpm-workspace.yaml`, tsdown configs, `knip.json`,
   `scripts/ai-drift-scope.mjs`, root `AGENTS.md`, the migration guide) and their merge order.

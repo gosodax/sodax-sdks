@@ -59,11 +59,10 @@
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo",
-    "check-exports": "attw --pack --ignore-rules=cjs-resolves-to-esm",
+    "check-exports": "publint --strict && attw --pack --ignore-rules=cjs-resolves-to-esm",
     "check:no-duplicate-bundling": "node scripts/verify-no-duplicate-bundling.mjs",
     "check:dist-self-contained": "node scripts/verify-dist-self-contained.mjs",
-    "check:runtime-smoke": "node scripts/verify-runtime-smoke.mjs",
-    "check:knip": "knip"
+    "check:runtime-smoke": "node scripts/verify-runtime-smoke.mjs"
   },
   "devDependencies": {
     "@stacks/connect": "catalog:",
@@ -73,7 +72,7 @@
     "tsdown": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",
-    "knip": "catalog:",
-    "@arethetypeswrong/cli": "catalog:"
+    "@arethetypeswrong/cli": "catalog:",
+    "publint": "catalog:"
   }
 }

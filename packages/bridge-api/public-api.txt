@@ -1,0 +1,114 @@
+// Public API of this package, recorded from its build. Update with `pnpm update:api`.
+
+// === @sodax/bridge-api ===
+
+export class BridgeApi implements IBridgeApiV2 {
+    constructor(config: BridgeApiConfig);
+    getTokens(): Promise<{
+        [x: string]: {
+            symbol: string;
+            name: string;
+            decimals: number;
+            address: string;
+            chainKey: string;
+            hubAsset: string;
+            vault: string;
+        }[];
+    }>;
+    getTokensByChain(chainKey: string): Promise<{
+        symbol: string;
+        name: string;
+        decimals: number;
+        address: string;
+        chainKey: string;
+        hubAsset: string;
+        vault: string;
+    }[]>;
+    checkAllowance(body: CreateBridgeIntentParamsV2): Promise<{
+        valid: boolean;
+    }>;
+    approve(body: CreateBridgeIntentParamsV2): Promise<{
+        tx: import("@sodax/types").RawTxReturnType;
+        resetTx?: import("@sodax/types").RawTxReturnType | undefined;
+    }>;
+    createBridgeIntent(body: CreateBridgeIntentParamsV2): Promise<{
+        tx: import("@sodax/types").RawTxReturnType;
+        relayData: {
+            address: string;
+            payload: string;
+        };
+    }>;
+    submitTx(body: BridgeSubmitTxRequestV2): Promise<{
+        success: boolean;
+        data: {
+            status: "duplicate" | "inserted";
+            message: string;
+        };
+    }>;
+    getSubmitTxStatus(query: BridgeSubmitTxStatusQueryV2): Promise<{
+        success: boolean;
+        data: {
+            txHash: string;
+            srcChainKey: string;
+            status: string;
+            failedAtStep?: string | undefined;
+            failureReason?: string | undefined;
+            processingAttempts: number;
+            abandonedAt?: string | undefined;
+            result?: {
+                dstIntentTxHash: string;
+                packetData?: {
+                    src_chain_id: number;
+                    src_tx_hash: string;
+                    src_address: string;
+                    status: "executed" | "executing" | "pending" | "validating";
+                    dst_chain_id: number;
+                    conn_sn: number;
+                    dst_address: string;
+                    dst_tx_hash: string;
+                    signatures: string[];
+                    payload: string;
+                } | undefined;
+            } | undefined;
+            userMessage?: string | undefined;
+        };
+    }>;
+    getFee(body: BridgeFeeRequestV2): Promise<{
+        fee: string;
+    }>;
+    getBridgeableAmount(body: BridgeQuoteRequestV2): Promise<{
+        limit: {
+            amount: string;
+            decimals: number;
+            type: "DEPOSIT_LIMIT" | "WITHDRAWAL_LIMIT";
+        };
+    }>;
+    isBridgeable(body: BridgeQuoteRequestV2): Promise<{
+        bridgeable: boolean;
+    }>;
+}
+export class BridgeApiError extends Error {
+    readonly code: BridgeApiErrorCode;
+    readonly context: BridgeApiErrorContext;
+    constructor(code: BridgeApiErrorCode, message: string, context?: BridgeApiErrorContext, options?: {
+        cause?: unknown;
+    });
+}
+export const API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE: string;
+export interface BridgeApiConfig {
+    baseUrl: string;
+    timeout?: number;
+    fetch?: typeof globalThis.fetch;
+    headers?: Record<string, string>;
+    apiKey?: string;
+}
+export interface BridgeApiErrorContext {
+    endpoint?: string;
+    method?: string;
+    path?: string;
+    status?: number;
+    body?: unknown;
+    issues?: unknown;
+}
+export type BridgeApiErrorCode = 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'HTTP_ERROR' | 'PARSE_ERROR' | 'VALIDATION_ERROR';
+export { IBridgeApiV2 } from '@sodax/types';

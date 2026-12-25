@@ -1,0 +1,119 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignoreWorkspaces": ["apps/*", "packages/assets", "packages/skills"],
+  "ignoreIssues": {
+    "packages/bitcoin-sdk/**": ["enumMembers"],
+    "packages/injective-sdk/**": ["enumMembers"],
+    "packages/pancakeswap-sdk/**": ["enumMembers"],
+    "packages/solana-sdk/**": ["enumMembers"],
+    "packages/stellar-sdk/**": ["enumMembers"],
+    "packages/ton-sdk/**": ["enumMembers"],
+    "packages/wallet-sdk-react/**": ["enumMembers"],
+    "packages/stellar-sdk/src/vendor/**": ["duplicates", "namespaceMembers"]
+  },
+  "workspaces": {
+    ".": {
+      "ignoreDependencies": ["lint-staged"],
+      "ignoreBinaries": ["mint"],
+      "entry": [".claude/skills/*/scripts/*.mjs", "docs/config-tables.js"]
+    },
+    "packages/bitcoin-sdk": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "ignoreDependencies": ["buffer"]
+    },
+    "packages/bridge-api": {
+      "project": ["src/**/*.ts"]
+    },
+    "packages/dapp-kit": {
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "packages/injective-sdk": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/libs": {
+      "project": ["src/**/*.ts", "scripts/**/*.mjs"]
+    },
+    "packages/pancakeswap-sdk": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/sdk": {
+      "entry": ["src/e2e-tests/**/*.test.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": [
+        "@exodus/bytes",
+        "@noble/curves",
+        "@noble/ed25519",
+        "@protobuf-ts/grpcweb-transport",
+        "buffer",
+        "feaxios",
+        "uint8array-extras"
+      ]
+    },
+    "packages/solana-sdk": {
+      "entry": ["test/**/*.test.{ts,tsx}", "src/on-demand/*.ts", "scripts/*.mjs"],
+      "project": ["src/**/*.ts", "test/**/*.{ts,tsx}"],
+      "ignoreDependencies": ["buffer"]
+    },
+    "packages/stellar-sdk": {
+      "entry": ["src/{horizon,rpc,wallet,xdr}.ts", "test/**/*.test.ts", "scripts/*.{cjs,mjs}"],
+      "project": ["src/**/*.ts", "test/**/*.ts", "scripts/*.{cjs,mjs}"]
+    },
+    "packages/swaps-api": {
+      "project": ["src/**/*.ts"]
+    },
+    "packages/ton-sdk": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "ignoreDependencies": ["buffer"]
+    },
+    "packages/types": {
+      "project": ["src/**/*.ts"],
+      "ignore": ["src/near/near-api-js.ts", "src/dex/pancakeswap-infinity.ts"]
+    },
+    "packages/wallet-sdk-core": {
+      "entry": ["src/wallet-providers/*/*.test.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": [
+        "@exodus/bytes",
+        "@noble/ed25519",
+        "@protobuf-ts/grpcweb-transport",
+        "@scure/bip32",
+        "@scure/bip39",
+        "buffer",
+        "feaxios",
+        "uint8array-extras"
+      ]
+    },
+    "packages/wallet-sdk-react": {
+      "entry": ["src/xchains/*/index.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}"],
+      "ignore": ["src/providers/**", "src/constants.ts"],
+      "ignoreDependencies": [
+        "@albedo-link/intent",
+        "@creit.tech/xbull-wallet-connect",
+        "@exodus/bytes",
+        "@lobstrco/signer-extension-api",
+        "@noble/curves",
+        "@noble/ed25519",
+        "@noble/hashes",
+        "@protobuf-ts/grpcweb-transport",
+        "@scure/base",
+        "@stellar/freighter-api",
+        "buffer",
+        "feaxios",
+        "uint8array-extras"
+      ]
+    },
+    "packages/xrp-sdk": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    }
+  },
+  "rules": {
+    "catalog": "off"
+  }
+}

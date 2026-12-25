@@ -23,48 +23,8 @@ import {
 } from "./values/bigint-parts.js";
 import { decodeBytes } from "./values/xdr-value.js";
 
-// Bases (XdrValue, BytesValue, …) and the schema-builder primitives.
-//
-// Curated re-exports of the js-xdr runtime surface consumers need to work
-// with SDK schemas (typing schema-generic helpers). Re-exported here so
-// consumers get the exact copy the SDK's schemas were built against —
-// Reader/Writer and the schema-builder factories (struct, union,
-// enumType, …) are internal runtime/authoring APIs and are deliberately
-// not re-exported.
-export { XdrError, BaseType } from "@stellar/js-xdr";
-export type { XdrType, DecodeOptions, EncodeOptions } from "@stellar/js-xdr";
-export {
-  XdrValue,
-  encodeBytes,
-  decodeBytes,
-  decodeStream,
-  encodeArray,
-  decodeArray,
-  type XdrArrayOptions,
-  type XdrFormat,
-  type JsonValue,
-  type XdrValueConstructor,
-} from "./values/xdr-value.js";
-export { BytesValue, type BytesEncoding } from "./values/bytes-value.js";
-export { EnumValue } from "./values/enum-value.js";
-export { XdrString, xdrString } from "./values/xdr-string.js";
-export {
-  BigIntValue,
-  bigIntTo128Parts,
-  partsTo128BigInt,
-  bigIntTo256Parts,
-  partsTo256BigInt,
-  type Int128Parts as Int128PartsLegacy,
-  type Int256Parts as Int256PartsLegacy,
-} from "./values/bigint-value.js";
-
-
-// DX overlays. The bigint-valued `Int128`/`Uint128`/`Int256`/`Uint256` wrap
-// the generated parts structs without changing wire shape.
-export { Int128 } from "./dx/int128.js";
-export { Uint128 } from "./dx/uint128.js";
-export { Int256 } from "./dx/int256.js";
-export { Uint256 } from "./dx/uint256.js";
+// SODAX: re-exports only the error class; the rest of the runtime surface is gone.
+export { XdrError } from "@stellar/js-xdr";
 
 // -----------------------------------------------------------------------------
 // Primitive shims — `Int64`/`Uint64`/`Int32`/`Uint32`
@@ -147,9 +107,6 @@ function makeBigIntShim(signed: boolean, bits: 64) {
     },
   });
 }
-
-// SODAX: re-exports only the util SODAX uses; the kitchen-sink barrel of generated classes is gone.
-export { isUnionVariant } from "./util.js";
 
 function makeIntShim(signed: boolean, bits: 32) {
   const max = signed ? 2 ** (bits - 1) - 1 : 2 ** bits - 1;
