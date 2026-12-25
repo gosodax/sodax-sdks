@@ -53,6 +53,7 @@ import {
   type Result,
 } from '@sodax/types';
 import type { WalletBalanceMap } from './balance-utils.js';
+import { assetManagerAbi } from '../../abis/index.js';
 import { encodeAddress, encodeTokenIdentifier, reverseEncodeAddress } from '../../utils/shared-utils.js';
 import { getEvmViemChain } from '../../utils/constant-utils.js';
 import { StacksSpokeService } from './StacksSpokeService.js';
@@ -128,6 +129,7 @@ import type {
   WithdrawalRecord,
 } from '../mpcRelay/MpcRelayApiService.js';
 import { Erc20Service, type Erc20ApprovalPlan, type Erc20ApproveParams } from '../erc-20/Erc20Service.js';
+import { EvmAssetManagerService } from '../hub/EvmAssetManagerService.js';
 import type { RequestTrustlineParams, StellarDestinationReadiness } from './StellarSpokeService.js';
 import type { WalletMode } from './BitcoinSpokeService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
@@ -822,7 +824,10 @@ export class SpokeService {
 
       const chainId = getIntentRelayChainId(params.srcChainKey);
       const hubAssetManager = this.hubProvider.chainConfig.addresses.assetManager;
-      const { encodedToken, encodedSrcAddress } = this.resolveSimulationEncoding(params.srcChainKey, params.token);
+      const { encodedToken, encodedSrcAddress } = await this.resolveSimulationEncoding(
+        params.srcChainKey,
+        params.token,
+      );
 
       const payload = SpokeService.encodeTransfer(
         encodedToken,
@@ -843,10 +848,11 @@ export class SpokeService {
     }
   }
 
-  private resolveSimulationEncoding(
+  private async resolveSimulationEncoding(
     srcChainKey: Exclude<SpokeChainKey, HubChainKey>,
     token: string,
-  ): { encodedToken: Hex; encodedSrcAddress: Hex } {
+  ): Promise<{ encodedToken: Hex; encodedSrcAddress: Hex }> {
+    if (isMpcRelayChainKeyType(srcChainKey)) return this.readMpcSimulationEncoding(srcChainKey, token);
     const assetManager = this.config.getChainConfig(srcChainKey).addresses.assetManager;
     switch (getChainType(srcChainKey)) {
       case 'ICON':
@@ -860,6 +866,27 @@ export class SpokeService {
           encodedSrcAddress: encodeAddress(srcChainKey, assetManager),
         };
     }
+  }
+
+  /** The MPC relay mints under placeholder ids that only the hub records, so they are read from it. */
+  private async readMpcSimulationEncoding(
+    srcChainKey: MpcRelayChainKey,
+    token: string,
+  ): Promise<{ encodedToken: Hex; encodedSrcAddress: Hex }> {
+    const hubAsset = this.config.getSpokeTokenFromOriginalAssetAddress(srcChainKey, token)?.hubAsset;
+    invariant(hubAsset, `Hub asset not found for token ${token} on ${srcChainKey}`);
+    const { publicClient, chainConfig } = this.hubProvider;
+    const { assetManager } = chainConfig.addresses;
+    const [{ spokeAddress }, encodedSrcAddress] = await Promise.all([
+      EvmAssetManagerService.getAssetInfo(hubAsset, assetManager, publicClient),
+      publicClient.readContract({
+        address: assetManager,
+        abi: assetManagerAbi,
+        functionName: 'spokeAssetManager',
+        args: [getIntentRelayChainId(srcChainKey)],
+      }),
+    ]);
+    return { encodedToken: spokeAddress, encodedSrcAddress };
   }
 
   /** Simulates receiving a message without signature verification; `simulateRecvMessage` always reverts with 'Simulation completed'. */
@@ -1039,6 +1066,8 @@ export class SpokeService {
           return { ok: true, value };
         }
         case 'BITCOIN_MPC': {
+          const verify = await this.verifyDepositSimulation(params);
+          if (!verify.ok) return verify;
           const value = (await this.bitcoinMpc.deposit(
             params as DepositParams<BitcoinMpcChainKey, R>,
           )) satisfies TxReturnType<BitcoinMpcChainKey, R> as DepositReturnType<K, R>;

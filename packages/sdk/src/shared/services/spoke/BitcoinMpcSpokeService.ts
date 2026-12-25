@@ -48,7 +48,7 @@ import {
   type WithdrawalSettledOn,
 } from '../mpcRelay/MpcRelayApiService.js';
 import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from './balance-utils.js';
-import { BitcoinBroadcastRejectedError, createEsploraClient } from './bitcoin-mpc-esplora.js';
+import { BitcoinBroadcastRejectedError, createEsploraClient, MAX_FEE_RATE_SAT_VB } from './bitcoin-mpc-esplora.js';
 import {
   assertBitcoinMpcDeposit,
   bitcoinMpcDepositVsize,
@@ -215,10 +215,10 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
       // The node may have accepted it before the error surfaced; notifying is harmless if it did not.
       const notifiedAfterThrow = await this.submitDeposit(txHash);
       if (!notifiedAfterThrow.ok) {
-        this.config.logger.warn('[BitcoinMpcSpokeService.deposit] relay notify failed after a broadcast error', {
-          txHash,
-          error: notifiedAfterThrow.error,
-        });
+        this.warnWithoutInterruptingDeposit(
+          '[BitcoinMpcSpokeService.deposit] relay notify failed after a broadcast error',
+          { txHash, error: notifiedAfterThrow.error },
+        );
       }
       throw new IndeterminateOutcomeError(`Settle txHash ${txHash} and do not send again.`, { cause: error, txHash });
     }
@@ -230,7 +230,7 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
     }
     const notified = await this.submitDeposit(txHash);
     if (!notified.ok) {
-      this.config.logger.warn(
+      this.warnWithoutInterruptingDeposit(
         '[BitcoinMpcSpokeService.deposit] relay notify failed; settle or submitMpcDeposit re-notifies it',
         {
           txHash,
@@ -239,6 +239,14 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
       );
     }
     return txHash satisfies string as TxReturnType<BitcoinMpcChainKey, R>;
+  }
+
+  private warnWithoutInterruptingDeposit(...args: Parameters<ConfigService['logger']['warn']>): void {
+    try {
+      this.config.logger.warn(...args);
+    } catch {
+      // The BTC may be sent already: a caller's logger must not replace the txid with its own error.
+    }
   }
 
   /** The unsigned deposit over the sender's confirmed UTXOs, at the current fee rate. */
@@ -323,12 +331,12 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
   public async getDeposit(params: GetDepositParams<BitcoinMpcChainKey>): Promise<bigint> {
     const { kind } = parseBitcoinMpcAddress(params.srcAddress);
     const esplora = this.esplora;
-    const [utxos, feeRate] = await Promise.all([esplora.getUtxos(params.srcAddress), esplora.getFeeRate()]);
-    return spendableBitcoinMpcBalance(
-      utxos.filter(u => u.confirmed),
-      kind,
-      feeRate,
-    );
+    const confirmed = (await esplora.getUtxos(params.srcAddress)).filter(u => u.confirmed);
+    const spendableAt = (feeRate: number) => spendableBitcoinMpcBalance(confirmed, kind, feeRate);
+    // A higher rate only drops small coins, so when the lowest and highest rates agree the live one cannot matter.
+    const balance = spendableAt(1);
+    if (balance === spendableAt(MAX_FEE_RATE_SAT_VB)) return balance;
+    return spendableAt(await esplora.getFeeRate());
   }
 
   public async getWalletBalance(params: GetBalanceParams<BitcoinMpcChainKey>): Promise<bigint> {

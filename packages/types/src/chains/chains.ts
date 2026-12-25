@@ -1784,6 +1784,7 @@ export const spokeChainConfig = {
   } as const satisfies CardanoSpokeChainConfig,
   [ChainKeys.BITCOIN_MPC_MAINNET]: {
     chain: baseChainInfo[ChainKeys.BITCOIN_MPC_MAINNET] satisfies BaseChainInfo<'BITCOIN_MPC'>,
+    // Esplora: this public endpoint is rate limited per IP; point this at your own for production traffic.
     rpcUrl: 'https://blockstream.info/api',
     // MPC-relay REST endpoint (notify + deposit-address). Not the intent relay.
     mpcRelayApiEndpoint: 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com',

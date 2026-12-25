@@ -188,17 +188,31 @@ export function toSignedBitcoinTransaction(walletResult: string): Transaction {
 
 /**
  * Reads what a Bitcoin wallet returned for the `psbt` of a raw deposit: a raw transaction in hex, or a signed PSBT in hex
- * or Base64. Save both fields before broadcasting `rawTx`, so a retry sends the same transaction.
+ * or Base64. Save both fields before broadcasting `rawTx`, so a retry sends the same transaction. Throws when an input is
+ * unsigned or uses an uncompressed key.
  */
 export function readSignedBitcoinTx(signed: string): { txHash: string; rawTx: string } {
   const tx = toSignedBitcoinTransaction(signed.trim().replace(/^0x/i, ''));
   if (tx.ins.length === 0 || tx.ins.some(input => input.script.length === 0 && input.witness.length === 0)) {
     throw new Error('The Bitcoin transaction is not fully signed');
   }
+  for (const input of tx.ins) {
+    // Legacy inputs only: a node refuses an uncompressed key in a SegWit one.
+    const [, pubkey] = script.decompile(input.script) ?? [];
+    if (Buffer.isBuffer(pubkey)) assertCompressedKey(pubkey);
+  }
   return { txHash: tx.getId(), rawTx: tx.toHex() };
 }
 
 const isSighashAll = (sig: Uint8Array): boolean => sig[sig.length - 1] === SIGHASH_ALL;
+
+/** The relay takes withdraw signatures from compressed keys only, so BTC deposited with another key could not come back. */
+function assertCompressedKey(pubkey: Uint8Array): void {
+  if (pubkey.length === 33) return;
+  throw new Error(
+    '[bitcoin-mpc] an address with an uncompressed public key cannot own MPC Bitcoin funds: move the BTC to a bc1q… or bc1p… address first',
+  );
+}
 
 /** The sender's spend of one input, signed SIGHASH_ALL (or Taproot default): the relay's condition for running the payload. */
 function assertOwnerSpend(tx: Transaction, index: number, owner: ParsedBitcoinMpcAddress): void {
@@ -218,6 +232,7 @@ function assertOwnerSpend(tx: Transaction, index: number, owner: ParsedBitcoinMp
   if (!Buffer.isBuffer(sig) || !Buffer.isBuffer(pubkey)) fail('expected a signature and a public key');
   if (!isSighashAll(sig)) fail('sighash is not ALL');
   if (!btcCrypto.hash160(pubkey).equals(Buffer.from(owner.identity))) fail('foreign key');
+  assertCompressedKey(pubkey);
 }
 
 /**

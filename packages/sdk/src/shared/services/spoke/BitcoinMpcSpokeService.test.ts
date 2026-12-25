@@ -261,6 +261,28 @@ describe('BitcoinMpcSpokeService.deposit', () => {
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.any(String), '322', txid);
   });
 
+  it.each([
+    ['resolves to the txid', false],
+    ['keeps the txid in the uncertain error', true],
+  ])('%s when notify fails and the app logger throws', async (_label, broadcastFails) => {
+    // The retry waits between attempts; on real timers that is seconds and times out under load.
+    vi.useFakeTimers();
+    esplora.broadcastFails = broadcastFails;
+    vi.mocked(MpcRelayApiService.notify).mockResolvedValue({ ok: false, error: new Error('relay 503') });
+    const warn = vi.spyOn(sodax.config.logger, 'warn').mockImplementation(() => {
+      throw new Error('logger unavailable');
+    });
+    const pending = service.deposit(depositParams(P2WPKH, walletFor(P2WPKH))).catch((error: unknown) => error);
+    await vi.runAllTimersAsync();
+    const outcome = await pending;
+    vi.useRealTimers();
+
+    const txid = Transaction.fromHex(broadcasts[0] ?? '').getId();
+    expect(outcome instanceof IndeterminateOutcomeError ? outcome.txHash : outcome).toBe(txid);
+    expect(outcome instanceof IndeterminateOutcomeError).toBe(broadcastFails);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
   it('refuses a deposit the confirmed UTXOs cannot cover', async () => {
     esplora.utxos = [utxo(1, 20_100)];
     await expect(service.deposit(depositParams(P2WPKH, walletFor(P2WPKH)))).rejects.toThrow(/not enough spendable BTC/);
@@ -328,6 +350,31 @@ describe('BitcoinMpcSpokeService.deposit', () => {
     } as never);
     expect(balance).toBe(70_000n);
     expect(await service.getDeposit({ srcChainKey: CHAIN, srcAddress: P2WPKH, token: NATIVE })).toBe(70_000n);
+  });
+
+  it('reads the balance without the fee service when no coin is small enough to depend on the rate', async () => {
+    // Over the ceiling, so asking for the rate would throw. At 500 sat/vB a bc1q input costs 34,000 sat to spend.
+    esplora = { utxos: [utxo(1, 1_000), utxo(2, 34_001)], feeRate: 501 };
+    expect(await service.getDeposit({ srcChainKey: CHAIN, srcAddress: P2WPKH, token: NATIVE })).toBe(34_001n);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts a small coin only while the live rate makes it worth spending, and fails without a rate', async () => {
+    const balance = () => service.getDeposit({ srcChainKey: CHAIN, srcAddress: P2WPKH, token: NATIVE });
+    // At 68 vB the 34,000 sat coin costs 33,932 sat to spend at 499 sat/vB, and all it holds at 500.
+    esplora = { utxos: [utxo(1, 1_000_000), utxo(2, 34_000)], feeRate: 499 };
+    expect(await balance()).toBe(1_034_000n);
+    esplora.feeRate = 500;
+    expect(await balance()).toBe(1_000_000n);
+    esplora.feeRate = 501;
+    await expect(balance()).rejects.toThrow('fee rate 501 sat/vB is over 500');
+  });
+
+  it('refuses a deposit without a fee rate, even when the balance needs none', async () => {
+    esplora = { utxos: [utxo(1, 1_000_000)], feeRate: 501 };
+    const wallet = walletFor(P2WPKH);
+    await expect(service.deposit(depositParams(P2WPKH, wallet))).rejects.toThrow('fee rate 501 sat/vB is over 500');
+    expect(wallet.signTransaction).not.toHaveBeenCalled();
   });
 });
 

@@ -38,8 +38,8 @@ function addressOf(kind: BitcoinMpcAddressKind): string {
 }
 
 /** A funding transaction paying `values` to the owner, so legacy inputs have a real previous transaction. */
-function fundingUtxos(kind: BitcoinMpcAddressKind, values: bigint[]): BitcoinMpcUtxo[] {
-  const owner = parseBitcoinMpcAddress(addressOf(kind));
+function fundingUtxos(kind: BitcoinMpcAddressKind, values: bigint[], address = addressOf(kind)): BitcoinMpcUtxo[] {
+  const owner = parseBitcoinMpcAddress(address);
   const prev = new Transaction();
   prev.addInput(Buffer.alloc(32, 7), 0);
   for (const v of values) prev.addOutput(Buffer.from(owner.script), Number(v));
@@ -68,12 +68,12 @@ function buildBitcoinMpcDeposit(
   return buildBitcoinMpcDepositPsbt({ ...params, selected: selectBitcoinMpcInputs(params) });
 }
 
-function build(kind: BitcoinMpcAddressKind, values: bigint[], amount: bigint) {
-  const owner = parseBitcoinMpcAddress(addressOf(kind));
+function build(kind: BitcoinMpcAddressKind, values: bigint[], amount: bigint, address = addressOf(kind)) {
+  const owner = parseBitcoinMpcAddress(address);
   const built = buildBitcoinMpcDeposit({
     owner,
     tapInternalKey: kind === 'p2tr' ? X_ONLY : undefined,
-    utxos: fundingUtxos(kind, values),
+    utxos: fundingUtxos(kind, values, address),
     reserveScript: RESERVE,
     amount,
     memo: MEMO,
@@ -286,6 +286,12 @@ describe('readSignedBitcoinTx', () => {
     expect(readSignedBitcoinTx(encode(tx, built.psbt))).toEqual({ txHash: tx.getId(), rawTx: tx.toHex() });
   });
 
+  it.each(['p2pkh', 'p2tr'] as const)('reads a signed %s deposit', kind => {
+    const { built } = build(kind, [50_000n], 20_000n);
+    const tx = sign(built.psbt, kind);
+    expect(readSignedBitcoinTx(tx.toHex()).txHash).toBe(tx.getId());
+  });
+
   it('refuses anything not fully signed', () => {
     const { built } = build('p2wpkh', [30_000n, 30_000n], 40_000n);
     expect(() => readSignedBitcoinTx(built.psbt.toBase64())).toThrow();
@@ -314,6 +320,18 @@ describe('assertBitcoinMpcDeposit — inputs', () => {
     expect(() =>
       assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
     ).toThrow(/foreign key/);
+  });
+
+  it('refuses an uncompressed legacy key in both signing paths, since no withdraw signature can match it', () => {
+    const publicKey = Buffer.from(ecc.pointFromScalar(PRIV, false) ?? []);
+    const { address } = payments.p2pkh({ pubkey: publicKey, network: networks.bitcoin });
+    const { owner, built } = build('p2pkh', [50_000n], 20_000n, address);
+    built.psbt.signAllInputs({ ...ecdsaSigner, publicKey });
+    const tx = toSignedBitcoinTransaction(built.psbt.toBase64());
+    expect(() =>
+      assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
+    ).toThrow(/uncompressed public key/);
+    expect(() => readSignedBitcoinTx(tx.toHex())).toThrow(/uncompressed public key/);
   });
 });
 
