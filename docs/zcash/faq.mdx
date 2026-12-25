@@ -1,0 +1,67 @@
+---
+title: "Zcash FAQ"
+description: "The questions Zcash engineers actually ask about integrating SODAX."
+icon: comment-question
+---
+
+#### Do I need to write or deploy a contract?
+
+No. There are no SODAX contracts on Zcash. Deposits and withdrawals settle through the MPC relay, and your integration is TypeScript against `@sodax/sdk` (or the React packages on top of it). You write no on-chain code. The settlement details are in the [Zcash deployment note](/developers/deployments/mainnet#zcash).
+
+#### How does a swap from Zcash actually settle?
+
+Your user pays ZEC to a transparent deposit address the relay derives for that one intent. Once the payment confirms, the relay credits it on the hub network (Sonic), a solver fills the intent on the destination network, and the output lands at the recipient address there. Swaps into Zcash are paid as transparent ZEC to the recipient's `t1…` address by a relay release. An intent from Zcash cannot be cancelled; if nothing fills it, it expires at its deadline and you then settle its refund; see [Refund after expiry](/zcash/swaps#refund-after-expiry).
+
+#### Which assets are supported on Zcash?
+
+Two answers, and the difference matters. On Zcash itself, ZEC is live for swaps and in the money market. The lists are on [Networks & Assets](/zcash/networks-and-assets), read from the backend config API; read them from `sodax.config` at runtime rather than hard-coding them.
+
+But your users are not limited to the Zcash-side list. Every swap is cross-network, so from Zcash they can swap into any asset on the live swap list of any SODAX-supported network.
+
+#### Can users pay from a shielded address?
+
+No. The SDK supports transparent ZEC only: addresses are mainnet `t1…` addresses, deposits are paid from the account's transparent funds, and withdrawals are signed with the transparent address key. The SDK reads and pays transparent balances only.
+
+#### Why does the SDK need my own Zcash node?
+
+Building a deposit reads the address's unspent outputs and balance reads query the address, which needs a Zcash JSON-RPC endpoint with address indexing. The packaged default is empty, and the SDK refuses a deposit without one before any ZEC moves. Set it as shown in the [Quickstart](/zcash/quickstart#2-point-the-sdk-at-a-zcash-node).
+
+#### Do my users need a different wallet?
+
+Not necessarily. In React, `@sodax/wallet-sdk-react` connects Noir Wallet. Another wallet works through a small adapter passed to `ZcashWalletProvider` if it can send a transparent payment and sign a message with the address key, and scripts can use a private key. See [Zcash Wallets](/zcash/wallets).
+
+#### Is there an approve step before swapping or supplying?
+
+No. ZEC has no token allowance, so the quote-to-action path is a single ZEC payment. There is no source allowance on Zcash, so `isAllowanceValid` never asks for an approval. It can still return `false` when a recipient cannot receive the token, for example a missing Stellar or XRP Ledger trustline.
+
+#### What happens if a call fails after my user paid?
+
+Never pay again. A failure that carries `context.srcTxHash` means the ZEC was already sent; resume that deposit with `sodax.spoke.zcash.waitForDeposit` and, for a swap, notify the solver with the hub mint hash. The steps are in [Recovering a swap whose ZEC was sent](/zcash/swaps#recovering-a-swap-whose-zec-was-sent).
+
+#### Is there a minimum amount?
+
+For payouts to Zcash, yes. The relay charges a ZEC release fee and releases nothing once that fee reaches the amount, so the SDK refuses a payout to Zcash at or below the ZEC payout minimum, and a swap from Zcash whose refund would fall at or below it. Read it with `getMpcPayoutMinimum(token)`; the values live in [`MpcRelayPayoutMinimums`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts).
+
+#### Is there a testnet?
+
+No. SODAX is mainnet-only on every network, Zcash included. [Is there a testnet?](/developers/how-to/testnet) explains why and how to test on mainnet with small amounts.
+
+#### What does it cost?
+
+Using SODAX is free: no license, no integration fee, no SDK cost. Trades carry a protocol fee of up to 0.1% (often less), already included in the quote; on top of that you set your own platform fee and keep it. Your integration is a revenue line, not a cost center. See [Monetize SDK](/developers/how-to/monetize_sdk).
+
+#### How do I know if something went wrong?
+
+SDK operations return `Result<T>` rather than throwing. Core swap and money market methods return typed error codes (for example `'RELAY_TIMEOUT'`, `'EXECUTION_FAILED'`) you can branch on, with structured context attached.
+
+#### Where are the audits?
+
+The MPC relay that settles Zcash deposits and withdrawals has its own published report, listed with the rest of the protocol's audits on the [Audits](/developers/audits) page.
+
+#### Can my AI coding assistant do the integration?
+
+Largely, yes. Add the [SODAX MCP](/sodax-mcp) to Claude, Cursor, VS Code, Windsurf, or any MCP-capable client (`https://mcp.sodax.com/mcp`) and it gets live access to the SODAX System: chains, tokens, swap quotes, money market rates, intent history, and auto-synced SDK docs. Use it to scope the integration against your own codebase first, then to write and verify the code. Setup per client is at [mcp.sodax.com](https://mcp.sodax.com/).
+
+#### I want a plan specific to my protocol. Who do I talk to?
+
+Reach the SODAX team through any platform listed at [linktr.ee/go.sodax](https://linktr.ee/go.sodax).

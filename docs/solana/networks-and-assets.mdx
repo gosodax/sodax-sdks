@@ -4,16 +4,19 @@ description: "What is live on Solana today, and the networks and assets your use
 icon: coins
 ---
 
+import LiveListsNote from '/snippets/live-lists-note.mdx';
+import LiveNetworks from '/snippets/live-networks.mdx';
+
 Solana is a spoke network in the SODAX System. User funds stay on Solana; the hub (Sonic) coordinates execution, and solvers settle against deep native liquidity on each network rather than isolated bridge pools.
 
 There are two asset lists to keep straight, and the difference is the point of SODAX:
 
-- **Assets on Solana**: the <span data-sodax-config="count" data-metric="chain-swap-tokens" data-chain="solana">52</span> assets that live on Solana itself. These are what your users hold, send, and receive on Solana; the entry and exit points of any Solana-side flow.
-- **Assets across the SODAX System**: <span data-sodax-config="count" data-metric="swap-tokens">226</span> assets across all supported networks. Every one of them is a valid swap destination or collateral source for your Solana users, because every SODAX action is cross-network by default.
+- **Assets on Solana**: the assets that live on Solana itself. These are what your users hold, send, and receive on Solana; the entry and exit points of any Solana-side flow.
+- **Assets across the SODAX System**: the live lists of every supported network. Your Solana users can swap into anything on the swap lists, and lend and borrow what is on the money market lists, because every SODAX action is cross-network by default.
 
 A user holding SOL is not limited to the Solana-side list. They can swap SOL into ETH on Ethereum, USDC on Base, BTC on Bitcoin, or any other listed asset on any network, in one signed transaction. The on-Solana assets are simply where those journeys start and end on your side.
 
-Every count and list below is read live from the backend config API — `GET https://api.sodax.com/v2/be/config/all` — so it reflects what the backend serves today rather than what an SDK release has listed.
+<LiveListsNote />
 
 ## Assets on Solana
 
@@ -39,11 +42,7 @@ Hub vault addresses per asset are listed in [Swaps: Compatible Assets](/develope
 
 From a Solana-sourced action, users can trade, lend, and borrow across every SODAX-supported network:
 
-<div data-sodax-config="chains">
-
-Live network list loads from the config API — `config.chains` in [`GET /v2/be/config/all`](https://api.sodax.com/v2/be/config/all).
-
-</div>
+<LiveNetworks />
 
 Chain identifiers come from `ChainKeys.*` in the SDK (`ChainKeys.SOLANA_MAINNET` = `'solana'`), and the live chain list from `sodax.config.getSupportedSpokeChains()`. Prefer the config call over hard-coding: networks are added over time.
 

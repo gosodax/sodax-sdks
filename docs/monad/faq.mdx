@@ -1,0 +1,67 @@
+---
+title: "Monad FAQ"
+description: "The questions Monad engineers actually ask about integrating SODAX."
+icon: comment-question
+---
+
+#### Do I need to write or deploy a contract?
+
+No. SODAX has no contracts on Monad at all: it connects Monad to the hub through its MPC relay. Your integration is TypeScript against `@sodax/sdk` (or the React packages on top of it). You write no on-chain code and hold no admin key for any part of the flow.
+
+#### How does a swap from Monad actually settle?
+
+Your user sends one transfer on Monad, MON or an ERC-20 token, to a deposit address the MPC relay derives for that deposit. The relay settles the deposit on the hub network (Sonic), a solver fills the intent on the destination network, and the output lands at the recipient address there. If no solver fills it, the intent expires at its deadline and you then settle its refund; see [Refund after expiry](/monad/swaps#refund-after-expiry).
+
+#### Why does the wallet prompt show an address I don't recognize?
+
+That is the deposit address. The MPC relay derives one for each deposit, so it differs from swap to swap. Before it asks the wallet to send, the SDK checks that the relay's response names the user's own hub wallet.
+
+#### Which assets are supported on Monad?
+
+Two answers, and the difference matters. On Monad itself, MON and ERC-20 tokens are live for swaps. The money market has its own list; see [Money Market on Monad](/monad/money-market).
+
+But your users are not limited to the Monad-side list. Every swap is cross-network, so from Monad they can swap into any asset on the live swap list of any SODAX-supported network. Both lists grow as the backend config adds them; see the live tables in [Networks & Assets](/monad/networks-and-assets).
+
+#### Is there an approve step before swapping or supplying?
+
+No. There is no SODAX contract on Monad to approve: the deposit is a direct transfer to the relay's deposit address, for MON and ERC-20 tokens alike. There is no source allowance on Monad, so `isAllowanceValid` never asks for an approval. It can still return `false` when a recipient cannot receive the token, for example a missing Stellar or XRP Ledger trustline.
+
+#### Can my users cancel a swap from Monad?
+
+No. An intent from Monad cannot be cancelled, so `createIntent` requires a deadline for it, and the refund can be settled after it; see [Refund after expiry](/monad/swaps#refund-after-expiry). For the same reason, limit orders (intents without a deadline) are not available from Monad.
+
+#### What does the user sign to borrow or withdraw?
+
+A message, not a transaction. Borrows and withdrawals from Monad are authorized with an EIP-191 signature over a 32-byte hash, and the relay acts on it. The result carries the relay's `trackingId` instead of a source transaction hash. See [Money Market on Monad](/monad/money-market).
+
+#### Can a swap pay out to any Monad address?
+
+To any valid EVM address. The SDK refuses a recipient that fails its EIP-55 checksum (an all-lowercase address is accepted), before anything is signed.
+
+#### Which RPC endpoint should I use?
+
+Any Monad mainnet RPC endpoint. The SDK config's default is `spokeChainConfig[ChainKeys.MONAD_MAINNET].rpcUrl`; Monad's [network information](https://docs.monad.xyz/developer-essentials/network-information) lists the public endpoints and providers. Pass your own through `rpcUrl` on `EvmWalletProvider`, or per chain in the `@sodax/wallet-sdk-react` config.
+
+#### Is there a testnet?
+
+No. SODAX is mainnet-only on every network, Monad included. [Is there a testnet?](/developers/how-to/testnet) explains why and how to test on mainnet with small amounts.
+
+#### What does it cost?
+
+Using SODAX is free: no license, no integration fee, no SDK cost. Trades carry a protocol fee of up to 0.1% (often less), already included in the quote; on top of that you set your own platform fee and keep it. Your users also pay Monad gas in MON for their deposit transfers. See [Monetize SDK](/developers/how-to/monetize_sdk).
+
+#### How do I know if something went wrong?
+
+SDK operations return `Result<T>` rather than throwing. Core swap and money market methods return typed error codes (for example `'RELAY_TIMEOUT'`, `'EXECUTION_FAILED'`) you can branch on, with structured context attached. After a Monad deposit was sent, that context carries the hash to resume from; see [Recovering a stalled swap](/monad/swaps#recovering-a-stalled-swap).
+
+#### Where are the audits?
+
+The MPC relay that carries Monad deposits and withdrawals has its own published report, listed with the rest of the protocol's audits on the [Audits](/developers/audits) page.
+
+#### Can my AI coding assistant do the integration?
+
+Largely, yes. Add the [SODAX MCP](/sodax-mcp) to Claude, Cursor, VS Code, Windsurf, or any MCP-capable client (`https://mcp.sodax.com/mcp`) and it gets live access to the SODAX System: chains, tokens, swap quotes, money market rates, intent history, and auto-synced SDK docs. Use it to scope the integration against your own codebase first, then to write and verify the code. Setup per client is at [mcp.sodax.com](https://mcp.sodax.com/).
+
+#### I want a plan specific to my protocol. Who do I talk to?
+
+Reach the SODAX team through any platform listed at [linktr.ee/go.sodax](https://linktr.ee/go.sodax).

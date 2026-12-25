@@ -1,0 +1,90 @@
+---
+title: "Money Market on Zcash"
+description: "Cross-network lending and borrowing with transparent ZEC: supply from Zcash, and borrow or withdraw with the payout delivered to Zcash."
+icon: sack-dollar
+---
+
+Fragmented money markets mean lower capital efficiency and worse rates. The SODAX money market pools lending liquidity on the hub while letting users act from any supported network, including Zcash. ZEC deposited from Zcash goes to the `sodaZEC` vault on the hub, which is a money market reserve, so a ZEC holder can supply without your product running its own lending infrastructure.
+
+Four actions, all through `sodax.moneyMarket`: `supply`, `borrow`, `withdraw`, `repay`. Each has a complete one-call form (handles the relay end-to-end) and a `create*Intent` form when you want the transaction only.
+
+On Zcash the actions take two shapes:
+
+- **Supply and repay** are a ZEC payment to a deposit address the relay derives for that action, like a [swap from Zcash](/zcash/swaps). They need the SDK's Zcash RPC set (see the [Quickstart](/zcash/quickstart#2-point-the-sdk-at-a-zcash-node)).
+- **Borrow and withdraw** from Zcash are a signed message with no Zcash transaction. The wallet signs it Bitcoin `signmessage` style with the key behind the `t1…` address, and the call resolves to `{ trackingId, dstChainTxHash }` rather than a transaction pair.
+
+## Supply from Zcash
+
+{/* example: zcash/money-market.ts#supply */}
+```typescript
+// find() returns XToken | undefined, so narrow before using the address
+const zcashTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.ZCASH_MAINNET);
+const zec = zcashTokens.find(t => t.symbol === 'ZEC');
+if (!zec) throw new Error('ZEC is not a supported money-market token');
+
+const srcAddress = await walletProvider.getWalletAddress();
+
+const supplyResult = await sodax.moneyMarket.supply({
+  params: {
+    srcChainKey: ChainKeys.ZCASH_MAINNET,
+    srcAddress,
+    token: zec.address,
+    amount: 10n ** BigInt(zec.decimals), // 1 ZEC
+    action: 'supply',
+  },
+  walletProvider, // IZcashWalletProvider, narrowed by srcChainKey
+});
+
+if (!supplyResult.ok) {
+  // With a srcTxHash the ZEC was already sent: wait for that deposit, never supply again.
+  const srcTxHash = supplyResult.error.context?.srcTxHash;
+  if (!srcTxHash) throw new Error(`Supply failed: ${supplyResult.error.code}`);
+  const deposit = await sodax.spoke.zcash.waitForDeposit(srcTxHash);
+  if (!deposit.ok) throw new Error('Deposit not settled yet: wait again with the same hash', { cause: deposit.error });
+}
+```
+
+A failed supply or repay that carries `context.srcTxHash` has already paid. Wait for that deposit's hub mint with `sodax.spoke.zcash.waitForDeposit`, repeat the wait with the same hash after backing off if it times out, and never call `supply` or `repay` again for it.
+
+## Borrow to Zcash
+
+`dstChainKey` and `dstAddress` choose where the borrowed tokens land; any supported network can be the destination. Here the user acts from Zcash and receives ZEC back on Zcash:
+
+{/* example: zcash/money-market.ts#borrow */}
+```typescript
+import { calculateFeeAmount, getUnmetMpcPayoutMinimum } from '@sodax/sdk';
+
+// The payout to Zcash is checked after the partner fee; the SDK refuses one that misses the ZEC payout minimum.
+const payout = borrowAmount - calculateFeeAmount(borrowAmount, sodax.moneyMarket.partnerFee);
+const unmet = getUnmetMpcPayoutMinimum({ token: zecToken, amount: payout });
+if (unmet) throw new Error(`Borrow more: the ${unmet.symbol} payout after the partner fee misses the payout minimum`);
+
+const borrowResult = await sodax.moneyMarket.borrow({
+  params: {
+    srcChainKey: ChainKeys.ZCASH_MAINNET, // where the caller acts from: a signed message, no Zcash transaction
+    srcAddress: zcashAddress,
+    token: zecToken.address, // token on the destination network
+    amount: borrowAmount,
+    action: 'borrow',
+    dstChainKey: ChainKeys.ZCASH_MAINNET, // deliver ZEC on Zcash
+    dstAddress: zcashAddress,
+  },
+  walletProvider,
+});
+```
+
+A borrow (after its partner fee) or withdraw paid out on Zcash is checked against the ZEC payout minimum, and refused with `VALIDATION_FAILED` at or below it. Whether a reserve can be borrowed at all is in its reserve data (`borrowingEnabled`). The SDK drives the payout leg to Zcash itself, so the call resolves with the Zcash payout transaction as `dstChainTxHash`.
+
+`withdraw` and `repay` follow the same shapes. If a borrow or withdraw fails with `context.trackingId`, the signed request was already submitted: resume it with `sodax.spoke.settle` as described in [Borrow Tokens](/developers/packages/foundation/sdk/functional-modules/money_market#borrow-tokens), and do not repeat the call.
+
+## Building a lending UI
+
+`sodax.moneyMarket.data` exposes what you need for rates, positions, and health factors without extra indexing. See [Data Retrieval and Formatting](/developers/packages/foundation/sdk/functional-modules/money_market#data-retrieval-and-formatting).
+
+## Error handling
+
+The module returns typed results. Discriminate on `result.error.code` (`'RELAY_TIMEOUT'`, `'EXECUTION_FAILED'`, …) with structured context on `result.error.context`.
+
+---
+
+Full reference, including intent-only methods, gas estimation, and the per-method error-code table: [Lend / Borrow (Money Market)](/developers/packages/foundation/sdk/functional-modules/money_market).
