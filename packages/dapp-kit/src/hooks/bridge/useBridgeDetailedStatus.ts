@@ -1,16 +1,20 @@
-import {
-  isMpcRelayChainKey,
-  type BridgeDetailedStatusError,
-  type DetailedBridgeStatus,
-  type RequestOverrideConfig,
-  type Result,
-  type SpokeChainKey,
+import type {
+  BridgeDetailedStatusError,
+  DetailedBridgeStatus,
+  RequestOverrideConfig,
+  Result,
+  SpokeChainKey,
 } from '@sodax/sdk';
 import { useRef } from 'react';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useSodaxContext } from '../shared/useSodaxContext.js';
 import type { ReadHookParams } from '../shared/types.js';
-import { advanceNotFoundStreak, INITIAL_NOT_FOUND_STREAK, STATUS_POLL_MS } from '../shared/notFoundStreak.js';
+import {
+  advanceNotFoundStreak,
+  INITIAL_NOT_FOUND_STREAK,
+  mpcRelayPollMs,
+  STATUS_POLL_MS,
+} from '../shared/notFoundStreak.js';
 import {
   getBridgeDetailedStatusRefetchInterval,
   isBridgeMpcRelayRead,
@@ -54,9 +58,11 @@ export const useBridgeDetailedStatus = ({
   const pollKey = srcChainKey && srcTxHash ? `${srcChainKey}:${srcTxHash}:${dstChainKey ?? ''}` : undefined;
   const notFoundStreakRef = useRef({ ...INITIAL_NOT_FOUND_STREAK });
   // The miss budget counts reads, so an end that settles slowly is read at its own chain's pace.
-  const mpcRelayPollMs = (key: SpokeChainKey | undefined): number =>
-    key && isMpcRelayChainKey(key) ? sodax.config.getChainConfig(key).pollingConfig.pollingIntervalMs : 0;
-  const pollMs = Math.max(STATUS_POLL_MS, mpcRelayPollMs(srcChainKey), mpcRelayPollMs(dstChainKey));
+  const pollMs = Math.max(
+    STATUS_POLL_MS,
+    mpcRelayPollMs(sodax.config, srcChainKey) ?? 0,
+    mpcRelayPollMs(sodax.config, dstChainKey) ?? 0,
+  );
 
   return useQuery({
     queryKey: ['bridge', 'detailedStatus', srcChainKey, srcTxHash, ...(dstChainKey ? [dstChainKey] : [])],
@@ -76,7 +82,7 @@ export const useBridgeDetailedStatus = ({
         query.state.dataUpdateCount,
       );
       const { consecutiveNotFound } = notFoundStreakRef.current;
-      return getBridgeDetailedStatusRefetchInterval(data, consecutiveNotFound) && pollMs;
+      return getBridgeDetailedStatusRefetchInterval(data, consecutiveNotFound, pollMs);
     },
     ...queryOptions,
   });

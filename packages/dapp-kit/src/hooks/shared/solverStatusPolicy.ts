@@ -10,7 +10,7 @@ import {
   type SolverIntentStatusResponse,
 } from '@sodax/sdk';
 
-import { MAX_NOT_FOUND_POLLS, STATUS_POLL_MS } from './notFoundStreak.js';
+import { MAX_MPC_RELAY_NOT_FOUND_POLLS, MAX_NOT_FOUND_POLLS, STATUS_POLL_MS } from './notFoundStreak.js';
 
 export type SolverStatusRead = Result<SolverIntentStatusResponse, SolverErrorResponse> | undefined;
 
@@ -38,6 +38,10 @@ export function isSolverNotFound(data: SolverStatusRead): boolean {
   return (data?.ok ? data.value.status : undefined) === SolverIntentStatusCode.NOT_FOUND;
 }
 
+export function isNotDelivered(data: SolverDetailedStatusRead): boolean {
+  return data !== undefined && !data.ok && data.error?.context?.reason === DETAILED_STATUS_NOT_DELIVERED;
+}
+
 /**
  * Only `DETAILED_STATUS_NOT_DELIVERED` failures count as NOT_FOUND; other lookup failures are outages
  * and reset the budget so polling resumes when they end.
@@ -47,14 +51,14 @@ export function toNotFoundBudgetRead(data: SolverDetailedStatusRead): SolverStat
   if (data.ok) {
     return data.value.source === 'solver' ? { ok: true, value: data.value.data } : undefined;
   }
-  return data.error?.context?.reason === DETAILED_STATUS_NOT_DELIVERED
-    ? { ok: true, value: { status: SolverIntentStatusCode.NOT_FOUND } }
-    : undefined;
+  return isNotDelivered(data) ? { ok: true, value: { status: SolverIntentStatusCode.NOT_FOUND } } : undefined;
 }
 
+/** `mintPollMs`: set while the MPC relay has not minted the deposit, which gets that pace and the longer budget. */
 export function getSolverDetailedStatusRefetchInterval(
   data: SolverDetailedStatusRead,
   consecutiveNotFound: number,
+  mintPollMs?: number,
 ): number | false {
   // The SDK returns 401/403 as a Result, so `retryUnlessAuthFailure` never sees it; stop here instead.
   if (data && !data.ok && isAuthFailure(data.error)) return false;
@@ -63,5 +67,6 @@ export function getSolverDetailedStatusRefetchInterval(
     const { status } = data.value.data;
     return status === 'solved' || status === 'failed' ? false : STATUS_POLL_MS;
   }
+  if (mintPollMs !== undefined) return consecutiveNotFound >= MAX_MPC_RELAY_NOT_FOUND_POLLS ? false : mintPollMs;
   return getSolverStatusRefetchInterval(toNotFoundBudgetRead(data), consecutiveNotFound);
 }
