@@ -60,15 +60,16 @@ From the actions you switched, remove:
 
 Keep a small "Bound account" screen where users sign in and:
 
-1. **Close their money-market positions** on `BITCOIN_MAINNET`: repay, then withdraw. These positions do not appear under MPC Bitcoin.
+1. **Cancel their open limit orders** from or to `BITCOIN_MAINNET` with [`useCancelLimitOrder`](https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/swaps#cancel-limit-order-/-cancel-intent). They never expire, and only the user can cancel them. `useBackendUserIntents` lists them by hub wallet. For orders from Bitcoin, that is the hub wallet of the **trading** address, from `useGetUserHubWalletAddress`.
 2. **Renew expired UTXOs**, if there are any, with [`useRenewUtxos`](https://docs.sodax.com/developers/how-to/bitcoin-bound#renew-expired-utxos).
-3. **Withdraw their trading-wallet balance**, BUSD included, to their own address with [`useRadfiWithdraw`](https://docs.sodax.com/developers/how-to/bitcoin-bound#withdraw-from-the-trading-wallet).
+3. **Close their money-market positions** on `BITCOIN_MAINNET`: repay, then withdraw. These positions do not appear under MPC Bitcoin.
+4. **Withdraw their trading-wallet balance**, BUSD included, to their own address with [`useRadfiWithdraw`](https://docs.sodax.com/developers/how-to/bitcoin-bound#withdraw-from-the-trading-wallet).
 
-Do them in this order, because withdrawn positions can land in the trading wallet.
+Do them in this order: repaying spends the trading wallet's UTXOs, and refunds and withdrawn positions can land there.
 
 ## Step 4: Remove Bound
 
-When no user has a Bound position or trading-wallet balance left, delete that screen and the remaining `BITCOIN_MAINNET` code. Until then, the [Bound guide](https://docs.sodax.com/developers/how-to/bitcoin-bound) covers the old flow.
+When no user has an open Bound limit order, position or trading-wallet balance left, delete that screen and the remaining `BITCOIN_MAINNET` code. Until then, the [Bound guide](https://docs.sodax.com/developers/how-to/bitcoin-bound) covers the old flow.
 
 # Agent Instructions: Querying This Documentation
 

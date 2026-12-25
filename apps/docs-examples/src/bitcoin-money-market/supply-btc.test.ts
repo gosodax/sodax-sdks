@@ -71,6 +71,18 @@ describe('supply BTC', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it('pays once when two tabs send at once', async () => {
+    const { sodax, store, create } = setup();
+    create.mockResolvedValue({
+      ok: true,
+      value: { tx: BTC_TX, relayData: { address: '0x01', payload: '0x02' } },
+    } as never);
+    const send = () => sendSupply(sodax, walletProvider, 100_000n, store);
+    const tabs = await Promise.allSettled([send(), send()]);
+    expect(tabs.map(tab => tab.status)).toEqual(['fulfilled', 'rejected']);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   it('starts clean after an error without an ID', async () => {
     const { sodax, store, create } = setup();
     create.mockResolvedValue(failure({}));

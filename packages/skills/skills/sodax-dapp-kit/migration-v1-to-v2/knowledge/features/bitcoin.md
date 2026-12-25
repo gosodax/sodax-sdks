@@ -4,7 +4,7 @@ Pair: [`features/bitcoin.md`](../../../integration/knowledge/features/bitcoin.md
 
 **Do not port the v1 Radfi flow to its v2 hooks.** Bound Exchange (formerly Radfi, `ChainKeys.BITCOIN_MAINNET`) is deprecated. Move Bitcoin actions straight to MPC Bitcoin, `ChainKeys.BITCOIN_MPC_MAINNET`.
 
-**Before you delete anything:** funds and money-market positions in Bound do not move by themselves, and positions opened through Bound do not show up under MPC Bitcoin. If any user still has some, keep the exit screen below until they are out.
+**Before you delete anything:** funds, open limit orders and money-market positions in Bound do not move by themselves, and positions opened through Bound do not show up under MPC Bitcoin. If any user still has some, keep the exit screen below until they are out.
 
 ## What to do with each v1 hook
 
@@ -22,9 +22,10 @@ Pair: [`features/bitcoin.md`](../../../integration/knowledge/features/bitcoin.md
 
 Keep a small screen where users sign in and, in this order:
 
-1. repay and withdraw their money-market positions on `BITCOIN_MAINNET`;
-2. renew expired UTXOs, if there are any;
-3. withdraw the trading-wallet balance to their own address.
+1. cancel their open limit orders from or to `BITCOIN_MAINNET` with `useCancelLimitOrder`. They never expire, and only the user can cancel them. `useBackendUserIntents` lists them by hub wallet: for orders from Bitcoin, the one `useGetUserHubWalletAddress` returns for the **trading** address;
+2. renew expired UTXOs, if there are any, because repaying spends them;
+3. repay and withdraw their money-market positions on `BITCOIN_MAINNET`;
+4. withdraw the trading-wallet balance to their own address.
 
 Details: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound). Only that screen needs the v2 shapes:
 

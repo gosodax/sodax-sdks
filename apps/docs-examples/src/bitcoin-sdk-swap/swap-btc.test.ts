@@ -1,10 +1,30 @@
-import { ChainKeys, Sodax, SodaxError, SolverIntentStatusCode } from '@sodax/sdk';
+import { readFileSync } from 'node:fs';
+import {
+  ChainKeys,
+  DETAILED_STATUS_NOT_DELIVERED,
+  readSignedBitcoinTx,
+  Sodax,
+  SodaxError,
+  SolverIntentStatusCode,
+} from '@sodax/sdk';
 import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getSwapState, type SavedSwap, sendBtc, submitSwap } from './swap-btc.js';
+import { getSwapState, type SavedSwap, sendBtc, signBtc, submitSwap } from './swap-btc.js';
 
-const BTC_TX = 'ab'.repeat(32);
-const HUB_TX = `0x${'11'.repeat(32)}` as const;
+const OWN_SCRIPT = '16001479b000887626b294a914501a4cd226b58b235983';
+/** 100,000 sats to the reserve, the memo, and 49,000 sats of change. */
+const OUTPUTS = [
+  '03a086010000000000160014deffeb5afbb74dd14d730e590aae432c9d51c682',
+  `0000000000000000226a20${'ab'.repeat(32)}`,
+  `68bf000000000000${OWN_SCRIPT}`,
+].join('');
+/** The unsigned payment, from one coin of 150,000 sats that belongs to the test key. */
+const PSBT = Buffer.from(
+  `70736274ff01009c0200000001${'11'.repeat(32)}0000000000ffffffff${OUTPUTS}000000000001011ff049020000000000${OWN_SCRIPT}00000000`,
+  'hex',
+).toString('base64');
+
+const now = () => Math.floor(Date.now() / 1000);
 const btc = { symbol: 'BTC', address: 'btc' };
 const usdc = { symbol: 'USDC', address: '0xusdc' };
 const intent = {
@@ -14,7 +34,7 @@ const intent = {
   outputToken: '0x9Ee17486571917837210824b0d4CAdfe3B324D12',
   inputAmount: 100_000n,
   minOutputAmount: 980n,
-  deadline: 10_000n,
+  deadline: BigInt(now() + 7_200),
   allowPartialFill: false,
   srcChain: 322n,
   dstChain: 30n,
@@ -25,8 +45,10 @@ const intent = {
   feeAmount: 5n,
 };
 
-function setup(saved?: SavedSwap) {
-  const sodax = new Sodax();
+const ESPLORA = 'https://esplora.example/api';
+
+function setup() {
+  const sodax = new Sodax({ chains: { [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: ESPLORA } } });
   const walletProvider = new BitcoinWalletProvider({
     type: 'PRIVATE_KEY',
     privateKey: `0x${'01'.repeat(32)}`, // throwaway key, never funded
@@ -35,121 +57,257 @@ function setup(saved?: SavedSwap) {
   vi.spyOn(sodax.swaps, 'getSupportedSwapTokensByChainId').mockImplementation(
     chain => [chain === ChainKeys.BITCOIN_MPC_MAINNET ? btc : usdc] as never,
   );
-  vi.spyOn(sodax.swaps, 'getSwapDeadline').mockResolvedValue({ ok: true, value: 10_000n });
+  vi.spyOn(sodax.swaps, 'getSwapDeadline').mockResolvedValue({ ok: true, value: intent.deadline });
+  const create = vi.spyOn(sodax.swaps, 'createIntent').mockResolvedValue({
+    ok: true,
+    value: { tx: { psbt: PSBT }, intent, relayData: { address: '0x', payload: '0xbeef' } },
+  } as never);
+  const notice = vi.spyOn(sodax.spoke, 'submitMpcDeposit').mockResolvedValue({ ok: true, value: undefined });
 
-  // Round-trips through JSON, as localStorage and a file do.
-  let entry = saved && JSON.stringify(saved);
+  // One store for all tabs. It round-trips through JSON, as localStorage does.
+  let entry: string | undefined;
   const store = {
     load: (): SavedSwap | undefined => (entry ? JSON.parse(entry) : undefined),
-    save: (swap: SavedSwap) => {
+    save: vi.fn((swap: SavedSwap) => {
       entry = JSON.stringify(swap);
-    },
-    clear: () => {
-      entry = undefined;
+    }),
+    clear: (txHash: string) => {
+      if (store.load()?.submission.txHash === txHash) entry = undefined;
     },
   };
-  let savedAtSend: SavedSwap | undefined;
-  const create = vi.spyOn(sodax.swaps, 'createIntent').mockImplementation(async () => {
-    savedAtSend = store.load();
-    return { ok: true, value: { tx: BTC_TX, intent, relayData: { address: '0x', payload: '0xbeef' } } } as never;
-  });
   const input = { sodax, walletProvider, amount: 100_000n, recipient: '0x01', quotedUsdc: 1_000n };
-  return { sodax, input, store, create, savedAtSend: () => savedAtSend };
+  return { sodax, input, store, create, notice };
 }
 
-const mockSubmitResponse = (body: object, status = 200) =>
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(body), { status }));
-const accepted = { success: true, data: { status: 'inserted', message: 'ok' } };
-const createError = (context: { srcTxHash?: string }) =>
-  ({ ok: false, error: new SodaxError('INTENT_CREATION_FAILED', 'x', { feature: 'swap', context }) }) as never;
+/** Bitcoin and the swap server. `send` and `submit` answer a POST; Bitcoin remembers what it accepted. */
+function mockServers({ lookup = 404, send = (): number => 200, submit = { success: true } } = {}) {
+  const chain = new Set<string>();
+  const sent: string[] = [];
+  const submitted: string[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const body = String(init?.body ?? '');
+    const path = String(url).replace(ESPLORA, '');
+    if (path.endsWith('/submit-tx')) {
+      submitted.push(body);
+      return new Response(JSON.stringify({ data: { status: 'inserted', message: 'not accepted' }, ...submit }));
+    }
+    const id = path.match(/^\/tx\/([0-9a-f]{64})$/)?.[1];
+    if (id) return new Response('', { status: chain.has(id) ? 200 : lookup });
+    if (path !== '/tx' || init?.method !== 'POST') throw new Error(`Unexpected request to ${url}`);
+    sent.push(body);
+    const status = send();
+    if (status === 200) chain.add(readSignedBitcoinTx(body).txHash);
+    return new Response('', { status });
+  });
+  return { sent, submitted };
+}
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
-describe('sendBtc', () => {
-  it('saves the attempt before signing and the submission after', async () => {
-    const t = setup();
-    await sendBtc(t.input, t.store);
-    expect(t.savedAtSend()).toEqual({});
-    expect(t.create.mock.calls[0]?.[0].params).toMatchObject({ minOutputAmount: 980n, allowPartialFill: false });
-    expect(t.store.load()).toMatchObject({ txHash: BTC_TX, submission: expect.any(String) });
+describe('signBtc', () => {
+  it('saves the signed payment and sends nothing', async () => {
+    const { input, store, create } = setup();
+    const { sent } = mockServers();
+    await signBtc(input, store);
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      raw: true,
+      params: { minOutputAmount: 980n, allowPartialFill: false },
+      extras: { srcPublicKey: await input.walletProvider.getPublicKey() },
+    });
+    const saved = store.load();
+    expect(saved?.rawTx).toContain(OUTPUTS); // signed without a change
+    expect(saved?.submission.txHash).toBe(readSignedBitcoinTx(saved?.rawTx ?? '').txHash);
+    expect(sent).toEqual([]);
   });
 
-  it('never sends while a swap is saved', async () => {
-    for (const saved of [{}, { txHash: BTC_TX }]) {
-      const t = setup(saved);
-      await expect(sendBtc(t.input, t.store)).rejects.toThrow('Finish the saved swap first');
-      expect(t.create).not.toHaveBeenCalled();
+  it('saves nothing when the user refuses', async () => {
+    const { input, store } = setup();
+    vi.spyOn(input.walletProvider, 'signTransaction').mockRejectedValue(new Error('refused'));
+    await expect(signBtc(input, store)).rejects.toThrow('refused');
+    expect(store.load()).toBeUndefined();
+  });
+
+  it('saves one swap when two tabs sign at once', async () => {
+    const { input, store } = setup();
+    const tabs = await Promise.allSettled([signBtc(input, store), signBtc(input, store)]);
+    expect(tabs.map(tab => tab.status)).toEqual(['fulfilled', 'rejected']);
+    expect(store.save).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sendBtc', () => {
+  it('sends the saved payment once, however often it runs', async () => {
+    const { sodax, input, store, notice } = setup();
+    const { sent } = mockServers();
+    await signBtc(input, store);
+    const { txHash } = await sendBtc(sodax, store);
+    await sendBtc(sodax, store);
+    expect(sent).toEqual([store.load()?.rawTx]);
+    expect(notice.mock.calls).toEqual([[{ chainKey: ChainKeys.BITCOIN_MPC_MAINNET, txHash }]]);
+  });
+
+  it('sends the same payment again after an unclear answer', async () => {
+    const { sodax, input, store } = setup();
+    const answers = [504, 200];
+    const { sent } = mockServers({ send: () => answers.shift() ?? 500 });
+    await signBtc(input, store);
+    await expect(sendBtc(sodax, store)).rejects.toThrow('did not accept');
+    await sendBtc(sodax, store);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toBe(sent[0]);
+  });
+
+  it('sends nothing while it cannot read the Bitcoin network', async () => {
+    const { sodax, input, store } = setup();
+    const { sent } = mockServers({ lookup: 500 });
+    await signBtc(input, store);
+    await expect(sendBtc(sodax, store)).rejects.toThrow('Cannot read');
+    expect(sent).toEqual([]);
+    expect(store.load()).toBeDefined();
+  });
+
+  it('drops a payment that is too old to send, but never one that was sent', async () => {
+    const { sodax, input, store } = setup();
+    const { sent } = mockServers();
+    await signBtc(input, store);
+    vi.useFakeTimers({ now: Date.now() + 3_700_000, toFake: ['Date'] });
+    await expect(sendBtc(sodax, store)).rejects.toThrow('Too late to send');
+    expect(store.load()).toBeUndefined();
+    expect(sent).toEqual([]);
+
+    vi.useRealTimers();
+    await signBtc(input, store);
+    await sendBtc(sodax, store);
+    vi.useFakeTimers({ now: Date.now() + 3_700_000, toFake: ['Date'] });
+    // The API lost sight of the payment, or does not answer.
+    for (const lookup of [404, 429]) {
+      const later = mockServers({ lookup });
+      await expect(sendBtc(sodax, store)).resolves.toEqual(store.load()?.submission);
+      expect(later.sent).toEqual([]);
     }
   });
 
-  it('keeps the hash an uncertain broadcast reports', async () => {
-    const t = setup();
-    t.create.mockResolvedValueOnce(createError({ srcTxHash: BTC_TX }));
-    await expect(sendBtc(t.input, t.store)).rejects.toThrow();
-    expect(t.store.load()).toEqual({ txHash: BTC_TX });
-    await expect(submitSwap(t.sodax, t.store)).rejects.toThrow('may have been sent');
+  it('checks a sent payment again a day after the deadline, and drops it only if Bitcoin did', async () => {
+    const { sodax, input, store } = setup();
+    mockServers();
+    await signBtc(input, store);
+    await sendBtc(sodax, store);
+    vi.useFakeTimers({ now: Date.now() + (7_200 + 86_400 + 60) * 1_000, toFake: ['Date'] });
+    mockServers({ lookup: 200 });
+    await sendBtc(sodax, store);
+    expect(store.load()).toBeDefined();
+
+    const { sent } = mockServers({ lookup: 404 });
+    await expect(sendBtc(sodax, store)).rejects.toThrow('Too late to send');
+    expect(store.load()).toBeUndefined();
+    expect(sent).toEqual([]);
   });
 
-  it('clears the attempt when nothing was sent', async () => {
-    const t = setup();
-    t.create.mockResolvedValueOnce(createError({}));
-    await expect(sendBtc(t.input, t.store)).rejects.toThrow();
-    expect(t.store.load()).toBeUndefined();
+  it('does not send again when Bitcoin took the payment despite an unclear answer', async () => {
+    const { sodax, input, store, notice } = setup();
+    mockServers({ send: () => 504 });
+    await signBtc(input, store);
+    await expect(sendBtc(sodax, store)).rejects.toThrow('did not accept');
+    expect(notice).not.toHaveBeenCalled();
+
+    vi.useFakeTimers({ now: Date.now() + 3_700_000, toFake: ['Date'] }); // too late to send, but it was sent
+    const { sent } = mockServers({ lookup: 200 });
+    await sendBtc(sodax, store);
+    expect(sent).toEqual([]);
+    expect(notice).toHaveBeenCalledTimes(1);
+    expect(store.load()?.sent).toBe(true);
+  });
+
+  it('leaves a newer swap from another tab alone', async () => {
+    const { sodax, input, store } = setup();
+    await signBtc(input, store);
+    const saved = store.load();
+    if (!saved) throw new Error('nothing saved');
+    const newer = { ...saved, submission: { ...saved.submission, txHash: 'newer' } };
+    mockServers({
+      send: () => {
+        store.save(newer);
+        return 200;
+      },
+    });
+    await expect(sendBtc(sodax, store)).resolves.toEqual(saved.submission);
+    expect(store.load()).toEqual(newer);
   });
 });
 
 describe('submitSwap', () => {
   it('sends the saved intent with exact decimal amounts, and the same body on a repeat', async () => {
-    const t = setup();
-    await sendBtc(t.input, t.store);
-    const fetch = mockSubmitResponse(accepted);
-    await expect(submitSwap(t.sodax, t.store)).resolves.toBe(BTC_TX);
-    await expect(submitSwap(t.sodax, t.store)).resolves.toBe(BTC_TX);
+    const { sodax, input, store } = setup();
+    const { submitted } = mockServers();
+    await signBtc(input, store);
+    const submission = await sendBtc(sodax, store);
+    await submitSwap(sodax, submission);
+    await submitSwap(sodax, submission);
 
-    const bodies = fetch.mock.calls.map(call => String(call[1]?.body));
-    expect(bodies[1]).toBe(bodies[0]);
+    expect(submitted[1]).toBe(submitted[0]);
     const { feeAmount: _, ...sent } = intent;
-    expect(JSON.parse(bodies[0] ?? '')).toEqual({
-      txHash: BTC_TX,
+    expect(JSON.parse(submitted[0] ?? '')).toEqual({
+      txHash: submission.txHash,
       srcChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
-      walletAddress: await t.input.walletProvider.getWalletAddress(),
+      walletAddress: await input.walletProvider.getWalletAddress(),
       relayData: '0xbeef',
       intent: {
         ...sent,
         intentId: '123456789012345678901',
         inputAmount: '100000',
         minOutputAmount: '980',
-        deadline: '10000',
+        deadline: String(intent.deadline),
         srcChain: '322',
         dstChain: '30',
       },
     });
   });
 
-  it('keeps the saved swap when the server does not accept it', async () => {
-    const t = setup();
-    await sendBtc(t.input, t.store);
-    const saved = t.store.load();
-    mockSubmitResponse({ success: false, data: { status: 'inserted', message: 'not accepted' } });
-    await expect(submitSwap(t.sodax, t.store)).rejects.toThrow('not accepted');
-    expect(t.store.load()).toEqual(saved);
-  });
-
-  it('refuses a swap that was interrupted while signing', async () => {
-    const t = setup({});
-    await expect(submitSwap(t.sodax, t.store)).rejects.toThrow('Interrupted');
+  it('throws when the server does not accept the swap', async () => {
+    const { sodax, input, store } = setup();
+    mockServers({ submit: { success: false } });
+    await signBtc(input, store);
+    await expect(submitSwap(sodax, await sendBtc(sodax, store))).rejects.toThrow('not accepted');
   });
 });
 
 describe('getSwapState', () => {
-  it('reads the state, and treats an unreadable status as pending', async () => {
+  const solver = (status: SolverIntentStatusCode) => ({ ok: true, value: { source: 'solver', data: { status } } });
+  const failed = (context: { reason?: string }) => ({
+    ok: false,
+    error: new SodaxError('LOOKUP_FAILED', 'x', { feature: 'swap', context }),
+  });
+  it.each([
+    ['solved', 'the solver paid out', solver(SolverIntentStatusCode.SOLVED)],
+    ['failed', 'the swap was refunded', solver(SolverIntentStatusCode.FAILED)],
+    ['pending', 'the solver works on it', solver(SolverIntentStatusCode.STARTED_NOT_FINISHED)],
+    ['pending', 'the status cannot be read', failed({})],
+    ['stopped', 'the BTC never reached SODAX', failed({ reason: DETAILED_STATUS_NOT_DELIVERED })],
+    ['stopped', 'the solver never heard of it', solver(SolverIntentStatusCode.NOT_FOUND)],
+  ])('is %s when %s', async (state, _label, status) => {
     const { sodax } = setup();
-    const status = vi.spyOn(sodax.swaps, 'getDetailedStatus').mockResolvedValue({
-      ok: true,
-      value: { source: 'solver', dstTxHash: HUB_TX, data: { status: SolverIntentStatusCode.SOLVED } },
-    });
-    await expect(getSwapState(sodax, BTC_TX)).resolves.toBe('solved');
-    status.mockResolvedValue({ ok: false, error: new Error('down') } as never);
-    await expect(getSwapState(sodax, BTC_TX)).resolves.toBe('pending');
+    vi.spyOn(sodax.swaps, 'getDetailedStatus').mockResolvedValue(status as never);
+    await expect(getSwapState(sodax, 'ab')).resolves.toBe(state);
+  });
+});
+
+// The skills hold copies that `docs:sync-examples` does not fill, so compare them here.
+describe('the skill recipes', () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  /** One recipe is a single file, so leave out the imports and the constant that the files share. */
+  const codeOf = (file: string) =>
+    read(`./${file}`)
+      .replace(/^(\/\/ #|import [^;]*;|const BITCOIN =).*\n/gm, '')
+      .trim();
+  const examples = ['swap-btc.ts', 'swap-to-btc.ts', 'finish-swap.ts'];
+  it.each([
+    ['sodax-sdk', 'bitcoin-mpc.md', examples],
+    ['sodax-dapp-kit', 'bitcoin.md', [...examples, 'SwapBtcButton.tsx']],
+  ])('%s shows this code', (skill, recipe, files) => {
+    const text = read(`../../../../packages/skills/skills/${skill}/integration/knowledge/recipes/${recipe}`);
+    for (const file of files) expect(text).toContain(codeOf(file));
   });
 });

@@ -111,7 +111,7 @@ Stellar accounts that have never held the asset have **no** trustline. The SDK r
 - `getPublicKey()`: for a `bc1p…` address, its internal public key in hex (32 or 33 bytes).
 - `signBip322Message(text)`: used by withdraw and borrow. Base64: BIP-137 for `1…`, BIP-322 for `bc1p…`, either for `bc1q…`.
 
-A `1…` and a `bc1q…` address of the same key share one hub wallet. A `bc1p…` address has its own.
+A `1…` and a `bc1q…` address of the same key share one hub wallet. A `bc1p…` address has its own. A `1…` address made from an uncompressed key (old wallets) is refused before any BTC moves: it could deposit but never withdraw.
 
 ---
 

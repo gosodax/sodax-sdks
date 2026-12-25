@@ -176,7 +176,25 @@ await submitSwapTx({ request, apiConfig: { baseURL: 'https://...' } });
 // @ai-snippets-skip
 const { data: status } = useSwapsApiSubmitTxStatus({ params: { txHash, srcChainKey } });
 // status?.data?.status: 'pending' | 'relaying' | 'relayed' | 'posting_execution' | 'posted_execution' | 'solved' | 'failed'
-// status?.data?.result?.releaseTxHash: the payout on Bitcoin or another MPC-relay chain, set some time after 'solved'
+```
+
+The hook stops polling at `solved`, but a payout on Bitcoin or another MPC-relay chain is sent after that. To show its hash, `result.releaseTxHash`, on an open page, keep polling. Keep the chain check too: no other destination ever sets the field.
+
+```ts
+import { isAuthFailure, isMpcRelayChainKey, useSwapsApiSubmitTxStatus } from '@sodax/dapp-kit';
+
+const { data: status } = useSwapsApiSubmitTxStatus({
+  params: { txHash, srcChainKey },
+  queryOptions: {
+    // Replaces the hook's own interval, so it repeats the other stops.
+    refetchInterval: ({ state: { data, error } }) => {
+      const swap = data?.data;
+      if (isAuthFailure(error) || swap?.status === 'failed' || swap?.abandonedAt) return false;
+      if (swap?.status !== 'solved') return 1_000;
+      return isMpcRelayChainKey(dstChainKey) && !swap.result?.releaseTxHash ? 30_000 : false;
+    },
+  },
+});
 ```
 
 > The full `useSwapsApi*` hook list (with polling + types) is in [hooks-index.md](../reference/hooks-index.md); key shapes in [querykey-conventions.md](../reference/querykey-conventions.md). For non-React callers, `sodax.api.swaps` is documented in the `sodax-sdk` skill (integration mode).

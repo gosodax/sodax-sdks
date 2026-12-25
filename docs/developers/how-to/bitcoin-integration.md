@@ -24,6 +24,7 @@ Use native BTC in swaps, bridges and the money market. Users pay straight from t
 | Approval | None from Bitcoin |
 | Paying address | `1…`, `bc1q…` (native SegWit) or `bc1p…`. `3…` and P2WSH are refused before any BTC moves |
 | Not supported as a source | Staking, concentrated liquidity, leverage yield |
+| Bitcoin endpoint | The public `https://blockstream.info/api`, which is rate limited per IP. In production, set your own Esplora endpoint as this chain's [`rpcUrl`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#per-chain-rpc-and-endpoints-chains) |
 
 Offer BTC swaps only when the token list returns BTC: `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)`. Bridges and the money market do not depend on that list.
 
@@ -32,6 +33,7 @@ Offer BTC swaps only when the token list returns BTC: `sodax.swaps.getSupportedS
 | | |
 | --- | --- |
 | Smallest deposit | 546 sat, plus the miner fee |
+| Largest bridge, supply or repay | Set by the hub's BTC vault, which all users share |
 | Smallest payout to Bitcoin | 2,546 sat before the relay fee, of which 546 sat arrive |
 | Relay fee on a payout to Bitcoin | 2,000 sat. A swap quote already includes it; in a bridge, withdraw, borrow or refund it comes off the amount |
 | Smallest swap from Bitcoin, after your partner fee | 2,546 sat, because a refund is a payout too |
@@ -47,6 +49,8 @@ if (unmet) showError(`Too small to pay out in ${unmet.symbol}`);
 ```
 
 Below the 2,546 sat limits the SDK refuses with `VALIDATION_FAILED` and `context.reason: 'mpc-payout-below-minimum'`, before anything is signed.
+
+Read that largest amount with [`sodax.bridge.getBridgeableAmount(btc, to)`](https://docs.sodax.com/developers/packages/foundation/sdk/functional-modules/bridge#getbridgeableamount), in the `decimals` it returns. `to` is the destination token, or `SodaTokens.sodaBTC` for a supply or repay. Above it the SDK refuses with `INTENT_CREATION_FAILED`, also before anything is signed.
 
 ## Connect a wallet
 
@@ -153,9 +157,10 @@ export async function sendSupply(
   amount: bigint, // sats
   store: ActionStore,
 ) {
-  if (store.load()) throw new Error('Finish the saved supply first');
   const srcAddress = await walletProvider.getWalletAddress();
 
+  // Check and save with no `await` in between, so that two tabs cannot both pay.
+  if (store.load()) throw new Error('Finish the saved supply first');
   store.save({}); // before the wallet opens
   const created = await sodax.moneyMarket.createSupplyIntent<typeof BITCOIN, false>({
     params: { srcChainKey: BITCOIN, srcAddress, token: BTC.address, amount, action: 'supply' },
@@ -172,7 +177,7 @@ export async function sendSupply(
 /** Waits for Bitcoin and finishes the supply. Safe to repeat: it never sends BTC. */
 export async function finishSupply(sodax: Sodax, store: ActionStore) {
   const { id } = store.load() ?? {};
-  if (!id) throw new Error('Interrupted while signing. Check the wallet for a new transaction.');
+  if (!id) throw new Error('Interrupted while signing. Check the paying address in a block explorer.');
 
   const settled = await sodax.spoke.settle({
     chainKey: BITCOIN,
@@ -185,13 +190,13 @@ export async function finishSupply(sodax: Sodax, store: ActionStore) {
 }
 ```
 
-Call `sendSupply`, then `finishSupply`, which can take an hour. If the page closes, or either one throws after an ID is saved, call only `finishSupply` again. After `Interrupted while signing`, check the wallet: if there is a new transaction, save its ID and call `finishSupply`; if not, clear the store and start again.
+Call `sendSupply`, then `finishSupply`, which can take an hour. If the page closes, or either one throws after an ID is saved, call only `finishSupply` again. After `Interrupted while signing`, look up the paying address in a block explorer: if there is a new transaction, save its ID and call `finishSupply`; if not, clear the store and start again.
 
 The other actions start with their own first call: `sodax.bridge.createBridgeIntent`, or `createRepayIntent`, `createWithdrawIntent` and `createBorrowIntent` on `sodax.moneyMarket`. The table below shows where each one keeps its ID on an error, and what to pass to `settle`.
 
 ## Resume if it fails
 
-This is for bridges and money market actions **from** `BITCOIN_MPC_MAINNET`. For a swap, submit it again or [finish it yourself](https://docs.sodax.com/bitcoin/swap-with-sdk#finish-a-swap-yourself). For another source chain, follow its feature guide.
+This is for bridges and money market actions **from** `BITCOIN_MPC_MAINNET`. For a swap, send and submit the saved one again, or [finish it yourself](https://docs.sodax.com/bitcoin/swap-with-sdk#finish-a-swap-yourself). For another source chain, follow its feature guide.
 
 A failed or timed-out call may already have moved funds. **Do not start the action again.** Take the ID you saved, or read it from `error.context`, and pass it to `settle`:
 
@@ -212,8 +217,9 @@ if (!settled.ok) throw settled.error.cause;
 ```
 
 * **Timed out again?** Repeat the same call with the same ID.
+* **Settled but nothing changed, or a bridge never settles?** The hub may have refused the last step, for example because the vault filled up while the deposit confirmed. The BTC is then in the user's hub wallet. Find it and send it back with [`sodax.recovery`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/RECOVERY.md), less the [relay fee](#limits).
 * **`withdrawal … failed`?** The relay gave up on that withdraw or borrow, so repeating will not help. Contact SODAX with the ID.
-* **No ID in the error?** Nothing was sent, and you can start again. If the app closed before it returned, check the wallet for a new transaction first. Withdraw and borrow never show one, so check the user's position instead.
+* **No ID in the error?** Nothing was sent, and you can start again. If the app closed before it returned, look up the paying address in a block explorer for a new transaction first. Withdraw and borrow never show one, so check the user's position instead.
 
 ## Custom wallet providers
 
@@ -223,7 +229,7 @@ Skip this if you use the built-in connectors. Your own `IBitcoinWalletProvider` 
 * **`getPublicKey()`**: for a `bc1p…` address, return its internal public key in hex (32 or 33 bytes).
 * **`signBip322Message(text)`**: used by withdraw and borrow. Return Base64: BIP-137 for `1…`, BIP-322 for `bc1p…`, either for `bc1q…`.
 
-A `1…` and a `bc1q…` address of the same key share one hub wallet. A `bc1p…` address has its own.
+A `1…` and a `bc1q…` address of the same key share one hub wallet. A `bc1p…` address has its own. A `1…` address made from an uncompressed key (old wallets) is refused before any BTC moves: it could deposit but never withdraw.
 
 # Agent Instructions: Querying This Documentation
 

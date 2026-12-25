@@ -9,12 +9,12 @@ Docs: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integ
 - **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. It does not today: the Swaps API does not support Bitcoin yet, and the SDK refuses the swap before signing. You can write the code now; tell the user it is not live.
 - **DO** give a swap from BTC a 2-hour deadline: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
 - **DO** show the user a quote before they can swap.
-- **DO** save that an attempt started before the wallet opens, and save the result as soon as the BTC is sent.
+- **DO** save the signed payment before you send it. Where the wallet or the SDK signs and sends in one step (a swap from another chain, a bridge, the money market), save that an attempt started before the wallet opens, and save the ID right after.
 - **DO** hand a sent swap to SODAX with `sodax.api.swaps.submitTx`. SODAX finishes it, so the user can close the page. Submitting is safe to repeat.
 - **DO** set up a SODAX API key before any BTC is sent. Without one submitting fails with a 401. Keep it on your server and point `SodaxProvider` at [your own proxy](https://docs.sodax.com/developers/how-to/api-key-good-practices).
 - **DO** set `allowPartialFill: false`. Limit orders and `cancelIntent` are refused from Bitcoin.
 - **DO** tell users not to pay from an address that holds inscriptions. The SDK cannot recognise all of them.
-- **DO NOT** send a deposit again after an error or a timeout. Submit the saved swap again, or for other actions resume with the same ID.
+- **DO NOT** ask for a second payment after an error or a timeout. For a swap, send and submit the saved one again. For other actions, resume with the same ID.
 - **DO NOT** subtract the 2,000 sat payout fee from a swap quote: the quote already has it taken off. It does come off a bridge, withdraw, borrow or refund.
 - **DO NOT** use `ChainKeys.BITCOIN_MAINNET`, a sign-in or a trading wallet in new code. That is the deprecated Bound path.
 - **DO NOT** use `useSwap`, `useBridge`, `useSupply` or `useRepay` from BTC when the user can close the tab. They wait for Bitcoin in the browser and stop if the page closes. Use the [recipe](../recipes/bitcoin.md) for swaps, and [send, save, settle](#bridge-and-money-market-from-btc) for the rest.
@@ -26,7 +26,7 @@ Docs: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integ
 | Swap from BTC | The [recipe](../recipes/bitcoin.md#swap-from-btc) |
 | Swap from BTC, built and submitted by your server; the browser only signs | The `sodax-sdk` skill (integration mode), `recipes/bitcoin-swaps-api.md` |
 | Swap to BTC | The [recipe](../recipes/bitcoin.md#swap-to-btc) |
-| A swap the server cannot finish | The [recipe's](../recipes/bitcoin.md#finish-a-swap-yourself) `finishSwap` |
+| A `stopped` swap, or one that keeps failing to submit | The [recipe's](../recipes/bitcoin.md#finish-a-swap-yourself) `finishSwap` |
 | Bridge, supply, repay, withdraw, borrow from BTC | [Send, save, settle](#bridge-and-money-market-from-btc) |
 | Balance | `useBalances` |
 
@@ -102,6 +102,8 @@ const settled = await sodax.spoke.settle({
 if (!settled.ok) throw settled.error.cause;
 ```
 
+If it settled but nothing changed, or a bridge never settles, the hub may have refused the last step, for example because the vault filled up while the deposit confirmed. The BTC is then in the user's hub wallet: find it and send it back with `useHubAssetBalances` and `useWithdrawHubAsset`, less the 2,000 sat fee.
+
 `mpc-relay: withdrawal … failed` is final, so repeating does not help: contact SODAX with the ID. Check the money market's tokens with `sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)`. Staking, concentrated liquidity and leverage yield do not support MPC Bitcoin as a source yet.
 
 Payouts **to** Bitcoin use the ordinary hooks with `BITCOIN_MPC_MAINNET` as the destination.
@@ -111,6 +113,7 @@ Payouts **to** Bitcoin use the ordinary hooks with `BITCOIN_MPC_MAINNET` as the 
 | | |
 | --- | --- |
 | Smallest deposit | 546 sat, plus the miner fee |
+| Largest bridge, supply or repay | Set by the hub's BTC vault, which all users share. Read it with `useGetBridgeableAmount({ params: { from: btc, to } })`, in the `decimals` it returns. `to` is the destination token, or `SodaTokens.sodaBTC` for a supply or repay. The SDK refuses more before signing |
 | Smallest payout to Bitcoin | 2,546 sat before the 2,000 sat relay fee |
 | Smallest swap from Bitcoin, after the partner fee | 2,546 sat, because a refund is a payout too |
 | Can pay from | `1…`, `bc1q…` (native SegWit), `bc1p…`. `3…` and P2WSH are refused |

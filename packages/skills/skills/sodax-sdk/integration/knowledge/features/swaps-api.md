@@ -280,7 +280,8 @@ const status = await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey });
 if (status.ok && status.value.data.status === 'solved') { /* settled */ }
 // Lifecycle: 'pending' → 'relaying' → 'relayed' → 'posting_execution' → 'posted_execution' → 'solved' | 'failed'.
 // Stop polling on 'solved', 'failed', or a set `data.abandonedAt` (processing budget exhausted).
-// To Bitcoin or another MPC-relay chain, `data.result.releaseTxHash` is the payout, set some time after 'solved'.
+// A payout on Bitcoin or another MPC-relay chain is sent after 'solved'. To show it, keep polling (30s is enough)
+// until `data.result.releaseTxHash` is set.
 ```
 
 ## Status fields — three distinct `status` values (don't conflate)

@@ -18,9 +18,10 @@ export async function sendSupply(
   amount: bigint, // sats
   store: ActionStore,
 ) {
-  if (store.load()) throw new Error('Finish the saved supply first');
   const srcAddress = await walletProvider.getWalletAddress();
 
+  // Check and save with no `await` in between, so that two tabs cannot both pay.
+  if (store.load()) throw new Error('Finish the saved supply first');
   store.save({}); // before the wallet opens
   const created = await sodax.moneyMarket.createSupplyIntent<typeof BITCOIN, false>({
     params: { srcChainKey: BITCOIN, srcAddress, token: BTC.address, amount, action: 'supply' },
@@ -37,7 +38,7 @@ export async function sendSupply(
 /** Waits for Bitcoin and finishes the supply. Safe to repeat: it never sends BTC. */
 export async function finishSupply(sodax: Sodax, store: ActionStore) {
   const { id } = store.load() ?? {};
-  if (!id) throw new Error('Interrupted while signing. Check the wallet for a new transaction.');
+  if (!id) throw new Error('Interrupted while signing. Check the paying address in a block explorer.');
 
   const settled = await sodax.spoke.settle({
     chainKey: BITCOIN,

@@ -1,6 +1,12 @@
 // #region to-btc
-import { ChainKeys, type CreateIntentParams, type IEvmWalletProvider, type Sodax } from '@sodax/sdk';
-import { type SwapStore, toSavedSwap } from './swap-btc';
+import {
+  ChainKeys,
+  type CreateIntentParams,
+  type IEvmWalletProvider,
+  type Sodax,
+  type SubmitTxRequestV2,
+} from '@sodax/sdk';
+import { toSubmission } from './swap-btc';
 
 const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BASE = ChainKeys.BASE_MAINNET;
@@ -13,8 +19,16 @@ export type SwapToBtcInput = {
   quotedSats: bigint; // the quote the user saw
 };
 
-/** Sends USDC from Base, and saves what the server needs. */
-export async function sendUsdcForBtc(input: SwapToBtcInput, store: SwapStore) {
+/** `{}` while the wallet is open. A wallet here signs and sends in one step, so an error may leave only the hash. */
+export type SavedUsdcSwap = { txHash?: string; submission?: SubmitTxRequestV2 };
+export type UsdcSwapStore = {
+  load: () => SavedUsdcSwap | undefined;
+  save: (swap: SavedUsdcSwap) => void;
+  clear: () => void;
+};
+
+/** Sends USDC from Base, and saves what SODAX needs. */
+export async function sendUsdcForBtc(input: SwapToBtcInput, store: UsdcSwapStore) {
   const { sodax, walletProvider, amount, recipient, quotedSats } = input;
   if (store.load()) throw new Error('Finish the saved swap first');
 
@@ -48,6 +62,8 @@ export async function sendUsdcForBtc(input: SwapToBtcInput, store: SwapStore) {
     if (receipt.status !== 'success') throw new Error('The approval failed');
   }
 
+  // Check again right before saving, with no `await` in between, so that two tabs cannot both pay.
+  if (store.load()) throw new Error('Finish the saved swap first');
   store.save({}); // before the wallet opens
   const created = await sodax.swaps.createIntent<typeof BASE, false>({ params, walletProvider });
   if (!created.ok) {
@@ -57,6 +73,7 @@ export async function sendUsdcForBtc(input: SwapToBtcInput, store: SwapStore) {
     else store.clear();
     throw created.error;
   }
-  store.save(toSavedSwap(params, created.value));
+  const { tx: txHash } = created.value;
+  store.save({ txHash, submission: toSubmission(params, txHash, created.value) });
 }
 // #endregion to-btc

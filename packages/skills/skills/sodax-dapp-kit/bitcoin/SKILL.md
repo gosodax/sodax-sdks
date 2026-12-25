@@ -24,11 +24,11 @@ Bitcoin in SODAX means **MPC Bitcoin**: `ChainKeys.BITCOIN_MPC_MAINNET`. Users p
 
 1. [`../integration/knowledge/ai-rules.md`](../integration/knowledge/ai-rules.md) — DO / DO NOT (read first).
 2. [`../integration/knowledge/features/bitcoin.md`](../integration/knowledge/features/bitcoin.md) — the Bitcoin rules, wallet connection, balance, bridge and money market, limits.
-3. [`../integration/knowledge/recipes/bitcoin.md`](../integration/knowledge/recipes/bitcoin.md) — complete code: send, submit and follow a swap from BTC, and swap to BTC. Copy it; do not rewrite the save and submit logic.
+3. [`../integration/knowledge/recipes/bitcoin.md`](../integration/knowledge/recipes/bitcoin.md) — complete code: sign, send, submit and follow a swap from BTC, and swap to BTC. Copy it; do not rewrite the save, send and submit logic.
 
 ### Bitcoin-specific anti-patterns
 
-- **Sending again after an error or a timeout.** The first BTC may still arrive, so the user pays twice. Submit the saved swap again.
+- **Asking for a second payment after an error or a timeout.** The first BTC may still arrive, so the user pays twice. Send and submit the saved swap again.
 - **A 5-minute deadline on a swap from BTC.** It expires before the deposit confirms. Use hours.
 - **`useSwap` from BTC in a page the user can close.** It returns the hash only after the confirmation. Use the recipe.
 - **Offering BTC swaps without checking the token list.** `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` must list BTC.
@@ -42,8 +42,8 @@ Bitcoin in SODAX means **MPC Bitcoin**: `ChainKeys.BITCOIN_MPC_MAINNET`. Users p
 ## Verification
 
 1. `pnpm tsc --noEmit` clean.
-2. The sent swap is saved before it is submitted, and a reload submits the same swap again.
-3. No error path sends a deposit again while a hash or tracking ID exists.
+2. The signed payment is saved before it is sent, and a reload sends and submits that same swap again.
+3. No error path asks for a second payment while a signed payment, a hash or a tracking ID is saved.
 4. Every swap from BTC has a 2-hour deadline.
 5. No `BITCOIN_MAINNET` and no `useRadfi*` in new code.
 
