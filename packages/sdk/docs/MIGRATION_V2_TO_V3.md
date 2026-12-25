@@ -2,6 +2,42 @@
 
 v3 keeps the v2 API except for the breaking changes listed here. Each section says what was removed or changed and what to do instead.
 
+## ES modules only
+
+`@sodax/sdk`, `@sodax/wallet-sdk-core`, `@sodax/swaps-api`, `@sodax/bridge-api` and `@sodax/libs` no longer ship CommonJS (`.cjs`) files. The other SODAX packages were already ES modules only. As in v2, `@sodax/dapp-kit` and `@sodax/wallet-sdk-react` can only be loaded with `import`, not with `require()`.
+
+Nothing changes if your project uses ES modules or a bundler such as Vite, webpack, Next.js, Rollup or esbuild. `require('@sodax/sdk')` also keeps working and returns the same exports, because Node.js 22.12 and later, which SODAX already asks for, can `require()` an ES module.
+
+| If your project | What to do |
+| --- | --- |
+| Is CommonJS TypeScript with `"module": "node16"` or `"nodenext"`, and reports `TS1479` | Use TypeScript 5.8 or later with `"module": "nodenext"`. `"node16"` keeps reporting the error in every version. Projects with `"module": "commonjs"` and `"moduleResolution": "node"` compile as before |
+| Tests with Jest | See below. Vitest needs no change |
+| Reads a file such as `dist/index.cjs` by its path | Import the package by its name |
+
+### Jest
+
+Jest loads ES modules only when Node.js runs with `--experimental-vm-modules`:
+
+```json
+{
+  "scripts": {
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest"
+  }
+}
+```
+
+- On Node.js 24.9 or later with Jest 30.5, this is all you need. Tests can use `import` or `require()`, and `ts-jest` works too. Tests that load `@sodax/dapp-kit` or `@sodax/wallet-sdk-react` have to run as ES modules, as in v2.
+- On Node.js 22, a `require()` of a SODAX package still fails inside Jest, including an `import` that Babel or `ts-jest` turns into one. Load the package with `await import('@sodax/sdk')`, or write the test as an ES module (`.mjs`). With `ts-jest`, run the tests as ES modules:
+
+```json
+{
+  "extensionsToTreatAsEsm": [".ts"],
+  "transform": {
+    "^.+\\.ts$": ["ts-jest", { "useESM": true, "tsconfig": { "module": "esnext", "moduleResolution": "bundler" } }]
+  }
+}
+```
+
 ## TON dependencies replaced
 
 v3 no longer installs `@ton/core`, `@ton/crypto`, `@ton/ton` or `@tonconnect/sdk`. The TON code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. TON flows work as before, and `@sodax/wallet-sdk-react` still loads `@tonconnect/ui` for the wallet modal. No SODAX code reads a global `Buffer` any more, TON included; it imports it from the `buffer` package. Some third-party dependencies (for example `bitcoinjs-lib`) still read the global when they load, as in v2, so keep your `Buffer` polyfill. The changes below only affect code that passed `@ton/core` values to SODAX helpers.
@@ -79,7 +115,7 @@ One side effect goes with it. In v2, importing any wallet provider also gave `bi
 
 Imports do not change. An app that uses only chain keys, chain checks, one wallet provider or an HTTP API client no longer bundles the token tables, and an app that uses several SODAX packages bundles them once instead of once per package.
 
-To make that possible, the ES module files of `@sodax/sdk`, `@sodax/wallet-sdk-core`, `@sodax/swaps-api` and `@sodax/bridge-api` import `@sodax/types` instead of carrying a copy. Your package manager already installs it with them. Only a setup that copies a single SODAX file out of `node_modules` needs to bring `@sodax/types` along. CommonJS files still carry their own copy.
+To make that possible, the files of `@sodax/sdk`, `@sodax/wallet-sdk-core`, `@sodax/swaps-api` and `@sodax/bridge-api` import `@sodax/types` instead of carrying a copy. Your package manager already installs it with them. Only a setup that copies a single SODAX file out of `node_modules` needs to bring `@sodax/types` along.
 
 ## ICON support removed
 

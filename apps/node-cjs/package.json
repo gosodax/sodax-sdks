@@ -16,11 +16,13 @@
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
   },
   "dependencies": {
+    "@sodax/bridge-api": "workspace:*",
     "@sodax/sdk": "workspace:*",
+    "@sodax/swaps-api": "workspace:*",
     "@sodax/wallet-sdk-core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "5.8.3"
   }
 }

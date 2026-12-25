@@ -69,7 +69,7 @@ Package can be locally installed by following this steps:
 How to setup local development
 
 1. Clone repository.
-2. Make sure you have [Node.js](https://nodejs.org/en/download/package-manager) v18+ and corresponding npm installed on your system.
+2. Make sure you have [Node.js](https://nodejs.org/en/download/package-manager) v22.12+ and corresponding npm installed on your system.
 3. Execute `pnpm install` command (from root of the project) in your CLI to install dependencies.
 4. Make code changes.
    1. Do not forget to export TS files in same folder `index.ts`.

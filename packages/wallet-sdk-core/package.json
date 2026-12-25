@@ -29,19 +29,13 @@
     "directory": "packages/wallet-sdk-core"
   },
   "type": "module",
-  "main": "./dist/index.cjs",
+  "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.mjs"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
     }
   },
   "engines": {
@@ -62,7 +56,7 @@
     "checkTs": "tsc --noEmit && node ../../scripts/check-tests-typechecked.mjs",
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
-    "check-exports": "attw --pack",
+    "check-exports": "attw --pack --ignore-rules=cjs-resolves-to-esm",
     "check:knip": "knip",
     "prepublishOnly": "pnpm run ci",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"

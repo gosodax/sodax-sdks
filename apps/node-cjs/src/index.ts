@@ -2,14 +2,15 @@
  * CommonJS reproduction for issue #939
  * https://github.com/gosodax/sodax-sdks/issues/939
  *
- * When @sodax/sdk is consumed from a CommonJS application,
- * Node.js throws ERR_PACKAGE_PATH_NOT_EXPORTED because near-api-js
- * is ESM-only and has no "require" export path.
+ * The SODAX packages ship ES modules only. A CommonJS app loads them with require(), which fails with
+ * ERR_PACKAGE_PATH_NOT_EXPORTED if a package, or a dependency such as near-api-js, exports only "import".
  *
  * This app should be kept in order to reproduce and test cjs related issues.
  * IMPORTANT: Do not remove it unless you have a good reason to do so.
  */
 import assert from 'node:assert/strict';
+import { BridgeApi } from '@sodax/bridge-api';
+import { SwapsApi } from '@sodax/swaps-api';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys, Sodax, encodeAddress, serializeAddressData, spokeChainConfig } from '@sodax/sdk';
 
@@ -17,6 +18,8 @@ console.log('Attempting to load @sodax/sdk in CommonJS...');
 
 const sdk = new Sodax();
 console.log('SDK loaded:', typeof sdk);
+assert.strictEqual(typeof BridgeApi, 'function');
+assert.strictEqual(typeof SwapsApi, 'function');
 console.log('NEAR_MAINNET key:', ChainKeys.NEAR_MAINNET);
 console.log('ARBITRUM_MAINNET key:', ChainKeys.ARBITRUM_MAINNET);
 
@@ -40,11 +43,7 @@ assert.strictEqual(
 console.log('Sui gRPC transport (CJS):', sdk.spoke.sui.transport.endpoint);
 
 // Verify the sdk → @sodax/libs/stacks/core path resolves correctly under CJS.
-// The libs bundle ships dual ESM (.mjs) + CJS (.cjs); ESM is exercised by
-// `apps/node/test-libs` + `packages/libs/scripts/verify-runtime-smoke.mjs`,
-// so this is the CJS side of that coverage — running `encodeAddress` /
-// `serializeAddressData` here exercises bundled `Cl.principal` + `serializeCV`
-// reached from a CJS consumer through the sdk barrel.
+// `encodeAddress` and `serializeAddressData` run the bundled `Cl.principal` and `serializeCV`.
 const stacksAddr = 'SP1D5PA98M0PF9Z4Q4N2CDTMTD7XSZ6GE7QQG5XBX';
 const expectedHex = '0x05165a5b2928a02cf4fc972544c6ea9a69fb9f9a0e3d';
 assert.strictEqual(

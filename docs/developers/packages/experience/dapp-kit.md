@@ -411,7 +411,7 @@ NEAR storage gate:
 
 ```bash
 pnpm install     # Install dependencies
-pnpm build       # Build the package (ESM + CJS)
+pnpm build       # Build the package (ES modules)
 pnpm dev         # Watch mode
 pnpm checkTs     # Type checking
 pnpm test        # Run tests
