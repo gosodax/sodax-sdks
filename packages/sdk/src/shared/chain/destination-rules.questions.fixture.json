@@ -1,0 +1,2154 @@
+{
+  "refund address": {
+    "0xa86a.avax: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x5bDD1E1C5173F4c912cC919742FB94A55ECfaf86\",\"chainKey\":\"0xa86a.avax\"})",
+        "spoke.checkReleaseRecipient(0xa86a.avax, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa86a.avax: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x5bDD1E1C5173F4c912cC919742FB94A55ECfaf86\",\"chainKey\":\"0xa86a.avax\"})",
+        "spoke.checkReleaseRecipient(0xa86a.avax, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa86a.avax: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x5bDD1E1C5173F4c912cC919742FB94A55ECfaf86\",\"chainKey\":\"0xa86a.avax\"})",
+        "spoke.checkReleaseRecipient(0xa86a.avax, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa86a.avax: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x5bDD1E1C5173F4c912cC919742FB94A55ECfaf86\",\"chainKey\":\"0xa86a.avax\"})",
+        "spoke.checkReleaseRecipient(0xa86a.avax, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa86a.avax: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x5bDD1E1C5173F4c912cC919742FB94A55ECfaf86\",\"chainKey\":\"0xa86a.avax\"})",
+        "spoke.checkReleaseRecipient(0xa86a.avax, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa86a.avax: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0xa86a.avax: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa86a.avax\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0xa86a.avax: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0xa86a.avax: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa86a.avax\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0xa4b1.arbitrum: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa4b1.arbitrum\"})",
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa4b1.arbitrum: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa4b1.arbitrum\"})",
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa4b1.arbitrum: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa4b1.arbitrum\"})",
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa4b1.arbitrum: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa4b1.arbitrum\"})",
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa4b1.arbitrum: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa4b1.arbitrum\"})",
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa4b1.arbitrum: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0xa4b1.arbitrum: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0xa4b1.arbitrum: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0xa4b1.arbitrum: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0x2105.base: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x2105.base\"})",
+        "spoke.checkReleaseRecipient(0x2105.base, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2105.base: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x2105.base\"})",
+        "spoke.checkReleaseRecipient(0x2105.base, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2105.base: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x2105.base\"})",
+        "spoke.checkReleaseRecipient(0x2105.base, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2105.base: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x2105.base\"})",
+        "spoke.checkReleaseRecipient(0x2105.base, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2105.base: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x2105.base\"})",
+        "spoke.checkReleaseRecipient(0x2105.base, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2105.base: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0x2105.base: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0x2105.base\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0x2105.base: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0x2105.base: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0x2105.base\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0x38.bsc: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x38.bsc\"})",
+        "spoke.checkReleaseRecipient(0x38.bsc, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x38.bsc: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x38.bsc\"})",
+        "spoke.checkReleaseRecipient(0x38.bsc, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x38.bsc: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x38.bsc\"})",
+        "spoke.checkReleaseRecipient(0x38.bsc, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x38.bsc: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x38.bsc\"})",
+        "spoke.checkReleaseRecipient(0x38.bsc, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x38.bsc: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x38.bsc\"})",
+        "spoke.checkReleaseRecipient(0x38.bsc, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x38.bsc: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0x38.bsc: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0x38.bsc\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0x38.bsc: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0x38.bsc: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0x38.bsc\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "injective-1: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(injective-1, inj, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "injective-1: the sender in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(injective-1, inj, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "injective-1: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for injective-1: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"injective-1\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "injective-1: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for injective-1: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"injective-1\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "injective-1: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for injective-1: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"injective-1\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "injective-1: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for injective-1: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"injective-1\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "sonic: another address of the chain": {
+      "calls": [
+        "sonic.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef\",\"chainKey\":\"sonic\"})",
+        "spoke.checkReleaseRecipient(sonic, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sonic: the sender": {
+      "calls": [
+        "sonic.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef\",\"chainKey\":\"sonic\"})",
+        "spoke.checkReleaseRecipient(sonic, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sonic: the sender in lower case": {
+      "calls": [
+        "sonic.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef\",\"chainKey\":\"sonic\"})",
+        "spoke.checkReleaseRecipient(sonic, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sonic: an EVM address": {
+      "calls": [
+        "sonic.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef\",\"chainKey\":\"sonic\"})",
+        "spoke.checkReleaseRecipient(sonic, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sonic: an EVM address in lower case": {
+      "calls": [
+        "sonic.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef\",\"chainKey\":\"sonic\"})",
+        "spoke.checkReleaseRecipient(sonic, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sonic: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for sonic: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"sonic\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "sonic: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for sonic: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"sonic\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "sui: another address of the chain": {
+      "calls": [
+        "spoke.checkReleaseRecipient(sui, 0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sui: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(sui, 0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sui: the sender in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(sui, 0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sui: an EVM address": {
+      "calls": [
+        "spoke.checkReleaseRecipient(sui, 0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sui: an EVM address in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(sui, 0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sui: the zero EVM address": {
+      "calls": [
+        "spoke.checkReleaseRecipient(sui, 0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "sui: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for sui: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"sui\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0xa.optimism: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa.optimism\"})",
+        "spoke.checkReleaseRecipient(0xa.optimism, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa.optimism: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa.optimism\"})",
+        "spoke.checkReleaseRecipient(0xa.optimism, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa.optimism: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa.optimism\"})",
+        "spoke.checkReleaseRecipient(0xa.optimism, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa.optimism: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa.optimism\"})",
+        "spoke.checkReleaseRecipient(0xa.optimism, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa.optimism: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa.optimism\"})",
+        "spoke.checkReleaseRecipient(0xa.optimism, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0xa.optimism: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0xa.optimism: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa.optimism\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0xa.optimism: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0xa.optimism: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa.optimism\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0x89.polygon: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x89.polygon\"})",
+        "spoke.checkReleaseRecipient(0x89.polygon, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x89.polygon: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x89.polygon\"})",
+        "spoke.checkReleaseRecipient(0x89.polygon, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x89.polygon: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x89.polygon\"})",
+        "spoke.checkReleaseRecipient(0x89.polygon, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x89.polygon: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x89.polygon\"})",
+        "spoke.checkReleaseRecipient(0x89.polygon, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x89.polygon: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x89.polygon\"})",
+        "spoke.checkReleaseRecipient(0x89.polygon, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x89.polygon: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0x89.polygon: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0x89.polygon\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0x89.polygon: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0x89.polygon: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0x89.polygon\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "solana: another address of the chain": {
+      "calls": [
+        "spoke.checkReleaseRecipient(solana, 11111111111111111111111111111111, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "solana: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(solana, 11111111111111111111111111111111, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "solana: the sender in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(solana, 11111111111111111111111111111111, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "solana: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for solana: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"solana\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "solana: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for solana: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"solana\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "solana: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for solana: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"solana\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "solana: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for solana: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"solana\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stellar: another address of the chain": {
+      "calls": [
+        "spoke.checkReleaseRecipient(stellar, CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "stellar: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(stellar, CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "stellar: the sender in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stellar: ga5zsejyb37jrc5avcia5mop4rhtm335x2kgx3ihojapp5re34k4kzvn [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stellar\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stellar: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stellar: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stellar\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stellar: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stellar: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stellar\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stellar: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stellar: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stellar\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stellar: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stellar: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stellar\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "hyper: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0xAfd6A6e4287A511D3BAAd013093815268846FBb7\",\"chainKey\":\"hyper\"})",
+        "spoke.checkReleaseRecipient(hyper, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hyper: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0xAfd6A6e4287A511D3BAAd013093815268846FBb7\",\"chainKey\":\"hyper\"})",
+        "spoke.checkReleaseRecipient(hyper, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hyper: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0xAfd6A6e4287A511D3BAAd013093815268846FBb7\",\"chainKey\":\"hyper\"})",
+        "spoke.checkReleaseRecipient(hyper, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hyper: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0xAfd6A6e4287A511D3BAAd013093815268846FBb7\",\"chainKey\":\"hyper\"})",
+        "spoke.checkReleaseRecipient(hyper, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hyper: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0xAfd6A6e4287A511D3BAAd013093815268846FBb7\",\"chainKey\":\"hyper\"})",
+        "spoke.checkReleaseRecipient(hyper, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hyper: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for hyper: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"hyper\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "hyper: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for hyper: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"hyper\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "lightlink: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x4A1C82744cDDeE675A255fB289Cb0917A482e7C7\",\"chainKey\":\"lightlink\"})",
+        "spoke.checkReleaseRecipient(lightlink, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "lightlink: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x4A1C82744cDDeE675A255fB289Cb0917A482e7C7\",\"chainKey\":\"lightlink\"})",
+        "spoke.checkReleaseRecipient(lightlink, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "lightlink: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x4A1C82744cDDeE675A255fB289Cb0917A482e7C7\",\"chainKey\":\"lightlink\"})",
+        "spoke.checkReleaseRecipient(lightlink, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "lightlink: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x4A1C82744cDDeE675A255fB289Cb0917A482e7C7\",\"chainKey\":\"lightlink\"})",
+        "spoke.checkReleaseRecipient(lightlink, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "lightlink: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x4A1C82744cDDeE675A255fB289Cb0917A482e7C7\",\"chainKey\":\"lightlink\"})",
+        "spoke.checkReleaseRecipient(lightlink, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "lightlink: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for lightlink: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"lightlink\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "lightlink: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for lightlink: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"lightlink\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "near: another address of the chain": {
+      "calls": [
+        "spoke.checkReleaseRecipient(near, NEAR, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "near: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(near, NEAR, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "near: the sender in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(near, NEAR, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "near: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for near: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"near\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "near: an EVM address in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(near, NEAR, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "near: the zero EVM address": {
+      "calls": [
+        "spoke.checkReleaseRecipient(near, NEAR, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "near: no address": {
+      "calls": [
+        "spoke.checkReleaseRecipient(near, NEAR, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "ethereum: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"ethereum\"})",
+        "spoke.checkReleaseRecipient(ethereum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "ethereum: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"ethereum\"})",
+        "spoke.checkReleaseRecipient(ethereum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "ethereum: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"ethereum\"})",
+        "spoke.checkReleaseRecipient(ethereum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "ethereum: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"ethereum\"})",
+        "spoke.checkReleaseRecipient(ethereum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "ethereum: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"ethereum\"})",
+        "spoke.checkReleaseRecipient(ethereum, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "ethereum: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for ethereum: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"ethereum\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "ethereum: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for ethereum: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"ethereum\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "redbelly: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"redbelly\"})",
+        "spoke.checkReleaseRecipient(redbelly, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "redbelly: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"redbelly\"})",
+        "spoke.checkReleaseRecipient(redbelly, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "redbelly: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"redbelly\"})",
+        "spoke.checkReleaseRecipient(redbelly, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "redbelly: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"redbelly\"})",
+        "spoke.checkReleaseRecipient(redbelly, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "redbelly: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"redbelly\"})",
+        "spoke.checkReleaseRecipient(redbelly, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "redbelly: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for redbelly: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"redbelly\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "redbelly: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for redbelly: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"redbelly\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0x2019.kaia: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6D2126DB97dd88AfA85127253807D04A066b6746\",\"chainKey\":\"0x2019.kaia\"})",
+        "spoke.checkReleaseRecipient(0x2019.kaia, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2019.kaia: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6D2126DB97dd88AfA85127253807D04A066b6746\",\"chainKey\":\"0x2019.kaia\"})",
+        "spoke.checkReleaseRecipient(0x2019.kaia, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2019.kaia: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6D2126DB97dd88AfA85127253807D04A066b6746\",\"chainKey\":\"0x2019.kaia\"})",
+        "spoke.checkReleaseRecipient(0x2019.kaia, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2019.kaia: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6D2126DB97dd88AfA85127253807D04A066b6746\",\"chainKey\":\"0x2019.kaia\"})",
+        "spoke.checkReleaseRecipient(0x2019.kaia, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2019.kaia: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6D2126DB97dd88AfA85127253807D04A066b6746\",\"chainKey\":\"0x2019.kaia\"})",
+        "spoke.checkReleaseRecipient(0x2019.kaia, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "0x2019.kaia: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0x2019.kaia: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0x2019.kaia\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "0x2019.kaia: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for 0x2019.kaia: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0x2019.kaia\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stacks: another address of the chain": {
+      "calls": [
+        "spoke.checkReleaseRecipient(stacks, ST000000000000000000002AMW42H.nativetoken, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "stacks: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(stacks, ST000000000000000000002AMW42H.nativetoken, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "stacks: the sender in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stacks: sp000000000000000000002q6vf78 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stacks\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stacks: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stacks: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stacks\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stacks: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stacks: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stacks\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stacks: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stacks: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stacks\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "stacks: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for stacks: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"stacks\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "hedera: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"hedera\"})",
+        "spoke.checkReleaseRecipient(hedera, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hedera: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"hedera\"})",
+        "spoke.checkReleaseRecipient(hedera, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hedera: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"hedera\"})",
+        "spoke.checkReleaseRecipient(hedera, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hedera: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"hedera\"})",
+        "spoke.checkReleaseRecipient(hedera, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hedera: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"hedera\"})",
+        "spoke.checkReleaseRecipient(hedera, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "hedera: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for hedera: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"hedera\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "hedera: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for hedera: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"hedera\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "tron: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(tron, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "tron: the sender in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for tron: tyqvjfwzc2cnt91lxnk7ujvii3jvfsm69d [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "tron: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for tron: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "tron: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for tron: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "tron: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for tron: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "tron: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for tron: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "robinhood: another address of the chain": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"robinhood\"})",
+        "spoke.checkReleaseRecipient(robinhood, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "robinhood: the sender": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"robinhood\"})",
+        "spoke.checkReleaseRecipient(robinhood, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "robinhood: the sender in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"robinhood\"})",
+        "spoke.checkReleaseRecipient(robinhood, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "robinhood: an EVM address": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"robinhood\"})",
+        "spoke.checkReleaseRecipient(robinhood, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "robinhood: an EVM address in lower case": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"robinhood\"})",
+        "spoke.checkReleaseRecipient(robinhood, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "robinhood: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for robinhood: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"robinhood\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "robinhood: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for robinhood: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"robinhood\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "xrp: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(xrp, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "xrp: the sender in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for xrp: rbtwlga3i2gz3dox6gva3mgev8zcd8jjah [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "xrp: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for xrp: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "xrp: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for xrp: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "xrp: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for xrp: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "xrp: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for xrp: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "monad: another address of the chain": {
+      "calls": [
+        "spoke.checkReleaseRecipient(monad, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "monad: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(monad, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "monad: the sender in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(monad, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "monad: an EVM address": {
+      "calls": [
+        "spoke.checkReleaseRecipient(monad, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "monad: an EVM address in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(monad, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "monad: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for monad: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"monad\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "monad: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for monad: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"monad\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "ton: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(ton, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "ton: the sender in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(ton, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "ton: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for ton: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"ton\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "ton: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for ton: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"ton\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "ton: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for ton: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"ton\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "ton: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for ton: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"ton\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "zcash: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(zcash, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "zcash: the sender in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for zcash: t1uyszvjklpemjxetacvsxfwunmddpwfxzs [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"zcash\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "zcash: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for zcash: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"zcash\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "zcash: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for zcash: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"zcash\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "zcash: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for zcash: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"zcash\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "zcash: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for zcash: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"zcash\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "cardano: another address of the chain": {
+      "calls": [
+        "spoke.checkReleaseRecipient(cardano, 0x0000000000000000000000000000000000000000, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "cardano: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(cardano, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "cardano: the sender in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(cardano, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "cardano: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for cardano: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"cardano\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "cardano: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for cardano: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"cardano\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "cardano: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for cardano: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"cardano\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "cardano: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for cardano: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"cardano\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "bitcoin-mpc: another address of the chain": {
+      "calls": [
+        "spoke.checkReleaseRecipient(bitcoin-mpc, 0x0000000000000000000000000000000000000000, 1000n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "bitcoin-mpc: the sender": {
+      "calls": [
+        "spoke.checkReleaseRecipient(bitcoin-mpc, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "bitcoin-mpc: the sender in lower case": {
+      "calls": [
+        "spoke.checkReleaseRecipient(bitcoin-mpc, 0x0000000000000000000000000000000000000000, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(sonic, 0xE801CA34E19aBCbFeA12025378D19c4FBE250131, 1n, 2n)"
+      ],
+      "outcome": "ok true"
+    },
+    "bitcoin-mpc: an EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for bitcoin-mpc: 0x1468d3529032106291433B7e9e3026dF1Ff78F31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"bitcoin-mpc\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "bitcoin-mpc: an EVM address in lower case": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for bitcoin-mpc: 0x1468d3529032106291433b7e9e3026df1ff78f31 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"bitcoin-mpc\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "bitcoin-mpc: the zero EVM address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for bitcoin-mpc: 0x0000000000000000000000000000000000000000 [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"bitcoin-mpc\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    },
+    "bitcoin-mpc: no address": {
+      "calls": [],
+      "outcome": "error Error: Invalid refundAddress for bitcoin-mpc: not-an-address [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"bitcoin-mpc\",\"dstChainKey\":\"sonic\",\"field\":\"refundAddress\"}]"
+    }
+  },
+  "token comparison of the production solver check": {
+    "0xa86a.avax AVAX, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa86a.avax AVAX, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa86a.avax AVAX, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa86a.avax bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa86a.avax bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa86a.avax bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa86a.avax USDT, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa86a.avax USDT, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa86a.avax USDT, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa4b1.arbitrum ETH, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa4b1.arbitrum ETH, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa4b1.arbitrum ETH, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa4b1.arbitrum bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa4b1.arbitrum bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa4b1.arbitrum bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa4b1.arbitrum wstETH, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa4b1.arbitrum wstETH, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa4b1.arbitrum wstETH, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2105.base ETH, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2105.base ETH, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2105.base ETH, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2105.base bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2105.base bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2105.base bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2105.base weETH, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2105.base weETH, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2105.base weETH, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x38.bsc BNB, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x38.bsc BNB, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x38.bsc BNB, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x38.bsc bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x38.bsc bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x38.bsc bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x38.bsc ETHB, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x38.bsc ETHB, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x38.bsc ETHB, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "injective-1 INJ, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "injective-1 INJ, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "injective-1 INJ, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "injective-1 bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "injective-1 bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "injective-1 bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "injective-1 USDC, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "injective-1 USDC, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "injective-1 USDC, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sonic S, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sonic S, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sonic S, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sonic bnUSDd, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sonic bnUSDd, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sonic bnUSDd, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sonic WETH, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sonic WETH, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sonic WETH, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sui SUI, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sui SUI, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sui SUI, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sui bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sui bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sui bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sui USDC, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sui USDC, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "sui USDC, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa.optimism ETH, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa.optimism ETH, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa.optimism ETH, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa.optimism bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa.optimism bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa.optimism bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa.optimism USDC, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa.optimism USDC, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0xa.optimism USDC, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x89.polygon POL, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x89.polygon POL, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x89.polygon POL, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x89.polygon bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x89.polygon bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x89.polygon bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x89.polygon USDC, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x89.polygon USDC, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x89.polygon USDC, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "solana SOL, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "solana SOL, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "solana SOL, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "solana bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "solana bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "solana bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "solana USDC, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "solana USDC, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "solana USDC, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stellar bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stellar bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stellar bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stellar XLM, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stellar XLM, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stellar XLM, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stellar USDC, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stellar USDC, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stellar USDC, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hyper HYPE, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hyper HYPE, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hyper HYPE, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hyper bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hyper bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hyper bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hyper SODA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hyper SODA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hyper SODA, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "lightlink ETH, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "lightlink ETH, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "lightlink ETH, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "lightlink bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "lightlink bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "lightlink bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "lightlink SODA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "lightlink SODA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "lightlink SODA, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "near NEAR, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "near NEAR, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "near NEAR, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "near bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "near bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "near bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "near SODA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "near SODA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "near SODA, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ethereum ETH, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ethereum ETH, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ethereum ETH, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ethereum bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ethereum bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ethereum bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ethereum SODA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ethereum SODA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ethereum SODA, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "redbelly RBNT, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "redbelly RBNT, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "redbelly RBNT, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "redbelly bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "redbelly bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "redbelly bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "redbelly SODA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "redbelly SODA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "redbelly SODA, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2019.kaia KAIA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2019.kaia KAIA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2019.kaia KAIA, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2019.kaia bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2019.kaia bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2019.kaia bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2019.kaia USDT, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2019.kaia USDT, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "0x2019.kaia USDT, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stacks STX, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stacks STX, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stacks STX, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stacks bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stacks bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stacks bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stacks SODA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stacks SODA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "stacks SODA, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hedera HBAR, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hedera HBAR, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hedera HBAR, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hedera bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hedera bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hedera bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hedera SODA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hedera SODA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "hedera SODA, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "tron TRX, as listed": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "tron TRX, lower case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "tron TRX, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "tron USDT, as listed": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "tron USDT, lower case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "tron USDT, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"tron\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "robinhood ETH, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "robinhood ETH, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "robinhood ETH, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "robinhood bnUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "robinhood bnUSD, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "robinhood bnUSD, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "robinhood SODA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "robinhood SODA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "robinhood SODA, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "xrp XRP, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "xrp XRP, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "xrp XRP, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "xrp RLUSD, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "xrp RLUSD, lower case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "xrp RLUSD, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "xrp USDC, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "xrp USDC, lower case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "xrp USDC, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"xrp\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "monad MON, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "monad MON, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "monad MON, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "monad USDC, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "monad USDC, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "monad USDC, upper case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ton TON, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ton TON, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ton TON, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"ton\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "ton USDT, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "ton USDT, lower case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"ton\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "ton USDT, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"ton\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "zcash ZEC, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "zcash ZEC, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "zcash ZEC, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"zcash\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "cardano ADA, as listed": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "cardano ADA, lower case": {
+      "calls": [],
+      "outcome": "returns undefined"
+    },
+    "cardano ADA, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"cardano\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "bitcoin-mpc BTC, as listed": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"bitcoin-mpc\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "bitcoin-mpc BTC, lower case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"bitcoin-mpc\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    },
+    "bitcoin-mpc BTC, upper case": {
+      "calls": [],
+      "outcome": "throws Error: This swap token is unavailable on the production solver [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"bitcoin-mpc\",\"dstChainKey\":\"sonic\",\"field\":\"inputToken\"}]"
+    }
+  },
+  "quote bound of an XRPL issued-token payout": {
+    "swaps.createIntent to an issued token on the XRP Ledger, no quote": {
+      "calls": [
+        "swaps.getQuote({\"token_src\":\"0xA256dd181C3f6E5eC68C6869f5D50a712d47212e\",\"token_src_blockchain_id\":\"0xa4b1.arbitrum\",\"token_dst\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"token_dst_blockchain_id\":\"xrp\",\"amount\":\"1000000000000000000n\",\"quote_type\":\"exact_input\"})"
+      ],
+      "outcome": "error Error: A current exact-input quote is required for an XRPL issued-token destination [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"minOutputAmount\"}]"
+    },
+    "leverageYield.createVaultIntent to an issued token on the XRP Ledger, no quote": {
+      "calls": [
+        "leverageYield.getQuote({\"token_src\":\"0xA256dd181C3f6E5eC68C6869f5D50a712d47212e\",\"token_src_blockchain_id\":\"0xa4b1.arbitrum\",\"token_dst\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"token_dst_blockchain_id\":\"xrp\",\"amount\":\"1000000000000000000n\",\"quote_type\":\"exact_input\"})"
+      ],
+      "outcome": "error Error: A current exact-input quote is required for an XRPL issued-token destination [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"minOutputAmount\"}]"
+    },
+    "swaps.createIntent to an issued token on the XRP Ledger, a zero quote": {
+      "calls": [
+        "swaps.getQuote({\"token_src\":\"0xA256dd181C3f6E5eC68C6869f5D50a712d47212e\",\"token_src_blockchain_id\":\"0xa4b1.arbitrum\",\"token_dst\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"token_dst_blockchain_id\":\"xrp\",\"amount\":\"1000000000000000000n\",\"quote_type\":\"exact_input\"})"
+      ],
+      "outcome": "error Error: A current exact-input quote is required for an XRPL issued-token destination [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"minOutputAmount\"}]"
+    },
+    "leverageYield.createVaultIntent to an issued token on the XRP Ledger, a zero quote": {
+      "calls": [
+        "leverageYield.getQuote({\"token_src\":\"0xA256dd181C3f6E5eC68C6869f5D50a712d47212e\",\"token_src_blockchain_id\":\"0xa4b1.arbitrum\",\"token_dst\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"token_dst_blockchain_id\":\"xrp\",\"amount\":\"1000000000000000000n\",\"quote_type\":\"exact_input\"})"
+      ],
+      "outcome": "error Error: A current exact-input quote is required for an XRPL issued-token destination [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"minOutputAmount\"}]"
+    },
+    "swaps.createIntent to an issued token on the XRP Ledger, a quote above twice the minimum": {
+      "calls": [
+        "swaps.getQuote({\"token_src\":\"0xA256dd181C3f6E5eC68C6869f5D50a712d47212e\",\"token_src_blockchain_id\":\"0xa4b1.arbitrum\",\"token_dst\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"token_dst_blockchain_id\":\"xrp\",\"amount\":\"1000000000000000000n\",\"quote_type\":\"exact_input\"})"
+      ],
+      "outcome": "error Error: minOutputAmount must be at least half the current quote for an XRPL issued-token destination [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"minOutputAmount\"}]"
+    },
+    "leverageYield.createVaultIntent to an issued token on the XRP Ledger, a quote above twice the minimum": {
+      "calls": [
+        "leverageYield.getQuote({\"token_src\":\"0xA256dd181C3f6E5eC68C6869f5D50a712d47212e\",\"token_src_blockchain_id\":\"0xa4b1.arbitrum\",\"token_dst\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"token_dst_blockchain_id\":\"xrp\",\"amount\":\"1000000000000000000n\",\"quote_type\":\"exact_input\"})"
+      ],
+      "outcome": "error Error: minOutputAmount must be at least half the current quote for an XRPL issued-token destination [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"minOutputAmount\"}]"
+    },
+    "swaps.createIntent to an issued token on the XRP Ledger, a quote of twice the minimum": {
+      "calls": [
+        "swaps.getQuote({\"token_src\":\"0xA256dd181C3f6E5eC68C6869f5D50a712d47212e\",\"token_src_blockchain_id\":\"0xa4b1.arbitrum\",\"token_dst\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"token_dst_blockchain_id\":\"xrp\",\"amount\":\"1000000000000000000n\",\"quote_type\":\"exact_input\"})",
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0xA256dd181C3f6E5eC68C6869f5D50a712d47212e, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(xrp, rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"srcAddress\",\"reason\":\"recording-ends\"}]"
+    },
+    "leverageYield.createVaultIntent to an issued token on the XRP Ledger, a quote of twice the minimum": {
+      "calls": [
+        "leverageYield.getQuote({\"token_src\":\"0xA256dd181C3f6E5eC68C6869f5D50a712d47212e\",\"token_src_blockchain_id\":\"0xa4b1.arbitrum\",\"token_dst\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"token_dst_blockchain_id\":\"xrp\",\"amount\":\"1000000000000000000n\",\"quote_type\":\"exact_input\"})",
+        "spoke.assertReleaseRecipientReady(xrp, rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [INTENT_CREATION_FAILED {\"phase\":\"intentCreation\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\"}] <- the recording ends at the recipient check"
+    },
+    "swaps.createIntent to XRP on the XRP Ledger, no quote": {
+      "calls": [
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0xA256dd181C3f6E5eC68C6869f5D50a712d47212e, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(xrp, 0x0000000000000000000000000000000000000000, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"srcAddress\",\"reason\":\"recording-ends\"}]"
+    },
+    "leverageYield.createVaultIntent to XRP on the XRP Ledger, no quote": {
+      "calls": [
+        "spoke.assertReleaseRecipientReady(xrp, 0x0000000000000000000000000000000000000000, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [INTENT_CREATION_FAILED {\"phase\":\"intentCreation\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\"}] <- the recording ends at the recipient check"
+    },
+    "swaps.createIntent to XRP on the XRP Ledger, a zero quote": {
+      "calls": [
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0xA256dd181C3f6E5eC68C6869f5D50a712d47212e, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(xrp, 0x0000000000000000000000000000000000000000, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"srcAddress\",\"reason\":\"recording-ends\"}]"
+    },
+    "leverageYield.createVaultIntent to XRP on the XRP Ledger, a zero quote": {
+      "calls": [
+        "spoke.assertReleaseRecipientReady(xrp, 0x0000000000000000000000000000000000000000, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [INTENT_CREATION_FAILED {\"phase\":\"intentCreation\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\"}] <- the recording ends at the recipient check"
+    },
+    "swaps.createIntent to XRP on the XRP Ledger, a quote above twice the minimum": {
+      "calls": [
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0xA256dd181C3f6E5eC68C6869f5D50a712d47212e, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(xrp, 0x0000000000000000000000000000000000000000, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"srcAddress\",\"reason\":\"recording-ends\"}]"
+    },
+    "leverageYield.createVaultIntent to XRP on the XRP Ledger, a quote above twice the minimum": {
+      "calls": [
+        "spoke.assertReleaseRecipientReady(xrp, 0x0000000000000000000000000000000000000000, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [INTENT_CREATION_FAILED {\"phase\":\"intentCreation\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\"}] <- the recording ends at the recipient check"
+    },
+    "swaps.createIntent to XRP on the XRP Ledger, a quote of twice the minimum": {
+      "calls": [
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0xA256dd181C3f6E5eC68C6869f5D50a712d47212e, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(xrp, 0x0000000000000000000000000000000000000000, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\",\"field\":\"srcAddress\",\"reason\":\"recording-ends\"}]"
+    },
+    "leverageYield.createVaultIntent to XRP on the XRP Ledger, a quote of twice the minimum": {
+      "calls": [
+        "spoke.assertReleaseRecipientReady(xrp, 0x0000000000000000000000000000000000000000, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [INTENT_CREATION_FAILED {\"phase\":\"intentCreation\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"xrp\"}] <- the recording ends at the recipient check"
+    },
+    "swaps.createIntent to a token on another chain, no quote": {
+      "calls": [
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0xA256dd181C3f6E5eC68C6869f5D50a712d47212e, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(solana, 3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"solana\",\"field\":\"srcAddress\",\"reason\":\"recording-ends\"}]"
+    },
+    "leverageYield.createVaultIntent to a token on another chain, no quote": {
+      "calls": [
+        "spoke.assertReleaseRecipientReady(solana, 3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [INTENT_CREATION_FAILED {\"phase\":\"intentCreation\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"solana\"}] <- the recording ends at the recipient check"
+    },
+    "swaps.createIntent to a token on another chain, a zero quote": {
+      "calls": [
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0xA256dd181C3f6E5eC68C6869f5D50a712d47212e, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(solana, 3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"solana\",\"field\":\"srcAddress\",\"reason\":\"recording-ends\"}]"
+    },
+    "leverageYield.createVaultIntent to a token on another chain, a zero quote": {
+      "calls": [
+        "spoke.assertReleaseRecipientReady(solana, 3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [INTENT_CREATION_FAILED {\"phase\":\"intentCreation\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"solana\"}] <- the recording ends at the recipient check"
+    },
+    "swaps.createIntent to a token on another chain, a quote above twice the minimum": {
+      "calls": [
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0xA256dd181C3f6E5eC68C6869f5D50a712d47212e, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(solana, 3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"solana\",\"field\":\"srcAddress\",\"reason\":\"recording-ends\"}]"
+    },
+    "leverageYield.createVaultIntent to a token on another chain, a quote above twice the minimum": {
+      "calls": [
+        "spoke.assertReleaseRecipientReady(solana, 3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [INTENT_CREATION_FAILED {\"phase\":\"intentCreation\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"solana\"}] <- the recording ends at the recipient check"
+    },
+    "swaps.createIntent to a token on another chain, a quote of twice the minimum": {
+      "calls": [
+        "spoke.checkReleaseRecipient(0xa4b1.arbitrum, 0xA256dd181C3f6E5eC68C6869f5D50a712d47212e, 0n, undefinedn)",
+        "spoke.checkReleaseRecipient(solana, 3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [VALIDATION_FAILED {\"phase\":\"validate\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"solana\",\"field\":\"srcAddress\",\"reason\":\"recording-ends\"}]"
+    },
+    "leverageYield.createVaultIntent to a token on another chain, a quote of twice the minimum": {
+      "calls": [
+        "spoke.assertReleaseRecipientReady(solana, 3rSPCLNEF7Quw4wX8S1NyKivELoyij8eYA2gJwBgt4V5, 1000000n, 2000000n)"
+      ],
+      "outcome": "error Error: the recording ends at the recipient check [INTENT_CREATION_FAILED {\"phase\":\"intentCreation\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"solana\"}] <- the recording ends at the recipient check"
+    }
+  }
+}

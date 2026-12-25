@@ -1,0 +1,2802 @@
+{
+  "0xa86a.avax": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x5bDD1E1C5173F4c912cC919742FB94A55ECfaf86\",\"chainKey\":\"0xa86a.avax\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0xa86a.avax\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0xa86a.avax\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0xa86a.avax\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":43114})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":43114})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0xa86a.avax\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":43114})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":43114})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0xa86a.avax\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: 0xa86a.avax, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0xa86a.avax\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0xa86a.avax chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0xa86a.avax chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0xa86a.avax chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0xa86a.avax chain"
+    }
+  },
+  "0xa4b1.arbitrum": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa4b1.arbitrum\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0xa4b1.arbitrum\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0xa4b1.arbitrum\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0xa4b1.arbitrum\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":42161})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":42161})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0xa4b1.arbitrum\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":42161})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":42161})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0xa4b1.arbitrum\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: 0xa4b1.arbitrum, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0xa4b1.arbitrum\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0xa4b1.arbitrum chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0xa4b1.arbitrum chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0xa4b1.arbitrum chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0xa4b1.arbitrum chain"
+    }
+  },
+  "0x2105.base": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x2105.base\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0x2105.base\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0x2105.base\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0x2105.base\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":8453})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":8453})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0x2105.base\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":8453})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":8453})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0x2105.base\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: 0x2105.base, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0x2105.base\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0x2105.base chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0x2105.base chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0x2105.base chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0x2105.base chain"
+    }
+  },
+  "0x38.bsc": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x38.bsc\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0x38.bsc\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0x38.bsc\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0x38.bsc\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":56})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":56})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0x38.bsc\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":56})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":56})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0x38.bsc\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: 0x38.bsc, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0x38.bsc\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0x38.bsc chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0x38.bsc chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0x38.bsc chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0x38.bsc chain"
+    }
+  },
+  "injective-1": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: injective-1, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for injective-1 chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for injective-1 chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for injective-1 chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for injective-1 chain"
+    }
+  },
+  "sonic": {
+    "isAllowanceValid": {
+      "calls": [
+        "sonic.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"chainKey\":\"sonic\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "sonic.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"sonic\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "sonic.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"sonic\"})"
+      ],
+      "outcome": "error Error: sonic.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"sonic\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":146})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":146})",
+        "sonic.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"sonic\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":146})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":146})",
+        "sonic.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"sonic\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: sonic, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"sonic\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for sonic chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for sonic chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for sonic chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for sonic chain"
+    }
+  },
+  "sui": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: sui, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [
+        "sui.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"sui\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [
+        "sui.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"sui\"})"
+      ],
+      "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [
+        "sui.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"sui\"})"
+      ],
+      "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [
+        "sui.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"sui\"})"
+      ],
+      "outcome": "throws Error: sui.waitForTransactionReceipt failed"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for sui chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for sui chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for sui chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for sui chain"
+    }
+  },
+  "0xa.optimism": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0xa.optimism\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0xa.optimism\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0xa.optimism\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0xa.optimism\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":10})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":10})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":12000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0xa.optimism\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":10})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":10})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":12000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0xa.optimism\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: 0xa.optimism, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0xa.optimism\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0xa.optimism chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0xa.optimism chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0xa.optimism chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0xa.optimism chain"
+    }
+  },
+  "0x89.polygon": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x348BE44F63A458be9C1b13D6fD8e99048F297Bc3\",\"chainKey\":\"0x89.polygon\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0x89.polygon\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0x89.polygon\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0x89.polygon\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":137})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":137})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0x89.polygon\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":137})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":137})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0x89.polygon\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: 0x89.polygon, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0x89.polygon\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0x89.polygon chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0x89.polygon chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0x89.polygon chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0x89.polygon chain"
+    }
+  },
+  "solana": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: solana, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [
+        "solana.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"solana\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [
+        "solana.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"solana\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [
+        "solana.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"solana\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [
+        "solana.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"solana\"})"
+      ],
+      "outcome": "error Error: solana.waitForTransactionReceipt failed"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for solana chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for solana chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for solana chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for solana chain"
+    }
+  },
+  "stellar": {
+    "isAllowanceValid": {
+      "calls": [
+        "stellar.hasSufficientTrustline(\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "stellar.hasSufficientTrustline(\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "stellar.hasSufficientTrustline(\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+      ],
+      "outcome": "error Error: stellar.hasSufficientTrustline failed"
+    },
+    "approve raw": {
+      "calls": [
+        "stellar.requestTrustline({\"srcChainKey\":\"stellar\",\"token\":\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\",\"amount\":\"1000n\",\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"srcAddress\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\"})"
+      ],
+      "outcome": "ok \"trustline tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "stellar.requestTrustline({\"srcChainKey\":\"stellar\",\"token\":\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\",\"amount\":\"1000n\",\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"STELLAR\"},\"srcAddress\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\"})"
+      ],
+      "outcome": "ok \"trustline tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "stellar.requestTrustline({\"srcChainKey\":\"stellar\",\"token\":\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\",\"amount\":\"1000n\",\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"STELLAR\"},\"srcAddress\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\"})"
+      ],
+      "outcome": "ok \"trustline tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "stellar.requestTrustline({\"srcChainKey\":\"stellar\",\"token\":\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\",\"amount\":\"1000n\",\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"STELLAR\"},\"srcAddress\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\"})"
+      ],
+      "outcome": "ok \"trustline tx\""
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: stellar, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "stellar.requestTrustline({\"srcChainKey\":\"stellar\",\"token\":\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\",\"amount\":\"1000n\",\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"srcAddress\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\"})"
+      ],
+      "outcome": "error Error: stellar.requestTrustline failed"
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "stellar.requestTrustline({\"srcChainKey\":\"stellar\",\"token\":\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\",\"amount\":\"1000n\",\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"srcAddress\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\"})"
+      ],
+      "outcome": "ok {\"approveTx\":\"trustline tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "stellar.requestTrustline({\"srcChainKey\":\"stellar\",\"token\":\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\",\"amount\":\"1000n\",\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"srcAddress\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\"})"
+      ],
+      "outcome": "ok {\"approveTx\":\"trustline tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "stellar.requestTrustline({\"srcChainKey\":\"stellar\",\"token\":\"CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA\",\"amount\":\"1000n\",\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"srcAddress\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\"})"
+      ],
+      "outcome": "error Error: stellar.requestTrustline failed"
+    },
+    "verifyTxHash": {
+      "calls": [
+        "stellar.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"stellar\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [
+        "stellar.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"stellar\"})"
+      ],
+      "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [
+        "stellar.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"stellar\"})"
+      ],
+      "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [
+        "stellar.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"stellar\"})"
+      ],
+      "outcome": "throws Error: stellar.waitForTransactionReceipt failed"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for stellar chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for stellar chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for stellar chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for stellar chain"
+    }
+  },
+  "hyper": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0xAfd6A6e4287A511D3BAAd013093815268846FBb7\",\"chainKey\":\"hyper\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"hyper\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"hyper\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"hyper\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":999})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":999})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"hyper\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":999})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":999})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":500,\"maxTimeoutMs\":30000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"hyper\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: hyper, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"hyper\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for hyper chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for hyper chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for hyper chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for hyper chain"
+    }
+  },
+  "lightlink": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x4A1C82744cDDeE675A255fB289Cb0917A482e7C7\",\"chainKey\":\"lightlink\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"lightlink\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"lightlink\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"lightlink\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":1890})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":1890})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"lightlink\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":1890})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":1890})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"lightlink\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: lightlink, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"lightlink\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for lightlink chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for lightlink chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for lightlink chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for lightlink chain"
+    }
+  },
+  "near": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: near, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [
+        "near.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"near\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [
+        "near.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"near\"})"
+      ],
+      "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [
+        "near.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"near\"})"
+      ],
+      "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [
+        "near.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"near\"})"
+      ],
+      "outcome": "throws Error: near.waitForTransactionReceipt failed"
+    },
+    "getLimit": {
+      "calls": [
+        "near.getLimit(\"NEAR\", \"near\")"
+      ],
+      "outcome": "ok \"5n\""
+    },
+    "getLimit, service fails": {
+      "calls": [
+        "near.getLimit(\"NEAR\", \"near\")"
+      ],
+      "outcome": "error Error: near.getLimit failed"
+    },
+    "getAvailable": {
+      "calls": [
+        "near.getAvailable(\"NEAR\", \"near\")"
+      ],
+      "outcome": "ok \"6n\""
+    },
+    "getAvailable, service fails": {
+      "calls": [
+        "near.getAvailable(\"NEAR\", \"near\")"
+      ],
+      "outcome": "error Error: near.getAvailable failed"
+    }
+  },
+  "ethereum": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"ethereum\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"ethereum\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"ethereum\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"ethereum\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":1})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":1})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":12000,\"maxTimeoutMs\":300000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"ethereum\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":1})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":1})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":12000,\"maxTimeoutMs\":300000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"ethereum\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: ethereum, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"ethereum\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for ethereum chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for ethereum chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for ethereum chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for ethereum chain"
+    }
+  },
+  "redbelly": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x39E77f86C1B1f3fbAb362A82b49D2E86C09659B4\",\"chainKey\":\"redbelly\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"redbelly\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"redbelly\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"redbelly\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":151})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":151})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"redbelly\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":151})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":151})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"redbelly\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: redbelly, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"redbelly\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for redbelly chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for redbelly chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for redbelly chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for redbelly chain"
+    }
+  },
+  "0x2019.kaia": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x6D2126DB97dd88AfA85127253807D04A066b6746\",\"chainKey\":\"0x2019.kaia\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0x2019.kaia\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"0x2019.kaia\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0x2019.kaia\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":8217})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":8217})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0x2019.kaia\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":8217})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":8217})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"0x2019.kaia\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: 0x2019.kaia, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"0x2019.kaia\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0x2019.kaia chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for 0x2019.kaia chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0x2019.kaia chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for 0x2019.kaia chain"
+    }
+  },
+  "stacks": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: stacks, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [
+        "stacks.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"stacks\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [
+        "stacks.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"stacks\"})"
+      ],
+      "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [
+        "stacks.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"stacks\"})"
+      ],
+      "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [
+        "stacks.waitForTransactionReceipt({\"txHash\":\"0xabc\",\"chainKey\":\"stacks\"})"
+      ],
+      "outcome": "throws Error: stacks.waitForTransactionReceipt failed"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for stacks chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for stacks chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for stacks chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for stacks chain"
+    }
+  },
+  "hedera": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"hedera\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"hedera\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"hedera\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"hedera\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":295})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":295})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"hedera\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":295})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":295})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":2000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"hedera\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: hedera, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"hedera\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for hedera chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for hedera chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for hedera chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for hedera chain"
+    }
+  },
+  "tron": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: tron, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for tron chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for tron chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for tron chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for tron chain"
+    }
+  },
+  "robinhood": {
+    "isAllowanceValid": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x0df73542cC68bDC01b361d231c60F726B0e0bC05\",\"chainKey\":\"robinhood\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"robinhood\"})"
+      ],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [
+        "evm.isAllowanceValid({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"chainKey\":\"robinhood\"})"
+      ],
+      "outcome": "error Error: evm.isAllowanceValid failed"
+    },
+    "approve raw": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"robinhood\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":4663})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":4663})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"robinhood\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":4663})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":false,\"walletProvider\":{\"chainType\":\"EVM\"},\"expectedChainId\":4663})",
+        "evm.waitForTransactionReceipt({\"pollingIntervalMs\":1000,\"maxTimeoutMs\":60000,\"txHash\":\"approve 0n tx\",\"chainKey\":\"robinhood\"})"
+      ],
+      "outcome": "error Error: [SpokeService.approve] allowance reset transaction approve 0n tx did not confirm. Retry the approval — once the reset has landed it takes a single transaction."
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: robinhood, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [
+        "Erc20Service.approve({\"srcChainKey\":\"robinhood\",\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true,\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\"})"
+      ],
+      "outcome": "ok \"approve 1000n tx\""
+    },
+    "buildApproveTxs": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"0n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})",
+        "Erc20Service.approve({\"token\":\"0x0000000000000000000000000000000000000000\",\"amount\":\"1000n\",\"from\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"raw\":true})"
+      ],
+      "outcome": "ok {\"resetTx\":\"approve 0n tx\",\"approveTx\":\"approve 1000n tx\"}"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [
+        "Erc20Service.planApproval({\"token\":\"0x0000000000000000000000000000000000000000\",\"owner\":\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\",\"spender\":\"0x2222222222222222222222222222222222222222\",\"amount\":\"1000n\",\"nativeToken\":\"0x0000000000000000000000000000000000000000\",\"publicClient\":\"<public client>\"})"
+      ],
+      "outcome": "error Error: Erc20Service.planApproval failed"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for robinhood chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for robinhood chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for robinhood chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for robinhood chain"
+    }
+  },
+  "xrp": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: xrp, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for xrp chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for xrp chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for xrp chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for xrp chain"
+    }
+  },
+  "monad": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: monad, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for monad chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for monad chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for monad chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for monad chain"
+    }
+  },
+  "ton": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: ton, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for ton chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for ton chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for ton chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for ton chain"
+    }
+  },
+  "zcash": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: zcash, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for zcash chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for zcash chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for zcash chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for zcash chain"
+    }
+  },
+  "cardano": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: cardano, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for cardano chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for cardano chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for cardano chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for cardano chain"
+    }
+  },
+  "bitcoin-mpc": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: bitcoin-mpc, walletProvider.chainType: OTHER"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for bitcoin-mpc chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for bitcoin-mpc chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for bitcoin-mpc chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for bitcoin-mpc chain"
+    }
+  },
+  "not-a-chain": {
+    "isAllowanceValid": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, spender given": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "isAllowanceValid, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "approve raw": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "approve signed": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "approve signed, reset first": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "approve signed, reset not confirmed": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "approve signed, wallet of another chain type": {
+      "calls": [],
+      "outcome": "error TypeError"
+    },
+    "approve raw, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, reset first": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "buildApproveTxs, service fails": {
+      "calls": [],
+      "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
+    },
+    "verifyTxHash": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, transaction failed": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, receipt unreadable": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "verifyTxHash, service fails": {
+      "calls": [],
+      "outcome": "ok true"
+    },
+    "getLimit": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for not-a-chain chain"
+    },
+    "getLimit, service fails": {
+      "calls": [],
+      "outcome": "error Error: getLimit not supported for not-a-chain chain"
+    },
+    "getAvailable": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for not-a-chain chain"
+    },
+    "getAvailable, service fails": {
+      "calls": [],
+      "outcome": "error Error: getAvailable not supported for not-a-chain chain"
+    }
+  }
+}
