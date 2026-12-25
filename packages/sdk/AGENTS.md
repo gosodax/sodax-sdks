@@ -14,12 +14,12 @@ Core SODAX SDK. `Sodax` (`src/shared/entities/Sodax.ts`) is the facade: it const
 
 ## Chain Folders
 
-Everything one chain family owns sits in `src/chains/<family>/`: its spoke service, helpers, clients, tests, `address.ts`, `contract.ts` and an `index.ts` that lists what the family exports. `src/shared` holds what several families use, such as `SpokeService`, the hub services and the two relays.
+Everything one chain family owns sits in `src/chains/<family>/`: its spoke service, helpers, clients, tests, `contract.ts` and an `index.ts` that lists what the family exports. `src/shared` holds what several families use, such as `SpokeService`, the hub services and the two relays.
 
 - A family folder imports its own files and `src/shared`, never another family or an index that lists the families. A shipped file must not load another family through shared code either, so it takes `sleep` and `retry` from their own modules, not from `shared-utils.ts`. `pnpm checkTs` fails on both (`scripts/check-sdk-chain-boundaries.mjs`); move what two families need into `src/shared`.
 - `contract.ts` gives the family's `ChainContract` (`src/shared/chain/ChainContract.ts`): its service, the operations every chain offers and how the chain settles. `src/chains/chain-contracts.ts` maps each chain key to its contract, and a key left out does not compile. Neither file is exported from the package.
 - `SpokeService` reaches a chain through `this.chain(chainKey)`, which types params and results by the chain key. Do not list the families there for an operation the contract has, and do not add a cast to pick one.
-- `encodeAddress`, `reverseEncodeAddress`, `encodeTokenIdentifier` and `encodeRecipient` in `src/shared/utils/shared-utils.ts` only look up the family's codec in `src/chains/address-codecs.ts`; the encoding lives in the family's `address.ts`.
+- `src/delivery/` is what core needs to deliver to each chain type without its folder: address, recipient and token bytes, the recipient check and the MPC relay release timing (`Delivery.ts`). Every app carries it, so it loads no chain folder, chain library or `buffer`, and a family imports from it instead of keeping a copy. `pnpm checkTs` enforces that and its bundle budget. Change a codec only with its recorded results and the family's `delivery-parity.test.ts`.
 - Code outside `src/chains` must not import `buffer` or `rlp` (Biome `noRestrictedImports`): use viem.
 
 ## Errors And Results

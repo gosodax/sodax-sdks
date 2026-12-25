@@ -348,3 +348,11 @@ Two edges changed:
 
 - `SpokeService.encodeTransfer` throws on a token, address or data value that is not `0x`-prefixed hex. v2 encoded such a string as text.
 - `reverseEncodeAddress` for Bitcoin, NEAR and Injective uses the standard `TextDecoder`, which browsers, Node, Deno and Bun provide. A runtime without it needs a polyfill.
+
+## Address helpers without chain libraries
+
+Imports do not change. `encodeAddress`, `reverseEncodeAddress`, `encodeTokenIdentifier` and `encodeRecipient` no longer load a chain's library to write its bytes, and neither do the checks that a recipient can receive a payout on the XRP Ledger, Hedera, Stellar and NEAR. They return the same bytes and text and send the same requests as before, held against results recorded from the libraries.
+
+One edge changed:
+
+- `reverseEncodeAddress` for Stacks throws on bytes that are not a Stacks address. v2 printed whatever Clarity value the bytes held, so an integer came back as its digits.
