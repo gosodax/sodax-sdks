@@ -590,12 +590,16 @@ export class StellarSpokeService {
    *
    * @throws On a token without trustline config or a failed Horizon read.
    */
-  public async checkDestination(params: {
+  public async checkDestination({
+    address,
+    token,
+    amount,
+  }: {
     address: string;
     token: string;
     amount: bigint;
   }): Promise<StellarDestinationReadiness> {
-    return checkStellarDestination(this.chainConfig, params);
+    return checkStellarDestination(this.chainConfig, { address, token, amount });
   }
 
   public async requestTrustline<Raw extends boolean>(

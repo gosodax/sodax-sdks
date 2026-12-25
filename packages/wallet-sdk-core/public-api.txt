@@ -1,0 +1,1023 @@
+// Public API of this package, recorded from its build. Update with `pnpm update:api`.
+
+// === @sodax/wallet-sdk-core ===
+
+export type { ChainId };
+export type { EvmChainId };
+export type { NearConnector } from '@hot-labs/near-connect';
+export type { Network };
+export type { Transaction } from '@mysten/sui/transactions';
+export { Account } from 'viem';
+export { Address } from 'viem';
+export { BaseWalletProvider };
+export { BitcoinBrowserWallet };
+export { BitcoinNetwork };
+export { BitcoinPkWallet };
+export { BitcoinWallet };
+export { BitcoinWalletConfig };
+export { BitcoinWalletDefaults };
+export { BitcoinWalletError };
+export { BitcoinWalletProvider };
+export { BitcoinWalletsKit };
+export { BrowserExtensionBitcoinWalletConfig };
+export { BrowserExtensionEvmWalletConfig };
+export { BrowserExtensionInjectiveWalletConfig };
+export { BrowserExtensionNearWalletConfig };
+export { BrowserExtensionSolanaWalletConfig };
+export { BrowserExtensionStacksWalletConfig };
+export { BrowserExtensionStellarWalletConfig };
+export { BrowserExtensionSuiWallet };
+export { BrowserExtensionSuiWalletConfig };
+export { BrowserExtensionTronWalletConfig };
+export { BrowserExtensionZcashWalletConfig };
+export { CardanoWalletConfig };
+export { CardanoWalletDefaults };
+export { CardanoWalletLike };
+export { CardanoWalletProvider };
+export { Chain } from 'viem';
+export { ClarityValue } from '@sodax/libs/stacks/core';
+export { Commitment };
+export { ConnectionConfig };
+export { EvmSendTransactionPolicy };
+export { EvmWaitForCallsStatusPolicy };
+export { EvmWaitForTransactionReceiptPolicy };
+export { EvmWalletConfig };
+export { EvmWalletDefaults };
+export { EvmWalletProvider };
+export { GemWalletLike };
+export { GemWalletXrpWalletConfig };
+export { HttpTransportConfig } from 'viem';
+export { InjectiveWallet };
+export { InjectiveWalletConfig };
+export { InjectiveWalletDefaults };
+export { InjectiveWalletProvider };
+export { KeyPairString } from 'near-api-js';
+export { MsgBroadcaster };
+export { NearTxExecutionStatus };
+export { NearWalletConfig };
+export { NearWalletDefaults };
+export { NearWalletProvider };
+export { Network as BitcoinJsNetwork } from 'bitcoinjs-lib/src/networks.js';
+export { Networks };
+export { PkSuiWallet };
+export { PostConditionMode } from '@sodax/libs/stacks/core';
+export { PostConditionModeName } from '@sodax/libs/stacks/core';
+export { PrivateKeyBitcoinWalletConfig };
+export { PrivateKeyEvmWalletConfig };
+export { PrivateKeyNearWalletConfig };
+export { PrivateKeySolanaWalletConfig };
+export { PrivateKeyStacksWalletConfig };
+export { PrivateKeyStellarWalletConfig };
+export { PrivateKeySuiWalletConfig };
+export { PrivateKeyTonWalletConfig };
+export { PrivateKeyTronWalletConfig };
+export { PrivateKeyXrpWalletConfig };
+export { PrivateKeyZcashWalletConfig };
+export { PublicClient } from 'viem';
+export { PublicClientConfig } from 'viem';
+export { SIGHASH_ALL };
+export { SecretInjectiveWalletConfig };
+export { SendOptions };
+export { SendTransactionParameters } from 'viem';
+export { SolanaWalletConfig };
+export { SolanaWalletDefaults };
+export { SolanaWalletProvider };
+export { StacksBrowserExtensionWallet };
+export { StacksNetwork } from '@sodax/libs/stacks/core';
+export { StacksPkWallet };
+export { StacksProvider } from '@sodax/libs/stacks/connect';
+export { StacksWallet };
+export { StacksWalletConfig };
+export { StacksWalletDefaults };
+export { StacksWalletProvider };
+export { StellarAddress };
+export { StellarBrowserExtensionWallet };
+export { StellarNetwork };
+export { StellarPkWallet };
+export { StellarWallet };
+export { StellarWalletConfig };
+export { StellarWalletDefaults };
+export { StellarWalletError };
+export { StellarWalletProvider };
+export { StellarWalletsKit };
+export { SuiEndpointConfig };
+export { SuiGetCoinsPolicy };
+export { SuiSignAndExecutePolicy };
+export { SuiSignedTransaction };
+export { SuiWallet };
+export { SuiWalletConfig };
+export { SuiWalletDefaults };
+export { SuiWalletProvider };
+export { TonConnectLike };
+export { TonConnectTonWalletConfig };
+export { TonWalletConfig };
+export { TonWalletDefaults };
+export { TonWalletProvider };
+export { TransactionArgument } from '@mysten/sui/transactions';
+export { TransactionReceipt } from 'viem';
+export { Transport } from 'viem';
+export { TronProviderLike };
+export { TronWalletConfig };
+export { TronWalletDefaults };
+export { TronWalletProvider };
+export { TronWebLike };
+export { WaitForTransactionReceiptParameters } from 'viem';
+export { WalletClient } from 'viem';
+export { WalletClientConfig } from 'viem';
+export { WalletContextState };
+export { XrpWalletConfig };
+export { XrpWalletDefaults };
+export { XrpWalletProvider };
+export { ZCASH_V5_VERSION_GROUP_ID };
+export { ZcashWalletConfig };
+export { ZcashWalletDefaults };
+export { ZcashWalletLike };
+export { ZcashWalletProvider };
+export { Zip244Input };
+export { Zip244Output };
+export { Zip244Transaction };
+export { cardanoAddressFromRawHex };
+export { getEvmViemChain };
+export { hyper };
+export { isBrowserExtensionEvmWalletConfig };
+export { isBrowserExtensionInjectiveWalletConfig };
+export { isBrowserExtensionNearWalletConfig };
+export { isBrowserExtensionStacksWalletConfig };
+export { isBrowserExtensionStellarWalletConfig };
+export { isBrowserExtensionSuiWallet };
+export { isBrowserExtensionTronWalletConfig };
+export { isBrowserExtensionZcashWalletConfig };
+export { isGemWalletXrpWalletConfig };
+export { isPkSuiWallet };
+export { isPrivateKeyEvmWalletConfig };
+export { isPrivateKeyNearWalletConfig };
+export { isPrivateKeyStacksWalletConfig };
+export { isPrivateKeyStellarWalletConfig };
+export { isPrivateKeyTonWalletConfig };
+export { isPrivateKeyTronWalletConfig };
+export { isPrivateKeyXrpWalletConfig };
+export { isPrivateKeyZcashWalletConfig };
+export { isSecretInjectiveWalletConfig };
+export { isStellarBrowserExtensionWallet };
+export { isStellarPkWallet };
+export { isTonConnectTonWalletConfig };
+export { isValidStellarNetwork };
+export { isValidStellarPrivateKey };
+export { monad };
+export { resolveSuiEndpoint };
+export { robinhoodChain };
+export { serializeZcashV5 };
+export { tonSignDataMessage };
+export { zcashSignedMessageDigest };
+export { zip244SignatureDigest };
+
+// === declarations ===
+
+abstract class BaseWalletProvider<TDefaults extends object> {
+    protected readonly defaults: TDefaults;
+    constructor(defaults: TDefaults | undefined);
+    abstract getWalletAddress(): Promise<string>;
+    protected mergePolicy<K extends keyof TDefaults>(key: K, options?: TDefaults[K] extends (infer V) ? (V extends object ? V : never) : never): TDefaults[K] extends (infer V) ? (V extends object ? V : never) : never;
+    protected mergeDefaults(options?: Partial<TDefaults>): TDefaults;
+}
+class BitcoinWalletError extends Error {
+    constructor(message: string);
+}
+class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefaults> implements import('@sodax/types').IBitcoinWalletProvider {
+    readonly chainType: 'BITCOIN';
+    constructor(config: BitcoinWalletConfig);
+    getWalletAddress(): Promise<string>;
+    getPublicKey(): Promise<string>;
+    getAddressType(address: string): Promise<import('@sodax/types').BtcAddressType>;
+    signTransaction(psbtBase64: string, finalize?: boolean): Promise<string>;
+    signEcdsaMessage(message: string): Promise<string>;
+    signBip322Message(message: string): Promise<string>;
+    getPayment(keyPair: ECPairInterface, addressType: import('@sodax/types').BtcAddressType): import('bitcoinjs-lib').Payment;
+    sendBitcoin(toAddress: string, satoshis: bigint): Promise<string>;
+}
+class CardanoWalletProvider extends BaseWalletProvider<CardanoWalletDefaults> implements import('@sodax/types').ICardanoWalletProvider {
+    readonly chainType: 'CARDANO';
+    constructor(config: CardanoWalletConfig);
+    getWalletAddress(): Promise<string>;
+    signTransaction(unsignedTx: string): Promise<string>;
+    submitTransaction(signedTx: string): Promise<string>;
+    signData(payload: `0x${string}`): Promise<import('@sodax/types').CardanoDataSignature>;
+}
+class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> implements import('@sodax/types').IEvmWalletProvider {
+    readonly chainType: 'EVM';
+    readonly publicClient: import('viem').PublicClient;
+    constructor(config: EvmWalletConfig);
+    getWalletAddress(): Promise<import('viem').Address>;
+    sendTransaction(txData: import('@sodax/types').EvmRawTransaction, options?: EvmSendTransactionPolicy & import('@sodax/types').EvmSendTransactionOptions): Promise<import('viem').Hash>;
+    getChainId(): Promise<number>;
+    switchChain(chainId: number): Promise<void>;
+    signMessage(hash: import('viem').Hex): Promise<import('viem').Hex>;
+    waitForTransactionReceipt(txHash: import('viem').Hash, options?: EvmWaitForTransactionReceiptPolicy): Promise<import('@sodax/types').EvmRawTransactionReceipt>;
+    getAtomicBatchSupport(chainId: number): Promise<import('@sodax/types').EvmAtomicBatchSupport>;
+    sendAtomicBatch(txs: readonly import('@sodax/types').EvmRawTransaction[], options: import('@sodax/types').EvmSendBatchOptions): Promise<string>;
+    waitForBatch(batchId: string, options?: EvmWaitForCallsStatusPolicy): Promise<import('@sodax/types').EvmBatchResult>;
+}
+class InjectiveWalletProvider extends BaseWalletProvider<InjectiveWalletDefaults> implements import('@sodax/types').IInjectiveWalletProvider {
+    readonly chainType: 'INJECTIVE';
+    wallet: InjectiveWallet;
+    constructor(config: InjectiveWalletConfig);
+    getRawTransaction(chainId: string, _: string, senderAddress: string, contractAddress: string, msg: import('@sodax/types').JsonObject, memo?: string, options?: InjectiveWalletDefaults): Promise<import('@sodax/types').InjectiveRawTransaction>;
+    getWalletAddress(): Promise<import('@sodax/types').InjectiveEoaAddress>;
+    getWalletPubKey(): Promise<string>;
+    execute(senderAddress: string, contractAddress: string, msg: import('@sodax/types').JsonObject, funds?: import('@sodax/types').InjectiveCoin[], options?: InjectiveWalletDefaults): Promise<import('@sodax/types').InjectiveExecuteResponse>;
+    sendTransaction(signedTxRaw: Uint8Array): Promise<string>;
+    signAndSendTransaction(tx: import('@sodax/types').InjectiveRawTransaction): Promise<string>;
+}
+class MsgExecuteContract extends MsgBase<ExecuteContractParams, MsgExecuteContract_2, MsgExecuteContractAmino> {
+    static fromJSON(params: ExecuteContractParams): MsgExecuteContract;
+    toProto(): MsgExecuteContract_2;
+    toAmino(): {
+        type: string;
+        value: MsgExecuteContractAmino;
+    };
+    toWeb3Gw(): MsgExecuteContractAmino & {
+        '@type': string;
+    };
+    toDirectSign(): {
+        type: string;
+        message: MsgExecuteContract_2;
+    };
+    toBinary(): Uint8Array;
+}
+class MsgExecuteContractCompat extends MsgBase<ExecuteContractParams, MsgExecuteContractCompat_2, MsgExecuteContractCompatAmino> {
+    static fromJSON(params: ExecuteContractParams): MsgExecuteContractCompat;
+    toProto(): MsgExecuteContractCompat_2;
+    toAmino(): {
+        type: string;
+        value: MsgExecuteContractCompatAmino;
+    };
+    toWeb3Gw(): MsgExecuteContractCompatAmino & {
+        '@type': string;
+    };
+    toDirectSign(): {
+        type: string;
+        message: MsgExecuteContractCompat_2;
+    };
+    toBinary(): Uint8Array;
+}
+class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> implements import('@sodax/types').INearWalletProvider {
+    readonly chainType: 'NEAR';
+    readonly account?: import('near-api-js').Account;
+    readonly rpcProvider?: import('near-api-js').JsonRpcProvider;
+    constructor(config: NearWalletConfig);
+    getWalletAddress(): Promise<string>;
+    getRawTransaction(params: import('@sodax/types').CallContractParams): Promise<import('@sodax/types').NearRawTransaction>;
+    signAndSubmitTxn(transaction: import('@sodax/types').NearRawTransaction, options?: NearWalletDefaults): Promise<string>;
+}
+class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefaults> implements import('@sodax/types').ISolanaWalletProvider {
+    readonly chainType: 'SOLANA';
+    readonly connection: SolanaConnection;
+    constructor(walletConfig: SolanaWalletConfig);
+    waitForConfirmation(signature: string, commitment?: Commitment): Promise<import('@sodax/types').SolanaRpcResponseAndContext<import('@sodax/types').SolanaSignatureResult>>;
+    sendTransaction(rawTransaction: Uint8Array | Array<number>, options?: SendOptions): Promise<import('@sodax/types').TransactionSignature>;
+    signAndSendTransaction(params: import('@sodax/types').SolanaRawTransaction): Promise<import('@sodax/types').TransactionSignature>;
+    sendTransactionWithConfirmation(rawTransaction: Uint8Array | Array<number>, optionsOrCommitment?: Commitment | {
+        send?: SendOptions;
+        commitment?: Commitment;
+    }): Promise<import('@sodax/types').TransactionSignature>;
+    buildV0Txn(rawInstructions: import('@sodax/types').SolanaRawTransactionInstruction[]): Promise<import('@sodax/types').SolanaSerializedTransaction>;
+    signTransaction(transaction: SolanaVersionedTransaction): Promise<SolanaVersionedTransaction>;
+    signAndSerializeTransaction(transaction: SolanaVersionedTransaction): Promise<import('@sodax/types').SolanaSerializedTransaction>;
+    signTransactionWithAdapter(transaction: SolanaVersionedTransaction): Promise<SolanaVersionedTransaction>;
+    signTransactionWithKeypair(transaction: SolanaVersionedTransaction): Promise<SolanaVersionedTransaction>;
+    getWalletBase58PublicKey(): import('@sodax/types').SolanaBase58PublicKey;
+    getWalletAddress(): Promise<string>;
+    getAssociatedTokenAddress(mint: import('@sodax/types').SolanaBase58PublicKey): Promise<import('@sodax/types').SolanaBase58PublicKey>;
+    getBalance(publicKey: import('@sodax/types').SolanaBase58PublicKey): Promise<number>;
+    getTokenAccountBalance(publicKey: import('@sodax/types').SolanaBase58PublicKey): Promise<RpcResponseAndContext<TokenAmount>>;
+}
+class StacksWalletProvider extends BaseWalletProvider<StacksWalletDefaults> implements import('@sodax/types').IStacksWalletProvider {
+    readonly chainType: 'STACKS';
+    constructor(config: StacksWalletConfig);
+    sendTransaction(txParams: import('@sodax/types').StacksTransactionParams, options?: Pick<StacksWalletDefaults, 'postConditionMode'>): Promise<string>;
+    signAndSendTransaction(params: import('@sodax/types').StacksRawTransaction): Promise<string>;
+    readContract(txParams: import('@sodax/types').StacksTransactionParams): Promise<import('@sodax/libs/stacks/core').ClarityValue>;
+    getWalletAddress(): Promise<string>;
+    getPublicKey(): Promise<string>;
+    getBalance(address: string): Promise<bigint>;
+}
+class StellarWalletError extends Error {
+    readonly code: keyof typeof STELLAR_ERROR_CODES;
+    constructor(message: string, code: keyof typeof STELLAR_ERROR_CODES);
+}
+class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefaults> implements import('@sodax/types').IStellarWalletProvider {
+    readonly chainType: 'STELLAR';
+    constructor(config: StellarWalletConfig);
+    getWalletAddress(): Promise<string>;
+    signTransaction(tx: import('@sodax/types').XDR, options?: {
+        address?: string;
+    }): Promise<import('@sodax/types').XDR>;
+    sendTransaction(signedTx: import('@sodax/types').XDR): Promise<string>;
+    signAndSendTransaction(params: import('@sodax/types').StellarRawTransaction): Promise<string>;
+    waitForTransactionReceipt(txHash: string, options?: Pick<StellarWalletDefaults, 'pollInterval' | 'pollTimeout'>): Promise<import('@sodax/types').StellarRawTransactionReceipt>;
+}
+class SuiWalletProvider extends BaseWalletProvider<SuiWalletDefaults> implements import('@sodax/types').ISuiWalletProvider {
+    readonly chainType: 'SUI';
+    constructor(walletConfig: SuiWalletConfig);
+    getWalletAddress(): Promise<string>;
+    signAndExecuteTxn(txn: import('@sodax/types').SuiTransaction, options?: SuiSignAndExecutePolicy): Promise<string>;
+    viewContract(tx: import('@mysten/sui/transactions').Transaction, packageId: string, module: string, functionName: string, args: unknown[], typeArgs?: string[]): Promise<import('@sodax/types').SuiExecutionResult>;
+    getCoins(address: string, token: string, options?: SuiGetCoinsPolicy): Promise<import('@sodax/types').SuiPaginatedCoins>;
+}
+class TonWalletProvider extends BaseWalletProvider<TonWalletDefaults> implements import('@sodax/types').ITonWalletProvider {
+    readonly chainType: 'TON';
+    constructor(config: TonWalletConfig);
+    getWalletAddress(): Promise<`0x${string}`>;
+    getAccountAddress(): Promise<string>;
+    sendTransaction(tx: import('@sodax/types').TonUnsignedTransaction): Promise<void>;
+    signMessage(hash: `0x${string}`): Promise<import('@sodax/types').TonSignedMessage>;
+}
+class TronWalletProvider extends BaseWalletProvider<TronWalletDefaults> implements import('@sodax/types').ITronWalletProvider {
+    readonly chainType: 'TRON';
+    constructor(config: TronWalletConfig);
+    getWalletAddress(): Promise<string>;
+    signTransaction(tx: import('@sodax/types').TronUnsignedTransaction): Promise<import('@sodax/types').TronSignedTransaction>;
+    signMessage(hash: `0x${string}`): Promise<`0x${string}`>;
+    waitForTransactionReceipt(txHash: string): Promise<import('@sodax/types').TronRawTransactionReceipt>;
+    sendTransaction(signedTx: import('@sodax/types').TronSignedTransaction): Promise<string>;
+    signAndSendTransaction(params: import('@sodax/types').TronRawTransaction): Promise<string>;
+    getBalance(address?: string): Promise<bigint>;
+}
+class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> implements import('@sodax/types').IXrpWalletProvider {
+    readonly chainType: 'XRP';
+    constructor(config: XrpWalletConfig);
+    getWalletAddress(): Promise<string>;
+    getPublicKey(): Promise<`0x${string}`>;
+    signMessage(hash: `0x${string}`): Promise<`0x${string}`>;
+    signTransaction(tx: import('@sodax/types').XrpUnsignedTransaction): Promise<import('@sodax/types').XrpSignedTransaction>;
+    signTrustSet(tx: import('@sodax/types').XrpUnsignedTrustSet): Promise<import('@sodax/types').XrpSignedTransaction>;
+    waitForTransactionReceipt(txHash: string): Promise<import('@sodax/types').XrpRawTransactionReceipt>;
+}
+class ZcashWalletProvider extends BaseWalletProvider<ZcashWalletDefaults> implements import('@sodax/types').IZcashWalletProvider {
+    readonly chainType: 'ZCASH';
+    constructor(config: ZcashWalletConfig);
+    getWalletAddress(): Promise<string>;
+    get sendTransfer(): ((params: import('@sodax/types').ZcashTransferParams) => Promise<string>) | undefined;
+    get signTransaction(): ((tx: import('@sodax/types').ZcashUnsignedTransaction) => Promise<string>) | undefined;
+    signMessage(hash: `0x${string}`): Promise<`0x${string}`>;
+}
+const AccountId: (abstract new () => {
+    readonly type: PublicKeyVariantName;
+    toXdrObject(): PublicKeyWire;
+    toXdr(): Uint8Array;
+    toXdr(format: "raw"): Uint8Array;
+    toXdr(format: "hex" | "base64"): string;
+    toXDR(): Uint8Array;
+    toXDR(format: "raw"): Uint8Array;
+    toXDR(format: "hex" | "base64"): string;
+    toString(): string;
+    toJson(): JsonValue;
+    toJSON(): JsonValue;
+    equals(other: XdrValue): boolean;
+}) & {
+    readonly schema: import("@stellar/js-xdr").XdrType<PublicKeyWire>;
+    publicKeyTypeEd25519(ed25519: Uint256Bytes | Uint8Array | string): PublicKeyEd25519;
+    fromXdrObject(wire: PublicKeyWire): PublicKey_2;
+    is(value: unknown): value is PublicKey_2;
+    fromXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): Instance;
+    fromXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): Instance;
+    fromXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): Instance;
+    fromXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): Instance;
+    validateXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): boolean;
+    validateXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): boolean;
+    validateXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): boolean;
+    validateXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): boolean;
+    fromJson<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, json: JsonValue): Instance;
+};
+const ChainId: {
+    readonly Mainnet: 'injective-1';
+    readonly Testnet: 'injective-888';
+    readonly Devnet: 'injective-777';
+};
+type ChainId = (typeof ChainId)[keyof typeof ChainId];
+const EvmChainId: {
+    readonly Mainnet: 1;
+    readonly Ropsten: 3;
+    readonly Rinkeby: 4;
+    readonly Goerli: 5;
+    readonly Kovan: 42;
+    readonly Injective: 888;
+    readonly Sepolia: 11155111;
+    readonly Ganache: 1337;
+    readonly HardHat: 31337;
+    readonly MainnetEvm: 1776;
+    readonly DevnetEvm: 1337;
+    readonly TestnetEvm: 1439;
+};
+type EvmChainId = (typeof EvmChainId)[keyof typeof EvmChainId];
+const Network: {
+    readonly Mainnet: 'mainnet';
+    readonly MainnetSentry: 'mainnetSentry';
+    readonly Testnet: 'testnet';
+    readonly TestnetSentry: 'testnetSentry';
+};
+type Network = (typeof Network)[keyof typeof Network];
+const SIGHASH_ALL: 1;
+const STELLAR_ERROR_CODES: {
+    readonly INVALID_CONFIG: 'INVALID_CONFIG';
+    readonly SIGN_TX_ERROR: 'SIGN_TX_ERROR';
+    readonly TX_RECEIPT_TIMEOUT: 'TX_RECEIPT_TIMEOUT';
+    readonly SEND_TX_ERROR: 'SEND_TX_ERROR';
+    readonly INVALID_NETWORK: 'INVALID_NETWORK';
+    readonly INVALID_PRIVATE_KEY: 'INVALID_PRIVATE_KEY';
+};
+const ZCASH_V5_VERSION_GROUP_ID: 648488714;
+const hyper: {
+    blockExplorers: Data;
+    contracts: Data;
+    ensTlds?: readonly string[] | undefined;
+    id: 999;
+    name: "HyperEVM";
+    nativeCurrency: Data;
+    rpcUrls: Data;
+    sourceId?: number | undefined;
+    testnet?: boolean | undefined;
+    custom?: Record<string, unknown> | undefined;
+    fees?: import("viem").ChainFees<undefined> | undefined;
+    formatters?: undefined;
+    serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
+};
+const monad: {
+    blockExplorers: Data;
+    contracts: Data;
+    ensTlds?: readonly string[] | undefined;
+    id: 143;
+    name: "Monad";
+    nativeCurrency: Data;
+    rpcUrls: Data;
+    sourceId?: number | undefined;
+    testnet?: boolean | undefined;
+    custom?: Record<string, unknown> | undefined;
+    fees?: import("viem").ChainFees<undefined> | undefined;
+    formatters?: undefined;
+    serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
+};
+const robinhoodChain: {
+    blockExplorers: Data;
+    contracts?: import("viem").Prettify<{
+        [key: string]: import("viem").ChainContract | {
+            [sourceId: number]: import("viem").ChainContract | undefined;
+        } | undefined;
+    } & {
+        ensRegistry?: import("viem").ChainContract | undefined;
+        ensUniversalResolver?: import("viem").ChainContract | undefined;
+        multicall3?: import("viem").ChainContract | undefined;
+        universalSignatureVerifier?: import("viem").ChainContract | undefined;
+    }> | undefined;
+    ensTlds?: readonly string[] | undefined;
+    id: 4663;
+    name: "Robinhood Chain";
+    nativeCurrency: Data;
+    rpcUrls: Data;
+    sourceId?: number | undefined;
+    testnet?: boolean | undefined;
+    custom?: Record<string, unknown> | undefined;
+    fees?: import("viem").ChainFees<undefined> | undefined;
+    formatters?: undefined;
+    serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
+};
+enum Networks {
+    PUBLIC = "Public Global Stellar Network ; September 2015",
+    TESTNET = "Test SDF Network ; September 2015",
+    FUTURENET = "Test SDF Future Network ; October 2022",
+    SANDBOX = "Local Sandbox Stellar Network ; September 2022",
+    STANDALONE = "Standalone Network ; February 2017"
+}
+function cardanoAddressFromRawHex(rawHex: string): string;
+function getEvmViemChain(key: import('@sodax/types').EvmChainKey): import('viem').Chain;
+function isBrowserExtensionEvmWalletConfig(config: EvmWalletConfig): config is BrowserExtensionEvmWalletConfig;
+function isBrowserExtensionInjectiveWalletConfig(config: InjectiveWalletConfig): config is BrowserExtensionInjectiveWalletConfig;
+function isBrowserExtensionNearWalletConfig(config: NearWalletConfig): config is BrowserExtensionNearWalletConfig;
+function isBrowserExtensionStacksWalletConfig(config: StacksWalletConfig): config is BrowserExtensionStacksWalletConfig;
+function isBrowserExtensionStellarWalletConfig(config: StellarWalletConfig): config is BrowserExtensionStellarWalletConfig;
+function isBrowserExtensionSuiWallet(wallet: SuiWallet): wallet is BrowserExtensionSuiWallet;
+function isBrowserExtensionTronWalletConfig(config: TronWalletConfig): config is BrowserExtensionTronWalletConfig;
+function isBrowserExtensionZcashWalletConfig(config: ZcashWalletConfig): config is BrowserExtensionZcashWalletConfig;
+function isGemWalletXrpWalletConfig(config: XrpWalletConfig): config is GemWalletXrpWalletConfig;
+function isPkSuiWallet(wallet: SuiWallet): wallet is PkSuiWallet;
+function isPrivateKeyEvmWalletConfig(config: EvmWalletConfig): config is PrivateKeyEvmWalletConfig;
+function isPrivateKeyNearWalletConfig(config: NearWalletConfig): config is PrivateKeyNearWalletConfig;
+function isPrivateKeyStacksWalletConfig(config: StacksWalletConfig): config is PrivateKeyStacksWalletConfig;
+function isPrivateKeyStellarWalletConfig(config: StellarWalletConfig): config is PrivateKeyStellarWalletConfig;
+function isPrivateKeyTonWalletConfig(config: TonWalletConfig): config is PrivateKeyTonWalletConfig;
+function isPrivateKeyTronWalletConfig(config: TronWalletConfig): config is PrivateKeyTronWalletConfig;
+function isPrivateKeyXrpWalletConfig(config: XrpWalletConfig): config is PrivateKeyXrpWalletConfig;
+function isPrivateKeyZcashWalletConfig(config: ZcashWalletConfig): config is PrivateKeyZcashWalletConfig;
+function isSecretInjectiveWalletConfig(config: InjectiveWalletConfig): config is SecretInjectiveWalletConfig;
+function isStellarBrowserExtensionWallet(wallet: StellarWallet): wallet is StellarBrowserExtensionWallet;
+function isStellarPkWallet(wallet: StellarWallet): wallet is StellarPkWallet;
+function isTonConnectTonWalletConfig(config: TonWalletConfig): config is TonConnectTonWalletConfig;
+function isValidStellarNetwork(network: string): network is StellarNetwork;
+function isValidStellarPrivateKey(privateKey: string): boolean;
+function resolveSuiEndpoint(config: SuiEndpointConfig): string;
+function serializeZcashV5(tx: Zip244Transaction): Uint8Array;
+function tonSignDataMessage(p: {
+    workchain: number;
+    addressHash: Uint8Array;
+    domain: string;
+    timestamp: number;
+    text: string;
+}): import('buffer').Buffer;
+function zcashSignedMessageDigest(hash: `0x${string}`): Uint8Array;
+function zip244SignatureDigest(tx: Zip244Transaction, inIndex: number): Uint8Array;
+interface BitcoinWalletsKit {
+    getAccounts(): Promise<string[]>;
+    signPsbt(psbtHex: string): Promise<{
+        psbtHex: string;
+    }>;
+    signMessage(message: string): Promise<string>;
+    signEcdsaMessage(message: string): Promise<string>;
+    signBip322Message(message: string): Promise<string>;
+    getPublicKey(): Promise<string>;
+    sendBitcoin?(toAddress: string, satoshis: number): Promise<string>;
+}
+interface CardanoWalletLike {
+    getAddress: () => Promise<string>;
+    signTx: (unsignedTx: string) => Promise<string>;
+    submitTx: (signedTx: string) => Promise<string>;
+    signData: (payload: string) => Promise<import('@sodax/types').CardanoDataSignature>;
+}
+interface GemWalletLike {
+    getAddress: () => Promise<{
+        result?: {
+            address?: string;
+        };
+    } | undefined>;
+    getPublicKey: () => Promise<{
+        result?: {
+            publicKey?: string;
+            address?: string;
+        };
+    } | undefined>;
+    signMessage: (message: string, isHex?: boolean) => Promise<{
+        result?: {
+            signedMessage?: string;
+        };
+    } | undefined>;
+    submitTransaction: (payload: {
+        transaction: import('@sodax/types').XrpUnsignedTransaction;
+    }) => Promise<{
+        type?: 'response' | 'reject';
+        result?: {
+            hash?: string;
+        };
+    } | undefined>;
+    submitTrustSet?: (payload: {
+        transaction: import('@sodax/types').XrpUnsignedTrustSet;
+    }) => Promise<{
+        type?: 'response' | 'reject';
+        result?: {
+            hash?: string;
+        };
+    } | undefined>;
+    getNetwork?: () => Promise<{
+        result?: {
+            chain?: string;
+            network?: string;
+        };
+    } | undefined>;
+}
+interface MsgBroadcaster {
+    endpoints: NetworkEndpoints;
+    walletStrategy: {
+        getAddresses: () => Promise<string[]>;
+        getPubKey: () => Promise<string | undefined>;
+    };
+    broadcastWithFeeDelegation: (tx: {
+        msgs: MsgExecuteContractCompat | MsgExecuteContractCompat[];
+        injectiveAddress: string;
+        memo?: string;
+    }) => Promise<TxResponse_2>;
+}
+interface StellarWalletsKit {
+    getAddress(): Promise<{
+        address: string;
+    }>;
+    signTransaction(tx: import('@sodax/types').XDR, options: {
+        networkPassphrase: string;
+        address?: string;
+    }): Promise<{
+        signedTxXdr: import('@sodax/types').XDR;
+        signerAddress?: string;
+    }>;
+}
+interface TonConnectLike {
+    readonly account: {
+        address: string;
+        publicKey?: string;
+    } | null;
+    sendTransaction: (tx: {
+        validUntil: number;
+        messages: {
+            address: string;
+            amount: string;
+            payload?: string;
+        }[];
+    }) => Promise<unknown>;
+    signData: (payload: {
+        type: 'text';
+        text: string;
+    }) => Promise<{
+        signature: string;
+        address: string;
+        timestamp: number;
+        domain: string;
+    }>;
+}
+interface TronProviderLike {
+    request: (args: {
+        method: string;
+        params?: unknown;
+    }) => Promise<unknown>;
+    tronWeb?: TronWebLike;
+}
+interface TronWebLike {
+    defaultAddress?: {
+        base58?: string | false;
+    };
+    fullNode?: {
+        host?: string;
+    };
+    address?: {
+        toHex: (base58: string) => string;
+    };
+    trx: {
+        sign: (transaction: import('@sodax/types').TronUnsignedTransaction) => Promise<import('@sodax/types').TronSignedTransaction>;
+        signMessageV2: (message: string) => Promise<string>;
+        getBalance?: (address?: string) => Promise<number>;
+        sendRawTransaction?: (signed: unknown) => Promise<{
+            result?: boolean;
+            txid?: string;
+            message?: string;
+        }>;
+    };
+}
+interface WalletContextState {
+    publicKey: PublicKeyLike | null;
+    signTransaction: ((transaction: SolanaVersionedTransaction) => Promise<SolanaVersionedTransaction>) | undefined;
+}
+interface ZcashWalletLike {
+    getAddress: () => Promise<string>;
+    sendTransfer: (params: import('@sodax/types').ZcashTransferParams) => Promise<string>;
+    signMessage: (message: string) => Promise<`0x${string}`>;
+}
+interface Zip244Input {
+    txid: string;
+    vout: number;
+    value: bigint;
+    scriptPubKey: string;
+    scriptSig?: string;
+}
+interface Zip244Output {
+    value: bigint;
+    scriptPubKey: string;
+}
+interface Zip244Transaction {
+    consensusBranchId: number;
+    lockTime: number;
+    expiryHeight: number;
+    inputs: Zip244Input[];
+    outputs: Zip244Output[];
+}
+type AccountId = PublicKey_2;
+const AccountId: (abstract new () => {
+    readonly type: PublicKeyVariantName;
+    toXdrObject(): PublicKeyWire;
+    toXdr(): Uint8Array;
+    toXdr(format: "raw"): Uint8Array;
+    toXdr(format: "hex" | "base64"): string;
+    toXDR(): Uint8Array;
+    toXDR(format: "raw"): Uint8Array;
+    toXDR(format: "hex" | "base64"): string;
+    toString(): string;
+    toJson(): JsonValue;
+    toJSON(): JsonValue;
+    equals(other: XdrValue): boolean;
+}) & {
+    readonly schema: import("@stellar/js-xdr").XdrType<PublicKeyWire>;
+    publicKeyTypeEd25519(ed25519: Uint256Bytes | Uint8Array | string): PublicKeyEd25519;
+    fromXdrObject(wire: PublicKeyWire): PublicKey_2;
+    is(value: unknown): value is PublicKey_2;
+    fromXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): Instance;
+    fromXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): Instance;
+    fromXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): Instance;
+    fromXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): Instance;
+    validateXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): boolean;
+    validateXdr<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): boolean;
+    validateXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: Uint8Array): boolean;
+    validateXDR<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, input: string, format: "hex" | "base64"): boolean;
+    fromJson<Wire, Instance extends XdrValue>(this: XdrValueConstructor<Wire, Instance>, json: JsonValue): Instance;
+};
+type BitcoinBrowserWallet = {
+    type: 'BROWSER_EXTENSION';
+    walletsKit: BitcoinWalletsKit;
+};
+type BitcoinNetwork = 'TESTNET' | 'MAINNET';
+type BitcoinPkWallet = {
+    type: 'PRIVATE_KEY';
+    keyPair: ECPairInterface;
+    addressType: import('@sodax/types').BtcAddressType;
+};
+type BitcoinWallet = BitcoinPkWallet | BitcoinBrowserWallet;
+type BitcoinWalletConfig = PrivateKeyBitcoinWalletConfig | BrowserExtensionBitcoinWalletConfig;
+type BitcoinWalletDefaults = {
+    defaultFinalize?: boolean;
+};
+type BrowserExtensionBitcoinWalletConfig = {
+    type: 'BROWSER_EXTENSION';
+    walletsKit: BitcoinWalletsKit;
+    network: BitcoinNetwork;
+    defaults?: BitcoinWalletDefaults;
+};
+type BrowserExtensionEvmWalletConfig = {
+    walletClient: import('viem').WalletClient<import('viem').Transport, import('viem').Chain, import('viem').Account>;
+    publicClient: import('viem').PublicClient;
+    defaults?: EvmWalletDefaults;
+};
+type BrowserExtensionInjectiveWalletConfig = {
+    msgBroadcaster: MsgBroadcaster;
+    defaults?: InjectiveWalletDefaults;
+};
+type BrowserExtensionNearWalletConfig = {
+    wallet: import('@hot-labs/near-connect').NearConnector;
+    defaults?: NearWalletDefaults;
+};
+type BrowserExtensionSolanaWalletConfig = {
+    wallet: WalletContextState;
+    endpoint: string;
+    defaults?: SolanaWalletDefaults;
+};
+type BrowserExtensionStacksWalletConfig = {
+    address: string;
+    endpoint?: string;
+    provider?: import('@sodax/libs/stacks/connect').StacksProvider;
+    defaults?: StacksWalletDefaults;
+};
+type BrowserExtensionStellarWalletConfig = {
+    type: 'BROWSER_EXTENSION';
+    walletsKit: StellarWalletsKit;
+    network: StellarNetwork;
+    rpcUrl?: string;
+    sorobanRpcUrl?: string;
+    defaults?: StellarWalletDefaults;
+};
+type BrowserExtensionSuiWallet = {
+    address: string;
+    signTransaction: (txn: import('@sodax/types').SuiTransaction) => Promise<SuiSignedTransaction>;
+};
+type BrowserExtensionSuiWalletConfig = SuiEndpointConfig & {
+    address: string;
+    signTransaction: (txn: import('@sodax/types').SuiTransaction) => Promise<SuiSignedTransaction>;
+    defaults?: SuiWalletDefaults;
+};
+type BrowserExtensionTronWalletConfig = {
+    tronWeb?: TronWebLike;
+    provider?: TronProviderLike;
+    getProvider?: () => TronProviderLike | undefined;
+    address?: string;
+    endpoint?: string;
+    defaults?: TronWalletDefaults;
+};
+type BrowserExtensionZcashWalletConfig = {
+    wallet: ZcashWalletLike;
+    defaults?: ZcashWalletDefaults;
+};
+type CardanoWalletConfig = {
+    wallet: CardanoWalletLike;
+    defaults?: CardanoWalletDefaults;
+};
+type CardanoWalletDefaults = Record<string, never>;
+type Commitment = 'processed' | 'confirmed' | 'finalized' | 'recent' | 'single' | 'singleGossip' | 'root' | 'max';
+type ConnectionConfig = InstalledWeb3Or<OwnConnectionConfig, import('@solana/web3.js').ConnectionConfig>;
+type EvmSendTransactionPolicy = Omit<Partial<import('viem').SendTransactionParameters>, keyof import('@sodax/types').EvmRawTransaction>;
+type EvmWaitForCallsStatusPolicy = Partial<Omit<import('viem').WaitForCallsStatusParameters, 'id' | 'status'>>;
+type EvmWaitForTransactionReceiptPolicy = Partial<Omit<import('viem').WaitForTransactionReceiptParameters, 'hash'>>;
+type EvmWalletConfig = PrivateKeyEvmWalletConfig | BrowserExtensionEvmWalletConfig;
+type EvmWalletDefaults = {
+    publicClient?: Partial<Omit<import('viem').PublicClientConfig, 'transport' | 'chain'>>;
+    walletClient?: Partial<Omit<import('viem').WalletClientConfig, 'transport' | 'chain' | 'account'>>;
+    transport?: import('viem').HttpTransportConfig;
+    sendTransaction?: EvmSendTransactionPolicy;
+    waitForTransactionReceipt?: EvmWaitForTransactionReceiptPolicy;
+    waitForCallsStatus?: EvmWaitForCallsStatusPolicy;
+};
+type GemWalletXrpWalletConfig = {
+    gemWallet: GemWalletLike;
+    address?: string;
+    endpoint?: string;
+    defaults?: XrpWalletDefaults;
+};
+type InjectiveWallet = {
+    msgBroadcaster: MsgBroadcaster | MsgBroadcasterWithPk;
+};
+type InjectiveWalletConfig = BrowserExtensionInjectiveWalletConfig | SecretInjectiveWalletConfig;
+type InjectiveWalletDefaults = {
+    defaultFunds?: import('@sodax/types').InjectiveCoin[];
+    defaultMemo?: string;
+    sequence?: number;
+    accountNumber?: number;
+};
+type MsgExecuteContractAmino = {
+    sender: string;
+    contract: string;
+    msg: object;
+    funds: Coin_2[];
+};
+type NearTxExecutionStatus = 'NONE' | 'INCLUDED' | 'EXECUTED_OPTIMISTIC' | 'INCLUDED_FINAL' | 'EXECUTED' | 'FINAL';
+type NearWalletConfig = PrivateKeyNearWalletConfig | BrowserExtensionNearWalletConfig;
+type NearWalletDefaults = {
+    throwOnFailure?: boolean;
+    waitUntil?: NearTxExecutionStatus;
+    gasDefault?: bigint;
+    depositDefault?: bigint;
+};
+type OwnConnectionConfig = {
+    httpAgent?: import('node:http').Agent | import('node:https').Agent | false;
+    commitment?: Commitment;
+    wsEndpoint?: string;
+    httpHeaders?: Record<string, string>;
+    fetch?: FetchFn;
+    fetchMiddleware?: FetchMiddleware;
+    disableRetryOnRateLimit?: boolean;
+    confirmTransactionInitialTimeout?: number;
+};
+type PkSuiWallet = {
+    keyPair: import('@mysten/sui/keypairs/ed25519').Ed25519Keypair;
+};
+type PrivateKeyBitcoinWalletConfig = {
+    type: 'PRIVATE_KEY';
+    privateKey: import('@sodax/types').Hex;
+    network: BitcoinNetwork;
+    addressType?: import('@sodax/types').BtcAddressType;
+    defaults?: BitcoinWalletDefaults;
+};
+type PrivateKeyEvmWalletConfig = {
+    privateKey: `0x${string}`;
+    chainId: import('@sodax/types').EvmChainKey;
+    rpcUrl?: `http${string}`;
+    defaults?: EvmWalletDefaults;
+};
+type PrivateKeyNearWalletConfig = {
+    rpcUrl: string;
+    accountId: string;
+    privateKey: string;
+    defaults?: NearWalletDefaults;
+};
+type PrivateKeySolanaWalletConfig = {
+    privateKey: Uint8Array;
+    endpoint: string;
+    defaults?: SolanaWalletDefaults;
+};
+type PrivateKeyStacksWalletConfig = {
+    privateKey: string;
+    endpoint?: string;
+    defaults?: StacksWalletDefaults;
+};
+type PrivateKeyStellarWalletConfig = {
+    type: 'PRIVATE_KEY';
+    privateKey: import('@sodax/types').Hex;
+    network: StellarNetwork;
+    rpcUrl?: string;
+    sorobanRpcUrl?: string;
+    defaults?: StellarWalletDefaults;
+};
+type PrivateKeySuiWalletConfig = SuiEndpointConfig & {
+    mnemonics: string;
+    defaults?: SuiWalletDefaults;
+};
+type PrivateKeyTonWalletConfig = {
+    privateKey: string;
+    signDataDomain?: string;
+    apiKey?: string;
+    endpoint?: string;
+    defaults?: TonWalletDefaults;
+};
+type PrivateKeyTronWalletConfig = {
+    privateKey: string;
+    endpoint?: string;
+    defaults?: TronWalletDefaults;
+};
+type PrivateKeyXrpWalletConfig = {
+    privateKey: string;
+    endpoint?: string;
+    defaults?: XrpWalletDefaults;
+};
+type PrivateKeyZcashWalletConfig = {
+    privateKey: string;
+    defaults?: ZcashWalletDefaults;
+};
+type SecretInjectiveWalletConfig = {
+    secret: {
+        privateKey: string;
+    } | {
+        mnemonics: string;
+    };
+    chainId: ChainId;
+    network: Network;
+    evmOptions?: {
+        evmChainId: EvmChainId;
+        rpcUrl: `http${string}`;
+    };
+    defaults?: InjectiveWalletDefaults;
+};
+type SendOptions = {
+    skipPreflight?: boolean;
+    preflightCommitment?: Commitment;
+    maxRetries?: number;
+    minContextSlot?: number;
+};
+type SolanaConnection = InstalledWeb3Or<import('@sodax/types').SolanaWeb3Connection, import('@solana/web3.js').Connection>;
+type SolanaVersionedTransaction = InstalledWeb3Or<import('@sodax/types').SolanaWeb3VersionedTransaction, import('@solana/web3.js').VersionedTransaction>;
+type SolanaWalletConfig = PrivateKeySolanaWalletConfig | BrowserExtensionSolanaWalletConfig;
+type SolanaWalletDefaults = {
+    connectionCommitment?: Commitment;
+    connectionConfig?: ConnectionConfig;
+    sendOptions?: SendOptions;
+    confirmCommitment?: Commitment;
+};
+type StacksBrowserExtensionWallet = {
+    type: 'BROWSER_EXTENSION';
+    address: string;
+    provider?: import('@sodax/libs/stacks/connect').StacksProvider;
+};
+type StacksPkWallet = {
+    type: 'PRIVATE_KEY';
+    privateKey: string;
+};
+type StacksWallet = StacksPkWallet | StacksBrowserExtensionWallet;
+type StacksWalletConfig = PrivateKeyStacksWalletConfig | BrowserExtensionStacksWalletConfig;
+type StacksWalletDefaults = {
+    network?: 'mainnet' | 'testnet';
+    postConditionMode?: import('@sodax/libs/stacks/core').PostConditionMode;
+};
+type StellarAddress = string;
+type StellarBrowserExtensionWallet = {
+    type: 'BROWSER_EXTENSION';
+    walletsKit: StellarWalletsKit;
+};
+type StellarNetwork = 'TESTNET' | 'PUBLIC';
+type StellarPkWallet = {
+    type: 'PRIVATE_KEY';
+    keypair: Keypair;
+};
+type StellarWallet = StellarPkWallet | StellarBrowserExtensionWallet;
+type StellarWalletConfig = PrivateKeyStellarWalletConfig | BrowserExtensionStellarWalletConfig;
+type StellarWalletDefaults = {
+    pollInterval?: number;
+    pollTimeout?: number;
+    networkPassphrase?: string;
+};
+type SuiEndpointConfig = {
+    grpcUrl: string;
+    rpcUrl?: never;
+} | {
+    grpcUrl?: never;
+    rpcUrl: string;
+};
+type SuiGetCoinsPolicy = {
+    limit?: number;
+};
+type SuiSignAndExecutePolicy = {
+    dryRun?: {
+        enabled?: boolean;
+    };
+};
+type SuiSignedTransaction = {
+    bytes: string;
+    signature: string;
+};
+type SuiWallet = PkSuiWallet | BrowserExtensionSuiWallet;
+type SuiWalletConfig = PrivateKeySuiWalletConfig | BrowserExtensionSuiWalletConfig;
+type SuiWalletDefaults = {
+    signAndExecuteTxn?: SuiSignAndExecutePolicy;
+    getCoins?: SuiGetCoinsPolicy;
+};
+type TonConnectTonWalletConfig = {
+    tonConnect: TonConnectLike;
+    defaults?: TonWalletDefaults;
+};
+type TonWalletConfig = PrivateKeyTonWalletConfig | TonConnectTonWalletConfig;
+type TonWalletDefaults = {
+    rpcUrl?: string;
+};
+type TronWalletConfig = PrivateKeyTronWalletConfig | BrowserExtensionTronWalletConfig;
+type TronWalletDefaults = {
+    rpcUrl?: string;
+};
+type TxResponse_2 = Omit<TxResponse, 'height' | 'gasWanted' | 'gasUsed'> & {
+    height: number;
+    gasWanted: number;
+    gasUsed: number;
+    txHash: string;
+};
+type XrpWalletConfig = PrivateKeyXrpWalletConfig | GemWalletXrpWalletConfig;
+type XrpWalletDefaults = {
+    rpcUrl?: string;
+};
+type ZcashWalletConfig = PrivateKeyZcashWalletConfig | BrowserExtensionZcashWalletConfig;
+type ZcashWalletDefaults = Record<string, never>;

@@ -56,8 +56,7 @@
     "checkTs": "tsc --noEmit && node ../../scripts/check-tests-typechecked.mjs",
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
-    "check-exports": "attw --pack --ignore-rules=cjs-resolves-to-esm",
-    "check:knip": "knip",
+    "check-exports": "publint --strict && attw --pack --ignore-rules=cjs-resolves-to-esm",
     "prepublishOnly": "pnpm run ci",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
   },
@@ -87,6 +86,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
+    "publint": "catalog:",
     "@sodax/bitcoin-sdk": "workspace:*",
     "@sodax/injective-sdk": "workspace:*",
     "@sodax/solana-sdk": "workspace:*",
@@ -98,7 +98,6 @@
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "esbuild": "^0.28.0",
-    "knip": "catalog:",
     "ripple-keypairs": "^2.0.0",
     "tsdown": "catalog:",
     "@typescript/native": "catalog:",

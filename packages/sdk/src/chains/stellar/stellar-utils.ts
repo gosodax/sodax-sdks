@@ -6,5 +6,3 @@ export function isHorizonNotFound(error: unknown): boolean {
   const status = (error as { response?: { status?: unknown } } | null | undefined)?.response?.status;
   return status === 404;
 }
-
-export { parseToStroops } from '../../delivery/stellar-destination.js';

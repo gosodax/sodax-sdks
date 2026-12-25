@@ -54,16 +54,15 @@
     "coverage": "vitest run --coverage",
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
-    "check-exports": "attw --pack --ignore-rules=cjs-resolves-to-esm",
-    "check:knip": "knip",
+    "check-exports": "publint --strict && attw --pack --ignore-rules=cjs-resolves-to-esm",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
+    "publint": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "esbuild": "^0.28.0",
-    "knip": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "viem": "catalog:",

@@ -14,6 +14,7 @@ description: 'Use when reviewing a change, diff, or PR to the SODAX core SDK (pa
 
 ## 2. Run the gates (read real output, don't assume)
 - `pnpm checkTs` · `pnpm lint` · `pnpm --filter @sodax/sdk test` (add `pnpm --filter @sodax/sdk test:e2e` if cross-chain logic changed; run the `apps/node` smoke script for the affected chain when relevant).
+- `pnpm check:api` after a build; every line in a `public-api.txt` diff must be an intended API change.
 - `pnpm check:ai-dev-files`, and `pnpm check:ai` if `packages/skills` changed.
 - `pnpm check:doc-links` if the diff touches a doc listed in `scripts/docs-pages-map.json` (`packages/sdk/docs/**`, package READMEs, `docs/ai-integration-guide.md`).
 - Docs Drift (job **Docs ship with code**): each package whose `src/` changed needs a *related* mapped doc (`packages/<pkg>/…` in `scripts/docs-pages-map.json`, a mapped `packages/sdk/docs/` page, or a mapped root-level `docs/` guide whose `pkgs` array lists the package), the package README, or `packages/<pkg>/docs/` (non-sdk). JSDoc, `unpublished` sdk/docs pages, `packages/skills`, an unrelated mapped file, and deleting a README or docs file do not count; moving source out of `src/` still counts as a source change. A new `packages/sdk/docs/` page must be on the map's `mirrored` or `unpublished` list even without an `src/` change, a renamed published page must take its map entry with it, and every mapped src must exist and be a `.md`/`.mdx` page. The `docs-not-needed` label is the only skip.

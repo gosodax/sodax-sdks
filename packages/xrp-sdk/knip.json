@@ -1,7 +1,0 @@
-{
-  "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["test/**/*.test.ts"],
-  "project": ["src/**/*.ts", "test/**/*.ts"],
-  "ignoreBinaries": ["biome"],
-  "ignoreExportsUsedInFile": true
-}

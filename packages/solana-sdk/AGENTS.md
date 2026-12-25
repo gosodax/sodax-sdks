@@ -27,5 +27,5 @@ Private workspace package (`"private": true`, never published): the subset of [`
 ## Commands
 
 ```bash
-pnpm build && pnpm checkTs && pnpm test && pnpm lint && pnpm check:knip
+pnpm build && pnpm checkTs && pnpm test && pnpm lint && pnpm -w check:knip
 ```
