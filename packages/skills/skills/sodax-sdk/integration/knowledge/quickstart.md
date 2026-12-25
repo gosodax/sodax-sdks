@@ -30,9 +30,9 @@ yarn add @sodax/sdk
 
 ## 2. TypeScript
 
-Targets Node 22.12+ and modern browsers. The package ships dual ESM (`.mjs`) + CJS (`.cjs`) + DTS, with `"type": "module"`. No additional TypeScript config needed — the package's `exports` field handles resolution for both `tsc` and `bundler` `moduleResolution` modes.
+Targets Node 22.12+ and modern browsers. The package ships ES modules (`.mjs`) + DTS, with `"type": "module"`. A CommonJS app can still `require('@sodax/sdk')`; with TypeScript that needs 5.8+ and `"module": "nodenext"`. No additional TypeScript config needed — the package's `exports` field handles resolution for both `tsc` and `bundler` `moduleResolution` modes.
 
-If you're on `moduleResolution: 'node'` (legacy), upgrade to `'bundler'` or `'node16'` / `'nodenext'` — `'node'` doesn't read the `exports` field and will fall back to `main` / `module` (which still work, but you may see resolution warnings).
+If you're on `moduleResolution: 'node'` (legacy), upgrade to `'bundler'` (bundled app) or `'nodenext'` (Node app). Avoid `'node16'` in a CommonJS app: it reports `TS1479` for ES module packages in every TypeScript version. `'node'` doesn't read the `exports` field and will fall back to `main` / `module` (which still work, but you may see resolution warnings).
 
 ## 3. The wallet-provider contract
 
@@ -205,8 +205,8 @@ The errors most likely to hit on a fresh install or first port.
 
 ### "Cannot find module '@sodax/sdk' or its corresponding type declarations"
 
-- TypeScript `moduleResolution` is `'node'` (legacy). Switch to `'bundler'` or `'node16'`/`'nodenext'`.
-- Or: clear `node_modules` and reinstall. `@sodax/sdk` ships dual exports; resolution should be automatic.
+- TypeScript `moduleResolution` is `'node'` (legacy). Switch to `'bundler'` or `'nodenext'`; see [TypeScript](#2-typescript).
+- Or: clear `node_modules` and reinstall. Resolution through the package's `exports` should be automatic.
 
 ### "Module '\"@sodax/sdk\"' has no exported member 'SONIC_MAINNET_CHAIN_ID'"
 

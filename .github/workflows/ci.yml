@@ -188,7 +188,7 @@ jobs:
         # Refresh the baseline from a known-good build (`pnpm --filter @sodax/sdk size:check`)
         # whenever a deliberate size increase lands; the tolerance is noise, not a growth budget.
         env:
-          SODAX_SDK_TARBALL_BASELINE_BYTES: '1825000' # raised for the bundled private slim packages (Injective, Stellar, TON, PancakeSwap, and Solana with its load-on-demand web3.js and Anchor)
+          SODAX_SDK_TARBALL_BASELINE_BYTES: '800000' # ES modules only; includes the bundled private slim packages (Injective, Stellar, TON, PancakeSwap, and Solana with its load-on-demand web3.js and Anchor)
           SODAX_SDK_TARBALL_TOLERANCE_PCT: '5'
         run: pnpm --filter @sodax/sdk size:check
 

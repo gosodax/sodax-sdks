@@ -1,6 +1,5 @@
 import { readdirSync } from 'node:fs';
 import { defineConfig } from 'tsup';
-import { requireInCjs } from '../../scripts/tsup-require-in-cjs.mjs';
 
 const PROVIDERS = 'src/wallet-providers';
 
@@ -12,10 +11,9 @@ export default defineConfig(options => ({
     index: 'src/index.ts',
     ...Object.fromEntries(chains.map(({ name }) => [`chains/${name}`, `${PROVIDERS}/${name}/index.ts`])),
   },
-  format: ['esm', 'cjs'],
+  format: ['esm'],
   outDir: 'dist',
   splitting: true,
-  plugins: [requireInCjs()],
   sourcemap: !process.env.CI, // Off in CI, which publishes.
   // The private @sodax/* slim packages: bitcoin, injective, solana, ton and xrp map to source, stellar resolves from its build.
   dts: {
@@ -38,10 +36,9 @@ export default defineConfig(options => ({
   target: 'es2023',
   treeshake: true,
   external: [],
-  // near-api-js and @sodax/types are ESM-only, so CJS needs them inlined; the private @sodax/* slim packages are never published.
+  // The private @sodax/* slim packages are never published. near-api-js is bundled as in @sodax/sdk.
   noExternal: [
     'near-api-js',
-    '@sodax/types',
     '@sodax/bitcoin-sdk',
     '@sodax/injective-sdk',
     /^@sodax\/solana-sdk(\/|$)/,
@@ -49,16 +46,10 @@ export default defineConfig(options => ({
     '@sodax/ton-sdk',
     '@sodax/xrp-sdk',
   ],
-  esbuildOptions(options, { format }) {
-    // ESM output imports `@sodax/types`, so an app with several SODAX packages ships its token tables once.
-    if (format === 'esm') options.external = ['@sodax/types'];
+  esbuildOptions(options) {
     options.platform = 'neutral'; // Supports both node and browser.
     options.mainFields = ['module', 'main'];
-    options.conditions = ['import']; // near-api-js is ESM-only. Affects bundled (noExternal) packages only.
+    options.conditions = ['import']; // Only affects bundled (noExternal) packages.
   },
-  outExtension({ format }) {
-    return {
-      js: format === 'esm' ? '.mjs' : '.cjs',
-    };
-  },
+  outExtension: () => ({ js: '.mjs' }),
 }));

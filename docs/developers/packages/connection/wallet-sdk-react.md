@@ -187,7 +187,7 @@ See [Connectors](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet
 
 ```bash
 pnpm install     # Install dependencies
-pnpm build       # Build the package (ESM + CJS, multi-entry)
+pnpm build       # Build the package (ES modules, multi-entry)
 pnpm dev         # Watch mode
 pnpm checkTs     # Type checking
 pnpm test        # Run tests

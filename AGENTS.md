@@ -36,7 +36,7 @@ Do not hardcode supported chain counts or chain lists in agent guidance. When ex
 | --- | --- | --- |
 | `apps/demo` | Vite + React showcase for SDK and dapp-kit flows; its "Dev wallet" section is how agents and Playwright run wallet flows unattended (never put a wallet key in chat or the repo) | [`apps/demo/AGENTS.md`](apps/demo/AGENTS.md) |
 | `apps/node` | Node.js mainnet smoke scripts and E2E-style reproductions | [`apps/node/AGENTS.md`](apps/node/AGENTS.md) |
-| `apps/node-cjs` | CommonJS interop regression harness for `@sodax/sdk` | [`apps/node-cjs/AGENTS.md`](apps/node-cjs/AGENTS.md) |
+| `apps/node-cjs` | Checks that a CommonJS app can compile against and `require()` the ES module packages | [`apps/node-cjs/AGENTS.md`](apps/node-cjs/AGENTS.md) |
 | `apps/wallet-modal-example` | Headless wallet-modal reference app for wallet-sdk-react primitives | [`apps/wallet-modal-example/AGENTS.md`](apps/wallet-modal-example/AGENTS.md) |
 | `apps/swap-api-example` | Vite + React reference app driving `@sodax/swaps-api` end to end (wallet SDK for signing) | [`apps/swap-api-example/README.md`](apps/swap-api-example/README.md) |
 | `apps/stellar-sponsor-example` | Vite + React reference app for the Stellar sponsored-activation journey (dapp-kit hooks), plus an offline test lab with a bundled mock backend | [`apps/stellar-sponsor-example/AGENTS.md`](apps/stellar-sponsor-example/AGENTS.md) |
@@ -93,7 +93,7 @@ To try unreleased `@sodax/*` packages outside this repo, use `pnpm pack:local`, 
 
 - Keep changes scoped to the requested task. Do not refactor, restyle, rename, or expand nearby code unless it is required for correctness.
 - Read the nearest package/app `AGENTS.md` before editing under that subtree.
-- SDK package sources use `.js` extensions in relative imports because dual ESM/CJS output resolves them at build time.
+- SDK package sources use `.js` extensions in relative imports because the packages ship as ES modules, which need full file names.
 - Biome is the only formatter/linter. Do not add ESLint or Prettier config.
 - Build order matters: packages build before apps.
 - Commits must follow conventional commit format and must not include AI-tool attribution.

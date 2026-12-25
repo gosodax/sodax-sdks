@@ -25,24 +25,12 @@
   "type": "module",
   "exports": {
     "./stacks/core": {
-      "import": {
-        "types": "./dist/stacks/core/index.d.ts",
-        "default": "./dist/stacks/core/index.mjs"
-      },
-      "require": {
-        "types": "./dist/stacks/core/index.d.cts",
-        "default": "./dist/stacks/core/index.cjs"
-      }
+      "types": "./dist/stacks/core/index.d.ts",
+      "default": "./dist/stacks/core/index.mjs"
     },
     "./stacks/connect": {
-      "import": {
-        "types": "./dist/stacks/connect/index.d.ts",
-        "default": "./dist/stacks/connect/index.mjs"
-      },
-      "require": {
-        "types": "./dist/stacks/connect/index.d.cts",
-        "default": "./dist/stacks/connect/index.cjs"
-      }
+      "types": "./dist/stacks/connect/index.d.ts",
+      "default": "./dist/stacks/connect/index.mjs"
     },
     "./package.json": "./package.json"
   },
@@ -71,7 +59,7 @@
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo",
-    "check-exports": "attw --pack",
+    "check-exports": "attw --pack --ignore-rules=cjs-resolves-to-esm",
     "check:no-duplicate-bundling": "node scripts/verify-no-duplicate-bundling.mjs",
     "check:dist-self-contained": "node scripts/verify-dist-self-contained.mjs",
     "check:runtime-smoke": "node scripts/verify-runtime-smoke.mjs",

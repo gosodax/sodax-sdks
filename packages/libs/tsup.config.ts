@@ -49,10 +49,9 @@ export default defineConfig(options => ({
     'stacks/core/index': 'src/stacks/core/index.ts',
     'stacks/connect/index': 'src/stacks/connect/index.ts',
   },
-  format: ['esm', 'cjs'],
+  format: ['esm'],
   outDir: 'dist',
   // Without splitting, each ESM subpath inlines its own @stacks/transactions, giving consumers two module instances.
-  // esbuild cannot split CJS.
   splitting: true,
   // esbuild emits null `sourcesContent` for some inlined files, which makes downstream vitest runs warn.
   sourcemap: false,
@@ -77,9 +76,5 @@ export default defineConfig(options => ({
     // MIT requires shipping the license headers of inlined @stacks/* source; this writes them to `*.LEGAL.txt`.
     options.legalComments = 'external';
   },
-  outExtension({ format }) {
-    return {
-      js: format === 'esm' ? '.mjs' : '.cjs',
-    };
-  },
+  outExtension: () => ({ js: '.mjs' }),
 }));
