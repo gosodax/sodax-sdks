@@ -40,7 +40,11 @@ function bundledDeclarations(ts, packageDir) {
   return texts;
 }
 
-/** The recorded text of every entry point of a package. */
+/**
+ * The recorded text of a package: the names each entry point exports, then every declaration those names lead to.
+ * An unexported type that an export refers to is included, because changing it changes the export.
+ * Left out on purpose: private class members, and the values of token tables and ABIs, which change with every listing.
+ */
 export function describePackage(ts, packageDir) {
   const entries = findEntries(packageDir);
   const program = ts.createProgram(
@@ -53,91 +57,138 @@ export function describePackage(ts, packageDir) {
       types: [],
     },
   );
-  const bundled = bundledDeclarations(ts, packageDir);
+  const checker = program.getTypeChecker();
+  const isOwnFile = ({ fileName }) =>
+    fileName.startsWith(resolve(packageDir) + sep) && !fileName.includes('/node_modules/');
+  const api = { ts, checker, isOwn: node => isOwnFile(node.getSourceFile()), roots: new Set() };
+
   const sections = entries.map(({ id, file }) => {
     const source = program.getSourceFile(file);
     if (!source) throw new Error(`${id}: ${file} is missing. Build the packages first.`);
-    return `// === ${id} ===\n\n${describeEntry(ts, program.getTypeChecker(), source, packageDir, bundled)}`;
+    const module = checker.getSymbolAtLocation(source);
+    return section(id, module ? describeExports(api, module) : []);
   });
-  return `${HEADER}\n\n${sections.join('\n')}`;
+  const globals = program
+    .getSourceFiles()
+    .filter(isOwnFile)
+    .flatMap(({ statements }) => statements.filter(statement => isAugmentation(ts, statement)));
+  const declarations = describeDeclarations(api, globals, bundledDeclarations(ts, packageDir));
+  return [HEADER, ...sections, section('declarations', declarations)].join('\n\n').concat('\n');
 }
 
-function describeEntry(ts, checker, source, packageDir, bundled) {
-  const module = checker.getSymbolAtLocation(source);
-  if (!module) return '';
-  const own = declaration => {
-    const { fileName } = declaration.getSourceFile();
-    return fileName.startsWith(resolve(packageDir) + sep) && !fileName.includes('/node_modules/');
-  };
-  const target = symbol => (symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol);
+const section = (title, lines) => `// === ${title} ===\n\n${[...new Set(lines.map(withoutSuffix))].sort().join('\n')}`;
 
-  const wholeModules = externalStarExports(ts, checker, source);
-  const fromWholeModules = new Set(
-    wholeModules.flatMap(specifier => checker.getExportsOfModule(checker.getSymbolAtLocation(specifier)).map(target)),
+/** `declare global` and `declare module 'x'` change types in the consumer's project without being exported. */
+const isAugmentation = (ts, statement) =>
+  ts.isModuleDeclaration(statement) &&
+  (ts.isStringLiteral(statement.name) || (statement.flags & ts.NodeFlags.GlobalAugmentation) !== 0);
+
+const isAlias = (ts, symbol) => (symbol.flags & ts.SymbolFlags.Alias) !== 0;
+
+const targetOf = ({ ts, checker }, symbol) => (isAlias(ts, symbol) ? checker.getAliasedSymbol(symbol) : symbol);
+
+/** One line per name that a module exports. Adds the package's own symbols behind those names to `api.roots`. */
+function describeExports(api, module) {
+  const { ts, checker, isOwn, roots } = api;
+  const stars = module.declarations.filter(ts.isSourceFile).flatMap(source => externalStarExports(ts, checker, source));
+  const fromStars = new Map(
+    stars
+      .flatMap(({ moduleSpecifier }) => checker.getExportsOfModule(checker.getSymbolAtLocation(moduleSpecifier)))
+      .map(symbol => [symbol.name, targetOf(api, symbol)]),
   );
-  const lines = new Set(wholeModules.map(specifier => `export * from '${specifier.text}';`));
-
-  const exported = new Set();
-  const pending = [];
+  const lines = stars.map(
+    ({ moduleSpecifier, isTypeOnly }) => `export ${isTypeOnly ? 'type ' : ''}* from '${moduleSpecifier.text}';`,
+  );
   for (const symbol of checker.getExportsOfModule(module)) {
-    const original = target(symbol);
-    if (original.declarations?.some(own)) {
-      exported.add(original);
-      pending.push(original);
-      if (symbol.name !== original.name) lines.add(`export { ${original.name} as ${symbol.name} };`);
-    } else if (!fromWholeModules.has(original)) {
-      lines.add(`export { ${symbol.name} } from '${importedFrom(ts, checker, symbol)}';`);
+    const original = targetOf(api, symbol);
+    if (fromStars.get(symbol.name) === original) continue;
+    const { typeOnly, imported } = followAlias(ts, checker, symbol);
+    const kind = typeOnly && original.flags & ts.SymbolFlags.Value ? 'export type' : 'export';
+    if (original.declarations?.some(isOwn)) {
+      roots.add(original);
+      lines.push(describeExport(api, kind, symbol, original));
+    } else if (imported) {
+      lines.push(`${kind} { ${renamed(imported.name, symbol.name)} } from '${imported.from}';`);
+    } else {
+      throw new Error(`Cannot tell which package ${symbol.name} comes from.`);
     }
   }
+  return lines;
+}
 
-  // An unexported type that an export refers to is public too: changing it changes the export. Types of the bundled
-  // private packages are recorded by name only, because a change to them already shows in this repository.
-  const seen = new Set(pending);
+const renamed = (from, to) => (withoutSuffix(from) === withoutSuffix(to) ? to : `${from} as ${to}`);
+
+function describeExport(api, kind, symbol, original) {
+  if (!original.declarations.some(api.ts.isSourceFile)) return `${kind} { ${renamed(original.name, symbol.name)} };`;
+  const members = describeExports(api, original).sort();
+  return `${kind} * as ${symbol.name} {\n${members.map(line => `    ${line}`).join('\n')}\n}`;
+}
+
+/** Whether an export passes through a type-only import or export, and the other package it is imported from, if any. */
+function followAlias(ts, checker, symbol) {
+  let typeOnly = false;
+  for (let current = symbol; current && isAlias(ts, current); current = checker.getImmediateAliasedSymbol(current)) {
+    const declaration = current.declarations[0];
+    typeOnly ||= ts.isTypeOnlyImportOrExportDeclaration(declaration);
+    const from = ts.findAncestor(declaration, node => node.moduleSpecifier !== undefined)?.moduleSpecifier.text;
+    if (from && !from.startsWith('.')) return { typeOnly, imported: { name: importedName(ts, declaration), from } };
+  }
+  return { typeOnly };
+}
+
+function importedName(ts, declaration) {
+  if (ts.isImportClause(declaration)) return 'default';
+  if (ts.isNamespaceImport(declaration) || ts.isNamespaceExport(declaration)) return '*';
+  return (declaration.propertyName ?? declaration.name).text;
+}
+
+/** The text of every declaration that the exports and the global augmentations lead to. */
+function describeDeclarations({ ts, checker, isOwn, roots }, globals, bundled) {
+  const lines = [];
+  const pending = new Set(roots);
+  const follow = used => {
+    for (const symbol of used) {
+      const original = targetOf({ ts, checker }, symbol);
+      if (original.declarations?.some(node => isOwn(node) && topLevelStatement(ts, node))) pending.add(original);
+    }
+  };
+  for (const statement of globals) {
+    const { text, used } = describeStatement(ts, statement, checker);
+    lines.push(text);
+    follow(used);
+  }
+  // A Set also visits what is added to it on the way.
   for (const symbol of pending) {
-    const statements = [...new Set(symbol.declarations.filter(own).map(node => topLevelStatement(ts, node)))]
+    const statements = [...new Set(symbol.declarations.filter(isOwn).map(node => topLevelStatement(ts, node)))]
       .filter(statement => statement !== undefined)
       .map(statement => describeStatement(ts, statement, checker));
-    if (!exported.has(symbol) && statements.every(({ text }) => bundled.has(withoutSuffix(text)))) continue;
+    if (statements.length === 0) continue;
+    // A change to a type of a bundled private package already shows in this repository, so its name is enough.
+    if (!roots.has(symbol) && statements.every(({ text }) => bundled.has(withoutSuffix(text)))) continue;
     // One entry per symbol keeps overloads in order: TypeScript picks the first that matches.
-    const prefix = exported.has(symbol) ? 'export ' : '';
-    if (statements.length > 0) lines.add(statements.map(({ text }) => prefix + text).join('\n'));
-    for (const reference of statements.flatMap(({ used }) => used).map(target)) {
-      if (seen.has(reference) || !reference.declarations?.some(node => own(node) && topLevelStatement(ts, node)))
-        continue;
-      seen.add(reference);
-      pending.push(reference);
-    }
+    lines.push(statements.map(({ text }) => text).join('\n'));
+    follow(statements.flatMap(({ used }) => used));
   }
-  return `${[...new Set([...lines].map(withoutSuffix))].sort().join('\n')}\n`;
+  return lines;
 }
 
 /** The bundler numbers names that clash (`Asset$1`), and unrelated changes renumber them. */
 const withoutSuffix = text => text.replace(/(?<=\w)\$\d+\b/g, '');
 
-/** Specifiers of `export * from` another package, including those in the package's own files that `source` re-exports. */
+/** The `export * from` another package, also in the package's own files that `source` re-exports. */
 function externalStarExports(ts, checker, source, visited = new Set()) {
   if (visited.has(source)) return [];
   visited.add(source);
   return source.statements.flatMap(statement => {
     if (!ts.isExportDeclaration(statement) || statement.exportClause || !statement.moduleSpecifier) return [];
-    if (!statement.moduleSpecifier.text.startsWith('.')) return [statement.moduleSpecifier];
+    if (!statement.moduleSpecifier.text.startsWith('.')) return [statement];
     const file = checker.getSymbolAtLocation(statement.moduleSpecifier)?.valueDeclaration;
     return file ? externalStarExports(ts, checker, file, visited) : [];
   });
 }
 
-/** The package that `symbol` is re-exported from. */
-function importedFrom(ts, checker, symbol) {
-  for (let current = symbol; current; current = checker.getImmediateAliasedSymbol(current)) {
-    const declaration = current.declarations?.[0];
-    const statement = declaration && ts.findAncestor(declaration, node => node.moduleSpecifier !== undefined);
-    if (statement && !statement.moduleSpecifier.text.startsWith('.')) return statement.moduleSpecifier.text;
-    if (!(current.flags & ts.SymbolFlags.Alias)) break;
-  }
-  throw new Error(`Cannot tell which package ${symbol.name} comes from.`);
-}
-
 function topLevelStatement(ts, declaration) {
+  if (ts.isSourceFile(declaration)) return undefined;
   const statement = ts.findAncestor(declaration, node => ts.isSourceFile(node.parent));
   const declares = statement === declaration || (statement && ts.isVariableStatement(statement));
   return declares && !ts.isImportDeclaration(statement) ? statement : undefined;
@@ -161,13 +212,12 @@ function isData(ts, type) {
   return ts.isLiteralTypeNode(type) || ts.isToken(type);
 }
 
-/** The type of a constant declared by its value, such as the package version: a new value is not a new type. */
-function initializerType(ts, initializer) {
-  const value = ts.isPrefixUnaryExpression(initializer) ? initializer.operand : initializer;
-  if (ts.isBigIntLiteral(value)) return 'bigint';
-  if (ts.isNumericLiteral(value)) return 'number';
-  if (ts.isStringLiteralLike(value)) return 'string';
-  throw new Error(`Cannot tell the type of ${initializer.getText()}.`);
+/** The type of a constant declared by its value. A release changes the values of the version constants, not their type. */
+function initializerType({ factory, SyntaxKind, isStringLiteral }, { name, initializer }) {
+  if (!name.text.endsWith('_VERSION')) return factory.createLiteralTypeNode(initializer);
+  return factory.createKeywordTypeNode(
+    isStringLiteral(initializer) ? SyntaxKind.StringKeyword : SyntaxKind.NumberKeyword,
+  );
 }
 
 /** The text of a declaration without comments, private members and data, and the symbols that text refers to. */
@@ -181,8 +231,12 @@ function describeStatement(ts, statement, checker) {
     const collapsible = level > 0 || ts.isTupleTypeNode(node);
     if (level !== undefined && collapsible && isTable(ts, node)) return factory.createTypeReferenceNode('Data');
     if (level !== undefined && ts.isVariableDeclaration(node) && node.initializer) {
-      const type = factory.createTypeReferenceNode(initializerType(ts, node.initializer));
-      return factory.createVariableDeclaration(node.name, undefined, type);
+      return factory.createVariableDeclaration(node.name, undefined, initializerType(ts, node));
+    }
+    if (checker && ts.isExportSpecifier(node)) {
+      const symbol = checker.getExportSpecifierLocalTargetSymbol(node);
+      if (symbol) used.push(symbol);
+      return node;
     }
     if (checker && ts.isIdentifier(node) && node.parent.name !== node) {
       const symbol = checker.getSymbolAtLocation(node);
@@ -197,7 +251,10 @@ function describeStatement(ts, statement, checker) {
   return { text: printer.printNode(ts.EmitHint.Unspecified, transformed[0], statement.getSourceFile()), used };
 }
 
-const isTable = (ts, node) => (ts.isTypeLiteralNode(node) || ts.isTupleTypeNode(node)) && isData(ts, node);
+/** A tuple of plain literals is left as it is, because union types are derived from it. */
+const isTable = (ts, node) =>
+  (ts.isTypeLiteralNode(node) || (ts.isTupleTypeNode(node) && !node.elements.every(ts.isLiteralTypeNode))) &&
+  isData(ts, node);
 
 function nextLevel(ts, node, level) {
   if (level === undefined) return undefined;

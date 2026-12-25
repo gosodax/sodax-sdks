@@ -2,6 +2,232 @@
 
 // === @sodax/wallet-sdk-core ===
 
+export type { ChainId };
+export type { EvmChainId };
+export type { NearConnector } from '@hot-labs/near-connect';
+export type { Network };
+export type { Transaction } from '@mysten/sui/transactions';
+export { Account } from 'viem';
+export { Address } from 'viem';
+export { BaseWalletProvider };
+export { BitcoinBrowserWallet };
+export { BitcoinNetwork };
+export { BitcoinPkWallet };
+export { BitcoinWallet };
+export { BitcoinWalletConfig };
+export { BitcoinWalletDefaults };
+export { BitcoinWalletError };
+export { BitcoinWalletProvider };
+export { BitcoinWalletsKit };
+export { BrowserExtensionBitcoinWalletConfig };
+export { BrowserExtensionEvmWalletConfig };
+export { BrowserExtensionInjectiveWalletConfig };
+export { BrowserExtensionNearWalletConfig };
+export { BrowserExtensionSolanaWalletConfig };
+export { BrowserExtensionStacksWalletConfig };
+export { BrowserExtensionStellarWalletConfig };
+export { BrowserExtensionSuiWallet };
+export { BrowserExtensionSuiWalletConfig };
+export { BrowserExtensionTronWalletConfig };
+export { BrowserExtensionZcashWalletConfig };
+export { CardanoWalletConfig };
+export { CardanoWalletDefaults };
+export { CardanoWalletLike };
+export { CardanoWalletProvider };
+export { Chain } from 'viem';
+export { ClarityValue } from '@sodax/libs/stacks/core';
+export { Commitment };
+export { ConnectionConfig };
+export { EvmSendTransactionPolicy };
+export { EvmWaitForCallsStatusPolicy };
+export { EvmWaitForTransactionReceiptPolicy };
+export { EvmWalletConfig };
+export { EvmWalletDefaults };
+export { EvmWalletProvider };
+export { GemWalletLike };
+export { GemWalletXrpWalletConfig };
+export { HttpTransportConfig } from 'viem';
+export { InjectiveWallet };
+export { InjectiveWalletConfig };
+export { InjectiveWalletDefaults };
+export { InjectiveWalletProvider };
+export { KeyPairString } from 'near-api-js';
+export { MsgBroadcaster };
+export { NearTxExecutionStatus };
+export { NearWalletConfig };
+export { NearWalletDefaults };
+export { NearWalletProvider };
+export { Network as BitcoinJsNetwork } from 'bitcoinjs-lib/src/networks.js';
+export { Networks };
+export { PkSuiWallet };
+export { PostConditionMode } from '@sodax/libs/stacks/core';
+export { PostConditionModeName } from '@sodax/libs/stacks/core';
+export { PrivateKeyBitcoinWalletConfig };
+export { PrivateKeyEvmWalletConfig };
+export { PrivateKeyNearWalletConfig };
+export { PrivateKeySolanaWalletConfig };
+export { PrivateKeyStacksWalletConfig };
+export { PrivateKeyStellarWalletConfig };
+export { PrivateKeySuiWalletConfig };
+export { PrivateKeyTonWalletConfig };
+export { PrivateKeyTronWalletConfig };
+export { PrivateKeyXrpWalletConfig };
+export { PrivateKeyZcashWalletConfig };
+export { PublicClient } from 'viem';
+export { PublicClientConfig } from 'viem';
+export { SIGHASH_ALL };
+export { SecretInjectiveWalletConfig };
+export { SendOptions };
+export { SendTransactionParameters } from 'viem';
+export { SolanaWalletConfig };
+export { SolanaWalletDefaults };
+export { SolanaWalletProvider };
+export { StacksBrowserExtensionWallet };
+export { StacksNetwork } from '@sodax/libs/stacks/core';
+export { StacksPkWallet };
+export { StacksProvider } from '@sodax/libs/stacks/connect';
+export { StacksWallet };
+export { StacksWalletConfig };
+export { StacksWalletDefaults };
+export { StacksWalletProvider };
+export { StellarAddress };
+export { StellarBrowserExtensionWallet };
+export { StellarNetwork };
+export { StellarPkWallet };
+export { StellarWallet };
+export { StellarWalletConfig };
+export { StellarWalletDefaults };
+export { StellarWalletError };
+export { StellarWalletProvider };
+export { StellarWalletsKit };
+export { SuiEndpointConfig };
+export { SuiGetCoinsPolicy };
+export { SuiSignAndExecutePolicy };
+export { SuiSignedTransaction };
+export { SuiWallet };
+export { SuiWalletConfig };
+export { SuiWalletDefaults };
+export { SuiWalletProvider };
+export { TonConnectLike };
+export { TonConnectTonWalletConfig };
+export { TonWalletConfig };
+export { TonWalletDefaults };
+export { TonWalletProvider };
+export { TransactionArgument } from '@mysten/sui/transactions';
+export { TransactionReceipt } from 'viem';
+export { Transport } from 'viem';
+export { TronProviderLike };
+export { TronWalletConfig };
+export { TronWalletDefaults };
+export { TronWalletProvider };
+export { TronWebLike };
+export { WaitForTransactionReceiptParameters } from 'viem';
+export { WalletClient } from 'viem';
+export { WalletClientConfig } from 'viem';
+export { WalletContextState };
+export { XrpWalletConfig };
+export { XrpWalletDefaults };
+export { XrpWalletProvider };
+export { ZCASH_V5_VERSION_GROUP_ID };
+export { ZcashWalletConfig };
+export { ZcashWalletDefaults };
+export { ZcashWalletLike };
+export { ZcashWalletProvider };
+export { Zip244Input };
+export { Zip244Output };
+export { Zip244Transaction };
+export { cardanoAddressFromRawHex };
+export { getEvmViemChain };
+export { hyper };
+export { isBrowserExtensionEvmWalletConfig };
+export { isBrowserExtensionInjectiveWalletConfig };
+export { isBrowserExtensionNearWalletConfig };
+export { isBrowserExtensionStacksWalletConfig };
+export { isBrowserExtensionStellarWalletConfig };
+export { isBrowserExtensionSuiWallet };
+export { isBrowserExtensionTronWalletConfig };
+export { isBrowserExtensionZcashWalletConfig };
+export { isGemWalletXrpWalletConfig };
+export { isPkSuiWallet };
+export { isPrivateKeyEvmWalletConfig };
+export { isPrivateKeyNearWalletConfig };
+export { isPrivateKeyStacksWalletConfig };
+export { isPrivateKeyStellarWalletConfig };
+export { isPrivateKeyTonWalletConfig };
+export { isPrivateKeyTronWalletConfig };
+export { isPrivateKeyXrpWalletConfig };
+export { isPrivateKeyZcashWalletConfig };
+export { isSecretInjectiveWalletConfig };
+export { isStellarBrowserExtensionWallet };
+export { isStellarPkWallet };
+export { isTonConnectTonWalletConfig };
+export { isValidStellarNetwork };
+export { isValidStellarPrivateKey };
+export { monad };
+export { resolveSuiEndpoint };
+export { robinhoodChain };
+export { serializeZcashV5 };
+export { tonSignDataMessage };
+export { zcashSignedMessageDigest };
+export { zip244SignatureDigest };
+
+// === declarations ===
+
+abstract class BaseWalletProvider<TDefaults extends object> {
+    protected readonly defaults: TDefaults;
+    constructor(defaults: TDefaults | undefined);
+    abstract getWalletAddress(): Promise<string>;
+    protected mergePolicy<K extends keyof TDefaults>(key: K, options?: TDefaults[K] extends (infer V) ? (V extends object ? V : never) : never): TDefaults[K] extends (infer V) ? (V extends object ? V : never) : never;
+    protected mergeDefaults(options?: Partial<TDefaults>): TDefaults;
+}
+class BitcoinWalletError extends Error {
+    constructor(message: string);
+}
+class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefaults> implements IBitcoinWalletProvider {
+    readonly chainType: 'BITCOIN';
+    constructor(config: BitcoinWalletConfig);
+    getWalletAddress(): Promise<string>;
+    getPublicKey(): Promise<string>;
+    getAddressType(address: string): Promise<BtcAddressType>;
+    signTransaction(psbtBase64: string, finalize?: boolean): Promise<string>;
+    signEcdsaMessage(message: string): Promise<string>;
+    signBip322Message(message: string): Promise<string>;
+    getPayment(keyPair: ECPairInterface, addressType: BtcAddressType): Payment;
+    sendBitcoin(toAddress: string, satoshis: bigint): Promise<string>;
+}
+class CardanoWalletProvider extends BaseWalletProvider<CardanoWalletDefaults> implements ICardanoWalletProvider {
+    readonly chainType: 'CARDANO';
+    constructor(config: CardanoWalletConfig);
+    getWalletAddress(): Promise<string>;
+    signTransaction(unsignedTx: string): Promise<string>;
+    submitTransaction(signedTx: string): Promise<string>;
+    signData(payload: `0x${string}`): Promise<CardanoDataSignature>;
+}
+class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> implements IEvmWalletProvider {
+    readonly chainType: 'EVM';
+    readonly publicClient: PublicClient;
+    constructor(config: EvmWalletConfig);
+    getWalletAddress(): Promise<Address>;
+    sendTransaction(txData: EvmRawTransaction, options?: EvmSendTransactionPolicy & EvmSendTransactionOptions): Promise<Hash>;
+    getChainId(): Promise<number>;
+    switchChain(chainId: number): Promise<void>;
+    signMessage(hash: Hex): Promise<Hex>;
+    waitForTransactionReceipt(txHash: Hash, options?: EvmWaitForTransactionReceiptPolicy): Promise<EvmRawTransactionReceipt>;
+    getAtomicBatchSupport(chainId: number): Promise<EvmAtomicBatchSupport>;
+    sendAtomicBatch(txs: readonly EvmRawTransaction[], options: EvmSendBatchOptions): Promise<string>;
+    waitForBatch(batchId: string, options?: EvmWaitForCallsStatusPolicy): Promise<EvmBatchResult>;
+}
+class InjectiveWalletProvider extends BaseWalletProvider<InjectiveWalletDefaults> implements IInjectiveWalletProvider {
+    readonly chainType: 'INJECTIVE';
+    wallet: InjectiveWallet;
+    constructor(config: InjectiveWalletConfig);
+    getRawTransaction(chainId: string, _: string, senderAddress: string, contractAddress: string, msg: JsonObject, memo?: string, options?: InjectiveWalletDefaults): Promise<InjectiveRawTransaction>;
+    getWalletAddress(): Promise<InjectiveEoaAddress>;
+    getWalletPubKey(): Promise<string>;
+    execute(senderAddress: string, contractAddress: string, msg: JsonObject, funds?: InjectiveCoin[], options?: InjectiveWalletDefaults): Promise<InjectiveExecuteResponse>;
+    sendTransaction(signedTxRaw: Uint8Array): Promise<string>;
+    signAndSendTransaction(tx: InjectiveRawTransaction): Promise<string>;
+}
 class MsgExecuteContractCompat extends MsgBase<ExecuteContractParams, MsgExecuteContractCompat, MsgExecuteContractCompatAmino> {
     static fromJSON(params: ExecuteContractParams): MsgExecuteContractCompat;
     toProto(): MsgExecuteContractCompat;
@@ -18,70 +244,7 @@ class MsgExecuteContractCompat extends MsgBase<ExecuteContractParams, MsgExecute
     };
     toBinary(): Uint8Array;
 }
-const STELLAR_ERROR_CODES: {
-    readonly INVALID_CONFIG: 'INVALID_CONFIG';
-    readonly SIGN_TX_ERROR: 'SIGN_TX_ERROR';
-    readonly TX_RECEIPT_TIMEOUT: 'TX_RECEIPT_TIMEOUT';
-    readonly SEND_TX_ERROR: 'SEND_TX_ERROR';
-    readonly INVALID_NETWORK: 'INVALID_NETWORK';
-    readonly INVALID_PRIVATE_KEY: 'INVALID_PRIVATE_KEY';
-};
-export abstract class BaseWalletProvider<TDefaults extends object> {
-    protected readonly defaults: TDefaults;
-    constructor(defaults: TDefaults | undefined);
-    abstract getWalletAddress(): Promise<string>;
-    protected mergePolicy<K extends keyof TDefaults>(key: K, options?: TDefaults[K] extends (infer V) ? (V extends object ? V : never) : never): TDefaults[K] extends (infer V) ? (V extends object ? V : never) : never;
-    protected mergeDefaults(options?: Partial<TDefaults>): TDefaults;
-}
-export class BitcoinWalletError extends Error {
-    constructor(message: string);
-}
-export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefaults> implements IBitcoinWalletProvider {
-    readonly chainType: 'BITCOIN';
-    constructor(config: BitcoinWalletConfig);
-    getWalletAddress(): Promise<string>;
-    getPublicKey(): Promise<string>;
-    getAddressType(address: string): Promise<BtcAddressType>;
-    signTransaction(psbtBase64: string, finalize?: boolean): Promise<string>;
-    signEcdsaMessage(message: string): Promise<string>;
-    signBip322Message(message: string): Promise<string>;
-    getPayment(keyPair: ECPairInterface, addressType: BtcAddressType): Payment;
-    sendBitcoin(toAddress: string, satoshis: bigint): Promise<string>;
-}
-export class CardanoWalletProvider extends BaseWalletProvider<CardanoWalletDefaults> implements ICardanoWalletProvider {
-    readonly chainType: 'CARDANO';
-    constructor(config: CardanoWalletConfig);
-    getWalletAddress(): Promise<string>;
-    signTransaction(unsignedTx: string): Promise<string>;
-    submitTransaction(signedTx: string): Promise<string>;
-    signData(payload: `0x${string}`): Promise<CardanoDataSignature>;
-}
-export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> implements IEvmWalletProvider {
-    readonly chainType: 'EVM';
-    readonly publicClient: PublicClient;
-    constructor(config: EvmWalletConfig);
-    getWalletAddress(): Promise<Address>;
-    sendTransaction(txData: EvmRawTransaction, options?: EvmSendTransactionPolicy & EvmSendTransactionOptions): Promise<Hash>;
-    getChainId(): Promise<number>;
-    switchChain(chainId: number): Promise<void>;
-    signMessage(hash: Hex): Promise<Hex>;
-    waitForTransactionReceipt(txHash: Hash, options?: EvmWaitForTransactionReceiptPolicy): Promise<EvmRawTransactionReceipt>;
-    getAtomicBatchSupport(chainId: number): Promise<EvmAtomicBatchSupport>;
-    sendAtomicBatch(txs: readonly EvmRawTransaction[], options: EvmSendBatchOptions): Promise<string>;
-    waitForBatch(batchId: string, options?: EvmWaitForCallsStatusPolicy): Promise<EvmBatchResult>;
-}
-export class InjectiveWalletProvider extends BaseWalletProvider<InjectiveWalletDefaults> implements IInjectiveWalletProvider {
-    readonly chainType: 'INJECTIVE';
-    wallet: InjectiveWallet;
-    constructor(config: InjectiveWalletConfig);
-    getRawTransaction(chainId: string, _: string, senderAddress: string, contractAddress: string, msg: JsonObject, memo?: string, options?: InjectiveWalletDefaults): Promise<InjectiveRawTransaction>;
-    getWalletAddress(): Promise<InjectiveEoaAddress>;
-    getWalletPubKey(): Promise<string>;
-    execute(senderAddress: string, contractAddress: string, msg: JsonObject, funds?: InjectiveCoin[], options?: InjectiveWalletDefaults): Promise<InjectiveExecuteResponse>;
-    sendTransaction(signedTxRaw: Uint8Array): Promise<string>;
-    signAndSendTransaction(tx: InjectiveRawTransaction): Promise<string>;
-}
-export class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> implements INearWalletProvider {
+class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> implements INearWalletProvider {
     readonly chainType: 'NEAR';
     readonly account?: Account;
     readonly rpcProvider?: JsonRpcProvider;
@@ -90,7 +253,7 @@ export class NearWalletProvider extends BaseWalletProvider<NearWalletDefaults> i
     getRawTransaction(params: CallContractParams): Promise<NearRawTransaction>;
     signAndSubmitTxn(transaction: NearRawTransaction, options?: NearWalletDefaults): Promise<string>;
 }
-export class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefaults> implements ISolanaWalletProvider {
+class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefaults> implements ISolanaWalletProvider {
     readonly chainType: 'SOLANA';
     readonly connection: SolanaConnection;
     constructor(walletConfig: SolanaWalletConfig);
@@ -112,7 +275,7 @@ export class SolanaWalletProvider extends BaseWalletProvider<SolanaWalletDefault
     getBalance(publicKey: SolanaBase58PublicKey): Promise<number>;
     getTokenAccountBalance(publicKey: SolanaBase58PublicKey): Promise<RpcResponseAndContext<TokenAmount>>;
 }
-export class StacksWalletProvider extends BaseWalletProvider<StacksWalletDefaults> implements IStacksWalletProvider {
+class StacksWalletProvider extends BaseWalletProvider<StacksWalletDefaults> implements IStacksWalletProvider {
     readonly chainType: 'STACKS';
     constructor(config: StacksWalletConfig);
     sendTransaction(txParams: StacksTransactionParams, options?: Pick<StacksWalletDefaults, 'postConditionMode'>): Promise<string>;
@@ -122,11 +285,11 @@ export class StacksWalletProvider extends BaseWalletProvider<StacksWalletDefault
     getPublicKey(): Promise<string>;
     getBalance(address: string): Promise<bigint>;
 }
-export class StellarWalletError extends Error {
+class StellarWalletError extends Error {
     readonly code: keyof typeof STELLAR_ERROR_CODES;
     constructor(message: string, code: keyof typeof STELLAR_ERROR_CODES);
 }
-export class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefaults> implements IStellarWalletProvider {
+class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefaults> implements IStellarWalletProvider {
     readonly chainType: 'STELLAR';
     constructor(config: StellarWalletConfig);
     getWalletAddress(): Promise<string>;
@@ -137,7 +300,7 @@ export class StellarWalletProvider extends BaseWalletProvider<StellarWalletDefau
     signAndSendTransaction(params: StellarRawTransaction): Promise<string>;
     waitForTransactionReceipt(txHash: string, options?: Pick<StellarWalletDefaults, 'pollInterval' | 'pollTimeout'>): Promise<StellarRawTransactionReceipt>;
 }
-export class SuiWalletProvider extends BaseWalletProvider<SuiWalletDefaults> implements ISuiWalletProvider {
+class SuiWalletProvider extends BaseWalletProvider<SuiWalletDefaults> implements ISuiWalletProvider {
     readonly chainType: 'SUI';
     constructor(walletConfig: SuiWalletConfig);
     getWalletAddress(): Promise<string>;
@@ -145,7 +308,7 @@ export class SuiWalletProvider extends BaseWalletProvider<SuiWalletDefaults> imp
     viewContract(tx: Transaction, packageId: string, module: string, functionName: string, args: unknown[], typeArgs?: string[]): Promise<SuiExecutionResult>;
     getCoins(address: string, token: string, options?: SuiGetCoinsPolicy): Promise<SuiPaginatedCoins>;
 }
-export class TonWalletProvider extends BaseWalletProvider<TonWalletDefaults> implements ITonWalletProvider {
+class TonWalletProvider extends BaseWalletProvider<TonWalletDefaults> implements ITonWalletProvider {
     readonly chainType: 'TON';
     constructor(config: TonWalletConfig);
     getWalletAddress(): Promise<`0x${string}`>;
@@ -153,7 +316,7 @@ export class TonWalletProvider extends BaseWalletProvider<TonWalletDefaults> imp
     sendTransaction(tx: TonUnsignedTransaction): Promise<void>;
     signMessage(hash: `0x${string}`): Promise<TonSignedMessage>;
 }
-export class TronWalletProvider extends BaseWalletProvider<TronWalletDefaults> implements ITronWalletProvider {
+class TronWalletProvider extends BaseWalletProvider<TronWalletDefaults> implements ITronWalletProvider {
     readonly chainType: 'TRON';
     constructor(config: TronWalletConfig);
     getWalletAddress(): Promise<string>;
@@ -164,7 +327,7 @@ export class TronWalletProvider extends BaseWalletProvider<TronWalletDefaults> i
     signAndSendTransaction(params: TronRawTransaction): Promise<string>;
     getBalance(address?: string): Promise<bigint>;
 }
-export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> implements IXrpWalletProvider {
+class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> implements IXrpWalletProvider {
     readonly chainType: 'XRP';
     constructor(config: XrpWalletConfig);
     getWalletAddress(): Promise<string>;
@@ -174,7 +337,7 @@ export class XrpWalletProvider extends BaseWalletProvider<XrpWalletDefaults> imp
     signTrustSet(tx: XrpUnsignedTrustSet): Promise<XrpSignedTransaction>;
     waitForTransactionReceipt(txHash: string): Promise<XrpRawTransactionReceipt>;
 }
-export class ZcashWalletProvider extends BaseWalletProvider<ZcashWalletDefaults> implements IZcashWalletProvider {
+class ZcashWalletProvider extends BaseWalletProvider<ZcashWalletDefaults> implements IZcashWalletProvider {
     readonly chainType: 'ZCASH';
     constructor(config: ZcashWalletConfig);
     getWalletAddress(): Promise<string>;
@@ -182,13 +345,13 @@ export class ZcashWalletProvider extends BaseWalletProvider<ZcashWalletDefaults>
     get signTransaction(): ((tx: ZcashUnsignedTransaction) => Promise<string>) | undefined;
     signMessage(hash: `0x${string}`): Promise<`0x${string}`>;
 }
-export const ChainId: {
+const ChainId: {
     readonly Mainnet: 'injective-1';
     readonly Testnet: 'injective-888';
     readonly Devnet: 'injective-777';
 };
-export type ChainId = (typeof ChainId)[keyof typeof ChainId];
-export const EvmChainId: {
+type ChainId = (typeof ChainId)[keyof typeof ChainId];
+const EvmChainId: {
     readonly Mainnet: 1;
     readonly Ropsten: 3;
     readonly Rinkeby: 4;
@@ -202,17 +365,25 @@ export const EvmChainId: {
     readonly DevnetEvm: 1337;
     readonly TestnetEvm: 1439;
 };
-export type EvmChainId = (typeof EvmChainId)[keyof typeof EvmChainId];
-export const Network: {
+type EvmChainId = (typeof EvmChainId)[keyof typeof EvmChainId];
+const Network: {
     readonly Mainnet: 'mainnet';
     readonly MainnetSentry: 'mainnetSentry';
     readonly Testnet: 'testnet';
     readonly TestnetSentry: 'testnetSentry';
 };
-export type Network = (typeof Network)[keyof typeof Network];
-export const SIGHASH_ALL: number;
-export const ZCASH_V5_VERSION_GROUP_ID: number;
-export const hyper: {
+type Network = (typeof Network)[keyof typeof Network];
+const SIGHASH_ALL: 1;
+const STELLAR_ERROR_CODES: {
+    readonly INVALID_CONFIG: 'INVALID_CONFIG';
+    readonly SIGN_TX_ERROR: 'SIGN_TX_ERROR';
+    readonly TX_RECEIPT_TIMEOUT: 'TX_RECEIPT_TIMEOUT';
+    readonly SEND_TX_ERROR: 'SEND_TX_ERROR';
+    readonly INVALID_NETWORK: 'INVALID_NETWORK';
+    readonly INVALID_PRIVATE_KEY: 'INVALID_PRIVATE_KEY';
+};
+const ZCASH_V5_VERSION_GROUP_ID: 648488714;
+const hyper: {
     blockExplorers: Data;
     contracts: Data;
     ensTlds?: readonly string[] | undefined;
@@ -227,7 +398,7 @@ export const hyper: {
     formatters?: undefined;
     serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
 };
-export const monad: {
+const monad: {
     blockExplorers: Data;
     contracts: Data;
     ensTlds?: readonly string[] | undefined;
@@ -242,7 +413,7 @@ export const monad: {
     formatters?: undefined;
     serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
 };
-export const robinhoodChain: {
+const robinhoodChain: {
     blockExplorers: Data;
     contracts?: import("viem").Prettify<{
         [key: string]: import("viem").ChainContract | {
@@ -266,51 +437,51 @@ export const robinhoodChain: {
     formatters?: undefined;
     serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
 };
-export enum Networks {
+enum Networks {
     PUBLIC = "Public Global Stellar Network ; September 2015",
     TESTNET = "Test SDF Network ; September 2015",
     FUTURENET = "Test SDF Future Network ; October 2022",
     SANDBOX = "Local Sandbox Stellar Network ; September 2022",
     STANDALONE = "Standalone Network ; February 2017"
 }
-export function cardanoAddressFromRawHex(rawHex: string): string;
-export function getEvmViemChain(key: EvmChainKey): Chain;
-export function isBrowserExtensionEvmWalletConfig(config: EvmWalletConfig): config is BrowserExtensionEvmWalletConfig;
-export function isBrowserExtensionInjectiveWalletConfig(config: InjectiveWalletConfig): config is BrowserExtensionInjectiveWalletConfig;
-export function isBrowserExtensionNearWalletConfig(config: NearWalletConfig): config is BrowserExtensionNearWalletConfig;
-export function isBrowserExtensionStacksWalletConfig(config: StacksWalletConfig): config is BrowserExtensionStacksWalletConfig;
-export function isBrowserExtensionStellarWalletConfig(config: StellarWalletConfig): config is BrowserExtensionStellarWalletConfig;
-export function isBrowserExtensionSuiWallet(wallet: SuiWallet): wallet is BrowserExtensionSuiWallet;
-export function isBrowserExtensionTronWalletConfig(config: TronWalletConfig): config is BrowserExtensionTronWalletConfig;
-export function isBrowserExtensionZcashWalletConfig(config: ZcashWalletConfig): config is BrowserExtensionZcashWalletConfig;
-export function isGemWalletXrpWalletConfig(config: XrpWalletConfig): config is GemWalletXrpWalletConfig;
-export function isPkSuiWallet(wallet: SuiWallet): wallet is PkSuiWallet;
-export function isPrivateKeyEvmWalletConfig(config: EvmWalletConfig): config is PrivateKeyEvmWalletConfig;
-export function isPrivateKeyNearWalletConfig(config: NearWalletConfig): config is PrivateKeyNearWalletConfig;
-export function isPrivateKeyStacksWalletConfig(config: StacksWalletConfig): config is PrivateKeyStacksWalletConfig;
-export function isPrivateKeyStellarWalletConfig(config: StellarWalletConfig): config is PrivateKeyStellarWalletConfig;
-export function isPrivateKeyTonWalletConfig(config: TonWalletConfig): config is PrivateKeyTonWalletConfig;
-export function isPrivateKeyTronWalletConfig(config: TronWalletConfig): config is PrivateKeyTronWalletConfig;
-export function isPrivateKeyXrpWalletConfig(config: XrpWalletConfig): config is PrivateKeyXrpWalletConfig;
-export function isPrivateKeyZcashWalletConfig(config: ZcashWalletConfig): config is PrivateKeyZcashWalletConfig;
-export function isSecretInjectiveWalletConfig(config: InjectiveWalletConfig): config is SecretInjectiveWalletConfig;
-export function isStellarBrowserExtensionWallet(wallet: StellarWallet): wallet is StellarBrowserExtensionWallet;
-export function isStellarPkWallet(wallet: StellarWallet): wallet is StellarPkWallet;
-export function isTonConnectTonWalletConfig(config: TonWalletConfig): config is TonConnectTonWalletConfig;
-export function isValidStellarNetwork(network: string): network is StellarNetwork;
-export function isValidStellarPrivateKey(privateKey: string): boolean;
-export function resolveSuiEndpoint(config: SuiEndpointConfig): string;
-export function serializeZcashV5(tx: Zip244Transaction): Uint8Array;
-export function tonSignDataMessage(p: {
+function cardanoAddressFromRawHex(rawHex: string): string;
+function getEvmViemChain(key: EvmChainKey): Chain;
+function isBrowserExtensionEvmWalletConfig(config: EvmWalletConfig): config is BrowserExtensionEvmWalletConfig;
+function isBrowserExtensionInjectiveWalletConfig(config: InjectiveWalletConfig): config is BrowserExtensionInjectiveWalletConfig;
+function isBrowserExtensionNearWalletConfig(config: NearWalletConfig): config is BrowserExtensionNearWalletConfig;
+function isBrowserExtensionStacksWalletConfig(config: StacksWalletConfig): config is BrowserExtensionStacksWalletConfig;
+function isBrowserExtensionStellarWalletConfig(config: StellarWalletConfig): config is BrowserExtensionStellarWalletConfig;
+function isBrowserExtensionSuiWallet(wallet: SuiWallet): wallet is BrowserExtensionSuiWallet;
+function isBrowserExtensionTronWalletConfig(config: TronWalletConfig): config is BrowserExtensionTronWalletConfig;
+function isBrowserExtensionZcashWalletConfig(config: ZcashWalletConfig): config is BrowserExtensionZcashWalletConfig;
+function isGemWalletXrpWalletConfig(config: XrpWalletConfig): config is GemWalletXrpWalletConfig;
+function isPkSuiWallet(wallet: SuiWallet): wallet is PkSuiWallet;
+function isPrivateKeyEvmWalletConfig(config: EvmWalletConfig): config is PrivateKeyEvmWalletConfig;
+function isPrivateKeyNearWalletConfig(config: NearWalletConfig): config is PrivateKeyNearWalletConfig;
+function isPrivateKeyStacksWalletConfig(config: StacksWalletConfig): config is PrivateKeyStacksWalletConfig;
+function isPrivateKeyStellarWalletConfig(config: StellarWalletConfig): config is PrivateKeyStellarWalletConfig;
+function isPrivateKeyTonWalletConfig(config: TonWalletConfig): config is PrivateKeyTonWalletConfig;
+function isPrivateKeyTronWalletConfig(config: TronWalletConfig): config is PrivateKeyTronWalletConfig;
+function isPrivateKeyXrpWalletConfig(config: XrpWalletConfig): config is PrivateKeyXrpWalletConfig;
+function isPrivateKeyZcashWalletConfig(config: ZcashWalletConfig): config is PrivateKeyZcashWalletConfig;
+function isSecretInjectiveWalletConfig(config: InjectiveWalletConfig): config is SecretInjectiveWalletConfig;
+function isStellarBrowserExtensionWallet(wallet: StellarWallet): wallet is StellarBrowserExtensionWallet;
+function isStellarPkWallet(wallet: StellarWallet): wallet is StellarPkWallet;
+function isTonConnectTonWalletConfig(config: TonWalletConfig): config is TonConnectTonWalletConfig;
+function isValidStellarNetwork(network: string): network is StellarNetwork;
+function isValidStellarPrivateKey(privateKey: string): boolean;
+function resolveSuiEndpoint(config: SuiEndpointConfig): string;
+function serializeZcashV5(tx: Zip244Transaction): Uint8Array;
+function tonSignDataMessage(p: {
     workchain: number;
     addressHash: Uint8Array;
     domain: string;
     timestamp: number;
     text: string;
 }): Buffer;
-export function zcashSignedMessageDigest(hash: `0x${string}`): Uint8Array;
-export function zip244SignatureDigest(tx: Zip244Transaction, inIndex: number): Uint8Array;
-export interface BitcoinWalletsKit {
+function zcashSignedMessageDigest(hash: `0x${string}`): Uint8Array;
+function zip244SignatureDigest(tx: Zip244Transaction, inIndex: number): Uint8Array;
+interface BitcoinWalletsKit {
     getAccounts(): Promise<string[]>;
     signPsbt(psbtHex: string): Promise<{
         psbtHex: string;
@@ -321,13 +492,13 @@ export interface BitcoinWalletsKit {
     getPublicKey(): Promise<string>;
     sendBitcoin?(toAddress: string, satoshis: number): Promise<string>;
 }
-export interface CardanoWalletLike {
+interface CardanoWalletLike {
     getAddress: () => Promise<string>;
     signTx: (unsignedTx: string) => Promise<string>;
     submitTx: (signedTx: string) => Promise<string>;
     signData: (payload: string) => Promise<CardanoDataSignature>;
 }
-export interface GemWalletLike {
+interface GemWalletLike {
     getAddress: () => Promise<{
         result?: {
             address?: string;
@@ -367,7 +538,7 @@ export interface GemWalletLike {
         };
     } | undefined>;
 }
-export interface MsgBroadcaster {
+interface MsgBroadcaster {
     endpoints: NetworkEndpoints;
     walletStrategy: {
         getAddresses: () => Promise<string[]>;
@@ -379,7 +550,7 @@ export interface MsgBroadcaster {
         memo?: string;
     }) => Promise<TxResponse>;
 }
-export interface StellarWalletsKit {
+interface StellarWalletsKit {
     getAddress(): Promise<{
         address: string;
     }>;
@@ -391,7 +562,7 @@ export interface StellarWalletsKit {
         signerAddress?: string;
     }>;
 }
-export interface TonConnectLike {
+interface TonConnectLike {
     readonly account: {
         address: string;
         publicKey?: string;
@@ -414,14 +585,14 @@ export interface TonConnectLike {
         domain: string;
     }>;
 }
-export interface TronProviderLike {
+interface TronProviderLike {
     request: (args: {
         method: string;
         params?: unknown;
     }) => Promise<unknown>;
     tronWeb?: TronWebLike;
 }
-export interface TronWebLike {
+interface TronWebLike {
     defaultAddress?: {
         base58?: string | false;
     };
@@ -442,79 +613,79 @@ export interface TronWebLike {
         }>;
     };
 }
-export interface WalletContextState {
+interface WalletContextState {
     publicKey: PublicKeyLike | null;
     signTransaction: ((transaction: SolanaVersionedTransaction) => Promise<SolanaVersionedTransaction>) | undefined;
 }
-export interface ZcashWalletLike {
+interface ZcashWalletLike {
     getAddress: () => Promise<string>;
     sendTransfer: (params: ZcashTransferParams) => Promise<string>;
     signMessage: (message: string) => Promise<`0x${string}`>;
 }
-export interface Zip244Input {
+interface Zip244Input {
     txid: string;
     vout: number;
     value: bigint;
     scriptPubKey: string;
     scriptSig?: string;
 }
-export interface Zip244Output {
+interface Zip244Output {
     value: bigint;
     scriptPubKey: string;
 }
-export interface Zip244Transaction {
+interface Zip244Transaction {
     consensusBranchId: number;
     lockTime: number;
     expiryHeight: number;
     inputs: Zip244Input[];
     outputs: Zip244Output[];
 }
-export type BitcoinBrowserWallet = {
+type BitcoinBrowserWallet = {
     type: 'BROWSER_EXTENSION';
     walletsKit: BitcoinWalletsKit;
 };
-export type BitcoinNetwork = 'TESTNET' | 'MAINNET';
-export type BitcoinPkWallet = {
+type BitcoinNetwork = 'TESTNET' | 'MAINNET';
+type BitcoinPkWallet = {
     type: 'PRIVATE_KEY';
     keyPair: ECPairInterface;
     addressType: BtcAddressType;
 };
-export type BitcoinWallet = BitcoinPkWallet | BitcoinBrowserWallet;
-export type BitcoinWalletConfig = PrivateKeyBitcoinWalletConfig | BrowserExtensionBitcoinWalletConfig;
-export type BitcoinWalletDefaults = {
+type BitcoinWallet = BitcoinPkWallet | BitcoinBrowserWallet;
+type BitcoinWalletConfig = PrivateKeyBitcoinWalletConfig | BrowserExtensionBitcoinWalletConfig;
+type BitcoinWalletDefaults = {
     defaultFinalize?: boolean;
 };
-export type BrowserExtensionBitcoinWalletConfig = {
+type BrowserExtensionBitcoinWalletConfig = {
     type: 'BROWSER_EXTENSION';
     walletsKit: BitcoinWalletsKit;
     network: BitcoinNetwork;
     defaults?: BitcoinWalletDefaults;
 };
-export type BrowserExtensionEvmWalletConfig = {
+type BrowserExtensionEvmWalletConfig = {
     walletClient: WalletClient<Transport, Chain, Account>;
     publicClient: PublicClient;
     defaults?: EvmWalletDefaults;
 };
-export type BrowserExtensionInjectiveWalletConfig = {
+type BrowserExtensionInjectiveWalletConfig = {
     msgBroadcaster: MsgBroadcaster;
     defaults?: InjectiveWalletDefaults;
 };
-export type BrowserExtensionNearWalletConfig = {
+type BrowserExtensionNearWalletConfig = {
     wallet: NearConnector;
     defaults?: NearWalletDefaults;
 };
-export type BrowserExtensionSolanaWalletConfig = {
+type BrowserExtensionSolanaWalletConfig = {
     wallet: WalletContextState;
     endpoint: string;
     defaults?: SolanaWalletDefaults;
 };
-export type BrowserExtensionStacksWalletConfig = {
+type BrowserExtensionStacksWalletConfig = {
     address: string;
     endpoint?: string;
     provider?: StacksProvider;
     defaults?: StacksWalletDefaults;
 };
-export type BrowserExtensionStellarWalletConfig = {
+type BrowserExtensionStellarWalletConfig = {
     type: 'BROWSER_EXTENSION';
     walletsKit: StellarWalletsKit;
     network: StellarNetwork;
@@ -522,16 +693,16 @@ export type BrowserExtensionStellarWalletConfig = {
     sorobanRpcUrl?: string;
     defaults?: StellarWalletDefaults;
 };
-export type BrowserExtensionSuiWallet = {
+type BrowserExtensionSuiWallet = {
     address: string;
     signTransaction: (txn: SuiTransaction) => Promise<SuiSignedTransaction>;
 };
-export type BrowserExtensionSuiWalletConfig = SuiEndpointConfig & {
+type BrowserExtensionSuiWalletConfig = SuiEndpointConfig & {
     address: string;
     signTransaction: (txn: SuiTransaction) => Promise<SuiSignedTransaction>;
     defaults?: SuiWalletDefaults;
 };
-export type BrowserExtensionTronWalletConfig = {
+type BrowserExtensionTronWalletConfig = {
     tronWeb?: TronWebLike;
     provider?: TronProviderLike;
     getProvider?: () => TronProviderLike | undefined;
@@ -539,22 +710,22 @@ export type BrowserExtensionTronWalletConfig = {
     endpoint?: string;
     defaults?: TronWalletDefaults;
 };
-export type BrowserExtensionZcashWalletConfig = {
+type BrowserExtensionZcashWalletConfig = {
     wallet: ZcashWalletLike;
     defaults?: ZcashWalletDefaults;
 };
-export type CardanoWalletConfig = {
+type CardanoWalletConfig = {
     wallet: CardanoWalletLike;
     defaults?: CardanoWalletDefaults;
 };
-export type CardanoWalletDefaults = Record<string, never>;
-export type Commitment = 'processed' | 'confirmed' | 'finalized' | 'recent' | 'single' | 'singleGossip' | 'root' | 'max';
-export type ConnectionConfig = InstalledWeb3Or<OwnConnectionConfig, ConnectionConfig>;
-export type EvmSendTransactionPolicy = Omit<Partial<SendTransactionParameters>, keyof EvmRawTransaction>;
-export type EvmWaitForCallsStatusPolicy = Partial<Omit<WaitForCallsStatusParameters, 'id' | 'status'>>;
-export type EvmWaitForTransactionReceiptPolicy = Partial<Omit<WaitForTransactionReceiptParameters, 'hash'>>;
-export type EvmWalletConfig = PrivateKeyEvmWalletConfig | BrowserExtensionEvmWalletConfig;
-export type EvmWalletDefaults = {
+type CardanoWalletDefaults = Record<string, never>;
+type Commitment = 'processed' | 'confirmed' | 'finalized' | 'recent' | 'single' | 'singleGossip' | 'root' | 'max';
+type ConnectionConfig = InstalledWeb3Or<OwnConnectionConfig, ConnectionConfig>;
+type EvmSendTransactionPolicy = Omit<Partial<SendTransactionParameters>, keyof EvmRawTransaction>;
+type EvmWaitForCallsStatusPolicy = Partial<Omit<WaitForCallsStatusParameters, 'id' | 'status'>>;
+type EvmWaitForTransactionReceiptPolicy = Partial<Omit<WaitForTransactionReceiptParameters, 'hash'>>;
+type EvmWalletConfig = PrivateKeyEvmWalletConfig | BrowserExtensionEvmWalletConfig;
+type EvmWalletDefaults = {
     publicClient?: Partial<Omit<PublicClientConfig, 'transport' | 'chain'>>;
     walletClient?: Partial<Omit<WalletClientConfig, 'transport' | 'chain' | 'account'>>;
     transport?: HttpTransportConfig;
@@ -562,63 +733,73 @@ export type EvmWalletDefaults = {
     waitForTransactionReceipt?: EvmWaitForTransactionReceiptPolicy;
     waitForCallsStatus?: EvmWaitForCallsStatusPolicy;
 };
-export type GemWalletXrpWalletConfig = {
+type GemWalletXrpWalletConfig = {
     gemWallet: GemWalletLike;
     address?: string;
     endpoint?: string;
     defaults?: XrpWalletDefaults;
 };
-export type InjectiveWallet = {
+type InjectiveWallet = {
     msgBroadcaster: MsgBroadcaster | MsgBroadcasterWithPk;
 };
-export type InjectiveWalletConfig = BrowserExtensionInjectiveWalletConfig | SecretInjectiveWalletConfig;
-export type InjectiveWalletDefaults = {
+type InjectiveWalletConfig = BrowserExtensionInjectiveWalletConfig | SecretInjectiveWalletConfig;
+type InjectiveWalletDefaults = {
     defaultFunds?: InjectiveCoin[];
     defaultMemo?: string;
     sequence?: number;
     accountNumber?: number;
 };
-export type NearTxExecutionStatus = 'NONE' | 'INCLUDED' | 'EXECUTED_OPTIMISTIC' | 'INCLUDED_FINAL' | 'EXECUTED' | 'FINAL';
-export type NearWalletConfig = PrivateKeyNearWalletConfig | BrowserExtensionNearWalletConfig;
-export type NearWalletDefaults = {
+type NearTxExecutionStatus = 'NONE' | 'INCLUDED' | 'EXECUTED_OPTIMISTIC' | 'INCLUDED_FINAL' | 'EXECUTED' | 'FINAL';
+type NearWalletConfig = PrivateKeyNearWalletConfig | BrowserExtensionNearWalletConfig;
+type NearWalletDefaults = {
     throwOnFailure?: boolean;
     waitUntil?: NearTxExecutionStatus;
     gasDefault?: bigint;
     depositDefault?: bigint;
 };
-export type PkSuiWallet = {
+type OwnConnectionConfig = {
+    httpAgent?: Agent | Agent | false;
+    commitment?: Commitment;
+    wsEndpoint?: string;
+    httpHeaders?: Record<string, string>;
+    fetch?: FetchFn;
+    fetchMiddleware?: FetchMiddleware;
+    disableRetryOnRateLimit?: boolean;
+    confirmTransactionInitialTimeout?: number;
+};
+type PkSuiWallet = {
     keyPair: Ed25519Keypair;
 };
-export type PrivateKeyBitcoinWalletConfig = {
+type PrivateKeyBitcoinWalletConfig = {
     type: 'PRIVATE_KEY';
     privateKey: Hex;
     network: BitcoinNetwork;
     addressType?: BtcAddressType;
     defaults?: BitcoinWalletDefaults;
 };
-export type PrivateKeyEvmWalletConfig = {
+type PrivateKeyEvmWalletConfig = {
     privateKey: `0x${string}`;
     chainId: EvmChainKey;
     rpcUrl?: `http${string}`;
     defaults?: EvmWalletDefaults;
 };
-export type PrivateKeyNearWalletConfig = {
+type PrivateKeyNearWalletConfig = {
     rpcUrl: string;
     accountId: string;
     privateKey: string;
     defaults?: NearWalletDefaults;
 };
-export type PrivateKeySolanaWalletConfig = {
+type PrivateKeySolanaWalletConfig = {
     privateKey: Uint8Array;
     endpoint: string;
     defaults?: SolanaWalletDefaults;
 };
-export type PrivateKeyStacksWalletConfig = {
+type PrivateKeyStacksWalletConfig = {
     privateKey: string;
     endpoint?: string;
     defaults?: StacksWalletDefaults;
 };
-export type PrivateKeyStellarWalletConfig = {
+type PrivateKeyStellarWalletConfig = {
     type: 'PRIVATE_KEY';
     privateKey: Hex;
     network: StellarNetwork;
@@ -626,32 +807,32 @@ export type PrivateKeyStellarWalletConfig = {
     sorobanRpcUrl?: string;
     defaults?: StellarWalletDefaults;
 };
-export type PrivateKeySuiWalletConfig = SuiEndpointConfig & {
+type PrivateKeySuiWalletConfig = SuiEndpointConfig & {
     mnemonics: string;
     defaults?: SuiWalletDefaults;
 };
-export type PrivateKeyTonWalletConfig = {
+type PrivateKeyTonWalletConfig = {
     privateKey: string;
     signDataDomain?: string;
     apiKey?: string;
     endpoint?: string;
     defaults?: TonWalletDefaults;
 };
-export type PrivateKeyTronWalletConfig = {
+type PrivateKeyTronWalletConfig = {
     privateKey: string;
     endpoint?: string;
     defaults?: TronWalletDefaults;
 };
-export type PrivateKeyXrpWalletConfig = {
+type PrivateKeyXrpWalletConfig = {
     privateKey: string;
     endpoint?: string;
     defaults?: XrpWalletDefaults;
 };
-export type PrivateKeyZcashWalletConfig = {
+type PrivateKeyZcashWalletConfig = {
     privateKey: string;
     defaults?: ZcashWalletDefaults;
 };
-export type SecretInjectiveWalletConfig = {
+type SecretInjectiveWalletConfig = {
     secret: {
         privateKey: string;
     } | {
@@ -665,131 +846,99 @@ export type SecretInjectiveWalletConfig = {
     };
     defaults?: InjectiveWalletDefaults;
 };
-export type SendOptions = {
+type SendOptions = {
     skipPreflight?: boolean;
     preflightCommitment?: Commitment;
     maxRetries?: number;
     minContextSlot?: number;
 };
-export type SolanaWalletConfig = PrivateKeySolanaWalletConfig | BrowserExtensionSolanaWalletConfig;
-export type SolanaWalletDefaults = {
+type SolanaConnection = InstalledWeb3Or<SolanaWeb3Connection, Connection>;
+type SolanaVersionedTransaction = InstalledWeb3Or<SolanaWeb3VersionedTransaction, VersionedTransaction>;
+type SolanaWalletConfig = PrivateKeySolanaWalletConfig | BrowserExtensionSolanaWalletConfig;
+type SolanaWalletDefaults = {
     connectionCommitment?: Commitment;
     connectionConfig?: ConnectionConfig;
     sendOptions?: SendOptions;
     confirmCommitment?: Commitment;
 };
-export type StacksBrowserExtensionWallet = {
+type StacksBrowserExtensionWallet = {
     type: 'BROWSER_EXTENSION';
     address: string;
     provider?: StacksProvider;
 };
-export type StacksPkWallet = {
+type StacksPkWallet = {
     type: 'PRIVATE_KEY';
     privateKey: string;
 };
-export type StacksWallet = StacksPkWallet | StacksBrowserExtensionWallet;
-export type StacksWalletConfig = PrivateKeyStacksWalletConfig | BrowserExtensionStacksWalletConfig;
-export type StacksWalletDefaults = {
+type StacksWallet = StacksPkWallet | StacksBrowserExtensionWallet;
+type StacksWalletConfig = PrivateKeyStacksWalletConfig | BrowserExtensionStacksWalletConfig;
+type StacksWalletDefaults = {
     network?: 'mainnet' | 'testnet';
     postConditionMode?: PostConditionMode;
 };
-export type StellarAddress = string;
-export type StellarBrowserExtensionWallet = {
+type StellarAddress = string;
+type StellarBrowserExtensionWallet = {
     type: 'BROWSER_EXTENSION';
     walletsKit: StellarWalletsKit;
 };
-export type StellarNetwork = 'TESTNET' | 'PUBLIC';
-export type StellarPkWallet = {
+type StellarNetwork = 'TESTNET' | 'PUBLIC';
+type StellarPkWallet = {
     type: 'PRIVATE_KEY';
     keypair: Keypair;
 };
-export type StellarWallet = StellarPkWallet | StellarBrowserExtensionWallet;
-export type StellarWalletConfig = PrivateKeyStellarWalletConfig | BrowserExtensionStellarWalletConfig;
-export type StellarWalletDefaults = {
+type StellarWallet = StellarPkWallet | StellarBrowserExtensionWallet;
+type StellarWalletConfig = PrivateKeyStellarWalletConfig | BrowserExtensionStellarWalletConfig;
+type StellarWalletDefaults = {
     pollInterval?: number;
     pollTimeout?: number;
     networkPassphrase?: string;
 };
-export type SuiEndpointConfig = {
+type SuiEndpointConfig = {
     grpcUrl: string;
     rpcUrl?: never;
 } | {
     grpcUrl?: never;
     rpcUrl: string;
 };
-export type SuiGetCoinsPolicy = {
+type SuiGetCoinsPolicy = {
     limit?: number;
 };
-export type SuiSignAndExecutePolicy = {
+type SuiSignAndExecutePolicy = {
     dryRun?: {
         enabled?: boolean;
     };
 };
-export type SuiSignedTransaction = {
+type SuiSignedTransaction = {
     bytes: string;
     signature: string;
 };
-export type SuiWallet = PkSuiWallet | BrowserExtensionSuiWallet;
-export type SuiWalletConfig = PrivateKeySuiWalletConfig | BrowserExtensionSuiWalletConfig;
-export type SuiWalletDefaults = {
+type SuiWallet = PkSuiWallet | BrowserExtensionSuiWallet;
+type SuiWalletConfig = PrivateKeySuiWalletConfig | BrowserExtensionSuiWalletConfig;
+type SuiWalletDefaults = {
     signAndExecuteTxn?: SuiSignAndExecutePolicy;
     getCoins?: SuiGetCoinsPolicy;
 };
-export type TonConnectTonWalletConfig = {
+type TonConnectTonWalletConfig = {
     tonConnect: TonConnectLike;
     defaults?: TonWalletDefaults;
 };
-export type TonWalletConfig = PrivateKeyTonWalletConfig | TonConnectTonWalletConfig;
-export type TonWalletDefaults = {
+type TonWalletConfig = PrivateKeyTonWalletConfig | TonConnectTonWalletConfig;
+type TonWalletDefaults = {
     rpcUrl?: string;
 };
-export type TronWalletConfig = PrivateKeyTronWalletConfig | BrowserExtensionTronWalletConfig;
-export type TronWalletDefaults = {
+type TronWalletConfig = PrivateKeyTronWalletConfig | BrowserExtensionTronWalletConfig;
+type TronWalletDefaults = {
     rpcUrl?: string;
 };
-export type XrpWalletConfig = PrivateKeyXrpWalletConfig | GemWalletXrpWalletConfig;
-export type XrpWalletDefaults = {
-    rpcUrl?: string;
-};
-export type ZcashWalletConfig = PrivateKeyZcashWalletConfig | BrowserExtensionZcashWalletConfig;
-export type ZcashWalletDefaults = Record<string, never>;
-export { Account } from 'viem';
-export { Address } from 'viem';
-export { BitcoinJsNetwork } from 'bitcoinjs-lib/src/networks.js';
-export { Chain } from 'viem';
-export { ClarityValue } from '@sodax/libs/stacks/core';
-export { HttpTransportConfig } from 'viem';
-export { KeyPairString } from 'near-api-js';
-export { NearConnector } from '@hot-labs/near-connect';
-export { PostConditionMode } from '@sodax/libs/stacks/core';
-export { PostConditionModeName } from '@sodax/libs/stacks/core';
-export { PublicClient } from 'viem';
-export { PublicClientConfig } from 'viem';
-export { SendTransactionParameters } from 'viem';
-export { StacksNetwork } from '@sodax/libs/stacks/core';
-export { StacksProvider } from '@sodax/libs/stacks/connect';
-export { Transaction } from '@mysten/sui/transactions';
-export { TransactionArgument } from '@mysten/sui/transactions';
-export { TransactionReceipt } from 'viem';
-export { Transport } from 'viem';
-export { WaitForTransactionReceiptParameters } from 'viem';
-export { WalletClient } from 'viem';
-export { WalletClientConfig } from 'viem';
-type OwnConnectionConfig = {
-    httpAgent?: Agent | Agent | false;
-    commitment?: Commitment;
-    wsEndpoint?: string;
-    httpHeaders?: Record<string, string>;
-    fetch?: FetchFn;
-    fetchMiddleware?: FetchMiddleware;
-    disableRetryOnRateLimit?: boolean;
-    confirmTransactionInitialTimeout?: number;
-};
-type SolanaConnection = InstalledWeb3Or<SolanaWeb3Connection, Connection>;
-type SolanaVersionedTransaction = InstalledWeb3Or<SolanaWeb3VersionedTransaction, VersionedTransaction>;
 type TxResponse = Omit<TxResponse, 'height' | 'gasWanted' | 'gasUsed'> & {
     height: number;
     gasWanted: number;
     gasUsed: number;
     txHash: string;
 };
+type XrpWalletConfig = PrivateKeyXrpWalletConfig | GemWalletXrpWalletConfig;
+type XrpWalletDefaults = {
+    rpcUrl?: string;
+};
+type ZcashWalletConfig = PrivateKeyZcashWalletConfig | BrowserExtensionZcashWalletConfig;
+type ZcashWalletDefaults = Record<string, never>;

@@ -28,9 +28,10 @@ test('a removed export and a changed signature each show', t => {
   });
   const after = describe(t, { 'dist/index.d.ts': 'export declare function a(x: number): void;' });
   assert.deepEqual(changedLines(before, after), [
-    '- export function a(x: string): void;',
-    '- export function b(): void;',
-    '+ export function a(x: number): void;',
+    '- export { b };',
+    '- function a(x: string): void;',
+    '- function b(): void;',
+    '+ function a(x: number): void;',
   ]);
 });
 
@@ -40,8 +41,8 @@ test('follows re-exports through the own files of an unbundled package', t => {
     'dist/a.d.ts': 'export interface A { value: string }',
     'dist/b.d.ts': 'export type Inner = 1;',
   });
-  assert.match(record, /export interface A \{\n {4}value: string;/);
-  assert.match(record, /export type Inner = 1;/);
+  assert.match(record, /interface A \{\n {4}value: string;/);
+  assert.match(record, /type Inner = 1;/);
   assert.match(record, /export \{ Inner as Outer \};/);
 });
 
@@ -81,14 +82,14 @@ test('leaves out comments, private members, versions and the data inside constan
       'export declare const DUST = 546n;',
       'export declare const OFFSET = -1;',
       'export declare class C { private secret; #hidden; open: string }',
-      'export declare const VERSION = "1.2.3";',
+      'export declare const SDK_VERSION = "1.2.3";',
       'export declare const TOKENS: { readonly soda: { readonly decimals: 18 } };',
     ].join('\n'),
   });
-  assert.match(record, /export class C \{\n {4}open: string;\n\}/);
-  assert.match(record, /export const VERSION: string;/);
-  assert.match(record, /export const DUST: bigint;/);
-  assert.match(record, /export const OFFSET: number;/);
+  assert.match(record, /class C \{\n {4}open: string;\n\}/);
+  assert.match(record, /const SDK_VERSION: string;/);
+  assert.match(record, /const DUST: 546n;/);
+  assert.match(record, /const OFFSET: -1;/);
   assert.match(record, /readonly soda: Data;/);
   assert.doesNotMatch(record, /Doc\.|secret|hidden|1\.2\.3|decimals/);
 });
@@ -131,14 +132,67 @@ test('swapped overloads and a constructor that turns private each show', t => {
   assert.deepEqual(changedLines(before, closed), ['+     private constructor();']);
 });
 
+test('removing one of two names for the same export shows', t => {
+  const file = names => ({ 'dist/index.d.ts': `declare function make(): void;\nexport { ${names} };` });
+  const changes = changedLines(describe(t, file('make, make as build')), describe(t, file('make as build')));
+  assert.deepEqual(changes, ['- export { make };']);
+});
+
+test('an export that turns type-only shows', t => {
+  const file = name => ({ 'dist/index.d.ts': `declare class C { }\nexport { ${name} };` });
+  assert.deepEqual(changedLines(describe(t, file('C')), describe(t, file('type C'))), [
+    '- export { C };',
+    '+ export type { C };',
+  ]);
+});
+
+test('names the original of a renamed export from another package', t => {
+  const record = describe(t, {
+    'dist/index.d.ts': "export { One as First } from 'one';\nexport * from 'one';",
+    'node_modules/one/package.json': JSON.stringify({ name: 'one', types: './index.d.ts' }),
+    'node_modules/one/index.d.ts': 'export type One = 1;',
+  });
+  assert.match(record, /export \{ One as First \} from 'one';/);
+  assert.match(record, /export \* from 'one';/);
+});
+
+test('follows namespaces, both as files and bundled', t => {
+  const files = describe(t, {
+    'dist/index.d.ts': "export * as ns from './ns.js';",
+    'dist/ns.d.ts': 'export interface Held { a: 1 }',
+  });
+  assert.match(files, /export \* as ns \{\n {4}export \{ Held \};\n\}/);
+  assert.match(files, /^interface Held/m);
+  const bundled = describe(t, {
+    'dist/index.d.ts': 'interface Held { a: 1 }\ndeclare namespace ns { export { Held } }\nexport { ns };',
+  });
+  assert.match(bundled, /^interface Held/m);
+});
+
+test('records global declarations and the types they use', t => {
+  const record = describe(t, {
+    'dist/index.d.ts':
+      'interface Wallet { id: 1 }\ndeclare global { interface Window { wallet?: Wallet } }\nexport {};',
+  });
+  assert.match(record, /global \{\n {4}interface Window \{\n {8}wallet\?: Wallet;/);
+  assert.match(record, /^interface Wallet/m);
+});
+
+test('keeps the members of a list that a union type is derived from', t => {
+  const record = describe(t, {
+    'dist/index.d.ts': "export declare const KINDS: readonly ['a', 'b'];\nexport type Kind = (typeof KINDS)[number];",
+  });
+  assert.match(record, /KINDS: readonly \[\n? *'a',\n? *'b'\n? *\];/);
+});
+
 test('records every entry of a subpath pattern', t => {
   const record = describe(
     t,
     { 'dist/x/one/index.d.ts': 'export type One = 1;', 'dist/x/two/index.d.ts': 'export type Two = 2;' },
     { exports: { './x/*': { types: './dist/x/*/index.d.ts' } } },
   );
-  assert.match(record, /=== pkg\/x\/one ===\n\nexport type One = 1;/);
-  assert.match(record, /=== pkg\/x\/two ===\n\nexport type Two = 2;/);
+  assert.match(record, /=== pkg\/x\/one ===\n\nexport \{ One \};/);
+  assert.match(record, /=== pkg\/x\/two ===\n\nexport \{ Two \};/);
 });
 
 test('fails when an entry was not built', t => {

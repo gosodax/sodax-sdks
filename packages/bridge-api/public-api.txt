@@ -2,7 +2,17 @@
 
 // === @sodax/bridge-api ===
 
-export class BridgeApi implements IBridgeApiV2 {
+export { API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE };
+export { BridgeApi };
+export { BridgeApiConfig };
+export { BridgeApiError };
+export { BridgeApiErrorCode };
+export { BridgeApiErrorContext };
+export { IBridgeApiV2 } from '@sodax/types';
+
+// === declarations ===
+
+class BridgeApi implements IBridgeApiV2 {
     constructor(config: BridgeApiConfig);
     getTokens(): Promise<{
         [x: string]: {
@@ -87,22 +97,22 @@ export class BridgeApi implements IBridgeApiV2 {
         bridgeable: boolean;
     }>;
 }
-export class BridgeApiError extends Error {
+class BridgeApiError extends Error {
     readonly code: BridgeApiErrorCode;
     readonly context: BridgeApiErrorContext;
     constructor(code: BridgeApiErrorCode, message: string, context?: BridgeApiErrorContext, options?: {
         cause?: unknown;
     });
 }
-export const API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE: string;
-export interface BridgeApiConfig {
+const API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE: "API key verification is temporarily unavailable";
+interface BridgeApiConfig {
     baseUrl: string;
     timeout?: number;
     fetch?: typeof globalThis.fetch;
     headers?: Record<string, string>;
     apiKey?: string;
 }
-export interface BridgeApiErrorContext {
+interface BridgeApiErrorContext {
     endpoint?: string;
     method?: string;
     path?: string;
@@ -110,5 +120,4 @@ export interface BridgeApiErrorContext {
     body?: unknown;
     issues?: unknown;
 }
-export type BridgeApiErrorCode = 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'HTTP_ERROR' | 'PARSE_ERROR' | 'VALIDATION_ERROR';
-export { IBridgeApiV2 } from '@sodax/types';
+type BridgeApiErrorCode = 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'HTTP_ERROR' | 'PARSE_ERROR' | 'VALIDATION_ERROR';

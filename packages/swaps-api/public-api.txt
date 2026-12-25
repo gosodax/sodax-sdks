@@ -2,7 +2,35 @@
 
 // === @sodax/swaps-api ===
 
-export class SwapsApi implements ISwapsApiV2 {
+export { API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE };
+export { AllowanceCheckResponseSchema };
+export { DeadlineResponseSchema };
+export { FeeResponseSchema };
+export { GasEstimateResponseSchema };
+export { GetIntentResponseSchema as IntentResponseSchema };
+export { ISwapsApiV2 } from '@sodax/types';
+export { IntentExtraDataResponseSchema as RelayExtraDataResponseSchema };
+export { IntentHashResponseSchema };
+export { IntentPacketResponseSchema };
+export { IntentStateSchema };
+export { StatusResponseSchema };
+export { SubmitIntentResponseSchema };
+export { SubmitTxResponseSchema };
+export { SubmitTxStatusResponseSchema };
+export { SwapsApi };
+export { SwapsApiConfig };
+export { SwapsApiError };
+export { SwapsApiErrorCode };
+export { SwapsApiErrorContext };
+export { makeApproveResponseSchema };
+export { makeCancelIntentResponseSchema };
+export { makeCreateIntentResponseSchema };
+export { makeQuoteResponseSchema };
+export { rawTxSchemaForChainKey };
+
+// === declarations ===
+
+class SwapsApi implements ISwapsApiV2 {
     constructor(config: SwapsApiConfig);
     getTokens(): Promise<{
         [x: string]: {
@@ -207,27 +235,27 @@ export class SwapsApi implements ISwapsApiV2 {
         };
     }>;
 }
-export class SwapsApiError extends Error {
+class SwapsApiError extends Error {
     readonly code: SwapsApiErrorCode;
     readonly context: SwapsApiErrorContext;
     constructor(code: SwapsApiErrorCode, message: string, context?: SwapsApiErrorContext, options?: {
         cause?: unknown;
     });
 }
-export const API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE: string;
-export const AllowanceCheckResponseSchema: v.ObjectSchema<{
+const API_KEY_VERIFICATION_UNAVAILABLE_MESSAGE: "API key verification is temporarily unavailable";
+const AllowanceCheckResponseSchema: v.ObjectSchema<{
     readonly valid: v.BooleanSchema<undefined>;
 }, undefined>;
-export const DeadlineResponseSchema: v.ObjectSchema<{
+const DeadlineResponseSchema: v.ObjectSchema<{
     readonly deadline: v.StringSchema<undefined>;
 }, undefined>;
-export const FeeResponseSchema: v.ObjectSchema<{
+const FeeResponseSchema: v.ObjectSchema<{
     readonly fee: v.StringSchema<undefined>;
 }, undefined>;
-export const GasEstimateResponseSchema: v.ObjectSchema<{
+const GasEstimateResponseSchema: v.ObjectSchema<{
     readonly gas: v.UnknownSchema;
 }, undefined>;
-export const GetIntentResponseSchema: v.ObjectSchema<{
+const GetIntentResponseSchema: v.ObjectSchema<{
     readonly intentId: v.StringSchema<undefined>;
     readonly creator: v.StringSchema<undefined>;
     readonly inputToken: v.StringSchema<undefined>;
@@ -243,14 +271,14 @@ export const GetIntentResponseSchema: v.ObjectSchema<{
     readonly solver: v.StringSchema<undefined>;
     readonly data: v.StringSchema<undefined>;
 }, undefined>;
-export const IntentExtraDataResponseSchema: v.ObjectSchema<{
+const IntentExtraDataResponseSchema: v.ObjectSchema<{
     readonly address: v.StringSchema<undefined>;
     readonly payload: v.StringSchema<undefined>;
 }, undefined>;
-export const IntentHashResponseSchema: v.ObjectSchema<{
+const IntentHashResponseSchema: v.ObjectSchema<{
     readonly hash: v.StringSchema<undefined>;
 }, undefined>;
-export const IntentPacketResponseSchema: v.ObjectSchema<{
+const IntentPacketResponseSchema: v.ObjectSchema<{
     readonly srcChainId: v.NumberSchema<undefined>;
     readonly srcTxHash: v.StringSchema<undefined>;
     readonly srcAddress: v.StringSchema<undefined>;
@@ -262,13 +290,13 @@ export const IntentPacketResponseSchema: v.ObjectSchema<{
     readonly signatures: v.ArraySchema<v.StringSchema<undefined>, undefined>;
     readonly payload: v.StringSchema<undefined>;
 }, undefined>;
-export const IntentStateSchema: v.ObjectSchema<{
+const IntentStateSchema: v.ObjectSchema<{
     readonly exists: v.BooleanSchema<undefined>;
     readonly remainingInput: v.StringSchema<undefined>;
     readonly receivedOutput: v.StringSchema<undefined>;
     readonly pendingPayment: v.BooleanSchema<undefined>;
 }, undefined>;
-export const StatusResponseSchema: v.ObjectSchema<{
+const StatusResponseSchema: v.ObjectSchema<{
     readonly status: v.PicklistSchema<[
         -1,
         1,
@@ -278,10 +306,10 @@ export const StatusResponseSchema: v.ObjectSchema<{
     ], undefined>;
     readonly fillTxHash: v.OptionalSchema<v.StringSchema<undefined>, undefined>;
 }, undefined>;
-export const SubmitIntentResponseSchema: v.ObjectSchema<{
+const SubmitIntentResponseSchema: v.ObjectSchema<{
     readonly result: v.UnknownSchema;
 }, undefined>;
-export const SubmitTxResponseSchema: v.ObjectSchema<{
+const SubmitTxResponseSchema: v.ObjectSchema<{
     readonly success: v.BooleanSchema<undefined>;
     readonly data: v.ObjectSchema<{
         readonly status: v.PicklistSchema<[
@@ -291,7 +319,7 @@ export const SubmitTxResponseSchema: v.ObjectSchema<{
         readonly message: v.StringSchema<undefined>;
     }, undefined>;
 }, undefined>;
-export const SubmitTxStatusResponseSchema: v.ObjectSchema<{
+const SubmitTxStatusResponseSchema: v.ObjectSchema<{
     readonly success: v.BooleanSchema<undefined>;
     readonly data: v.ObjectSchema<{
         readonly txHash: v.StringSchema<undefined>;
@@ -349,14 +377,14 @@ export const SubmitTxStatusResponseSchema: v.ObjectSchema<{
         readonly intentCancelled: v.OptionalSchema<v.BooleanSchema<undefined>, undefined>;
     }, undefined>;
 }, undefined>;
-export const makeApproveResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
+const makeApproveResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
     readonly tx: v.GenericSchema<unknown, RawTxReturnType>;
     readonly resetTx: v.OptionalSchema<v.GenericSchema<unknown, RawTxReturnType>, undefined>;
 }, undefined>;
-export const makeCancelIntentResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
+const makeCancelIntentResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
     readonly tx: v.GenericSchema<unknown, RawTxReturnType>;
 }, undefined>;
-export const makeCreateIntentResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
+const makeCreateIntentResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
     readonly tx: v.GenericSchema<unknown, RawTxReturnType>;
     readonly intent: v.ObjectSchema<{
         readonly intentId: v.StringSchema<undefined>;
@@ -379,7 +407,7 @@ export const makeCreateIntentResponseSchema: (txSchema: v.GenericSchema<unknown,
         readonly payload: v.StringSchema<undefined>;
     }, undefined>;
 }, undefined>;
-export const makeQuoteResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
+const makeQuoteResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
     readonly quotedAmount: v.StringSchema<undefined>;
     readonly txData: v.OptionalSchema<v.ObjectSchema<{
         readonly tx: v.GenericSchema<unknown, RawTxReturnType>;
@@ -405,15 +433,15 @@ export const makeQuoteResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxR
         }, undefined>;
     }, undefined>, undefined>;
 }, undefined>;
-export function rawTxSchemaForChainKey(chainKey: string): v.GenericSchema<unknown, RawTxReturnType>;
-export interface SwapsApiConfig {
+function rawTxSchemaForChainKey(chainKey: string): v.GenericSchema<unknown, RawTxReturnType>;
+interface SwapsApiConfig {
     baseUrl: string;
     timeout?: number;
     fetch?: typeof globalThis.fetch;
     headers?: Record<string, string>;
     apiKey?: string;
 }
-export interface SwapsApiErrorContext {
+interface SwapsApiErrorContext {
     endpoint?: string;
     method?: string;
     path?: string;
@@ -421,7 +449,4 @@ export interface SwapsApiErrorContext {
     body?: unknown;
     issues?: unknown;
 }
-export type SwapsApiErrorCode = 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'HTTP_ERROR' | 'PARSE_ERROR' | 'VALIDATION_ERROR';
-export { GetIntentResponseSchema as IntentResponseSchema };
-export { ISwapsApiV2 } from '@sodax/types';
-export { IntentExtraDataResponseSchema as RelayExtraDataResponseSchema };
+type SwapsApiErrorCode = 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'HTTP_ERROR' | 'PARSE_ERROR' | 'VALIDATION_ERROR';

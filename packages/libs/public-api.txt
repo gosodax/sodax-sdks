@@ -43,3 +43,7 @@ export { validateStacksAddress } from '@stacks/transactions';
 export { StacksProvider } from '@stacks/connect';
 export { disconnect } from '@stacks/connect';
 export { request } from '@stacks/connect';
+
+// === declarations ===
+
+

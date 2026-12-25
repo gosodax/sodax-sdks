@@ -2,113 +2,620 @@
 
 // === @sodax/dapp-kit ===
 
-const useBridgeApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<BridgeApiApprovalHashes, UseBridgeApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<BridgeApiApprovalHashes, Error, UseBridgeApiApproveAndBroadcastVars<K>>;
-const useLeverageYieldApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeverageYieldApiApprovalHashes, UseLeverageYieldApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<LeverageYieldApiApprovalHashes, Error, UseLeverageYieldApiApproveAndBroadcastVars<K>>;
-const useSwapsApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapsApiApprovalHashes, UseSwapsApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<SwapsApiApprovalHashes, Error, UseSwapsApiApproveAndBroadcastVars<K>>;
 export * from '@sodax/sdk';
-export const SodaxProvider: ({ children, config }: SodaxProviderProps) => ReactElement;
-export const hederaDestinationCheckQueryKey: (chainId: SpokeChainKey | undefined, token: string | undefined, address: string | undefined) => readonly [
+export { ATokenData };
+export { ApprovalHashes };
+export { ApprovalPlan };
+export { ApprovalProgress };
+export { ApprovalProgressListener };
+export { BackendPaginationParams };
+export { BalancesInputs };
+export { BitcoinTradingSetup };
+export { BridgeApiApprovalHashes };
+export { CreateSodaxQueryClientOptions };
+export { DecreaseLiquidityParamsCore };
+export { DepositParamsCore };
+export { HederaBlockedReason };
+export { HederaCheckResult };
+export { HederaGate };
+export { HederaGateInputs };
+export { HederaGateState };
+export { LeverageYieldApiApprovalHashes };
+export { LeverageYieldShareHolder };
+export { LeverageYieldShareHolding };
+export { MutationHookOptions };
+export { MutationHookParams };
+export { NearStorageCheckResult };
+export { NearStorageGate };
+export { NearStorageGateState };
+export { RadfiSession };
+export { ReadHookParams };
+export { ReadQueryOptions };
+export { ReserveUsdFormat };
+export { SafeUseMutationResult };
+export { SodaxProvider };
+export { StellarCheckResult };
+export { StellarGate };
+export { StellarGateInputs };
+export { StellarGateState };
+export { SwapLifecycle };
+export { SwapLifecycleState };
+export { SwapSetupReason };
+export { SwapsApiApprovalHashes };
+export { SwapsApiBroadcastWithApprovalResult };
+export { UseATokenParams };
+export { UseATokensBalancesParams };
+export { UseActivateStellarAccountVars };
+export { UseApproveLeveragePositionFundingVars };
+export { UseApproveTokenVars };
+export { UseBalancesParams };
+export { UseBitcoinBalanceParams };
+export { UseBitcoinTradingSetupParams };
+export { UseBorrowVars };
+export { UseBridgeAllowanceParams };
+export { UseBridgeApiAllowanceParams };
+export { UseBridgeApiApproveAndBroadcastVars };
+export { UseBridgeApiApproveVars };
+export { UseBridgeApiBridgeableAmountParams };
+export { UseBridgeApiCreateBridgeIntentVars };
+export { UseBridgeApiFeeParams };
+export { UseBridgeApiIsBridgeableParams };
+export { UseBridgeApiSubmitTxStatusParams };
+export { UseBridgeApiSubmitTxVars };
+export { UseBridgeApiTokensByChainParams };
+export { UseBridgeApiTokensParams };
+export { UseBridgeApprovalStrategyParams };
+export { UseBridgeApproveVars };
+export { UseBridgeDetailedStatusParams };
+export { UseBridgeDetailedStatusResult };
+export { UseBridgeVars };
+export { UseBridgeWithApprovalVars };
+export { UseClaimRewardsVars };
+export { UseCreateDecreaseLiquidityParamsProps };
+export { UseCreateDepositParamsProps };
+export { UseCreateLimitOrderVars };
+export { UseCreateSupplyLiquidityParamsProps };
+export { UseCreateSupplyLiquidityParamsResult };
+export { UseCreateWithdrawParamsProps };
+export { UseDecreaseLiquidityVars };
+export { UseDeriveUserWalletAddressParams };
+export { UseDetailedStatusParams };
+export { UseDetailedStatusResult };
+export { UseDexAllowanceParams };
+export { UseDexApproveVars };
+export { UseDexDepositVars };
+export { UseDexWithdrawVars };
+export { UseEModesParams };
+export { UseEnsureRadfiAccessTokenVars };
+export { UseEstablishHederaAssociationVars };
+export { UseEstablishTrustlineVars };
+export { UseEstablishXrpTrustlineVars };
+export { UseExpiredUtxosParams };
+export { UseFeeClaimSwapVars };
+export { UseFeeClaimWithdrawVars };
+export { UseFetchAssetsBalancesParams };
+export { UseFundTradingWalletVars };
+export { UseGetAutoSwapPreferencesParams };
+export { UseGetBridgeableAmountParams };
+export { UseGetBridgeableTokensParams };
+export { UseGetIntentDetailsParams };
+export { UseGetUserHubWalletAddressParams };
+export { UseGetUserIntentParams };
+export { UseHederaDestinationCheckParams };
+export { UseHederaGateParams };
+export { UseHubAssetBalancesParams };
+export { UseIsTokenApprovedParams };
+export { UseLeveragePositionAccountParams };
+export { UseLeveragePositionCollateralParams };
+export { UseLeveragePositionFundingAllowanceParams };
+export { UseLeveragePositionInfoParams };
+export { UseLeveragePositionPayoutAddressParams };
+export { UseLeveragePositionPendingParams };
+export { UseLeveragePositionsForUserParams };
+export { UseLeveragePositionsParams };
+export { UseLeverageYieldApiAllowanceParams };
+export { UseLeverageYieldApiApproveAndBroadcastVars };
+export { UseLeverageYieldApiApproveVars };
+export { UseLeverageYieldApiAprParams };
+export { UseLeverageYieldApiAssetParams };
+export { UseLeverageYieldApiCancelIntentVars };
+export { UseLeverageYieldApiCreateDepositIntentVars };
+export { UseLeverageYieldApiCreateWithdrawIntentVars };
+export { UseLeverageYieldApiDeadlineParams };
+export { UseLeverageYieldApiDepositQuoteParams };
+export { UseLeverageYieldApiEffectiveAprParams };
+export { UseLeverageYieldApiEstimateGasParams };
+export { UseLeverageYieldApiFilledIntentParams };
+export { UseLeverageYieldApiIntentExtraDataParams };
+export { UseLeverageYieldApiIntentHashParams };
+export { UseLeverageYieldApiIntentPacketParams };
+export { UseLeverageYieldApiIntentParams };
+export { UseLeverageYieldApiLsdAprParams };
+export { UseLeverageYieldApiMaxWithdrawParams };
+export { UseLeverageYieldApiPartnerFeeParams };
+export { UseLeverageYieldApiPositionParams };
+export { UseLeverageYieldApiPreviewDepositParams };
+export { UseLeverageYieldApiPreviewRedeemParams };
+export { UseLeverageYieldApiPreviewWithdrawParams };
+export { UseLeverageYieldApiShareBalanceParams };
+export { UseLeverageYieldApiSolverFeeParams };
+export { UseLeverageYieldApiStatusParams };
+export { UseLeverageYieldApiSubmitIntentVars };
+export { UseLeverageYieldApiSubmitTxStatusParams };
+export { UseLeverageYieldApiSubmitTxVars };
+export { UseLeverageYieldApiTotalAssetsParams };
+export { UseLeverageYieldApiVaultParams };
+export { UseLeverageYieldApiVaultsParams };
+export { UseLeverageYieldApiWithdrawQuoteParams };
+export { UseLeverageYieldApprovalStrategyParams };
+export { UseLeverageYieldDepositVars };
+export { UseLeverageYieldDetailedStatusParams };
+export { UseLeverageYieldDetailedStatusResult };
+export { UseLeverageYieldEffectiveAprParams };
+export { UseLeverageYieldNotifySolverVars };
+export { UseLeverageYieldPositionParams };
+export { UseLeverageYieldPreviewRedeemParams };
+export { UseLeverageYieldQuoteParams };
+export { UseLeverageYieldShareBalancesParams };
+export { UseLeverageYieldTotalAssetsParams };
+export { UseLeverageYieldVaultSwapVars };
+export { UseLeverageYieldVaultSwapWithApprovalVars };
+export { UseLeverageYieldWithdrawVars };
+export { UseLiquidityAmountsResult };
+export { UseMMAllowanceParams };
+export { UseMMApproveVars };
+export { UseMigratebnUSDVars };
+export { UseMigrationAllowanceInputs };
+export { UseMigrationAllowanceParams };
+export { UseMigrationApproveVars };
+export { UseNearStorageCheckParams };
+export { UseNearStorageGateParams };
+export { UseOpenLeveragePositionVars };
+export { UsePartnerCancelIntentVars };
+export { UsePoolBalancesParams };
+export { UsePoolBalancesResponse };
+export { UsePoolDataParams };
+export { UsePoolsParams };
+export { UsePositionInfoParams };
+export { UsePositionInfoResponse };
+export { UseQuoteParams };
+export { UseRadfiAuthVars };
+export { UseRadfiSessionReturn };
+export { UseRadfiWithdrawVars };
+export { UseRegisterNearStorageVars };
+export { UseRenewUtxosVars };
+export { UseRepayVars };
+export { UseReservesDataParams };
+export { UseReservesHumanizedParams };
+export { UseReservesListParams };
+export { UseReservesUsdFormatParams };
+export { UseRunLeveragePositionOperationVars };
+export { UseSetSwapPreferenceVars };
+export { UseSetSwapPreferenceVarsHub };
+export { UseSponsorConfigParams };
+export { UseStatusParams };
+export { UseStellarAccountActiveParams };
+export { UseStellarAccountStatusParams };
+export { UseStellarDestinationCheckParams };
+export { UseStellarGateParams };
+export { UseStellarTrustlineCheckParams };
+export { UseSubmitLeveragePositionIntentVars };
+export { UseSupplyLiquidityVars };
+export { UseSupplyVars };
+export { UseSwapAllowanceParams };
+export { UseSwapApprovalStrategyParams };
+export { UseSwapApproveVars };
+export { UseSwapLifecycleParams };
+export { UseSwapVars };
+export { UseSwapWithApprovalVars };
+export { UseSwapsApiAllowanceParams };
+export { UseSwapsApiApproveAndBroadcastVars };
+export { UseSwapsApiApproveVars };
+export { UseSwapsApiBroadcastWithApprovalVars };
+export { UseSwapsApiCancelIntentVars };
+export { UseSwapsApiCreateIntentVars };
+export { UseSwapsApiCreateLimitOrderVars };
+export { UseSwapsApiDeadlineParams };
+export { UseSwapsApiEstimateGasParams };
+export { UseSwapsApiFilledIntentParams };
+export { UseSwapsApiIntentExtraDataParams };
+export { UseSwapsApiIntentHashParams };
+export { UseSwapsApiIntentPacketParams };
+export { UseSwapsApiIntentParams };
+export { UseSwapsApiPartnerFeeParams };
+export { UseSwapsApiQuoteParams };
+export { UseSwapsApiSolverFeeParams };
+export { UseSwapsApiStatusParams };
+export { UseSwapsApiSubmitIntentVars };
+export { UseSwapsApiSubmitTxStatusParams };
+export { UseSwapsApiSubmitTxVars };
+export { UseSwapsApiTokensByChainParams };
+export { UseSwapsApiTokensParams };
+export { UseTradingWalletBalanceParams };
+export { UseUserFormattedSummaryParams };
+export { UseUserReservesDataParams };
+export { UseWithdrawHubAssetVars };
+export { UseWithdrawVars };
+export { UseXBalancesParams };
+export { UseXrpDestinationCheckParams };
+export { UseXrpGateParams };
+export { UseXrpTrustlineReserveCheckParams };
+export { WithdrawParamsCore };
+export { XBalancesInputs };
+export { XrpBlockedReason };
+export { XrpCheckResult };
+export { XrpGate };
+export { XrpGateInputs };
+export { XrpGateState };
+export { clearRadfiSession };
+export { createDecreaseLiquidityParamsProps };
+export { createDepositParamsProps };
+export { createSodaxQueryClient };
+export { createSupplyLiquidityParamsProps };
+export { createWithdrawParamsProps };
+export { getBalancesQueryOptions };
+export { getBridgeDetailedStatusRefetchInterval };
+export { getHederaDestinationCheckQueryOptions };
+export { getLeverageYieldQuoteQueryOptions };
+export { getSponsorConfigQueryOptions };
+export { getStellarAccountActiveQueryOptions };
+export { getStellarAccountStatusQueryOptions };
+export { getStellarDestinationCheckQueryOptions };
+export { getStellarTrustlineCheckQueryOptions };
+export { getSwapQuoteQueryOptions };
+export { getXBalancesQueryOptions };
+export { getXrpDestinationCheckQueryOptions };
+export { getXrpTrustlineReserveCheckQueryOptions };
+export { hederaDestinationCheckQueryKey };
+export { invalidateBalances };
+export { isBridgeMpcRelayRead };
+export { isBridgeNotDelivered };
+export { isTerminalSwapIntentStatus };
+export { isUserRejectedError };
+export { loadRadfiSession };
+export { resolveHederaGate };
+export { resolveNearStorageGate };
+export { resolveStellarGate };
+export { resolveXrpGate };
+export { retryUnlessAuthFailure };
+export { runApprovalPlan };
+export { saveRadfiSession };
+export { switchWalletToHedera };
+export { toResult };
+export { unwrapResult };
+export { useAToken };
+export { useATokensBalances };
+export { useActivateStellarAccount };
+export { useApproveLeveragePositionFunding };
+export { useApproveToken };
+export { useBackendAllMoneyMarketAssets };
+export { useBackendAllMoneyMarketBorrowers };
+export { useBackendIntentByHash };
+export { useBackendIntentByTxHash };
+export { useBackendMoneyMarketAsset };
+export { useBackendMoneyMarketAssetBorrowers };
+export { useBackendMoneyMarketAssetSuppliers };
+export { useBackendMoneyMarketPosition };
+export { useBackendOracleCandles };
+export { useBackendOracleMarkets };
+export { useBackendOrderbook };
+export { useBackendUserIntents };
+export { useBalances };
+export { useBitcoinBalance };
+export { useBitcoinTradingSetup };
+export { useBorrow };
+export { useBridge };
+export { useBridgeAllowance };
+export { useBridgeApiAllowance };
+export { useBridgeApiApprove };
+export { useBridgeApiApproveAndBroadcast };
+export { useBridgeApiBridgeableAmount };
+export { useBridgeApiCreateBridgeIntent };
+export { useBridgeApiFee };
+export { useBridgeApiIsBridgeable };
+export { useBridgeApiSubmitTx };
+export { useBridgeApiSubmitTxStatus };
+export { useBridgeApiTokens };
+export { useBridgeApiTokensByChain };
+export { useBridgeApprovalStrategy };
+export { useBridgeApprove };
+export { useBridgeDetailedStatus };
+export { useBridgeWithApproval };
+export { useCancelLimitOrder };
+export { useCancelSwap };
+export { useCancelUnstake };
+export { useClaim };
+export { useClaimRewards };
+export { useConvertedAssets };
+export { useCreateDecreaseLiquidityParams };
+export { useCreateDepositParams };
+export { useCreateLimitOrder };
+export { useCreateSupplyLiquidityParams };
+export { useCreateWithdrawParams };
+export { useDecreaseLiquidity };
+export { useDeriveUserWalletAddress };
+export { useDetailedStatus };
+export { useDexAllowance };
+export { useDexApprove };
+export { useDexDeposit };
+export { useDexWithdraw };
+export { useEModes };
+export { useEnsureRadfiAccessToken };
+export { useEstablishHederaAssociation };
+export { useEstablishTrustline };
+export { useEstablishXrpTrustline };
+export { useEstimateGas };
+export { useExpiredUtxos };
+export { useFeeClaimSwap };
+export { useFeeClaimWithdraw };
+export { useFetchAssetsBalances };
+export { useFundTradingWallet };
+export { useGetAutoSwapPreferences };
+export { useGetBridgeableAmount };
+export { useGetBridgeableTokens };
+export { useGetIntentDetails };
+export { useGetUserHubWalletAddress };
+export { useGetUserIntent };
+export { useHederaDestinationCheck };
+export { useHederaGate };
+export { useHubAssetBalances };
+export { useHubProvider };
+export { useInstantUnstake };
+export { useInstantUnstakeAllowance };
+export { useInstantUnstakeApprove };
+export { useInstantUnstakeRatio };
+export { useIsTokenApproved };
+export { useLeveragePositionAccount };
+export { useLeveragePositionCollateral };
+export { useLeveragePositionFundingAllowance };
+export { useLeveragePositionInfo };
+export { useLeveragePositionPayoutAddress };
+export { useLeveragePositionPending };
+export { useLeveragePositions };
+export { useLeveragePositionsForUser };
+export { useLeverageYieldApiAllowance };
+export { useLeverageYieldApiApprove };
+export { useLeverageYieldApiApproveAndBroadcast };
+export { useLeverageYieldApiApr };
+export { useLeverageYieldApiAsset };
+export { useLeverageYieldApiCancelIntent };
+export { useLeverageYieldApiCreateDepositIntent };
+export { useLeverageYieldApiCreateWithdrawIntent };
+export { useLeverageYieldApiDeadline };
+export { useLeverageYieldApiDepositQuote };
+export { useLeverageYieldApiEffectiveApr };
+export { useLeverageYieldApiEstimateGas };
+export { useLeverageYieldApiFilledIntent };
+export { useLeverageYieldApiIntent };
+export { useLeverageYieldApiIntentExtraData };
+export { useLeverageYieldApiIntentHash };
+export { useLeverageYieldApiIntentPacket };
+export { useLeverageYieldApiLsdApr };
+export { useLeverageYieldApiMaxWithdraw };
+export { useLeverageYieldApiPartnerFee };
+export { useLeverageYieldApiPosition };
+export { useLeverageYieldApiPreviewDeposit };
+export { useLeverageYieldApiPreviewRedeem };
+export { useLeverageYieldApiPreviewWithdraw };
+export { useLeverageYieldApiShareBalance };
+export { useLeverageYieldApiSolverFee };
+export { useLeverageYieldApiStatus };
+export { useLeverageYieldApiSubmitIntent };
+export { useLeverageYieldApiSubmitTx };
+export { useLeverageYieldApiSubmitTxStatus };
+export { useLeverageYieldApiTotalAssets };
+export { useLeverageYieldApiVault };
+export { useLeverageYieldApiVaults };
+export { useLeverageYieldApiWithdrawQuote };
+export { useLeverageYieldApprovalStrategy };
+export { useLeverageYieldDeposit };
+export { useLeverageYieldDetailedStatus };
+export { useLeverageYieldEffectiveApr };
+export { useLeverageYieldNotifySolver };
+export { useLeverageYieldPosition };
+export { useLeverageYieldPreviewRedeem };
+export { useLeverageYieldQuote };
+export { useLeverageYieldShareBalances };
+export { useLeverageYieldTotalAssets };
+export { useLeverageYieldVaultSwap };
+export { useLeverageYieldVaultSwapWithApproval };
+export { useLeverageYieldWithdraw };
+export { useLiquidityAmounts };
+export { useMMAllowance };
+export { useMMApprove };
+export { useMigratebnUSD };
+export { useMigrationAllowance };
+export { useMigrationApprove };
+export { useNearStorageCheck };
+export { useNearStorageGate };
+export { useOpenLeveragePosition };
+export { usePartnerCancelIntent };
+export { usePoolBalances };
+export { usePoolData };
+export { usePools };
+export { usePositionInfo };
+export { useQuote };
+export { useRadfiAuth };
+export { useRadfiSession };
+export { useRadfiWithdraw };
+export { useRegisterNearStorage };
+export { useRenewUtxos };
+export { useRepay };
+export { useRequestTrustline };
+export { useReservesData };
+export { useReservesHumanized };
+export { useReservesList };
+export { useReservesUsdFormat };
+export { useRunLeveragePositionOperation };
+export { useSafeMutation };
+export { useSetSwapPreference };
+export { useSodaxContext };
+export { useSponsorConfig };
+export { useStake };
+export { useStakeAllowance };
+export { useStakeApprove };
+export { useStakeRatio };
+export { useStakingConfig };
+export { useStakingInfo };
+export { useStatus };
+export { useStellarAccountActive };
+export { useStellarAccountStatus };
+export { useStellarDestinationCheck };
+export { useStellarGate };
+export { useStellarTrustlineCheck };
+export { useSubmitLeveragePositionIntent };
+export { useSupply };
+export { useSupplyLiquidity };
+export { useSwap };
+export { useSwapAllowance };
+export { useSwapApprovalStrategy };
+export { useSwapApprove };
+export { useSwapLifecycle };
+export { useSwapWithApproval };
+export { useSwapsApiAllowance };
+export { useSwapsApiApprove };
+export { useSwapsApiApproveAndBroadcast };
+export { useSwapsApiBroadcastWithApproval };
+export { useSwapsApiCancelIntent };
+export { useSwapsApiCreateIntent };
+export { useSwapsApiCreateLimitOrder };
+export { useSwapsApiDeadline };
+export { useSwapsApiEstimateGas };
+export { useSwapsApiFilledIntent };
+export { useSwapsApiIntent };
+export { useSwapsApiIntentExtraData };
+export { useSwapsApiIntentHash };
+export { useSwapsApiIntentPacket };
+export { useSwapsApiPartnerFee };
+export { useSwapsApiQuote };
+export { useSwapsApiSolverFee };
+export { useSwapsApiStatus };
+export { useSwapsApiSubmitIntent };
+export { useSwapsApiSubmitTx };
+export { useSwapsApiSubmitTxStatus };
+export { useSwapsApiTokens };
+export { useSwapsApiTokensByChain };
+export { useTradingWallet };
+export { useTradingWalletBalance };
+export { useUnstake };
+export { useUnstakeAllowance };
+export { useUnstakeApprove };
+export { useUnstakingInfo };
+export { useUnstakingInfoWithPenalty };
+export { useUserFormattedSummary };
+export { useUserReservesData };
+export { useWithdraw };
+export { useWithdrawHubAsset };
+export { useXBalances };
+export { useXrpDestinationCheck };
+export { useXrpGate };
+export { useXrpTrustlineReserveCheck };
+
+// === declarations ===
+
+const SodaxProvider: ({ children, config }: SodaxProviderProps) => ReactElement;
+const hederaDestinationCheckQueryKey: (chainId: SpokeChainKey | undefined, token: string | undefined, address: string | undefined) => readonly [
     'shared',
     'hederaDestinationCheck',
     "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
     string | undefined,
     string | undefined
 ];
-export const isTerminalSwapIntentStatus: (status: SwapIntentStatusCodeV2 | undefined) => boolean;
-export const retryUnlessAuthFailure: (failureCount: number, error: unknown) => boolean;
-export const useBackendAllMoneyMarketAssets: ({ queryOptions }?: UseBackendAllMoneyMarketAssetsParams) => UseQueryResult<MoneyMarketAsset[], Error>;
-export const useBackendAllMoneyMarketBorrowers: ({ params, queryOptions }?: UseBackendAllMoneyMarketBorrowersParams) => UseQueryResult<MoneyMarketBorrowers | undefined>;
-export const useBackendIntentByHash: ({ params, queryOptions }?: UseBackendIntentByHashParams) => UseQueryResult<IntentResponse | undefined, Error>;
-export const useBackendIntentByTxHash: ({ params, queryOptions }?: UseBackendIntentByTxHashParams) => UseQueryResult<IntentResponse | undefined, Error>;
-export const useBackendMoneyMarketAsset: ({ params, queryOptions }?: UseBackendMoneyMarketAssetParams) => UseQueryResult<MoneyMarketAsset | undefined, Error>;
-export const useBackendMoneyMarketAssetBorrowers: ({ params, queryOptions }?: UseBackendMoneyMarketAssetBorrowersParams) => UseQueryResult<MoneyMarketAssetBorrowers | undefined, Error>;
-export const useBackendMoneyMarketAssetSuppliers: ({ params, queryOptions }?: UseBackendMoneyMarketAssetSuppliersParams) => UseQueryResult<MoneyMarketAssetSuppliers | undefined, Error>;
-export const useBackendMoneyMarketPosition: ({ params, queryOptions }?: UseBackendMoneyMarketPositionParams) => UseQueryResult<MoneyMarketPosition | undefined, Error>;
-export const useBackendOracleCandles: ({ params, queryOptions }?: UseBackendOracleCandlesParams) => UseQueryResult<OracleCandlesResponse, Error>;
-export const useBackendOracleMarkets: ({ queryOptions }?: UseBackendOracleMarketsParams) => UseQueryResult<OracleMarketsResponse, Error>;
-export const useBackendOrderbook: ({ params, queryOptions }?: UseBackendOrderbookParams) => UseQueryResult<OrderbookResponse>;
-export const useBackendUserIntents: ({ params, queryOptions }?: UseBackendUserIntentsParams) => UseQueryResult<UserIntentsResponse | undefined, Error>;
-export const useBridgeApiAllowance: ({ params, queryOptions }?: UseBridgeApiAllowanceParams) => UseQueryResult<BridgeAllowanceCheckResponseV2 | undefined, Error>;
-export const useBridgeApiApprove: ({ mutationOptions }?: MutationHookParams<BridgeApproveResponseV2, UseBridgeApiApproveVars>) => SafeUseMutationResult<BridgeApproveResponseV2, Error, UseBridgeApiApproveVars>;
-export const useBridgeApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<BridgeApiApprovalHashes, UseBridgeApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<BridgeApiApprovalHashes, Error, UseBridgeApiApproveAndBroadcastVars<K>>;
-export const useBridgeApiBridgeableAmount: ({ params, queryOptions }?: UseBridgeApiBridgeableAmountParams) => UseQueryResult<BridgeableAmountResponseV2 | undefined, Error>;
-export const useBridgeApiCreateBridgeIntent: ({ mutationOptions }?: MutationHookParams<CreateBridgeIntentResponseV2, UseBridgeApiCreateBridgeIntentVars>) => SafeUseMutationResult<CreateBridgeIntentResponseV2, Error, UseBridgeApiCreateBridgeIntentVars>;
-export const useBridgeApiFee: ({ params, queryOptions }?: UseBridgeApiFeeParams) => UseQueryResult<BridgeFeeResponseV2 | undefined, Error>;
-export const useBridgeApiIsBridgeable: ({ params, queryOptions }?: UseBridgeApiIsBridgeableParams) => UseQueryResult<BridgeableCheckResponseV2 | undefined, Error>;
-export const useBridgeApiSubmitTx: ({ mutationOptions }?: MutationHookParams<BridgeSubmitTxResponseV2, UseBridgeApiSubmitTxVars>) => SafeUseMutationResult<BridgeSubmitTxResponseV2, Error, UseBridgeApiSubmitTxVars>;
-export const useBridgeApiSubmitTxStatus: ({ params, queryOptions }?: UseBridgeApiSubmitTxStatusParams) => UseQueryResult<BridgeSubmitTxStatusResponseV2 | undefined, Error>;
-export const useBridgeApiTokens: ({ params, queryOptions }?: UseBridgeApiTokensParams) => UseQueryResult<GetBridgeTokensResponseV2, Error>;
-export const useBridgeApiTokensByChain: ({ params, queryOptions }?: UseBridgeApiTokensByChainParams) => UseQueryResult<GetBridgeTokensByChainResponseV2 | undefined, Error>;
-export const useBridgeDetailedStatus: ({ params, queryOptions }?: UseBridgeDetailedStatusParams) => UseQueryResult<UseBridgeDetailedStatusResult>;
-export const useDetailedStatus: ({ params, queryOptions }?: UseDetailedStatusParams) => UseQueryResult<UseDetailedStatusResult>;
-export const useLeverageYieldApiAllowance: ({ params, queryOptions }?: UseLeverageYieldApiAllowanceParams) => UseQueryResult<AllowanceCheckResponseV2 | undefined, Error>;
-export const useLeverageYieldApiApprove: ({ mutationOptions }?: MutationHookParams<ApproveResponseV2, UseLeverageYieldApiApproveVars>) => SafeUseMutationResult<ApproveResponseV2, Error, UseLeverageYieldApiApproveVars>;
-export const useLeverageYieldApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeverageYieldApiApprovalHashes, UseLeverageYieldApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<LeverageYieldApiApprovalHashes, Error, UseLeverageYieldApiApproveAndBroadcastVars<K>>;
-export const useLeverageYieldApiApr: ({ params, queryOptions }?: UseLeverageYieldApiAprParams) => UseQueryResult<LeverageYieldAprV2 | undefined, Error>;
-export const useLeverageYieldApiAsset: ({ params, queryOptions }?: UseLeverageYieldApiAssetParams) => UseQueryResult<VaultAssetResponseV2 | undefined, Error>;
-export const useLeverageYieldApiCancelIntent: ({ mutationOptions }?: MutationHookParams<CancelIntentResponseV2, UseLeverageYieldApiCancelIntentVars>) => SafeUseMutationResult<CancelIntentResponseV2, Error, UseLeverageYieldApiCancelIntentVars>;
-export const useLeverageYieldApiCreateDepositIntent: ({ mutationOptions }?: MutationHookParams<CreateIntentResponseV2, UseLeverageYieldApiCreateDepositIntentVars>) => SafeUseMutationResult<CreateIntentResponseV2, Error, UseLeverageYieldApiCreateDepositIntentVars>;
-export const useLeverageYieldApiCreateWithdrawIntent: ({ mutationOptions }?: MutationHookParams<CreateIntentResponseV2, UseLeverageYieldApiCreateWithdrawIntentVars>) => SafeUseMutationResult<CreateIntentResponseV2, Error, UseLeverageYieldApiCreateWithdrawIntentVars>;
-export const useLeverageYieldApiDeadline: ({ params, queryOptions }?: UseLeverageYieldApiDeadlineParams) => UseQueryResult<DeadlineResponseV2, Error>;
-export const useLeverageYieldApiDepositQuote: ({ params, queryOptions }?: UseLeverageYieldApiDepositQuoteParams) => UseQueryResult<QuoteResponseV2 | undefined, Error>;
-export const useLeverageYieldApiEffectiveApr: ({ params, queryOptions }?: UseLeverageYieldApiEffectiveAprParams) => UseQueryResult<LeverageYieldEffectiveAprV2 | undefined, Error>;
-export const useLeverageYieldApiEstimateGas: ({ params, queryOptions }?: UseLeverageYieldApiEstimateGasParams) => UseQueryResult<GasEstimateResponseV2 | undefined, Error>;
-export const useLeverageYieldApiFilledIntent: ({ params, queryOptions }?: UseLeverageYieldApiFilledIntentParams) => UseQueryResult<IntentStateV2 | undefined, Error>;
-export const useLeverageYieldApiIntent: ({ params, queryOptions }?: UseLeverageYieldApiIntentParams) => UseQueryResult<GetIntentResponseV2 | undefined, Error>;
-export const useLeverageYieldApiIntentExtraData: ({ params, queryOptions }?: UseLeverageYieldApiIntentExtraDataParams) => UseQueryResult<IntentExtraDataResponseV2 | undefined, Error>;
-export const useLeverageYieldApiIntentHash: ({ params, queryOptions }?: UseLeverageYieldApiIntentHashParams) => UseQueryResult<IntentHashResponseV2 | undefined, Error>;
-export const useLeverageYieldApiIntentPacket: ({ params, queryOptions }?: UseLeverageYieldApiIntentPacketParams) => UseQueryResult<IntentPacketResponseV2 | undefined, Error>;
-export const useLeverageYieldApiLsdApr: ({ params, queryOptions }?: UseLeverageYieldApiLsdAprParams) => UseQueryResult<LeverageYieldLsdAprV2 | undefined, Error>;
-export const useLeverageYieldApiMaxWithdraw: ({ params, queryOptions }?: UseLeverageYieldApiMaxWithdrawParams) => UseQueryResult<MaxWithdrawResponseV2 | undefined, Error>;
-export const useLeverageYieldApiPartnerFee: ({ params, queryOptions }?: UseLeverageYieldApiPartnerFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
-export const useLeverageYieldApiPosition: ({ params, queryOptions }?: UseLeverageYieldApiPositionParams) => UseQueryResult<LeverageYieldPositionV2 | undefined, Error>;
-export const useLeverageYieldApiPreviewDeposit: ({ params, queryOptions }?: UseLeverageYieldApiPreviewDepositParams) => UseQueryResult<PreviewDepositResponseV2 | undefined, Error>;
-export const useLeverageYieldApiPreviewRedeem: ({ params, queryOptions }?: UseLeverageYieldApiPreviewRedeemParams) => UseQueryResult<PreviewRedeemResponseV2 | undefined, Error>;
-export const useLeverageYieldApiPreviewWithdraw: ({ params, queryOptions }?: UseLeverageYieldApiPreviewWithdrawParams) => UseQueryResult<PreviewWithdrawResponseV2 | undefined, Error>;
-export const useLeverageYieldApiShareBalance: ({ params, queryOptions }?: UseLeverageYieldApiShareBalanceParams) => UseQueryResult<ShareBalanceResponseV2 | undefined, Error>;
-export const useLeverageYieldApiSolverFee: ({ params, queryOptions }?: UseLeverageYieldApiSolverFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
-export const useLeverageYieldApiStatus: ({ params, queryOptions }?: UseLeverageYieldApiStatusParams) => UseQueryResult<StatusResponseV2 | undefined, Error>;
-export const useLeverageYieldApiSubmitIntent: ({ mutationOptions }?: MutationHookParams<SubmitIntentResponseV2, UseLeverageYieldApiSubmitIntentVars>) => SafeUseMutationResult<SubmitIntentResponseV2, Error, UseLeverageYieldApiSubmitIntentVars>;
-export const useLeverageYieldApiSubmitTx: ({ mutationOptions }?: MutationHookParams<SubmitTxResponseV2, UseLeverageYieldApiSubmitTxVars>) => SafeUseMutationResult<SubmitTxResponseV2, Error, UseLeverageYieldApiSubmitTxVars>;
-export const useLeverageYieldApiSubmitTxStatus: ({ params, queryOptions }?: UseLeverageYieldApiSubmitTxStatusParams) => UseQueryResult<SubmitTxStatusResponseV2 | undefined, Error>;
-export const useLeverageYieldApiTotalAssets: ({ params, queryOptions }?: UseLeverageYieldApiTotalAssetsParams) => UseQueryResult<VaultTotalAssetsResponseV2 | undefined, Error>;
-export const useLeverageYieldApiVault: ({ params, queryOptions }?: UseLeverageYieldApiVaultParams) => UseQueryResult<GetLeverageVaultResponseV2 | undefined, Error>;
-export const useLeverageYieldApiVaults: ({ params, queryOptions }?: UseLeverageYieldApiVaultsParams) => UseQueryResult<GetLeverageVaultsResponseV2, Error>;
-export const useLeverageYieldApiWithdrawQuote: ({ params, queryOptions }?: UseLeverageYieldApiWithdrawQuoteParams) => UseQueryResult<QuoteResponseV2 | undefined, Error>;
-export const useLeverageYieldDetailedStatus: ({ params, queryOptions }?: UseLeverageYieldDetailedStatusParams) => UseQueryResult<UseLeverageYieldDetailedStatusResult>;
-export const useQuote: ({ params, queryOptions }?: UseQuoteParams) => UseQueryResult<SwapQuote>;
-export const useSodaxContext: () => SodaxContextType;
-export const useStatus: ({ params, queryOptions }?: UseStatusParams) => UseQueryResult<Result<SolverIntentStatusResponse, SolverErrorResponse> | undefined>;
-export const useSwapsApiAllowance: ({ params, queryOptions }?: UseSwapsApiAllowanceParams) => UseQueryResult<AllowanceCheckResponseV2 | undefined, Error>;
-export const useSwapsApiApprove: ({ mutationOptions }?: MutationHookParams<ApproveResponseV2, UseSwapsApiApproveVars>) => SafeUseMutationResult<ApproveResponseV2, Error, UseSwapsApiApproveVars>;
-export const useSwapsApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapsApiApprovalHashes, UseSwapsApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<SwapsApiApprovalHashes, Error, UseSwapsApiApproveAndBroadcastVars<K>>;
-export const useSwapsApiBroadcastWithApproval: ({ mutationOptions }?: MutationHookParams<SwapsApiBroadcastWithApprovalResult, UseSwapsApiBroadcastWithApprovalVars>) => SafeUseMutationResult<SwapsApiBroadcastWithApprovalResult, Error, UseSwapsApiBroadcastWithApprovalVars>;
-export const useSwapsApiCancelIntent: ({ mutationOptions }?: MutationHookParams<CancelIntentResponseV2, UseSwapsApiCancelIntentVars>) => SafeUseMutationResult<CancelIntentResponseV2, Error, UseSwapsApiCancelIntentVars>;
-export const useSwapsApiCreateIntent: ({ mutationOptions }?: MutationHookParams<CreateIntentResponseV2, UseSwapsApiCreateIntentVars>) => SafeUseMutationResult<CreateIntentResponseV2, Error, UseSwapsApiCreateIntentVars>;
-export const useSwapsApiCreateLimitOrder: ({ mutationOptions }?: MutationHookParams<CreateLimitOrderResponseV2, UseSwapsApiCreateLimitOrderVars>) => SafeUseMutationResult<CreateLimitOrderResponseV2, Error, UseSwapsApiCreateLimitOrderVars>;
-export const useSwapsApiDeadline: ({ params, queryOptions }?: UseSwapsApiDeadlineParams) => UseQueryResult<DeadlineResponseV2, Error>;
-export const useSwapsApiEstimateGas: ({ params, queryOptions }?: UseSwapsApiEstimateGasParams) => UseQueryResult<GasEstimateResponseV2 | undefined, Error>;
-export const useSwapsApiFilledIntent: ({ params, queryOptions }?: UseSwapsApiFilledIntentParams) => UseQueryResult<IntentStateV2 | undefined, Error>;
-export const useSwapsApiIntent: ({ params, queryOptions }?: UseSwapsApiIntentParams) => UseQueryResult<GetIntentResponseV2 | undefined, Error>;
-export const useSwapsApiIntentExtraData: ({ params, queryOptions }?: UseSwapsApiIntentExtraDataParams) => UseQueryResult<IntentExtraDataResponseV2 | undefined, Error>;
-export const useSwapsApiIntentHash: ({ params, queryOptions }?: UseSwapsApiIntentHashParams) => UseQueryResult<IntentHashResponseV2 | undefined, Error>;
-export const useSwapsApiIntentPacket: ({ params, queryOptions }?: UseSwapsApiIntentPacketParams) => UseQueryResult<IntentPacketResponseV2 | undefined, Error>;
-export const useSwapsApiPartnerFee: ({ params, queryOptions }?: UseSwapsApiPartnerFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
-export const useSwapsApiQuote: ({ params, queryOptions }?: UseSwapsApiQuoteParams) => UseQueryResult<QuoteResponseV2 | undefined, Error>;
-export const useSwapsApiSolverFee: ({ params, queryOptions }?: UseSwapsApiSolverFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
-export const useSwapsApiStatus: ({ params, queryOptions }?: UseSwapsApiStatusParams) => UseQueryResult<StatusResponseV2 | undefined, Error>;
-export const useSwapsApiSubmitIntent: ({ mutationOptions }?: MutationHookParams<SubmitIntentResponseV2, UseSwapsApiSubmitIntentVars>) => SafeUseMutationResult<SubmitIntentResponseV2, Error, UseSwapsApiSubmitIntentVars>;
-export const useSwapsApiSubmitTx: ({ mutationOptions }?: MutationHookParams<SubmitTxResponseV2, UseSwapsApiSubmitTxVars>) => SafeUseMutationResult<SubmitTxResponseV2, Error, UseSwapsApiSubmitTxVars>;
-export const useSwapsApiSubmitTxStatus: ({ params, queryOptions }?: UseSwapsApiSubmitTxStatusParams) => UseQueryResult<SubmitTxStatusResponseV2 | undefined, Error>;
-export const useSwapsApiTokens: ({ params, queryOptions }?: UseSwapsApiTokensParams) => UseQueryResult<GetSwapTokensResponseV2, Error>;
-export const useSwapsApiTokensByChain: ({ params, queryOptions }?: UseSwapsApiTokensByChainParams) => UseQueryResult<GetSwapTokensByChainResponseV2 | undefined, Error>;
-export function clearRadfiSession(address: string): void;
-export function createDecreaseLiquidityParamsProps({ poolKey, tokenId, percentage, positionInfo, slippageTolerance }: UseCreateDecreaseLiquidityParamsProps): DecreaseLiquidityParamsCore;
-export function createDepositParamsProps({ tokenIndex, amount, poolData, poolSpokeAssets }: UseCreateDepositParamsProps): DepositParamsCore;
-export function createSodaxQueryClient({ onMutationError, config }?: CreateSodaxQueryClientOptions): QueryClient;
-export function createSupplyLiquidityParamsProps({ poolData, poolKey, minPrice, maxPrice, liquidityToken0Amount, liquidityToken1Amount, slippageTolerance, positionId, isValidPosition }: UseCreateSupplyLiquidityParamsProps): UseCreateSupplyLiquidityParamsResult;
-export function createWithdrawParamsProps({ tokenIndex, amount, poolData, poolSpokeAssets, dst }: UseCreateWithdrawParamsProps): WithdrawParamsCore;
-export function getBalancesQueryOptions(sodax: Sodax, { chainKey, tokens, address, accountAddress }: BalancesInputs): {
+const isTerminalSwapIntentStatus: (status: SwapIntentStatusCodeV2 | undefined) => boolean;
+const retryUnlessAuthFailure: (failureCount: number, error: unknown) => boolean;
+const useBackendAllMoneyMarketAssets: ({ queryOptions }?: UseBackendAllMoneyMarketAssetsParams) => UseQueryResult<MoneyMarketAsset[], Error>;
+const useBackendAllMoneyMarketBorrowers: ({ params, queryOptions }?: UseBackendAllMoneyMarketBorrowersParams) => UseQueryResult<MoneyMarketBorrowers | undefined>;
+const useBackendIntentByHash: ({ params, queryOptions }?: UseBackendIntentByHashParams) => UseQueryResult<IntentResponse | undefined, Error>;
+const useBackendIntentByTxHash: ({ params, queryOptions }?: UseBackendIntentByTxHashParams) => UseQueryResult<IntentResponse | undefined, Error>;
+const useBackendMoneyMarketAsset: ({ params, queryOptions }?: UseBackendMoneyMarketAssetParams) => UseQueryResult<MoneyMarketAsset | undefined, Error>;
+const useBackendMoneyMarketAssetBorrowers: ({ params, queryOptions }?: UseBackendMoneyMarketAssetBorrowersParams) => UseQueryResult<MoneyMarketAssetBorrowers | undefined, Error>;
+const useBackendMoneyMarketAssetSuppliers: ({ params, queryOptions }?: UseBackendMoneyMarketAssetSuppliersParams) => UseQueryResult<MoneyMarketAssetSuppliers | undefined, Error>;
+const useBackendMoneyMarketPosition: ({ params, queryOptions }?: UseBackendMoneyMarketPositionParams) => UseQueryResult<MoneyMarketPosition | undefined, Error>;
+const useBackendOracleCandles: ({ params, queryOptions }?: UseBackendOracleCandlesParams) => UseQueryResult<OracleCandlesResponse, Error>;
+const useBackendOracleMarkets: ({ queryOptions }?: UseBackendOracleMarketsParams) => UseQueryResult<OracleMarketsResponse, Error>;
+const useBackendOrderbook: ({ params, queryOptions }?: UseBackendOrderbookParams) => UseQueryResult<OrderbookResponse>;
+const useBackendUserIntents: ({ params, queryOptions }?: UseBackendUserIntentsParams) => UseQueryResult<UserIntentsResponse | undefined, Error>;
+const useBridgeApiAllowance: ({ params, queryOptions }?: UseBridgeApiAllowanceParams) => UseQueryResult<BridgeAllowanceCheckResponseV2 | undefined, Error>;
+const useBridgeApiApprove: ({ mutationOptions }?: MutationHookParams<BridgeApproveResponseV2, UseBridgeApiApproveVars>) => SafeUseMutationResult<BridgeApproveResponseV2, Error, UseBridgeApiApproveVars>;
+const useBridgeApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<BridgeApiApprovalHashes, UseBridgeApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<BridgeApiApprovalHashes, Error, UseBridgeApiApproveAndBroadcastVars<K>>;
+const useBridgeApiBridgeableAmount: ({ params, queryOptions }?: UseBridgeApiBridgeableAmountParams) => UseQueryResult<BridgeableAmountResponseV2 | undefined, Error>;
+const useBridgeApiCreateBridgeIntent: ({ mutationOptions }?: MutationHookParams<CreateBridgeIntentResponseV2, UseBridgeApiCreateBridgeIntentVars>) => SafeUseMutationResult<CreateBridgeIntentResponseV2, Error, UseBridgeApiCreateBridgeIntentVars>;
+const useBridgeApiFee: ({ params, queryOptions }?: UseBridgeApiFeeParams) => UseQueryResult<BridgeFeeResponseV2 | undefined, Error>;
+const useBridgeApiIsBridgeable: ({ params, queryOptions }?: UseBridgeApiIsBridgeableParams) => UseQueryResult<BridgeableCheckResponseV2 | undefined, Error>;
+const useBridgeApiSubmitTx: ({ mutationOptions }?: MutationHookParams<BridgeSubmitTxResponseV2, UseBridgeApiSubmitTxVars>) => SafeUseMutationResult<BridgeSubmitTxResponseV2, Error, UseBridgeApiSubmitTxVars>;
+const useBridgeApiSubmitTxStatus: ({ params, queryOptions }?: UseBridgeApiSubmitTxStatusParams) => UseQueryResult<BridgeSubmitTxStatusResponseV2 | undefined, Error>;
+const useBridgeApiTokens: ({ params, queryOptions }?: UseBridgeApiTokensParams) => UseQueryResult<GetBridgeTokensResponseV2, Error>;
+const useBridgeApiTokensByChain: ({ params, queryOptions }?: UseBridgeApiTokensByChainParams) => UseQueryResult<GetBridgeTokensByChainResponseV2 | undefined, Error>;
+const useBridgeDetailedStatus: ({ params, queryOptions }?: UseBridgeDetailedStatusParams) => UseQueryResult<UseBridgeDetailedStatusResult>;
+const useDetailedStatus: ({ params, queryOptions }?: UseDetailedStatusParams) => UseQueryResult<UseDetailedStatusResult>;
+const useLeverageYieldApiAllowance: ({ params, queryOptions }?: UseLeverageYieldApiAllowanceParams) => UseQueryResult<AllowanceCheckResponseV2 | undefined, Error>;
+const useLeverageYieldApiApprove: ({ mutationOptions }?: MutationHookParams<ApproveResponseV2, UseLeverageYieldApiApproveVars>) => SafeUseMutationResult<ApproveResponseV2, Error, UseLeverageYieldApiApproveVars>;
+const useLeverageYieldApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeverageYieldApiApprovalHashes, UseLeverageYieldApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<LeverageYieldApiApprovalHashes, Error, UseLeverageYieldApiApproveAndBroadcastVars<K>>;
+const useLeverageYieldApiApr: ({ params, queryOptions }?: UseLeverageYieldApiAprParams) => UseQueryResult<LeverageYieldAprV2 | undefined, Error>;
+const useLeverageYieldApiAsset: ({ params, queryOptions }?: UseLeverageYieldApiAssetParams) => UseQueryResult<VaultAssetResponseV2 | undefined, Error>;
+const useLeverageYieldApiCancelIntent: ({ mutationOptions }?: MutationHookParams<CancelIntentResponseV2, UseLeverageYieldApiCancelIntentVars>) => SafeUseMutationResult<CancelIntentResponseV2, Error, UseLeverageYieldApiCancelIntentVars>;
+const useLeverageYieldApiCreateDepositIntent: ({ mutationOptions }?: MutationHookParams<CreateIntentResponseV2, UseLeverageYieldApiCreateDepositIntentVars>) => SafeUseMutationResult<CreateIntentResponseV2, Error, UseLeverageYieldApiCreateDepositIntentVars>;
+const useLeverageYieldApiCreateWithdrawIntent: ({ mutationOptions }?: MutationHookParams<CreateIntentResponseV2, UseLeverageYieldApiCreateWithdrawIntentVars>) => SafeUseMutationResult<CreateIntentResponseV2, Error, UseLeverageYieldApiCreateWithdrawIntentVars>;
+const useLeverageYieldApiDeadline: ({ params, queryOptions }?: UseLeverageYieldApiDeadlineParams) => UseQueryResult<DeadlineResponseV2, Error>;
+const useLeverageYieldApiDepositQuote: ({ params, queryOptions }?: UseLeverageYieldApiDepositQuoteParams) => UseQueryResult<QuoteResponseV2 | undefined, Error>;
+const useLeverageYieldApiEffectiveApr: ({ params, queryOptions }?: UseLeverageYieldApiEffectiveAprParams) => UseQueryResult<LeverageYieldEffectiveAprV2 | undefined, Error>;
+const useLeverageYieldApiEstimateGas: ({ params, queryOptions }?: UseLeverageYieldApiEstimateGasParams) => UseQueryResult<GasEstimateResponseV2 | undefined, Error>;
+const useLeverageYieldApiFilledIntent: ({ params, queryOptions }?: UseLeverageYieldApiFilledIntentParams) => UseQueryResult<IntentStateV2 | undefined, Error>;
+const useLeverageYieldApiIntent: ({ params, queryOptions }?: UseLeverageYieldApiIntentParams) => UseQueryResult<GetIntentResponseV2 | undefined, Error>;
+const useLeverageYieldApiIntentExtraData: ({ params, queryOptions }?: UseLeverageYieldApiIntentExtraDataParams) => UseQueryResult<IntentExtraDataResponseV2 | undefined, Error>;
+const useLeverageYieldApiIntentHash: ({ params, queryOptions }?: UseLeverageYieldApiIntentHashParams) => UseQueryResult<IntentHashResponseV2 | undefined, Error>;
+const useLeverageYieldApiIntentPacket: ({ params, queryOptions }?: UseLeverageYieldApiIntentPacketParams) => UseQueryResult<IntentPacketResponseV2 | undefined, Error>;
+const useLeverageYieldApiLsdApr: ({ params, queryOptions }?: UseLeverageYieldApiLsdAprParams) => UseQueryResult<LeverageYieldLsdAprV2 | undefined, Error>;
+const useLeverageYieldApiMaxWithdraw: ({ params, queryOptions }?: UseLeverageYieldApiMaxWithdrawParams) => UseQueryResult<MaxWithdrawResponseV2 | undefined, Error>;
+const useLeverageYieldApiPartnerFee: ({ params, queryOptions }?: UseLeverageYieldApiPartnerFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
+const useLeverageYieldApiPosition: ({ params, queryOptions }?: UseLeverageYieldApiPositionParams) => UseQueryResult<LeverageYieldPositionV2 | undefined, Error>;
+const useLeverageYieldApiPreviewDeposit: ({ params, queryOptions }?: UseLeverageYieldApiPreviewDepositParams) => UseQueryResult<PreviewDepositResponseV2 | undefined, Error>;
+const useLeverageYieldApiPreviewRedeem: ({ params, queryOptions }?: UseLeverageYieldApiPreviewRedeemParams) => UseQueryResult<PreviewRedeemResponseV2 | undefined, Error>;
+const useLeverageYieldApiPreviewWithdraw: ({ params, queryOptions }?: UseLeverageYieldApiPreviewWithdrawParams) => UseQueryResult<PreviewWithdrawResponseV2 | undefined, Error>;
+const useLeverageYieldApiShareBalance: ({ params, queryOptions }?: UseLeverageYieldApiShareBalanceParams) => UseQueryResult<ShareBalanceResponseV2 | undefined, Error>;
+const useLeverageYieldApiSolverFee: ({ params, queryOptions }?: UseLeverageYieldApiSolverFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
+const useLeverageYieldApiStatus: ({ params, queryOptions }?: UseLeverageYieldApiStatusParams) => UseQueryResult<StatusResponseV2 | undefined, Error>;
+const useLeverageYieldApiSubmitIntent: ({ mutationOptions }?: MutationHookParams<SubmitIntentResponseV2, UseLeverageYieldApiSubmitIntentVars>) => SafeUseMutationResult<SubmitIntentResponseV2, Error, UseLeverageYieldApiSubmitIntentVars>;
+const useLeverageYieldApiSubmitTx: ({ mutationOptions }?: MutationHookParams<SubmitTxResponseV2, UseLeverageYieldApiSubmitTxVars>) => SafeUseMutationResult<SubmitTxResponseV2, Error, UseLeverageYieldApiSubmitTxVars>;
+const useLeverageYieldApiSubmitTxStatus: ({ params, queryOptions }?: UseLeverageYieldApiSubmitTxStatusParams) => UseQueryResult<SubmitTxStatusResponseV2 | undefined, Error>;
+const useLeverageYieldApiTotalAssets: ({ params, queryOptions }?: UseLeverageYieldApiTotalAssetsParams) => UseQueryResult<VaultTotalAssetsResponseV2 | undefined, Error>;
+const useLeverageYieldApiVault: ({ params, queryOptions }?: UseLeverageYieldApiVaultParams) => UseQueryResult<GetLeverageVaultResponseV2 | undefined, Error>;
+const useLeverageYieldApiVaults: ({ params, queryOptions }?: UseLeverageYieldApiVaultsParams) => UseQueryResult<GetLeverageVaultsResponseV2, Error>;
+const useLeverageYieldApiWithdrawQuote: ({ params, queryOptions }?: UseLeverageYieldApiWithdrawQuoteParams) => UseQueryResult<QuoteResponseV2 | undefined, Error>;
+const useLeverageYieldDetailedStatus: ({ params, queryOptions }?: UseLeverageYieldDetailedStatusParams) => UseQueryResult<UseLeverageYieldDetailedStatusResult>;
+const useQuote: ({ params, queryOptions }?: UseQuoteParams) => UseQueryResult<SwapQuote>;
+const useSodaxContext: () => SodaxContextType;
+const useStatus: ({ params, queryOptions }?: UseStatusParams) => UseQueryResult<Result<SolverIntentStatusResponse, SolverErrorResponse> | undefined>;
+const useSwapsApiAllowance: ({ params, queryOptions }?: UseSwapsApiAllowanceParams) => UseQueryResult<AllowanceCheckResponseV2 | undefined, Error>;
+const useSwapsApiApprove: ({ mutationOptions }?: MutationHookParams<ApproveResponseV2, UseSwapsApiApproveVars>) => SafeUseMutationResult<ApproveResponseV2, Error, UseSwapsApiApproveVars>;
+const useSwapsApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapsApiApprovalHashes, UseSwapsApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<SwapsApiApprovalHashes, Error, UseSwapsApiApproveAndBroadcastVars<K>>;
+const useSwapsApiBroadcastWithApproval: ({ mutationOptions }?: MutationHookParams<SwapsApiBroadcastWithApprovalResult, UseSwapsApiBroadcastWithApprovalVars>) => SafeUseMutationResult<SwapsApiBroadcastWithApprovalResult, Error, UseSwapsApiBroadcastWithApprovalVars>;
+const useSwapsApiCancelIntent: ({ mutationOptions }?: MutationHookParams<CancelIntentResponseV2, UseSwapsApiCancelIntentVars>) => SafeUseMutationResult<CancelIntentResponseV2, Error, UseSwapsApiCancelIntentVars>;
+const useSwapsApiCreateIntent: ({ mutationOptions }?: MutationHookParams<CreateIntentResponseV2, UseSwapsApiCreateIntentVars>) => SafeUseMutationResult<CreateIntentResponseV2, Error, UseSwapsApiCreateIntentVars>;
+const useSwapsApiCreateLimitOrder: ({ mutationOptions }?: MutationHookParams<CreateLimitOrderResponseV2, UseSwapsApiCreateLimitOrderVars>) => SafeUseMutationResult<CreateLimitOrderResponseV2, Error, UseSwapsApiCreateLimitOrderVars>;
+const useSwapsApiDeadline: ({ params, queryOptions }?: UseSwapsApiDeadlineParams) => UseQueryResult<DeadlineResponseV2, Error>;
+const useSwapsApiEstimateGas: ({ params, queryOptions }?: UseSwapsApiEstimateGasParams) => UseQueryResult<GasEstimateResponseV2 | undefined, Error>;
+const useSwapsApiFilledIntent: ({ params, queryOptions }?: UseSwapsApiFilledIntentParams) => UseQueryResult<IntentStateV2 | undefined, Error>;
+const useSwapsApiIntent: ({ params, queryOptions }?: UseSwapsApiIntentParams) => UseQueryResult<GetIntentResponseV2 | undefined, Error>;
+const useSwapsApiIntentExtraData: ({ params, queryOptions }?: UseSwapsApiIntentExtraDataParams) => UseQueryResult<IntentExtraDataResponseV2 | undefined, Error>;
+const useSwapsApiIntentHash: ({ params, queryOptions }?: UseSwapsApiIntentHashParams) => UseQueryResult<IntentHashResponseV2 | undefined, Error>;
+const useSwapsApiIntentPacket: ({ params, queryOptions }?: UseSwapsApiIntentPacketParams) => UseQueryResult<IntentPacketResponseV2 | undefined, Error>;
+const useSwapsApiPartnerFee: ({ params, queryOptions }?: UseSwapsApiPartnerFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
+const useSwapsApiQuote: ({ params, queryOptions }?: UseSwapsApiQuoteParams) => UseQueryResult<QuoteResponseV2 | undefined, Error>;
+const useSwapsApiSolverFee: ({ params, queryOptions }?: UseSwapsApiSolverFeeParams) => UseQueryResult<FeeResponseV2 | undefined, Error>;
+const useSwapsApiStatus: ({ params, queryOptions }?: UseSwapsApiStatusParams) => UseQueryResult<StatusResponseV2 | undefined, Error>;
+const useSwapsApiSubmitIntent: ({ mutationOptions }?: MutationHookParams<SubmitIntentResponseV2, UseSwapsApiSubmitIntentVars>) => SafeUseMutationResult<SubmitIntentResponseV2, Error, UseSwapsApiSubmitIntentVars>;
+const useSwapsApiSubmitTx: ({ mutationOptions }?: MutationHookParams<SubmitTxResponseV2, UseSwapsApiSubmitTxVars>) => SafeUseMutationResult<SubmitTxResponseV2, Error, UseSwapsApiSubmitTxVars>;
+const useSwapsApiSubmitTxStatus: ({ params, queryOptions }?: UseSwapsApiSubmitTxStatusParams) => UseQueryResult<SubmitTxStatusResponseV2 | undefined, Error>;
+const useSwapsApiTokens: ({ params, queryOptions }?: UseSwapsApiTokensParams) => UseQueryResult<GetSwapTokensResponseV2, Error>;
+const useSwapsApiTokensByChain: ({ params, queryOptions }?: UseSwapsApiTokensByChainParams) => UseQueryResult<GetSwapTokensByChainResponseV2 | undefined, Error>;
+function clearRadfiSession(address: string): void;
+function createDecreaseLiquidityParamsProps({ poolKey, tokenId, percentage, positionInfo, slippageTolerance }: UseCreateDecreaseLiquidityParamsProps): DecreaseLiquidityParamsCore;
+function createDepositParamsProps({ tokenIndex, amount, poolData, poolSpokeAssets }: UseCreateDepositParamsProps): DepositParamsCore;
+function createSodaxQueryClient({ onMutationError, config }?: CreateSodaxQueryClientOptions): QueryClient;
+function createSupplyLiquidityParamsProps({ poolData, poolKey, minPrice, maxPrice, liquidityToken0Amount, liquidityToken1Amount, slippageTolerance, positionId, isValidPosition }: UseCreateSupplyLiquidityParamsProps): UseCreateSupplyLiquidityParamsResult;
+function createWithdrawParamsProps({ tokenIndex, amount, poolData, poolSpokeAssets, dst }: UseCreateWithdrawParamsProps): WithdrawParamsCore;
+function getBalancesQueryOptions(sodax: Sodax, { chainKey, tokens, address, accountAddress }: BalancesInputs): {
     queryKey: readonly [
         "shared",
         "balances",
@@ -124,8 +631,8 @@ export function getBalancesQueryOptions(sodax: Sodax, { chainKey, tokens, addres
     enabled: boolean;
     refetchInterval: number;
 };
-export function getBridgeDetailedStatusRefetchInterval(data: DetailedBridgeStatusRead, consecutiveNotFound: number): number | false;
-export function getHederaDestinationCheckQueryOptions({ sodax, chainId, token, address }: {
+function getBridgeDetailedStatusRefetchInterval(data: DetailedBridgeStatusRead, consecutiveNotFound: number): number | false;
+function getHederaDestinationCheckQueryOptions({ sodax, chainId, token, address }: {
     sodax: HederaDestinationReader;
     chainId: SpokeChainKey | undefined;
     token: string | undefined;
@@ -141,7 +648,7 @@ export function getHederaDestinationCheckQueryOptions({ sodax, chainId, token, a
     queryFn: () => Promise<HederaDestinationReadiness>;
     enabled: boolean;
 };
-export function getLeverageYieldQuoteQueryOptions({ sodax, payload }: {
+function getLeverageYieldQuoteQueryOptions({ sodax, payload }: {
     sodax: LeverageYieldQuoteReader;
     payload: LeverageYieldQuoteParams | undefined;
 }): {
@@ -161,7 +668,7 @@ export function getLeverageYieldQuoteQueryOptions({ sodax, payload }: {
     enabled: boolean;
     refetchInterval: number;
 };
-export function getSponsorConfigQueryOptions({ sodax }: {
+function getSponsorConfigQueryOptions({ sodax }: {
     sodax: SponsorConfigReader;
 }): {
     queryKey: readonly [
@@ -171,7 +678,7 @@ export function getSponsorConfigQueryOptions({ sodax }: {
     queryFn: () => Promise<StellarSponsorConfig>;
     staleTime: number;
 };
-export function getStellarAccountActiveQueryOptions({ sodax, address }: {
+function getStellarAccountActiveQueryOptions({ sodax, address }: {
     sodax: StellarAccountReader;
     address: string | undefined;
 }): {
@@ -183,7 +690,7 @@ export function getStellarAccountActiveQueryOptions({ sodax, address }: {
     queryFn: () => Promise<boolean>;
     enabled: boolean;
 };
-export function getStellarAccountStatusQueryOptions({ sodax, address }: {
+function getStellarAccountStatusQueryOptions({ sodax, address }: {
     sodax: StellarAccountStatusReader;
     address: string | undefined;
 }): {
@@ -195,7 +702,7 @@ export function getStellarAccountStatusQueryOptions({ sodax, address }: {
     queryFn: () => Promise<StellarAccountStatus>;
     enabled: boolean;
 };
-export function getStellarDestinationCheckQueryOptions({ sodax, chainId, token, address, amount }: {
+function getStellarDestinationCheckQueryOptions({ sodax, chainId, token, address, amount }: {
     sodax: StellarDestinationReader;
     chainId: SpokeChainKey | undefined;
     token: string | undefined;
@@ -213,7 +720,7 @@ export function getStellarDestinationCheckQueryOptions({ sodax, chainId, token, 
     queryFn: () => Promise<StellarDestinationReadiness>;
     enabled: boolean;
 };
-export function getStellarTrustlineCheckQueryOptions({ sodax, token, amount, chainId, walletAddress }: {
+function getStellarTrustlineCheckQueryOptions({ sodax, token, amount, chainId, walletAddress }: {
     sodax: StellarTrustlineReader;
     token: string | undefined;
     amount: bigint | undefined;
@@ -231,7 +738,7 @@ export function getStellarTrustlineCheckQueryOptions({ sodax, token, amount, cha
     queryFn: () => Promise<boolean>;
     enabled: boolean;
 };
-export function getSwapQuoteQueryOptions({ sodax, payload }: {
+function getSwapQuoteQueryOptions({ sodax, payload }: {
     sodax: SwapQuoteReader;
     payload: SolverIntentQuoteRequest | undefined;
 }): {
@@ -251,7 +758,7 @@ export function getSwapQuoteQueryOptions({ sodax, payload }: {
     enabled: boolean;
     refetchInterval: number;
 };
-export function getXBalancesQueryOptions({ xService, xChainId, xTokens, address }: XBalancesInputs): {
+function getXBalancesQueryOptions({ xService, xChainId, xTokens, address }: XBalancesInputs): {
     queryKey: readonly [
         'shared',
         'xBalances',
@@ -266,7 +773,7 @@ export function getXBalancesQueryOptions({ xService, xChainId, xTokens, address 
     enabled: boolean;
     refetchInterval: number;
 };
-export function getXrpDestinationCheckQueryOptions({ sodax, chainId, token, address, amount, maxAmount }: {
+function getXrpDestinationCheckQueryOptions({ sodax, chainId, token, address, amount, maxAmount }: {
     sodax: XrpDestinationReader;
     chainId: SpokeChainKey | undefined;
     token: string | undefined;
@@ -286,7 +793,7 @@ export function getXrpDestinationCheckQueryOptions({ sodax, chainId, token, addr
     queryFn: () => Promise<XrpDestinationReadiness>;
     enabled: boolean;
 };
-export function getXrpTrustlineReserveCheckQueryOptions({ sodax, token, address }: {
+function getXrpTrustlineReserveCheckQueryOptions({ sodax, token, address }: {
     sodax: XrpReserveReader;
     token: string | undefined;
     address: string | undefined;
@@ -300,207 +807,207 @@ export function getXrpTrustlineReserveCheckQueryOptions({ sodax, token, address 
     queryFn: () => Promise<boolean>;
     enabled: boolean;
 };
-export function invalidateBalances(queryClient: QueryClient, ...chainKeys: readonly (SpokeChainKey | undefined)[]): void;
-export function isBridgeMpcRelayRead(data: DetailedBridgeStatusRead): boolean;
-export function isBridgeNotDelivered(data: DetailedBridgeStatusRead): boolean;
-export function isUserRejectedError(error: unknown): boolean;
-export function loadRadfiSession(address: string): RadfiSession | null;
-export function resolveHederaGate(chainKey: SpokeChainKey | undefined, inputs: HederaGateInputs): HederaGateState;
-export function resolveNearStorageGate(chainKey: SpokeChainKey | undefined, check: NearStorageCheckResult): NearStorageGateState;
-export function resolveStellarGate(chainKey: SpokeChainKey | undefined, inputs: StellarGateInputs): StellarGateState;
-export function resolveXrpGate(chainKey: SpokeChainKey | undefined, inputs: XrpGateInputs): XrpGateState;
-export function runApprovalPlan({ plan, srcChainKey, walletProvider, hookName, onProgress }: {
+function invalidateBalances(queryClient: QueryClient, ...chainKeys: readonly (SpokeChainKey | undefined)[]): void;
+function isBridgeMpcRelayRead(data: DetailedBridgeStatusRead): boolean;
+function isBridgeNotDelivered(data: DetailedBridgeStatusRead): boolean;
+function isUserRejectedError(error: unknown): boolean;
+function loadRadfiSession(address: string): RadfiSession | null;
+function resolveHederaGate(chainKey: SpokeChainKey | undefined, inputs: HederaGateInputs): HederaGateState;
+function resolveNearStorageGate(chainKey: SpokeChainKey | undefined, check: NearStorageCheckResult): NearStorageGateState;
+function resolveStellarGate(chainKey: SpokeChainKey | undefined, inputs: StellarGateInputs): StellarGateState;
+function resolveXrpGate(chainKey: SpokeChainKey | undefined, inputs: XrpGateInputs): XrpGateState;
+function runApprovalPlan({ plan, srcChainKey, walletProvider, hookName, onProgress }: {
     plan: ApprovalPlan;
     srcChainKey: SpokeChainKey;
     walletProvider: GetWalletProviderType<SpokeChainKey>;
     hookName: string;
     onProgress?: ApprovalProgressListener;
 }): Promise<ApprovalHashes>;
-export function saveRadfiSession(address: string, session: RadfiSession): void;
-export function switchWalletToHedera(walletProvider: GetWalletProviderType<SpokeChainKey> | undefined): Promise<Result<void> | undefined>;
-export function toResult<T>(promise: Promise<T>): Promise<Result<T>>;
-export function unwrapResult<T>(result: Result<T>): T;
-export function useAToken({ params, queryOptions }?: UseATokenParams): UseQueryResult<ATokenData, Error>;
-export function useATokensBalances({ params, queryOptions }?: UseATokensBalancesParams): UseQueryResult<Map<Address, bigint>, Error>;
-export function useActivateStellarAccount({ mutationOptions }?: MutationHookParams<ActivateStellarAccountResult, UseActivateStellarAccountVars>): SafeUseMutationResult<ActivateStellarAccountResult, Error, UseActivateStellarAccountVars>;
-export function useApproveLeveragePositionFunding<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseApproveLeveragePositionFundingVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseApproveLeveragePositionFundingVars<K>>;
-export function useApproveToken({ mutationOptions }?: MutationHookParams<ApproveTokenData, UseApproveTokenVars>): SafeUseMutationResult<ApproveTokenData, Error, UseApproveTokenVars>;
-export function useBalances({ params, queryOptions }?: UseBalancesParams): UseQueryResult<Record<string, bigint>>;
-export function useBitcoinBalance({ params, queryOptions }?: UseBitcoinBalanceParams): UseQueryResult<bigint, Error>;
-export function useBitcoinTradingSetup({ chainKey, walletProvider, address }: UseBitcoinTradingSetupParams): BitcoinTradingSetup;
-export function useBorrow<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<OutboundSettlement<K>, UseBorrowVars<K>>): SafeUseMutationResult<OutboundSettlement<K>, Error, UseBorrowVars<K>>;
-export function useBridge<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseBridgeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseBridgeVars<K>>;
-export function useBridgeAllowance<K extends SpokeChainKey>({ params, queryOptions }?: UseBridgeAllowanceParams<K>): UseQueryResult<boolean, Error>;
-export function useBridgeApprovalStrategy<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseBridgeApprovalStrategyParams<K>): UseQueryResult<ApprovalStrategy, Error>;
-export function useBridgeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseBridgeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseBridgeApproveVars<K>>;
-export function useBridgeWithApproval<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<BridgeWithApprovalResponse, UseBridgeWithApprovalVars<K>>): SafeUseMutationResult<BridgeWithApprovalResponse, Error, UseBridgeWithApprovalVars<K>>;
-export function useCancelLimitOrder({ mutationOptions }?: MutationHookParams<TxHashPair, CancelLimitOrderParams>): SafeUseMutationResult<TxHashPair, Error, CancelLimitOrderParams>;
-export function useCancelSwap({ mutationOptions }?: MutationHookParams<TxHashPair, CancelIntentParams>): SafeUseMutationResult<TxHashPair, Error, CancelIntentParams>;
-export function useCancelUnstake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseCancelUnstakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseCancelUnstakeVars<K>>;
-export function useClaim<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseClaimVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseClaimVars<K>>;
-export function useClaimRewards<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseClaimRewardsVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseClaimRewardsVars<K>>;
-export function useConvertedAssets({ params, queryOptions }?: UseConvertedAssetsParams): UseQueryResult<bigint, Error>;
-export function useCreateDecreaseLiquidityParams({ poolKey, tokenId, percentage, positionInfo, slippageTolerance }: UseCreateDecreaseLiquidityParamsProps): DecreaseLiquidityParamsCore;
-export function useCreateDepositParams({ tokenIndex, amount, poolData, poolSpokeAssets }: UseCreateDepositParamsProps): DepositParamsCore | undefined;
-export function useCreateLimitOrder<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapResponse, UseCreateLimitOrderVars<K>>): SafeUseMutationResult<SwapResponse, Error, UseCreateLimitOrderVars<K>>;
-export function useCreateSupplyLiquidityParams({ poolData, poolKey, minPrice, maxPrice, liquidityToken0Amount, liquidityToken1Amount, slippageTolerance, positionId, isValidPosition }: UseCreateSupplyLiquidityParamsProps): UseCreateSupplyLiquidityParamsResult;
-export function useCreateWithdrawParams({ tokenIndex, amount, poolData, poolSpokeAssets, dst }: UseCreateWithdrawParamsProps): WithdrawParamsCore | undefined;
-export function useDecreaseLiquidity<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseDecreaseLiquidityVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseDecreaseLiquidityVars<K>>;
-export function useDeriveUserWalletAddress({ params, queryOptions }?: UseDeriveUserWalletAddressParams): UseQueryResult<Address, Error>;
-export function useDexAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseDexAllowanceParams<K>): UseQueryResult<boolean, Error>;
-export function useDexApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseDexApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseDexApproveVars<K>>;
-export function useDexDeposit<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseDexDepositVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseDexDepositVars<K>>;
-export function useDexWithdraw<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<OutboundSettlement<K>, UseDexWithdrawVars<K>>): SafeUseMutationResult<OutboundSettlement<K>, Error, UseDexWithdrawVars<K>>;
-export function useEModes({ queryOptions }?: UseEModesParams): UseQueryResult<EmodeDataHumanized[], Error>;
-export function useEnsureRadfiAccessToken({ mutationOptions }?: MutationHookParams<string, UseEnsureRadfiAccessTokenVars>): SafeUseMutationResult<string, Error, UseEnsureRadfiAccessTokenVars>;
-export function useEstablishHederaAssociation({ mutationOptions }?: MutationHookParams<Hash, UseEstablishHederaAssociationVars>): SafeUseMutationResult<Hash, Error, UseEstablishHederaAssociationVars>;
-export function useEstablishTrustline({ mutationOptions }?: MutationHookParams<string, UseEstablishTrustlineVars>): SafeUseMutationResult<string, Error, UseEstablishTrustlineVars>;
-export function useEstablishXrpTrustline({ mutationOptions }?: MutationHookParams<string, UseEstablishXrpTrustlineVars>): SafeUseMutationResult<string, Error, UseEstablishXrpTrustlineVars>;
-export function useEstimateGas<C extends SpokeChainKey>({ mutationOptions }?: MutationHookParams<GetEstimateGasReturnType<C>, EstimateGasParams<C>>): SafeUseMutationResult<GetEstimateGasReturnType<C>, Error, EstimateGasParams<C>>;
-export function useExpiredUtxos({ params, queryOptions }?: UseExpiredUtxosParams): UseQueryResult<RadfiUtxo[], Error>;
-export function useFeeClaimSwap({ mutationOptions }?: MutationHookParams<IntentAutoSwapResult, UseFeeClaimSwapVars>): SafeUseMutationResult<IntentAutoSwapResult, Error, UseFeeClaimSwapVars>;
-export function useFeeClaimWithdraw({ mutationOptions }?: MutationHookParams<TxHashPair, UseFeeClaimWithdrawVars>): SafeUseMutationResult<TxHashPair, Error, UseFeeClaimWithdrawVars>;
-export function useFetchAssetsBalances({ params, queryOptions }?: UseFetchAssetsBalancesParams): UseQueryResult<Map<string, PartnerFeeClaimAssetBalance>, Error>;
-export function useFundTradingWallet({ mutationOptions }?: MutationHookParams<string, UseFundTradingWalletVars>): SafeUseMutationResult<string, Error, UseFundTradingWalletVars>;
-export function useGetAutoSwapPreferences({ params, queryOptions }?: UseGetAutoSwapPreferencesParams): UseQueryResult<AutoSwapPreferences, Error>;
-export function useGetBridgeableAmount({ params, queryOptions }?: UseGetBridgeableAmountParams): UseQueryResult<BridgeLimit, Error>;
-export function useGetBridgeableTokens({ params, queryOptions }?: UseGetBridgeableTokensParams): UseQueryResult<XToken[], Error>;
-export function useGetIntentDetails({ params, queryOptions }?: UseGetIntentDetailsParams): UseQueryResult<Intent, Error>;
-export function useGetUserHubWalletAddress({ params, queryOptions }?: UseGetUserHubWalletAddressParams): UseQueryResult<Address, Error>;
-export function useGetUserIntent({ params, queryOptions }?: UseGetUserIntentParams): UseQueryResult<Hex, Error>;
-export function useHederaDestinationCheck({ params, queryOptions }?: UseHederaDestinationCheckParams): UseQueryResult<HederaDestinationReadiness, Error>;
-export function useHederaGate({ dstChainKey, token, address, walletProvider }: UseHederaGateParams): HederaGate;
-export function useHubAssetBalances({ params, queryOptions }?: UseHubAssetBalancesParams): UseQueryResult<HubAssetBalance[], Error>;
-export function useHubProvider(): EvmHubProvider;
-export function useInstantUnstake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseInstantUnstakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseInstantUnstakeVars<K>>;
-export function useInstantUnstakeAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseInstantUnstakeAllowanceParams<K>): UseQueryResult<boolean, Error>;
-export function useInstantUnstakeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseInstantUnstakeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseInstantUnstakeApproveVars<K>>;
-export function useInstantUnstakeRatio({ params, queryOptions }?: UseInstantUnstakeRatioParams): UseQueryResult<bigint, Error>;
-export function useIsTokenApproved({ params, queryOptions }?: UseIsTokenApprovedParams): UseQueryResult<boolean, Error>;
-export function useLeveragePositionAccount({ params, queryOptions }?: UseLeveragePositionAccountParams): UseQueryResult<LeveragePositionAccount, Error>;
-export function useLeveragePositionCollateral({ params, queryOptions }?: UseLeveragePositionCollateralParams): UseQueryResult<LeveragePositionCollateral, Error>;
-export function useLeveragePositionFundingAllowance({ params, queryOptions }?: UseLeveragePositionFundingAllowanceParams): UseQueryResult<boolean, Error>;
-export function useLeveragePositionInfo({ params, queryOptions }?: UseLeveragePositionInfoParams): UseQueryResult<LeveragePosition, Error>;
-export function useLeveragePositionPayoutAddress({ params }?: {
+function saveRadfiSession(address: string, session: RadfiSession): void;
+function switchWalletToHedera(walletProvider: GetWalletProviderType<SpokeChainKey> | undefined): Promise<Result<void> | undefined>;
+function toResult<T>(promise: Promise<T>): Promise<Result<T>>;
+function unwrapResult<T>(result: Result<T>): T;
+function useAToken({ params, queryOptions }?: UseATokenParams): UseQueryResult<ATokenData, Error>;
+function useATokensBalances({ params, queryOptions }?: UseATokensBalancesParams): UseQueryResult<Map<Address, bigint>, Error>;
+function useActivateStellarAccount({ mutationOptions }?: MutationHookParams<ActivateStellarAccountResult, UseActivateStellarAccountVars>): SafeUseMutationResult<ActivateStellarAccountResult, Error, UseActivateStellarAccountVars>;
+function useApproveLeveragePositionFunding<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseApproveLeveragePositionFundingVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseApproveLeveragePositionFundingVars<K>>;
+function useApproveToken({ mutationOptions }?: MutationHookParams<ApproveTokenData, UseApproveTokenVars>): SafeUseMutationResult<ApproveTokenData, Error, UseApproveTokenVars>;
+function useBalances({ params, queryOptions }?: UseBalancesParams): UseQueryResult<Record<string, bigint>>;
+function useBitcoinBalance({ params, queryOptions }?: UseBitcoinBalanceParams): UseQueryResult<bigint, Error>;
+function useBitcoinTradingSetup({ chainKey, walletProvider, address }: UseBitcoinTradingSetupParams): BitcoinTradingSetup;
+function useBorrow<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<OutboundSettlement<K>, UseBorrowVars<K>>): SafeUseMutationResult<OutboundSettlement<K>, Error, UseBorrowVars<K>>;
+function useBridge<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseBridgeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseBridgeVars<K>>;
+function useBridgeAllowance<K extends SpokeChainKey>({ params, queryOptions }?: UseBridgeAllowanceParams<K>): UseQueryResult<boolean, Error>;
+function useBridgeApprovalStrategy<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseBridgeApprovalStrategyParams<K>): UseQueryResult<ApprovalStrategy, Error>;
+function useBridgeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseBridgeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseBridgeApproveVars<K>>;
+function useBridgeWithApproval<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<BridgeWithApprovalResponse, UseBridgeWithApprovalVars<K>>): SafeUseMutationResult<BridgeWithApprovalResponse, Error, UseBridgeWithApprovalVars<K>>;
+function useCancelLimitOrder({ mutationOptions }?: MutationHookParams<TxHashPair, CancelLimitOrderParams>): SafeUseMutationResult<TxHashPair, Error, CancelLimitOrderParams>;
+function useCancelSwap({ mutationOptions }?: MutationHookParams<TxHashPair, CancelIntentParams>): SafeUseMutationResult<TxHashPair, Error, CancelIntentParams>;
+function useCancelUnstake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseCancelUnstakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseCancelUnstakeVars<K>>;
+function useClaim<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseClaimVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseClaimVars<K>>;
+function useClaimRewards<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseClaimRewardsVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseClaimRewardsVars<K>>;
+function useConvertedAssets({ params, queryOptions }?: UseConvertedAssetsParams): UseQueryResult<bigint, Error>;
+function useCreateDecreaseLiquidityParams({ poolKey, tokenId, percentage, positionInfo, slippageTolerance }: UseCreateDecreaseLiquidityParamsProps): DecreaseLiquidityParamsCore;
+function useCreateDepositParams({ tokenIndex, amount, poolData, poolSpokeAssets }: UseCreateDepositParamsProps): DepositParamsCore | undefined;
+function useCreateLimitOrder<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapResponse, UseCreateLimitOrderVars<K>>): SafeUseMutationResult<SwapResponse, Error, UseCreateLimitOrderVars<K>>;
+function useCreateSupplyLiquidityParams({ poolData, poolKey, minPrice, maxPrice, liquidityToken0Amount, liquidityToken1Amount, slippageTolerance, positionId, isValidPosition }: UseCreateSupplyLiquidityParamsProps): UseCreateSupplyLiquidityParamsResult;
+function useCreateWithdrawParams({ tokenIndex, amount, poolData, poolSpokeAssets, dst }: UseCreateWithdrawParamsProps): WithdrawParamsCore | undefined;
+function useDecreaseLiquidity<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseDecreaseLiquidityVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseDecreaseLiquidityVars<K>>;
+function useDeriveUserWalletAddress({ params, queryOptions }?: UseDeriveUserWalletAddressParams): UseQueryResult<Address, Error>;
+function useDexAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseDexAllowanceParams<K>): UseQueryResult<boolean, Error>;
+function useDexApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseDexApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseDexApproveVars<K>>;
+function useDexDeposit<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseDexDepositVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseDexDepositVars<K>>;
+function useDexWithdraw<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<OutboundSettlement<K>, UseDexWithdrawVars<K>>): SafeUseMutationResult<OutboundSettlement<K>, Error, UseDexWithdrawVars<K>>;
+function useEModes({ queryOptions }?: UseEModesParams): UseQueryResult<EmodeDataHumanized[], Error>;
+function useEnsureRadfiAccessToken({ mutationOptions }?: MutationHookParams<string, UseEnsureRadfiAccessTokenVars>): SafeUseMutationResult<string, Error, UseEnsureRadfiAccessTokenVars>;
+function useEstablishHederaAssociation({ mutationOptions }?: MutationHookParams<Hash, UseEstablishHederaAssociationVars>): SafeUseMutationResult<Hash, Error, UseEstablishHederaAssociationVars>;
+function useEstablishTrustline({ mutationOptions }?: MutationHookParams<string, UseEstablishTrustlineVars>): SafeUseMutationResult<string, Error, UseEstablishTrustlineVars>;
+function useEstablishXrpTrustline({ mutationOptions }?: MutationHookParams<string, UseEstablishXrpTrustlineVars>): SafeUseMutationResult<string, Error, UseEstablishXrpTrustlineVars>;
+function useEstimateGas<C extends SpokeChainKey>({ mutationOptions }?: MutationHookParams<GetEstimateGasReturnType<C>, EstimateGasParams<C>>): SafeUseMutationResult<GetEstimateGasReturnType<C>, Error, EstimateGasParams<C>>;
+function useExpiredUtxos({ params, queryOptions }?: UseExpiredUtxosParams): UseQueryResult<RadfiUtxo[], Error>;
+function useFeeClaimSwap({ mutationOptions }?: MutationHookParams<IntentAutoSwapResult, UseFeeClaimSwapVars>): SafeUseMutationResult<IntentAutoSwapResult, Error, UseFeeClaimSwapVars>;
+function useFeeClaimWithdraw({ mutationOptions }?: MutationHookParams<TxHashPair, UseFeeClaimWithdrawVars>): SafeUseMutationResult<TxHashPair, Error, UseFeeClaimWithdrawVars>;
+function useFetchAssetsBalances({ params, queryOptions }?: UseFetchAssetsBalancesParams): UseQueryResult<Map<string, PartnerFeeClaimAssetBalance>, Error>;
+function useFundTradingWallet({ mutationOptions }?: MutationHookParams<string, UseFundTradingWalletVars>): SafeUseMutationResult<string, Error, UseFundTradingWalletVars>;
+function useGetAutoSwapPreferences({ params, queryOptions }?: UseGetAutoSwapPreferencesParams): UseQueryResult<AutoSwapPreferences, Error>;
+function useGetBridgeableAmount({ params, queryOptions }?: UseGetBridgeableAmountParams): UseQueryResult<BridgeLimit, Error>;
+function useGetBridgeableTokens({ params, queryOptions }?: UseGetBridgeableTokensParams): UseQueryResult<XToken[], Error>;
+function useGetIntentDetails({ params, queryOptions }?: UseGetIntentDetailsParams): UseQueryResult<Intent, Error>;
+function useGetUserHubWalletAddress({ params, queryOptions }?: UseGetUserHubWalletAddressParams): UseQueryResult<Address, Error>;
+function useGetUserIntent({ params, queryOptions }?: UseGetUserIntentParams): UseQueryResult<Hex, Error>;
+function useHederaDestinationCheck({ params, queryOptions }?: UseHederaDestinationCheckParams): UseQueryResult<HederaDestinationReadiness, Error>;
+function useHederaGate({ dstChainKey, token, address, walletProvider }: UseHederaGateParams): HederaGate;
+function useHubAssetBalances({ params, queryOptions }?: UseHubAssetBalancesParams): UseQueryResult<HubAssetBalance[], Error>;
+function useHubProvider(): EvmHubProvider;
+function useInstantUnstake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseInstantUnstakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseInstantUnstakeVars<K>>;
+function useInstantUnstakeAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseInstantUnstakeAllowanceParams<K>): UseQueryResult<boolean, Error>;
+function useInstantUnstakeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseInstantUnstakeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseInstantUnstakeApproveVars<K>>;
+function useInstantUnstakeRatio({ params, queryOptions }?: UseInstantUnstakeRatioParams): UseQueryResult<bigint, Error>;
+function useIsTokenApproved({ params, queryOptions }?: UseIsTokenApprovedParams): UseQueryResult<boolean, Error>;
+function useLeveragePositionAccount({ params, queryOptions }?: UseLeveragePositionAccountParams): UseQueryResult<LeveragePositionAccount, Error>;
+function useLeveragePositionCollateral({ params, queryOptions }?: UseLeveragePositionCollateralParams): UseQueryResult<LeveragePositionCollateral, Error>;
+function useLeveragePositionFundingAllowance({ params, queryOptions }?: UseLeveragePositionFundingAllowanceParams): UseQueryResult<boolean, Error>;
+function useLeveragePositionInfo({ params, queryOptions }?: UseLeveragePositionInfoParams): UseQueryResult<LeveragePosition, Error>;
+function useLeveragePositionPayoutAddress({ params }?: {
     params?: UseLeveragePositionPayoutAddressParams;
 }): Address | undefined;
-export function useLeveragePositionPending({ params, queryOptions }?: UseLeveragePositionPendingParams): UseQueryResult<LeveragePositionPendingState, Error>;
-export function useLeveragePositions({ params, queryOptions }?: UseLeveragePositionsParams): UseQueryResult<readonly Address[], Error>;
-export function useLeveragePositionsForUser({ params, queryOptions }?: UseLeveragePositionsForUserParams): UseQueryResult<readonly Address[], Error>;
-export function useLeverageYieldApprovalStrategy<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseLeverageYieldApprovalStrategyParams<K>): UseQueryResult<ApprovalStrategy, Error>;
-export function useLeverageYieldDeposit({ mutationOptions }?: MutationHookParams<LeverageYieldSwapPayload, UseLeverageYieldDepositVars>): SafeUseMutationResult<LeverageYieldSwapPayload, Error, UseLeverageYieldDepositVars>;
-export function useLeverageYieldEffectiveApr({ params, queryOptions }?: UseLeverageYieldEffectiveAprParams): UseQueryResult<LeverageYieldEffectiveApr, Error>;
-export function useLeverageYieldNotifySolver({ mutationOptions }?: MutationHookParams<SolverExecutionResponse, UseLeverageYieldNotifySolverVars>): SafeUseMutationResult<SolverExecutionResponse, Error, UseLeverageYieldNotifySolverVars>;
-export function useLeverageYieldPosition({ params, queryOptions }?: UseLeverageYieldPositionParams): UseQueryResult<LeverageYieldPosition, Error>;
-export function useLeverageYieldPreviewRedeem({ params, queryOptions }?: UseLeverageYieldPreviewRedeemParams): UseQueryResult<bigint, Error>;
-export function useLeverageYieldQuote({ params, queryOptions }?: UseLeverageYieldQuoteParams): UseQueryResult<LeverageYieldQuote, Error>;
-export function useLeverageYieldShareBalances({ params, queryOptions }?: UseLeverageYieldShareBalancesParams): UseQueryResult<LeverageYieldShareHolding, Error>[];
-export function useLeverageYieldTotalAssets({ params, queryOptions }?: UseLeverageYieldTotalAssetsParams): UseQueryResult<bigint, Error>;
-export function useLeverageYieldVaultSwap<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<VaultSwapResponse, UseLeverageYieldVaultSwapVars<K>>): SafeUseMutationResult<VaultSwapResponse, Error, UseLeverageYieldVaultSwapVars<K>>;
-export function useLeverageYieldVaultSwapWithApproval<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<VaultSwapWithApprovalResponse, UseLeverageYieldVaultSwapWithApprovalVars<K>>): SafeUseMutationResult<VaultSwapWithApprovalResponse, Error, UseLeverageYieldVaultSwapWithApprovalVars<K>>;
-export function useLeverageYieldWithdraw({ mutationOptions }?: MutationHookParams<LeverageYieldSwapPayload, UseLeverageYieldWithdrawVars>): SafeUseMutationResult<LeverageYieldSwapPayload, Error, UseLeverageYieldWithdrawVars>;
-export function useLiquidityAmounts(minPrice: string, maxPrice: string, poolData: PoolData | null): UseLiquidityAmountsResult;
-export function useMMAllowance<K extends SpokeChainKey>({ params, queryOptions }?: UseMMAllowanceParams<K>): UseQueryResult<boolean, Error>;
-export function useMMApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseMMApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseMMApproveVars<K>>;
-export function useMigratebnUSD<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseMigratebnUSDVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseMigratebnUSDVars<K>>;
-export function useMigrationAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseMigrationAllowanceParams<K>): UseQueryResult<boolean, Error>;
-export function useMigrationApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseMigrationApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseMigrationApproveVars<K>>;
-export function useNearStorageCheck({ params, queryOptions }?: UseNearStorageCheckParams): UseQueryResult<boolean, Error>;
-export function useNearStorageGate({ dstChainKey, token, accountId, walletProvider }: UseNearStorageGateParams): NearStorageGate;
-export function useOpenLeveragePosition<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeveragePositionIntentResult, UseOpenLeveragePositionVars<K>>): SafeUseMutationResult<LeveragePositionIntentResult, Error, UseOpenLeveragePositionVars<K>>;
-export function usePartnerCancelIntent({ mutationOptions }?: MutationHookParams<TxReturnType<HubChainKey, false>, UsePartnerCancelIntentVars>): SafeUseMutationResult<TxReturnType<HubChainKey, false>, Error, UsePartnerCancelIntentVars>;
-export function usePoolBalances({ params, queryOptions }?: UsePoolBalancesParams): UseQueryResult<UsePoolBalancesResponse, Error>;
-export function usePoolData({ params, queryOptions }?: UsePoolDataParams): UseQueryResult<PoolData, Error>;
-export function usePools({ queryOptions }?: UsePoolsParams): UseQueryResult<PoolKey[], Error>;
-export function usePositionInfo({ params, queryOptions }?: UsePositionInfoParams): UseQueryResult<UsePositionInfoResponse, Error>;
-export function useRadfiAuth({ mutationOptions }?: MutationHookParams<RadfiAuthResult, UseRadfiAuthVars>): SafeUseMutationResult<RadfiAuthResult, Error, UseRadfiAuthVars>;
-export function useRadfiSession(walletProvider: IBitcoinWalletProvider | undefined): UseRadfiSessionReturn;
-export function useRadfiWithdraw({ mutationOptions }?: MutationHookParams<WithdrawResult, UseRadfiWithdrawVars>): SafeUseMutationResult<WithdrawResult, Error, UseRadfiWithdrawVars>;
-export function useRegisterNearStorage({ mutationOptions }?: MutationHookParams<string, UseRegisterNearStorageVars>): SafeUseMutationResult<string, Error, UseRegisterNearStorageVars>;
-export function useRenewUtxos({ mutationOptions }?: MutationHookParams<string, UseRenewUtxosVars>): SafeUseMutationResult<string, Error, UseRenewUtxosVars>;
-export function useRepay<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseRepayVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseRepayVars<K>>;
-export function useRequestTrustline(token?: string | undefined): ReleasedRequestTrustline;
-export function useReservesData({ queryOptions }?: UseReservesDataParams): UseQueryResult<readonly [
+function useLeveragePositionPending({ params, queryOptions }?: UseLeveragePositionPendingParams): UseQueryResult<LeveragePositionPendingState, Error>;
+function useLeveragePositions({ params, queryOptions }?: UseLeveragePositionsParams): UseQueryResult<readonly Address[], Error>;
+function useLeveragePositionsForUser({ params, queryOptions }?: UseLeveragePositionsForUserParams): UseQueryResult<readonly Address[], Error>;
+function useLeverageYieldApprovalStrategy<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseLeverageYieldApprovalStrategyParams<K>): UseQueryResult<ApprovalStrategy, Error>;
+function useLeverageYieldDeposit({ mutationOptions }?: MutationHookParams<LeverageYieldSwapPayload, UseLeverageYieldDepositVars>): SafeUseMutationResult<LeverageYieldSwapPayload, Error, UseLeverageYieldDepositVars>;
+function useLeverageYieldEffectiveApr({ params, queryOptions }?: UseLeverageYieldEffectiveAprParams): UseQueryResult<LeverageYieldEffectiveApr, Error>;
+function useLeverageYieldNotifySolver({ mutationOptions }?: MutationHookParams<SolverExecutionResponse, UseLeverageYieldNotifySolverVars>): SafeUseMutationResult<SolverExecutionResponse, Error, UseLeverageYieldNotifySolverVars>;
+function useLeverageYieldPosition({ params, queryOptions }?: UseLeverageYieldPositionParams): UseQueryResult<LeverageYieldPosition, Error>;
+function useLeverageYieldPreviewRedeem({ params, queryOptions }?: UseLeverageYieldPreviewRedeemParams): UseQueryResult<bigint, Error>;
+function useLeverageYieldQuote({ params, queryOptions }?: UseLeverageYieldQuoteParams): UseQueryResult<LeverageYieldQuote, Error>;
+function useLeverageYieldShareBalances({ params, queryOptions }?: UseLeverageYieldShareBalancesParams): UseQueryResult<LeverageYieldShareHolding, Error>[];
+function useLeverageYieldTotalAssets({ params, queryOptions }?: UseLeverageYieldTotalAssetsParams): UseQueryResult<bigint, Error>;
+function useLeverageYieldVaultSwap<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<VaultSwapResponse, UseLeverageYieldVaultSwapVars<K>>): SafeUseMutationResult<VaultSwapResponse, Error, UseLeverageYieldVaultSwapVars<K>>;
+function useLeverageYieldVaultSwapWithApproval<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<VaultSwapWithApprovalResponse, UseLeverageYieldVaultSwapWithApprovalVars<K>>): SafeUseMutationResult<VaultSwapWithApprovalResponse, Error, UseLeverageYieldVaultSwapWithApprovalVars<K>>;
+function useLeverageYieldWithdraw({ mutationOptions }?: MutationHookParams<LeverageYieldSwapPayload, UseLeverageYieldWithdrawVars>): SafeUseMutationResult<LeverageYieldSwapPayload, Error, UseLeverageYieldWithdrawVars>;
+function useLiquidityAmounts(minPrice: string, maxPrice: string, poolData: PoolData | null): UseLiquidityAmountsResult;
+function useMMAllowance<K extends SpokeChainKey>({ params, queryOptions }?: UseMMAllowanceParams<K>): UseQueryResult<boolean, Error>;
+function useMMApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseMMApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseMMApproveVars<K>>;
+function useMigratebnUSD<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseMigratebnUSDVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseMigratebnUSDVars<K>>;
+function useMigrationAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseMigrationAllowanceParams<K>): UseQueryResult<boolean, Error>;
+function useMigrationApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseMigrationApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseMigrationApproveVars<K>>;
+function useNearStorageCheck({ params, queryOptions }?: UseNearStorageCheckParams): UseQueryResult<boolean, Error>;
+function useNearStorageGate({ dstChainKey, token, accountId, walletProvider }: UseNearStorageGateParams): NearStorageGate;
+function useOpenLeveragePosition<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeveragePositionIntentResult, UseOpenLeveragePositionVars<K>>): SafeUseMutationResult<LeveragePositionIntentResult, Error, UseOpenLeveragePositionVars<K>>;
+function usePartnerCancelIntent({ mutationOptions }?: MutationHookParams<TxReturnType<HubChainKey, false>, UsePartnerCancelIntentVars>): SafeUseMutationResult<TxReturnType<HubChainKey, false>, Error, UsePartnerCancelIntentVars>;
+function usePoolBalances({ params, queryOptions }?: UsePoolBalancesParams): UseQueryResult<UsePoolBalancesResponse, Error>;
+function usePoolData({ params, queryOptions }?: UsePoolDataParams): UseQueryResult<PoolData, Error>;
+function usePools({ queryOptions }?: UsePoolsParams): UseQueryResult<PoolKey[], Error>;
+function usePositionInfo({ params, queryOptions }?: UsePositionInfoParams): UseQueryResult<UsePositionInfoResponse, Error>;
+function useRadfiAuth({ mutationOptions }?: MutationHookParams<RadfiAuthResult, UseRadfiAuthVars>): SafeUseMutationResult<RadfiAuthResult, Error, UseRadfiAuthVars>;
+function useRadfiSession(walletProvider: IBitcoinWalletProvider | undefined): UseRadfiSessionReturn;
+function useRadfiWithdraw({ mutationOptions }?: MutationHookParams<WithdrawResult, UseRadfiWithdrawVars>): SafeUseMutationResult<WithdrawResult, Error, UseRadfiWithdrawVars>;
+function useRegisterNearStorage({ mutationOptions }?: MutationHookParams<string, UseRegisterNearStorageVars>): SafeUseMutationResult<string, Error, UseRegisterNearStorageVars>;
+function useRenewUtxos({ mutationOptions }?: MutationHookParams<string, UseRenewUtxosVars>): SafeUseMutationResult<string, Error, UseRenewUtxosVars>;
+function useRepay<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseRepayVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseRepayVars<K>>;
+function useRequestTrustline(token?: string | undefined): ReleasedRequestTrustline;
+function useReservesData({ queryOptions }?: UseReservesDataParams): UseQueryResult<readonly [
     readonly AggregatedReserveData[],
     BaseCurrencyInfo
 ], Error>;
-export function useReservesHumanized({ queryOptions }?: UseReservesHumanizedParams): UseQueryResult<ReservesDataHumanized, Error>;
-export function useReservesList({ queryOptions }?: UseReservesListParams): UseQueryResult<readonly Address[], Error>;
-export function useReservesUsdFormat({ queryOptions }?: UseReservesUsdFormatParams): UseQueryResult<ReserveUsdFormat[], Error>;
-export function useRunLeveragePositionOperation<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseRunLeveragePositionOperationVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseRunLeveragePositionOperationVars<K>>;
-export function useSafeMutation<TData, TError, TVars, TContext = unknown>(options: UseMutationOptions<TData, TError, TVars, TContext>): SafeUseMutationResult<TData, TError, TVars, TContext>;
-export function useSetSwapPreference<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseSetSwapPreferenceVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseSetSwapPreferenceVars<K>>;
-export function useSponsorConfig({ queryOptions }?: UseSponsorConfigParams): UseQueryResult<StellarSponsorConfig, Error>;
-export function useStake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseStakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseStakeVars<K>>;
-export function useStakeAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseStakeAllowanceParams<K>): UseQueryResult<boolean, Error>;
-export function useStakeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseStakeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseStakeApproveVars<K>>;
-export function useStakeRatio({ params, queryOptions }?: UseStakeRatioParams): UseQueryResult<[
+function useReservesHumanized({ queryOptions }?: UseReservesHumanizedParams): UseQueryResult<ReservesDataHumanized, Error>;
+function useReservesList({ queryOptions }?: UseReservesListParams): UseQueryResult<readonly Address[], Error>;
+function useReservesUsdFormat({ queryOptions }?: UseReservesUsdFormatParams): UseQueryResult<ReserveUsdFormat[], Error>;
+function useRunLeveragePositionOperation<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseRunLeveragePositionOperationVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseRunLeveragePositionOperationVars<K>>;
+function useSafeMutation<TData, TError, TVars, TContext = unknown>(options: UseMutationOptions<TData, TError, TVars, TContext>): SafeUseMutationResult<TData, TError, TVars, TContext>;
+function useSetSwapPreference<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseSetSwapPreferenceVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseSetSwapPreferenceVars<K>>;
+function useSponsorConfig({ queryOptions }?: UseSponsorConfigParams): UseQueryResult<StellarSponsorConfig, Error>;
+function useStake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseStakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseStakeVars<K>>;
+function useStakeAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseStakeAllowanceParams<K>): UseQueryResult<boolean, Error>;
+function useStakeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseStakeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseStakeApproveVars<K>>;
+function useStakeRatio({ params, queryOptions }?: UseStakeRatioParams): UseQueryResult<[
     bigint,
     bigint
 ], Error>;
-export function useStakingConfig({ queryOptions }?: UseStakingConfigParams): UseQueryResult<StakingConfig, Error>;
-export function useStakingInfo({ params, queryOptions }?: UseStakingInfoParams): UseQueryResult<StakingInfo, Error>;
-export function useStellarAccountActive({ params, queryOptions }?: UseStellarAccountActiveParams): UseQueryResult<boolean, Error>;
-export function useStellarAccountStatus({ params, queryOptions }?: UseStellarAccountStatusParams): UseQueryResult<StellarAccountStatus, Error>;
-export function useStellarDestinationCheck({ params, queryOptions }?: UseStellarDestinationCheckParams): UseQueryResult<StellarDestinationReadiness, Error>;
-export function useStellarGate({ dstChainKey, token, amount, address, walletProvider }: UseStellarGateParams): StellarGate;
-export function useStellarTrustlineCheck({ params, queryOptions }?: UseStellarTrustlineCheckParams): UseQueryResult<boolean, Error>;
-export function useSubmitLeveragePositionIntent<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeveragePositionIntentResult, UseSubmitLeveragePositionIntentVars<K>>): SafeUseMutationResult<LeveragePositionIntentResult, Error, UseSubmitLeveragePositionIntentVars<K>>;
-export function useSupply<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseSupplyVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseSupplyVars<K>>;
-export function useSupplyLiquidity<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseSupplyLiquidityVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseSupplyLiquidityVars<K>>;
-export function useSwap<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapResponse, UseSwapVars<K>>): SafeUseMutationResult<SwapResponse, Error, UseSwapVars<K>>;
-export function useSwapAllowance<K extends SpokeChainKey>({ params, queryOptions }?: UseSwapAllowanceParams<K>): UseQueryResult<boolean, Error>;
-export function useSwapApprovalStrategy<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseSwapApprovalStrategyParams<K>): UseQueryResult<SwapApprovalStrategy, Error>;
-export function useSwapApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseSwapApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseSwapApproveVars<K>>;
-export function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({ intentParams, srcWalletProvider, dstWalletProvider, chainSwitch, dstChainSwitch, externalBlocked, allowAccountUpgrade, extras, timeout, mutationOptions }: UseSwapLifecycleParams<K>): SwapLifecycle<K>;
-export function useSwapWithApproval<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapWithApprovalResponse, UseSwapWithApprovalVars<K>>): SafeUseMutationResult<SwapWithApprovalResponse, Error, UseSwapWithApprovalVars<K>>;
-export function useTradingWallet(walletAddress: string | undefined): UseTradingWalletReturn;
-export function useTradingWalletBalance({ params, queryOptions }?: UseTradingWalletBalanceParams): UseQueryResult<RadfiWalletBalance, Error>;
-export function useUnstake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseUnstakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseUnstakeVars<K>>;
-export function useUnstakeAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseUnstakeAllowanceParams<K>): UseQueryResult<boolean, Error>;
-export function useUnstakeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseUnstakeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseUnstakeApproveVars<K>>;
-export function useUnstakingInfo({ params, queryOptions }?: UseUnstakingInfoParams): UseQueryResult<UnstakingInfo, Error>;
-export function useUnstakingInfoWithPenalty({ params, queryOptions }?: UseUnstakingInfoWithPenaltyParams): UseQueryResult<UnstakingInfoWithPenalty, Error>;
-export function useUserFormattedSummary({ params, queryOptions }?: UseUserFormattedSummaryParams): UseQueryResult<FormatUserSummaryResponse<FormatReserveUSDResponse>, Error>;
-export function useUserReservesData({ params, queryOptions }?: UseUserReservesDataParams): UseQueryResult<readonly [
+function useStakingConfig({ queryOptions }?: UseStakingConfigParams): UseQueryResult<StakingConfig, Error>;
+function useStakingInfo({ params, queryOptions }?: UseStakingInfoParams): UseQueryResult<StakingInfo, Error>;
+function useStellarAccountActive({ params, queryOptions }?: UseStellarAccountActiveParams): UseQueryResult<boolean, Error>;
+function useStellarAccountStatus({ params, queryOptions }?: UseStellarAccountStatusParams): UseQueryResult<StellarAccountStatus, Error>;
+function useStellarDestinationCheck({ params, queryOptions }?: UseStellarDestinationCheckParams): UseQueryResult<StellarDestinationReadiness, Error>;
+function useStellarGate({ dstChainKey, token, amount, address, walletProvider }: UseStellarGateParams): StellarGate;
+function useStellarTrustlineCheck({ params, queryOptions }?: UseStellarTrustlineCheckParams): UseQueryResult<boolean, Error>;
+function useSubmitLeveragePositionIntent<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<LeveragePositionIntentResult, UseSubmitLeveragePositionIntentVars<K>>): SafeUseMutationResult<LeveragePositionIntentResult, Error, UseSubmitLeveragePositionIntentVars<K>>;
+function useSupply<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseSupplyVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseSupplyVars<K>>;
+function useSupplyLiquidity<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseSupplyLiquidityVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseSupplyLiquidityVars<K>>;
+function useSwap<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapResponse, UseSwapVars<K>>): SafeUseMutationResult<SwapResponse, Error, UseSwapVars<K>>;
+function useSwapAllowance<K extends SpokeChainKey>({ params, queryOptions }?: UseSwapAllowanceParams<K>): UseQueryResult<boolean, Error>;
+function useSwapApprovalStrategy<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseSwapApprovalStrategyParams<K>): UseQueryResult<SwapApprovalStrategy, Error>;
+function useSwapApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseSwapApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseSwapApproveVars<K>>;
+function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({ intentParams, srcWalletProvider, dstWalletProvider, chainSwitch, dstChainSwitch, externalBlocked, allowAccountUpgrade, extras, timeout, mutationOptions }: UseSwapLifecycleParams<K>): SwapLifecycle<K>;
+function useSwapWithApproval<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapWithApprovalResponse, UseSwapWithApprovalVars<K>>): SafeUseMutationResult<SwapWithApprovalResponse, Error, UseSwapWithApprovalVars<K>>;
+function useTradingWallet(walletAddress: string | undefined): UseTradingWalletReturn;
+function useTradingWalletBalance({ params, queryOptions }?: UseTradingWalletBalanceParams): UseQueryResult<RadfiWalletBalance, Error>;
+function useUnstake<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxHashPair, UseUnstakeVars<K>>): SafeUseMutationResult<TxHashPair, Error, UseUnstakeVars<K>>;
+function useUnstakeAllowance<K extends SpokeChainKey = SpokeChainKey>({ params, queryOptions }?: UseUnstakeAllowanceParams<K>): UseQueryResult<boolean, Error>;
+function useUnstakeApprove<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<TxReturnType<K, false>, UseUnstakeApproveVars<K>>): SafeUseMutationResult<TxReturnType<K, false>, Error, UseUnstakeApproveVars<K>>;
+function useUnstakingInfo({ params, queryOptions }?: UseUnstakingInfoParams): UseQueryResult<UnstakingInfo, Error>;
+function useUnstakingInfoWithPenalty({ params, queryOptions }?: UseUnstakingInfoWithPenaltyParams): UseQueryResult<UnstakingInfoWithPenalty, Error>;
+function useUserFormattedSummary({ params, queryOptions }?: UseUserFormattedSummaryParams): UseQueryResult<FormatUserSummaryResponse<FormatReserveUSDResponse>, Error>;
+function useUserReservesData({ params, queryOptions }?: UseUserReservesDataParams): UseQueryResult<readonly [
     readonly UserReserveData[],
     number
 ], Error>;
-export function useWithdraw<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<OutboundSettlement<K>, UseWithdrawVars<K>>): SafeUseMutationResult<OutboundSettlement<K>, Error, UseWithdrawVars<K>>;
-export function useWithdrawHubAsset<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SendMessageReturnType<K, false>, UseWithdrawHubAssetVars<K>>): SafeUseMutationResult<SendMessageReturnType<K, false>, Error, UseWithdrawHubAssetVars<K>>;
-export function useXBalances({ params, queryOptions }?: UseXBalancesParams): UseQueryResult<Record<string, bigint>>;
-export function useXrpDestinationCheck({ params, queryOptions }?: UseXrpDestinationCheckParams): UseQueryResult<XrpDestinationReadiness, Error>;
-export function useXrpGate({ dstChainKey, token, address, amount, maxAmount, walletProvider }: UseXrpGateParams): XrpGate;
-export function useXrpTrustlineReserveCheck({ params, queryOptions }?: UseXrpTrustlineReserveCheckParams): UseQueryResult<boolean, Error>;
-export interface BalancesInputs {
+function useWithdraw<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<OutboundSettlement<K>, UseWithdrawVars<K>>): SafeUseMutationResult<OutboundSettlement<K>, Error, UseWithdrawVars<K>>;
+function useWithdrawHubAsset<K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SendMessageReturnType<K, false>, UseWithdrawHubAssetVars<K>>): SafeUseMutationResult<SendMessageReturnType<K, false>, Error, UseWithdrawHubAssetVars<K>>;
+function useXBalances({ params, queryOptions }?: UseXBalancesParams): UseQueryResult<Record<string, bigint>>;
+function useXrpDestinationCheck({ params, queryOptions }?: UseXrpDestinationCheckParams): UseQueryResult<XrpDestinationReadiness, Error>;
+function useXrpGate({ dstChainKey, token, address, amount, maxAmount, walletProvider }: UseXrpGateParams): XrpGate;
+function useXrpTrustlineReserveCheck({ params, queryOptions }?: UseXrpTrustlineReserveCheckParams): UseQueryResult<boolean, Error>;
+interface BalancesInputs {
     chainKey: SpokeChainKey | undefined;
     tokens: readonly XToken[];
     address: string | undefined;
     accountAddress?: string;
 }
-export interface BitcoinTradingSetup {
+interface BitcoinTradingSetup {
     wallet: IBitcoinWalletProvider | undefined;
     tradingBalance: RadfiWalletBalance | undefined;
 }
-export interface HederaGate extends HederaGateState {
+interface HederaGate extends HederaGateState {
     isChecking: boolean;
     error: Error | undefined;
     retry: () => void;
     isRequestingAssociation: boolean;
     requestAssociation: () => Promise<Result<Hash> | undefined>;
 }
-export interface HederaGateInputs {
+interface HederaGateInputs {
     readinessCheck: HederaCheckResult<HederaDestinationReadiness>;
     requiresAssociation: boolean;
 }
-export interface HederaGateState {
+interface HederaGateState {
     isHederaHtsToken: boolean;
     needsAssociation: boolean;
     blockedReason: HederaBlockedReason | undefined;
     checkFailed: boolean;
     blocksAction: boolean;
 }
-export interface NearStorageGate {
+interface NearStorageGate {
     isNear: boolean;
     needsRegistration: boolean;
     blocksAction: boolean;
@@ -510,12 +1017,19 @@ export interface NearStorageGate {
     isRegistering: boolean;
     registerStorage: () => Promise<Result<string> | undefined>;
 }
-export interface NearStorageGateState {
+interface NearStorageGateState {
     isNear: boolean;
     needsRegistration: boolean;
     blocksAction: boolean;
 }
-export interface StellarGate extends StellarGateState {
+interface SodaxContextType {
+    sodax: Sodax;
+}
+interface SodaxProviderProps {
+    children: ReactNode;
+    config?: SodaxOptions;
+}
+interface StellarGate extends StellarGateState {
     isChecking: boolean;
     error: Error | undefined;
     retry: () => void;
@@ -524,13 +1038,13 @@ export interface StellarGate extends StellarGateState {
     activate: () => Promise<Result<ActivateStellarAccountResult> | undefined>;
     requestTrustline: () => Promise<Result<string> | undefined>;
 }
-export interface StellarGateInputs {
+interface StellarGateInputs {
     statusCheck: StellarCheckResult<StellarAccountStatus>;
     trustlineCheck: StellarCheckResult<boolean>;
     isNativeToken: boolean;
     trustlineUnauthorized?: boolean;
 }
-export interface StellarGateState {
+interface StellarGateState {
     isStellar: boolean;
     needsActivation: boolean;
     needsFunding: boolean;
@@ -539,31 +1053,31 @@ export interface StellarGateState {
     checkFailed: boolean;
     blocksAction: boolean;
 }
-export interface UseBitcoinTradingSetupParams {
+interface UseBitcoinTradingSetupParams {
     chainKey: SpokeChainKey;
     walletProvider: IWalletProvider | undefined;
     address: string | undefined;
 }
-export interface UseHederaGateParams {
+interface UseHederaGateParams {
     dstChainKey: SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
     walletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
 }
-export interface UseNearStorageGateParams {
+interface UseNearStorageGateParams {
     dstChainKey: SpokeChainKey | undefined;
     token: string | undefined;
     accountId: string | undefined;
     walletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
 }
-export interface UseStellarGateParams {
+interface UseStellarGateParams {
     dstChainKey: SpokeChainKey | undefined;
     token: string | undefined;
     amount: bigint | undefined;
     address: string | undefined;
     walletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
 }
-export interface UseXrpGateParams {
+interface UseXrpGateParams {
     dstChainKey: SpokeChainKey | undefined;
     token: string | undefined;
     address: string | undefined;
@@ -571,25 +1085,25 @@ export interface UseXrpGateParams {
     maxAmount?: bigint;
     walletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
 }
-export interface XBalancesInputs {
+interface XBalancesInputs {
     xService: IXServiceBase | undefined;
     xChainId: SpokeChainKey | undefined;
     xTokens: readonly XToken[];
     address: string | undefined;
 }
-export interface XrpGate extends XrpGateState {
+interface XrpGate extends XrpGateState {
     isChecking: boolean;
     error: Error | undefined;
     retry: () => void;
     isRequestingTrustline: boolean;
     requestTrustline: () => Promise<Result<string> | undefined>;
 }
-export interface XrpGateInputs {
+interface XrpGateInputs {
     readinessCheck: XrpCheckResult<XrpDestinationReadiness>;
     reserveCheck: XrpCheckResult<boolean>;
     requiresTrustline: boolean;
 }
-export interface XrpGateState {
+interface XrpGateState {
     isXrpIssuedToken: boolean;
     needsTrustline: boolean;
     needsFunding: boolean;
@@ -597,18 +1111,19 @@ export interface XrpGateState {
     checkFailed: boolean;
     blocksAction: boolean;
 }
-export type ATokenData = Erc20Token & {
+type ATokenData = Erc20Token & {
     chainKey: ChainKey;
 };
-export type ApprovalHashes = {
+type ApprovalHashes = {
     readonly resetTxHash?: string;
     readonly approveTxHash: string;
 };
-export type ApprovalPlan = {
+type ApprovalPhase = 'signing' | 'broadcast' | 'confirmed' | 'failed';
+type ApprovalPlan = {
     readonly tx: RawTxReturnType;
     readonly resetTx?: RawTxReturnType;
 };
-export type ApprovalProgress = {
+type ApprovalProgress = {
     readonly step: ApprovalStepId;
     readonly phase: ApprovalPhase;
     readonly index: number;
@@ -616,54 +1131,109 @@ export type ApprovalProgress = {
     readonly hash?: string;
     readonly error?: unknown;
 };
-export type ApprovalProgressListener = (progress: ApprovalProgress) => void;
-export type BackendPaginationParams = {
+type ApprovalProgressListener = (progress: ApprovalProgress) => void;
+type ApprovalStepId = 'allowance-reset' | 'approve';
+type ApproveTokenData = TxReturnType<HubChainKey, false>;
+type BackendPaginationParams = {
     offset: string;
     limit: string;
 };
-export type BridgeApiApprovalHashes = ApprovalHashes;
-export type CreateSodaxQueryClientOptions = {
+type BridgeApiApprovalHashes = ApprovalHashes;
+type CancelIntentParams<K extends SpokeChainKey = SpokeChainKey> = {
+    srcChainKey: K;
+    walletProvider: GetWalletProviderType<K>;
+    intent: Intent;
+};
+type CancelLimitOrderParams<K extends SpokeChainKey = SpokeChainKey> = {
+    srcChainKey: K;
+    walletProvider: GetWalletProviderType<K>;
+    intent: Intent;
+    timeout?: number;
+};
+type CreateSodaxQueryClientOptions = {
     onMutationError?: (error: unknown) => void;
     config?: QueryClientConfig;
 };
-export type DecreaseLiquidityParamsCore = Omit<ClDecreaseLiquidityParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
-export type DepositParamsCore = Omit<CreateAssetDepositParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
-export type HederaBlockedReason = Exclude<Extract<HederaDestinationReadiness, {
+type DecreaseLiquidityParamsCore = Omit<ClDecreaseLiquidityParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
+type DepositParamsCore = Omit<CreateAssetDepositParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
+type DetailedBridgeStatusRead = Result<DetailedBridgeStatus, BridgeDetailedStatusError> | undefined;
+type HederaBlockedReason = Exclude<Extract<HederaDestinationReadiness, {
     ready: false;
 }>['reason'], 'not_associated'>;
-export type HederaCheckResult<T> = Pick<UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
-export type LeverageYieldApiApprovalHashes = ApprovalHashes;
-export type LeverageYieldShareHolder = {
+type HederaCheckResult<T> = Pick<UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
+type HederaDestinationReader = {
+    spoke: {
+        hedera: Pick<Sodax['spoke']['hedera'], 'checkDestination'>;
+    };
+};
+type LeverageYieldApiApprovalHashes = ApprovalHashes;
+type LeverageYieldQuote = Awaited<ReturnType<Sodax['leverageYield']['getQuote']>> | undefined;
+type LeverageYieldQuoteReader = {
+    config: Pick<Sodax['config'], 'leverageYieldPartnerFee'>;
+    leverageYield: Pick<Sodax['leverageYield'], 'getQuote'>;
+};
+type LeverageYieldShareHolder = {
     chainKey: SpokeChainKey;
     address: string;
 };
-export type LeverageYieldShareHolding = {
+type LeverageYieldShareHolding = {
     chainKey: SpokeChainKey;
     holder: Address;
     shares: bigint;
 };
-export type MutationHookOptions<TData, TVars, TError = Error, TContext = unknown> = Omit<UseMutationOptions<TData, TError, TVars, TContext>, 'mutationFn'>;
-export type MutationHookParams<TData, TVars, TError = Error, TContext = unknown> = {
+type MutationHookOptions<TData, TVars, TError = Error, TContext = unknown> = Omit<UseMutationOptions<TData, TError, TVars, TContext>, 'mutationFn'>;
+type MutationHookParams<TData, TVars, TError = Error, TContext = unknown> = {
     mutationOptions?: MutationHookOptions<TData, TVars, TError, TContext>;
 };
-export type NearStorageCheckResult = Pick<UseQueryResult<boolean>, 'isLoading' | 'data'>;
-export type RadfiSession = {
+type NearStorageCheckResult = Pick<UseQueryResult<boolean>, 'isLoading' | 'data'>;
+type RadfiAuthResult = {
+    accessToken: string;
+    refreshToken: string;
+    tradingAddress: string;
+};
+type RadfiSession = {
     accessToken: string;
     refreshToken: string;
     tradingAddress: string;
     publicKey: string;
 };
-export type ReadHookParams<TData, TParams = Record<string, never>, TError = Error> = {
+type ReadHookParams<TData, TParams = Record<string, never>, TError = Error> = {
     params?: TParams;
     queryOptions?: ReadQueryOptions<TData, TError>;
 };
-export type ReadQueryOptions<TData, TError = Error> = Omit<UseQueryOptions<TData, TError>, 'queryKey' | 'queryFn' | 'enabled'>;
-export type ReserveUsdFormat = ReserveDataHumanized & FormatReserveUSDResponse;
-export type SafeUseMutationResult<TData, TError, TVars, TContext = unknown> = UseMutationResult<TData, TError, TVars, TContext> & {
+type ReadQueryOptions<TData, TError = Error> = Omit<UseQueryOptions<TData, TError>, 'queryKey' | 'queryFn' | 'enabled'>;
+type ReleasedRequestTrustline = {
+    requestTrustline: (params: UseEstablishTrustlineVars) => Promise<string>;
+    isLoading: boolean;
+    isRequested: boolean;
+    error: Error | null;
+    data: string | null;
+};
+type ReserveUsdFormat = ReserveDataHumanized & FormatReserveUSDResponse;
+type SafeUseMutationResult<TData, TError, TVars, TContext = unknown> = UseMutationResult<TData, TError, TVars, TContext> & {
     mutateAsyncSafe: (vars: TVars, options?: MutateOptions<TData, TError, TVars, TContext>) => Promise<Result<TData>>;
 };
-export type StellarCheckResult<T> = Pick<UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
-export type SwapLifecycle<K extends SpokeChainKey = SpokeChainKey> = {
+type SponsorConfigReader = {
+    sponsoring: Pick<Sodax['sponsoring'], 'getStellarSponsorConfig'>;
+};
+type StellarAccountReader = {
+    sponsoring: Pick<Sodax['sponsoring'], 'isStellarAccountActive'>;
+};
+type StellarAccountStatusReader = {
+    sponsoring: Pick<Sodax['sponsoring'], 'getStellarAccountStatus'>;
+};
+type StellarCheckResult<T> = Pick<UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
+type StellarDestinationReader = {
+    spoke: {
+        stellar: Pick<Sodax['spoke']['stellar'], 'checkDestination'>;
+    };
+};
+type StellarTrustlineReader = {
+    spoke: {
+        stellar: Pick<Sodax['spoke']['stellar'], 'hasSufficientTrustline'>;
+    };
+};
+type SwapLifecycle<K extends SpokeChainKey = SpokeChainKey> = {
     state: SwapLifecycleState;
     error: Error | undefined;
     next: () => Promise<Result<unknown> | undefined>;
@@ -676,7 +1246,7 @@ export type SwapLifecycle<K extends SpokeChainKey = SpokeChainKey> = {
     xrp: XrpGate;
     hedera: HederaGate;
 };
-export type SwapLifecycleState = {
+type SwapLifecycleState = {
     kind: 'idle';
 } | {
     kind: 'checking';
@@ -717,807 +1287,37 @@ export type SwapLifecycleState = {
     srcChainKey?: SpokeChainKey;
     srcTxHash?: string;
 };
-export type SwapSetupReason = 'stellarActivation' | 'stellarFunding' | 'stellarTrustline' | 'stellarCheckFailed' | 'stellarBlocked' | 'nearStorage' | 'nearStorageCheckFailed' | 'xrpTrustline' | 'xrpFunding' | 'xrpBlocked' | 'xrpCheckFailed' | 'hederaAssociation' | 'hederaBlocked' | 'hederaCheckFailed' | 'external';
-export type SwapsApiApprovalHashes = ApprovalHashes;
-export type SwapsApiBroadcastWithApprovalResult = {
+type SwapQuote = Awaited<ReturnType<Sodax['swaps']['getQuote']>> | undefined;
+type SwapQuoteReader = {
+    swaps: Pick<Sodax['swaps'], 'getQuote' | 'partnerFee'>;
+};
+type SwapSetupReason = 'stellarActivation' | 'stellarFunding' | 'stellarTrustline' | 'stellarCheckFailed' | 'stellarBlocked' | 'nearStorage' | 'nearStorageCheckFailed' | 'xrpTrustline' | 'xrpFunding' | 'xrpBlocked' | 'xrpCheckFailed' | 'hederaAssociation' | 'hederaBlocked' | 'hederaCheckFailed' | 'external';
+type SwapsApiApprovalHashes = ApprovalHashes;
+type SwapsApiBroadcastWithApprovalResult = {
     txHash: Hash;
     approvalStrategy: Exclude<ApprovalStrategy, 'not-required'>;
     approval?: ApprovalHashes;
 };
-export type UseATokenParams = ReadHookParams<ATokenData, {
+type UnstakingInfoWithPenalty = UnstakingInfo & {
+    requestsWithPenalty: UnstakeRequestWithPenalty[];
+};
+type UseATokenParams = ReadHookParams<ATokenData, {
     aToken: Address | string | undefined;
 }>;
-export type UseATokensBalancesParams = ReadHookParams<Map<Address, bigint>, {
+type UseATokensBalancesParams = ReadHookParams<Map<Address, bigint>, {
     aTokens: readonly Address[];
     spokeChainKey: SpokeChainKey | undefined;
     userAddress: string | undefined;
 }>;
-export type UseActivateStellarAccountVars = ActivateStellarAccountParams;
-export type UseApproveLeveragePositionFundingVars<K extends SpokeChainKey = SpokeChainKey> = {
+type UseActivateStellarAccountVars = ActivateStellarAccountParams;
+type UseApproveLeveragePositionFundingVars<K extends SpokeChainKey = SpokeChainKey> = {
     srcChainKey: K;
     srcAddress: string;
     token: string;
     amount: bigint;
     walletProvider?: GetWalletProviderType<K>;
 };
-export type UseApproveTokenVars = Omit<FeeTokenApproveAction<HubChainKey, false>, 'raw'>;
-export type UseBalancesParams = ReadHookParams<Record<string, bigint>, BalancesInputs>;
-export type UseBitcoinBalanceParams = ReadHookParams<bigint, {
-    address: string | undefined;
-    rpcUrl?: string;
-}>;
-export type UseBorrowVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketBorrowActionParams<K, false>, 'raw'>;
-export type UseBridgeAllowanceParams<K extends SpokeChainKey> = ReadHookParams<boolean, {
-    payload: CreateBridgeIntentParams<K> | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
-}>;
-export type UseBridgeApiAllowanceParams = ReadHookParams<BridgeAllowanceCheckResponseV2 | undefined, {
-    body: CreateBridgeIntentParamsV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseBridgeApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeChainKey> = {
-    body: CreateBridgeIntentParamsV2;
-    walletProvider: GetWalletProviderType<K>;
-    apiConfig?: RequestOverrideConfig;
-    onProgress?: ApprovalProgressListener;
-};
-export type UseBridgeApiApproveVars = {
-    body: CreateBridgeIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseBridgeApiBridgeableAmountParams = ReadHookParams<BridgeableAmountResponseV2 | undefined, {
-    body: BridgeQuoteRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseBridgeApiCreateBridgeIntentVars = {
-    body: CreateBridgeIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseBridgeApiFeeParams = ReadHookParams<BridgeFeeResponseV2 | undefined, {
-    body: BridgeFeeRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseBridgeApiIsBridgeableParams = ReadHookParams<BridgeableCheckResponseV2 | undefined, {
-    body: BridgeQuoteRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseBridgeApiSubmitTxStatusParams = ReadHookParams<BridgeSubmitTxStatusResponseV2 | undefined, {
-    txHash: string | undefined;
-    srcChainKey?: string;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseBridgeApiSubmitTxVars = {
-    request: BridgeSubmitTxRequestV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseBridgeApiTokensByChainParams = ReadHookParams<GetBridgeTokensByChainResponseV2 | undefined, {
-    chainKey: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseBridgeApiTokensParams = ReadHookParams<GetBridgeTokensResponseV2, {
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseBridgeApprovalStrategyParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<ApprovalStrategy, {
-    payload: CreateBridgeIntentParams<K> | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
-    allowAccountUpgrade?: boolean;
-}>;
-export type UseBridgeApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<BridgeParams<K, false>, 'raw'>;
-export type UseBridgeDetailedStatusParams = ReadHookParams<UseBridgeDetailedStatusResult, {
-    srcChainKey: SpokeChainKey | undefined;
-    srcTxHash: string | undefined;
-    dstChainKey?: SpokeChainKey;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseBridgeDetailedStatusResult = Result<DetailedBridgeStatus, BridgeDetailedStatusError> | undefined;
-export type UseBridgeVars<K extends SpokeChainKey = SpokeChainKey> = Omit<BridgeParams<K, false>, 'raw'>;
-export type UseBridgeWithApprovalVars<K extends SpokeChainKey = SpokeChainKey> = Omit<BridgeWithApprovalParams<K>, 'raw'>;
-export type UseClaimRewardsVars<K extends SpokeChainKey = SpokeChainKey> = Omit<ClLiquidityClaimRewardsAction<K, false>, 'raw'>;
-export type UseCreateDecreaseLiquidityParamsProps = {
-    poolKey: PoolKey;
-    tokenId: string | bigint;
-    percentage: string | number;
-    positionInfo: ClPositionInfo;
-    slippageTolerance: string | number;
-};
-export type UseCreateDepositParamsProps = {
-    tokenIndex: 0 | 1;
-    amount: string | number;
-    poolData: PoolData;
-    poolSpokeAssets: PoolSpokeAssets;
-};
-export type UseCreateLimitOrderVars<K extends SpokeChainKey = SpokeChainKey> = Omit<LimitOrderActionParams<K, false>, 'raw'>;
-export type UseCreateSupplyLiquidityParamsProps = {
-    poolData: PoolData;
-    poolKey: PoolKey;
-    minPrice: string;
-    maxPrice: string;
-    liquidityToken0Amount: string;
-    liquidityToken1Amount: string;
-    slippageTolerance: string | number;
-    positionId?: string | null;
-    isValidPosition?: boolean;
-};
-export type UseCreateSupplyLiquidityParamsResult = Omit<ClSupplyParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'> & Omit<ClIncreaseLiquidityParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress' | 'tokenId'> & {
-    tokenId?: string | bigint;
-    positionId?: string | null;
-    isValidPosition?: boolean;
-};
-export type UseCreateWithdrawParamsProps = {
-    tokenIndex: 0 | 1;
-    amount: string | number;
-    poolData: PoolData;
-    poolSpokeAssets: PoolSpokeAssets;
-    dst?: DestinationParamsType;
-};
-export type UseDecreaseLiquidityVars<K extends SpokeChainKey = SpokeChainKey> = Omit<ClLiquidityDecreaseLiquidityAction<K, false>, 'raw'>;
-export type UseDeriveUserWalletAddressParams = ReadHookParams<Address, {
-    spokeChainId?: SpokeChainKey;
-    spokeAddress?: string;
-}>;
-export type UseDetailedStatusParams = ReadHookParams<UseDetailedStatusResult, {
-    srcChainKey: SpokeChainKey | undefined;
-    srcTxHash: string | undefined;
-}>;
-export type UseDetailedStatusResult = Result<DetailedSwapStatus, DetailedStatusError> | undefined;
-export type UseDexAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, {
-    payload: CreateAssetDepositParams<K> | undefined;
-}>;
-export type UseDexApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<AssetDepositAction<K, false>, 'raw'>;
-export type UseDexDepositVars<K extends SpokeChainKey = SpokeChainKey> = Omit<AssetDepositAction<K, false>, 'raw'>;
-export type UseDexWithdrawVars<K extends SpokeChainKey = SpokeChainKey> = Omit<AssetWithdrawAction<K, false>, 'raw'>;
-export type UseEModesParams = ReadHookParams<EmodeDataHumanized[]>;
-export type UseEnsureRadfiAccessTokenVars = {
-    walletProvider: IBitcoinWalletProvider;
-};
-export type UseEstablishHederaAssociationVars = {
-    token: string;
-    address?: string;
-    walletProvider: IEvmWalletProvider;
-};
-export type UseEstablishTrustlineVars = {
-    token: string;
-    amount: bigint;
-    srcChainKey: StellarChainKey;
-    walletProvider: IStellarWalletProvider;
-};
-export type UseEstablishXrpTrustlineVars = {
-    token: string;
-    address?: string;
-    walletProvider: IXrpWalletProvider;
-};
-export type UseExpiredUtxosParams = ReadHookParams<RadfiUtxo[], {
-    walletProvider: IBitcoinWalletProvider | undefined;
-    tradingAddress: string | undefined;
-}>;
-export type UseFeeClaimSwapVars = Omit<PartnerFeeClaimSwapAction<HubChainKey, false>, 'raw'>;
-export type UseFeeClaimWithdrawVars = {
-    params: {
-        srcAddress: string;
-        feeToken: Address;
-        amount: bigint;
-        dstChainKey: SpokeChainKey;
-        dstToken: string;
-        recipient: string;
-    };
-    walletProvider: GetWalletProviderType<HubChainKey>;
-};
-export type UseFetchAssetsBalancesParams = ReadHookParams<Map<string, PartnerFeeClaimAssetBalance>, {
-    queryAddress: string | undefined;
-}>;
-export type UseFundTradingWalletVars = {
-    amount: bigint;
-    walletProvider: IBitcoinWalletProvider;
-};
-export type UseGetAutoSwapPreferencesParams = ReadHookParams<AutoSwapPreferences, {
-    queryAddress: string | undefined;
-}>;
-export type UseGetBridgeableAmountParams = ReadHookParams<BridgeLimit, {
-    from: XToken | undefined;
-    to: XToken | undefined;
-}>;
-export type UseGetBridgeableTokensParams = ReadHookParams<XToken[], {
-    from: SpokeChainKey | undefined;
-    to: SpokeChainKey | undefined;
-    token: string | undefined;
-}>;
-export type UseGetIntentDetailsParams = ReadHookParams<Intent, {
-    intentHash: Hex | undefined;
-}>;
-export type UseGetUserHubWalletAddressParams = ReadHookParams<Address, {
-    spokeChainId?: SpokeChainKey;
-    spokeAddress?: string;
-}>;
-export type UseGetUserIntentParams = ReadHookParams<Hex, Partial<GetUserIntentParams>>;
-export type UseHederaDestinationCheckParams = ReadHookParams<HederaDestinationReadiness, {
-    chainId: SpokeChainKey | undefined;
-    token: string | undefined;
-    address: string | undefined;
-}>;
-export type UseHubAssetBalancesParams = ReadHookParams<HubAssetBalance[], {
-    chainKey: SpokeChainKey | undefined;
-    srcAddress: string | undefined;
-}>;
-export type UseIsTokenApprovedParams = ReadHookParams<boolean, {
-    payload: FeeTokenApproveParams | undefined;
-}>;
-export type UseLeveragePositionAccountParams = ReadHookParams<LeveragePositionAccount, {
-    position: Address | undefined;
-}>;
-export type UseLeveragePositionCollateralParams = ReadHookParams<LeveragePositionCollateral, {
-    position: Address | undefined;
-    collateral?: Address;
-}>;
-export type UseLeveragePositionFundingAllowanceParams = ReadHookParams<boolean, {
-    srcChainKey: SpokeChainKey;
-    srcAddress: string | undefined;
-    token: string | undefined;
-    amount: bigint | undefined;
-}>;
-export type UseLeveragePositionInfoParams = ReadHookParams<LeveragePosition, {
-    position: Address | undefined;
-}>;
-export type UseLeveragePositionPayoutAddressParams = {
-    chainKey: SpokeChainKey;
-    signerAddress: Address | undefined;
-    owner: Address | undefined;
-};
-export type UseLeveragePositionPendingParams = ReadHookParams<LeveragePositionPendingState, {
-    position: Address | undefined;
-}>;
-export type UseLeveragePositionsForUserParams = ReadHookParams<readonly Address[], {
-    spokeChainKey: SpokeChainKey | undefined;
-    spokeAddress: string | undefined;
-}>;
-export type UseLeveragePositionsParams = ReadHookParams<readonly Address[], {
-    owner: Address | undefined;
-}>;
-export type UseLeverageYieldApiAllowanceParams = ReadHookParams<AllowanceCheckResponseV2 | undefined, {
-    body: CreateDepositIntentParamsV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeChainKey> = {
-    body: CreateDepositIntentParamsV2;
-    walletProvider: GetWalletProviderType<K>;
-    apiConfig?: RequestOverrideConfig;
-    onProgress?: ApprovalProgressListener;
-};
-export type UseLeverageYieldApiApproveVars = {
-    body: CreateDepositIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseLeverageYieldApiAprParams = ReadHookParams<LeverageYieldAprV2 | undefined, {
-    vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiAssetParams = ReadHookParams<VaultAssetResponseV2 | undefined, {
-    vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiCancelIntentVars = {
-    body: CancelIntentRequestV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseLeverageYieldApiCreateDepositIntentVars = {
-    body: CreateDepositIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseLeverageYieldApiCreateWithdrawIntentVars = {
-    body: CreateWithdrawIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseLeverageYieldApiDeadlineParams = ReadHookParams<DeadlineResponseV2, {
-    query?: DeadlineQueryV2;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiDepositQuoteParams = ReadHookParams<QuoteResponseV2 | undefined, {
-    body: LeverageYieldDepositQuoteRequestV2 | undefined;
-    query?: QuoteQueryV2;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiEffectiveAprParams = ReadHookParams<LeverageYieldEffectiveAprV2 | undefined, {
-    vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiEstimateGasParams = ReadHookParams<GasEstimateResponseV2 | undefined, {
-    body: GasEstimateRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiFilledIntentParams = ReadHookParams<IntentStateV2 | undefined, {
-    txHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiIntentExtraDataParams = ReadHookParams<IntentExtraDataResponseV2 | undefined, {
-    body: IntentExtraDataRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiIntentHashParams = ReadHookParams<IntentHashResponseV2 | undefined, {
-    intent: IntentRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiIntentPacketParams = ReadHookParams<IntentPacketResponseV2 | undefined, {
-    body: IntentPacketRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiIntentParams = ReadHookParams<GetIntentResponseV2 | undefined, {
-    txHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiLsdAprParams = ReadHookParams<LeverageYieldLsdAprV2 | undefined, {
-    vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiMaxWithdrawParams = ReadHookParams<MaxWithdrawResponseV2 | undefined, {
-    vault: string | undefined;
-    owner: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiPartnerFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
-    amount: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiPositionParams = ReadHookParams<LeverageYieldPositionV2 | undefined, {
-    vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiPreviewDepositParams = ReadHookParams<PreviewDepositResponseV2 | undefined, {
-    vault: string | undefined;
-    assets: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiPreviewRedeemParams = ReadHookParams<PreviewRedeemResponseV2 | undefined, {
-    vault: string | undefined;
-    shares: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiPreviewWithdrawParams = ReadHookParams<PreviewWithdrawResponseV2 | undefined, {
-    vault: string | undefined;
-    assets: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiShareBalanceParams = ReadHookParams<ShareBalanceResponseV2 | undefined, {
-    vault: string | undefined;
-    owner: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiSolverFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
-    amount: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiStatusParams = ReadHookParams<StatusResponseV2 | undefined, {
-    intentTxHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiSubmitIntentVars = {
-    body: SubmitIntentRequestV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseLeverageYieldApiSubmitTxStatusParams = ReadHookParams<SubmitTxStatusResponseV2 | undefined, {
-    txHash: string | undefined;
-    srcChainKey?: string;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiSubmitTxVars = {
-    request: LeverageYieldSubmitTxRequestV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseLeverageYieldApiTotalAssetsParams = ReadHookParams<VaultTotalAssetsResponseV2 | undefined, {
-    vault: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiVaultParams = ReadHookParams<GetLeverageVaultResponseV2 | undefined, {
-    name: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiVaultsParams = ReadHookParams<GetLeverageVaultsResponseV2, {
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApiWithdrawQuoteParams = ReadHookParams<QuoteResponseV2 | undefined, {
-    body: LeverageYieldWithdrawQuoteRequestV2 | undefined;
-    query?: QuoteQueryV2;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldApprovalStrategyParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<ApprovalStrategy, {
-    payload: LeverageYieldSwapPayload | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
-    allowAccountUpgrade?: boolean;
-}>;
-export type UseLeverageYieldDepositVars = LeverageYieldSwapDepositParams;
-export type UseLeverageYieldDetailedStatusParams = ReadHookParams<UseLeverageYieldDetailedStatusResult, {
-    srcChainKey: SpokeChainKey | undefined;
-    srcTxHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseLeverageYieldDetailedStatusResult = Result<DetailedLeverageYieldStatus, LeverageYieldDetailedStatusError> | undefined;
-export type UseLeverageYieldEffectiveAprParams = ReadHookParams<LeverageYieldEffectiveApr, {
-    vault: Address | undefined;
-}>;
-export type UseLeverageYieldNotifySolverVars = SolverExecutionRequest;
-export type UseLeverageYieldPositionParams = ReadHookParams<LeverageYieldPosition, {
-    vault: Address | undefined;
-}>;
-export type UseLeverageYieldPreviewRedeemParams = ReadHookParams<bigint, {
-    vault: Address | undefined;
-    shares: bigint | undefined;
-}>;
-export type UseLeverageYieldQuoteParams = ReadHookParams<LeverageYieldQuote, {
-    payload: LeverageYieldQuoteParams | undefined;
-}>;
-export type UseLeverageYieldShareBalancesParams = ReadHookParams<LeverageYieldShareHolding, {
-    vault: Address | undefined;
-    holders: readonly LeverageYieldShareHolder[] | undefined;
-}>;
-export type UseLeverageYieldTotalAssetsParams = ReadHookParams<bigint, {
-    vault: Address | undefined;
-}>;
-export type UseLeverageYieldVaultSwapVars<K extends SpokeChainKey = SpokeChainKey> = Omit<VaultSwapActionParams<K, false>, 'raw'>;
-export type UseLeverageYieldVaultSwapWithApprovalVars<K extends SpokeChainKey = SpokeChainKey> = Omit<VaultSwapWithApprovalParams<K>, 'raw'>;
-export type UseLeverageYieldWithdrawVars = LeverageYieldSwapWithdrawParams;
-export type UseLiquidityAmountsResult = {
-    liquidityToken0Amount: string;
-    liquidityToken1Amount: string;
-    lastEditedToken: 'token0' | 'token1' | null;
-    setLiquidityToken0Amount: (value: string) => void;
-    setLiquidityToken1Amount: (value: string) => void;
-    handleToken0AmountChange: (value: string) => void;
-    handleToken1AmountChange: (value: string) => void;
-};
-export type UseMMAllowanceParams<K extends SpokeChainKey> = ReadHookParams<boolean, {
-    payload: MoneyMarketParams<K> | undefined;
-}>;
-export type UseMMApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketApproveActionParams<K, false>, 'raw'>;
-export type UseMigratebnUSDVars<K extends SpokeChainKey = SpokeChainKey> = Omit<UnifiedBnUSDMigrateAction<K, false>, 'raw'>;
-export type UseMigrationAllowanceInputs<K extends SpokeChainKey = SpokeChainKey> = {
-    params: UnifiedBnUSDMigrateParams<K> | undefined;
-    action: MigrationAction | undefined;
-};
-export type UseMigrationAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, UseMigrationAllowanceInputs<K>>;
-export type UseMigrationApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<UnifiedBnUSDMigrateAction<K, false>, 'raw'> & {
-    action: MigrationAction;
-};
-export type UseNearStorageCheckParams = ReadHookParams<boolean, {
-    token: string | undefined;
-    accountId: string | undefined;
-    chainId: SpokeChainKey | undefined;
-}>;
-export type UseOpenLeveragePositionVars<K extends SpokeChainKey = SpokeChainKey> = ({
-    side?: 'collateral';
-} & Omit<SpokeExecActionParams<K, false, OpenPositionParams<K>>, 'raw'>) | ({
-    side: 'debt';
-} & Omit<SpokeExecActionParams<K, false, OpenPositionFromDebtTokenParams<K>>, 'raw'>);
-export type UsePartnerCancelIntentVars = Omit<PartnerFeeClaimCancelAction<HubChainKey, false>, 'raw'>;
-export type UsePoolBalancesParams = ReadHookParams<UsePoolBalancesResponse, {
-    poolData: PoolData | null;
-    poolKey: PoolKey | null;
-    spokeChainKey: SpokeChainKey | undefined;
-    userAddress: string | undefined;
-}>;
-export type UsePoolBalancesResponse = {
-    token0Balance: bigint;
-    token1Balance: bigint;
-};
-export type UsePoolDataParams = ReadHookParams<PoolData, {
-    poolKey: PoolKey | null;
-}>;
-export type UsePoolsParams = ReadHookParams<PoolKey[]>;
-export type UsePositionInfoParams = ReadHookParams<UsePositionInfoResponse, {
-    tokenId: string | null;
-    poolKey: PoolKey | null;
-}>;
-export type UsePositionInfoResponse = {
-    positionInfo: ClPositionInfo;
-    isValid: boolean;
-};
-export type UseQuoteParams = ReadHookParams<SwapQuote, {
-    payload: SolverIntentQuoteRequest | undefined;
-}>;
-export type UseRadfiAuthVars = {
-    walletProvider: IBitcoinWalletProvider;
-};
-export type UseRadfiSessionReturn = {
-    walletAddress: string | undefined;
-    isAuthed: boolean;
-    tradingAddress: string | undefined;
-    login: () => Promise<void>;
-    isLoginPending: boolean;
-};
-export type UseRadfiWithdrawVars = {
-    amount: string;
-    tokenId: string;
-    withdrawTo: string;
-    walletProvider: IBitcoinWalletProvider;
-};
-export type UseRegisterNearStorageVars = {
-    token: string;
-    accountId: string;
-    walletProvider: INearWalletProvider;
-    deposit?: bigint;
-};
-export type UseRenewUtxosVars = {
-    txIdVouts: string[];
-    walletProvider: IBitcoinWalletProvider;
-};
-export type UseRepayVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketRepayActionParams<K, false>, 'raw'>;
-export type UseReservesDataParams = ReadHookParams<readonly [
-    readonly AggregatedReserveData[],
-    BaseCurrencyInfo
-]>;
-export type UseReservesHumanizedParams = ReadHookParams<ReservesDataHumanized>;
-export type UseReservesListParams = ReadHookParams<readonly Address[]>;
-export type UseReservesUsdFormatParams = ReadHookParams<ReserveUsdFormat[]>;
-export type UseRunLeveragePositionOperationVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SpokeExecActionParams<K, false, PositionOperationParams<K, PositionDirectCall>>, 'raw'>;
-export type UseSetSwapPreferenceVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SetSwapPreferenceAction<K, false>, 'raw'>;
-export type UseSetSwapPreferenceVarsHub = UseSetSwapPreferenceVars<HubChainKey>;
-export type UseSponsorConfigParams = ReadHookParams<StellarSponsorConfig>;
-export type UseStatusParams = ReadHookParams<Result<SolverIntentStatusResponse, SolverErrorResponse> | undefined, {
-    intentTxHash: Hex | undefined;
-}>;
-export type UseStellarAccountActiveParams = ReadHookParams<boolean, {
-    address: string | undefined;
-}>;
-export type UseStellarAccountStatusParams = ReadHookParams<StellarAccountStatus, {
-    address: string | undefined;
-}>;
-export type UseStellarDestinationCheckParams = ReadHookParams<StellarDestinationReadiness, {
-    chainId: SpokeChainKey | undefined;
-    token: string | undefined;
-    address: string | undefined;
-    amount: bigint | undefined;
-}>;
-export type UseStellarTrustlineCheckParams = ReadHookParams<boolean, {
-    token: string | undefined;
-    amount: bigint | undefined;
-    chainId: SpokeChainKey | undefined;
-    walletAddress: string | undefined;
-}>;
-export type UseSubmitLeveragePositionIntentVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SpokeExecActionParams<K, false, PositionOperationParams<K, PositionBatchCall>>, 'raw'>;
-export type UseSupplyLiquidityVars<K extends SpokeChainKey = SpokeChainKey> = {
-    params: UseCreateSupplyLiquidityParamsResult & {
-        srcChainKey: K;
-        srcAddress: string;
-    };
-    walletProvider: GetWalletProviderType<K>;
-    timeout?: number;
-};
-export type UseSupplyVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketSupplyActionParams<K, false>, 'raw'>;
-export type UseSwapAllowanceParams<K extends SpokeChainKey> = ReadHookParams<boolean, {
-    payload: CreateIntentParams | CreateLimitOrderParams | undefined;
-    srcChainKey: K | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
-}>;
-export type UseSwapApprovalStrategyParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<SwapApprovalStrategy, {
-    payload: CreateIntentParams<K> | undefined;
-    walletProvider: GetWalletProviderType<K> | undefined;
-    allowAccountUpgrade?: boolean;
-}>;
-export type UseSwapApproveVars<K extends SpokeChainKey = SpokeChainKey> = {
-    params: CreateIntentParams<K> | CreateLimitOrderParams<K>;
-    walletProvider: GetWalletProviderType<K>;
-};
-export type UseSwapLifecycleParams<K extends SpokeChainKey = SpokeChainKey> = {
-    intentParams: CreateIntentParams<K> | undefined;
-    srcWalletProvider: GetWalletProviderType<K> | undefined;
-    dstWalletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
-    chainSwitch?: {
-        isWrongChain: boolean;
-        switchChain: () => void | Promise<void>;
-    };
-    dstChainSwitch?: {
-        isWrongChain: boolean;
-        switchChain: () => void | Promise<void>;
-    };
-    externalBlocked?: boolean;
-    allowAccountUpgrade?: boolean;
-    extras?: SwapExtras<K>;
-    timeout?: number;
-    mutationOptions?: MutationHookOptions<SwapWithApprovalResponse, UseSwapWithApprovalVars<K>>;
-};
-export type UseSwapVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SwapActionParams<K, false>, 'raw'>;
-export type UseSwapWithApprovalVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SwapWithApprovalParams<K>, 'raw'>;
-export type UseSwapsApiAllowanceParams = ReadHookParams<AllowanceCheckResponseV2 | undefined, {
-    body: CreateIntentParamsV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeChainKey> = {
-    body: CreateIntentParamsV2;
-    walletProvider: GetWalletProviderType<K>;
-    apiConfig?: RequestOverrideConfig;
-    onProgress?: ApprovalProgressListener;
-};
-export type UseSwapsApiApproveVars = {
-    body: CreateIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseSwapsApiBroadcastWithApprovalVars = ApprovalOptions & {
-    body: CreateIntentParamsV2;
-    intentTx: EvmRawTransaction;
-    walletProvider: IEvmWalletProvider;
-    apiConfig?: RequestOverrideConfig;
-    onProgress?: ApprovalProgressListener;
-    onBatchSent?: (batchId: string, callCount: number) => void;
-    fallbackOnRefusal?: boolean;
-};
-export type UseSwapsApiCancelIntentVars = {
-    body: CancelIntentRequestV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseSwapsApiCreateIntentVars = {
-    body: CreateIntentParamsV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseSwapsApiCreateLimitOrderVars = {
-    body: CreateLimitOrderParamsV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseSwapsApiDeadlineParams = ReadHookParams<DeadlineResponseV2, {
-    query?: DeadlineQueryV2;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiEstimateGasParams = ReadHookParams<GasEstimateResponseV2 | undefined, {
-    body: GasEstimateRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiFilledIntentParams = ReadHookParams<IntentStateV2 | undefined, {
-    txHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiIntentExtraDataParams = ReadHookParams<IntentExtraDataResponseV2 | undefined, {
-    body: IntentExtraDataRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiIntentHashParams = ReadHookParams<IntentHashResponseV2 | undefined, {
-    intent: IntentRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiIntentPacketParams = ReadHookParams<IntentPacketResponseV2 | undefined, {
-    body: IntentPacketRequestV2 | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiIntentParams = ReadHookParams<GetIntentResponseV2 | undefined, {
-    txHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiPartnerFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
-    amount: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiQuoteParams = ReadHookParams<QuoteResponseV2 | undefined, {
-    body: QuoteRequestV2 | undefined;
-    query?: QuoteQueryV2;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiSolverFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
-    amount: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiStatusParams = ReadHookParams<StatusResponseV2 | undefined, {
-    intentTxHash: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiSubmitIntentVars = {
-    body: SubmitIntentRequestV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseSwapsApiSubmitTxStatusParams = ReadHookParams<SubmitTxStatusResponseV2 | undefined, {
-    txHash: string | undefined;
-    srcChainKey?: string;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiSubmitTxVars = {
-    request: SubmitTxRequestV2;
-    apiConfig?: RequestOverrideConfig;
-};
-export type UseSwapsApiTokensByChainParams = ReadHookParams<GetSwapTokensByChainResponseV2 | undefined, {
-    chainKey: string | undefined;
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseSwapsApiTokensParams = ReadHookParams<GetSwapTokensResponseV2, {
-    apiConfig?: RequestOverrideConfig;
-}>;
-export type UseTradingWalletBalanceParams = ReadHookParams<RadfiWalletBalance, {
-    walletProvider: IBitcoinWalletProvider | undefined;
-    tradingAddress: string | undefined;
-}>;
-export type UseUserFormattedSummaryParams = ReadHookParams<FormatUserSummaryResponse<FormatReserveUSDResponse>, {
-    spokeChainKey: SpokeChainKey | undefined;
-    userAddress: string | undefined;
-}>;
-export type UseUserReservesDataParams = ReadHookParams<readonly [
-    readonly UserReserveData[],
-    number
-], {
-    spokeChainKey: SpokeChainKey | undefined;
-    userAddress: string | undefined;
-}>;
-export type UseWithdrawHubAssetVars<K extends SpokeChainKey = SpokeChainKey> = Omit<WithdrawHubAssetAction<K, false>, 'raw'>;
-export type UseWithdrawVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketWithdrawActionParams<K, false>, 'raw'>;
-export type UseXBalancesParams = ReadHookParams<Record<string, bigint>, XBalancesInputs>;
-export type UseXrpDestinationCheckParams = ReadHookParams<XrpDestinationReadiness, {
-    chainId: SpokeChainKey | undefined;
-    token: string | undefined;
-    address: string | undefined;
-    amount: bigint | undefined;
-    maxAmount?: bigint;
-}>;
-export type UseXrpTrustlineReserveCheckParams = ReadHookParams<boolean, {
-    token: string | undefined;
-    address: string | undefined;
-}>;
-export type WithdrawParamsCore = Omit<CreateAssetWithdrawParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
-export type XrpBlockedReason = Exclude<Extract<XrpDestinationReadiness, {
-    ready: false;
-}>['reason'], 'no_trustline' | 'trustline_limit'>;
-export type XrpCheckResult<T> = Pick<UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
-interface SodaxContextType {
-    sodax: Sodax;
-}
-interface SodaxProviderProps {
-    children: ReactNode;
-    config?: SodaxOptions;
-}
-type ApprovalPhase = 'signing' | 'broadcast' | 'confirmed' | 'failed';
-type ApprovalStepId = 'allowance-reset' | 'approve';
-type ApproveTokenData = TxReturnType<HubChainKey, false>;
-type CancelIntentParams<K extends SpokeChainKey = SpokeChainKey> = {
-    srcChainKey: K;
-    walletProvider: GetWalletProviderType<K>;
-    intent: Intent;
-};
-type CancelLimitOrderParams<K extends SpokeChainKey = SpokeChainKey> = {
-    srcChainKey: K;
-    walletProvider: GetWalletProviderType<K>;
-    intent: Intent;
-    timeout?: number;
-};
-type DetailedBridgeStatusRead = Result<DetailedBridgeStatus, BridgeDetailedStatusError> | undefined;
-type HederaDestinationReader = {
-    spoke: {
-        hedera: Pick<Sodax['spoke']['hedera'], 'checkDestination'>;
-    };
-};
-type LeverageYieldQuote = Awaited<ReturnType<Sodax['leverageYield']['getQuote']>> | undefined;
-type LeverageYieldQuoteReader = {
-    config: Pick<Sodax['config'], 'leverageYieldPartnerFee'>;
-    leverageYield: Pick<Sodax['leverageYield'], 'getQuote'>;
-};
-type RadfiAuthResult = {
-    accessToken: string;
-    refreshToken: string;
-    tradingAddress: string;
-};
-type ReleasedRequestTrustline = {
-    requestTrustline: (params: UseEstablishTrustlineVars) => Promise<string>;
-    isLoading: boolean;
-    isRequested: boolean;
-    error: Error | null;
-    data: string | null;
-};
-type SponsorConfigReader = {
-    sponsoring: Pick<Sodax['sponsoring'], 'getStellarSponsorConfig'>;
-};
-type StellarAccountReader = {
-    sponsoring: Pick<Sodax['sponsoring'], 'isStellarAccountActive'>;
-};
-type StellarAccountStatusReader = {
-    sponsoring: Pick<Sodax['sponsoring'], 'getStellarAccountStatus'>;
-};
-type StellarDestinationReader = {
-    spoke: {
-        stellar: Pick<Sodax['spoke']['stellar'], 'checkDestination'>;
-    };
-};
-type StellarTrustlineReader = {
-    spoke: {
-        stellar: Pick<Sodax['spoke']['stellar'], 'hasSufficientTrustline'>;
-    };
-};
-type SwapQuote = Awaited<ReturnType<Sodax['swaps']['getQuote']>> | undefined;
-type SwapQuoteReader = {
-    swaps: Pick<Sodax['swaps'], 'getQuote' | 'partnerFee'>;
-};
-type UnstakingInfoWithPenalty = UnstakingInfo & {
-    requestsWithPenalty: UnstakeRequestWithPenalty[];
-};
+type UseApproveTokenVars = Omit<FeeTokenApproveAction<HubChainKey, false>, 'raw'>;
 type UseBackendAllMoneyMarketAssetsParams = ReadHookParams<MoneyMarketAsset[]>;
 type UseBackendAllMoneyMarketBorrowersParams = ReadHookParams<MoneyMarketBorrowers | undefined, {
     pagination: BackendPaginationParams;
@@ -1557,10 +1357,207 @@ type UseBackendUserIntentsParams = ReadHookParams<UserIntentsResponse | undefine
     startDate?: number;
     endDate?: number;
 }>;
+type UseBalancesParams = ReadHookParams<Record<string, bigint>, BalancesInputs>;
+type UseBitcoinBalanceParams = ReadHookParams<bigint, {
+    address: string | undefined;
+    rpcUrl?: string;
+}>;
+type UseBorrowVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketBorrowActionParams<K, false>, 'raw'>;
+type UseBridgeAllowanceParams<K extends SpokeChainKey> = ReadHookParams<boolean, {
+    payload: CreateBridgeIntentParams<K> | undefined;
+    walletProvider: GetWalletProviderType<K> | undefined;
+}>;
+type UseBridgeApiAllowanceParams = ReadHookParams<BridgeAllowanceCheckResponseV2 | undefined, {
+    body: CreateBridgeIntentParamsV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseBridgeApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeChainKey> = {
+    body: CreateBridgeIntentParamsV2;
+    walletProvider: GetWalletProviderType<K>;
+    apiConfig?: RequestOverrideConfig;
+    onProgress?: ApprovalProgressListener;
+};
+type UseBridgeApiApproveVars = {
+    body: CreateBridgeIntentParamsV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseBridgeApiBridgeableAmountParams = ReadHookParams<BridgeableAmountResponseV2 | undefined, {
+    body: BridgeQuoteRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseBridgeApiCreateBridgeIntentVars = {
+    body: CreateBridgeIntentParamsV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseBridgeApiFeeParams = ReadHookParams<BridgeFeeResponseV2 | undefined, {
+    body: BridgeFeeRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseBridgeApiIsBridgeableParams = ReadHookParams<BridgeableCheckResponseV2 | undefined, {
+    body: BridgeQuoteRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseBridgeApiSubmitTxStatusParams = ReadHookParams<BridgeSubmitTxStatusResponseV2 | undefined, {
+    txHash: string | undefined;
+    srcChainKey?: string;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseBridgeApiSubmitTxVars = {
+    request: BridgeSubmitTxRequestV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseBridgeApiTokensByChainParams = ReadHookParams<GetBridgeTokensByChainResponseV2 | undefined, {
+    chainKey: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseBridgeApiTokensParams = ReadHookParams<GetBridgeTokensResponseV2, {
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseBridgeApprovalStrategyParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<ApprovalStrategy, {
+    payload: CreateBridgeIntentParams<K> | undefined;
+    walletProvider: GetWalletProviderType<K> | undefined;
+    allowAccountUpgrade?: boolean;
+}>;
+type UseBridgeApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<BridgeParams<K, false>, 'raw'>;
+type UseBridgeDetailedStatusParams = ReadHookParams<UseBridgeDetailedStatusResult, {
+    srcChainKey: SpokeChainKey | undefined;
+    srcTxHash: string | undefined;
+    dstChainKey?: SpokeChainKey;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseBridgeDetailedStatusResult = Result<DetailedBridgeStatus, BridgeDetailedStatusError> | undefined;
+type UseBridgeVars<K extends SpokeChainKey = SpokeChainKey> = Omit<BridgeParams<K, false>, 'raw'>;
+type UseBridgeWithApprovalVars<K extends SpokeChainKey = SpokeChainKey> = Omit<BridgeWithApprovalParams<K>, 'raw'>;
 type UseCancelUnstakeVars<K extends SpokeChainKey = SpokeChainKey> = Omit<CancelUnstakeAction<K, false>, 'raw'>;
+type UseClaimRewardsVars<K extends SpokeChainKey = SpokeChainKey> = Omit<ClLiquidityClaimRewardsAction<K, false>, 'raw'>;
 type UseClaimVars<K extends SpokeChainKey = SpokeChainKey> = Omit<ClaimAction<K, false>, 'raw'>;
 type UseConvertedAssetsParams = ReadHookParams<bigint, {
     amount: bigint | undefined;
+}>;
+type UseCreateDecreaseLiquidityParamsProps = {
+    poolKey: PoolKey;
+    tokenId: string | bigint;
+    percentage: string | number;
+    positionInfo: ClPositionInfo;
+    slippageTolerance: string | number;
+};
+type UseCreateDepositParamsProps = {
+    tokenIndex: 0 | 1;
+    amount: string | number;
+    poolData: PoolData;
+    poolSpokeAssets: PoolSpokeAssets;
+};
+type UseCreateLimitOrderVars<K extends SpokeChainKey = SpokeChainKey> = Omit<LimitOrderActionParams<K, false>, 'raw'>;
+type UseCreateSupplyLiquidityParamsProps = {
+    poolData: PoolData;
+    poolKey: PoolKey;
+    minPrice: string;
+    maxPrice: string;
+    liquidityToken0Amount: string;
+    liquidityToken1Amount: string;
+    slippageTolerance: string | number;
+    positionId?: string | null;
+    isValidPosition?: boolean;
+};
+type UseCreateSupplyLiquidityParamsResult = Omit<ClSupplyParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'> & Omit<ClIncreaseLiquidityParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress' | 'tokenId'> & {
+    tokenId?: string | bigint;
+    positionId?: string | null;
+    isValidPosition?: boolean;
+};
+type UseCreateWithdrawParamsProps = {
+    tokenIndex: 0 | 1;
+    amount: string | number;
+    poolData: PoolData;
+    poolSpokeAssets: PoolSpokeAssets;
+    dst?: DestinationParamsType;
+};
+type UseDecreaseLiquidityVars<K extends SpokeChainKey = SpokeChainKey> = Omit<ClLiquidityDecreaseLiquidityAction<K, false>, 'raw'>;
+type UseDeriveUserWalletAddressParams = ReadHookParams<Address, {
+    spokeChainId?: SpokeChainKey;
+    spokeAddress?: string;
+}>;
+type UseDetailedStatusParams = ReadHookParams<UseDetailedStatusResult, {
+    srcChainKey: SpokeChainKey | undefined;
+    srcTxHash: string | undefined;
+}>;
+type UseDetailedStatusResult = Result<DetailedSwapStatus, DetailedStatusError> | undefined;
+type UseDexAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, {
+    payload: CreateAssetDepositParams<K> | undefined;
+}>;
+type UseDexApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<AssetDepositAction<K, false>, 'raw'>;
+type UseDexDepositVars<K extends SpokeChainKey = SpokeChainKey> = Omit<AssetDepositAction<K, false>, 'raw'>;
+type UseDexWithdrawVars<K extends SpokeChainKey = SpokeChainKey> = Omit<AssetWithdrawAction<K, false>, 'raw'>;
+type UseEModesParams = ReadHookParams<EmodeDataHumanized[]>;
+type UseEnsureRadfiAccessTokenVars = {
+    walletProvider: IBitcoinWalletProvider;
+};
+type UseEstablishHederaAssociationVars = {
+    token: string;
+    address?: string;
+    walletProvider: IEvmWalletProvider;
+};
+type UseEstablishTrustlineVars = {
+    token: string;
+    amount: bigint;
+    srcChainKey: StellarChainKey;
+    walletProvider: IStellarWalletProvider;
+};
+type UseEstablishXrpTrustlineVars = {
+    token: string;
+    address?: string;
+    walletProvider: IXrpWalletProvider;
+};
+type UseExpiredUtxosParams = ReadHookParams<RadfiUtxo[], {
+    walletProvider: IBitcoinWalletProvider | undefined;
+    tradingAddress: string | undefined;
+}>;
+type UseFeeClaimSwapVars = Omit<PartnerFeeClaimSwapAction<HubChainKey, false>, 'raw'>;
+type UseFeeClaimWithdrawVars = {
+    params: {
+        srcAddress: string;
+        feeToken: Address;
+        amount: bigint;
+        dstChainKey: SpokeChainKey;
+        dstToken: string;
+        recipient: string;
+    };
+    walletProvider: GetWalletProviderType<HubChainKey>;
+};
+type UseFetchAssetsBalancesParams = ReadHookParams<Map<string, PartnerFeeClaimAssetBalance>, {
+    queryAddress: string | undefined;
+}>;
+type UseFundTradingWalletVars = {
+    amount: bigint;
+    walletProvider: IBitcoinWalletProvider;
+};
+type UseGetAutoSwapPreferencesParams = ReadHookParams<AutoSwapPreferences, {
+    queryAddress: string | undefined;
+}>;
+type UseGetBridgeableAmountParams = ReadHookParams<BridgeLimit, {
+    from: XToken | undefined;
+    to: XToken | undefined;
+}>;
+type UseGetBridgeableTokensParams = ReadHookParams<XToken[], {
+    from: SpokeChainKey | undefined;
+    to: SpokeChainKey | undefined;
+    token: string | undefined;
+}>;
+type UseGetIntentDetailsParams = ReadHookParams<Intent, {
+    intentHash: Hex | undefined;
+}>;
+type UseGetUserHubWalletAddressParams = ReadHookParams<Address, {
+    spokeChainId?: SpokeChainKey;
+    spokeAddress?: string;
+}>;
+type UseGetUserIntentParams = ReadHookParams<Hex, Partial<GetUserIntentParams>>;
+type UseHederaDestinationCheckParams = ReadHookParams<HederaDestinationReadiness, {
+    chainId: SpokeChainKey | undefined;
+    token: string | undefined;
+    address: string | undefined;
+}>;
+type UseHubAssetBalancesParams = ReadHookParams<HubAssetBalance[], {
+    chainKey: SpokeChainKey | undefined;
+    srcAddress: string | undefined;
 }>;
 type UseInstantUnstakeAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, {
     payload: Omit<InstantUnstakeParams<K>, 'action'> | undefined;
@@ -1573,6 +1570,317 @@ type UseInstantUnstakeRatioParams = ReadHookParams<bigint, {
     amount: bigint | undefined;
 }>;
 type UseInstantUnstakeVars<K extends SpokeChainKey = SpokeChainKey> = Omit<InstantUnstakeAction<K, false>, 'raw'>;
+type UseIsTokenApprovedParams = ReadHookParams<boolean, {
+    payload: FeeTokenApproveParams | undefined;
+}>;
+type UseLeveragePositionAccountParams = ReadHookParams<LeveragePositionAccount, {
+    position: Address | undefined;
+}>;
+type UseLeveragePositionCollateralParams = ReadHookParams<LeveragePositionCollateral, {
+    position: Address | undefined;
+    collateral?: Address;
+}>;
+type UseLeveragePositionFundingAllowanceParams = ReadHookParams<boolean, {
+    srcChainKey: SpokeChainKey;
+    srcAddress: string | undefined;
+    token: string | undefined;
+    amount: bigint | undefined;
+}>;
+type UseLeveragePositionInfoParams = ReadHookParams<LeveragePosition, {
+    position: Address | undefined;
+}>;
+type UseLeveragePositionPayoutAddressParams = {
+    chainKey: SpokeChainKey;
+    signerAddress: Address | undefined;
+    owner: Address | undefined;
+};
+type UseLeveragePositionPendingParams = ReadHookParams<LeveragePositionPendingState, {
+    position: Address | undefined;
+}>;
+type UseLeveragePositionsForUserParams = ReadHookParams<readonly Address[], {
+    spokeChainKey: SpokeChainKey | undefined;
+    spokeAddress: string | undefined;
+}>;
+type UseLeveragePositionsParams = ReadHookParams<readonly Address[], {
+    owner: Address | undefined;
+}>;
+type UseLeverageYieldApiAllowanceParams = ReadHookParams<AllowanceCheckResponseV2 | undefined, {
+    body: CreateDepositIntentParamsV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeChainKey> = {
+    body: CreateDepositIntentParamsV2;
+    walletProvider: GetWalletProviderType<K>;
+    apiConfig?: RequestOverrideConfig;
+    onProgress?: ApprovalProgressListener;
+};
+type UseLeverageYieldApiApproveVars = {
+    body: CreateDepositIntentParamsV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseLeverageYieldApiAprParams = ReadHookParams<LeverageYieldAprV2 | undefined, {
+    vault: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiAssetParams = ReadHookParams<VaultAssetResponseV2 | undefined, {
+    vault: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiCancelIntentVars = {
+    body: CancelIntentRequestV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseLeverageYieldApiCreateDepositIntentVars = {
+    body: CreateDepositIntentParamsV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseLeverageYieldApiCreateWithdrawIntentVars = {
+    body: CreateWithdrawIntentParamsV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseLeverageYieldApiDeadlineParams = ReadHookParams<DeadlineResponseV2, {
+    query?: DeadlineQueryV2;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiDepositQuoteParams = ReadHookParams<QuoteResponseV2 | undefined, {
+    body: LeverageYieldDepositQuoteRequestV2 | undefined;
+    query?: QuoteQueryV2;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiEffectiveAprParams = ReadHookParams<LeverageYieldEffectiveAprV2 | undefined, {
+    vault: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiEstimateGasParams = ReadHookParams<GasEstimateResponseV2 | undefined, {
+    body: GasEstimateRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiFilledIntentParams = ReadHookParams<IntentStateV2 | undefined, {
+    txHash: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiIntentExtraDataParams = ReadHookParams<IntentExtraDataResponseV2 | undefined, {
+    body: IntentExtraDataRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiIntentHashParams = ReadHookParams<IntentHashResponseV2 | undefined, {
+    intent: IntentRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiIntentPacketParams = ReadHookParams<IntentPacketResponseV2 | undefined, {
+    body: IntentPacketRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiIntentParams = ReadHookParams<GetIntentResponseV2 | undefined, {
+    txHash: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiLsdAprParams = ReadHookParams<LeverageYieldLsdAprV2 | undefined, {
+    vault: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiMaxWithdrawParams = ReadHookParams<MaxWithdrawResponseV2 | undefined, {
+    vault: string | undefined;
+    owner: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiPartnerFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
+    amount: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiPositionParams = ReadHookParams<LeverageYieldPositionV2 | undefined, {
+    vault: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiPreviewDepositParams = ReadHookParams<PreviewDepositResponseV2 | undefined, {
+    vault: string | undefined;
+    assets: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiPreviewRedeemParams = ReadHookParams<PreviewRedeemResponseV2 | undefined, {
+    vault: string | undefined;
+    shares: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiPreviewWithdrawParams = ReadHookParams<PreviewWithdrawResponseV2 | undefined, {
+    vault: string | undefined;
+    assets: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiShareBalanceParams = ReadHookParams<ShareBalanceResponseV2 | undefined, {
+    vault: string | undefined;
+    owner: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiSolverFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
+    amount: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiStatusParams = ReadHookParams<StatusResponseV2 | undefined, {
+    intentTxHash: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiSubmitIntentVars = {
+    body: SubmitIntentRequestV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseLeverageYieldApiSubmitTxStatusParams = ReadHookParams<SubmitTxStatusResponseV2 | undefined, {
+    txHash: string | undefined;
+    srcChainKey?: string;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiSubmitTxVars = {
+    request: LeverageYieldSubmitTxRequestV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseLeverageYieldApiTotalAssetsParams = ReadHookParams<VaultTotalAssetsResponseV2 | undefined, {
+    vault: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiVaultParams = ReadHookParams<GetLeverageVaultResponseV2 | undefined, {
+    name: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiVaultsParams = ReadHookParams<GetLeverageVaultsResponseV2, {
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApiWithdrawQuoteParams = ReadHookParams<QuoteResponseV2 | undefined, {
+    body: LeverageYieldWithdrawQuoteRequestV2 | undefined;
+    query?: QuoteQueryV2;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldApprovalStrategyParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<ApprovalStrategy, {
+    payload: LeverageYieldSwapPayload | undefined;
+    walletProvider: GetWalletProviderType<K> | undefined;
+    allowAccountUpgrade?: boolean;
+}>;
+type UseLeverageYieldDepositVars = LeverageYieldSwapDepositParams;
+type UseLeverageYieldDetailedStatusParams = ReadHookParams<UseLeverageYieldDetailedStatusResult, {
+    srcChainKey: SpokeChainKey | undefined;
+    srcTxHash: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseLeverageYieldDetailedStatusResult = Result<DetailedLeverageYieldStatus, LeverageYieldDetailedStatusError> | undefined;
+type UseLeverageYieldEffectiveAprParams = ReadHookParams<LeverageYieldEffectiveApr, {
+    vault: Address | undefined;
+}>;
+type UseLeverageYieldNotifySolverVars = SolverExecutionRequest;
+type UseLeverageYieldPositionParams = ReadHookParams<LeverageYieldPosition, {
+    vault: Address | undefined;
+}>;
+type UseLeverageYieldPreviewRedeemParams = ReadHookParams<bigint, {
+    vault: Address | undefined;
+    shares: bigint | undefined;
+}>;
+type UseLeverageYieldQuoteParams = ReadHookParams<LeverageYieldQuote, {
+    payload: LeverageYieldQuoteParams | undefined;
+}>;
+type UseLeverageYieldShareBalancesParams = ReadHookParams<LeverageYieldShareHolding, {
+    vault: Address | undefined;
+    holders: readonly LeverageYieldShareHolder[] | undefined;
+}>;
+type UseLeverageYieldTotalAssetsParams = ReadHookParams<bigint, {
+    vault: Address | undefined;
+}>;
+type UseLeverageYieldVaultSwapVars<K extends SpokeChainKey = SpokeChainKey> = Omit<VaultSwapActionParams<K, false>, 'raw'>;
+type UseLeverageYieldVaultSwapWithApprovalVars<K extends SpokeChainKey = SpokeChainKey> = Omit<VaultSwapWithApprovalParams<K>, 'raw'>;
+type UseLeverageYieldWithdrawVars = LeverageYieldSwapWithdrawParams;
+type UseLiquidityAmountsResult = {
+    liquidityToken0Amount: string;
+    liquidityToken1Amount: string;
+    lastEditedToken: 'token0' | 'token1' | null;
+    setLiquidityToken0Amount: (value: string) => void;
+    setLiquidityToken1Amount: (value: string) => void;
+    handleToken0AmountChange: (value: string) => void;
+    handleToken1AmountChange: (value: string) => void;
+};
+type UseMMAllowanceParams<K extends SpokeChainKey> = ReadHookParams<boolean, {
+    payload: MoneyMarketParams<K> | undefined;
+}>;
+type UseMMApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketApproveActionParams<K, false>, 'raw'>;
+type UseMigratebnUSDVars<K extends SpokeChainKey = SpokeChainKey> = Omit<UnifiedBnUSDMigrateAction<K, false>, 'raw'>;
+type UseMigrationAllowanceInputs<K extends SpokeChainKey = SpokeChainKey> = {
+    params: UnifiedBnUSDMigrateParams<K> | undefined;
+    action: MigrationAction | undefined;
+};
+type UseMigrationAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, UseMigrationAllowanceInputs<K>>;
+type UseMigrationApproveVars<K extends SpokeChainKey = SpokeChainKey> = Omit<UnifiedBnUSDMigrateAction<K, false>, 'raw'> & {
+    action: MigrationAction;
+};
+type UseNearStorageCheckParams = ReadHookParams<boolean, {
+    token: string | undefined;
+    accountId: string | undefined;
+    chainId: SpokeChainKey | undefined;
+}>;
+type UseOpenLeveragePositionVars<K extends SpokeChainKey = SpokeChainKey> = ({
+    side?: 'collateral';
+} & Omit<SpokeExecActionParams<K, false, OpenPositionParams<K>>, 'raw'>) | ({
+    side: 'debt';
+} & Omit<SpokeExecActionParams<K, false, OpenPositionFromDebtTokenParams<K>>, 'raw'>);
+type UsePartnerCancelIntentVars = Omit<PartnerFeeClaimCancelAction<HubChainKey, false>, 'raw'>;
+type UsePoolBalancesParams = ReadHookParams<UsePoolBalancesResponse, {
+    poolData: PoolData | null;
+    poolKey: PoolKey | null;
+    spokeChainKey: SpokeChainKey | undefined;
+    userAddress: string | undefined;
+}>;
+type UsePoolBalancesResponse = {
+    token0Balance: bigint;
+    token1Balance: bigint;
+};
+type UsePoolDataParams = ReadHookParams<PoolData, {
+    poolKey: PoolKey | null;
+}>;
+type UsePoolsParams = ReadHookParams<PoolKey[]>;
+type UsePositionInfoParams = ReadHookParams<UsePositionInfoResponse, {
+    tokenId: string | null;
+    poolKey: PoolKey | null;
+}>;
+type UsePositionInfoResponse = {
+    positionInfo: ClPositionInfo;
+    isValid: boolean;
+};
+type UseQuoteParams = ReadHookParams<SwapQuote, {
+    payload: SolverIntentQuoteRequest | undefined;
+}>;
+type UseRadfiAuthVars = {
+    walletProvider: IBitcoinWalletProvider;
+};
+type UseRadfiSessionReturn = {
+    walletAddress: string | undefined;
+    isAuthed: boolean;
+    tradingAddress: string | undefined;
+    login: () => Promise<void>;
+    isLoginPending: boolean;
+};
+type UseRadfiWithdrawVars = {
+    amount: string;
+    tokenId: string;
+    withdrawTo: string;
+    walletProvider: IBitcoinWalletProvider;
+};
+type UseRegisterNearStorageVars = {
+    token: string;
+    accountId: string;
+    walletProvider: INearWalletProvider;
+    deposit?: bigint;
+};
+type UseRenewUtxosVars = {
+    txIdVouts: string[];
+    walletProvider: IBitcoinWalletProvider;
+};
+type UseRepayVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketRepayActionParams<K, false>, 'raw'>;
+type UseReservesDataParams = ReadHookParams<readonly [
+    readonly AggregatedReserveData[],
+    BaseCurrencyInfo
+]>;
+type UseReservesHumanizedParams = ReadHookParams<ReservesDataHumanized>;
+type UseReservesListParams = ReadHookParams<readonly Address[]>;
+type UseReservesUsdFormatParams = ReadHookParams<ReserveUsdFormat[]>;
+type UseRunLeveragePositionOperationVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SpokeExecActionParams<K, false, PositionOperationParams<K, PositionDirectCall>>, 'raw'>;
+type UseSetSwapPreferenceVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SetSwapPreferenceAction<K, false>, 'raw'>;
+type UseSetSwapPreferenceVarsHub = UseSetSwapPreferenceVars<HubChainKey>;
+type UseSponsorConfigParams = ReadHookParams<StellarSponsorConfig>;
 type UseStakeAllowanceParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<boolean, {
     payload: Omit<StakeParams<K>, 'action'> | undefined;
 }>;
@@ -1591,6 +1899,175 @@ type UseStakingConfigParams = ReadHookParams<StakingConfig>;
 type UseStakingInfoParams = ReadHookParams<StakingInfo, {
     srcAddress: `0x${string}` | undefined;
     srcChainKey: SpokeChainKey | undefined;
+}>;
+type UseStatusParams = ReadHookParams<Result<SolverIntentStatusResponse, SolverErrorResponse> | undefined, {
+    intentTxHash: Hex | undefined;
+}>;
+type UseStellarAccountActiveParams = ReadHookParams<boolean, {
+    address: string | undefined;
+}>;
+type UseStellarAccountStatusParams = ReadHookParams<StellarAccountStatus, {
+    address: string | undefined;
+}>;
+type UseStellarDestinationCheckParams = ReadHookParams<StellarDestinationReadiness, {
+    chainId: SpokeChainKey | undefined;
+    token: string | undefined;
+    address: string | undefined;
+    amount: bigint | undefined;
+}>;
+type UseStellarTrustlineCheckParams = ReadHookParams<boolean, {
+    token: string | undefined;
+    amount: bigint | undefined;
+    chainId: SpokeChainKey | undefined;
+    walletAddress: string | undefined;
+}>;
+type UseSubmitLeveragePositionIntentVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SpokeExecActionParams<K, false, PositionOperationParams<K, PositionBatchCall>>, 'raw'>;
+type UseSupplyLiquidityVars<K extends SpokeChainKey = SpokeChainKey> = {
+    params: UseCreateSupplyLiquidityParamsResult & {
+        srcChainKey: K;
+        srcAddress: string;
+    };
+    walletProvider: GetWalletProviderType<K>;
+    timeout?: number;
+};
+type UseSupplyVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketSupplyActionParams<K, false>, 'raw'>;
+type UseSwapAllowanceParams<K extends SpokeChainKey> = ReadHookParams<boolean, {
+    payload: CreateIntentParams | CreateLimitOrderParams | undefined;
+    srcChainKey: K | undefined;
+    walletProvider: GetWalletProviderType<K> | undefined;
+}>;
+type UseSwapApprovalStrategyParams<K extends SpokeChainKey = SpokeChainKey> = ReadHookParams<SwapApprovalStrategy, {
+    payload: CreateIntentParams<K> | undefined;
+    walletProvider: GetWalletProviderType<K> | undefined;
+    allowAccountUpgrade?: boolean;
+}>;
+type UseSwapApproveVars<K extends SpokeChainKey = SpokeChainKey> = {
+    params: CreateIntentParams<K> | CreateLimitOrderParams<K>;
+    walletProvider: GetWalletProviderType<K>;
+};
+type UseSwapLifecycleParams<K extends SpokeChainKey = SpokeChainKey> = {
+    intentParams: CreateIntentParams<K> | undefined;
+    srcWalletProvider: GetWalletProviderType<K> | undefined;
+    dstWalletProvider: GetWalletProviderType<SpokeChainKey> | undefined;
+    chainSwitch?: {
+        isWrongChain: boolean;
+        switchChain: () => void | Promise<void>;
+    };
+    dstChainSwitch?: {
+        isWrongChain: boolean;
+        switchChain: () => void | Promise<void>;
+    };
+    externalBlocked?: boolean;
+    allowAccountUpgrade?: boolean;
+    extras?: SwapExtras<K>;
+    timeout?: number;
+    mutationOptions?: MutationHookOptions<SwapWithApprovalResponse, UseSwapWithApprovalVars<K>>;
+};
+type UseSwapVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SwapActionParams<K, false>, 'raw'>;
+type UseSwapWithApprovalVars<K extends SpokeChainKey = SpokeChainKey> = Omit<SwapWithApprovalParams<K>, 'raw'>;
+type UseSwapsApiAllowanceParams = ReadHookParams<AllowanceCheckResponseV2 | undefined, {
+    body: CreateIntentParamsV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiApproveAndBroadcastVars<K extends SpokeChainKey = SpokeChainKey> = {
+    body: CreateIntentParamsV2;
+    walletProvider: GetWalletProviderType<K>;
+    apiConfig?: RequestOverrideConfig;
+    onProgress?: ApprovalProgressListener;
+};
+type UseSwapsApiApproveVars = {
+    body: CreateIntentParamsV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseSwapsApiBroadcastWithApprovalVars = ApprovalOptions & {
+    body: CreateIntentParamsV2;
+    intentTx: EvmRawTransaction;
+    walletProvider: IEvmWalletProvider;
+    apiConfig?: RequestOverrideConfig;
+    onProgress?: ApprovalProgressListener;
+    onBatchSent?: (batchId: string, callCount: number) => void;
+    fallbackOnRefusal?: boolean;
+};
+type UseSwapsApiCancelIntentVars = {
+    body: CancelIntentRequestV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseSwapsApiCreateIntentVars = {
+    body: CreateIntentParamsV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseSwapsApiCreateLimitOrderVars = {
+    body: CreateLimitOrderParamsV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseSwapsApiDeadlineParams = ReadHookParams<DeadlineResponseV2, {
+    query?: DeadlineQueryV2;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiEstimateGasParams = ReadHookParams<GasEstimateResponseV2 | undefined, {
+    body: GasEstimateRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiFilledIntentParams = ReadHookParams<IntentStateV2 | undefined, {
+    txHash: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiIntentExtraDataParams = ReadHookParams<IntentExtraDataResponseV2 | undefined, {
+    body: IntentExtraDataRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiIntentHashParams = ReadHookParams<IntentHashResponseV2 | undefined, {
+    intent: IntentRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiIntentPacketParams = ReadHookParams<IntentPacketResponseV2 | undefined, {
+    body: IntentPacketRequestV2 | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiIntentParams = ReadHookParams<GetIntentResponseV2 | undefined, {
+    txHash: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiPartnerFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
+    amount: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiQuoteParams = ReadHookParams<QuoteResponseV2 | undefined, {
+    body: QuoteRequestV2 | undefined;
+    query?: QuoteQueryV2;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiSolverFeeParams = ReadHookParams<FeeResponseV2 | undefined, {
+    amount: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiStatusParams = ReadHookParams<StatusResponseV2 | undefined, {
+    intentTxHash: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiSubmitIntentVars = {
+    body: SubmitIntentRequestV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseSwapsApiSubmitTxStatusParams = ReadHookParams<SubmitTxStatusResponseV2 | undefined, {
+    txHash: string | undefined;
+    srcChainKey?: string;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiSubmitTxVars = {
+    request: SubmitTxRequestV2;
+    apiConfig?: RequestOverrideConfig;
+};
+type UseSwapsApiTokensByChainParams = ReadHookParams<GetSwapTokensByChainResponseV2 | undefined, {
+    chainKey: string | undefined;
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseSwapsApiTokensParams = ReadHookParams<GetSwapTokensResponseV2, {
+    apiConfig?: RequestOverrideConfig;
+}>;
+type UseTradingWalletBalanceParams = ReadHookParams<RadfiWalletBalance, {
+    walletProvider: IBitcoinWalletProvider | undefined;
+    tradingAddress: string | undefined;
 }>;
 type UseTradingWalletReturn = {
     tradingAddress: string | undefined;
@@ -1611,10 +2088,40 @@ type UseUnstakingInfoWithPenaltyParams = ReadHookParams<UnstakingInfoWithPenalty
     srcAddress: `0x${string}` | undefined;
     srcChainKey: SpokeChainKey | undefined;
 }>;
+type UseUserFormattedSummaryParams = ReadHookParams<FormatUserSummaryResponse<FormatReserveUSDResponse>, {
+    spokeChainKey: SpokeChainKey | undefined;
+    userAddress: string | undefined;
+}>;
+type UseUserReservesDataParams = ReadHookParams<readonly [
+    readonly UserReserveData[],
+    number
+], {
+    spokeChainKey: SpokeChainKey | undefined;
+    userAddress: string | undefined;
+}>;
+type UseWithdrawHubAssetVars<K extends SpokeChainKey = SpokeChainKey> = Omit<WithdrawHubAssetAction<K, false>, 'raw'>;
+type UseWithdrawVars<K extends SpokeChainKey = SpokeChainKey> = Omit<MoneyMarketWithdrawActionParams<K, false>, 'raw'>;
+type UseXBalancesParams = ReadHookParams<Record<string, bigint>, XBalancesInputs>;
+type UseXrpDestinationCheckParams = ReadHookParams<XrpDestinationReadiness, {
+    chainId: SpokeChainKey | undefined;
+    token: string | undefined;
+    address: string | undefined;
+    amount: bigint | undefined;
+    maxAmount?: bigint;
+}>;
+type UseXrpTrustlineReserveCheckParams = ReadHookParams<boolean, {
+    token: string | undefined;
+    address: string | undefined;
+}>;
+type WithdrawParamsCore = Omit<CreateAssetWithdrawParams<SpokeChainKey>, 'srcChainKey' | 'srcAddress'>;
 type WithdrawResult = {
     txId: string;
     fee: number;
 };
+type XrpBlockedReason = Exclude<Extract<XrpDestinationReadiness, {
+    ready: false;
+}>['reason'], 'no_trustline' | 'trustline_limit'>;
+type XrpCheckResult<T> = Pick<UseQueryResult<T>, 'isLoading' | 'isError' | 'data'>;
 type XrpDestinationReader = {
     spoke: {
         xrp: Pick<Sodax['spoke']['xrp'], 'checkDestination'>;

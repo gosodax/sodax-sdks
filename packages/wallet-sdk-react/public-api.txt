@@ -2,7 +2,217 @@
 
 // === @sodax/wallet-sdk-react ===
 
-export abstract class XConnector implements IXConnector {
+export { BatchConnectProgressEvent };
+export { BatchConnectResult };
+export { BatchDisconnectProgressEvent };
+export { BatchDisconnectResult };
+export { BatchOperationStatus };
+export { BitcoinChainEntry };
+export { BitcoinTypeConfig };
+export { CardanoChainEntry };
+export { CardanoTypeConfig };
+export { ChainActions };
+export { ChainActionsRegistry };
+export { ChainEntry };
+export { ChainGroup };
+export { ChainMeta };
+export { ChainTypeConfig };
+export { ChainTypeOf };
+export { ConnectedChain };
+export { ConnectionStatus };
+export { EvmAdapterFields };
+export { EvmChainEntry };
+export { EvmTypeConfig };
+export { IWalletProvider } from '@sodax/types';
+export { IXConnector };
+export { IXService };
+export { InjectiveChainEntry };
+export { InjectiveTypeConfig };
+export { NearChainEntry };
+export { NearTypeConfig };
+export { PrivySource };
+export { SodaxWalletConfig };
+export { SodaxWalletProvider };
+export { SodaxWalletProviderProps };
+export { SolanaAdapterFields };
+export { SolanaChainEntry };
+export { SolanaTypeConfig };
+export { SortConnectorsOptions };
+export { StacksChainEntry };
+export { StacksTypeConfig };
+export { StellarChainEntry };
+export { StellarTypeConfig };
+export { SuiAdapterFields };
+export { SuiChainEntry };
+export { SuiTypeConfig };
+export { TonAdapterFields };
+export { TonChainEntry };
+export { TonTypeConfig };
+export { TronChainEntry };
+export { TronTypeConfig };
+export { UseBatchConnectOptions };
+export { UseBatchConnectResult };
+export { UseBatchDisconnectOptions };
+export { UseBatchDisconnectResult };
+export { UseChainGroupsOptions };
+export { UseConnectedChainsOptions };
+export { UseConnectedChainsResult };
+export { UseConnectionFlowResult };
+export { UseEvmSwitchChainOptions };
+export { UseEvmSwitchChainReturn };
+export { UseIsWalletInstalledOptions };
+export { UseWalletModalOptions };
+export { UseWalletModalResult };
+export { UseWalletProviderOptions };
+export { UseXAccountOptions };
+export { UseXConnectionOptions };
+export { UseXConnectorsOptions };
+export { UseXDisconnectArgs };
+export { UseXServiceOptions };
+export { WalletConfigProvider };
+export { WalletDefaultsByKey };
+export { WalletModalState };
+export { XAccount };
+export { XConnection };
+export { XConnector };
+export { XService };
+export { XSignMessageVariables };
+export { XrpChainEntry };
+export { XrpTypeConfig };
+export { ZcashChainEntry };
+export { ZcashTypeConfig };
+export { getEntryDefaults };
+export { getRpcUrl };
+export { getWagmiChainId };
+export { getXChainType };
+export { getXService };
+export { isNativeToken };
+export { resolveEvmDefaults };
+export { sortConnectors };
+export { useBatchConnect };
+export { useBatchDisconnect };
+export { useChainGroups };
+export { useConnectedChains };
+export { useConnectionFlow };
+export { useEnabledChainTypes };
+export { useEnabledChains };
+export { useEvmSwitchChain };
+export { useIsChainEnabled };
+export { useIsWalletInstalled };
+export { useWalletConfig };
+export { useWalletModal };
+export { useWalletProvider };
+export { useXAccount };
+export { useXAccounts };
+export { useXConnect };
+export { useXConnection };
+export { useXConnections };
+export { useXConnectors };
+export { useXConnectorsByChain };
+export { useXDisconnect };
+export { useXService };
+export { useXServices };
+export { useXSignMessage };
+
+// === @sodax/wallet-sdk-react/xchains/bitcoin ===
+
+export { BitcoinHanaXConnector };
+export { BitcoinXConnector };
+export { BitcoinXService };
+export { BtcWalletAddressType } from '@sodax/types';
+export { OKXXConnector };
+export { UnisatXConnector };
+export { XverseXConnector };
+export { useBitcoinXConnectors };
+
+// === @sodax/wallet-sdk-react/xchains/cardano ===
+
+export { CardanoXConnector };
+export { CardanoXService };
+
+// === @sodax/wallet-sdk-react/xchains/evm ===
+
+export { EvmXConnector };
+export { EvmXService };
+export { createWagmiConfig as createWagmi };
+export { createWagmiConfig };
+export { tryCookieToInitialState };
+
+// === @sodax/wallet-sdk-react/xchains/injective ===
+
+export { InjectiveXConnector };
+export { InjectiveXService };
+
+// === @sodax/wallet-sdk-react/xchains/near ===
+
+export { NearXConnector };
+export { NearXService };
+
+// === @sodax/wallet-sdk-react/xchains/solana ===
+
+export { SolanaXConnector };
+export { SolanaXService };
+
+// === @sodax/wallet-sdk-react/xchains/stacks ===
+
+export { STACKS_PROVIDERS };
+export { StacksProviderConfig };
+export { StacksXConnector };
+export { StacksXService };
+export { useStacksXConnectors };
+
+// === @sodax/wallet-sdk-react/xchains/stellar ===
+
+export { StellarWalletsKitXConnector };
+export { StellarXService };
+
+// === @sodax/wallet-sdk-react/xchains/sui ===
+
+export { SuiXConnector };
+export { SuiXService };
+
+// === @sodax/wallet-sdk-react/xchains/ton ===
+
+export { TonXConnector };
+export { TonXService };
+
+// === @sodax/wallet-sdk-react/xchains/tron ===
+
+export { TronXConnector };
+export { TronXService };
+
+// === @sodax/wallet-sdk-react/xchains/xrp ===
+
+export { XrpXConnector };
+export { XrpXService };
+
+// === @sodax/wallet-sdk-react/xchains/zcash ===
+
+export { ZcashXConnector };
+export { ZcashXService };
+
+// === @sodax/wallet-sdk-react/privy ===
+
+export { PRIVY_CONNECTOR_ID };
+export { PrivyOptions };
+export { privy };
+
+// === @sodax/wallet-sdk-react/solana-wallet-adapter ===
+
+
+
+// === declarations ===
+
+abstract class BitcoinXConnector extends XConnector {
+    protected readonly defaults: BitcoinWalletDefaults | undefined;
+    constructor(name: string, id: string, defaults?: BitcoinWalletDefaults);
+    getXService(): BitcoinXService;
+    abstract connect(): Promise<XAccount | undefined>;
+    abstract disconnect(): Promise<void>;
+    abstract getWalletProvider(): IBitcoinWalletProvider | undefined;
+    abstract recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+}
+abstract class XConnector implements IXConnector {
     readonly xChainType: ChainType;
     readonly name: string;
     readonly _id: string;
@@ -15,7 +225,7 @@ export abstract class XConnector implements IXConnector {
     get isInstalled(): boolean;
     get installUrl(): string | undefined;
 }
-export abstract class XService implements IXServiceBase {
+abstract class XService implements IXServiceBase {
     readonly xChainType: ChainType;
     constructor(xChainType: ChainType);
     getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
@@ -24,48 +234,402 @@ export abstract class XService implements IXServiceBase {
     setXConnectors(xConnectors: IXConnector[]): void;
     getXConnectorById(xConnectorId: string): IXConnector | undefined;
 }
-export const SodaxWalletProvider: ({ children, config }: SodaxWalletProviderProps) => import("react/jsx-runtime").JSX.Element;
-export const WalletConfigProvider: import("react").Provider<SodaxWalletConfig | null>;
-export const getWagmiChainId: (xChainId: SpokeChainKey) => number;
-export const isNativeToken: (xToken: XToken) => boolean;
-export function getEntryDefaults<K extends ChainKey>(entry: ChainEntry<K> | undefined): WalletDefaultsByKey<K> | undefined;
-export function getRpcUrl<K extends ChainKey>(entry: ChainEntry<K> | undefined): string | undefined;
-export function getXChainType<K extends SpokeChainKey>(xChainId: K | undefined): GetXChainReturnType<K | undefined>;
-export function getXService(xChainType: ChainType): XService;
-export function resolveEvmDefaults(activeChainId: number | undefined, evmChains: Partial<Record<EvmChainKey, EvmChainEntry>> | undefined): EvmWalletDefaults | undefined;
-export function sortConnectors<T extends IXConnector>(connectors: readonly T[], options?: SortConnectorsOptions): T[];
-export function useBatchConnect({ connectors, skipConnected, onProgress }: UseBatchConnectOptions): UseBatchConnectResult;
-export function useBatchDisconnect({ connectors, onProgress }?: UseBatchDisconnectOptions): UseBatchDisconnectResult;
-export function useChainGroups({ order }?: UseChainGroupsOptions): ChainGroup[];
-export function useConnectedChains({ order }?: UseConnectedChainsOptions): UseConnectedChainsResult;
-export function useConnectionFlow(): UseConnectionFlowResult;
-export function useEnabledChainTypes(): ChainType[];
-export function useEnabledChains(): ChainType[];
-export function useEvmSwitchChain({ xChainId }: UseEvmSwitchChainOptions): UseEvmSwitchChainReturn;
-export function useIsChainEnabled(chainType: ChainType): boolean;
-export function useIsWalletInstalled(options: UseIsWalletInstalledOptions): boolean;
-export function useWalletConfig(): SodaxWalletConfig;
-export function useWalletModal({ onConnected, hydrationTimeoutMs }?: UseWalletModalOptions): UseWalletModalResult;
-export function useWalletProvider<S extends SpokeChainKey>(options: {
+class BitcoinHanaXConnector extends BitcoinXConnector {
+    addressPurpose: AddressPurpose;
+    constructor(defaults?: BitcoinWalletDefaults);
+    setAddressPurpose(type: BtcWalletAddressType): void;
+    static isAvailable(): boolean;
+    get isInstalled(): boolean;
+    get installUrl(): string;
+    get icon(): string;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    getWalletProvider(): IBitcoinWalletProvider | undefined;
+    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+}
+class BitcoinXService extends XService {
+    private constructor();
+    static getInstance(rpcUrl?: string): BitcoinXService;
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+}
+class CardanoXConnector extends XConnector {
+    constructor();
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string;
+    get isInstalled(): boolean;
+    get installUrl(): string;
+    getWallet(): CardanoWalletLike;
+}
+class CardanoXService extends XService {
+    rpcUrl: string | undefined;
+    private constructor();
+    static getInstance(config?: {
+        rpcUrl?: string;
+    }): CardanoXService;
+    getBalance(address: string | undefined, _xToken: XToken): Promise<bigint>;
+}
+class CustomSorobanServer extends RpcServer {
+    constructor(serverUrl: string, customHeaders: Record<string, string>);
+    simulateTransaction(tx: Transaction): Promise<Api.SimulateTransactionResponse>;
+    sendTransaction(tx: Transaction | FeeBumpTransaction): Promise<Api.SendTransactionResponse>;
+    getTransaction(hash: string): Promise<Api.GetTransactionResponse>;
+}
+class EvmXConnector extends XConnector {
+    connector: Connector;
+    constructor(connector: Connector);
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get id(): string;
+    get icon(): string | undefined;
+}
+class EvmXService extends XService {
+    wagmiConfig: Config | undefined;
+    private constructor();
+    static getInstance(): EvmXService;
+    _getTokenBalance(address: string | undefined, chainId: number, tokenAddress: string): Promise<bigint>;
+    _getChainBalance(address: string | undefined, chainId: number): Promise<bigint>;
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+    getBalances(address: string | undefined, xTokens: XToken[]): Promise<Record<string, bigint>>;
+}
+class FeeBumpTransaction extends TransactionBase<FeeBumpTransaction> {
+    constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
+    get innerTransaction(): Transaction;
+    get operations(): OperationRecord[];
+    get feeSource(): string;
+    signatureBase(): Uint8Array;
+    toEnvelope(): TransactionEnvelope;
+}
+class InjectiveXConnector extends XConnector {
+    constructor(name: string, wallet: Wallet);
+    getXService(): InjectiveXService;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string | undefined;
+    get isInstalled(): boolean;
+}
+class InjectiveXService extends XService {
+    walletStrategy: WalletStrategy;
+    indexerGrpcAccountPortfolioApi: IndexerGrpcAccountPortfolioApi;
+    chainGrpcWasmApi: ChainGrpcWasmApi;
+    msgBroadcaster: MsgBroadcaster;
+    private constructor();
+    static getInstance(rpcConfig?: InjectiveRpcConfig): InjectiveXService;
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+}
+class Memo<T extends MemoType = MemoType> {
+    constructor(type: MemoType.None, value?: null);
+    constructor(type: MemoType.Hash | MemoType.Return, value: Uint8Array);
+    constructor(type: MemoType.Hash | MemoType.ID | MemoType.Return | MemoType.Text, value: string);
+    constructor(type: T, value: MemoValue);
+    get type(): T;
+    set type(_type: T);
+    get value(): MemoTypeToValue<T>;
+    set value(_value: MemoTypeToValue<T>);
+    static none(): Memo<MemoTypeNone>;
+    static text(text: string | Uint8Array): Memo<MemoTypeText>;
+    static id(id: string): Memo<MemoTypeID>;
+    static hash(hash: Uint8Array | string): Memo<MemoTypeHash>;
+    static return(hash: Uint8Array | string): Memo<MemoTypeReturn>;
+    toXdrObject(): Memo;
+    static fromXdrObject(object: Memo): Memo;
+    toXDRObject(): Memo;
+    static fromXDRObject(object: Memo): Memo;
+}
+class NearXConnector extends XConnector {
+    _wallet: NearWalletBase;
+    constructor(wallet: NearWalletBase);
+    getXService(): NearXService;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string;
+}
+class NearXService extends XService {
+    walletSelector: NearConnector;
+    rpcUrl: string;
+    private constructor();
+    static getInstance(rpcUrl?: string): NearXService;
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+}
+class OKXXConnector extends BitcoinXConnector {
+    constructor(defaults?: BitcoinWalletDefaults);
+    static isAvailable(): boolean;
+    get isInstalled(): boolean;
+    get installUrl(): string;
+    get icon(): string;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    getWalletProvider(): IBitcoinWalletProvider | undefined;
+    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+}
+class SolanaXConnector extends XConnector {
+    wallet: SolanaWallet;
+    constructor(wallet: SolanaWallet);
+    getXService(): SolanaXService;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string;
+    get isInstalled(): boolean;
+    get installUrl(): string | undefined;
+}
+class SolanaXService extends XService {
+    connection: SolanaConnection | undefined;
+    wallet: SolanaWalletState | undefined;
+    private constructor();
+    static getInstance(): SolanaXService;
+    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+}
+class StacksXConnector extends XConnector {
+    constructor(config: StacksProviderConfig);
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string;
+    get isInstalled(): boolean;
+    get installUrl(): string | undefined;
+    getProvider(): StacksProvider | undefined;
+}
+class StacksXService extends XService {
+    network: StacksNetwork;
+    private constructor();
+    static getInstance(network?: StacksNetworkName | StacksNetwork): StacksXService;
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+}
+class StellarWalletsKitXConnector extends XConnector {
+    _wallet: StellarWalletType;
+    constructor(wallet: StellarWalletType);
+    getXService(): StellarXService;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string;
+    get isInstalled(): boolean;
+    get installUrl(): string | undefined;
+}
+class StellarXService extends XService {
+    walletsKit: StellarWalletsKit;
+    server: HorizonServer;
+    sorobanServer: CustomSorobanServer;
+    private constructor();
+    static getInstance(horizonRpcUrl?: string, sorobanRpcUrl?: string): StellarXService;
+    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+}
+class SuiXConnector extends XConnector {
+    readonly wallet: {
+        id: string;
+        name: string;
+        icon?: string;
+    };
+    constructor(wallet: UiWallet);
+    getXService(): SuiXService;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string | undefined;
+}
+class SuiXService extends XService {
+    suiClient: SuiClientLike | undefined;
+    suiWallet: unknown;
+    suiAccount: unknown;
+    private constructor();
+    static getInstance(): SuiXService;
+    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
+}
+class TonXConnector extends XConnector {
+    constructor();
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string;
+    get isInstalled(): boolean;
+    getTonConnect(): TonConnectLike;
+}
+class TonXService extends XService {
+    rpcUrl: string;
+    manifestUrl?: string;
+    private constructor();
+    static getInstance(config?: TonXServiceConfig): TonXService;
+    tonConnect(): Promise<NonNullable<TonXService['ui']>>;
+    get connectedUi(): TonXService['ui'];
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+}
+class Transaction extends TransactionBase<Transaction | TransactionV0> {
+    constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
+    get timeBounds(): {
+        minTime: string;
+        maxTime: string;
+    } | undefined;
+    set timeBounds(_value: {
+        minTime: string;
+        maxTime: string;
+    } | undefined);
+    get ledgerBounds(): {
+        minLedger: number;
+        maxLedger: number;
+    } | undefined;
+    set ledgerBounds(_value: {
+        minLedger: number;
+        maxLedger: number;
+    } | undefined);
+    get minAccountSequence(): string | undefined;
+    set minAccountSequence(_value: string | undefined);
+    get minAccountSequenceAge(): bigint | undefined;
+    set minAccountSequenceAge(_value: bigint | undefined);
+    get minAccountSequenceLedgerGap(): number | undefined;
+    set minAccountSequenceLedgerGap(_value: number | undefined);
+    get extraSigners(): SignerKey[] | undefined;
+    set extraSigners(_value: SignerKey[] | undefined);
+    get sequence(): string;
+    set sequence(_value: string);
+    get source(): string;
+    set source(_value: string);
+    get operations(): OperationRecord[];
+    set operations(_value: OperationRecord[]);
+    get memo(): Memo<MemoType>;
+    set memo(_value: Memo<MemoType>);
+    signatureBase(): Uint8Array;
+    toEnvelope(): TransactionEnvelope;
+    getClaimableBalanceId(opIndex: number): string;
+}
+class TronXConnector extends XConnector {
+    constructor();
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string;
+    get isInstalled(): boolean;
+    get installUrl(): string | undefined;
+    getProvider(): TronProvider | undefined;
+    getTronWeb(): TronWebLike | undefined;
+    signMessage(message: string, address: string): Promise<string>;
+}
+class TronXService extends XService {
+    rpcUrl: string;
+    private constructor();
+    static getInstance(config?: {
+        rpcUrl?: string;
+    }): TronXService;
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+}
+class UnisatXConnector extends BitcoinXConnector {
+    constructor(defaults?: BitcoinWalletDefaults);
+    static isAvailable(): boolean;
+    get isInstalled(): boolean;
+    get installUrl(): string;
+    get icon(): string;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    getWalletProvider(): IBitcoinWalletProvider | undefined;
+    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+}
+class XrpXConnector extends XConnector {
+    constructor();
+    static detect(): Promise<boolean>;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string;
+    get isInstalled(): boolean;
+    get installUrl(): string | undefined;
+    getGemWallet(): GemWalletLike;
+}
+class XrpXService extends XService {
+    rpcUrl: string;
+    private constructor();
+    static getInstance(config?: {
+        rpcUrl?: string;
+    }): XrpXService;
+    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
+}
+class XverseXConnector extends BitcoinXConnector {
+    addressPurpose: AddressPurpose;
+    constructor(defaults?: BitcoinWalletDefaults);
+    setAddressPurpose(type: BtcWalletAddressType): void;
+    static isAvailable(): boolean;
+    get isInstalled(): boolean;
+    get installUrl(): string;
+    get icon(): string;
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    getWalletProvider(): IBitcoinWalletProvider | undefined;
+    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
+}
+class ZcashXConnector extends XConnector {
+    constructor();
+    connect(): Promise<XAccount | undefined>;
+    disconnect(): Promise<void>;
+    get icon(): string;
+    get isInstalled(): boolean;
+    get installUrl(): string;
+    getWallet(): ZcashWalletLike;
+}
+class ZcashXService extends XService {
+    rpcUrl: string | undefined;
+    private constructor();
+    static getInstance(config?: {
+        rpcUrl?: string;
+    }): ZcashXService;
+    getBalance(address: string | undefined, _xToken: XToken): Promise<bigint>;
+}
+const PRIVY_CONNECTOR_ID: "privy";
+const STACKS_PROVIDERS: StacksProviderConfig[];
+const SodaxWalletProvider: ({ children, config }: SodaxWalletProviderProps) => import("react/jsx-runtime").JSX.Element;
+const WalletConfigProvider: import("react").Provider<SodaxWalletConfig | null>;
+const createWagmiConfig: (evmChains?: EvmTypeConfig['chains'], options?: WagmiOptions & {
+    connectors?: CreateConnectorFn[];
+}) => Config;
+const getWagmiChainId: (xChainId: SpokeChainKey) => number;
+const isNativeToken: (xToken: XToken) => boolean;
+function getEntryDefaults<K extends ChainKey>(entry: ChainEntry<K> | undefined): WalletDefaultsByKey<K> | undefined;
+function getRpcUrl<K extends ChainKey>(entry: ChainEntry<K> | undefined): string | undefined;
+function getXChainType<K extends SpokeChainKey>(xChainId: K | undefined): GetXChainReturnType<K | undefined>;
+function getXService(xChainType: ChainType): XService;
+function privy(options: PrivyOptions): PrivySource;
+function resolveEvmDefaults(activeChainId: number | undefined, evmChains: Partial<Record<EvmChainKey, EvmChainEntry>> | undefined): EvmWalletDefaults | undefined;
+function sortConnectors<T extends IXConnector>(connectors: readonly T[], options?: SortConnectorsOptions): T[];
+function tryCookieToInitialState(config: Config, cookie: string | null | undefined): State | undefined;
+function useBatchConnect({ connectors, skipConnected, onProgress }: UseBatchConnectOptions): UseBatchConnectResult;
+function useBatchDisconnect({ connectors, onProgress }?: UseBatchDisconnectOptions): UseBatchDisconnectResult;
+function useBitcoinXConnectors(): BitcoinXConnector[];
+function useChainGroups({ order }?: UseChainGroupsOptions): ChainGroup[];
+function useConnectedChains({ order }?: UseConnectedChainsOptions): UseConnectedChainsResult;
+function useConnectionFlow(): UseConnectionFlowResult;
+function useEnabledChainTypes(): ChainType[];
+function useEnabledChains(): ChainType[];
+function useEvmSwitchChain({ xChainId }: UseEvmSwitchChainOptions): UseEvmSwitchChainReturn;
+function useIsChainEnabled(chainType: ChainType): boolean;
+function useIsWalletInstalled(options: UseIsWalletInstalledOptions): boolean;
+function useStacksXConnectors(): StacksXConnector[];
+function useWalletConfig(): SodaxWalletConfig;
+function useWalletModal({ onConnected, hydrationTimeoutMs }?: UseWalletModalOptions): UseWalletModalResult;
+function useWalletProvider<S extends SpokeChainKey>(options: {
     xChainId: S;
     xChainType?: never;
 }): GetWalletProviderType<GetChainType<S>> | undefined;
-export function useWalletProvider<K extends ChainType | undefined>(options?: {
+function useWalletProvider<K extends ChainType | undefined>(options?: {
     xChainId?: never;
     xChainType?: K;
 }): GetWalletProviderReturnType<K> | undefined;
-export function useXAccount({ xChainId, xChainType }: UseXAccountOptions): XAccount;
-export function useXAccounts(): Partial<Record<"BITCOIN" | "CARDANO" | "EVM" | "INJECTIVE" | "NEAR" | "SOLANA" | "STACKS" | "STELLAR" | "SUI" | "TON" | "TRON" | "XRP" | "ZCASH", XAccount>>;
-export function useXConnect(): UseMutationResult<XAccount | undefined, Error, IXConnector>;
-export function useXConnection({ xChainType }?: UseXConnectionOptions): XConnection | undefined;
-export function useXConnections(): Partial<Record<ChainType, XConnection>>;
-export function useXConnectors({ xChainType }?: UseXConnectorsOptions): IXConnector[];
-export function useXConnectorsByChain(): Partial<Record<ChainType, IXConnector[]>>;
-export function useXDisconnect(): (args: UseXDisconnectArgs) => Promise<void>;
-export function useXService({ xChainType }?: UseXServiceOptions): XService | undefined;
-export function useXServices(): Partial<Record<ChainType, XService>>;
-export function useXSignMessage(): UseMutationResult<SignMessageReturnType, Error, XSignMessageVariables, unknown>;
-export interface IXConnector {
+function useXAccount({ xChainId, xChainType }: UseXAccountOptions): XAccount;
+function useXAccounts(): Partial<Record<"BITCOIN" | "CARDANO" | "EVM" | "INJECTIVE" | "NEAR" | "SOLANA" | "STACKS" | "STELLAR" | "SUI" | "TON" | "TRON" | "XRP" | "ZCASH", XAccount>>;
+function useXConnect(): UseMutationResult<XAccount | undefined, Error, IXConnector>;
+function useXConnection({ xChainType }?: UseXConnectionOptions): XConnection | undefined;
+function useXConnections(): Partial<Record<ChainType, XConnection>>;
+function useXConnectors({ xChainType }?: UseXConnectorsOptions): IXConnector[];
+function useXConnectorsByChain(): Partial<Record<ChainType, IXConnector[]>>;
+function useXDisconnect(): (args: UseXDisconnectArgs) => Promise<void>;
+function useXService({ xChainType }?: UseXServiceOptions): XService | undefined;
+function useXServices(): Partial<Record<ChainType, XService>>;
+function useXSignMessage(): UseMutationResult<SignMessageReturnType, Error, XSignMessageVariables, unknown>;
+global {
+    interface Window {
+        okxwallet?: {
+            bitcoin?: OKXBitcoinWallet;
+        };
+    }
+}
+global {
+    interface Window {
+        unisat?: UnisatWallet;
+    }
+}
+interface IXConnector {
     readonly xChainType: ChainType;
     readonly name: string;
     readonly _id: string;
@@ -77,11 +641,59 @@ export interface IXConnector {
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
 }
-export interface IXService extends IXServiceBase {
+interface IXService extends IXServiceBase {
     getXConnectors(): IXConnector[];
     getXConnectorById(xConnectorId: string): IXConnector | undefined;
 }
-export type BatchConnectProgressEvent = {
+interface OKXBitcoinWallet {
+    getAccounts(): Promise<string[]>;
+    getPublicKey(): Promise<string>;
+    signPsbt(psbtHex: string, options?: {
+        autoFinalized?: boolean;
+    }): Promise<string>;
+    signMessage(message: string, type?: 'bip322-simple' | 'ecdsa'): Promise<string>;
+    connect(): Promise<{
+        address: string;
+        publicKey: string;
+    }>;
+    sendBitcoin(toAddress: string, satoshis: number): Promise<string>;
+}
+interface StacksProviderConfig {
+    id: string;
+    name: string;
+    icon: string;
+    installUrl?: string;
+}
+interface SuiClientLike {
+    core: {
+        getBalance(input: {
+            owner: string;
+            coinType: string;
+        }): Promise<{
+            balance: {
+                balance: string;
+            };
+        }>;
+    };
+}
+interface TronProvider {
+    request: (args: {
+        method: string;
+        params?: unknown;
+    }) => Promise<unknown>;
+    tronWeb?: TronWebLike;
+}
+interface UnisatWallet {
+    getAccounts(): Promise<string[]>;
+    getPublicKey(): Promise<string>;
+    signPsbt(psbtHex: string, options?: {
+        autoFinalized?: boolean;
+    }): Promise<string>;
+    signMessage(message: string, type?: 'bip322-simple' | 'ecdsa'): Promise<string>;
+    requestAccounts(): Promise<string[]>;
+    sendBitcoin(address: string, satoshis: number): Promise<string>;
+}
+type BatchConnectProgressEvent = {
     chainType: ChainType;
     outcome: 'success';
 } | {
@@ -92,7 +704,7 @@ export type BatchConnectProgressEvent = {
     chainType: ChainType;
     outcome: 'skipped';
 };
-export type BatchConnectResult = {
+type BatchConnectResult = {
     successful: ChainType[];
     failed: Array<{
         chainType: ChainType;
@@ -100,7 +712,7 @@ export type BatchConnectResult = {
     }>;
     skipped: ChainType[];
 };
-export type BatchDisconnectProgressEvent = {
+type BatchDisconnectProgressEvent = {
     chainType: ChainType;
     outcome: 'success';
 } | {
@@ -108,30 +720,30 @@ export type BatchDisconnectProgressEvent = {
     outcome: 'failure';
     error: Error;
 };
-export type BatchDisconnectResult = {
+type BatchDisconnectResult = {
     successful: ChainType[];
     failed: Array<{
         chainType: ChainType;
         error: Error;
     }>;
 };
-export type BatchOperationStatus = 'idle' | 'running' | 'done';
-export type BitcoinChainEntry = BitcoinRpcConfig & {
+type BatchOperationStatus = 'idle' | 'running' | 'done';
+type BitcoinChainEntry = BitcoinRpcConfig & {
     defaults?: BitcoinWalletDefaults;
 };
-export type BitcoinTypeConfig = ChainTypeConfig<'BITCOIN'>;
-export type CardanoChainEntry = SimpleChainEntry<CardanoWalletDefaults>;
-export type CardanoTypeConfig = ChainTypeConfig<'CARDANO'>;
-export type ChainActions = {
+type BitcoinTypeConfig = ChainTypeConfig<'BITCOIN'>;
+type CardanoChainEntry = SimpleChainEntry<CardanoWalletDefaults>;
+type CardanoTypeConfig = ChainTypeConfig<'CARDANO'>;
+type ChainActions = {
     connect: (xConnectorId: string) => Promise<XAccount | undefined>;
     disconnect: () => Promise<void>;
     getConnectors: () => IXConnector[];
     getConnection: () => XConnection | undefined;
     signMessage?: (message: string) => Promise<string>;
 };
-export type ChainActionsRegistry = Partial<Record<ChainType, ChainActions>>;
-export type ChainEntry<K extends ChainKey = ChainKey> = ChainMeta[ChainTypeOf<K>]['entry'];
-export type ChainGroup = {
+type ChainActionsRegistry = Partial<Record<ChainType, ChainActions>>;
+type ChainEntry<K extends ChainKey = ChainKey> = ChainMeta[ChainTypeOf<K>]['entry'];
+type ChainGroup = {
     chainType: ChainType;
     chainIds: readonly SpokeChainKey[];
     displayName: string;
@@ -140,533 +752,6 @@ export type ChainGroup = {
     account: XAccount | undefined;
     connectorId: string | undefined;
 };
-export type ChainMeta = {
-    EVM: {
-        keys: EvmChainKey;
-        entry: EvmChainEntry;
-        defaults: EvmWalletDefaults;
-        adapter: EvmAdapterFields;
-    };
-    SOLANA: {
-        keys: SolanaChainKey;
-        entry: SolanaChainEntry;
-        defaults: SolanaWalletDefaults;
-        adapter: SolanaAdapterFields;
-    };
-    SUI: {
-        keys: SuiChainKey;
-        entry: SuiChainEntry;
-        defaults: SuiWalletDefaults;
-        adapter: SuiAdapterFields;
-    };
-    NEAR: {
-        keys: NearChainKey;
-        entry: NearChainEntry;
-        defaults: NearWalletDefaults;
-        adapter: {};
-    };
-    STELLAR: {
-        keys: StellarChainKey;
-        entry: StellarChainEntry;
-        defaults: StellarWalletDefaults;
-        adapter: {};
-    };
-    BITCOIN: {
-        keys: BitcoinChainKey;
-        entry: BitcoinChainEntry;
-        defaults: BitcoinWalletDefaults;
-        adapter: {};
-    };
-    INJECTIVE: {
-        keys: InjectiveChainKey;
-        entry: InjectiveChainEntry;
-        defaults: InjectiveWalletDefaults;
-        adapter: {};
-    };
-    STACKS: {
-        keys: StacksChainKey;
-        entry: StacksChainEntry;
-        defaults: StacksWalletDefaults;
-        adapter: {};
-    };
-    TRON: {
-        keys: TronChainKey;
-        entry: TronChainEntry;
-        defaults: TronWalletDefaults;
-        adapter: {};
-    };
-    XRP: {
-        keys: XrpChainKey;
-        entry: XrpChainEntry;
-        defaults: XrpWalletDefaults;
-        adapter: {};
-    };
-    TON: {
-        keys: TonChainKey;
-        entry: TonChainEntry;
-        defaults: TonWalletDefaults;
-        adapter: TonAdapterFields;
-    };
-    ZCASH: {
-        keys: ZcashChainKey;
-        entry: ZcashChainEntry;
-        defaults: ZcashWalletDefaults;
-        adapter: {};
-    };
-    CARDANO: {
-        keys: CardanoChainKey;
-        entry: CardanoChainEntry;
-        defaults: CardanoWalletDefaults;
-        adapter: {};
-    };
-};
-export type ChainTypeConfig<T extends ChainType> = Merge<ChainMeta[T]['adapter'], {
-    connectors?: IXConnector[];
-    chains?: Partial<Record<ChainMeta[T]['keys'], ChainMeta[T]['entry']>>;
-}>;
-export type ChainTypeOf<K extends ChainKey> = (typeof baseChainInfo)[K]['type'];
-export type ConnectedChain = {
-    chainType: ChainType;
-    account: XAccount;
-    connectorId: string;
-    connectorName: string | undefined;
-    connectorIcon: string | undefined;
-};
-export type ConnectionStatus = 'idle' | 'connecting' | 'success' | 'error';
-export type EvmAdapterFields = {
-    reconnectOnMount?: boolean;
-    ssr?: boolean;
-    persistKey?: string;
-    initialState?: State;
-    walletConnect?: WalletConnectParameters;
-    privy?: PrivySource;
-};
-export type EvmChainEntry = SimpleChainEntry<EvmWalletDefaults>;
-export type EvmTypeConfig = ChainTypeConfig<'EVM'>;
-export type InjectiveChainEntry = InjectiveRpcConfig & {
-    defaults?: InjectiveWalletDefaults;
-};
-export type InjectiveTypeConfig = ChainTypeConfig<'INJECTIVE'>;
-export type NearChainEntry = SimpleChainEntry<NearWalletDefaults>;
-export type NearTypeConfig = ChainTypeConfig<'NEAR'>;
-export type PrivySource = {
-    readonly kind: 'privy';
-};
-export type SodaxWalletConfig = {
-    [T in ChainType]?: ChainTypeConfig<T>;
-};
-export type SodaxWalletProviderProps = {
-    children: ReactNode;
-    config: SodaxWalletConfig;
-};
-export type SolanaAdapterFields = {
-    autoConnect?: boolean;
-};
-export type SolanaChainEntry = SimpleChainEntry<SolanaWalletDefaults>;
-export type SolanaTypeConfig = ChainTypeConfig<'SOLANA'>;
-export type SortConnectorsOptions = {
-    preferred?: readonly string[];
-};
-export type StacksChainEntry = StacksNetworkName | (StacksNetworkLike & {
-    defaults?: StacksWalletDefaults;
-});
-export type StacksTypeConfig = ChainTypeConfig<'STACKS'>;
-export type StellarChainEntry = StellarRpcConfig & {
-    defaults?: StellarWalletDefaults;
-};
-export type StellarTypeConfig = ChainTypeConfig<'STELLAR'>;
-export type SuiAdapterFields = {
-    autoConnect?: boolean;
-    network?: 'mainnet' | 'testnet';
-};
-export type SuiChainEntry = {
-    defaults?: SuiWalletDefaults;
-} & ({
-    grpcUrl?: string;
-    rpcUrl?: never;
-} | {
-    grpcUrl?: never;
-    rpcUrl?: string;
-});
-export type SuiTypeConfig = ChainTypeConfig<'SUI'>;
-export type TonAdapterFields = {
-    manifestUrl?: string;
-};
-export type TonChainEntry = SimpleChainEntry<TonWalletDefaults>;
-export type TonTypeConfig = ChainTypeConfig<'TON'>;
-export type TronChainEntry = SimpleChainEntry<TronWalletDefaults>;
-export type TronTypeConfig = ChainTypeConfig<'TRON'>;
-export type UseBatchConnectOptions = {
-    connectors: readonly string[];
-    skipConnected?: boolean;
-    onProgress?: (event: BatchConnectProgressEvent) => void;
-};
-export type UseBatchConnectResult = {
-    run: () => Promise<BatchConnectResult>;
-    status: BatchOperationStatus;
-    result: BatchConnectResult | null;
-    reset: () => void;
-};
-export type UseBatchDisconnectOptions = {
-    connectors?: readonly string[];
-    onProgress?: (event: BatchDisconnectProgressEvent) => void;
-};
-export type UseBatchDisconnectResult = {
-    run: () => Promise<BatchDisconnectResult>;
-    status: BatchOperationStatus;
-    result: BatchDisconnectResult | null;
-    reset: () => void;
-};
-export type UseChainGroupsOptions = {
-    order?: readonly ChainType[];
-};
-export type UseConnectedChainsOptions = {
-    order?: readonly ChainType[];
-};
-export type UseConnectedChainsResult = {
-    chains: ConnectedChain[];
-    total: number;
-    status: 'loading' | 'ready';
-};
-export type UseConnectionFlowResult = {
-    status: ConnectionStatus;
-    error: Error | null;
-    activeConnector: XConnector | null;
-    activeChainType: ChainType | null;
-    connect: (connector: XConnector) => Promise<XAccount | undefined>;
-    disconnect: (args: UseXDisconnectArgs) => Promise<void>;
-    retry: () => Promise<XAccount | undefined>;
-    reset: () => void;
-};
-export type UseEvmSwitchChainOptions = {
-    xChainId: SpokeChainKey;
-};
-export type UseEvmSwitchChainReturn = {
-    isWrongChain: boolean;
-    handleSwitchChain: () => void;
-};
-export type UseIsWalletInstalledOptions = {
-    connectors: readonly string[];
-    chainType?: ChainType;
-} | {
-    connectors?: readonly string[];
-    chainType: ChainType;
-};
-export type UseWalletModalOptions = {
-    onConnected?: (chainType: ChainType, account: XAccount) => void | Promise<void>;
-    hydrationTimeoutMs?: number;
-};
-export type UseWalletModalResult = {
-    state: WalletModalState;
-    open: () => void;
-    close: () => void;
-    back: () => void;
-    selectChain: (chainType: ChainType) => void;
-    selectWallet: (connector: XConnector) => Promise<XAccount | undefined>;
-    retry: () => Promise<XAccount | undefined>;
-};
-export type UseWalletProviderOptions = {
-    xChainId?: SpokeChainKey;
-    xChainType?: ChainType;
-};
-export type UseXAccountOptions = {
-    xChainId: SpokeChainKey;
-    xChainType?: never;
-} | {
-    xChainType: ChainType;
-    xChainId?: never;
-};
-export type UseXConnectionOptions = {
-    xChainType?: ChainType;
-};
-export type UseXConnectorsOptions = {
-    xChainType?: ChainType;
-};
-export type UseXDisconnectArgs = {
-    xChainType: ChainType;
-};
-export type UseXServiceOptions = {
-    xChainType?: ChainType;
-};
-export type WalletDefaultsByKey<K extends ChainKey> = ChainMeta[ChainTypeOf<K>]['defaults'];
-export type WalletModalState = {
-    kind: 'closed';
-} | {
-    kind: 'chainSelect';
-} | {
-    kind: 'walletSelect';
-    chainType: ChainType;
-} | {
-    kind: 'connecting';
-    chainType: ChainType;
-    connector: XConnector;
-} | {
-    kind: 'success';
-    chainType: ChainType;
-    connector: XConnector;
-    account: XAccount;
-} | {
-    kind: 'error';
-    chainType: ChainType;
-    connector: XConnector;
-    error: Error;
-};
-export type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-export type XConnection = {
-    xAccount: XAccount;
-    xConnectorId: string;
-};
-export type XSignMessageVariables = {
-    xChainType: ChainType;
-    message: string;
-};
-export type XrpChainEntry = SimpleChainEntry<XrpWalletDefaults>;
-export type XrpTypeConfig = ChainTypeConfig<'XRP'>;
-export type ZcashChainEntry = SimpleChainEntry<ZcashWalletDefaults>;
-export type ZcashTypeConfig = ChainTypeConfig<'ZCASH'>;
-export { IWalletProvider } from '@sodax/types';
-type GetWalletProviderReturnType<K extends ChainType | undefined> = K extends ChainType ? GetWalletProviderType<K> | undefined : undefined;
-type GetXChainReturnType<K extends SpokeChainKey | undefined> = K extends SpokeChainKey ? GetChainType<K> : K extends undefined ? undefined : ChainType | undefined;
-type Merge<A, B> = {
-    [K in keyof (A & B)]: (A & B)[K];
-};
-type SignMessageReturnType = `0x${string}` | Uint8Array | string | undefined;
-type SimpleChainEntry<D> = {
-    rpcUrl?: string;
-    defaults?: D;
-};
-
-// === @sodax/wallet-sdk-react/xchains/bitcoin ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export abstract class BitcoinXConnector extends XConnector {
-    protected readonly defaults: BitcoinWalletDefaults | undefined;
-    constructor(name: string, id: string, defaults?: BitcoinWalletDefaults);
-    getXService(): BitcoinXService;
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    abstract getWalletProvider(): IBitcoinWalletProvider | undefined;
-    abstract recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
-}
-export class BitcoinHanaXConnector extends BitcoinXConnector {
-    addressPurpose: AddressPurpose;
-    constructor(defaults?: BitcoinWalletDefaults);
-    setAddressPurpose(type: BtcWalletAddressType): void;
-    static isAvailable(): boolean;
-    get isInstalled(): boolean;
-    get installUrl(): string;
-    get icon(): string;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    getWalletProvider(): IBitcoinWalletProvider | undefined;
-    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
-}
-export class BitcoinXService extends XService {
-    private constructor();
-    static getInstance(rpcUrl?: string): BitcoinXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-}
-export class OKXXConnector extends BitcoinXConnector {
-    constructor(defaults?: BitcoinWalletDefaults);
-    static isAvailable(): boolean;
-    get isInstalled(): boolean;
-    get installUrl(): string;
-    get icon(): string;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    getWalletProvider(): IBitcoinWalletProvider | undefined;
-    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
-}
-export class UnisatXConnector extends BitcoinXConnector {
-    constructor(defaults?: BitcoinWalletDefaults);
-    static isAvailable(): boolean;
-    get isInstalled(): boolean;
-    get installUrl(): string;
-    get icon(): string;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    getWalletProvider(): IBitcoinWalletProvider | undefined;
-    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
-}
-export class XverseXConnector extends BitcoinXConnector {
-    addressPurpose: AddressPurpose;
-    constructor(defaults?: BitcoinWalletDefaults);
-    setAddressPurpose(type: BtcWalletAddressType): void;
-    static isAvailable(): boolean;
-    get isInstalled(): boolean;
-    get installUrl(): string;
-    get icon(): string;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    getWalletProvider(): IBitcoinWalletProvider | undefined;
-    recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
-}
-export function useBitcoinXConnectors(): BitcoinXConnector[];
-export { BtcWalletAddressType } from '@sodax/types';
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/cardano ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class CardanoXConnector extends XConnector {
-    constructor();
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string;
-    get isInstalled(): boolean;
-    get installUrl(): string;
-    getWallet(): CardanoWalletLike;
-}
-export class CardanoXService extends XService {
-    rpcUrl: string | undefined;
-    private constructor();
-    static getInstance(config?: {
-        rpcUrl?: string;
-    }): CardanoXService;
-    getBalance(address: string | undefined, _xToken: XToken): Promise<bigint>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/evm ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class EvmXConnector extends XConnector {
-    connector: Connector;
-    constructor(connector: Connector);
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-}
-export class EvmXService extends XService {
-    wagmiConfig: Config | undefined;
-    private constructor();
-    static getInstance(): EvmXService;
-    _getTokenBalance(address: string | undefined, chainId: number, tokenAddress: string): Promise<bigint>;
-    _getChainBalance(address: string | undefined, chainId: number): Promise<bigint>;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: XToken[]): Promise<Record<string, bigint>>;
-}
-export const createWagmiConfig: (evmChains?: EvmTypeConfig['chains'], options?: WagmiOptions & {
-    connectors?: CreateConnectorFn[];
-}) => Config;
-export function tryCookieToInitialState(config: Config, cookie: string | null | undefined): State | undefined;
-export { createWagmiConfig as createWagmi };
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type BitcoinChainEntry = BitcoinRpcConfig & {
-    defaults?: BitcoinWalletDefaults;
-};
-type CardanoChainEntry = SimpleChainEntry<CardanoWalletDefaults>;
 type ChainMeta = {
     EVM: {
         keys: EvmChainKey;
@@ -751,6 +836,15 @@ type ChainTypeConfig<T extends ChainType> = Merge<ChainMeta[T]['adapter'], {
     connectors?: IXConnector[];
     chains?: Partial<Record<ChainMeta[T]['keys'], ChainMeta[T]['entry']>>;
 }>;
+type ChainTypeOf<K extends ChainKey> = (typeof baseChainInfo)[K]['type'];
+type ConnectedChain = {
+    chainType: ChainType;
+    account: XAccount;
+    connectorId: string;
+    connectorName: string | undefined;
+    connectorIcon: string | undefined;
+};
+type ConnectionStatus = 'idle' | 'connecting' | 'success' | 'error';
 type EvmAdapterFields = {
     reconnectOnMount?: boolean;
     ssr?: boolean;
@@ -761,29 +855,65 @@ type EvmAdapterFields = {
 };
 type EvmChainEntry = SimpleChainEntry<EvmWalletDefaults>;
 type EvmTypeConfig = ChainTypeConfig<'EVM'>;
+type GetWalletProviderReturnType<K extends ChainType | undefined> = K extends ChainType ? GetWalletProviderType<K> | undefined : undefined;
+type GetXChainReturnType<K extends SpokeChainKey | undefined> = K extends SpokeChainKey ? GetChainType<K> : K extends undefined ? undefined : ChainType | undefined;
 type InjectiveChainEntry = InjectiveRpcConfig & {
     defaults?: InjectiveWalletDefaults;
 };
+type InjectiveTypeConfig = ChainTypeConfig<'INJECTIVE'>;
 type Merge<A, B> = {
     [K in keyof (A & B)]: (A & B)[K];
 };
 type NearChainEntry = SimpleChainEntry<NearWalletDefaults>;
+type NearTypeConfig = ChainTypeConfig<'NEAR'>;
+type PrivyOptions = {
+    appId: string;
+    clientId?: string;
+    defaultChain?: EvmChainKey;
+    showWalletUIs?: boolean;
+    disconnectBehavior?: 'logout' | 'detach';
+    appearance?: Omit<NonNullable<PrivyClientConfig['appearance']>, 'walletList'>;
+    legal?: PrivyClientConfig['legal'];
+};
 type PrivySource = {
     readonly kind: 'privy';
 };
+type SignMessageReturnType = `0x${string}` | Uint8Array | string | undefined;
 type SimpleChainEntry<D> = {
     rpcUrl?: string;
     defaults?: D;
+};
+type SodaxWalletConfig = {
+    [T in ChainType]?: ChainTypeConfig<T>;
+};
+type SodaxWalletProviderProps = {
+    children: ReactNode;
+    config: SodaxWalletConfig;
 };
 type SolanaAdapterFields = {
     autoConnect?: boolean;
 };
 type SolanaChainEntry = SimpleChainEntry<SolanaWalletDefaults>;
+type SolanaConnection = InstalledWeb3Or<SolanaWeb3Connection, Connection>;
+type SolanaTypeConfig = ChainTypeConfig<'SOLANA'>;
+type SortConnectorsOptions = {
+    preferred?: readonly string[];
+};
 type StacksChainEntry = StacksNetworkName | (StacksNetworkLike & {
     defaults?: StacksWalletDefaults;
 });
+type StacksTypeConfig = ChainTypeConfig<'STACKS'>;
 type StellarChainEntry = StellarRpcConfig & {
     defaults?: StellarWalletDefaults;
+};
+type StellarTypeConfig = ChainTypeConfig<'STELLAR'>;
+type StellarWalletType = {
+    icon: string;
+    id: string;
+    isAvailable: boolean;
+    name: string;
+    type: string;
+    url: string;
 };
 type SuiAdapterFields = {
     autoConnect?: boolean;
@@ -798,747 +928,152 @@ type SuiChainEntry = {
     grpcUrl?: never;
     rpcUrl?: string;
 });
+type SuiTypeConfig = ChainTypeConfig<'SUI'>;
 type TonAdapterFields = {
     manifestUrl?: string;
 };
 type TonChainEntry = SimpleChainEntry<TonWalletDefaults>;
+type TonTypeConfig = ChainTypeConfig<'TON'>;
+type TonXServiceConfig = {
+    rpcUrl?: string;
+    manifestUrl?: string;
+};
 type TronChainEntry = SimpleChainEntry<TronWalletDefaults>;
+type TronTypeConfig = ChainTypeConfig<'TRON'>;
+type UseBatchConnectOptions = {
+    connectors: readonly string[];
+    skipConnected?: boolean;
+    onProgress?: (event: BatchConnectProgressEvent) => void;
+};
+type UseBatchConnectResult = {
+    run: () => Promise<BatchConnectResult>;
+    status: BatchOperationStatus;
+    result: BatchConnectResult | null;
+    reset: () => void;
+};
+type UseBatchDisconnectOptions = {
+    connectors?: readonly string[];
+    onProgress?: (event: BatchDisconnectProgressEvent) => void;
+};
+type UseBatchDisconnectResult = {
+    run: () => Promise<BatchDisconnectResult>;
+    status: BatchOperationStatus;
+    result: BatchDisconnectResult | null;
+    reset: () => void;
+};
+type UseChainGroupsOptions = {
+    order?: readonly ChainType[];
+};
+type UseConnectedChainsOptions = {
+    order?: readonly ChainType[];
+};
+type UseConnectedChainsResult = {
+    chains: ConnectedChain[];
+    total: number;
+    status: 'loading' | 'ready';
+};
+type UseConnectionFlowResult = {
+    status: ConnectionStatus;
+    error: Error | null;
+    activeConnector: XConnector | null;
+    activeChainType: ChainType | null;
+    connect: (connector: XConnector) => Promise<XAccount | undefined>;
+    disconnect: (args: UseXDisconnectArgs) => Promise<void>;
+    retry: () => Promise<XAccount | undefined>;
+    reset: () => void;
+};
+type UseEvmSwitchChainOptions = {
+    xChainId: SpokeChainKey;
+};
+type UseEvmSwitchChainReturn = {
+    isWrongChain: boolean;
+    handleSwitchChain: () => void;
+};
+type UseIsWalletInstalledOptions = {
+    connectors: readonly string[];
+    chainType?: ChainType;
+} | {
+    connectors?: readonly string[];
+    chainType: ChainType;
+};
+type UseWalletModalOptions = {
+    onConnected?: (chainType: ChainType, account: XAccount) => void | Promise<void>;
+    hydrationTimeoutMs?: number;
+};
+type UseWalletModalResult = {
+    state: WalletModalState;
+    open: () => void;
+    close: () => void;
+    back: () => void;
+    selectChain: (chainType: ChainType) => void;
+    selectWallet: (connector: XConnector) => Promise<XAccount | undefined>;
+    retry: () => Promise<XAccount | undefined>;
+};
+type UseWalletProviderOptions = {
+    xChainId?: SpokeChainKey;
+    xChainType?: ChainType;
+};
+type UseXAccountOptions = {
+    xChainId: SpokeChainKey;
+    xChainType?: never;
+} | {
+    xChainType: ChainType;
+    xChainId?: never;
+};
+type UseXConnectionOptions = {
+    xChainType?: ChainType;
+};
+type UseXConnectorsOptions = {
+    xChainType?: ChainType;
+};
+type UseXDisconnectArgs = {
+    xChainType: ChainType;
+};
+type UseXServiceOptions = {
+    xChainType?: ChainType;
+};
 type WagmiOptions = {
     reconnectOnMount?: boolean;
     ssr?: boolean;
     persistKey?: string;
 };
+type WalletDefaultsByKey<K extends ChainKey> = ChainMeta[ChainTypeOf<K>]['defaults'];
+type WalletModalState = {
+    kind: 'closed';
+} | {
+    kind: 'chainSelect';
+} | {
+    kind: 'walletSelect';
+    chainType: ChainType;
+} | {
+    kind: 'connecting';
+    chainType: ChainType;
+    connector: XConnector;
+} | {
+    kind: 'success';
+    chainType: ChainType;
+    connector: XConnector;
+    account: XAccount;
+} | {
+    kind: 'error';
+    chainType: ChainType;
+    connector: XConnector;
+    error: Error;
+};
 type XAccount = {
     address: string | undefined;
     xChainType: ChainType | undefined;
     publicKey?: string;
+};
+type XConnection = {
+    xAccount: XAccount;
+    xConnectorId: string;
+};
+type XSignMessageVariables = {
+    xChainType: ChainType;
+    message: string;
 };
 type XrpChainEntry = SimpleChainEntry<XrpWalletDefaults>;
+type XrpTypeConfig = ChainTypeConfig<'XRP'>;
 type ZcashChainEntry = SimpleChainEntry<ZcashWalletDefaults>;
-
-// === @sodax/wallet-sdk-react/xchains/injective ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class InjectiveXConnector extends XConnector {
-    constructor(name: string, wallet: Wallet);
-    getXService(): InjectiveXService;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-}
-export class InjectiveXService extends XService {
-    walletStrategy: WalletStrategy;
-    indexerGrpcAccountPortfolioApi: IndexerGrpcAccountPortfolioApi;
-    chainGrpcWasmApi: ChainGrpcWasmApi;
-    msgBroadcaster: MsgBroadcaster;
-    private constructor();
-    static getInstance(rpcConfig?: InjectiveRpcConfig): InjectiveXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/near ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class NearXConnector extends XConnector {
-    _wallet: NearWalletBase;
-    constructor(wallet: NearWalletBase);
-    getXService(): NearXService;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string;
-}
-export class NearXService extends XService {
-    walletSelector: NearConnector;
-    rpcUrl: string;
-    private constructor();
-    static getInstance(rpcUrl?: string): NearXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/solana ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class SolanaXConnector extends XConnector {
-    wallet: SolanaWallet;
-    constructor(wallet: SolanaWallet);
-    getXService(): SolanaXService;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-export class SolanaXService extends XService {
-    connection: SolanaConnection | undefined;
-    wallet: SolanaWalletState | undefined;
-    private constructor();
-    static getInstance(): SolanaXService;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type SolanaConnection = InstalledWeb3Or<SolanaWeb3Connection, Connection>;
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/stacks ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class StacksXConnector extends XConnector {
-    constructor(config: StacksProviderConfig);
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-    getProvider(): StacksProvider | undefined;
-}
-export class StacksXService extends XService {
-    network: StacksNetwork;
-    private constructor();
-    static getInstance(network?: StacksNetworkName | StacksNetwork): StacksXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-}
-export const STACKS_PROVIDERS: StacksProviderConfig[];
-export function useStacksXConnectors(): StacksXConnector[];
-export interface StacksProviderConfig {
-    id: string;
-    name: string;
-    icon: string;
-    installUrl?: string;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/stellar ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-class CustomSorobanServer extends RpcServer {
-    constructor(serverUrl: string, customHeaders: Record<string, string>);
-    simulateTransaction(tx: Transaction): Promise<Api.SimulateTransactionResponse>;
-    sendTransaction(tx: Transaction | FeeBumpTransaction): Promise<Api.SendTransactionResponse>;
-    getTransaction(hash: string): Promise<Api.GetTransactionResponse>;
-}
-class FeeBumpTransaction extends TransactionBase<FeeBumpTransaction> {
-    constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
-    get innerTransaction(): Transaction;
-    get operations(): OperationRecord[];
-    get feeSource(): string;
-    signatureBase(): Uint8Array;
-    toEnvelope(): TransactionEnvelope;
-}
-class Memo<T extends MemoType = MemoType> {
-    constructor(type: MemoType.None, value?: null);
-    constructor(type: MemoType.Hash | MemoType.Return, value: Uint8Array);
-    constructor(type: MemoType.Hash | MemoType.ID | MemoType.Return | MemoType.Text, value: string);
-    constructor(type: T, value: MemoValue);
-    get type(): T;
-    set type(_type: T);
-    get value(): MemoTypeToValue<T>;
-    set value(_value: MemoTypeToValue<T>);
-    static none(): Memo<MemoTypeNone>;
-    static text(text: string | Uint8Array): Memo<MemoTypeText>;
-    static id(id: string): Memo<MemoTypeID>;
-    static hash(hash: Uint8Array | string): Memo<MemoTypeHash>;
-    static return(hash: Uint8Array | string): Memo<MemoTypeReturn>;
-    toXdrObject(): Memo;
-    static fromXdrObject(object: Memo): Memo;
-    toXDRObject(): Memo;
-    static fromXDRObject(object: Memo): Memo;
-}
-class Transaction extends TransactionBase<Transaction | TransactionV0> {
-    constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
-    get timeBounds(): {
-        minTime: string;
-        maxTime: string;
-    } | undefined;
-    set timeBounds(_value: {
-        minTime: string;
-        maxTime: string;
-    } | undefined);
-    get ledgerBounds(): {
-        minLedger: number;
-        maxLedger: number;
-    } | undefined;
-    set ledgerBounds(_value: {
-        minLedger: number;
-        maxLedger: number;
-    } | undefined);
-    get minAccountSequence(): string | undefined;
-    set minAccountSequence(_value: string | undefined);
-    get minAccountSequenceAge(): bigint | undefined;
-    set minAccountSequenceAge(_value: bigint | undefined);
-    get minAccountSequenceLedgerGap(): number | undefined;
-    set minAccountSequenceLedgerGap(_value: number | undefined);
-    get extraSigners(): SignerKey[] | undefined;
-    set extraSigners(_value: SignerKey[] | undefined);
-    get sequence(): string;
-    set sequence(_value: string);
-    get source(): string;
-    set source(_value: string);
-    get operations(): OperationRecord[];
-    set operations(_value: OperationRecord[]);
-    get memo(): Memo<MemoType>;
-    set memo(_value: Memo<MemoType>);
-    signatureBase(): Uint8Array;
-    toEnvelope(): TransactionEnvelope;
-    getClaimableBalanceId(opIndex: number): string;
-}
-export class StellarWalletsKitXConnector extends XConnector {
-    _wallet: StellarWalletType;
-    constructor(wallet: StellarWalletType);
-    getXService(): StellarXService;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-export class StellarXService extends XService {
-    walletsKit: StellarWalletsKit;
-    server: HorizonServer;
-    sorobanServer: CustomSorobanServer;
-    private constructor();
-    static getInstance(horizonRpcUrl?: string, sorobanRpcUrl?: string): StellarXService;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type StellarWalletType = {
-    icon: string;
-    id: string;
-    isAvailable: boolean;
-    name: string;
-    type: string;
-    url: string;
-};
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/sui ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class SuiXConnector extends XConnector {
-    readonly wallet: {
-        id: string;
-        name: string;
-        icon?: string;
-    };
-    constructor(wallet: UiWallet);
-    getXService(): SuiXService;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string | undefined;
-}
-export class SuiXService extends XService {
-    suiClient: SuiClientLike | undefined;
-    suiWallet: unknown;
-    suiAccount: unknown;
-    private constructor();
-    static getInstance(): SuiXService;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-interface SuiClientLike {
-    core: {
-        getBalance(input: {
-            owner: string;
-            coinType: string;
-        }): Promise<{
-            balance: {
-                balance: string;
-            };
-        }>;
-    };
-}
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/ton ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class TonXConnector extends XConnector {
-    constructor();
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string;
-    get isInstalled(): boolean;
-    getTonConnect(): TonConnectLike;
-}
-export class TonXService extends XService {
-    rpcUrl: string;
-    manifestUrl?: string;
-    private constructor();
-    static getInstance(config?: TonXServiceConfig): TonXService;
-    tonConnect(): Promise<NonNullable<TonXService['ui']>>;
-    get connectedUi(): TonXService['ui'];
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type TonXServiceConfig = {
-    rpcUrl?: string;
-    manifestUrl?: string;
-};
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/tron ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class TronXConnector extends XConnector {
-    constructor();
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-    getProvider(): TronProvider | undefined;
-    getTronWeb(): TronWebLike | undefined;
-    signMessage(message: string, address: string): Promise<string>;
-}
-export class TronXService extends XService {
-    rpcUrl: string;
-    private constructor();
-    static getInstance(config?: {
-        rpcUrl?: string;
-    }): TronXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-interface TronProvider {
-    request: (args: {
-        method: string;
-        params?: unknown;
-    }) => Promise<unknown>;
-    tronWeb?: TronWebLike;
-}
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/xrp ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class XrpXConnector extends XConnector {
-    constructor();
-    static detect(): Promise<boolean>;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-    getGemWallet(): GemWalletLike;
-}
-export class XrpXService extends XService {
-    rpcUrl: string;
-    private constructor();
-    static getInstance(config?: {
-        rpcUrl?: string;
-    }): XrpXService;
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/xchains/zcash ===
-
-abstract class XConnector implements IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    constructor(xChainType: ChainType, name: string, id: string);
-    abstract connect(): Promise<XAccount | undefined>;
-    abstract disconnect(): Promise<void>;
-    get id(): string;
-    get icon(): string | undefined;
-    get isInstalled(): boolean;
-    get installUrl(): string | undefined;
-}
-abstract class XService implements IXServiceBase {
-    readonly xChainType: ChainType;
-    constructor(xChainType: ChainType);
-    getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
-    getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
-    getXConnectors(): IXConnector[];
-    setXConnectors(xConnectors: IXConnector[]): void;
-    getXConnectorById(xConnectorId: string): IXConnector | undefined;
-}
-export class ZcashXConnector extends XConnector {
-    constructor();
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-    get icon(): string;
-    get isInstalled(): boolean;
-    get installUrl(): string;
-    getWallet(): ZcashWalletLike;
-}
-export class ZcashXService extends XService {
-    rpcUrl: string | undefined;
-    private constructor();
-    static getInstance(config?: {
-        rpcUrl?: string;
-    }): ZcashXService;
-    getBalance(address: string | undefined, _xToken: XToken): Promise<bigint>;
-}
-interface IXConnector {
-    readonly xChainType: ChainType;
-    readonly name: string;
-    readonly _id: string;
-    readonly _icon?: string;
-    readonly id: string;
-    readonly icon: string | undefined;
-    readonly isInstalled: boolean;
-    readonly installUrl: string | undefined;
-    connect(): Promise<XAccount | undefined>;
-    disconnect(): Promise<void>;
-}
-type XAccount = {
-    address: string | undefined;
-    xChainType: ChainType | undefined;
-    publicKey?: string;
-};
-
-// === @sodax/wallet-sdk-react/privy ===
-
-export const PRIVY_CONNECTOR_ID: string;
-export function privy(options: PrivyOptions): PrivySource;
-export type PrivyOptions = {
-    appId: string;
-    clientId?: string;
-    defaultChain?: EvmChainKey;
-    showWalletUIs?: boolean;
-    disconnectBehavior?: 'logout' | 'detach';
-    appearance?: Omit<NonNullable<PrivyClientConfig['appearance']>, 'walletList'>;
-    legal?: PrivyClientConfig['legal'];
-};
-type PrivySource = {
-    readonly kind: 'privy';
-};
-
-// === @sodax/wallet-sdk-react/solana-wallet-adapter ===
-
-
+type ZcashTypeConfig = ChainTypeConfig<'ZCASH'>;
