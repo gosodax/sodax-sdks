@@ -61,6 +61,16 @@ import type { BridgeParams, BridgeWithApprovalParams } from './BridgeService.js'
 import { ATOMIC_BATCH_UNCONFIRMED } from '../shared/utils/approvalBatch.js';
 import { TRON_TEST_ADDRESS } from '../shared/services/spoke/tron-test-fixtures.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
+import {
+  MY_DATA,
+  MY_HUB_TX,
+  myPacket,
+  othersPacket,
+  RELAYED,
+  SHARED_TX,
+  type SharedTxBackend,
+  stubSharedTxFetch,
+} from '../test-utils/sharedSourceTx.js';
 import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../test-utils/walletProviders.js';
 
 const mocks = {
@@ -69,6 +79,8 @@ const mocks = {
   submitTransaction: vi.fn(),
   waitUntilIntentExecuted: vi.fn(),
 };
+// Captured before it is stubbed, so shared-tx tests can run the real relay wait.
+const realRelayTxAndWaitPacket = IntentRelayApiService.relayTxAndWaitPacket;
 // Re-bound after every `vi.restoreAllMocks()`, so no test can reach the real intent relay.
 const stubIntentRelay = (): void => {
   vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket').mockImplementation(mocks.relayTxAndWaitPacket);
@@ -1050,6 +1062,61 @@ describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () =
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('BridgeService.bridge — a source tx shared with another user', () => {
+  // The real transport, validators and relay wait run against a stubbed fetch.
+  const sodaxShared = new Sodax({ logger: 'silent' });
+
+  /** Runs one bridge against the given backend answers; `calls` lists every request in order. */
+  const run = async (
+    backend: Omit<SharedTxBackend, 'status'>,
+    input: BridgeParams<SpokeChainKey, false> = bridgeInput(BSC, ARBITRUM, 3_000),
+  ) => {
+    const calls = stubSharedTxFetch(backend, {
+      path: 'bridge',
+      terminalStatus: 'executed',
+      srcChainKey: input.params.srcChainKey,
+    });
+    vi.spyOn(IntentRelayApiService, 'relayTxAndWaitPacket').mockImplementation(realRelayTxAndWaitPacket);
+    vi.spyOn(sodaxShared.bridge, 'createBridgeIntent').mockResolvedValueOnce({
+      ok: true,
+      value: { tx: SHARED_TX, relayData: { address: HUB_WALLET, payload: MY_DATA } },
+    });
+    vi.spyOn(sodaxShared.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
+    const value = expectOk(await sodaxShared.bridge.bridge(input));
+    return { hubTxHash: value.dstChainTxHash, calls };
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("returns the caller's own hub tx when the backend executed the other user's packet", async () => {
+    expect(await run({ packetData: othersPacket(BSC) })).toEqual({
+      hubTxHash: MY_HUB_TX,
+      calls: ['backend submit', 'backend status', ...RELAYED],
+    });
+  });
+
+  it("returns the caller's own hub tx without reading the status when the backend holds the other user's submission", async () => {
+    expect(await run({ rejectSubmit: true })).toEqual({ hubTxHash: MY_HUB_TX, calls: ['backend submit', ...RELAYED] });
+  });
+
+  it.each([
+    { name: "the caller's own packet", packetData: myPacket(BSC), input: undefined },
+    { name: 'no packetData', packetData: undefined, input: undefined },
+    {
+      name: 'a different payload from a Solana source',
+      packetData: othersPacket(SOLANA, MY_HUB_TX),
+      input: bridgeInput(SOLANA, ARBITRUM, 3_000),
+    },
+  ])('finishes on the backend with $name', async ({ packetData, input }) => {
+    expect(await run({ packetData }, input)).toEqual({
+      hubTxHash: MY_HUB_TX,
+      calls: ['backend submit', 'backend status'],
+    });
   });
 });
 

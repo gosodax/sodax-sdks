@@ -15,6 +15,7 @@ import { SolverEnv, useAppStore } from './zustand/useAppStore';
 import { effectiveSodaxApiKey, effectiveSwapsApiBaseUrl, isHttpUrl, nonEmptyEnv } from './lib/sodaxSettings';
 import { createDatadogLogger } from './lib/loggers/datadogLogger';
 import { createDemoAnalytics } from './lib/analytics';
+import { holdIfMayHaveSent } from './lib/unknownOutcome';
 
 const rpcConfig: RpcConfig = {
   [ChainKeys.SONIC_MAINNET]: process.env.SONIC_RPC_URL ?? 'https://sonic-rpc.publicnode.com',
@@ -57,6 +58,11 @@ const sponsoringApiKeyEnv: unknown = import.meta.env.VITE_SPONSORING_API_KEY;
 const sponsoringApiConfig = {
   ...(isHttpUrl(sponsoringApiBaseUrlEnv) ? { baseURL: sponsoringApiBaseUrlEnv } : {}),
   ...(nonEmptyEnv(sponsoringApiKeyEnv) ? { apiKey: sponsoringApiKeyEnv } : {}),
+};
+
+const onMutationError = (error: unknown): void => {
+  console.error('[sodax] Mutation error:', error);
+  holdIfMayHaveSent(error);
 };
 
 const configMap: Record<SolverEnv, SolverConfig> = {
@@ -237,7 +243,7 @@ export default function Providers({ children, privy }: { children: ReactNode; pr
   // Fresh cache per config — query keys carry no env/endpoint segment, so a shared client
   // would serve one config's data under another.
   // biome-ignore lint/correctness/useExhaustiveDependencies: configKey is the cache-reset trigger, not a value read in the factory
-  const queryClient = useMemo(() => createSodaxQueryClient(), [configKey]);
+  const queryClient = useMemo(() => createSodaxQueryClient({ onMutationError }), [configKey]);
 
   // A new config identity re-creates the SDK; keying only the children resets page state
   // without tearing down wallet sessions.

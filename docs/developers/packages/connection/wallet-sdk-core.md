@@ -86,6 +86,8 @@ const evmBrowser = new EvmWalletProvider({
 });
 ```
 
+`sendTransaction` rethrows an `IndeterminateOutcomeError` found anywhere in the error's `cause` chain, so a caller can tell an unknown outcome (the transaction may have gone out) from a failure. When your code gets the error wrapped again, `findIndeterminateOutcomeError(error)` from `@sodax/types` finds it; see [`EvmWalletProvider.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-core/src/wallet-providers/evm/EvmWalletProvider.ts).
+
 A connected wallet can also send several transactions as one atomic [EIP-5792](https://eips.ethereum.org/EIPS/eip-5792)
 batch — one signature, all or nothing. A private-key account always reports `'unsupported'`.
 

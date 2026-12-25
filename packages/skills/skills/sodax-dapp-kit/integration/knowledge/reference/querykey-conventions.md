@@ -72,7 +72,7 @@ queryKey: ['swap', 'allowance', srcChainKey, srcAddress, inputToken, inputAmount
 queryKey: ['bridge', 'allowance', srcChainKey, srcAddress, srcToken, amount.toString()]
 queryKey: ['bridge', 'approvalStrategy', srcChainKey, srcAddress, srcToken, amount.toString(), allowAccountUpgrade] // useBridgeApprovalStrategy
 queryKey: ['bridge', 'detailedStatus', srcChainKey, srcTxHash, dstChainKey?] // useBridgeDetailedStatus — dstChainKey only when passed, apiConfig excluded
-queryKey: ['leverageYield', 'detailedStatus', srcChainKey, srcTxHash] // useLeverageYieldDetailedStatus — apiConfig excluded
+queryKey: ['leverageYield', 'detailedStatus', srcChainKey, srcTxHash] // useLeverageYieldDetailedStatus — apiConfig excluded; dstTxHash appended when passed
 queryKey: ['dex', 'allowance', srcChainKey, asset, amount.toString()]
 queryKey: ['staking', 'allowance', srcChainKey, action, srcAddress, amount.toString()]
 //   ^^ action is a fixed literal per hook: 'stake' / 'unstake' / 'instantUnstake'
@@ -111,7 +111,7 @@ Skip if you're writing a feature hook for the first time and want to align with 
 | `['swap', 'quote', { ...payload, amount: payload.amount.toString() }]` | `useQuote` (object segment with bigint stringified) |
 | `['swap', 'allowance', srcChainKey, srcAddress, inputToken, inputAmount.toString(), refundAddress, dstChainKey, dstAddress, outputToken, minOutputAmount.toString()]` | `useSwapAllowance` |
 | `['swap', 'status', intentTxHash]` | `useStatus` |
-| `['swap', 'detailedStatus', srcChainKey, srcTxHash]` | `useDetailedStatus` |
+| `['swap', 'detailedStatus', srcChainKey, srcTxHash]` | `useDetailedStatus` (`dstTxHash` appended when passed) |
 | `['swap', 'approvalStrategy', srcChainKey, srcAddress, inputToken, inputAmount.toString(), allowAccountUpgrade]` | `useSwapApprovalStrategy` |
 | `['swap']` | `useSwap` mutation key |
 | `['swap', 'approve']` | `useSwapApprove` |

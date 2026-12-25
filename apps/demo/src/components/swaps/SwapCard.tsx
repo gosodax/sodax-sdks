@@ -812,9 +812,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
             {state.kind === 'pending' && (
               <>
                 <div>
-                  {state.srcTxHash
+                  {state.srcTxHash !== undefined
                     ? `Swap in progress — source tx ${state.srcTxHash}`
-                    : 'Swap may have been submitted. Recover the original transaction before retrying.'}
+                    : state.recovery === undefined
+                      ? 'Swap may have been submitted. Check your wallet on the block explorer before retrying.'
+                      : 'Swap may have been submitted. Recover the original transaction before retrying.'}
                 </div>
                 {state.error && (
                   <div className="text-amber-600">

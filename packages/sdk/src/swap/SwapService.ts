@@ -48,7 +48,11 @@ import {
   encodeAddress,
 } from '../shared/index.js';
 import { RadfiApiError } from '../shared/entities/btc/RadfiProvider.js';
-import { readIntentJournalOutcome, resolveDeliveredHubTxHash } from '../backendApi/detailedStatusRouting.js';
+import {
+  isRecordOfOtherHubTx,
+  readIntentJournalOutcome,
+  resolveDeliveredHubTxHash,
+} from '../backendApi/detailedStatusRouting.js';
 import { SolverApiService } from './SolverApiService.js';
 import { EvmSolverService } from './EvmSolverService.js';
 import type { BackendApiService } from '../backendApi/index.js';
@@ -56,6 +60,7 @@ import { runBackendSubmitTx } from '../backendApi/runBackendSubmitTx.js';
 import { createSubmitTxAttempt, type SubmitTxAttempt } from '../backendApi/submitTxAttempt.js';
 import { resolveTimeoutMs } from '../shared/utils/resolveTimeoutMs.js';
 import { canSendAtomicBatch } from '../shared/utils/evmAtomicBatch.js';
+import { foreignPacketCheck } from '../shared/utils/own-packet.js';
 import {
   approvalBatchWaitMs,
   confirmApproval,
@@ -469,7 +474,12 @@ export class SwapService {
       });
 
       // `success: false` is the wire contract's "no record found", whatever `data` carries.
-      if (record.ok && record.value.success && !isBackendSubmitTxAbandoned(record.value.data)) {
+      if (
+        record.ok &&
+        record.value.success &&
+        !isBackendSubmitTxAbandoned(record.value.data) &&
+        !isRecordOfOtherHubTx(record.value.data, params.dstTxHash)
+      ) {
         return { ok: true, value: { source: 'backend', data: record.value.data } };
       }
 
@@ -504,14 +514,14 @@ export class SwapService {
     }
   }
 
-  /** Hub tx hash the solver is keyed on: the source tx on the hub, else from the delivered packet / MPC deposit record. */
+  /** Hub tx hash the solver is keyed on: the caller's own, the source tx on the hub, else from the delivered packet / MPC deposit record. */
   private async resolveHubTxHash(
     key: DetailedSwapStatusKey,
     backendAnswered: boolean,
   ): Promise<Result<Hex, DetailedStatusError>> {
-    let hubTxHash = key.srcTxHash;
+    let hubTxHash = key.dstTxHash || key.srcTxHash;
 
-    if (!isHubChainKeyType(key.srcChainKey)) {
+    if (!key.dstTxHash && !isHubChainKeyType(key.srcChainKey)) {
       const delivered = await resolveDeliveredHubTxHash({
         srcChainKey: key.srcChainKey,
         srcTxHash: key.srcTxHash,
@@ -1024,6 +1034,7 @@ export class SwapService {
         },
         statusQuery: { txHash: spokeTxHash, srcChainKey },
         terminalStatus: 'solved',
+        isForeign: foreignPacketCheck(srcChainKey, relayData.payload),
         onExecuted: (result): SwapResponse | undefined =>
           result?.dstIntentTxHash && result.intent_hash
             ? {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { EvmWalletProvider, getEvmViemChain } from './EvmWalletProvider.js';
 import type { BrowserExtensionEvmWalletConfig, EvmWalletConfig } from './types.js';
 import type { EvmRawTransaction } from '@sodax/types';
-import { ChainKeys } from '@sodax/types';
+import { ChainKeys, IndeterminateOutcomeError } from '@sodax/types';
 import {
   createWalletClient,
   createPublicClient,
@@ -10,6 +10,7 @@ import {
   keccak256,
   recoverMessageAddress,
   UnknownRpcError,
+  UserRejectedRequestError,
   WaitForCallsStatusTimeoutError,
   type GetCallsStatusReturnType,
   type TransactionReceipt,
@@ -245,6 +246,73 @@ describe('EvmWalletProvider', () => {
         recovery: { kind: 'evm-deposit', chainId: sonic.id, transaction: RAW_TX },
       });
       expect(send).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('sendTransaction indeterminate outcome inside a viem wrapper', () => {
+    const RAW_TX: EvmRawTransaction = {
+      from: '0x0000000000000000000000000000000000000001',
+      to: '0x0000000000000000000000000000000000000002',
+      value: 1_000n,
+      data: '0x',
+    };
+
+    class WrapperError extends Error {}
+    const wrap = (inner: unknown, levels: number): Error => {
+      let error: unknown = inner;
+      for (let i = 0; i < levels; i++) error = new WrapperError(`wrapper ${i}`, { cause: error });
+      return error as Error;
+    };
+    const indeterminate = () =>
+      new IndeterminateOutcomeError('sponsored send outcome unknown', { cause: new Error('lost'), txHash: '0xabc' });
+
+    function rejectSendWith(error: unknown) {
+      const config = makeConnectedWalletConfig();
+      vi.spyOn(config.walletClient, 'sendTransaction').mockRejectedValue(error);
+      return new EvmWalletProvider(config);
+    }
+
+    it('throws the inner error back as the same object', async () => {
+      const inner = indeterminate();
+      await expect(rejectSendWith(wrap(inner, 1)).sendTransaction(RAW_TX)).rejects.toBe(inner);
+    });
+
+    it('finds the inner error two cause levels down', async () => {
+      const inner = indeterminate();
+      await expect(rejectSendWith(wrap(inner, 2)).sendTransaction(RAW_TX)).rejects.toBe(inner);
+    });
+
+    it('finds the inner error exactly five cause levels down', async () => {
+      const inner = indeterminate();
+      await expect(rejectSendWith(wrap(inner, 5)).sendTransaction(RAW_TX)).rejects.toBe(inner);
+    });
+
+    it('finds the inner error eight cause levels down', async () => {
+      const inner = indeterminate();
+      await expect(rejectSendWith(wrap(inner, 8)).sendTransaction(RAW_TX)).rejects.toBe(inner);
+    });
+
+    it('terminates on a cause loop and throws the original error', async () => {
+      const a = new WrapperError('a');
+      const b = new WrapperError('b', { cause: a });
+      (a as { cause: unknown }).cause = b;
+      await expect(rejectSendWith(a).sendTransaction(RAW_TX)).rejects.toBe(a);
+    });
+
+    it('throws a wrapper around a plain error unchanged', async () => {
+      const outer = wrap(new Error('nonce too low'), 1);
+      await expect(rejectSendWith(outer).sendTransaction(RAW_TX)).rejects.toBe(outer);
+    });
+
+    it('throws a user rejection unchanged', async () => {
+      const refused = new UserRejectedRequestError(new Error('user refused'));
+      await expect(rejectSendWith(refused).sendTransaction(RAW_TX)).rejects.toBe(refused);
+    });
+
+    it('returns the hash of a send that resolves', async () => {
+      const config = makeConnectedWalletConfig();
+      vi.spyOn(config.walletClient, 'sendTransaction').mockResolvedValue('0xtxhash');
+      await expect(new EvmWalletProvider(config).sendTransaction(RAW_TX)).resolves.toBe('0xtxhash');
     });
   });
 

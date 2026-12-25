@@ -44,6 +44,7 @@ import type { DetailedBridgeStatus, DetailedBridgeStatusKey } from './detailedSt
 import { createSubmitTxAttempt, type SubmitTxAttempt } from '../backendApi/submitTxAttempt.js';
 import { resolveTimeoutMs } from '../shared/utils/resolveTimeoutMs.js';
 import { canSendAtomicBatch } from '../shared/utils/evmAtomicBatch.js';
+import { foreignPacketCheck } from '../shared/utils/own-packet.js';
 import {
   approvalBatchWaitMs,
   confirmApproval,
@@ -778,6 +779,7 @@ export class BridgeService {
         },
         statusQuery: { txHash: spokeTxHash, srcChainKey },
         terminalStatus: 'executed',
+        isForeign: foreignPacketCheck(srcChainKey, relayData.payload),
         onExecuted: (result): TxHashPair | undefined =>
           result?.dstIntentTxHash ? { srcChainTxHash: spokeTxHash, dstChainTxHash: result.dstIntentTxHash } : undefined,
       });

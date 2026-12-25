@@ -78,6 +78,7 @@ const run = (api: ReturnType<typeof fakeApi>, timeoutMs = 120_000) =>
     statusQuery: { txHash: '0xspokeTx' },
     terminalStatus: 'executed',
     onExecuted: (result: TestResult | undefined) => result?.dstIntentTxHash,
+    isForeign: undefined,
   });
 
 beforeEach(() => {
@@ -116,6 +117,7 @@ describe('runBackendSubmitTx — happy path', () => {
       statusQuery: { txHash: '0xspokeTx' },
       terminalStatus: 'executed',
       onExecuted: (result: TestResult | undefined) => result?.dstIntentTxHash,
+      isForeign: undefined,
       overrideConfig: { apiKey: 'per-action-key' },
     });
     await vi.advanceTimersByTimeAsync(2_000);
@@ -207,6 +209,24 @@ describe('runBackendSubmitTx — non-success outcomes', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(String((result.cause as Error).message)).toContain('unsupported source chain');
     expect(notQueued.statusCalls).toHaveLength(0);
+  });
+
+  it("passes isForeign to the poll, so another user's result ends an accepted submission", async () => {
+    const api = fakeApi();
+
+    const result = await runBackendSubmitTx({
+      attempt: createSubmitTxAttempt(120_000),
+      api,
+      body: { txHash: '0xspokeTx' },
+      statusQuery: { txHash: '0xspokeTx' },
+      terminalStatus: 'executed',
+      onExecuted: (executed: TestResult | undefined) => executed?.dstIntentTxHash,
+      isForeign: ({ dstIntentTxHash }) => dstIntentTxHash === '0xDST',
+    });
+
+    expect(result).toMatchObject({ ok: false, cause: { message: expect.stringContaining('another deposit') } });
+    expect(api.submitCalls).toHaveLength(1);
+    expect(api.statusCalls).toHaveLength(1);
   });
 
   it('carries the last status error as the cause when polling never succeeded', async () => {

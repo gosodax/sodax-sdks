@@ -83,6 +83,7 @@ import type { BackendApiService, RequestOverrideConfig } from '../backendApi/ind
 import {
   DETAILED_STATUS_NOT_DELIVERED,
   isBackendSubmitTxAbandoned,
+  isRecordOfOtherHubTx,
   readIntentJournalOutcome,
   resolveDeliveredHubTxHash,
 } from '../backendApi/detailedStatusRouting.js';
@@ -92,6 +93,7 @@ import { runBackendSubmitTx } from '../backendApi/runBackendSubmitTx.js';
 import { createSubmitTxAttempt, type SubmitTxAttempt } from '../backendApi/submitTxAttempt.js';
 import { resolveTimeoutMs } from '../shared/utils/resolveTimeoutMs.js';
 import { canSendAtomicBatch } from '../shared/utils/evmAtomicBatch.js';
+import { foreignPacketCheck } from '../shared/utils/own-packet.js';
 import {
   approvalBatchWaitMs,
   confirmApproval,
@@ -1486,6 +1488,7 @@ export class LeverageYieldService {
         overrideConfig: { apiKey: _params.extras?.apiKey },
         // A vault deposit/withdraw IS a solver swap, so terminal success is `solved`, not bridge's `executed`.
         terminalStatus: 'solved',
+        isForeign: foreignPacketCheck(srcChainKey, relayData.payload),
         onExecuted: (result): VaultSwapResponse | undefined =>
           result?.dstIntentTxHash && result.intent_hash
             ? {
@@ -1658,7 +1661,12 @@ export class LeverageYieldService {
       );
 
       // `success: false` is the wire contract's "no record found"; `ok` only proves the request succeeded.
-      if (record.ok && record.value.success && !isBackendSubmitTxAbandoned(record.value.data)) {
+      if (
+        record.ok &&
+        record.value.success &&
+        !isBackendSubmitTxAbandoned(record.value.data) &&
+        !isRecordOfOtherHubTx(record.value.data, params.dstTxHash)
+      ) {
         return { ok: true, value: { source: 'backend', data: record.value.data } };
       }
 
@@ -1694,14 +1702,14 @@ export class LeverageYieldService {
     }
   }
 
-  /** Hub tx the solver is keyed on: the source tx on the hub, else from the delivered relay packet / MPC record. */
+  /** Hub tx the solver is keyed on: the caller's own, the source tx on the hub, else from the delivered relay packet / MPC record. */
   private async resolveHubTxHash(
     key: DetailedLeverageYieldStatusKey,
     backendAnswered: boolean,
   ): Promise<Result<Hex, LeverageYieldDetailedStatusError>> {
-    let hubTxHash: string = key.srcTxHash;
+    let hubTxHash: string = key.dstTxHash || key.srcTxHash;
 
-    if (!isHubChainKeyType(key.srcChainKey)) {
+    if (!key.dstTxHash && !isHubChainKeyType(key.srcChainKey)) {
       const delivered = await resolveDeliveredHubTxHash({
         srcChainKey: key.srcChainKey,
         srcTxHash: key.srcTxHash,

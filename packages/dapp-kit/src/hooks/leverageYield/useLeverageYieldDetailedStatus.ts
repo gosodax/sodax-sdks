@@ -25,6 +25,7 @@ export type UseLeverageYieldDetailedStatusParams = ReadHookParams<
   {
     srcChainKey: SpokeChainKey | undefined;
     srcTxHash: string | undefined;
+    dstTxHash?: string;
     apiConfig?: RequestOverrideConfig;
   }
 >;
@@ -32,6 +33,7 @@ export type UseLeverageYieldDetailedStatusParams = ReadHookParams<
 /**
  * Vault-swap status from `(srcChainKey, srcTxHash)`, routed to whichever source can answer. Polls until terminal,
  * auth rejection, or 40 consecutive ambiguous reads (solver NOT_FOUND / relay not delivered); outages keep polling.
+ * Also pass the `dstTxHash` the vault swap returned, so the answer stays its own when several users share the source tx.
  */
 export const useLeverageYieldDetailedStatus = ({
   params,
@@ -40,16 +42,17 @@ export const useLeverageYieldDetailedStatus = ({
   const { sodax } = useSodaxContext();
   const srcChainKey = params?.srcChainKey;
   const srcTxHash = params?.srcTxHash;
+  const dstTxHash = params?.dstTxHash;
   const apiConfig = params?.apiConfig;
   // Composite identity: a new vault swap must start its own NOT_FOUND budget.
   const pollKey = srcChainKey && srcTxHash ? `${srcChainKey}:${srcTxHash}` : undefined;
   const notFoundStreakRef = useRef({ ...INITIAL_NOT_FOUND_STREAK });
 
   return useQuery({
-    queryKey: ['leverageYield', 'detailedStatus', srcChainKey, srcTxHash],
+    queryKey: ['leverageYield', 'detailedStatus', srcChainKey, srcTxHash, ...(dstTxHash ? [dstTxHash] : [])],
     queryFn: async () => {
       if (!srcChainKey || !srcTxHash) return undefined;
-      return sodax.leverageYield.getDetailedStatus({ srcChainKey, srcTxHash }, apiConfig);
+      return sodax.leverageYield.getDetailedStatus({ srcChainKey, srcTxHash, dstTxHash }, apiConfig);
     },
     enabled: !!srcChainKey && !!srcTxHash,
     refetchInterval: query => {

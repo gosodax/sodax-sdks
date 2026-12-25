@@ -89,7 +89,7 @@ type SubmitTxParams = {
 };
 ```
 
-`RelayExtraData` (`{ address: Hex; payload: Hex }`) carries the hub destination address and the full call payload. Solana and Bitcoin use split transactions: the on-chain tx stores only a verification hash; the full call data is submitted off-chain here.
+`RelayExtraData` (`{ address: Hex; payload: Hex }`) carries the hub destination address and the full call payload. Solana and Bitcoin use split transactions: the on-chain tx stores only a verification hash; the full call data is submitted off-chain here. Any other tx is submitted by its hash alone.
 
 ```
 curl --location 'https://api.sodax.com/v1/relay/' \
@@ -154,7 +154,7 @@ type GetTransactionPacketsResponse = {
 };
 ```
 
-The packet is complete when `status === 'executed'`. Use `dst_tx_hash` as the hub-chain transaction hash for subsequent solver interactions.
+One source tx can hold several users' deposits, each with its own packet. On an EVM spoke, yours is the one whose `payload` ends with your deposit's `relayData.payload`, ignoring `0x` and case. The packet is complete when `status === 'executed'`. Use `dst_tx_hash` as the hub-chain transaction hash for subsequent solver interactions.
 
 ### `get_packet` — fetch a single packet by connection serial number
 
@@ -214,6 +214,7 @@ type RelayAndWaitParams = {
   // `RelayExtraData` ({ address, payload }) for split-tx chains. Bitcoin on-demand
   // borrow/withdraw instead passes the signed payload as an `OnDemandRelayData` JSON object.
   // Required for Solana and Bitcoin (checked at runtime); any other tx is relayed by its hash.
+  // On an EVM spoke, `data.payload` picks your packet; a payload that matches none ends in RELAY_TIMEOUT.
   data?: RelayExtraData | OnDemandRelayData;
   chainKey: SpokeChainKey;      // e.g. ChainKeys.ETHEREUM_MAINNET
   relayerApiEndpoint: HttpUrl;  // relay base URL
@@ -231,8 +232,8 @@ import { relayTxAndWaitPacket, getIntentRelayChainId } from '@sodax/sdk';
 import { ChainKeys, DEFAULT_RELAY_TX_TIMEOUT } from '@sodax/sdk';
 
 // relayData comes from the preceding spoke operation (createIntent / createBridgeIntent).
-// It is always required — for non-Solana/Bitcoin chains it is accepted but not forwarded
-// to the relay submit payload.
+// Solana and Bitcoin require it. On an EVM spoke it is not sent to the relay, but it picks
+// your packet when several deposits share the tx, so pass the exact value or leave it out.
 const result = await relayTxAndWaitPacket({
   srcTxHash: '0x...',
   data: relayData,  // RelayExtraData from the preceding spoke operation

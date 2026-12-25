@@ -21,6 +21,7 @@ import type {
   PacketData,
 } from '../../types/relay-types.js';
 import { isBitcoinChainKeyType, isSolanaChainKeyType } from '../../guards.js';
+import { ownPacketMatcher } from '../../utils/own-packet.js';
 
 export type {
   RelayAction,
@@ -114,6 +115,7 @@ export type IntentRelayRequestParams = SubmitTxParams | GetTransactionPacketsPar
 export type RelayAndWaitParams = {
   srcTxHash: string;
   // Required for split-tx chains (Solana, Bitcoin); Bitcoin on-demand passes an `OnDemandRelayData` object.
+  // On an EVM spoke it picks the caller's packet, so pass the exact data deposited or leave it out.
   data?: RelayExtraData | OnDemandRelayData;
   chainKey: SpokeChainKey;
   relayerApiEndpoint: HttpUrl;
@@ -364,6 +366,7 @@ export async function waitUntilIntentExecuted(payload: WaitUntilIntentExecutedPa
 /**
  * Submits a spoke tx to the relay and waits for its packet; `dst_tx_hash` is the hub tx hash. Fails with
  * SUBMIT_TX_FAILED (funds may be in flight: persist the hash), RELAY_TIMEOUT, or RELAY_POLLING_FAILED (status unknown).
+ * On an EVM spoke, `data.payload` picks the caller's packet when several deposits share the tx; no match keeps polling.
  */
 export async function relayTxAndWaitPacket(params: RelayAndWaitParams): Promise<Result<PacketData>> {
   try {
@@ -392,11 +395,15 @@ export async function relayTxAndWaitPacket(params: RelayAndWaitParams): Promise<
     const submitResult = await submitTransaction(submitPayload, relayerApiEndpoint);
     if (!submitResult.ok) return submitResult;
 
+    // Untyped callers may pass the payload string itself; it stays ignored here rather than throwing after the submit.
+    const depositData = data && typeof data === 'object' && 'payload' in data ? data.payload : undefined;
+    const isOwn = ownPacketMatcher(chainKey, depositData);
     return await waitUntilIntentExecuted({
       intentRelayChainId,
       srcTxHash: pollTxHash ?? srcTxHash,
       timeout,
       apiUrl: relayerApiEndpoint,
+      selectPacket: isOwn && (packets => packets.find(isOwn)),
     });
   } catch (error) {
     return { ok: false, error };

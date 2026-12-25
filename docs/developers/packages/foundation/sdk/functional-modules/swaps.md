@@ -1184,11 +1184,11 @@ if (submitResult.ok) {
 
 ## Get Intent Submit Tx Extra Data
 
-Required only when the source chain is **Solana** or **Bitcoin**. Pass the returned `RelayExtraData` as `data` in `submitIntent` (or `relayTxAndWaitPacket`).
+Required only when the source chain is **Solana** or **Bitcoin**. Pass the returned `RelayExtraData` as `data` in `submitIntent` (or `relayTxAndWaitPacket`). On an EVM spoke it is optional: `relayTxAndWaitPacket` uses its payload to pick your packet when several deposits share one source tx.
 
 Those deposits commit only a hash of the relay payload on-chain, so the relayer can correlate a submission only with the exact original bytes. For an intent created by `createIntent` (or `swap` / `createLimitOrderIntent`) the payload returned here is byte-identical to the `relayData` that call returned — raw `createIntent` calldata for a Sonic-hub source, the `[approve, createIntent]` multicall for any spoke source — which makes this the recovery path when that runtime `relayData` is no longer available.
 
-One intent shape cannot be reconstructed this way: a leverage-yield `vaultSwap` / `createVaultIntent` intent with `hubWalletSwap`. Its `srcChain` is the hub while the relayed payload is the spoke multicall sent through `sendMessage`, so passing that `intent` to `getIntentSubmitTxExtraData({ intent })` or `reconstructRelayData` yields raw `createIntent` calldata that will not match. Keep the `relayData` the leverage-yield call returned, or use `sodax.api.leverageYield.getIntentSubmitTxExtraData`.
+One intent shape cannot be reconstructed this way: a leverage-yield `vaultSwap` / `createVaultIntent` intent with `hubWalletSwap`. Its `srcChain` is the hub while the relayed payload is the spoke multicall sent through `sendMessage`, so passing that `intent` to `getIntentSubmitTxExtraData({ intent })` or `reconstructRelayData` yields raw `createIntent` calldata that will not match. On an EVM spoke, `relayTxAndWaitPacket` then ends in `RELAY_TIMEOUT`. Keep the `relayData` the leverage-yield call returned, or use `sodax.api.leverageYield.getIntentSubmitTxExtraData`.
 
 ```typescript
 import type { RelayExtraData } from '@sodax/sdk';
@@ -1318,6 +1318,7 @@ if (statusResult.ok) {
 const result = await sodax.swaps.getDetailedStatus({
   srcChainKey: ChainKeys.ARBITRUM_MAINNET,
   srcTxHash: swapResponse.intentDeliveryInfo.srcTxHash,
+  dstTxHash: swapResponse.intentDeliveryInfo.dstTxHash, // optional, see below
 });
 
 if (result.ok) {
@@ -1330,6 +1331,8 @@ if (result.ok) {
   }
 }
 ```
+
+`dstTxHash` is the hub tx the swap returned. Pass it when you have it: one source transaction can hold several users' swaps, for example when a bundler sends them together, and the source hash alone can then answer with another user's. Without it, the lookup works from the source hash alone.
 
 `DetailedSwapStatus` is discriminated on `source`, so it narrows on its own — no type guards needed:
 

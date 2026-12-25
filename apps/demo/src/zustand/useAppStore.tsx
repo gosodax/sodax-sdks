@@ -17,6 +17,9 @@ type AppStore = {
   isWalletModalOpen: boolean;
   openWalletModal: () => void;
   closeWalletModal: () => void;
+  /** A send's outcome is unknown and the user has not checked it yet. */
+  mayHaveSent: boolean;
+  setMayHaveSent: (mayHaveSent: boolean) => void;
   solverEnvironment: SolverEnv;
   setSolverEnvironment: (env: SolverEnv) => void;
   sodaxSettings: SodaxSettings;
@@ -30,6 +33,8 @@ export const useAppStore = create<AppStore>()(
     isWalletModalOpen: false,
     openWalletModal: () => set({ isWalletModalOpen: true }),
     closeWalletModal: () => set({ isWalletModalOpen: false }),
+    mayHaveSent: false,
+    setMayHaveSent: (mayHaveSent: boolean) => set({ mayHaveSent }),
     // Env + settings persist together under one key so the modal's Save is a single write.
     solverEnvironment: loadStoredSolverEnv() === 'Staging' ? SolverEnv.Staging : SolverEnv.Production,
     setSolverEnvironment: (env: SolverEnv) => {
