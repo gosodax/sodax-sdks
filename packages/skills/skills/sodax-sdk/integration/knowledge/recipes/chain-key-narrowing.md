@@ -44,14 +44,14 @@ Do **not** chain a cast through every helper. The cast belongs at the chain-key 
 async function approveSomething(wp: IWalletProvider) {
   await sodax.swaps.approve({
     params,
-    walletProvider: wp as GetWalletProviderType<typeof ChainKeys.BITCOIN_MAINNET>,
+    walletProvider: wp as GetWalletProviderType<typeof ChainKeys.BITCOIN_MPC_MAINNET>,
     raw: false,
   });
 }
 
 // Good — one cast at the boundary, narrowed binding flows:
 const btcWp = isBitcoin(srcChainKey)
-  ? (walletProvider as GetWalletProviderType<typeof ChainKeys.BITCOIN_MAINNET>)
+  ? (walletProvider as GetWalletProviderType<typeof ChainKeys.BITCOIN_MPC_MAINNET>)
   : null;
 if (btcWp) await sodax.swaps.approve({ params, walletProvider: btcWp, raw: false });
 ```

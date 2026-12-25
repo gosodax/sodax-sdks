@@ -14,7 +14,7 @@ The package barrel exports hooks, types, abstractions, and `SodaxWalletProvider`
 |---|---|
 | Runtime type check on a connector | `if (connector instanceof XverseXConnector) { … }` |
 | Override the default connector list for a chain | Pass `connectors: [new MyConnector()]` to `ChainTypeConfig` |
-| Call a chain-specific method not on `IXConnector` | `xverseConnector.setAddressPurpose('payment')` |
+| Call a chain-specific method not on `IXConnector` | `xverseConnector.setAddressPurpose('segwit')` |
 
 If none of the above applies, **stick with barrel imports** — sub-paths are not part of the typical surface.
 
@@ -26,11 +26,12 @@ Tag a connector by class to call methods specific to that wallet:
 
 ```tsx
 // @ai-snippets-skip
-import { useXConnectors } from '@sodax/wallet-sdk-react';
-import { XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin';
+import { useXConnect, useXConnectors } from '@sodax/wallet-sdk-react';
+import { BitcoinHanaXConnector, XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin';
 
 function BitcoinConnectButton() {
   const connectors = useXConnectors({ xChainType: 'BITCOIN' });
+  const { mutateAsync: connect } = useXConnect();
 
   return (
     <>
@@ -39,11 +40,11 @@ function BitcoinConnectButton() {
           type="button"
           key={connector.id}
           onClick={async () => {
-            // Pre-configure Xverse before connect
-            if (connector instanceof XverseXConnector) {
-              connector.setAddressPurpose('payment');
+            // Xverse and Hana connect the Ordinals address by default. Ask for the payment address.
+            if (connector instanceof XverseXConnector || connector instanceof BitcoinHanaXConnector) {
+              connector.setAddressPurpose('segwit');
             }
-            await connector.connect();
+            await connect(connector); // not connector.connect(), which skips the wallet store
           }}
         >
           {connector.name}

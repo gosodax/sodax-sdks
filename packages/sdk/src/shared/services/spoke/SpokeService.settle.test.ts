@@ -11,11 +11,11 @@ const sodax = new Sodax();
 const spoke = sodax.spoke;
 
 const ARBITRUM = '0xa4b1.arbitrum' satisfies SpokeChainKey;
-const BITCOIN = 'bitcoin' satisfies SpokeChainKey;
+const SOLANA = 'solana' satisfies SpokeChainKey;
 const TRON = 'tron' satisfies SpokeChainKey;
 
 /** Chains that must keep riding the intent relay, whatever the MPC list grows to. */
-const INTENT_ONLY: SpokeChainKey[] = [ARBITRUM, BITCOIN];
+const INTENT_ONLY: SpokeChainKey[] = [ARBITRUM, SOLANA];
 
 const SRC_TX = '0xaaaa000000000000000000000000000000000000000000000000000000000001';
 const DST_TX = '0xbbbb000000000000000000000000000000000000000000000000000000000002';
@@ -85,47 +85,6 @@ describe('SpokeService.settle — intent-relay chains', () => {
 
     expect(await spoke.settle(params)).toEqual({ ok: false, error: { phase: 'relay', cause } });
     expect(await spoke.settle(params)).toEqual({ ok: false, error: { phase: 'relay', cause: thrown } });
-  });
-});
-
-describe('SpokeService.settle — Bitcoin on-demand outbound', () => {
-  // Bitcoin borrow/withdraw have no broadcast tx: the "tx" is the signed payload the relay submits.
-  const signedPayload = JSON.stringify({ payload_hex: '0xabcdef', signature: 'sig', public_key: 'pk' });
-
-  it('submits the signed payload on demand and reports the derived poll id as the source hash', async () => {
-    vi.spyOn(spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
-    const relay = stubRelay();
-    const identity = spoke.bitcoin.getOnDemandRelayIdentity(signedPayload);
-
-    const result = await spoke.settle({
-      chainKey: BITCOIN,
-      tx: signedPayload,
-      direction: 'outbound',
-      relayData: RELAY_DATA,
-    });
-
-    expect(relay).toHaveBeenCalledWith(
-      expect.objectContaining({ srcTxHash: 'withdraw', pollTxHash: identity.pollTxHash, data: identity.data }),
-    );
-    expect(result).toEqual({
-      ok: true,
-      value: { srcChainTxHash: identity.pollTxHash, dstChainTxHash: DST_TX },
-    });
-  });
-
-  it('keeps the real spoke tx hash for an inbound Bitcoin deposit', async () => {
-    vi.spyOn(spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
-    const relay = stubRelay();
-
-    const result = await spoke.settle({
-      chainKey: BITCOIN,
-      tx: SRC_TX,
-      direction: 'inbound',
-      relayData: RELAY_DATA,
-    });
-
-    expect(relay).toHaveBeenCalledWith(expect.objectContaining({ srcTxHash: SRC_TX, pollTxHash: undefined }));
-    expect(result).toEqual({ ok: true, value: { srcChainTxHash: SRC_TX, dstChainTxHash: DST_TX } });
   });
 });
 
@@ -233,6 +192,7 @@ describe('SpokeService.settle — Tron MPC relay', () => {
       ton: spoke.ton,
       zcash: spoke.zcash,
       cardano: spoke.cardano,
+      'bitcoin-mpc': spoke.bitcoin,
     };
     const relay = stubRelay();
     const spies = Object.values(services).map(service =>

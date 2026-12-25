@@ -26,13 +26,13 @@ Granular skill for `BridgeService` — `sodax.bridge`. Feature tag: `'bridge'`.
 3. Path-specific recipe:
    - Signed → [`../integration/knowledge/recipes/signed-tx-flow.md`](../integration/knowledge/recipes/signed-tx-flow.md)
    - Unsigned → [`../integration/knowledge/recipes/raw-tx-flow.md`](../integration/knowledge/recipes/raw-tx-flow.md)
-4. Chain quirks (Stellar trustline, BTC PSBT, Solana PDA, Tron MPC relay) → [`../integration/knowledge/chain-specifics.md`](../integration/knowledge/chain-specifics.md).
+4. **From or to Bitcoin** → [`../integration/knowledge/recipes/bitcoin.md`](../integration/knowledge/recipes/bitcoin.md). Other chain quirks (Stellar trustline, Solana PDA, Tron MPC relay) → [`../integration/knowledge/chain-specifics.md`](../integration/knowledge/chain-specifics.md).
 5. Errors (`feature: 'bridge'`) → [`../integration/knowledge/reference/error-codes.md`](../integration/knowledge/reference/error-codes.md).
 
 ### Bridge-specific anti-patterns
 
 - **Destructuring the return as an array or single hash.** `bridge()` returns `{ srcChainTxHash, dstChainTxHash }` — destructure by name.
-- **Skipping the bridgeable-amount check.** Submitting an amount over the vault cap fails at intent creation (`INTENT_CREATION_FAILED`) when the hub simulation runs. With `skipSimulation: true`, or in Bitcoin USER mode where simulation is always skipped, the deposit lands and the hub execution fails afterwards, so check first.
+- **Skipping the bridgeable-amount check.** Submitting an amount over the vault cap fails at intent creation (`INTENT_CREATION_FAILED`) when the hub simulation runs. With `skipSimulation: true`, from any MPC-relay chain but `BITCOIN_MPC_MAINNET`, no simulation runs: the deposit lands and the hub execution fails afterwards, so check first.
 - **Repeating a bridge after a post-broadcast failure.** Keep `error.context.srcTxHash`. For an intent-relay bridge, poll `getDetailedStatus`; if the relay submission failed, resubmit the same deposit to the intent relay with its original data. For a bridge with an MPC-relay end, follow [same-hash bridge recovery](../integration/knowledge/features/bridge.md) to drive any missing deposit or hub leg before polling. Do not call `bridge()` again.
 
 ## Migration workflow (v1 → v2)

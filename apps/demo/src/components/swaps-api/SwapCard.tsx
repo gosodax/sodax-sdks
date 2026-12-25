@@ -17,11 +17,8 @@ import { Label } from '@/components/ui/label';
 import { calculateExchangeRate, formatMutationFailureMessage, formatTokenAmount } from '@/lib/utils';
 import { parseUnits, formatUnits } from 'viem';
 import type {
-  BitcoinRawTransaction,
   ChainType,
   CreateIntentParamsV2,
-  Hex,
-  IBitcoinWalletProvider,
   QuoteRequestV2,
   SpokeChainKey,
   SubmitTxRequestV2,
@@ -31,15 +28,12 @@ import BigNumber from 'bignumber.js';
 import { ArrowDownUp, ArrowLeftRight, Loader2 } from 'lucide-react';
 import React, { type SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  loadRadfiSession,
-  useSodaxContext,
   useNearStorageGate,
   useStellarGate,
-  useBitcoinTradingSetup,
   useBalances,
   runApprovalPlan,
   ChainKeys,
-  isBitcoinChainKey,
+  isBitcoinWalletProviderType,
   isStacksChainKey,
 } from '@sodax/dapp-kit';
 import { useQuery } from '@tanstack/react-query';
@@ -53,6 +47,7 @@ import {
 } from '@sodax/wallet-sdk-react';
 import { buildOrderSummary, type Order } from '@/components/swaps/OrderStatus';
 import { appendOrder } from '@/lib/orderHistory';
+import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { loadSwapsApiSelection, saveSwapsApiSelection } from '@/components/swaps-api/lib/lastSelection';
 import { toIntentRequest, toXToken } from '@/components/swaps-api/lib/mappers';
 import {
@@ -63,7 +58,6 @@ import {
 import { isSignableSwapsApiChain, signAndBroadcastSwapsApiTx } from '@/components/swaps-api/lib/signAndBroadcast';
 import { useDebouncedValue } from '@/components/swaps-api/lib/useDebouncedValue';
 import { useAppStore } from '@/zustand/useAppStore';
-import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
 
 export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAction<Order[]>) => void }) {
   // Chain + token state. Chains and tokens come from the Swaps API token map, so chain keys
@@ -95,7 +89,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   const destAccount = useXAccount({ xChainId: dstChainKey });
   const destWalletProvider = useWalletProvider({ xChainId: dstChainKey });
   const { openWalletModal } = useAppStore();
-  const { sodax } = useSodaxContext();
 
   const [sourceAmount, setSourceAmount] = useState<string>('');
   const [slippage, setSlippage] = useState<string>('0.5');
@@ -115,8 +108,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   const [refundAddress, setRefundAddress] = useState('');
   // Demo-only: asks for twice the quote so no solver fills.
   const [forceNoFill, setForceNoFill] = useState(false);
-  const [isSourceBitcoinReady, setIsSourceBitcoinReady] = useState(false);
-  const [isDestBitcoinReady, setIsDestBitcoinReady] = useState(false);
 
   // Reset the toggle whenever the resolved hook kind changes (including to/from `undefined`) — the
   // checkbox must never carry an opt-in for a hook the user didn't see. Without this, checking the box
@@ -188,19 +179,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   });
   const destTokenBalance = destBalances?.[dst.token?.address ?? ''] ?? 0n;
 
-  // Bitcoin trading setup — each side routes through a Bound Exchange (Radfi) trading wallet; the
-  // hook is inert unless its chain is Bitcoin.
-  const sourceBitcoin = useBitcoinTradingSetup({
-    chainKey: srcChainKey,
-    walletProvider: sourceWalletProvider,
-    address: sourceAccount.address,
-  });
-  const destBitcoin = useBitcoinTradingSetup({
-    chainKey: dstChainKey,
-    walletProvider: destWalletProvider,
-    address: destAccount.address,
-  });
-
   // Quote via the Swaps API (debounced so we don't hit the endpoint per keystroke).
   const debouncedAmount = useDebouncedValue(sourceAmount);
   const quoteBody = useMemo((): QuoteRequestV2 | undefined => {
@@ -270,14 +248,9 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     if (!intentParams) return undefined;
     if (intentParams.srcAddress !== sourceAccount.address) return 'source';
     // A disconnected destination wallet cannot match a built dstAddress either.
-    const dstAccountAddress = destAccount.address;
-    if (!dstAccountAddress) return 'destination';
-    // A Bitcoin destination delivers to the Bound trading wallet, never the connected address, so
-    // re-derive the same way the build did instead of comparing the account directly.
-    const currentDstAddress =
-      dst.chain === ChainKeys.BITCOIN_MAINNET ? loadRadfiSession(dstAccountAddress)?.tradingAddress : dstAccountAddress;
-    return intentParams.dstAddress === currentDstAddress ? undefined : 'destination';
-  }, [intentParams, sourceAccount.address, destAccount.address, dst.chain]);
+    if (!destAccount.address) return 'destination';
+    return intentParams.dstAddress === destAccount.address ? undefined : 'destination';
+  }, [intentParams, sourceAccount.address, destAccount.address]);
 
   const staleSnapshotMessage = staleSnapshotSide
     ? `The ${staleSnapshotSide} wallet account changed. Close and reopen the swap to rebuild the intent.`
@@ -304,21 +277,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       return;
     }
 
-    // Bitcoin delivery must target the Bound Exchange trading wallet (never the personal
-    // wallet). Block when there's no signed-in trading wallet rather than silently
-    // delivering to the personal one.
-    let dstAddress = destAccount.address;
-    if (dst.chain === ChainKeys.BITCOIN_MAINNET) {
-      const tradingAddress = loadRadfiSession(destAccount.address)?.tradingAddress;
-      if (!tradingAddress) {
-        console.error('Bitcoin destination requires a Bound Exchange trading wallet — sign in first');
-        return;
-      }
-      dstAddress = tradingAddress;
-    }
-
     // A refund test gets an hour, so a slow relay still leaves time to cancel.
-    const offsetSeconds = refundAddress.trim() || forceNoFill ? 3600 : 300;
+    const offsetSeconds = Math.max(swapDeadlineSeconds(src.chain), refundAddress.trim() || forceNoFill ? 3600 : 0);
     // Deadline anchored to the hub clock, fetched fresh as the intent is built. The client already
     // retries this idempotent call within its own timeout budget, so a failure here is terminal.
     const deadline = await swapsApi
@@ -331,12 +291,13 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
     // Source-chain swap extras the Swaps API only needs for specific chain families:
     //  - Stacks:  the signer public key, which a Stacks address can't derive on its own.
-    //  - Bitcoin: the Bound Exchange (Radfi) access token for TRADING-mode intents.
-    // Both stay undefined for every other source chain.
-    const srcPublicKey = isStacksChainKey(srcChainKey) ? sourceAccount.publicKey : undefined;
-    const bound = isBitcoinChainKey(srcChainKey)
-      ? { accessToken: loadRadfiSession(sourceAccount.address)?.accessToken }
-      : undefined;
+    //  - Bitcoin: the same for a `bc1p…` address, which does not reveal the wallet's key.
+    // Undefined for every other source chain.
+    let srcPublicKey: string | undefined;
+    if (isStacksChainKey(srcChainKey)) srcPublicKey = sourceAccount.publicKey;
+    if (sourceWalletProvider && isBitcoinWalletProviderType(sourceWalletProvider)) {
+      srcPublicKey = await sourceWalletProvider.getPublicKey?.();
+    }
 
     if (buildId !== buildIdRef.current) return;
 
@@ -351,9 +312,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       allowPartialFill: false,
       srcAddress: sourceAccount.address,
       ...(refundAddress.trim() ? { refundAddress: refundAddress.trim() } : {}),
-      dstAddress,
+      dstAddress: destAccount.address,
       srcPublicKey,
-      bound,
       ...(feeDraft.partnerFee ? { partnerFee: feeDraft.partnerFee } : {}),
       // Wire field: the backend forwards it to the SDK, which overrides the on-chain dstAddress with
       // the hook's address and encodes the payload. `dstAddress` above stays the recipient.
@@ -385,9 +345,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
   // Whether the dispatcher can sign+broadcast on the selected source chain (see
   // lib/signAndBroadcast.ts for the chains the wallet-provider interfaces can't serve yet).
-  // Bitcoin source isn't handled by the wallet-only dispatcher — it routes through the Bound
-  // trading-wallet path in handleSwap — but it is still a signable source for the demo.
-  const isSourceSignable = isSignableSwapsApiChain(srcChainKey) || getXChainType(srcChainKey) === 'BITCOIN';
+  const isSourceSignable = isSignableSwapsApiChain(srcChainKey);
 
   const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: srcChainKey });
 
@@ -466,30 +424,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       const { tx, intent, relayData } = await swapsApi.createIntent(intentParams);
 
       // 2. Sign + broadcast on the source chain.
-      let spokeTxHash: string;
-      if (getXChainType(snapshotChainKey) === 'BITCOIN') {
-        // Bitcoin uses a 2-of-2 Bound Exchange trading wallet: the user signs the Bound-built PSBT,
-        // then Bound co-signs + broadcasts. This needs the client's Bound session + the relay
-        // identity — context the wallet-only dispatcher doesn't have — so route it through the SDK.
-        const session = loadRadfiSession(snapshotAddress);
-        if (!session?.accessToken) {
-          setSwapError('Bitcoin source requires a Bound Exchange trading wallet — sign in first.');
-          return;
-        }
-        spokeTxHash = await sodax.spoke.getSpokeService(ChainKeys.BITCOIN_MAINNET).signAndSubmitRawTransaction({
-          rawTx: tx as BitcoinRawTransaction,
-          walletProvider: sourceWalletProvider as IBitcoinWalletProvider,
-          // The Swaps API types relayData as plain strings; they are hex at runtime.
-          relayData: { address: relayData.address as Hex, payload: relayData.payload as Hex },
-          accessToken: session.accessToken,
-        });
-      } else {
-        spokeTxHash = await signAndBroadcastSwapsApiTx({
-          chainKey: snapshotChainKey,
-          tx,
-          walletProvider: sourceWalletProvider,
-        });
-      }
+      const spokeTxHash = await signAndBroadcastSwapsApiTx({
+        chainKey: snapshotChainKey,
+        tx,
+        walletProvider: sourceWalletProvider,
+      });
 
       // 3. Hand the tx back to the API for relay + solver post-execution.
       const request: SubmitTxRequestV2 = {
@@ -597,15 +536,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         </div>
         <div className="mix-blend-multiply text-black text-(length:--body-comfortable) font-medium flex gap-1">
           <span>Balance:</span>
-          <span className="inline">
-            {formatTokenAmount(
-              src.chain === ChainKeys.BITCOIN_MAINNET && sourceBitcoin.tradingBalance
-                ? sourceBitcoin.tradingBalance.btcSatoshi
-                : sourceTokenBalance,
-              src.token?.decimals ?? 0,
-              5,
-            )}
-          </span>
+          <span className="inline">{formatTokenAmount(sourceTokenBalance, src.token?.decimals ?? 0, 5)}</span>
         </div>
         <div className="grow">
           <Label htmlFor="fromAddress">Source address</Label>
@@ -618,14 +549,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
             )}
           </div>
         </div>
-
-        {sourceBitcoin.wallet && (
-          <BitcoinSetupPanel
-            walletProvider={sourceBitcoin.wallet}
-            onReadyChange={setIsSourceBitcoinReady}
-            nativeBalance={sourceTokenBalance}
-          />
-        )}
 
         {!isSourceSignable && (
           <div className="text-amber-600 text-sm wrap-anywhere">
@@ -667,30 +590,12 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         </div>
         <div className="mix-blend-multiply text-black text-(length:--body-comfortable) font-medium flex gap-1">
           <span>Balance:</span>
-          <span className="inline">
-            {formatTokenAmount(
-              dst.chain === ChainKeys.BITCOIN_MAINNET && destBitcoin.tradingBalance
-                ? destBitcoin.tradingBalance.btcSatoshi
-                : destTokenBalance,
-              dst.token?.decimals ?? 0,
-              4,
-            )}
-          </span>
+          <span className="inline">{formatTokenAmount(destTokenBalance, dst.token?.decimals ?? 0, 4)}</span>
         </div>
         <div className="grow">
           <Label htmlFor="toAddress">Destination address</Label>
           <div className="flex items-center gap-2">
-            <Input
-              id="toAddress"
-              type="text"
-              value={
-                dst.chain === ChainKeys.BITCOIN_MAINNET && destAccount.address
-                  ? loadRadfiSession(destAccount.address)?.tradingAddress || destAccount.address
-                  : destAccount.address || ''
-              }
-              placeholder=""
-              disabled={true}
-            />
+            <Input id="toAddress" type="text" value={destAccount.address || ''} placeholder="" disabled={true} />
             {destAccount.address ? (
               <Button onClick={handleDestAccountDisconnect}>Disconnect</Button>
             ) : (
@@ -698,15 +603,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
             )}
           </div>
         </div>
-
-        {destBitcoin.wallet && (
-          <BitcoinSetupPanel
-            walletProvider={destBitcoin.wallet}
-            onReadyChange={setIsDestBitcoinReady}
-            nativeBalance={destTokenBalance}
-            isDestination
-          />
-        )}
 
         <div className="grow">
           <Label htmlFor="swaps-api-refund-address">Refund address (optional)</Label>
@@ -902,8 +798,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
                       !hasAllowed ||
                       isSwapping ||
                       !!feeDraft.error ||
-                      (src.chain === ChainKeys.BITCOIN_MAINNET && !isSourceBitcoinReady) ||
-                      (dst.chain === ChainKeys.BITCOIN_MAINNET && !isDestBitcoinReady) ||
                       stellar.blocksAction ||
                       nearStorage.blocksAction
                     }

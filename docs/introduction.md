@@ -44,7 +44,7 @@ Inside each hub you choose the **HTTP API** or the **open-source SDK**.
   <Card title="Solana quickstart" icon="sun" href="/solana/quickstart">
     Install, connect a wallet, make a first swap on Solana.
   </Card>
-  <Card title="Bitcoin integration" icon="bitcoin" href="/developers/how-to/bitcoin-integration">
+  <Card title="SODAX for Bitcoin" icon="bitcoin" href="/developers/how-to/bitcoin-integration">
     Use Bitcoin as a source or destination network.
   </Card>
   <Card title="Stellar sponsoring" icon="star" href="/developers/how-to/stellar-sponsoring-getting-started">

@@ -12,7 +12,15 @@ import {
   tronSupportedTokens,
   xrpSupportedTokens,
 } from '../chains/index.js';
-import { getEvmChainKeyByChainId, getMpcPayoutMinimum, getUnmetMpcPayoutMinimum } from './utils.js';
+import {
+  getEvmChainKeyByChainId,
+  getMpcPayoutMinimum,
+  getUnmetMpcPayoutMinimum,
+  isBitcoinChainKey,
+  isMpcRelayChainKey,
+  isValidWalletProviderForChainKey,
+} from './utils.js';
+import type { IWalletProvider } from '../wallet/providers.js';
 
 describe('getEvmChainKeyByChainId', () => {
   it('maps wagmi chainId 42161 to ARBITRUM_MAINNET', () => {
@@ -141,4 +149,32 @@ it('requires a Zcash native payout to exceed 100,000 zatoshis', () => {
   expect(getMpcPayoutMinimum(token)).toBe(100_000n);
   expect(getUnmetMpcPayoutMinimum({ token, amount: 100_000n })?.minimum).toBe(100_000n);
   expect(getUnmetMpcPayoutMinimum({ token, amount: 100_001n })).toBeUndefined();
+});
+
+describe('Bitcoin chain identity', () => {
+  it('is an MPC-relay chain', () => {
+    expect(isBitcoinChainKey(ChainKeys.BITCOIN_MPC_MAINNET)).toBe(true);
+    expect(isBitcoinChainKey(ChainKeys.TRON_MAINNET)).toBe(false);
+    expect(isMpcRelayChainKey(ChainKeys.BITCOIN_MPC_MAINNET)).toBe(true);
+    expect(MpcRelayChainMap[ChainKeys.BITCOIN_MPC_MAINNET]).toEqual({ chainId: 322n, withdrawScheme: 9 });
+  });
+
+  it('accepts the Bitcoin wallet provider and no other', () => {
+    const bitcoin = { chainType: 'BITCOIN' } as IWalletProvider;
+    const evm = { chainType: 'EVM' } as IWalletProvider;
+    expect(isValidWalletProviderForChainKey(ChainKeys.BITCOIN_MPC_MAINNET, bitcoin)).toBe(true);
+    expect(isValidWalletProviderForChainKey(ChainKeys.BITCOIN_MPC_MAINNET, evm)).toBe(false);
+  });
+
+  it('refuses a BTC payout at or below the 2,000 sat fee and below the 2,546 sat floor', () => {
+    const btc = spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC;
+    expect(getUnmetMpcPayoutMinimum({ token: btc, amount: 2_000n })?.inclusive).toBe(false);
+    expect(getUnmetMpcPayoutMinimum({ token: btc, amount: 2_545n })).toEqual({
+      symbol: 'BTC',
+      decimals: 8,
+      minimum: 2_546n,
+      inclusive: true,
+    });
+    expect(getUnmetMpcPayoutMinimum({ token: btc, amount: 2_546n })).toBeUndefined();
+  });
 });

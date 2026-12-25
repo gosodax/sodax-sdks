@@ -74,10 +74,10 @@ for (const [name, service] of Object.entries(services)) {
   }
 }
 
-// The trading wallet lookup is a network call; the address it resolves to is not what this test pins.
-Reflect.set(spoke.bitcoin, 'getEffectiveWalletAddress', async (address: string) => {
-  calls.push(`bitcoin.getEffectiveWalletAddress(${printable(address)})`);
-  return address;
+// Bitcoin simulates under the ids the hub recorded for it.
+Reflect.set(sodax.hubProvider.publicClient, 'readContract', async ({ functionName }: { functionName: string }) => {
+  calls.push(`hub.${functionName}`);
+  return functionName === 'assetInfo' ? [322n, '0x01'] : '0x02';
 });
 
 // `simulateRecvMessage` reads a revert with 'Simulation completed' as success.

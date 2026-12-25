@@ -22,8 +22,6 @@ import {
   useQuote,
   useSwapLifecycle,
   useSodaxContext,
-  loadRadfiSession,
-  useTradingWalletBalance,
   useBalances,
   getSupportedSolverTokens,
   getStagingSolverTokens,
@@ -31,7 +29,6 @@ import {
   ACCOUNT_UPGRADE_DECLINED,
   type CreateIntentParams,
   type SolverIntentQuoteRequest,
-  type GetWalletProviderType,
   type SpokeChainKey,
   type SwapLifecycleState,
   type SwapSetupReason,
@@ -48,9 +45,9 @@ import {
 } from '@sodax/wallet-sdk-react';
 import type { Order, OrderSummary } from '@/components/swaps/OrderStatus';
 import { DEFAULT_SELECTED_CHAIN, SolverEnv, useAppStore } from '@/zustand/useAppStore';
-import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
 import { loadLastSelection, saveLastSelection } from '@/lib/lastSelection';
 import { appendOrder } from '@/lib/orderHistory';
+import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { buildOrderSummary, toStoredIntent } from '@/components/swaps/OrderStatus';
 import { HOOK_LABELS, resolveAvailableHookKind, toHookRequest } from '@/lib/deliveryHooks';
 import { getChainName } from '@/constants';
@@ -70,7 +67,7 @@ const SETUP_LABELS: Record<SwapSetupReason, string> = {
   hederaAssociation: 'Associate Token on Hedera',
   hederaBlocked: 'This Hedera account cannot receive this token',
   hederaCheckFailed: 'Retry Hedera Check',
-  external: 'Finish the Bitcoin setup first',
+  external: 'Finish the setup first',
 };
 
 /** The one button's label, from the lifecycle state — the approval strategy decides the ready label. */
@@ -149,6 +146,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   );
   const [sourceAmount, setSourceAmount] = useState<string>('');
   const [intentOrderPayload, setIntentOrderPayload] = useState<CreateIntentParams | undefined>(undefined);
+  // The dialog can reopen while an earlier order is still being built; only the latest build may land.
+  const buildIdRef = useRef(0);
   const supportedSpokeChains = sodax.config.getSupportedSpokeChains();
   // Only chains the selected environment can actually swap. A chain listed in one environment but
   // not the other (Tron is staging-only) otherwise resolves to an undefined token.
@@ -183,8 +182,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   const [refundAddress, setRefundAddress] = useState('');
   // Demo-only: asks for twice the quote so no solver fills, to exercise cancel and refund.
   const [forceNoFill, setForceNoFill] = useState(false);
-  const [isBitcoinReady, setIsBitcoinReady] = useState(false);
-  const [isDestBitcoinReady, setIsDestBitcoinReady] = useState(false);
   // App policy, not SDK: once the user declines the smart-account upgrade, stop offering it this session.
   const [allowAccountUpgrade, setAllowAccountUpgrade] = useState(true);
 
@@ -239,30 +236,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     },
   });
   const destTokenBalance = destBalances?.[dst.token?.address ?? ''] ?? 0n;
-
-  // Bitcoin trading wallet balances
-  const sourceTradingAddress =
-    src.chain === ChainKeys.BITCOIN_MAINNET && sourceAccount.address
-      ? loadRadfiSession(sourceAccount.address)?.tradingAddress
-      : undefined;
-  const destTradingAddress =
-    dst.chain === ChainKeys.BITCOIN_MAINNET && destAccount.address
-      ? loadRadfiSession(destAccount.address)?.tradingAddress
-      : undefined;
-  const sourceBitcoinWallet =
-    src.chain === ChainKeys.BITCOIN_MAINNET
-      ? (sourceWalletProvider as GetWalletProviderType<typeof ChainKeys.BITCOIN_MAINNET> | undefined)
-      : undefined;
-  const destBitcoinWallet =
-    dst.chain === ChainKeys.BITCOIN_MAINNET
-      ? (destWalletProvider as GetWalletProviderType<typeof ChainKeys.BITCOIN_MAINNET> | undefined)
-      : undefined;
-  const { data: srcTradingBal } = useTradingWalletBalance({
-    params: { walletProvider: sourceBitcoinWallet, tradingAddress: sourceTradingAddress },
-  });
-  const { data: destTradingBal } = useTradingWalletBalance({
-    params: { walletProvider: destBitcoinWallet, tradingAddress: destTradingAddress },
-  });
 
   const payload = useMemo(() => {
     if (!src.token || !dst.token) {
@@ -322,6 +295,10 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   };
 
   const createIntentOrderPayload = async () => {
+    // Drop the previous order first: the dialog is already open, and a slow or failed build must not leave it confirmable.
+    const buildId = ++buildIdRef.current;
+    setIntentOrderPayload(undefined);
+
     if (!quote) {
       console.error('Quote undefined');
       return;
@@ -357,21 +334,15 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       return;
     }
 
-    // Bitcoin delivery must target the Bound Exchange trading wallet (never the personal wallet). Block
-    // when there's no signed-in trading wallet rather than silently delivering to the personal one.
-    let dstAddress = destAccount.address;
-    if (dst.chain === ChainKeys.BITCOIN_MAINNET) {
-      const tradingAddress = loadRadfiSession(destAccount.address)?.tradingAddress;
-      if (!tradingAddress) {
-        console.error('Bitcoin destination requires a Bound Exchange trading wallet — sign in first');
-        return;
-      }
-      dstAddress = tradingAddress;
-    }
-
     // Delivery hook: select it by kind and keep dstAddress as the recipient (the user's own address on
     // the destination chain). The SDK resolves the hook's deployed address and encodes the payload.
     const hookRequest = deliveryHookEnabled && availableHookKind ? toHookRequest(availableHookKind) : undefined;
+
+    const deadline = await sodax.swaps.getSwapDeadline(BigInt(swapDeadlineSeconds(src.chain)));
+    if (!deadline.ok) {
+      console.error('could not read the hub clock for the deadline', deadline.error);
+      return;
+    }
 
     const createIntentParams = {
       inputToken: src.token.address, // The address of the input token on hub chain
@@ -379,12 +350,12 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       inputAmount: parseUnits(sourceAmount, src.token.decimals), // The amount of input tokens
       // The minimum amount of output tokens to accept
       minOutputAmount: forceNoFill ? quote.quoted_amount * 2n : BigInt(minOutputAmount.toFixed(0)),
-      deadline: BigInt(Math.floor(Date.now() / 1000) + 60 * 5), // Optional timestamp after which intent expires (0 = no deadline)
+      deadline: deadline.value, // Optional timestamp after which intent expires (0 = no deadline)
       allowPartialFill: false, // Whether the intent can be partially filled
       srcChainKey: src.chain, // Chain ID where input tokens originate
       dstChainKey: dst.chain, // Chain ID where output tokens should be delivered
       srcAddress: await sourceWalletProvider.getWalletAddress(), // Source address (original address on spoke chain)
-      dstAddress, // Recipient — Bitcoin: trading wallet; others: personal wallet (hook keeps this as recipient)
+      dstAddress: destAccount.address, // Recipient (a delivery hook keeps this as the recipient)
       solver: '0x0000000000000000000000000000000000000000', // Optional specific solver address (address(0) = any solver)
       data: '0x', // Additional arbitrary data
       // When set, the SDK routes the output through this hook (overrides dstAddress, encodes deliveryData).
@@ -393,6 +364,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       ...(refundAddress.trim() ? { refundAddress: refundAddress.trim() } : {}),
     } satisfies CreateIntentParams;
 
+    if (buildId !== buildIdRef.current) return;
     setIntentOrderPayload(createIntentParams);
     return createIntentParams;
   };
@@ -409,9 +381,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     dstWalletProvider: destWalletProvider,
     chainSwitch: { isWrongChain, switchChain: handleSwitchChain },
     dstChainSwitch: { isWrongChain: isDstWrongChain, switchChain: handleDstSwitchChain },
-    externalBlocked:
-      (src.chain === ChainKeys.BITCOIN_MAINNET && !isBitcoinReady) ||
-      (dst.chain === ChainKeys.BITCOIN_MAINNET && !isDestBitcoinReady),
     allowAccountUpgrade,
     mutationOptions: {
       onSuccess: ({ solverExecutionResponse: response, intent, intentDeliveryInfo }) => {
@@ -506,13 +475,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         </div>
         <div className="mix-blend-multiply text-black text-(length:--body-comfortable) font-medium flex gap-1">
           <span>Balance:</span>
-          <span className="inline">
-            {formatTokenAmount(
-              src.chain === ChainKeys.BITCOIN_MAINNET && srcTradingBal ? srcTradingBal.btcSatoshi : sourceTokenBalance,
-              src.token?.decimals ?? 0,
-              5,
-            )}
-          </span>
+          <span className="inline">{formatTokenAmount(sourceTokenBalance, src.token?.decimals ?? 0, 5)}</span>
         </div>
         <div className="grow">
           <Label htmlFor="fromAddress">Source address</Label>
@@ -527,14 +490,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
             )}
           </div>
         </div>
-
-        {sourceBitcoinWallet && (
-          <BitcoinSetupPanel
-            walletProvider={sourceBitcoinWallet}
-            onReadyChange={setIsBitcoinReady}
-            nativeBalance={sourceTokenBalance}
-          />
-        )}
 
         <div className="flex justify-center">
           <Button variant="outline" size="icon" onClick={() => onChangeDirection()}>
@@ -570,28 +525,12 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         </div>
         <div className="mix-blend-multiply text-black text-(length:--body-comfortable) font-medium flex gap-1">
           <span>Balance:</span>
-          <span className="inline">
-            {formatTokenAmount(
-              dst.chain === ChainKeys.BITCOIN_MAINNET && destTradingBal ? destTradingBal.btcSatoshi : destTokenBalance,
-              dst.token?.decimals ?? 0,
-              4,
-            )}
-          </span>
+          <span className="inline">{formatTokenAmount(destTokenBalance, dst.token?.decimals ?? 0, 4)}</span>
         </div>
         <div className="grow">
           <Label htmlFor="toAddress">Destination address</Label>
           <div className="flex items-center gap-2">
-            <Input
-              id="toAddress"
-              type="text"
-              value={
-                dst.chain === ChainKeys.BITCOIN_MAINNET && destAccount.address
-                  ? loadRadfiSession(destAccount.address)?.tradingAddress || destAccount.address
-                  : destAccount.address || ''
-              }
-              placeholder=""
-              disabled={true}
-            />
+            <Input id="toAddress" type="text" value={destAccount.address || ''} placeholder="" disabled={true} />
             {destAccount.address ? (
               <Button onClick={handleDestAccountDisconnect}>Disconnect</Button>
             ) : (
@@ -610,15 +549,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
             placeholder={`${getChainName(src.chain) ?? src.chain} address for a cancelled or expired swap's refund`}
           />
         </div>
-
-        {destBitcoinWallet && (
-          <BitcoinSetupPanel
-            walletProvider={destBitcoinWallet}
-            onReadyChange={setIsDestBitcoinReady}
-            nativeBalance={destTokenBalance}
-            isDestination
-          />
-        )}
       </CardContent>
       <CardFooter className="flex flex-col space-y-4">
         <div className="w-full text-sm text-muted-foreground">

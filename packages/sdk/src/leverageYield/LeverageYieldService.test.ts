@@ -117,7 +117,6 @@ const pctRay = (n: number): bigint => (BigInt(Math.round(n * 1e9)) * RAY) / 1_00
 
 // Exec-mode (raw: false) calls need a chain-matched provider; `getWalletAddress` is resolved in beforeEach.
 const mockEvmProvider = mockEvmWalletProvider();
-// Passes the `isBitcoinWalletProviderType` guard for the hub-wallet-swap (withdraw) trading-wallet path.
 const mockBitcoinProvider = mockBitcoinWalletProvider();
 
 /** Intent fixture compatible with createVaultIntent's `{ ...intent, feeAmount }` shape. */
@@ -345,26 +344,14 @@ describe('LeverageYieldService.withdraw — intent builder', () => {
 
 describe('LeverageYieldService.deposit / withdraw — refusals', () => {
   // An MPC-relay vault exit could never settle, so that way in is refused too.
-  it('refuses invalid input, Bitcoin and MPC-relay chains before deriving the hub wallet or reading the hub block', async () => {
+  it('refuses invalid input and MPC-relay chains before deriving the hub wallet or reading the hub block', async () => {
     const getUserHubWalletAddress = vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress');
     const getBlock = vi.spyOn(sodax.hubProvider.publicClient, 'getBlock');
-    const BTC_ADDRESS = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
     const rows: Refusal[] = [
       {
         label: 'deposit of zero',
         run: () => sodax.leverageYield.deposit({ ...depositParams, inputAmount: 0n, minOutputAmount: 0n }),
         context: { field: 'inputAmount' },
-      },
-      {
-        label: 'deposit from Bitcoin',
-        run: () =>
-          sodax.leverageYield.deposit({
-            ...depositParams,
-            srcChainKey: ChainKeys.BITCOIN_MAINNET,
-            srcAddress: BTC_ADDRESS,
-            inputToken: '0:0',
-          }),
-        context: { field: 'srcChainKey' },
       },
       {
         label: 'deposit from Tron',
@@ -383,16 +370,6 @@ describe('LeverageYieldService.deposit / withdraw — refusals', () => {
         context: { field: 'vault' },
       },
       {
-        label: 'withdraw from Bitcoin',
-        run: () =>
-          sodax.leverageYield.withdraw({
-            ...withdrawParams,
-            srcChainKey: ChainKeys.BITCOIN_MAINNET,
-            srcAddress: BTC_ADDRESS,
-          }),
-        context: { field: 'srcChainKey' },
-      },
-      {
         label: 'withdraw from Tron',
         run: () =>
           sodax.leverageYield.withdraw({
@@ -401,17 +378,6 @@ describe('LeverageYieldService.deposit / withdraw — refusals', () => {
             srcAddress: TRON_TEST_ADDRESS,
           }),
         message: 'MPC-relay',
-      },
-      {
-        label: 'withdraw to Bitcoin',
-        run: () =>
-          sodax.leverageYield.withdraw({
-            ...withdrawParams,
-            dstChainKey: ChainKeys.BITCOIN_MAINNET,
-            outputToken: '0:0',
-            recipient: BTC_ADDRESS,
-          }),
-        context: { field: 'dstChainKey' },
       },
     ];
 
@@ -642,35 +608,10 @@ describe('LeverageYieldService.createVaultIntent', () => {
     expect(sodax.config.isValidOriginalAssetAddress).toHaveBeenNthCalledWith(1, HUB, VAULT);
   });
 
-  it('refuses a Bitcoin or MPC-relay source, a Bitcoin destination, or an unsupported token or chain before signing anything', async () => {
+  it('refuses an MPC-relay source, or an unsupported token or chain before signing anything', async () => {
     const signing = [vi.spyOn(sodax.spoke, 'deposit'), vi.spyOn(sodax.spoke, 'sendMessage')];
     const tronSource = { srcAddress: TRON_TEST_ADDRESS, inputToken: tronSupportedTokens.USDT.address };
     const rows: Refusal[] = [
-      {
-        label: 'Bitcoin source',
-        run: () =>
-          sodax.leverageYield.createVaultIntent({
-            params: { ...hubWalletSwapParams(), srcChainKey: ChainKeys.BITCOIN_MAINNET },
-            walletProvider: mockBitcoinProvider,
-            raw: false,
-            hubWalletSwap: true,
-          }),
-        context: { field: 'srcChainKey' },
-      },
-      {
-        label: 'Bitcoin destination',
-        run: () =>
-          sodax.leverageYield.createVaultIntent({
-            params: hubWalletSwapParams({
-              outputToken: '0:0',
-              dstChainKey: ChainKeys.BITCOIN_MAINNET as SpokeChainKey,
-              dstAddress: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
-            }),
-            raw: true,
-            hubWalletSwap: true,
-          }),
-        context: { field: 'dstChainKey' },
-      },
       ...[false, true].map(hubWalletSwap => ({
         label: `MPC-relay source, hubWalletSwap=${hubWalletSwap}`,
         run: () =>
@@ -2653,8 +2594,7 @@ describe('LeverageYieldService — opening a position from any chain', () => {
     expect(mocks.relayTxAndWaitPacket).toHaveBeenCalledTimes(1);
   });
 
-  /** Without this guard a Bitcoin deposit is broadcast and funds a hub wallet the batch never names. */
-  it('refuses a zero amount, or a Bitcoin or MPC-relay source, before any funds move', async () => {
+  it('refuses a zero amount, or an MPC-relay source, before any funds move', async () => {
     const configured = sodaxWithFactory();
     const deposit = vi.spyOn(configured.spoke, 'deposit');
     const leg = { amount: 10n ** 6n, borrowToken: POS_BORROW_TOKEN, borrowAmount: 1n, minCollateralOut: 1n };
@@ -2663,20 +2603,11 @@ describe('LeverageYieldService — opening a position from any chain', () => {
       params: { srcChainKey: ARBITRUM, srcAddress: SAMPLE_USER, token: SPOKE_TOKEN, ...leg, amount: 0n },
       walletProvider: mockEvmProvider,
     });
-    const bitcoin = await configured.leverageYield.openPosition({
-      params: {
-        srcChainKey: 'bitcoin',
-        srcAddress: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
-        token: '0:0',
-        ...leg,
-      },
-    } as never);
     const tron = await configured.leverageYield.openPosition({
       params: { srcChainKey: 'tron', srcAddress: TRON_TEST_ADDRESS, token: tronSupportedTokens.USDT.address, ...leg },
     } as never);
 
     expectErr(zero, 'VALIDATION_FAILED', undefined, 'zero amount');
-    expectErr(bitcoin, 'VALIDATION_FAILED', { field: 'srcChainKey' }, 'bitcoin');
     expect(expectErr(tron, 'VALIDATION_FAILED', undefined, 'tron').message).toContain('MPC-relay');
     expect(deposit).not.toHaveBeenCalled();
   });
@@ -2710,7 +2641,7 @@ describe('LeverageYieldService.operatePosition', () => {
     expect(message?.payload).toBe(configured.leverageYield.encodePositionCalls([add]));
   });
 
-  it('refuses an empty batch, or a Bitcoin or MPC-relay source, before signing anything', async () => {
+  it('refuses an empty batch, or an MPC-relay source, before signing anything', async () => {
     const configured = sodaxWithFactory();
     const sendMessage = vi.spyOn(configured.spoke, 'sendMessage');
     const calls = [{ from: HUB_WALLET, to: POSITION, value: 0n, data: '0x' }];
@@ -2719,15 +2650,11 @@ describe('LeverageYieldService.operatePosition', () => {
       params: { srcChainKey: ARBITRUM, srcAddress: SAMPLE_USER, calls: [] },
       walletProvider: mockEvmProvider,
     });
-    const bitcoin = await configured.leverageYield.operatePosition({
-      params: { srcChainKey: 'bitcoin', srcAddress: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4', calls },
-    } as never);
     const tron = await configured.leverageYield.operatePosition({
       params: { srcChainKey: 'tron', srcAddress: TRON_TEST_ADDRESS, calls },
     } as never);
 
     expectErr(empty, 'VALIDATION_FAILED', undefined, 'empty batch');
-    expectErr(bitcoin, 'VALIDATION_FAILED', { field: 'srcChainKey' }, 'bitcoin');
     expect(expectErr(tron, 'VALIDATION_FAILED', undefined, 'tron').message).toContain('MPC-relay');
     expect(sendMessage).not.toHaveBeenCalled();
   });

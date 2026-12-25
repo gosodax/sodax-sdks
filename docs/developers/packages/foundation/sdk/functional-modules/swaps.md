@@ -131,7 +131,7 @@ Driving these steps yourself instead of calling `swap`? See [Migrate a manual sw
 
 #### Backend 2-step submit
 
-By default `swap()` uses a backend-driven 2-step flow (`swaps.useBackendSubmitTx`, default `true`): after `createIntent` broadcasts the intent tx, `swap()` hands the tx hash to the backend (`sodax.api.swaps.submitTx`), which relays + post-executes server-side; the SDK polls submit-tx status and returns the same `SwapResponse`. The SDK does **not** verify the tx on-chain first — the backend runs its own verification, so waiting for a client-side confirmation would delay every backend success by the source chain's confirmation wait and could fail a swap the backend would have completed. `verifyTxHash` therefore runs only on the client-side path. Set `new Sodax({ swaps: { useBackendSubmitTx: false } })` to force the fully client-side relay path. An MPC-relay source (one of the chains in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts): Tron, XRP Ledger, Monad, TON, Zcash and Cardano) skips the backend and settles client-side, since the backend relays only through the intent relay.
+By default `swap()` uses a backend-driven 2-step flow (`swaps.useBackendSubmitTx`, default `true`): after `createIntent` broadcasts the intent tx, `swap()` hands the tx hash to the backend (`sodax.api.swaps.submitTx`), which relays + post-executes server-side; the SDK polls submit-tx status and returns the same `SwapResponse`. The SDK does **not** verify the tx on-chain first — the backend runs its own verification, so waiting for a client-side confirmation would delay every backend success by the source chain's confirmation wait and could fail a swap the backend would have completed. `verifyTxHash` therefore runs only on the client-side path. Set `new Sodax({ swaps: { useBackendSubmitTx: false } })` to force the fully client-side relay path. An MPC-relay source (one of the chains in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts): Tron, XRP Ledger, Monad, TON, Zcash, Cardano and Bitcoin) skips the backend and settles client-side, since the backend relays only through the intent relay.
 
 On **any** non-success (submission rejected, terminal `failed`/abandoned, or poll timeout) `swap()` **falls back** to the client-side relay so the swap still completes — identical `SwapResponse` either way. This is **safe**: re-relaying / re-posting an already-processed swap is idempotent — the relay dedups and returns the existing `executed` packet, and the solver re-affirms the intent (no double-fill), verified live by `e2e-tests/e2e-relay.test.ts`. It also matters in practice: the backend keeps processing at its own pace after the SDK gives up, so the two relays can race. Each attempt gets its own `timeout` — see [How `timeout` bounds each attempt](#how-timeout-bounds-each-attempt). `useBackendSubmitTx` lives on `swaps` alongside `partnerFee` (not part of the backend `SodaxDefaultConfig`). See [CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-2-step-swapsusebackendsubmittx).
 
@@ -167,7 +167,7 @@ Only the two `timeout` terms are yours to tune. Opting out with `useBackendSubmi
 
 - `getIntent(txHash)` — Retrieve an `Intent` from a hub-chain transaction hash
 - `getFilledIntent(txHash)` — Retrieve the fill state of an intent from the solver's fill tx hash
-- `getIntentSubmitTxExtraData(params)` — Rebuild the relay extra data (`address` + `payload`) for a Solana/Bitcoin intent from a hub-chain tx hash or an `Intent`; byte-identical to the `relayData` that `createIntent` returned
+- `getIntentSubmitTxExtraData(params)` — Rebuild the relay extra data (`address` + `payload`) for a Solana intent from a hub-chain tx hash or an `Intent`; byte-identical to the `relayData` that `createIntent` returned
 - `reconstructRelayData(intent)` — The same relay extra data, derived offline from a fully-populated `Intent` (no RPC call)
 - `getSolvedIntentPacket(params)` — Poll the relayer until a solved intent's fill packet arrives on the destination chain. An MPC-relay destination has no packet, so this fails for one
 - `waitForIntentDelivery(params)` — Wait for a solved intent's output on any destination, returning `dstTxHash` as the confirmed fill tx on the hub (Sonic), with the relay packet, or on an MPC-relay destination with the release of the fill's hub tx, which it notifies the MPC relay of first. Pass `recipient: intent.dstAddress` for an MPC-relay destination: a solver can pay several intents to that chain in one fill, and without `recipient` such a fill fails rather than guessing. When the fill pays that recipient more than once, it waits on every such release and lists them in `releases`
@@ -328,7 +328,7 @@ function isSodaxError(e: unknown): e is SodaxError;
 
 On intent-relay sources, if backend submit-tx accepted the deposit, it may keep processing after `swap()` returns an error. Keep polling `getDetailedStatus` with `error.context.srcTxHash` and `srcChainKey`.
 
-On an MPC-relay source, the backend submit-tx path is skipped. If `INTENT_CREATION_FAILED`, `RELAY_TIMEOUT` or another settlement failure carries `context.srcTxHash`, use the source spoke's deposit wait (`sodax.spoke.<chain>.waitForDeposit(srcTxHash)`, where `<chain>` is `tron`, `xrp`, `monad`, `ton`, `zcash` or `cardano`) to notify the relay and wait for the hub mint. On timeout, back off and repeat the wait with the same source hash. Once the result is successful and `value.txs?.hubMint?.hash` is a hex hash (check with viem's `isHex`), call `sodax.swaps.postExecution({ intent_tx_hash: hubMintHash })`. Check the returned Result and retry a failed notification with the same hub hash. After notification succeeds, poll `getDetailedStatus` using the original source hash. Do not create another swap or deposit.
+On an MPC-relay source, `swap()` skips the backend submit-tx path. (For Bitcoin, submit the swap yourself: [Swap BTC with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk).) If `INTENT_CREATION_FAILED`, `RELAY_TIMEOUT` or another settlement failure carries `context.srcTxHash`, call `sodax.spoke.settle({ chainKey: srcChainKey, tx: srcTxHash, direction: 'inbound', relayData })` to notify the relay and wait for the hub mint. From an MPC-relay source `relayData` is unused, so `{ address: '0x', payload: '0x' }` works. On timeout, back off and repeat the call with the same source hash. Its `value.dstChainTxHash` is the hub mint. If that is a hex hash (check with viem's `isHex`), call `sodax.swaps.postExecution({ intent_tx_hash: dstChainTxHash })`. Check the returned Result and retry a failed notification with the same hub hash. After notification succeeds, poll `getDetailedStatus` using the original source hash. Do not create another swap or deposit.
 
 GemWallet can return an `xrp-payment` recovery handle without a hash. Use XRP Ledger `account_tx` to find the original validated, successful Payment. Match the sending account, reserve destination, memo, and amount, using the attempt time to locate the relevant ledger range. For an initial search, inspect validated ledgers closed from one minute before to five minutes after `attemptedAtMs`. This limits the search only and cannot prove the Payment failed. If the range yields no unique match, stop automatic recovery and keep the attempt pending for operator reconciliation. Once you identify the original hash, follow the inbound settlement and solver notification steps above.
 
@@ -523,7 +523,7 @@ Rules `createIntent` enforces, each failing with `VALIDATION_FAILED` and `contex
 - **The address must encode on `srcChainKey`.** On an EVM chain it must be a valid, non-zero address. On TON it is the wallet's ed25519 public key in hex. The check is by format only: it does not confirm the address is a mainnet one or that anyone can spend from it, and NEAR, Sui and TON each accept some addresses of other chain families.
 - **Not for limit orders or leverage-yield vault swaps.** Limit orders have no deadline, so `CreateLimitOrderParams` has no `refundAddress`. Vault swaps refuse one.
 
-A refund address equal to `srcAddress` is ignored, so integrators that always fill the field need no deadline for it. Bitcoin TRADING mode is the exception: there the deposit comes from the trading address, so a personal-wallet refund address is a real redirect and follows the rules above.
+A refund address equal to `srcAddress` is ignored, so integrators that always fill the field need no deadline for it.
 
 From an MPC-relay source an intent cannot be cancelled at all. The refund comes only after the deadline, once the relay is notified of the hub cancel (see [The solver answer is reconciled](#the-solver-answer-is-reconciled)).
 
@@ -592,7 +592,7 @@ if (deadlineResult.ok) {
   console.log('Deadline (5 min from now):', deadlineResult.value);
 }
 
-// Custom 10-minute offset
+// Custom 10-minute offset. A source that waits for confirmations, such as Bitcoin, needs hours, not minutes.
 const customDeadlineResult = await sodax.swaps.getSwapDeadline(600n); // 600 seconds
 if (customDeadlineResult.ok) {
   const createIntentParams = {
@@ -618,7 +618,7 @@ console.log(tier); // 'fast' | 'normal' | 'slow'
 console.log(estimatedSeconds); // e.g. 15
 ```
 
-`estimatedSeconds` is the source of truth; `tier` is bucketed from it. The rules: a fast base (15s) applies when **either** token's `vault` is a money-market reserve that is not a real-world asset (tokenized stock vaults are collateral-only reserves and do not count), otherwise the base is 35s; an Ethereum leg on either side adds a fixed penalty. The check is on `XToken.vault`, not `XToken.hubAsset` — the two differ for most tokens, and only the vault is a reserve address. See `estimateSwapSpeedTier` in the SDK source for the exact constants.
+`estimatedSeconds` is the source of truth; `tier` is bucketed from it. The rules: a fast base (15s) applies when **either** token's `vault` is a money-market reserve that is not a real-world asset (tokenized stock vaults are collateral-only reserves and do not count), otherwise the base is 35s; an Ethereum leg on either side adds a fixed penalty, and a `BITCOIN_MPC_MAINNET` leg adds 600s, a typical wait for one Bitcoin block. The check is on `XToken.vault`, not `XToken.hubAsset` — the two differ for most tokens, and only the vault is a reserve address. See `estimateSwapSpeedTier` in the SDK source for the exact constants.
 
 ---
 
@@ -1071,7 +1071,7 @@ const rawResult = await sodax.swaps.createLimitOrderIntent({
 
 An intent from an MPC-relay source chain cannot be cancelled: `cancelIntent` confirms the cancel through the intent relay, which an MPC-relay chain does not use, so `createCancelIntent` refuses it before signing. Only its deadline can refund it ([once notified](#the-solver-answer-is-reconciled)), so `createIntent` refuses one with `deadline: 0n`, and with it a limit order from an MPC-relay chain.
 
-A payout to an MPC-relay chain arrives less the relay's release fee where that chain and token charge one (Tron, TON USDT and Zcash do; XRP Ledger, Monad, native TON and Cardano do not, though Cardano releases nothing under 1 ADA), and nothing is released once that fee reaches the amount. So `createIntent` refuses, with `VALIDATION_FAILED` and `context.reason: 'mpc-payout-below-minimum'`, a `minOutputAmount` to an MPC-relay chain at or below `MpcRelayPayoutMinimums`, and an MPC-relay-source `inputAmount` whose post-fee amount, the refund if the intent is cancelled, is at or below it. It also refuses `allowPartialFill` to or from an MPC-relay chain, since each fill or refund would pay out separately.
+A payout to an MPC-relay chain arrives less the relay's release fee where that chain and token charge one (Tron, TON USDT, Zcash and Bitcoin do; XRP Ledger, Monad, native TON and Cardano do not, though Cardano releases nothing under 1 ADA and Bitcoin nothing under 2,546 sat), and nothing is released once that fee reaches the amount. So `createIntent` refuses, with `VALIDATION_FAILED` and `context.reason: 'mpc-payout-below-minimum'`, a `minOutputAmount` to an MPC-relay chain at or below `MpcRelayPayoutMinimums` or under `MpcRelayPayoutFloors`, and an MPC-relay-source `inputAmount` whose post-fee amount, the refund if the intent is cancelled, fails the same check. It also refuses `allowPartialFill` to or from an MPC-relay chain, since each fill or refund would pay out separately.
 
 ```typescript
 import type { Intent, TxHashPair } from '@sodax/sdk';
@@ -1103,13 +1103,13 @@ if (cancelResult.ok) {
 }
 ```
 
-`cancelIntent` relays the cancel the same way `swap()` relays the intent: on Solana it submits the cancel payload alongside the spoke tx (the tx itself carries only the payload hash), and on Bitcoin it relays the signed on-demand payload — no extra input is needed from the caller. On Bitcoin no spoke transaction is broadcast, so `srcChainTxHash` is the relay's derived `od:<hash>` identifier rather than a chain tx hash.
+`cancelIntent` relays the cancel the same way `swap()` relays the intent: on Solana it submits the cancel payload alongside the spoke tx (the tx itself carries only the payload hash), and no extra input is needed from the caller. Cancelling is not supported from an MPC-relay source, Bitcoin included: SODAX cancels such an intent when it expires, and refunds it.
 
-The cancel message is sent from the intent's `srcAddress` by default. When the intent has a [refund address](#refund-address), that address does not own the intent: a signed cancel is sent from the `walletProvider`'s address instead, and is refused before signing unless that wallet owns the intent, even past the deadline (SODAX cancels an expired intent and refunds the refund address). A raw cancel of such an intent must pass the owner as `params.srcAddress`. An explicit `params.srcAddress` must own the intent too, on every chain. In a raw Stacks cancel the raw builder reads `params.srcAddress` as the signer's public key: pass the sender's public key there, and ownership and the hub wallet follow the mainnet address it derives. A Bitcoin intent created in TRADING mode stores the trading address, while the cancel must be signed from the personal wallet — signed cancels read that address from `walletProvider`, so nothing changes for `cancelIntent`. Pass `params.srcAddress` only to override it (required for a raw Bitcoin cancel, see below). On Bitcoin the hub wallet derives from the sender's effective wallet, as the deposit's did: in TRADING mode, the trading wallet of that personal address.
+The cancel message is sent from the intent's `srcAddress` by default. When the intent has a [refund address](#refund-address), that address does not own the intent: a signed cancel is sent from the `walletProvider`'s address instead, and is refused before signing unless that wallet owns the intent, even past the deadline (SODAX cancels an expired intent and refunds the refund address). A raw cancel of such an intent must pass the owner as `params.srcAddress`. An explicit `params.srcAddress` must own the intent too, on every chain. In a raw Stacks cancel the raw builder reads `params.srcAddress` as the signer's public key: pass the sender's public key there, and ownership and the hub wallet follow the mainnet address it derives.
 
-Before anything is read, the sender address must encode on the source chain: `params.srcAddress`, the wallet's address, and, when no `params.srcAddress` is passed, the intent's own source address. Otherwise the cancel is refused with `VALIDATION_FAILED`, `context.action: 'cancelIntent'` and `context.field` set to `'srcAddress'` or `'intent.srcAddress'`. The ownership check then reads the sender's hub wallet from the hub chain, after first reading the sender's trading wallet from Bound Exchange on Bitcoin in TRADING mode. If a read fails, `createCancelIntent` and `cancelIntent` return `LOOKUP_FAILED` with `context.action: 'cancelIntent'`, `context.method` set to `'getUserHubWalletAddress'` or `'getTradingWallet'`, and Bound's HTTP status as `context.status` where there is one. The SDK never concludes from a Bound reply, a 404 included, that the sender has no trading wallet. Retry a `LOOKUP_FAILED` unchanged only on a network error, a timeout or a 5xx status; a 4xx status, or a `cause` that is neither a network error nor a timeout (a missing Bound credential, for example), will not go away on retry. A sender that does not own the intent is refused with `VALIDATION_FAILED` and `context.field: 'srcAddress'`.
+Before anything is read, the sender address must encode on the source chain: `params.srcAddress`, the wallet's address, and, when no `params.srcAddress` is passed, the intent's own source address. Otherwise the cancel is refused with `VALIDATION_FAILED`, `context.action: 'cancelIntent'` and `context.field` set to `'srcAddress'` or `'intent.srcAddress'`. The ownership check then reads the sender's hub wallet from the hub chain. If that read fails, `createCancelIntent` and `cancelIntent` return `LOOKUP_FAILED` with `context.action: 'cancelIntent'`, `context.method: 'getUserHubWalletAddress'`. Retry it unchanged when its `cause` is a network error or a timeout; any other cause will not go away on retry. A sender that does not own the intent is refused with `VALIDATION_FAILED` and `context.field: 'srcAddress'`.
 
-> **Error-type note:** `cancelIntent` and `cancelLimitOrder` are typed `Result<TxHashPair, Error | unknown>`, not a narrow `SodaxError<C>` union. Check `isSodaxError(error)` first: the cancel's own failures are `SodaxError`s, and `VALIDATION_FAILED` (a refusal), `LOOKUP_FAILED` (a read failed, see above) and `INTENT_CREATION_FAILED` (building or sending the cancel failed; it also covers some request checks, including an `intent.srcChain` or `intent.dstChain` that is not a relay chain, a `srcChainKey` that does not match `intent.srcChain`, and a Bitcoin TRADING cancel with neither `params.srcAddress` nor a Bitcoin wallet provider) can be relied on. Relay and verification failures after the cancel is sent are passed through as their own errors, so keep a fallback for anything else. The rest of this module (swap, createIntent, postExecution, createLimitOrder, createLimitOrderIntent) uses `SodaxError<SwapErrorCode>` — see [Error Handling](#error-handling).
+> **Error-type note:** `cancelIntent` and `cancelLimitOrder` are typed `Result<TxHashPair, Error | unknown>`, not a narrow `SodaxError<C>` union. Check `isSodaxError(error)` first: the cancel's own failures are `SodaxError`s, and `VALIDATION_FAILED` (a refusal), `LOOKUP_FAILED` (a read failed, see above) and `INTENT_CREATION_FAILED` (building or sending the cancel failed; it also covers some request checks, including an `intent.srcChain` or `intent.dstChain` that is not a relay chain, and a `srcChainKey` that does not match `intent.srcChain`) can be relied on. Relay and verification failures after the cancel is sent are passed through as their own errors, so keep a fallback for anything else. The rest of this module (swap, createIntent, postExecution, createLimitOrder, createLimitOrderIntent) uses `SodaxError<SwapErrorCode>` — see [Error Handling](#error-handling).
 
 ### Build Cancel Intent (raw or signed — no relay wait)
 
@@ -1122,14 +1122,6 @@ const rawCancelResult = await sodax.swaps.createCancelIntent({
   raw: true,
 });
 
-// Raw Bitcoin cancel in TRADING mode: there is no wallet provider to read the personal address
-// from, and the intent stores the trading address, so the personal wallet address is required.
-// It must own the intent: its trading wallet's hub wallet is `intent.creator`.
-const rawBtcCancelResult = await sodax.swaps.createCancelIntent({
-  params: { srcChainKey: ChainKeys.BITCOIN_MAINNET, intent: btcIntent, srcAddress: personalBtcAddress },
-  raw: true,
-});
-
 if (rawCancelResult.ok) {
   // rawTx is the chain-specific raw transaction (EvmRawTransaction for EVM chains,
   // SolanaRawTransaction for Solana, etc.) — TypeScript narrows it from `srcChainKey`.
@@ -1137,7 +1129,7 @@ if (rawCancelResult.ok) {
 }
 ```
 
-Relaying a cancel tx yourself follows [Submit Intent to Relay API](#submit-intent-to-relay-api), with one difference per chain family. On Solana the spoke tx carries only the payload hash, so pass `data` from `getCancelIntentRelayData(intent)` — the create-intent helpers (`getIntentSubmitTxExtraData`, `reconstructRelayData`) encode a different payload and do not match a cancel tx. On Bitcoin `createCancelIntent` returns the signed on-demand payload JSON rather than a tx hash; submit it under the literal `withdraw` tx hash with the parsed payload as `data`, and poll the derived `od:<hash>` id — `BitcoinSpokeService.getOnDemandRelayIdentity` (`sodax.spoke.bitcoin`) returns all three.
+Relaying a cancel tx yourself follows [Submit Intent to Relay API](#submit-intent-to-relay-api), with one difference on Solana. There the spoke tx carries only the payload hash, so pass `data` from `getCancelIntentRelayData(intent)` — the create-intent helpers (`getIntentSubmitTxExtraData`, `reconstructRelayData`) encode a different payload and do not match a cancel tx.
 
 ```typescript
 const cancelRelayData = sodax.swaps.getCancelIntentRelayData(intent);
@@ -1165,7 +1157,7 @@ const submitPayload = {
   params: {
     chain_id: '0x38.bsc', // intentRelayChainId string for the source chain
     tx_hash: spokeTxHash,
-    // data: relayData, // include when srcChain is Solana or Bitcoin
+    // data: relayData, // include when srcChain is Solana
   },
 } satisfies IntentRelayRequest<'submit'>;
 
@@ -1184,7 +1176,7 @@ if (submitResult.ok) {
 
 ## Get Intent Submit Tx Extra Data
 
-Required only when the source chain is **Solana** or **Bitcoin**. Pass the returned `RelayExtraData` as `data` in `submitIntent` (or `relayTxAndWaitPacket`).
+Required only when the source chain is **Solana**. Pass the returned `RelayExtraData` as `data` in `submitIntent` (or `relayTxAndWaitPacket`).
 
 Those deposits commit only a hash of the relay payload on-chain, so the relayer can correlate a submission only with the exact original bytes. For an intent created by `createIntent` (or `swap` / `createLimitOrderIntent`) the payload returned here is byte-identical to the `relayData` that call returned — raw `createIntent` calldata for a Sonic-hub source, the `[approve, createIntent]` multicall for any spoke source — which makes this the recovery path when that runtime `relayData` is no longer available.
 
@@ -1529,7 +1521,7 @@ if (!createIntentResult.ok) {
       // User cancelled the wallet prompt. Not a failure — reset the UI, don't show an error.
       break;
     case 'VALIDATION_FAILED':
-      // Unsupported token / invalid chain key / Bitcoin dust below 546 sats / wallet provider mismatch
+      // Unsupported token / invalid chain key / wallet provider mismatch
       console.error('Validation failed:', error.message);
       break;
     case 'INTENT_CREATION_FAILED':

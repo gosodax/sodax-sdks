@@ -22,7 +22,7 @@ import { Sodax } from '../shared/entities/Sodax.js';
 import { IntentsAbi } from '../shared/abis/intents.abi.js';
 import { encodeAddress, encodeRecipient, reverseEncodeAddress } from '../shared/utils/shared-utils.js';
 import { calculateFeeAmount } from '../shared/index.js';
-import { mockBitcoinWalletProvider, mockSolanaWalletProvider } from '../test-utils/walletProviders.js';
+import { mockSolanaWalletProvider } from '../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import type { CreateIntentParams, Intent } from './SwapService.js';
 
@@ -33,10 +33,8 @@ const sodax = new Sodax({
 
 const DEADLINE = 1_900_000_000n;
 const INPUT_AMOUNT = 10n ** 12n;
-const BTC_TRADING = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
 const STACKS_PUBKEY = `02${'ab'.repeat(32)}`;
 const STACKS_STRANGER_PUBKEY = `03${'cd'.repeat(32)}`;
-const BTC_STRANGER_TRADING = 'bc1pxwww0ct9ue7e8tdnlmug5m2tamfn7q06sahstg39ys4c9f3340qqxrdu9k';
 const EVM_ADDRESS = '0x8888888888888888888888888888888888888888';
 
 type Case = { chainKey: SpokeChainKey; sender: string; refund: string };
@@ -69,11 +67,6 @@ const CASES: Case[] = [
   },
   { chainKey: ChainKeys.NEAR_MAINNET, sender: 'alice.near', refund: 'bob.near' },
   {
-    chainKey: ChainKeys.BITCOIN_MAINNET,
-    sender: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
-    refund: 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr',
-  },
-  {
     chainKey: ChainKeys.XRP_MAINNET,
     sender: 'rBTwLga3i2gz3doX6Gva3MgEV8ZCD8jjah',
     refund: 'rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De',
@@ -98,14 +91,17 @@ const CASES: Case[] = [
     sender: 'addr1vx9jrppy446d7fwntsh23cy55nzutt4jew6yysvnx9tfxychfqm3y',
     refund: 'addr1v8qud9437f5k3g6s9h0lflk6ueljwq0rkyecdaenxxn8scgu4xfgr',
   },
+  {
+    chainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+    sender: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
+    refund: 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr',
+  },
 ];
 const caseFor = (chainKey: SpokeChainKey): Case => {
   const c = CASES.find(x => x.chainKey === chainKey);
   if (!c) throw new Error(`missing case ${chainKey}`);
   return c;
 };
-/** The depositing identity: Bitcoin TRADING mode deposits from the trading wallet. */
-const depositorOf = (c: Case) => (c.chainKey === ChainKeys.BITCOIN_MAINNET ? BTC_TRADING : c.sender);
 /** What a raw cancel passes as srcAddress for an account: a raw Stacks cancel takes its signer public key. */
 const rawCancelSrcOf = (c: Case, account: 'sender' | 'stranger') =>
   c.chainKey === ChainKeys.STACKS_MAINNET
@@ -115,8 +111,8 @@ const rawCancelSrcOf = (c: Case, account: 'sender' | 'stranger') =>
     : account === 'sender'
       ? c.sender
       : c.refund;
-/** Non-MPC chains, whose intents the SDK can cancel (Bitcoin TRADING has its own cancel path). */
-const CANCELLABLE = CASES.filter(c => !isMpcRelayChainKey(c.chainKey) && c.chainKey !== ChainKeys.BITCOIN_MAINNET);
+/** Non-MPC chains, whose intents the SDK can cancel. */
+const CANCELLABLE = CASES.filter(c => !isMpcRelayChainKey(c.chainKey));
 
 /** Same inputs as the real factory read (`getDeployedAddress(relayChainId, encodeAddress)`), so the identity matters. */
 function hubWalletOf(address: string, chainKey: SpokeChainKey): Address {
@@ -206,9 +202,6 @@ let sendMessage: MockInstance<typeof sodax.spoke.sendMessage>;
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress').mockImplementation(async (a, c) => hubWalletOf(a, c));
-  vi.spyOn(sodax.spoke.bitcoin, 'getEffectiveWalletAddress').mockImplementation(async personal =>
-    personal === caseFor(ChainKeys.BITCOIN_MAINNET).sender ? BTC_TRADING : BTC_STRANGER_TRADING,
-  );
   vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
   deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: 'tx' });
   checkRecipient = vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
@@ -217,7 +210,7 @@ beforeEach(() => {
 
 describe('createIntent with a refundAddress on non-EVM sources', () => {
   it.each(CASES)('$chainKey: only srcAddress changes; the sender still owns and deposits', async c => {
-    const depositor = depositorOf(c);
+    const depositor = c.sender;
     const refundWord = encodeRecipient(c.chainKey, c.refund);
 
     const plain = expectOk(await build(paramsFor(c)), `${c.chainKey} without refund`);
@@ -308,53 +301,43 @@ describe('createIntent with a refundAddress on non-EVM sources', () => {
     });
   });
 
-  it.each([
-    ChainKeys.STELLAR_MAINNET,
-    ChainKeys.XRP_MAINNET,
-    ChainKeys.NEAR_MAINNET,
-  ])('%s: a refund address that cannot receive the token blocks createIntent and isAllowanceValid', async chainKey => {
-    const c = caseFor(chainKey);
-    const refundWord = encodeRecipient(chainKey, c.refund);
-    checkRecipient.mockImplementation(async ({ recipient }) =>
-      recipient === refundWord
-        ? { ready: false, reason: `${chainKey}-refused`, message: 'cannot receive' }
-        : { ready: true },
-    );
+  it.each([ChainKeys.STELLAR_MAINNET, ChainKeys.XRP_MAINNET, ChainKeys.NEAR_MAINNET])(
+    '%s: a refund address that cannot receive the token blocks createIntent and isAllowanceValid',
+    async chainKey => {
+      const c = caseFor(chainKey);
+      const refundWord = encodeRecipient(chainKey, c.refund);
+      checkRecipient.mockImplementation(async ({ recipient }) =>
+        recipient === refundWord
+          ? { ready: false, reason: `${chainKey}-refused`, message: 'cannot receive' }
+          : { ready: true },
+      );
 
-    expectErr(await build(paramsFor(c, c.refund)), 'VALIDATION_FAILED', {
-      field: 'refundAddress',
-      reason: `${chainKey}-refused`,
-    });
-    expect(deposit).not.toHaveBeenCalled();
-    // The sender is never checked on the refund side once a refund address is given.
-    expect(sourceChecks(chainKey).map(arg => arg.recipient)).toEqual([refundWord]);
+      expectErr(await build(paramsFor(c, c.refund)), 'VALIDATION_FAILED', {
+        field: 'refundAddress',
+        reason: `${chainKey}-refused`,
+      });
+      expect(deposit).not.toHaveBeenCalled();
+      // The sender is never checked on the refund side once a refund address is given.
+      expect(sourceChecks(chainKey).map(arg => arg.recipient)).toEqual([refundWord]);
 
-    expect(expectOk(await sodax.swaps.isAllowanceValid({ params: paramsFor(c, c.refund), raw: true }))).toBe(false);
-    // Without the refund address the same swap is ready: only the refund side was refused.
-    expect(expectOk(await sodax.swaps.isAllowanceValid({ params: paramsFor(c), raw: true }))).toBe(true);
-  });
+      expect(expectOk(await sodax.swaps.isAllowanceValid({ params: paramsFor(c, c.refund), raw: true }))).toBe(false);
+      // Without the refund address the same swap is ready: only the refund side was refused.
+      expect(expectOk(await sodax.swaps.isAllowanceValid({ params: paramsFor(c), raw: true }))).toBe(true);
+    },
+  );
 
-  it.each(
-    CASES.filter(c => c.chainKey !== ChainKeys.BITCOIN_MAINNET),
-  )('$chainKey: refundAddress equal to the sender is treated as absent, even with no deadline', async c => {
-    // MPC-relay intents need a deadline of their own, refund address or not.
-    const deadline = isMpcRelayChainKey(c.chainKey) ? DEADLINE : 0n;
-    const plain = expectOk(await build({ ...paramsFor(c), deadline }));
-    const same = expectOk(await build({ ...paramsFor(c, c.sender), deadline }));
-    expect({ ...same.intent, intentId: 0n }).toEqual({ ...plain.intent, intentId: 0n });
-    // The refund side asks the depositor for no extra room, as without the field.
-    expect(sourceChecks(c.chainKey).map(arg => arg.amount)).toEqual([0n, 0n]);
-  });
-
-  it('Bitcoin TRADING: a refund to the personal wallet is a real redirect from the trading address, so it is kept', async () => {
-    const btc = caseFor(ChainKeys.BITCOIN_MAINNET);
-    expect(sodax.spoke.bitcoin.walletMode).toBe('TRADING');
-    expectErr(await build({ ...paramsFor(btc, btc.sender), deadline: 0n }), 'VALIDATION_FAILED', {
-      field: 'refundAddress',
-    });
-    const { intent } = expectOk(await build(paramsFor(btc, btc.sender)));
-    expect(intent.srcAddress).toBe(encodeRecipient(ChainKeys.BITCOIN_MAINNET, btc.sender));
-  });
+  it.each(CASES)(
+    '$chainKey: refundAddress equal to the sender is treated as absent, even with no deadline',
+    async c => {
+      // MPC-relay intents need a deadline of their own, refund address or not.
+      const deadline = isMpcRelayChainKey(c.chainKey) ? DEADLINE : 0n;
+      const plain = expectOk(await build({ ...paramsFor(c), deadline }));
+      const same = expectOk(await build({ ...paramsFor(c, c.sender), deadline }));
+      expect({ ...same.intent, intentId: 0n }).toEqual({ ...plain.intent, intentId: 0n });
+      // The refund side asks the depositor for no extra room, as without the field.
+      expect(sourceChecks(c.chainKey).map(arg => arg.amount)).toEqual([0n, 0n]);
+    },
+  );
 
   it('asks a separate refund address for room for the input less the partner fee, which is what it is refunded', async () => {
     const xrp = caseFor(ChainKeys.XRP_MAINNET);
@@ -384,13 +367,14 @@ describe('cancelling a refund-address intent on non-EVM sources', () => {
   const builtIntent = async (c: Case, refundAddress?: string): Promise<Intent> =>
     expectOk(await build(paramsFor(c, refundAddress))).intent;
 
-  it.each(
-    CANCELLABLE,
-  )('$chainKey: a raw cancel without srcAddress still works for an intent with no refund address', async c => {
-    const intent = await builtIntent(c);
-    expectOk(await sodax.swaps.createCancelIntent({ params: { srcChainKey: c.chainKey, intent }, raw: true }));
-    expect(sendMessage.mock.calls[0]?.[0]).toMatchObject({ srcAddress: c.sender, dstAddress: intent.creator });
-  });
+  it.each(CANCELLABLE)(
+    '$chainKey: a raw cancel without srcAddress still works for an intent with no refund address',
+    async c => {
+      const intent = await builtIntent(c);
+      expectOk(await sodax.swaps.createCancelIntent({ params: { srcChainKey: c.chainKey, intent }, raw: true }));
+      expect(sendMessage.mock.calls[0]?.[0]).toMatchObject({ srcAddress: c.sender, dstAddress: intent.creator });
+    },
+  );
 
   it('Sui: a short-form sender still owns its intent after the srcAddress round trip', async () => {
     const sui = { ...caseFor(ChainKeys.SUI_MAINNET), sender: '0x2' };
@@ -448,57 +432,21 @@ describe('cancelling a refund-address intent on non-EVM sources', () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  describe("Bitcoin (TRADING): the hub wallet derives from the sender's trading wallet", () => {
-    const btc = caseFor(ChainKeys.BITCOIN_MAINNET);
-    const rawCancel = (intent: Intent, srcAddress: string) =>
-      sodax.swaps.createCancelIntent({
-        params: { srcChainKey: ChainKeys.BITCOIN_MAINNET, intent, srcAddress },
-        raw: true,
-      });
-    const walletCancel = (intent: Intent, personal: string) =>
-      sodax.swaps.createCancelIntent({
-        params: { srcChainKey: ChainKeys.BITCOIN_MAINNET, intent },
-        raw: false,
-        walletProvider: mockBitcoinWalletProvider({ getWalletAddress: vi.fn().mockResolvedValue(personal) }),
-      });
-
-    it.each([
-      ['raw with srcAddress', rawCancel],
-      ['default wallet path', walletCancel],
-    ] as const)('%s: the owner cancels through intent.creator', async (_, cancel) => {
-      expect(sodax.spoke.bitcoin.walletMode).toBe('TRADING');
-      const intent = await builtIntent(btc, btc.refund);
-
-      expectOk(await cancel(intent, btc.sender));
-      expect(sendMessage.mock.calls[0]?.[0]).toMatchObject({ srcAddress: btc.sender, dstAddress: intent.creator });
-      expect(intent.creator).toBe(hubWalletOf(BTC_TRADING, ChainKeys.BITCOIN_MAINNET));
-    });
-
-    it.each([
-      ['raw with srcAddress', rawCancel],
-      ['default wallet path', walletCancel],
-    ] as const)('%s: a non-owner is refused', async (_, cancel) => {
-      const intent = await builtIntent(btc, btc.refund);
-
-      expectErr(await cancel(intent, btc.refund), 'VALIDATION_FAILED', { field: 'srcAddress' });
+  it.each(CASES.filter(c => isMpcRelayChainKey(c.chainKey)))(
+    '$chainKey (MPC relay): the SDK refuses to cancel; the refund comes once the intent expires',
+    async c => {
+      const intent = await builtIntent(c, c.refund);
+      expectErr(
+        await sodax.swaps.createCancelIntent({
+          params: { srcChainKey: c.chainKey, intent, srcAddress: c.sender },
+          raw: true,
+        }),
+        'VALIDATION_FAILED',
+        { field: 'srcChainKey' },
+      );
       expect(sendMessage).not.toHaveBeenCalled();
-    });
-  });
-
-  it.each(
-    CASES.filter(c => isMpcRelayChainKey(c.chainKey)),
-  )('$chainKey (MPC relay): the SDK refuses to cancel; the refund comes once the intent expires', async c => {
-    const intent = await builtIntent(c, c.refund);
-    expectErr(
-      await sodax.swaps.createCancelIntent({
-        params: { srcChainKey: c.chainKey, intent, srcAddress: c.sender },
-        raw: true,
-      }),
-      'VALIDATION_FAILED',
-      { field: 'srcChainKey' },
-    );
-    expect(sendMessage).not.toHaveBeenCalled();
-  });
+    },
+  );
 
   it('Solana: the refund-address wallet, which does not own the intent, is refused', async () => {
     const solana = caseFor(ChainKeys.SOLANA_MAINNET);

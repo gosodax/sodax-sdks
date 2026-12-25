@@ -1,24 +1,7 @@
 import type { ICoreWallet } from '../wallet/wallet.js';
-import type { XToken } from '../chains/tokens.js';
 
 /** Dust limit in satoshis: nodes reject outputs below it, so native-BTC deposits and deliveries must clear it. */
 export const BITCOIN_DUST_SATS = 546n;
-
-/**
- * Matches 'btc', the `nativeToken` symbol or the BTC token address (e.g. '0:0'), case-insensitively. Use this,
- * not `isNativeToken`: Bitcoin's `nativeToken` is a symbol, not an on-chain address.
- */
-export function isNativeBitcoinToken(
-  chainConfig: { nativeToken: string; supportedTokens: Partial<Record<string, XToken>> },
-  token: string,
-): boolean {
-  const nativeBtcTokens = new Set(
-    ['btc', chainConfig.nativeToken, chainConfig.supportedTokens.BTC?.address]
-      .filter((value): value is string => !!value)
-      .map(value => value.toLowerCase()),
-  );
-  return nativeBtcTokens.has(token.toLowerCase());
-}
 
 export function isSupportedBitcoinAddressType(addressType: string): addressType is BtcAddressType {
   return (BTC_ADDRESS_TYPES as readonly string[]).includes(addressType);
@@ -47,103 +30,51 @@ const BTC_ADDRESS_TYPES = ['P2PKH', 'P2SH', 'P2WPKH', 'P2TR'] as const;
 
 export type BtcAddressType = (typeof BTC_ADDRESS_TYPES)[number];
 
-export interface BitcoinTransactionStatus {
-  confirmed: boolean;
-  block_height?: number;
-  block_hash?: string;
-  block_time?: number;
-}
-
-export interface BitcoinTransactionInput {
-  txid: string;
-  vout: number;
-  prevout?: {
-    scriptpubkey: string;
-    scriptpubkey_asm: string;
-    scriptpubkey_type: string;
-    scriptpubkey_address?: string;
-    value: number;
-  };
-  scriptsig: string;
-  scriptsig_asm: string;
-  witness?: string[];
-  is_coinbase: boolean;
-  sequence: number;
-  inner_redeemscript_asm?: string;
-}
-
-export interface BitcoinTransactionOutput {
-  scriptpubkey: string;
-  scriptpubkey_asm: string;
-  scriptpubkey_type: string;
-  scriptpubkey_address?: string;
-  value: number;
-}
-
-export interface BitcoinRawTransactionReceipt {
-  txid: string;
-  version: number;
-  locktime: number;
-  vin: BitcoinTransactionInput[];
-  vout: BitcoinTransactionOutput[];
-  size: number;
-  weight: number;
-  fee?: number;
-  status: BitcoinTransactionStatus;
-}
-
-export interface RadfiDepositTxResponse {
-  base64Psbt: string;
-  fee: BitcoinFee;
-  userInputIndexes: number[];
-  txId: string;
-}
-
-export interface BitcoinFee {
-  feeRate: number;
-  totalFee: number;
-}
-
+/** `to` is the reserve, `value` sats, `data` the OP_RETURN memo (payload hash, 64 bare lowercase hex characters). */
 export type BitcoinRawTransaction = {
   from: string;
   to: string;
   value: bigint;
   data: string;
+  token: string;
+  /** The unsigned payment, ready to sign: a Base64 PSBT over the sender's confirmed UTXOs at the current fee rate. */
+  psbt: string;
 };
 
 export type BitcoinReturnType<Raw extends boolean> = Raw extends true
-  ? BitcoinRawTransaction | string
+  ? BitcoinRawTransaction
   : Raw extends false
     ? string
     : BitcoinRawTransaction | string;
+
+/** Subset of an Esplora `/tx/:txid/status` the sdk reads. */
+export type BitcoinRawTransactionReceipt = {
+  txid: string;
+  confirmed: boolean;
+  block_height?: number;
+};
+
+/** In sats, for a typical one-input deposit at the current fee rate. */
+export type BitcoinGasEstimate = {
+  fee: bigint;
+  feeRate: number;
+};
 
 export interface IBitcoinWalletProvider extends ICoreWallet {
   readonly chainType: 'BITCOIN';
   getWalletAddress(): Promise<string>;
 
-  /** `psbt` is hex-encoded; resolves to the signed transaction hex. */
+  /** `psbt` is Base64. Resolves to a raw transaction in hex or, from some wallets, a signed PSBT in hex or Base64. */
   signTransaction(psbt: string, finalize?: boolean): Promise<string>;
 
   signEcdsaMessage(message: string): Promise<string>;
 
+  /** Base64. BIP-322, or BIP-137 for a legacy `1…` address when the wallet cannot sign BIP-322 for one. */
   signBip322Message(message: string): Promise<string>;
 
-  /** Hex. Needed only by money-market borrow/withdraw, where the relay verifies a non-recoverable BIP-322 signature;
-   * callers guard before use. */
+  /** Hex. A Taproot deposit needs it; callers guard before use. */
   getPublicKey?(): Promise<string>;
 
   /** Resolves to the transaction hash. */
   sendBitcoin(toAddress: string, satoshis: bigint): Promise<string>;
-}
-
-export interface UTXO {
-  txid: string;
-  vout: number;
-  value: number;
-  status: {
-    confirmed: boolean;
-    block_height?: number;
-    block_hash?: string;
-    block_time?: number;
-  };
 }

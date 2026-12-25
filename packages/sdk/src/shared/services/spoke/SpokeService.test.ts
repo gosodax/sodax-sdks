@@ -2,6 +2,7 @@
  * The 2017 TetherToken lineage needs the allowance reset mined before the second approve; sending it early produces a
  * revert the user pays for.
  */
+import { decodeFunctionData, fromRlp, parseAbi } from 'viem';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChainKeys, spokeChainConfig, type Address, type Hex, type SpokeChainKey, type XToken } from '@sodax/types';
 import { Sodax } from '../../entities/Sodax.js';
@@ -10,7 +11,7 @@ import type { WalletBalanceMap } from './balance-utils.js';
 import { encodeRecipient } from '../../utils/shared-utils.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 import { isSodaxError } from '../../../errors/SodaxError.js';
-import { mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
+import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
 
 const sodax = new Sodax();
 const spoke = sodax.spoke;
@@ -322,15 +323,15 @@ const ROUTES: readonly {
     service: 'bitcoin',
     callOne: () =>
       spoke.getWalletBalance({
-        srcChainKey: ChainKeys.BITCOIN_MAINNET,
+        srcChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
         srcAddress: 'bc1q5q3xczsl9zlt0gjys5khjknfp40zfdmkme9ene',
-        token: firstToken(ChainKeys.BITCOIN_MAINNET),
+        token: firstToken(ChainKeys.BITCOIN_MPC_MAINNET),
       }),
     callMany: () =>
       spoke.getWalletBalances({
-        srcChainKey: ChainKeys.BITCOIN_MAINNET,
+        srcChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
         srcAddress: 'bc1q5q3xczsl9zlt0gjys5khjknfp40zfdmkme9ene',
-        tokens: [firstToken(ChainKeys.BITCOIN_MAINNET)],
+        tokens: [firstToken(ChainKeys.BITCOIN_MPC_MAINNET)],
       }),
   },
   {
@@ -361,6 +362,81 @@ describe.each(ROUTES)('SpokeService balance router → spoke.$service', ({ servi
       expect(one, `spoke.${name}.getWalletBalance`).toHaveBeenCalledTimes(name === service ? 1 : 0);
       expect(many, `spoke.${name}.getWalletBalances`).toHaveBeenCalledTimes(name === service ? 1 : 0);
     }
+  });
+});
+
+describe('SpokeService.deposit — from Bitcoin', () => {
+  const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
+  const BTC = spokeChainConfig[BITCOIN].supportedTokens.BTC;
+  const HUB_WALLET = '0xd2a11f3b41559e21B926c137Fe7240549BFCd629' as Address;
+  const TXID = 'ab'.repeat(32);
+  // How the hub records relay chain 322, and the room its BTC vault had left on 2026-12-25.
+  const MINTER = '0x0322000000000000000000000000000000000000' as Hex;
+  const BTC_ID = '0x0322000000000000000000000000000000000001' as Hex;
+  const ROOM = 99_983_092n;
+
+  const { publicClient, chainConfig } = sodax.hubProvider;
+  const simulateAbi = parseAbi(['function simulateRecvMessage(uint256 chain, bytes sender, bytes payload)']);
+  const deposit = (amount: bigint, skipSimulation = false) =>
+    spoke.deposit({
+      srcChainKey: BITCOIN,
+      srcAddress: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
+      to: HUB_WALLET,
+      token: BTC.address,
+      amount,
+      data: '0xc0de',
+      skipSimulation,
+      raw: false,
+      walletProvider: mockBitcoinWalletProvider(),
+    });
+
+  /** The hub's checks: the registered sender and token, then the vault's room. */
+  function stubHub() {
+    const reads = vi.spyOn(publicClient, 'readContract').mockImplementation(async ({ functionName, args }) => {
+      if (functionName === 'spokeAssetManager' && args?.[0] === 322n) return MINTER;
+      if (functionName === 'assetInfo' && args?.[0] === BTC.hubAsset) return [322n, BTC_ID];
+      throw new Error(`unexpected hub read ${functionName}`);
+    });
+    const calls = vi.spyOn(publicClient, 'call').mockImplementation(async ({ to, data }) => {
+      const [chain, sender, payload] = decodeFunctionData({ abi: simulateAbi, data: data ?? '0x' }).args;
+      const [token, , , amount] = fromRlp(payload, 'hex');
+      const known = to === chainConfig.addresses.assetManager && chain === 322n && sender === MINTER;
+      const fits = typeof amount === 'string' && BigInt(amount) <= ROOM;
+      throw new Error(known && token === BTC_ID && fits ? 'Simulation completed' : 'External call failed');
+    });
+    return { reads, calls, sent: vi.spyOn(spoke.bitcoin, 'deposit').mockResolvedValue(TXID) };
+  }
+
+  it('sends a deposit that fills the vault and refuses one sat more before the wallet opens', async () => {
+    const { calls, sent } = stubHub();
+
+    expect(await deposit(ROOM)).toEqual({ ok: true, value: TXID });
+    expect(sent).toHaveBeenCalledTimes(1);
+
+    expect(await deposit(ROOM + 1n)).toMatchObject({ ok: false, error: { message: 'External call failed' } });
+    expect(sent).toHaveBeenCalledTimes(1);
+
+    // What the relay itself sends: the hub's token id, the address's hash160, the hub wallet, the amount and the calls.
+    const [, , payload] = decodeFunctionData({ abi: simulateAbi, data: calls.mock.calls[0]?.[0].data ?? '0x' }).args;
+    const hash160 = '0x751e76e8199196d454941c45d1b3a323f1433bd6';
+    expect(fromRlp(payload, 'hex')).toEqual([BTC_ID, hash160, HUB_WALLET.toLowerCase(), '0x05f59ef4', '0xc0de']);
+  });
+
+  it('sends nothing when the hub cannot be read', async () => {
+    const { reads, sent } = stubHub();
+    reads.mockRejectedValue(new Error('rpc down'));
+
+    expect(await deposit(20_000n)).toMatchObject({ ok: false, error: { message: 'rpc down' } });
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it('sends without asking the hub under skipSimulation', async () => {
+    const { reads, calls, sent } = stubHub();
+
+    expect(await deposit(ROOM + 1n, true)).toEqual({ ok: true, value: TXID });
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(reads).not.toHaveBeenCalled();
+    expect(calls).not.toHaveBeenCalled();
   });
 });
 
@@ -482,19 +558,18 @@ describe('SpokeService.assertReleaseRecipientReady', () => {
       expect(error.context).toMatchObject({ field: 'dstAddress', reason: 'hedera-not_associated' });
     });
 
-    it.each([
-      'account_missing',
-      'frozen',
-      'kyc_not_granted',
-    ] as const)('refuses a %s account without offering an association', async reason => {
-      vi.spyOn(spoke.hedera, 'checkDestination').mockResolvedValue({ ready: false, reason });
+    it.each(['account_missing', 'frozen', 'kyc_not_granted'] as const)(
+      'refuses a %s account without offering an association',
+      async reason => {
+        vi.spyOn(spoke.hedera, 'checkDestination').mockResolvedValue({ ready: false, reason });
 
-      const error = await checkHedera().catch((e: unknown) => e);
+        const error = await checkHedera().catch((e: unknown) => e);
 
-      invariant(isSodaxError(error), 'expected a SodaxError');
-      expect(error.message).not.toMatch(/requestAssociation/);
-      expect(error.context).toMatchObject({ reason: `hedera-${reason}` });
-    });
+        invariant(isSodaxError(error), 'expected a SodaxError');
+        expect(error.message).not.toMatch(/requestAssociation/);
+        expect(error.context).toMatchObject({ reason: `hedera-${reason}` });
+      },
+    );
 
     it('fails closed when the mirror node cannot be read', async () => {
       vi.spyOn(spoke.hedera, 'checkDestination').mockRejectedValue(new Error('hedera mirror node: HTTP 503'));

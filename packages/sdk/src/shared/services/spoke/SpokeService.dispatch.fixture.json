@@ -1969,149 +1969,6 @@
       "outcome": "error Error: [SpokeService.settle] no MPC relay settlement service for chain ethereum"
     }
   },
-  "bitcoin": {
-    "getSpokeService": {
-      "calls": [],
-      "outcome": "returns \"bitcoin\""
-    },
-    "estimateGas": {
-      "calls": ["bitcoin.estimateGas(<params>)"],
-      "outcome": "ok \"bitcoin.estimateGas result\""
-    },
-    "estimateGas, service fails": {
-      "calls": ["bitcoin.estimateGas(<params>)"],
-      "outcome": "error Error: bitcoin.estimateGas failed"
-    },
-    "getDeposit": {
-      "calls": ["bitcoin.getDeposit(<params>)"],
-      "outcome": "ok \"bitcoin.getDeposit result\""
-    },
-    "getDeposit, service fails": {
-      "calls": ["bitcoin.getDeposit(<params>)"],
-      "outcome": "error Error: bitcoin.getDeposit failed"
-    },
-    "getWalletBalance": {
-      "calls": ["bitcoin.getWalletBalance(<params>)"],
-      "outcome": "ok \"bitcoin.getWalletBalance result\""
-    },
-    "getWalletBalance, service fails": {
-      "calls": ["bitcoin.getWalletBalance(<params>)"],
-      "outcome": "error Error: bitcoin.getWalletBalance failed"
-    },
-    "getWalletBalances": {
-      "calls": ["bitcoin.getWalletBalances(<params>)"],
-      "outcome": "ok \"bitcoin.getWalletBalances result\""
-    },
-    "getWalletBalances, service fails": {
-      "calls": ["bitcoin.getWalletBalances(<params>)"],
-      "outcome": "error Error: bitcoin.getWalletBalances failed"
-    },
-    "deposit raw": {
-      "calls": [
-        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3ae643bf9eb543f9e429fe9760c0d2289b1c0ba0122249a8583f44f8537106b)",
-        "bitcoin.deposit(<params>)"
-      ],
-      "outcome": "ok \"bitcoin.deposit result\""
-    },
-    "deposit signed": {
-      "calls": [
-        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3ae643bf9eb543f9e429fe9760c0d2289b1c0ba0122249a8583f44f8537106b)",
-        "bitcoin.deposit(<params>)"
-      ],
-      "outcome": "ok \"bitcoin.deposit result\""
-    },
-    "deposit raw, skipSimulation": {
-      "calls": ["bitcoin.deposit(<params>)"],
-      "outcome": "ok \"bitcoin.deposit result\""
-    },
-    "deposit raw, simulation refused": {
-      "calls": [
-        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3ae643bf9eb543f9e429fe9760c0d2289b1c0ba0122249a8583f44f8537106b)"
-      ],
-      "outcome": "error Error: execution reverted"
-    },
-    "deposit raw, service fails": {
-      "calls": [
-        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0xe3ae643bf9eb543f9e429fe9760c0d2289b1c0ba0122249a8583f44f8537106b)",
-        "bitcoin.deposit(<params>)"
-      ],
-      "outcome": "error Error: bitcoin.deposit failed"
-    },
-    "sendMessage raw": {
-      "calls": [
-        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
-        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
-        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
-        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
-        "bitcoin.sendMessage(<params>)"
-      ],
-      "outcome": "ok \"bitcoin.sendMessage result\""
-    },
-    "sendMessage signed": {
-      "calls": [
-        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
-        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
-        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
-        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
-        "bitcoin.sendMessage(<params>)"
-      ],
-      "outcome": "ok \"bitcoin.sendMessage result\""
-    },
-    "sendMessage raw, skipSimulation": {
-      "calls": [
-        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
-        "bitcoin.sendMessage(<params>)"
-      ],
-      "outcome": "ok \"bitcoin.sendMessage result\""
-    },
-    "sendMessage raw, simulation refused": {
-      "calls": [
-        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
-        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)"
-      ],
-      "outcome": "error Error: execution reverted"
-    },
-    "sendMessage raw, service fails": {
-      "calls": [
-        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
-        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
-        "bitcoin.getEffectiveWalletAddress(\"bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4\")",
-        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0x6ccc289a05dfdb22e37884ad1b90f42213bafeb6b8e74419b27ab8902757df00)",
-        "bitcoin.sendMessage(<params>)"
-      ],
-      "outcome": "error Error: bitcoin.sendMessage failed"
-    },
-    "waitForTxReceipt": {
-      "calls": [
-        "bitcoin.waitForTransactionReceipt({\"pollingIntervalMs\":60000,\"maxTimeoutMs\":3600000,\"chainKey\":\"bitcoin\",\"txHash\":\"0xabc\"})"
-      ],
-      "outcome": "returns \"bitcoin.waitForTransactionReceipt result\""
-    },
-    "waitForTxReceipt, own polling": {
-      "calls": [
-        "bitcoin.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"bitcoin\",\"txHash\":\"0xabc\"})"
-      ],
-      "outcome": "returns \"bitcoin.waitForTransactionReceipt result\""
-    },
-    "waitForTxReceipt, service fails": {
-      "calls": [
-        "bitcoin.waitForTransactionReceipt({\"pollingIntervalMs\":60000,\"maxTimeoutMs\":3600000,\"chainKey\":\"bitcoin\",\"txHash\":\"0xabc\"})"
-      ],
-      "outcome": "error Error: bitcoin.waitForTransactionReceipt failed"
-    },
-    "getMpcRelayDeposit": {
-      "calls": [],
-      "outcome": "returns undefined"
-    },
-    "submitMpcDeposit": {
-      "calls": [],
-      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain bitcoin"
-    },
-    "getMpcRelayWithdrawal": {
-      "calls": [],
-      "outcome": "error Error: [SpokeService] no MPC relay settlement service for chain bitcoin"
-    }
-  },
   "redbelly": {
     "getSpokeService": {
       "calls": [],
@@ -3489,6 +3346,144 @@
     "getMpcRelayWithdrawal": {
       "calls": ["cardano.getWithdrawalRecord(\"tracking-1\")"],
       "outcome": "returns \"cardano.getWithdrawalRecord result\""
+    }
+  },
+  "bitcoin-mpc": {
+    "getSpokeService": {
+      "calls": [],
+      "outcome": "returns \"bitcoin\""
+    },
+    "estimateGas": {
+      "calls": ["bitcoin.estimateGas(<params>)"],
+      "outcome": "ok \"bitcoin.estimateGas result\""
+    },
+    "estimateGas, service fails": {
+      "calls": ["bitcoin.estimateGas(<params>)"],
+      "outcome": "error Error: bitcoin.estimateGas failed"
+    },
+    "getDeposit": {
+      "calls": ["bitcoin.getDeposit(<params>)"],
+      "outcome": "ok \"bitcoin.getDeposit result\""
+    },
+    "getDeposit, service fails": {
+      "calls": ["bitcoin.getDeposit(<params>)"],
+      "outcome": "error Error: bitcoin.getDeposit failed"
+    },
+    "getWalletBalance": {
+      "calls": ["bitcoin.getWalletBalance(<params>)"],
+      "outcome": "ok \"bitcoin.getWalletBalance result\""
+    },
+    "getWalletBalance, service fails": {
+      "calls": ["bitcoin.getWalletBalance(<params>)"],
+      "outcome": "error Error: bitcoin.getWalletBalance failed"
+    },
+    "getWalletBalances": {
+      "calls": ["bitcoin.getWalletBalances(<params>)"],
+      "outcome": "ok \"bitcoin.getWalletBalances result\""
+    },
+    "getWalletBalances, service fails": {
+      "calls": ["bitcoin.getWalletBalances(<params>)"],
+      "outcome": "error Error: bitcoin.getWalletBalances failed"
+    },
+    "deposit raw": {
+      "calls": [
+        "hub.assetInfo",
+        "hub.spokeAssetManager",
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x172e5e19a0628cddc090ac589eee0a8643d2577188f4bab4e467b55481c12e1b)",
+        "bitcoin.deposit(<params>)"
+      ],
+      "outcome": "ok \"bitcoin.deposit result\""
+    },
+    "deposit signed": {
+      "calls": [
+        "hub.assetInfo",
+        "hub.spokeAssetManager",
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x172e5e19a0628cddc090ac589eee0a8643d2577188f4bab4e467b55481c12e1b)",
+        "bitcoin.deposit(<params>)"
+      ],
+      "outcome": "ok \"bitcoin.deposit result\""
+    },
+    "deposit raw, skipSimulation": {
+      "calls": ["bitcoin.deposit(<params>)"],
+      "outcome": "ok \"bitcoin.deposit result\""
+    },
+    "deposit raw, simulation refused": {
+      "calls": [
+        "hub.assetInfo",
+        "hub.spokeAssetManager",
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x172e5e19a0628cddc090ac589eee0a8643d2577188f4bab4e467b55481c12e1b)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "deposit raw, service fails": {
+      "calls": [
+        "hub.assetInfo",
+        "hub.spokeAssetManager",
+        "hub.simulate(0x60c5681bD1DB4e50735c4cA3386005A4BA4937C0, calldata 0x172e5e19a0628cddc090ac589eee0a8643d2577188f4bab4e467b55481c12e1b)",
+        "bitcoin.deposit(<params>)"
+      ],
+      "outcome": "error Error: bitcoin.deposit failed"
+    },
+    "sendMessage raw": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa9fbc6d9a51f8d00ec8d723effa6a2edf76657dc05ba32e47559b3d5fbeec56f)",
+        "bitcoin.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"bitcoin.sendMessage result\""
+    },
+    "sendMessage signed": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa9fbc6d9a51f8d00ec8d723effa6a2edf76657dc05ba32e47559b3d5fbeec56f)",
+        "bitcoin.sendMessage(<params>)"
+      ],
+      "outcome": "ok \"bitcoin.sendMessage result\""
+    },
+    "sendMessage raw, skipSimulation": {
+      "calls": ["bitcoin.sendMessage(<params>)"],
+      "outcome": "ok \"bitcoin.sendMessage result\""
+    },
+    "sendMessage raw, simulation refused": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa9fbc6d9a51f8d00ec8d723effa6a2edf76657dc05ba32e47559b3d5fbeec56f)"
+      ],
+      "outcome": "error Error: execution reverted"
+    },
+    "sendMessage raw, service fails": {
+      "calls": [
+        "hub.simulate(0x1111111111111111111111111111111111111111, calldata 0xa9fbc6d9a51f8d00ec8d723effa6a2edf76657dc05ba32e47559b3d5fbeec56f)",
+        "bitcoin.sendMessage(<params>)"
+      ],
+      "outcome": "error Error: bitcoin.sendMessage failed"
+    },
+    "waitForTxReceipt": {
+      "calls": [
+        "bitcoin.waitForTransactionReceipt({\"pollingIntervalMs\":30000,\"maxTimeoutMs\":3600000,\"chainKey\":\"bitcoin-mpc\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"bitcoin.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, own polling": {
+      "calls": [
+        "bitcoin.waitForTransactionReceipt({\"pollingIntervalMs\":7,\"maxTimeoutMs\":70,\"chainKey\":\"bitcoin-mpc\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "returns \"bitcoin.waitForTransactionReceipt result\""
+    },
+    "waitForTxReceipt, service fails": {
+      "calls": [
+        "bitcoin.waitForTransactionReceipt({\"pollingIntervalMs\":30000,\"maxTimeoutMs\":3600000,\"chainKey\":\"bitcoin-mpc\",\"txHash\":\"0xabc\"})"
+      ],
+      "outcome": "error Error: bitcoin.waitForTransactionReceipt failed"
+    },
+    "getMpcRelayDeposit": {
+      "calls": ["bitcoin.getDepositRecord(\"0xabc\")"],
+      "outcome": "returns \"bitcoin.getDepositRecord result\""
+    },
+    "submitMpcDeposit": {
+      "calls": ["bitcoin.submitDeposit(\"0xabc\")"],
+      "outcome": "returns \"bitcoin.submitDeposit result\""
+    },
+    "getMpcRelayWithdrawal": {
+      "calls": ["bitcoin.getWithdrawalRecord(\"tracking-1\")"],
+      "outcome": "returns \"bitcoin.getWithdrawalRecord result\""
     }
   },
   "not-a-chain": {

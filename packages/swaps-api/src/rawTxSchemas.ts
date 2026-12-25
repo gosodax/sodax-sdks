@@ -52,6 +52,16 @@ const StellarRawTxSchema = v.object({
   data: v.string(),
 });
 
+/** A deposit to the MPC relay: `to` is the reserve, `data` the OP_RETURN memo, `psbt` the unsigned payment (Base64). */
+const BitcoinRawTxSchema = v.object({
+  from: v.string(),
+  to: v.string(),
+  value: BigintFromString,
+  data: v.string(),
+  token: v.string(),
+  psbt: v.string(),
+});
+
 export const InjectiveRawTxSchema = v.object({
   from: HexSchema,
   to: HexSchema,
@@ -99,7 +109,7 @@ const TronRawTxSchema = v.object({
   visible: v.optional(v.boolean()),
 });
 
-/** Permissive fallback for Bitcoin or an unmapped chain key. */
+/** Permissive fallback for an unmapped chain key. */
 const AnyRawTxSchema = v.custom<RawTxReturnType>(input => typeof input === 'object' && input !== null);
 
 /** Never throws: an unmapped key gets the permissive schema. */
@@ -127,6 +137,8 @@ export function rawTxSchemaForChainKey(chainKey: string): v.GenericSchema<unknow
       return NearRawTxSchema;
     case 'TRON':
       return TronRawTxSchema;
+    case 'BITCOIN':
+      return BitcoinRawTxSchema;
     default:
       return AnyRawTxSchema;
   }

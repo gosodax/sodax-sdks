@@ -25,6 +25,8 @@ If the user has already picked a single feature, load the matching granular skil
 
 | Feature | Granular skill | Trigger phrases |
 |---|---|---|
+| Bitcoin swap on a server or in a script, with an API key; a private key or the user's browser wallet signs | [`integration/knowledge/recipes/bitcoin-swaps-api.md`](./integration/knowledge/recipes/bitcoin-swaps-api.md) | "swap BTC from Node", "Swaps API Bitcoin", "sign the PSBT", "bitcoin-mpc" |
+| Native Bitcoin with the SDK in the app (swap from or to BTC, bridge, money market) | [`integration/knowledge/recipes/bitcoin.md`](./integration/knowledge/recipes/bitcoin.md) | "add Bitcoin", "swap BTC", "receive BTC" |
 | Intent-based swap (market + limit orders) | [`./swap/SKILL.md`](./swap/SKILL.md) | "swap with Sodax", "limit order", "cancel intent" |
 | Cross-chain lending / borrowing | [`./money-market/SKILL.md`](./money-market/SKILL.md) | "supply", "borrow", "withdraw collateral", "repay" |
 | Direct token bridge via vault | [`./bridge/SKILL.md`](./bridge/SKILL.md) | "bridge tokens", "cross-chain transfer" |

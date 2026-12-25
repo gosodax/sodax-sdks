@@ -168,6 +168,7 @@ const SubmitTxStatusResultSchema = v.object({
   packetData: v.optional(PacketDataSchema),
   intent_hash: v.optional(v.string()),
   fillTxHash: v.optional(v.string()),
+  releaseTxHash: v.optional(v.string()),
 });
 
 const SubmitTxStatusDataSchema = v.object({

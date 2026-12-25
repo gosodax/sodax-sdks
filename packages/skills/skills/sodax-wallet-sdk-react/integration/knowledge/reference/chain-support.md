@@ -34,7 +34,7 @@ Tron's `isInstalled` reads the wallet found by the TIP-6963 discovery that runs 
 | `EVM` | `ssr?, reconnectOnMount?, initialState?, persistKey?, walletConnect?, privy?, connectors?, chains` | `chains` keyed by `ChainKey` → `{ rpcUrl?, defaults? }` |
 | `SOLANA` | `autoConnect?, connectors?, chains` | `chains` keyed by `ChainKey` → `{ rpcUrl?, defaults? }` |
 | `SUI` | `network?, connectors?, chains?` | `network: 'mainnet' \| 'testnet'` |
-| `BITCOIN` | extends `BitcoinRpcConfig` + `{ defaults?, connectors? }` | Pass `{}` for SDK defaults |
+| `BITCOIN` | `{ defaults?, connectors? }` | Pass `{}` for SDK defaults |
 | `STELLAR` | extends `StellarRpcConfig` + `{ defaults?, connectors? }` | Pass `{}` for SDK defaults |
 | `INJECTIVE` | extends `InjectiveRpcConfig` + `{ defaults?, connectors? }` | Pass `{}` for SDK defaults |
 | `NEAR` | `connectors?, chains` | `chains` keyed by `ChainKey` → `{ rpcUrl?, defaults? }` |
@@ -56,7 +56,7 @@ import { ChainKeys } from '@sodax/types';
 ChainKeys.SONIC_MAINNET;       // EVM
 ChainKeys.ETHEREUM_MAINNET;    // EVM
 ChainKeys.SOLANA_MAINNET;      // SOLANA
-ChainKeys.BITCOIN_MAINNET;     // BITCOIN
+ChainKeys.BITCOIN_MPC_MAINNET; // BITCOIN
 // …etc
 ```
 

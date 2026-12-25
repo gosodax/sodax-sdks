@@ -36,7 +36,7 @@ This document maps the old individual chain ID constants to their new `ChainKeys
 | `STACKS_MAINNET_CHAIN_ID` | `ChainKeys.STACKS_MAINNET` | `'stacks'` |
 | `STELLAR_MAINNET_CHAIN_ID` | `ChainKeys.STELLAR_MAINNET` | `'stellar'` |
 | `SUI_MAINNET_CHAIN_ID` | `ChainKeys.SUI_MAINNET` | `'sui'` |
-| `BITCOIN_MAINNET_CHAIN_ID` | `ChainKeys.BITCOIN_MAINNET` | `'bitcoin'` |
+| `BITCOIN_MAINNET_CHAIN_ID` | `ChainKeys.BITCOIN_MPC_MAINNET` | `'bitcoin-mpc'`, a [different chain](docs/MIGRATION_V2_TO_V3.md#bitcoin-without-a-trading-wallet) from v1's `'bitcoin'` |
 
 ## Regex for bulk replacement
 

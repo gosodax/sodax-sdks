@@ -90,7 +90,7 @@ if (!hasSignEcdsa(walletProvider)) {
 return walletProvider.signEcdsaMessage(message);
 ```
 
-The same logic mirrors the SDK's `RadfiProvider.authenticateWithWallet` — the React layer doesn't reinvent the dispatch. `IBitcoinWalletProvider` declares both methods as required, so the guards exist for custom providers that do not honour the whole contract: calling `signMessage` from a wrongly-typed address surfaces the error inline instead of a `TypeError`.
+`IBitcoinWalletProvider` declares both methods as required, so the guards exist for custom providers that do not honour the whole contract: calling `signMessage` from a wrongly-typed address surfaces the error inline instead of a `TypeError`.
 
 **Why BIP-322 for segwit/taproot?** Legacy ECDSA message signing (`signEcdsaMessage`) doesn't have a standard for non-P2PKH addresses. BIP-322 added a generic verification framework that works across address types — most modern Bitcoin wallets implement it for segwit/taproot specifically.
 

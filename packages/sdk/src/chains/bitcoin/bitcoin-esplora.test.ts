@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BitcoinBroadcastRejectedError, createEsploraClient, MAX_FEE_RATE_SAT_VB } from './bitcoin-esplora.js';
+
+const BASE = 'https://esplora.test/api';
+const TXID = 'a'.repeat(64);
+
+/** Serves one canned reply per path; records the URLs requested so trailing-slash trimming can be checked. */
+function stubFetch(reply: (path: string, init?: RequestInit) => Response): string[] {
+  const urls: string[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      urls.push(url);
+      return reply(url.slice(url.indexOf('/api') + '/api'.length), init);
+    }),
+  );
+  return urls;
+}
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const text = (body: string, status = 200) => new Response(body, { status });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('createEsploraClient — reads', () => {
+  it('trims trailing slashes from the base URL so paths are not doubled', async () => {
+    const urls = stubFetch(() => json([]));
+    await createEsploraClient(`${BASE}///`).getUtxos('bc1qexample');
+    expect(urls[0]).toBe(`${BASE}/address/bc1qexample/utxo`);
+  });
+
+  it('getUtxos parses and coerces values to bigint', async () => {
+    stubFetch(() => json([{ txid: TXID, vout: 2, value: 40_000, status: { confirmed: true } }]));
+    const utxos = await createEsploraClient(BASE).getUtxos('bc1qexample');
+    expect(utxos).toEqual([{ txid: TXID, vout: 2, value: 40_000n, confirmed: true }]);
+  });
+
+  it('getUtxos rejects a malformed txid rather than shaping a transaction from it', async () => {
+    stubFetch(() => json([{ txid: 'XYZ', vout: 0, value: 1, status: { confirmed: true } }]));
+    await expect(createEsploraClient(BASE).getUtxos('bc1qexample')).rejects.toThrow(/txid is not 64/);
+  });
+
+  it('getFeeRate rounds up, floors at 1, and rejects an estimate over the cap', async () => {
+    stubFetch(() => json({ '3': 2.1 }));
+    expect(await createEsploraClient(BASE).getFeeRate()).toBe(3);
+    stubFetch(() => json({ '3': 0.2 }));
+    expect(await createEsploraClient(BASE).getFeeRate()).toBe(1);
+    stubFetch(() => json({ '3': MAX_FEE_RATE_SAT_VB + 1 }));
+    await expect(createEsploraClient(BASE).getFeeRate()).rejects.toThrow(/over 500/);
+  });
+
+  it('getTxStatus maps 404 to null and reads a confirmed status', async () => {
+    stubFetch(() => text('not found', 404));
+    expect(await createEsploraClient(BASE).getTxStatus(TXID)).toBeNull();
+    stubFetch(() => json({ confirmed: true, block_height: 900_000 }));
+    expect(await createEsploraClient(BASE).getTxStatus(TXID)).toEqual({ confirmed: true, blockHeight: 900_000 });
+  });
+
+  it('getTxHex rejects a non-hex body', async () => {
+    stubFetch(() => text('not hex at all'));
+    await expect(createEsploraClient(BASE).getTxHex(TXID)).rejects.toThrow(/not hex/);
+  });
+});
+
+describe('createEsploraClient — broadcast', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** The outcome after every retry delay has passed. */
+  const broadcast = async (): Promise<unknown> => {
+    const pending = createEsploraClient(BASE)
+      .broadcast('00')
+      .catch(e => e);
+    await vi.runAllTimersAsync();
+    return pending;
+  };
+  const replies = (...queue: Response[]) => stubFetch(() => queue.shift() ?? text('no reply left', 500));
+
+  it('returns the node txid on success', async () => {
+    stubFetch(() => text(TXID));
+    expect(await createEsploraClient(BASE).broadcast('00')).toBe(TXID);
+  });
+
+  it.each([
+    ['a -26 policy rejection', 'sendrawtransaction RPC error: {"code":-26,"message":"dust"}'],
+    ['a -22 undecodable transaction', 'sendrawtransaction RPC error: {"code":-22,"message":"TX decode failed"}'],
+    ['the plain-text format', 'sendrawtransaction RPC error -26: min relay fee not met, 100 < 150'],
+  ])('throws a definite rejection for %s', async (_label, body) => {
+    stubFetch(() => text(body, 400));
+    await expect(createEsploraClient(BASE).broadcast('00')).rejects.toBeInstanceOf(BitcoinBroadcastRejectedError);
+  });
+
+  it.each([
+    [
+      '-25, also given once the transaction confirmed and its outputs were spent',
+      'sendrawtransaction RPC error: {"code":-25,"message":"bad-txns-inputs-missingorspent"}',
+    ],
+    ['-25 in plain text', 'sendrawtransaction RPC error -25: bad-txns-inputs-missingorspent'],
+    ['-27, already in chain', 'sendrawtransaction RPC error: {"code":-27,"message":"txn-already-known"}'],
+    ['a reply without a node code', 'dust limit reached'],
+  ])('keeps %s uncertain, not a definite rejection', async (_label, body) => {
+    stubFetch(() => text(body, 400));
+    const err = await broadcast();
+    expect(err).toBeInstanceOf(Error);
+    expect(err).not.toBeInstanceOf(BitcoinBroadcastRejectedError);
+  });
+
+  it('keeps a 5xx uncertain, since the node may still have accepted the transaction', async () => {
+    stubFetch(() => text('connection reset', 502));
+    const err = await broadcast();
+    expect(err).toBeInstanceOf(Error);
+    expect(err).not.toBeInstanceOf(BitcoinBroadcastRejectedError);
+  });
+
+  it('sends the same transaction again after a failure', async () => {
+    const urls = replies(text('connection reset', 502), text('slow down', 429), text(TXID));
+    expect(await broadcast()).toBe(TXID);
+    expect(urls).toHaveLength(3);
+  });
+
+  it('is definite when every attempt was rate limited, because the node never saw the transaction', async () => {
+    const urls = stubFetch(() => text('slow down', 429));
+    expect(await broadcast()).toBeInstanceOf(BitcoinBroadcastRejectedError);
+    expect(urls).toHaveLength(3);
+  });
+
+  it('stays uncertain when a rejection follows an attempt the node may have accepted', async () => {
+    replies(text('connection reset', 502), text('sendrawtransaction RPC error: {"code":-26,"message":"x"}', 400));
+    const err = await broadcast();
+    expect(err).toBeInstanceOf(Error);
+    expect(err).not.toBeInstanceOf(BitcoinBroadcastRejectedError);
+  });
+});

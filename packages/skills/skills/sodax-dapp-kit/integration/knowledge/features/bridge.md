@@ -20,7 +20,8 @@ useBridgeAllowance({ params: { payload: CreateBridgeIntentParams<K>, walletProvi
 // 'not-required' | 'atomic-batch' | 'sequential' — the path useBridgeWithApproval would take; not polled
 useBridgeApprovalStrategy({ params: { payload, walletProvider, allowAccountUpgrade? }, queryOptions });
 // Polls 3s from the source tx; stops on a terminal source, a rejected API key, or 40 consecutive
-// ambiguous reads (100 for a bridge with an MPC-relay end, tagged `context.mpcRelay`).
+// ambiguous reads. A bridge with an MPC-relay end (misses tagged `context.mpcRelay`) gets 120, read at
+// that chain's own pace when slower: every 30s on Bitcoin, so about an hour.
 // Result-wrapped — narrow `data.value.source` ('backend' | 'relay' | 'mpcRelay';
 // on 'mpcRelay' the hash is data.value.data.txs.hubMint.hash, or .txs.release.hash for a payout to Tron).
 // Feed it `srcChainTxHash` (plus `dstChainKey`: a Tron source needs it, and with it a bridge between

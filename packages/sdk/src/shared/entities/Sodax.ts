@@ -47,7 +47,6 @@ export class Sodax {
     const fee = options?.fee;
     // Kept out of the merge below so the credential never lands on the publicly readable `instanceConfig`.
     const apiKey = options?.apiKey || undefined;
-    const radfiSigner = options?.radfi?.signRequest;
     // Also the `userConfig` a future dynamic-config re-merge would use, so the strip survives it.
     const mergeOptions = options ? { ...options, apiKey: undefined } : undefined;
     this.instanceConfig = mergeOptions ? mergeSodaxConfig(sodaxConfig, mergeOptions) : sodaxConfig;
@@ -61,7 +60,6 @@ export class Sodax {
       analytics,
       fee,
       apiKey,
-      radfiSigner,
     });
 
     this.hubProvider = new EvmHubProvider({ config: this.config });

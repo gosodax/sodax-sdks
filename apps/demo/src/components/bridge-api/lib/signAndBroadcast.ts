@@ -3,10 +3,6 @@
 // neither @sodax/dapp-kit nor @sodax/sdk ship a utility for this step. Ported from the swaps-api
 // demo dispatcher (feature-agnostic over `RawTxReturnType`); only the symbol names differ.
 //
-// Bitcoin is the one chain not handled here: its 2-of-2 Bound Exchange trading wallet needs the
-// SDK's BitcoinSpokeService.signAndSubmitRawTransaction (sign → Bound co-sign + broadcast), which
-// BridgeCard calls directly with the client's Bound session.
-//
 // `tx` is the typed `RawTxReturnType` union: the SDK validates each response against the
 // chain-specific schema and reconstructs bigints, so no structural validation or numeric
 // coercion is needed here — narrowing to a per-chain variant is driven by the chain type.
@@ -31,8 +27,9 @@ import type {
   SuiRawTransaction,
   TxReturnType,
 } from '@sodax/dapp-kit';
-import { getEvmViemChain, type EvmChainKey } from '@sodax/dapp-kit';
+import { getEvmViemChain, isBitcoinWalletProviderType, type EvmChainKey } from '@sodax/dapp-kit';
 import { getXChainType } from '@sodax/wallet-sdk-react';
+import { signAndBroadcastBitcoinPsbt } from '@/lib/signAndBroadcastBitcoinPsbt';
 
 export class BridgeApiSignError extends Error {
   constructor(
@@ -124,15 +121,15 @@ export async function signAndBroadcastBridgeApiTx(args: {
       return await injective.signAndSendTransaction(tx as InjectiveRawTransaction);
     }
     case 'BITCOIN':
-      // Bitcoin is signable but not through this wallet-only dispatcher: the 2-of-2 Bound Exchange
-      // trading wallet needs the SDK's BitcoinSpokeService.signAndSubmitRawTransaction (sign → Bound
-      // co-sign + broadcast). BridgeCard routes Bitcoin source there directly, so this is unreached.
-      throw new BridgeApiSignError(
-        chainKey,
-        'sdk-gap',
-        'Bitcoin must be signed + submitted via BitcoinSpokeService.signAndSubmitRawTransaction (Bound trading-wallet flow), not this wallet-only dispatcher.',
-        tx,
-      );
+      if (!isBitcoinWalletProviderType(walletProvider) || !('psbt' in tx) || typeof tx.psbt !== 'string') {
+        throw new BridgeApiSignError(
+          chainKey,
+          'malformed-payload',
+          'Bitcoin: expected a PSBT and a Bitcoin wallet.',
+          tx,
+        );
+      }
+      return await signAndBroadcastBitcoinPsbt(tx.psbt, walletProvider);
     default:
       throw new BridgeApiSignError(chainKey, 'sdk-gap', `Unknown chain type for ${chainKey}`, tx);
   }
@@ -148,6 +145,7 @@ export function isSignableBridgeApiChain(chainKey: SpokeChainKey): boolean {
     chainType === 'SOLANA' ||
     chainType === 'STELLAR' ||
     chainType === 'STACKS' ||
-    chainType === 'INJECTIVE'
+    chainType === 'INJECTIVE' ||
+    chainType === 'BITCOIN'
   );
 }

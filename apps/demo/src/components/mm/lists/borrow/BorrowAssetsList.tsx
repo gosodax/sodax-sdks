@@ -15,7 +15,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useXAccount } from '@sodax/wallet-sdk-react';
 import { BorrowAssetsListItem } from './BorrowAssetsListItem';
 import { formatTokenAmount } from '@/lib/utils';
-import { useBtcTradingBalance } from '@/hooks/useBtcTradingBalance';
 import { getBorrowableAssetsWithMarketData } from '@/lib/borrowUtils';
 import { BorrowModal } from '../BorrowModal';
 import { ChainSelector } from '@/components/shared/ChainSelector';
@@ -83,9 +82,6 @@ export function BorrowAssetsList({ initialChainId }: BorrowAssetsListProps): JSX
     () => new Set(formattedReserves?.filter(r => r.borrowingEnabled).map(r => r.underlyingAsset)),
     [formattedReserves],
   );
-
-  // On Bitcoin the wallet balance shown is the Bound Exchange trading wallet, not the personal wallet.
-  const { isBitcoin, tradingBalanceSats } = useBtcTradingBalance({ chainId: selectedChainId });
 
   const tokensOnSelectedChain = sodax.moneyMarket.getSupportedTokensByChainId(selectedChainId);
   const { data: balances } = useBalances({
@@ -252,12 +248,9 @@ export function BorrowAssetsList({ initialChainId }: BorrowAssetsListProps): JSX
                         token={asset.token}
                         disabled={!hasCollateral || !borrowingEnabledReserves.has(asset.vault.toLowerCase())}
                         walletBalance={
-                          isBitcoin && asset.token?.chainKey === selectedChainId
-                            ? // BTC funds live in the trading wallet (8-decimal sats), not the personal wallet
-                              formatTokenAmount(tradingBalanceSats, 8, 6)
-                            : asset.token?.chainKey === selectedChainId && balances?.[asset.token.address]
-                              ? formatTokenAmount(balances[asset.token.address], asset.token.decimals, 6)
-                              : '-'
+                          asset.token?.chainKey === selectedChainId && balances?.[asset.token.address]
+                            ? formatTokenAmount(balances[asset.token.address], asset.token.decimals, 6)
+                            : '-'
                         }
                         formattedReserves={formattedReserves || []}
                         userReserves={userReserves?.[0] || []}

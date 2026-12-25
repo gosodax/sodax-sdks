@@ -39,14 +39,13 @@ SPONSORING_API_KEY=        # x-api-key registered with the sponsoring service
 
 ```
 src/
-├── btc.ts, evm.ts, sonic.ts, sui.ts, …    # one file per chain (spoke or hub)
+├── bitcoin.ts, evm.ts, sonic.ts, sui.ts, …    # one file per chain (spoke or hub)
 ├── moneymarket.ts, moneymarket-actions.ts, moneymarket-ops.ts
 ├── swap.ts                                 # intent-based swap E2E
 ├── swap-cli.ts                             # standalone swap CLI (quote-only by default, --execute to send)
 ├── any-chain-deposit.ts                    # SDK README deposit example: swap, wait for SOLVED, then delivery (tsx)
 ├── soda-staking.ts
 ├── spoke-money-market.ts                   # Stellar / Injective money-market supply-withdraw round trip (tsx)
-├── bitcoin-radfi.ts                        # Bitcoin trading-wallet provider
 ├── stellar-sponsor.ts                      # sponsored Stellar account activation (tsx; headless)
 ├── logging.ts                              # custom SodaxLogger example (tsx; no key, RPC or network)
 ├── config.ts                               # shared config (RPC URLs, addresses)

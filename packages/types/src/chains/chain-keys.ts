@@ -31,7 +31,6 @@ export const ChainKeys = {
   LIGHTLINK_MAINNET: 'lightlink',
   NEAR_MAINNET: 'near',
   ETHEREUM_MAINNET: 'ethereum',
-  BITCOIN_MAINNET: 'bitcoin',
   REDBELLY_MAINNET: 'redbelly',
   KAIA_MAINNET: '0x2019.kaia',
   STACKS_MAINNET: 'stacks',
@@ -43,6 +42,7 @@ export const ChainKeys = {
   TON_MAINNET: 'ton',
   ZCASH_MAINNET: 'zcash',
   CARDANO_MAINNET: 'cardano',
+  BITCOIN_MPC_MAINNET: 'bitcoin-mpc',
 } as const;
 
 export type ChainKey = (typeof ChainKeys)[keyof typeof ChainKeys];

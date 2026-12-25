@@ -68,7 +68,7 @@ Top-level keys are `ChainType` strings — one slot per chain family. **Every sl
 | `SUI` | `@mysten/dapp-kit-react` | `autoConnect`, `network` | `{ grpcUrl?, defaults? }` per `SuiChainKey` (`rpcUrl` is a deprecated alias) |
 | `NEAR` | (no React adapter) | — | `{ rpcUrl?, defaults? }` per `NearChainKey` |
 | `STELLAR` | (no React adapter) | — | `StellarRpcConfig & { defaults? }` per `StellarChainKey` |
-| `BITCOIN` | (no React adapter) | — | `BitcoinRpcConfig & { defaults? }` per `BitcoinChainKey` |
+| `BITCOIN` | (no React adapter) | — | `{ rpcUrl?, defaults? }` per `BitcoinChainKey` |
 | `INJECTIVE` | (no React adapter) | — | `InjectiveRpcConfig & { defaults? }` per `InjectiveChainKey` |
 | `STACKS` | (no React adapter) | — | `StacksNetworkName \| (StacksNetworkLike & { defaults? })` |
 | `TRON` | (no React adapter) | — | `{ rpcUrl?, defaults? }` per `TronChainKey` |
@@ -142,7 +142,7 @@ const walletConfig: SodaxWalletConfig = {
   },
   BITCOIN: {
     chains: {
-      [ChainKeys.BITCOIN_MAINNET]: {
+      [ChainKeys.BITCOIN_MPC_MAINNET]: {
         rpcUrl: 'https://mempool.space/api',
         defaults: { defaultFinalize: true },
       },
@@ -150,9 +150,6 @@ const walletConfig: SodaxWalletConfig = {
   },
 };
 ```
-
-Bound Exchange hosts are **not** configured here — they live on `chains[BITCOIN_MAINNET].radfi` in
-the SDK config. See [Bitcoin Integration](https://docs.sodax.com/developers/how-to/bitcoin-integration#bound-hosts).
 
 ### Multi-field RPC — Stellar, Injective
 

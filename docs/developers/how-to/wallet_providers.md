@@ -36,7 +36,7 @@ Every chain family has a named interface that `@sodax/sdk` exports:
 | `IInjectiveWalletProvider` | `'INJECTIVE'` | Injective |
 | `IStellarWalletProvider` | `'STELLAR'` | Stellar |
 | `IStacksWalletProvider` | `'STACKS'` | Stacks |
-| `IBitcoinWalletProvider` | `'BITCOIN'` | Bitcoin |
+| `IBitcoinWalletProvider` | `'BITCOIN'` | Bitcoin (`BITCOIN_MPC_MAINNET`) |
 | `INearWalletProvider` | `'NEAR'` | NEAR |
 | `ITronWalletProvider` | `'TRON'` | Tron |
 | `ICardanoWalletProvider` | `'CARDANO'` | Cardano |

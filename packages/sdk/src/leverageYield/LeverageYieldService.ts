@@ -21,7 +21,6 @@ import {
   type SpokeIsAllowanceValidParamsEvmSpoke,
   type SpokeIsAllowanceValidParamsHub,
   type SpokeIsAllowanceValidParamsStellar,
-  isBitcoinChainKeyType,
   isPartnerFeeAmount,
   isPartnerFeePercentage,
   isUndefinedOrValidWalletProviderForChainKey,
@@ -259,13 +258,6 @@ export type PositionOperationParams<K extends SpokeChainKey, C extends EvmRawTra
   /** Run in order as the hub wallet, so a settle-then-act sequence stays atomic. */
   calls: readonly C[];
 };
-
-/** Bitcoin TRADING mode funds from the Bound wallet, which the position paths neither derive nor authorize. */
-const BITCOIN_UNSUPPORTED_MESSAGE =
-  'Bitcoin is not a supported source chain for leverage positions; use a supported spoke or the hub';
-
-const VAULT_BITCOIN_UNSUPPORTED_MESSAGE =
-  'Bitcoin is not a supported chain for leverage-yield vault swaps; use a supported spoke or the hub';
 
 /** MPC-relay hub-wallet messages are confirmed only by a release back, and withdraws/operations release nothing. */
 const MPC_RELAY_UNSUPPORTED_MESSAGE =
@@ -592,10 +584,6 @@ export class LeverageYieldService {
   ): Promise<Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'deposit' satisfies LeverageYieldAction };
     try {
-      leverageYieldInvariant(!isBitcoinChainKeyType(params.srcChainKey), VAULT_BITCOIN_UNSUPPORTED_MESSAGE, {
-        ...baseCtx,
-        field: 'srcChainKey',
-      });
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         ...baseCtx,
         field: 'srcChainKey',
@@ -651,18 +639,9 @@ export class LeverageYieldService {
   ): Promise<Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'withdraw' satisfies LeverageYieldAction };
     try {
-      leverageYieldInvariant(!isBitcoinChainKeyType(params.srcChainKey), VAULT_BITCOIN_UNSUPPORTED_MESSAGE, {
-        ...baseCtx,
-        field: 'srcChainKey',
-      });
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         ...baseCtx,
         field: 'srcChainKey',
-      });
-      leverageYieldInvariant(!isBitcoinChainKeyType(params.dstChainKey), VAULT_BITCOIN_UNSUPPORTED_MESSAGE, {
-        ...baseCtx,
-        dstChainKey: params.dstChainKey,
-        field: 'dstChainKey',
       });
       leverageYieldInvariant(params.inputAmount > 0n, 'inputAmount must be greater than 0', {
         ...baseCtx,
@@ -723,10 +702,6 @@ export class LeverageYieldService {
         'Vault swaps take no refundAddress: a cancelled or expired vault intent refunds to srcAddress',
         { ...baseCtx, field: 'refundAddress' },
       );
-      leverageYieldInvariant(!isBitcoinChainKeyType(params.srcChainKey), VAULT_BITCOIN_UNSUPPORTED_MESSAGE, {
-        ...baseCtx,
-        field: 'srcChainKey',
-      });
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         ...baseCtx,
         field: 'srcChainKey',
@@ -736,10 +711,6 @@ export class LeverageYieldService {
         'allowPartialFill is not supported for a vault swap to an MPC-relay chain',
         { ...baseCtx, field: 'allowPartialFill' },
       );
-      leverageYieldInvariant(!isBitcoinChainKeyType(params.dstChainKey), VAULT_BITCOIN_UNSUPPORTED_MESSAGE, {
-        ...baseCtx,
-        field: 'dstChainKey',
-      });
       leverageYieldInvariant(
         isUndefinedOrValidWalletProviderForChainKey(params.srcChainKey, _params.walletProvider),
         `Invalid wallet provider for chain key: ${params.srcChainKey}`,
@@ -2854,7 +2825,7 @@ export class LeverageYieldService {
   /**
    * Opens a position funded from any chain in one signature. Leverage is applied later by the solver; report
    * `dstChainTxHash` via {@link notifySolver} or the intent expires and the deposit comes back.
-   * @experimental Off-hub (spoke) origins are unverified on mainnet; Bitcoin is refused.
+   * @experimental Off-hub (spoke) origins are unverified on mainnet; MPC-relay chains are refused.
    */
   public async openPosition<K extends SpokeChainKey>(
     _params: SpokeExecActionParams<K, false, OpenPositionParams<K>>,
@@ -2866,7 +2837,7 @@ export class LeverageYieldService {
 
   /**
    * Debt-token variant of {@link openPosition}; reverts `DebtSideHookUnavailable` without a debt-side hook.
-   * @experimental Off-hub (spoke) origins are unverified on mainnet; Bitcoin is refused.
+   * @experimental Off-hub (spoke) origins are unverified on mainnet; MPC-relay chains are refused.
    */
   public async openPositionFromDebtToken<K extends SpokeChainKey>(
     _params: SpokeExecActionParams<K, false, OpenPositionFromDebtTokenParams<K>>,
@@ -2911,11 +2882,6 @@ export class LeverageYieldService {
     };
 
     try {
-      // Bitcoin TRADING mode needs the effective (trading) address for the hub wallet, so fail before funds move.
-      leverageYieldInvariant(!isBitcoinChainKeyType(params.srcChainKey), BITCOIN_UNSUPPORTED_MESSAGE, {
-        ...baseCtx,
-        field: 'srcChainKey',
-      });
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         ...baseCtx,
         field: 'srcChainKey',
@@ -3069,7 +3035,7 @@ export class LeverageYieldService {
   /**
    * Runs position calls as the user's hub wallet from any chain, WITHOUT reporting intents; leverage calls need
    * `dstChainTxHash` passed to {@link notifySolver}.
-   * @experimental Off-hub (spoke) origins are unverified on mainnet; Bitcoin is refused.
+   * @experimental Off-hub (spoke) origins are unverified on mainnet; MPC-relay chains are refused.
    */
   public async operatePosition<K extends SpokeChainKey>(
     _params: SpokeExecActionParams<K, false, PositionOperationParams<K>>,
@@ -3101,11 +3067,6 @@ export class LeverageYieldService {
     };
 
     try {
-      // Bitcoin TRADING mode needs the effective (trading) address for the hub wallet, so fail before funds move.
-      leverageYieldInvariant(!isBitcoinChainKeyType(params.srcChainKey), BITCOIN_UNSUPPORTED_MESSAGE, {
-        ...baseCtx,
-        field: 'srcChainKey',
-      });
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         ...baseCtx,
         field: 'srcChainKey',

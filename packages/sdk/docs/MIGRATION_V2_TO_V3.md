@@ -84,9 +84,100 @@ import '@sodax/wallet-sdk-react/solana-wallet-adapter';
 - `WalletError` from the Solana wallet layer is one class. Its `name` is still the wallet-adapter name, such as `WalletNotConnectedError`, so compare `error.name` instead of using `instanceof`.
 - The npm packages themselves are larger, because they carry the load-on-demand files. What an app installs in total, and what its users download on page load, are both smaller.
 
+## Bitcoin without a trading wallet
+
+In v2, Bitcoin went through Bound Exchange: users signed in and moved their BTC into a trading wallet first. In v3 they pay straight from their own address, and payouts go straight to it. There is nothing to sign in to, fund or renew. [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration) describes the new flow.
+
+This is a different chain to SODAX, with its own chain key, relay id, token address and hub wallets, so nothing a user holds on the v2 chain appears in v3.
+
+### Before you upgrade: let users take their funds out
+
+**v3 cannot reach funds that are still in Bound.** While your app still runs v2, keep a screen where each Bitcoin user signs in and does the following, in this order:
+
+1. Cancel open limit orders from or to `BITCOIN_MAINNET` (`useCancelLimitOrder`). They never expire, and only the user can cancel them.
+2. Renew expired UTXOs, if there are any (`useRenewUtxos`).
+3. Close money-market positions on `BITCOIN_MAINNET`: repay, then withdraw.
+4. Withdraw the trading-wallet balance, BUSD included, to their own address (`useRadfiWithdraw`).
+
+Upgrade when no user has anything left there, or keep the v2 screen running as a separate page.
+
+### What changes for users
+
+| | v2 | v3 |
+| --- | --- | --- |
+| Setup | Sign in, then fund a trading wallet | None |
+| Pays from | `1…`, `3…`, `bc1q…`, `bc1p…` | `1…`, `bc1q…` (native SegWit), `bc1p…`. A `3…` or P2WSH address is refused before any BTC moves, but can receive |
+| Tokens | BTC and BUSD | BTC |
+| Time per deposit | Does not wait for Bitcoin | One confirmation, about 10 minutes and sometimes an hour |
+| Smallest payout to Bitcoin | 546 sats | 2,546 sats, of which the relay keeps 2,000 as its fee |
+| Cancel a swap from Bitcoin | Yes | No. SODAX cancels it when it expires, and refunds it |
+
+### What to change in your code
+
+Change the chain key, read the token again because its address is different, and pass the user's own address:
+
+```ts
+// v2
+const chainKey = ChainKeys.BITCOIN_MAINNET;
+const dstAddress = loadRadfiSession(address)?.tradingAddress;
+
+// v3
+const chainKey = ChainKeys.BITCOIN_MPC_MAINNET;
+const dstAddress = address;
+const btc = spokeChainConfig[chainKey].supportedTokens.BTC;
+```
+
+| If your code | What to do |
+| --- | --- |
+| Swaps from Bitcoin | Offer it only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` returns BTC. Set a deadline 2 hours ahead and submit the swap instead of waiting in the browser: see [Swap BTC with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk) |
+| Bridges, supplies or repays from Bitcoin | Save the transaction ID and resume with it after a failure: see [Resume if it fails](https://docs.sodax.com/developers/how-to/bitcoin-integration#resume-if-it-fails) |
+| Stores `'bitcoin'` as a chain key, or relay chain id `627463` | Use `'bitcoin-mpc'` and `322` for new actions. v3 cannot look up the status of old ones |
+| Passes `extras.bound` or `bound` in an API body | Remove it. Pass `srcPublicKey` when a raw deposit pays from a `bc1p…` address |
+| Signs a raw Bitcoin transaction with `signAndSubmitRawTransaction` | Sign `tx.psbt` with `walletProvider.signTransaction(tx.psbt, true)`, read the result with `readSignedBitcoinTx`, and broadcast it yourself |
+| Builds a raw withdraw or borrow from Bitcoin (`raw: true`) | Not available. Pass a wallet provider; the user signs a message |
+| Sets `chains[ChainKeys.BITCOIN_MAINNET]` with `rpcUrl`, `radfi` or `walletMode`, or the top-level `radfi` option | Set only `rpcUrl`, on `BITCOIN_MPC_MAINNET`: an Esplora REST base. In `RpcConfig` it is now a plain string |
+| Implements `IBitcoinWalletProvider` | See [Custom wallet providers](https://docs.sodax.com/developers/how-to/bitcoin-integration#custom-wallet-providers) for what each method must return |
+| Converts Bitcoin addresses with `encodeAddress` | It now returns the address's key hash, not its text, and `reverseEncodeAddress` reads only a recipient script from `encodeRecipient` |
+
+### `@sodax/types`
+
+| Removed | Replacement |
+| --- | --- |
+| `ChainKeys.BITCOIN_MAINNET` (`'bitcoin'`) and its entries in every chain and token table, BUSD on Bitcoin included | `ChainKeys.BITCOIN_MPC_MAINNET` (`'bitcoin-mpc'`), with BTC only |
+| `BitcoinRpcConfig` | `string` in `RpcConfig` |
+| `RadfiConfig`, `RadfiOptions`, `RadfiSigner`, `RadfiSignContext`, `RadfiDepositTxResponse`, `BOUND_API_HOST`, `BOUND_COMPANION_HOSTS`, `DEPRECATED_BOUND_HOSTS` | None |
+| `BitcoinBoundExtrasV2`, and `bound` in `SwapExtrasV2` and `CreateBridgeIntentParamsV2` | None |
+| `BitcoinTransactionStatus`, `BitcoinTransactionInput`, `BitcoinTransactionOutput`, `BitcoinFee`, `UTXO` | None. `BitcoinRawTransactionReceipt` is now `{ txid, confirmed, block_height? }` |
+| `isNativeBitcoinToken` | `isNativeToken` |
+
+`BitcoinRawTransaction` gains `psbt` and `token`. The Bitcoin gas estimate is now `{ fee, feeRate }` instead of a `bigint`. `BitcoinChainKey`, `isBitcoinChainKey` and the chain type `'BITCOIN'` keep their names.
+
+### `@sodax/sdk`
+
+| Removed | Replacement |
+| --- | --- |
+| `RadfiProvider`, `RadfiApiError`, `WalletMode`, `sodax.spoke.bitcoin.radfi`, `.walletMode` and every trading-wallet method of `BitcoinSpokeService` | None |
+| `getOnDemandRelayIdentity`, `OnDemandRelayData`, `BtcPayload`, `OnDemandBtcPayload`, `encodeBtcPayloadToBytes` | `context.trackingId` on a failed withdraw or borrow, passed to `sodax.spoke.settle` |
+| `BitcoinSpokeService.signAndSubmitRawTransaction`, `.signAndBroadcastTransaction`, `normalizePsbtToBase64`, `normalizeSignatureToBase64` | `readSignedBitcoinTx` |
+| `isNativeBitcoinTransfer`, `isValidBitcoinAddress`, `canonicalizeBitcoinAddress`, `estimateBitcoinTxSize`, `calcOpReturnOutputVbytes` | None |
+| `BitcoinBoundExtras`, and `bound` in the swap and bridge `extras` | None |
+
+### `@sodax/dapp-kit`
+
+| Removed | Replacement |
+| --- | --- |
+| `useRadfiAuth`, `useEnsureRadfiAccessToken`, `useRadfiSession`, `loadRadfiSession`, `saveRadfiSession`, `clearRadfiSession` | None |
+| `useTradingWallet`, `useTradingWalletBalance`, `useBitcoinTradingSetup`, `useFundTradingWallet`, `useRadfiWithdraw`, `useExpiredUtxos`, `useRenewUtxos` | `useBalances` for the spendable balance |
+
+`useBitcoinBalance` is unchanged.
+
+### `@sodax/wallet-sdk-react`
+
+Connectors are the same. In the wallet config, key the `BITCOIN` slot by the new chain: `BITCOIN: { chains: { [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl } } }`.
+
 ## Bitcoin dependencies slimmed
 
-Code that uses Bitcoin through SODAX needs no change. Addresses, PSBTs, transactions and message signatures are the same as in v2, and SODAX still uses the `bitcoinjs-lib` 6 your app shares with it, so you can pass a `Psbt` in either direction. SODAX now loads `bitcoinjs-lib` the first time it builds or signs a Bitcoin transaction, and `sats-connect` the first time a user picks Xverse or Hana, instead of when the page loads.
+This section is about packages only; how Bitcoin settles changes too, see [Bitcoin without a trading wallet](#bitcoin-without-a-trading-wallet). SODAX still uses the `bitcoinjs-lib` 6 your app shares with it, so you can pass a `Psbt` in either direction. SODAX now loads `bitcoinjs-lib` the first time it builds or signs a Bitcoin transaction, and `sats-connect` the first time a user picks Xverse or Hana, instead of when the page loads.
 
 v3 no longer installs `ecpair`, `bip322-js`, `secp256k1` or `@bitcoinerlab/secp256k1`. If your code imports one of them without listing it in your own `package.json`, add the version v2 installed: `ecpair@^2.0.1`, `bip322-js@^3.0.0`, `secp256k1@^5.0.1`, `@bitcoinerlab/secp256k1@^1.2.0`. Key pairs from `ecpair` 2 still work with `BitcoinWalletProvider.getPayment`.
 

@@ -14,9 +14,8 @@ import { Sodax, ChainKeys, type SpokeChainKey, type XToken } from '@sodax/sdk';
 //   STACKS    — address + srcPublicKey (extras.srcPublicKey; the address alone can't yield the pubkey). → no funds
 //   INJECTIVE — address that has signed on-chain (signer pubkey is read from it) AND that HOLDS the
 //               bridgeable token: the raw build always simulates gas (Cosmos), which enforces balance.
-//   BITCOIN   — a valid Bound Exchange access token for a TRADING-mode raw PSBT (extras.bound.accessToken,
-//               via BOUND_ACCESS_TOKEN). Bound's edge gateway 403s plain server-to-server calls, so this
-//               typically only completes from a whitelisted browser origin — from Node expect a legible 403.
+//   BITCOIN   — address that HOLDS the amount plus the network fee: the raw PSBT spends its coins. A `bc1p…`
+//               address also needs its public key (extras.srcPublicKey, via SRC_PUBLIC_KEY).
 //
 // Default runs EVERY family in one shot (one representative source each, summary table at the end):
 //   cd apps/node && pnpm bridge-raw
@@ -26,7 +25,7 @@ import { Sodax, ChainKeys, type SpokeChainKey, type XToken } from '@sodax/sdk';
 // source token by address — e.g. the exact denom a wallet holds), SRC_ADDRESS, RECIPIENT, BRIDGE_AMOUNT.
 // Native-token test: pass SRC_TOKEN = the chain's native sentinel to exercise the native path (EVM/S
 // sends `value` instead of an ERC20 transfer): EVM `0x0000000000000000000000000000000000000000`,
-// Solana `11111111111111111111111111111111`, Injective `inj`, Bitcoin `0:0` (BTC — already the default).
+// Solana `11111111111111111111111111111111`, Injective `inj`, Bitcoin the zero address (BTC — already the default).
 const sodax = new Sodax();
 
 const asSpokeChainKey = (value: string, label: string): SpokeChainKey => {
@@ -45,7 +44,7 @@ const SAMPLE_SRC_ADDRESS: Record<string, string> = {
   NEAR: 'wrap.near',
   INJECTIVE: 'inj10ch5tlensr62n3fhgz4xecavgjnffu8p5z7f5y',
   STACKS: 'SP1D5PA98M0PF9Z4Q4N2CDTMTD7XSZ6GE7QQG5XBX',
-  BITCOIN: 'bc1pax7wcjw4r7m25fn2405x5a5f6vucv8pcqr8ltsz2mp4xjmx26rgstqgwhz',
+  BITCOIN: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
 };
 
 // Sample Stacks signer public key that derives to the STACKS sample address above (same account).
@@ -103,7 +102,6 @@ async function runOne(srcChainKey: SpokeChainKey, opts: RunOptions = {}): Promis
 
   const recipient = process.env.RECIPIENT ?? SAMPLE_SRC_ADDRESS.EVM;
   const srcPublicKey = process.env.SRC_PUBLIC_KEY ?? SAMPLE_STACKS_PUBLIC_KEY;
-  const boundAccessToken = process.env.BOUND_ACCESS_TOKEN;
 
   // Default 0.01 of the source token (base units); override with BRIDGE_AMOUNT.
   const defaultAmount = 10n ** BigInt(srcToken.decimals) / 100n;
@@ -118,8 +116,6 @@ async function runOne(srcChainKey: SpokeChainKey, opts: RunOptions = {}): Promis
     console.log('srcAddress  :', srcAddress);
     console.log('recipient   :', recipient);
     if (srcType === 'STACKS') console.log('srcPublicKey:', srcPublicKey);
-    if (srcType === 'BITCOIN')
-      console.log('accessToken :', boundAccessToken ? `present (${boundAccessToken.length} chars)` : '(none)');
   }
 
   // Only srcChainKey + extras differ per family. Stacks and Bitcoin each have a single mainnet key, so
@@ -141,9 +137,9 @@ async function runOne(srcChainKey: SpokeChainKey, opts: RunOptions = {}): Promis
           skipSimulation: true,
         })
       : srcType === 'BITCOIN'
-        ? await sodax.bridge.createBridgeIntent<typeof ChainKeys.BITCOIN_MAINNET, true>({
+        ? await sodax.bridge.createBridgeIntent<typeof ChainKeys.BITCOIN_MPC_MAINNET, true>({
             params: {
-              srcChainKey: ChainKeys.BITCOIN_MAINNET,
+              srcChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
               srcToken: srcToken.address,
               amount,
               dstChainKey,
@@ -151,7 +147,7 @@ async function runOne(srcChainKey: SpokeChainKey, opts: RunOptions = {}): Promis
               srcAddress,
               recipient,
             },
-            extras: { bound: { accessToken: boundAccessToken } },
+            extras: { srcPublicKey: process.env.SRC_PUBLIC_KEY },
             raw: true,
             skipSimulation: true,
           })
@@ -205,7 +201,7 @@ const ALL_FAMILIES: { key: SpokeChainKey; srcToken?: string }[] = [
     srcToken: sodax.config.spokeChainConfig[ChainKeys.INJECTIVE_MAINNET].supportedTokens.bnUSD?.address,
   },
   { key: ChainKeys.STACKS_MAINNET },
-  { key: ChainKeys.BITCOIN_MAINNET },
+  { key: ChainKeys.BITCOIN_MPC_MAINNET },
 ];
 
 // Resolve a CLI/env network token to a spoke chain key. Accepts a raw chain-key value (`solana`,

@@ -44,9 +44,9 @@ import {
   isOptionalEvmWalletProviderType,
   isOptionalStellarWalletProviderType,
   isUndefinedOrValidWalletProviderForChainKey,
-  isBitcoinChainKeyType,
-  isBitcoinWalletProviderType,
+  rawTxNeedsPublicKey,
 } from '../shared/index.js';
+import type { SrcPublicKeySlot } from '../shared/types/intent-types.js';
 import type { HubProvider, IntentTxResult, OutboundSettlement, TxHashPair } from '../shared/types/types.js';
 import type { SettlementFailure } from '../shared/types/spoke-types.js';
 import {
@@ -160,7 +160,8 @@ export type MoneyMarketParams<K extends SpokeChainKey = SpokeChainKey> =
 export type MoneyMarketSupplyActionParams<K extends SpokeChainKey, Raw extends boolean = false> = SpokeExecActionParams<
   K,
   Raw,
-  MoneyMarketSupplyParams<K>
+  MoneyMarketSupplyParams<K>,
+  SrcPublicKeySlot<K>
 >;
 
 export type MoneyMarketBorrowActionParams<K extends SpokeChainKey, Raw extends boolean = false> = SpokeExecActionParams<
@@ -177,7 +178,8 @@ export type MoneyMarketWithdrawActionParams<
 export type MoneyMarketRepayActionParams<K extends SpokeChainKey, Raw extends boolean = false> = SpokeExecActionParams<
   K,
   Raw,
-  MoneyMarketRepayParams<K>
+  MoneyMarketRepayParams<K>,
+  SrcPublicKeySlot<K>
 >;
 
 export type MoneyMarketAllowanceParams<K extends SpokeChainKey> = {
@@ -534,7 +536,7 @@ export class MoneyMarketService {
   public async createSupplyIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: MoneyMarketSupplyActionParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>> {
-    const { params, walletProvider } = _params;
+    const { params, extras, walletProvider } = _params;
     const srcChainKey = params.srcChainKey;
     const skipSimulation = _params.skipSimulation ?? false;
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'supply' as const };
@@ -553,41 +555,30 @@ export class MoneyMarketService {
         `Unsupported spoke chain (${srcChainKey}) token: ${params.token}`,
         { ...baseCtx, field: 'token' },
       );
+      if (_params.raw === true && rawTxNeedsPublicKey(srcChainKey, params.srcAddress)) {
+        mmInvariant(
+          extras?.srcPublicKey !== undefined,
+          `srcPublicKey is required for a raw ${params.action} from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
+          { ...baseCtx, field: 'srcPublicKey' },
+        );
+      }
 
       const dstChainKey = params.dstChainKey ?? srcChainKey;
       const dstAddress = params.dstAddress ?? params.srcAddress;
 
-      // Bitcoin TRADING mode deposits from the Bound Exchange trading wallet, so the hub wallet derives from it.
-      const isBitcoinSrc = isBitcoinChainKeyType(srcChainKey);
-      if (isBitcoinSrc && !_params.raw) {
-        // A wrong provider would silently skip the Bound session and fail opaquely deep in spoke.deposit.
-        mmInvariant(
-          walletProvider !== undefined && isBitcoinWalletProviderType(walletProvider),
-          `Invalid wallet provider for chain key: ${srcChainKey}. Expected bitcoin wallet provider.`,
-          { ...baseCtx, field: 'walletProvider' },
-        );
-        await this.spoke.bitcoin.radfi.ensureRadfiAccessToken(walletProvider);
-      }
-      const srcEffectiveAddress = isBitcoinSrc
-        ? await this.spoke.bitcoin.getEffectiveWalletAddress(params.srcAddress)
-        : params.srcAddress;
-      const fromHubWallet = await this.hubProvider.getUserHubWalletAddress(srcEffectiveAddress, srcChainKey);
+      const fromHubWallet = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, srcChainKey);
 
       const toHubWallet =
         dstChainKey === srcChainKey && dstAddress === params.srcAddress
           ? fromHubWallet
-          : await this.hubProvider.getUserHubWalletAddress(
-              isBitcoinChainKeyType(dstChainKey)
-                ? await this.spoke.bitcoin.getEffectiveWalletAddress(dstAddress)
-                : dstAddress,
-              dstChainKey,
-            );
+          : await this.hubProvider.getUserHubWalletAddress(dstAddress, dstChainKey);
 
       const data: Hex = this.buildSupplyData(srcChainKey, params.token, params.amount, toHubWallet);
 
       const coreParams = {
         srcChainKey,
-        srcAddress: srcEffectiveAddress as GetAddressType<K>,
+        srcAddress: params.srcAddress as GetAddressType<K>,
+        srcPublicKey: extras?.srcPublicKey,
         to: fromHubWallet,
         token: params.token as GetTokenAddressType<K>,
         amount: params.amount,
@@ -691,11 +682,7 @@ export class MoneyMarketService {
                 relayData: txResult.value.relayData,
                 ...(isMpcRelayChainKey(srcChainKey)
                   ? { trackingId: txResult.value.tx }
-                  : {
-                      srcTxHash: isBitcoinChainKeyType(srcChainKey)
-                        ? this.spoke.bitcoin.getOnDemandRelayIdentity(txResult.value.tx).pollTxHash
-                        : txResult.value.tx,
-                    }),
+                  : { srcTxHash: txResult.value.tx }),
               }),
             };
           }
@@ -770,12 +757,7 @@ export class MoneyMarketService {
         { ...baseCtx, field: 'token' },
       );
 
-      // Only the hub wallet uses the Bitcoin trading address: sendMessage resolves srcAddress itself,
-      // so passing the trading address would double-resolve it ("Trading wallet not found").
-      const srcEffectiveAddress = isBitcoinChainKeyType(srcChainKey)
-        ? await this.spoke.bitcoin.getEffectiveWalletAddress(params.srcAddress)
-        : params.srcAddress;
-      const fromHubWallet = await this.hubProvider.getUserHubWalletAddress(srcEffectiveAddress, srcChainKey);
+      const fromHubWallet = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, srcChainKey);
 
       const payload: Hex = this.buildBorrowData(
         fromHubWallet,
@@ -885,11 +867,7 @@ export class MoneyMarketService {
                 relayData: txResult.value.relayData,
                 ...(isMpcRelayChainKey(srcChainKey)
                   ? { trackingId: txResult.value.tx }
-                  : {
-                      srcTxHash: isBitcoinChainKeyType(srcChainKey)
-                        ? this.spoke.bitcoin.getOnDemandRelayIdentity(txResult.value.tx).pollTxHash
-                        : txResult.value.tx,
-                    }),
+                  : { srcTxHash: txResult.value.tx }),
               }),
             };
           }
@@ -965,12 +943,7 @@ export class MoneyMarketService {
         amount: params.amount,
         context: { ...baseCtx, field: 'dstAddress' },
       });
-      // Only the hub wallet uses the Bitcoin trading address: sendMessage resolves srcAddress itself,
-      // so passing the trading address would double-resolve it ("Trading wallet not found").
-      const srcEffectiveAddress = isBitcoinChainKeyType(srcChainKey)
-        ? await this.spoke.bitcoin.getEffectiveWalletAddress(params.srcAddress)
-        : params.srcAddress;
-      const fromHubWallet = await this.hubProvider.getUserHubWalletAddress(srcEffectiveAddress, srcChainKey);
+      const fromHubWallet = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, srcChainKey);
 
       const payload: Hex = this.buildWithdrawData(
         fromHubWallet,
@@ -1096,7 +1069,7 @@ export class MoneyMarketService {
   public async createRepayIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: MoneyMarketRepayActionParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>> {
-    const { params, walletProvider } = _params;
+    const { params, extras, walletProvider } = _params;
     const srcChainKey = params.srcChainKey;
     const skipSimulation = _params.skipSimulation ?? false;
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'repay' as const };
@@ -1115,41 +1088,30 @@ export class MoneyMarketService {
         `Unsupported spoke chain (${srcChainKey}) token: ${params.token}`,
         { ...baseCtx, field: 'token' },
       );
+      if (_params.raw === true && rawTxNeedsPublicKey(srcChainKey, params.srcAddress)) {
+        mmInvariant(
+          extras?.srcPublicKey !== undefined,
+          `srcPublicKey is required for a raw ${params.action} from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
+          { ...baseCtx, field: 'srcPublicKey' },
+        );
+      }
 
       const dstChainKey = params.dstChainKey ?? srcChainKey;
       const dstAddress = params.dstAddress ?? params.srcAddress;
 
-      // Bitcoin TRADING mode deposits from the Bound Exchange trading wallet, so the hub wallet derives from it.
-      const isBitcoinSrc = isBitcoinChainKeyType(srcChainKey);
-      if (isBitcoinSrc && !_params.raw) {
-        // A wrong provider would silently skip the Bound session and fail opaquely deep in spoke.deposit.
-        mmInvariant(
-          walletProvider !== undefined && isBitcoinWalletProviderType(walletProvider),
-          `Invalid wallet provider for chain key: ${srcChainKey}. Expected bitcoin wallet provider.`,
-          { ...baseCtx, field: 'walletProvider' },
-        );
-        await this.spoke.bitcoin.radfi.ensureRadfiAccessToken(walletProvider);
-      }
-      const srcEffectiveAddress = isBitcoinSrc
-        ? await this.spoke.bitcoin.getEffectiveWalletAddress(params.srcAddress)
-        : params.srcAddress;
-      const fromHubWallet = await this.hubProvider.getUserHubWalletAddress(srcEffectiveAddress, srcChainKey);
+      const fromHubWallet = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, srcChainKey);
 
       const toHubWallet =
         dstChainKey === srcChainKey && dstAddress === params.srcAddress
           ? fromHubWallet
-          : await this.hubProvider.getUserHubWalletAddress(
-              isBitcoinChainKeyType(dstChainKey)
-                ? await this.spoke.bitcoin.getEffectiveWalletAddress(dstAddress)
-                : dstAddress,
-              dstChainKey,
-            );
+          : await this.hubProvider.getUserHubWalletAddress(dstAddress, dstChainKey);
 
       const data: Hex = this.buildRepayData(srcChainKey, params.token, params.amount, toHubWallet);
 
       const coreParams = {
         srcChainKey,
-        srcAddress: srcEffectiveAddress as GetAddressType<K>,
+        srcAddress: params.srcAddress as GetAddressType<K>,
+        srcPublicKey: extras?.srcPublicKey,
         to: fromHubWallet,
         token: params.token as GetTokenAddressType<K>,
         amount: params.amount,

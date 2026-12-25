@@ -1,7 +1,6 @@
 import { BridgeApi, BridgeApiError } from '@sodax/bridge-api';
 import type {
   BaseApiConfig,
-  BitcoinBoundExtrasV2,
   PartnerFeeV2,
   BridgeAllowanceCheckResponseV2,
   BridgeApproveResponseV2,
@@ -49,7 +48,7 @@ export function toCreateBridgeIntentParamsV2(
     srcAddress: string;
     recipient: string;
   },
-  extras?: { srcPublicKey?: string; bound?: BitcoinBoundExtrasV2; partnerFee?: PartnerFeeV2 },
+  extras?: { srcPublicKey?: string; partnerFee?: PartnerFeeV2 },
 ): CreateBridgeIntentParamsV2 {
   return {
     srcChainKey: params.srcChainKey,
@@ -60,7 +59,6 @@ export function toCreateBridgeIntentParamsV2(
     srcAddress: params.srcAddress,
     dstAddress: params.recipient,
     ...(extras?.srcPublicKey !== undefined ? { srcPublicKey: extras.srcPublicKey } : {}),
-    ...(extras?.bound !== undefined ? { bound: extras.bound } : {}),
     ...(extras?.partnerFee !== undefined ? { partnerFee: extras.partnerFee } : {}),
   };
 }

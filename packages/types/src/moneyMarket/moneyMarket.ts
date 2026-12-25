@@ -248,9 +248,6 @@ export const moneyMarketSupportedTokens = {
     spokeChainConfig[ChainKeys.STACKS_MAINNET].supportedTokens.sBTC,
     spokeChainConfig[ChainKeys.STACKS_MAINNET].supportedTokens.USDC,
   ] as const satisfies XToken[],
-  [ChainKeys.BITCOIN_MAINNET]: [
-    spokeChainConfig[ChainKeys.BITCOIN_MAINNET].supportedTokens.BTC,
-  ] as const satisfies XToken[],
   [ChainKeys.HEDERA_MAINNET]: [
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.bnUSD,
     spokeChainConfig[ChainKeys.HEDERA_MAINNET].supportedTokens.SODA,
@@ -299,6 +296,9 @@ export const moneyMarketSupportedTokens = {
   ] as const satisfies XToken[],
   [ChainKeys.CARDANO_MAINNET]: [
     spokeChainConfig[ChainKeys.CARDANO_MAINNET].supportedTokens.ADA,
+  ] as const satisfies XToken[],
+  [ChainKeys.BITCOIN_MPC_MAINNET]: [
+    spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC,
   ] as const satisfies XToken[],
 } as const satisfies Record<SpokeChainKey, readonly XToken[]>;
 
