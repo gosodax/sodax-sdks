@@ -83,9 +83,10 @@ sodax.swaps.getApprovalStrategy<K extends SpokeChainKey>(
 sodax.swaps.getSwapSpeedTier(params: { srcToken: XToken; dstToken: XToken }): SwapSpeedTierResult;
 //   Synchronous, offline, no Result wrapper — estimates settlement speed from SDK config alone
 //   (no network / on-chain / backend call). SwapSpeedTierResult = { tier: 'fast'|'normal'|'slow', estimatedSeconds }.
-//   A token whose `vault` is a non-RWA money-market reserve (sodaAsset) settles faster. The source chain adjusts the
-//   estimate (Ethereum and XRP are slower, Sonic is faster); the destination chain does not. It is a typical time up to
-//   the solver fill, without sending the source tx or the destination payout, so do not show it as a guarantee.
+//   Faster when the received token (`dstToken`) has a `vault` that is a non-RWA money-market reserve (sodaAsset); a
+//   sodaAsset as `srcToken` does not make it faster. The source chain adjusts the estimate (Ethereum and XRP are slower,
+//   Sonic is faster); the destination chain does not. It is a typical time up to the solver fill, without sending the
+//   source tx or the destination payout, so do not show it as a guarantee.
 //   Safe to call synchronously while rendering a quote (e.g. an ETA badge next to the output amount).
 
 sodax.swaps.getStatus(
