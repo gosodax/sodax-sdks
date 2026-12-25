@@ -66,6 +66,7 @@
     "@vitest/coverage-v8": "catalog:",
     "knip": "catalog:",
     "tsup": "catalog:",
+    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

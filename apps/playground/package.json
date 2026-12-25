@@ -31,6 +31,7 @@
     "@bangjelkoski/vite-plugin-node-polyfills": "^0.0.2",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
+    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-tsconfig-paths": "4.3.1",

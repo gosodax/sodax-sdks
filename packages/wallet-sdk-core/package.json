@@ -101,6 +101,7 @@
     "knip": "catalog:",
     "ripple-keypairs": "^2.0.0",
     "tsup": "catalog:",
+    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "xrpl": "^4.2.0"

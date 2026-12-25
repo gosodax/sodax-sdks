@@ -3,7 +3,7 @@ import * as noble from "@noble/ed25519";
 import { sha512 } from "@noble/hashes/sha2.js";
 
 function withSha512(): typeof noble {
-  noble.hashes.sha512 = sha512;
+  noble.hashes.sha512 = message => Uint8Array.from(sha512(message));
   return noble;
 }
 

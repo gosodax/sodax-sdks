@@ -10,7 +10,6 @@
     "jsx": "react-jsx",
     "isolatedModules": true,
     "allowImportingTsExtensions": false,
-    "baseUrl": ".",
     "paths": {
       "@sodax/sdk": ["../../../../sdk/src/index.js"],
       "@sodax/sdk/*": ["../../../../sdk/src/*/index.js", "../../../../sdk/src/*.ts"]

@@ -51,7 +51,6 @@ write_fixture_tsconfig() {
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "isolatedModules": true,
-    "baseUrl": ".",
     "paths": {
       "@sodax/types":              ["../../../../types/src/index.ts"],
       "@sodax/sdk":                ["../../../../sdk/src/index.ts"],
@@ -83,9 +82,10 @@ for pkg in $pkgs; do
 
   tsc_status=0
   tsc_out=$(npx --no-install tsc --noEmit -p "$FIXTURE_ROOT/$pkg" 2>&1) || tsc_status=$?
-  # A crashed compiler (out of memory, killed) reports no diagnostics, which must not read as a pass.
-  if (( tsc_status != 0 )) && ! grep -q 'error TS' <<< "$tsc_out"; then
-    echo "FATAL[$pkg]: tsc exited $tsc_status without reporting a type error." >&2
+  # A crashed compiler reports no diagnostics, and a rejected tsconfig stops the check early. Neither is a pass.
+  if (( tsc_status != 0 )) &&
+    { ! grep -q 'error TS' <<< "$tsc_out" || grep -qE '^(error TS|[^ ]*tsconfig\.json\()' <<< "$tsc_out"; }; then
+    echo "FATAL[$pkg]: tsc exited $tsc_status without checking the files." >&2
     echo "$tsc_out" >&2
     exit 1
   fi

@@ -77,6 +77,7 @@
     "@types/node": "catalog:",
     "@types/secp256k1": "^4.0.7",
     "tsx": "^4.19.4",
+    "@typescript/native": "catalog:",
     "typescript": "catalog:"
   },
   "type": "module"

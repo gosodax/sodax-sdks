@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createConnection, createTransaction, PublicKey } from '../src/index.js';
 import { isObjectOf } from '../src/rpc/guards.js';
-import upstream from './fixtures/upstream.json';
+import upstream from './fixtures/upstream.json' with { type: 'json' };
 import { slimLibrary } from './library.js';
 import { type RpcLibrary, runRpcScenario, SCENARIOS } from './rpc-scenarios.js';
 import { runScenarios } from './scenarios.js';
