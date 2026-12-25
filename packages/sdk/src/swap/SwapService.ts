@@ -1,7 +1,6 @@
 import { SOLVED_PAYOUT_HEADROOM_FACTOR } from '../shared/utils/solved-payout.js';
 import { pollUntil } from '../shared/utils/pollUntil.js';
 import { isAddress, isHex } from 'viem';
-import { getAddressFromPublicKey } from '@sodax/libs/stacks/core';
 import { invariant } from '../shared/utils/tiny-invariant.js';
 import {
   submitTransaction,
@@ -23,18 +22,11 @@ import {
   isHubChainKeyType,
   reverseEncodeAddress,
   type SendMessageParams,
-  type SpokeIsAllowanceValidParamsEvmSpoke,
-  type SpokeIsAllowanceValidParamsHub,
-  isEvmSpokeOnlyChainKeyType,
-  isStellarChainKeyType,
   isUndefinedOrValidWalletProviderForChainKey,
   relayTxAndWaitPacket,
-  isOptionalEvmWalletProviderType,
-  isOptionalStellarWalletProviderType,
   isEvmWalletProviderType,
   type RelayExtraData,
   type TxHashPair,
-  isStacksChainKeyType,
   rawTxNeedsPublicKey,
   isXrpChainKeyType,
   assertMpcPayoutAboveMinimum,
@@ -56,10 +48,7 @@ import { canSendAtomicBatch } from '../shared/utils/evmAtomicBatch.js';
 import {
   approvalBatchWaitMs,
   confirmApproval,
-  confirmApprovalBatch,
-  resolveApprovalStrategy,
   runWithApproval,
-  sendApprovalBatch,
   type ApprovalOptions,
   type ApprovalStrategy,
   type ApprovalStrategyError,
@@ -68,6 +57,8 @@ import type { ApprovalTxs } from '../shared/types/spoke-types.js';
 import { selectSolvedIntentPacket } from './selectSolvedIntentPacket.js';
 import type { HubRelease } from '../shared/services/mpcRelay/MpcRelayApiService.js';
 import { intentDepositSpender } from './intentDepositSpender.js';
+import type { ApprovalRequest } from '../shared/chain/ChainContract.js';
+import { walletNameOf } from '../shared/chain/signer.js';
 import { estimateSwapSpeedTier, type SwapSpeedTierParams, type SwapSpeedTierResult } from './speed-tier.js';
 import { isSodaxError, SodaxError } from '../errors/SodaxError.js';
 import { isAuthFailure } from '../errors/guards.js';
@@ -148,12 +139,8 @@ import {
   DEFAULT_DEADLINE_OFFSET,
   type GetAddressType,
   type GetTokenAddressType,
-  type HubChainKey,
-  type EvmSpokeOnlyChainKey,
-  type StellarChainKey,
   type SpokeExecActionParams,
   type SonicChainKey,
-  type EvmRawTransaction,
   type DepositReturnType,
   type SendMessageReturnType,
   getChainType,
@@ -642,7 +629,9 @@ export class SwapService {
       };
     }
     if (approved) return { ok: true, value: 'not-required' };
-    return { ok: true, value: await resolveApprovalStrategy({ srcChainKey, walletProvider, allowAccountUpgrade }) };
+    const batch = this.spoke.ask(srcChainKey).approval?.batch;
+    const batched = await batch?.isOffered({ chainKey: srcChainKey, walletProvider, allowAccountUpgrade });
+    return { ok: true, value: batched ? 'atomic-batch' : 'sequential' };
   }
 
   /**
@@ -712,8 +701,9 @@ export class SwapService {
   ): Promise<Result<CreateIntentResult<K, false>, SwapWithApprovalError>> {
     const { params, walletProvider, extras, skipSimulation } = _params;
     const srcChainKey = params.srcChainKey;
+    const batch = this.spoke.ask(srcChainKey).approval?.batch;
     swapInvariant(
-      isEvmSpokeOnlyChainKeyType(srcChainKey) && isEvmWalletProviderType(walletProvider),
+      batch && isEvmWalletProviderType(walletProvider),
       'Atomic batches need an EVM spoke source and an EVM wallet provider',
     );
     swapInvariant(canSendAtomicBatch(walletProvider), 'Wallet provider does not implement EIP-5792 batches');
@@ -738,14 +728,11 @@ export class SwapService {
     }
     if (!created.ok) return created;
 
-    // An EVM spoke source makes every unsigned leg an EvmRawTransaction.
-    const { resetTx, approveTx } = approval.value as ApprovalTxs<EvmSpokeOnlyChainKey>;
-    const depositTx = created.value.tx as EvmRawTransaction;
-    const txs = resetTx ? [resetTx, approveTx, depositTx] : [approveTx, depositTx];
-    const sent = await sendApprovalBatch({
+    const sent = await batch.send({
       walletProvider,
-      srcChainKey,
-      txs,
+      chainKey: srcChainKey,
+      grant: approval.value,
+      deposit: created.value.tx,
       timeoutMs: approvalBatchWaitMs(_params.timeout),
       feature: 'swap',
       context: ctx,
@@ -754,7 +741,7 @@ export class SwapService {
     return {
       ok: true,
       value: {
-        tx: sent.value.txHash satisfies TxReturnType<EvmSpokeOnlyChainKey, false> as TxReturnType<K, false>,
+        tx: sent.value.txHash,
         intent: created.value.intent,
         relayData: created.value.relayData,
       },
@@ -768,10 +755,9 @@ export class SwapService {
   ): Promise<Result<SwapWithApprovalResponse, SwapWithApprovalError>> {
     const { params, walletProvider } = _params;
     const srcChainKey = params.srcChainKey;
+    const batch = this.spoke.ask(srcChainKey).approval?.batch;
     swapInvariant(
-      isEvmSpokeOnlyChainKeyType(srcChainKey) &&
-        isEvmWalletProviderType(walletProvider) &&
-        canSendAtomicBatch(walletProvider),
+      batch && isEvmWalletProviderType(walletProvider) && canSendAtomicBatch(walletProvider),
       'Resuming an atomic batch needs an EVM spoke source and an EIP-5792 wallet provider',
     );
     const ctx = {
@@ -782,7 +768,7 @@ export class SwapService {
     };
     const timeoutMs = approvalBatchWaitMs(_params.timeout);
 
-    const deposit = await confirmApprovalBatch({
+    const deposit = await batch.confirm({
       walletProvider,
       batchId,
       callCount: _params.resumeBatchCallCount,
@@ -1118,17 +1104,22 @@ export class SwapService {
     return { ready: true };
   }
 
-  /** ERC-20 allowance for the intent deposit on the hub and EVM spokes; other sources have none to grant. */
-  private async isSourceAllowanceValid<K extends SpokeChainKey>(params: CreateIntentParams<K>): Promise<boolean> {
-    const { srcChainKey } = params;
-    if (!isHubChainKeyType(srcChainKey) && !isEvmSpokeOnlyChainKeyType(srcChainKey)) return true;
-    const allowance = await this.spoke.isAllowanceValid({
-      srcChainKey,
+  /** The grant an intent deposit needs from its source chain. */
+  private depositGrantOf<K extends SpokeChainKey>(params: CreateIntentParams<K>): ApprovalRequest<K> {
+    return {
+      chainKey: params.srcChainKey,
       token: params.inputToken,
       amount: params.inputAmount,
       owner: params.srcAddress,
-      spender: intentDepositSpender(this.config, srcChainKey),
-    } satisfies SpokeIsAllowanceValidParamsHub | SpokeIsAllowanceValidParamsEvmSpoke);
+      spender: intentDepositSpender(this.config, params.srcChainKey),
+    };
+  }
+
+  /** The allowance for the intent deposit. A source whose chain takes deposits without one has none to grant. */
+  private async isSourceAllowanceValid<K extends SpokeChainKey>(params: CreateIntentParams<K>): Promise<boolean> {
+    const { approval } = this.spoke.ask(params.srcChainKey);
+    if (approval?.gates !== 'deposit') return true;
+    const allowance = await approval.isGranted(this.depositGrantOf(params));
     if (!allowance.ok) throw allowance.error;
     return allowance.value;
   }
@@ -1144,73 +1135,21 @@ export class SwapService {
     const wrapApproveFailure = (cause: unknown) => approveFailed('swap', cause);
 
     try {
-      if (isHubChainKeyType(params.srcChainKey) || isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
-        invariant(
-          isOptionalEvmWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Evm wallet provider.',
-        );
-        const spender = intentDepositSpender(this.config, params.srcChainKey);
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          owner: params.srcAddress as GetAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          token: params.inputToken as GetTokenAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          amount: params.inputAmount,
-          spender,
-        } as const;
-
-        const result = await this.spoke.approve<HubChainKey | EvmSpokeOnlyChainKey, Raw>({
-          ...coreParams,
-          raw: _params.raw,
-          walletProvider: _params.walletProvider,
-        });
-
-        if (!result.ok) {
-          return { ok: false, error: wrapApproveFailure(result.error) };
-        }
-
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      if (!approval) {
         return {
-          ok: true,
-          value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, Raw> as TxReturnType<K, Raw>,
+          ok: false,
+          error: new Error('Approve only supported for hub (Sonic), EVM spokes, and Stellar'),
         };
       }
+      invariant(
+        isUndefinedOrValidWalletProviderForChainKey(params.srcChainKey, _params.walletProvider),
+        `Invalid wallet provider. Expected ${walletNameOf(params.srcChainKey)} wallet provider.`,
+      );
 
-      if (isStellarChainKeyType(params.srcChainKey)) {
-        invariant(
-          isOptionalStellarWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Stellar wallet provider.',
-        );
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: params.inputToken,
-          amount: params.inputAmount,
-          owner: params.srcAddress as GetAddressType<StellarChainKey>,
-        } as const;
-
-        const result = await this.spoke.approve<StellarChainKey, boolean>(
-          _params.raw
-            ? {
-                ...coreParams,
-                raw: true,
-              }
-            : {
-                ...coreParams,
-                raw: false,
-                walletProvider: _params.walletProvider,
-              },
-        );
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<StellarChainKey, boolean> as TxReturnType<K, Raw>,
-        };
-      }
-
-      return {
-        ok: false,
-        error: new Error('Approve only supported for hub (Sonic), EVM spokes, and Stellar'),
-      };
+      const result = await approval.grant(this.depositGrantOf(params), _params);
+      if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
+      return result;
     } catch (error) {
       return { ok: false, error };
     }
@@ -1224,51 +1163,17 @@ export class SwapService {
     const wrapApproveFailure = (cause: unknown) => approveFailed('swap', cause);
 
     try {
-      if (isHubChainKeyType(params.srcChainKey) || isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
-        const spender = intentDepositSpender(this.config, params.srcChainKey);
-
-        const result = await this.spoke.buildApproveTxs<HubChainKey | EvmSpokeOnlyChainKey>({
-          srcChainKey: params.srcChainKey,
-          owner: params.srcAddress as GetAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          token: params.inputToken as GetTokenAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          amount: params.inputAmount,
-          spender,
-          raw: true,
-        });
-
-        if (!result.ok) {
-          return { ok: false, error: wrapApproveFailure(result.error) };
-        }
-
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      if (!approval) {
         return {
-          ok: true,
-          value: result.value satisfies ApprovalTxs<HubChainKey | EvmSpokeOnlyChainKey> as ApprovalTxs<K>,
+          ok: false,
+          error: new Error('Approve only supported for hub (Sonic), EVM spokes, and Stellar'),
         };
       }
 
-      if (isStellarChainKeyType(params.srcChainKey)) {
-        const result = await this.spoke.buildApproveTxs<StellarChainKey>({
-          srcChainKey: params.srcChainKey,
-          token: params.inputToken,
-          amount: params.inputAmount,
-          owner: params.srcAddress as GetAddressType<StellarChainKey>,
-          raw: true,
-        });
-
-        if (!result.ok) {
-          return { ok: false, error: wrapApproveFailure(result.error) };
-        }
-
-        return {
-          ok: true,
-          value: result.value satisfies ApprovalTxs<StellarChainKey> as ApprovalTxs<K>,
-        };
-      }
-
-      return {
-        ok: false,
-        error: new Error('Approve only supported for hub (Sonic), EVM spokes, and Stellar'),
-      };
+      const result = await approval.buildGrantTxs(this.depositGrantOf(params));
+      if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
+      return result;
     } catch (error) {
       return { ok: false, error };
     }
@@ -1650,8 +1555,8 @@ export class SwapService {
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<GetAddressType<K>> {
     const { params } = _params;
-    // Before any read. A raw Stacks `srcAddress` is a public key, checked where it is converted.
-    if (!(isStacksChainKeyType(params.srcChainKey) && _params.raw)) {
+    // Before any read. A raw `srcAddress` that is not an address is checked where it is converted.
+    if (!(this.spoke.ask(params.srcChainKey).rawSender && _params.raw)) {
       this.assertCancelSenderEncodes(params.srcChainKey, srcAddress, 'srcAddress');
     }
     const identity = await this.cancelHubWalletIdentity(srcAddress, _params);
@@ -1672,9 +1577,10 @@ export class SwapService {
     srcAddress: GetAddressType<K>,
     { params, raw }: CancelIntentActionParams<K, Raw>,
   ): Promise<string> {
-    if (!isStacksChainKeyType(params.srcChainKey) || !raw) return srcAddress;
+    const { rawSender } = this.spoke.ask(params.srcChainKey);
+    if (!rawSender || !raw) return srcAddress;
     try {
-      return getAddressFromPublicKey(srcAddress, 'mainnet');
+      return rawSender(srcAddress);
     } catch (error) {
       throw new SodaxError(
         'VALIDATION_FAILED',

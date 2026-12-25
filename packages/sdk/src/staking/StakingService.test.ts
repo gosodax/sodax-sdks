@@ -272,50 +272,50 @@ describe('StakingService — per-chain SODA lookup', () => {
 
 // Staking settles through the intent relay, which an MPC-relay chain does not use.
 describe('StakingService — MPC-relay source', () => {
-  it.each([
-    'tron',
-    ChainKeys.MONAD_MAINNET,
-  ] as const)('refuses every staking action from %s before signing', async srcChainKey => {
-    const hubWallet = vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress');
-    const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
-    const deposit = vi.spyOn(sodax.spoke, 'deposit');
+  it.each(['tron', ChainKeys.MONAD_MAINNET] as const)(
+    'refuses every staking action from %s before signing',
+    async srcChainKey => {
+      const hubWallet = vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress');
+      const sendMessage = vi.spyOn(sodax.spoke, 'sendMessage');
+      const deposit = vi.spyOn(sodax.spoke, 'deposit');
 
-    const results = [
-      await sodax.staking.createStakeIntent({
-        raw: true,
-        params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, minReceive: 1n, action: 'stake' },
-      }),
-      await sodax.staking.isAllowanceValid({
-        raw: true,
-        params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, minReceive: 1n, action: 'stake' },
-      }),
-      await sodax.staking.approve({
-        raw: true,
-        params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, minReceive: 1n, action: 'stake' },
-      }),
-      await sodax.staking.createUnstakeIntent({
-        raw: true,
-        params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, action: 'unstake' },
-      }),
-      await sodax.staking.createCancelUnstakeIntent({
-        raw: true,
-        params: { srcChainKey, srcAddress: SAMPLE_USER, requestId: 1n, action: 'cancelUnstake' },
-      }),
-      await sodax.staking.createInstantUnstakeIntent({
-        raw: true,
-        params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, minAmount: 1n, action: 'instantUnstake' },
-      }),
-      await sodax.staking.createClaimIntent({
-        raw: true,
-        params: { srcChainKey, srcAddress: SAMPLE_USER, requestId: 1n, amount: 1n, action: 'claim' },
-      }),
-    ];
+      const results = [
+        await sodax.staking.createStakeIntent({
+          raw: true,
+          params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, minReceive: 1n, action: 'stake' },
+        }),
+        await sodax.staking.isAllowanceValid({
+          raw: true,
+          params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, minReceive: 1n, action: 'stake' },
+        }),
+        await sodax.staking.approve({
+          raw: true,
+          params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, minReceive: 1n, action: 'stake' },
+        }),
+        await sodax.staking.createUnstakeIntent({
+          raw: true,
+          params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, action: 'unstake' },
+        }),
+        await sodax.staking.createCancelUnstakeIntent({
+          raw: true,
+          params: { srcChainKey, srcAddress: SAMPLE_USER, requestId: 1n, action: 'cancelUnstake' },
+        }),
+        await sodax.staking.createInstantUnstakeIntent({
+          raw: true,
+          params: { srcChainKey, srcAddress: SAMPLE_USER, amount: 1n, minAmount: 1n, action: 'instantUnstake' },
+        }),
+        await sodax.staking.createClaimIntent({
+          raw: true,
+          params: { srcChainKey, srcAddress: SAMPLE_USER, requestId: 1n, amount: 1n, action: 'claim' },
+        }),
+      ];
 
-    results.forEach((result: Result<unknown, unknown>, index) => {
-      expectErr(result, 'VALIDATION_FAILED', { field: 'srcChainKey' }, `action #${index}`);
-    });
-    expect(hubWallet).not.toHaveBeenCalled();
-    expect(sendMessage).not.toHaveBeenCalled();
-    expect(deposit).not.toHaveBeenCalled();
-  });
+      results.forEach((result: Result<unknown, unknown>, index) => {
+        expectErr(result, 'VALIDATION_FAILED', { field: 'srcChainKey' }, `action #${index}`);
+      });
+      expect(hubWallet).not.toHaveBeenCalled();
+      expect(sendMessage).not.toHaveBeenCalled();
+      expect(deposit).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -8,6 +8,8 @@ import type { StellarSpokeService } from './StellarSpokeService.js';
 const trustlineApproval = (service: StellarSpokeService): ChainApproval<StellarChainKey> => ({
   gates: 'receipt',
   batch: null,
+  // A trustline is asked for any asset: the ledger refuses one it does not know.
+  isToken: () => true,
   isGranted: async ({ token, amount, owner }) => {
     try {
       return { ok: true, value: await service.hasSufficientTrustline(token, amount, owner) };
@@ -18,7 +20,14 @@ const trustlineApproval = (service: StellarSpokeService): ChainApproval<StellarC
   grant: async ({ chainKey, token, amount, owner }, signer) => {
     try {
       assertSignerFor(chainKey, signer.walletProvider);
-      const trustline = { ...signer, srcAddress: owner, srcChainKey: chainKey, token, amount };
+      const trustline = {
+        ...signer,
+        raw: signer.raw ?? false,
+        srcAddress: owner,
+        srcChainKey: chainKey,
+        token,
+        amount,
+      };
       return { ok: true, value: await service.requestTrustline(trustline) };
     } catch (error) {
       return { ok: false, error };

@@ -19,12 +19,8 @@ import {
   type ConfigService,
   wrappedSonicAbi,
   type HubProvider,
-  isStellarChainKeyType,
-  type SpokeIsAllowanceValidParamsStellar,
   isHubChainKeyType,
-  isOptionalStellarWalletProviderType,
-  isEvmSpokeOnlyChainKeyType,
-  isOptionalEvmWalletProviderType,
+  isUndefinedOrValidWalletProviderForChainKey,
   type SendMessageParams,
   type SettleParams,
   type SettlementDirection,
@@ -33,25 +29,23 @@ import {
   isMpcRelayChainKey,
   SodaTokens,
   type ConcentratedLiquidityConfig,
-  type EvmChainKey,
   type EvmContractCall,
-  type EvmSpokeOnlyChainKey,
   type GetAddressType,
   type GetTokenAddressType,
   type GetWalletProviderType,
   type HttpUrl,
-  type HubChainKey,
   type OriginalAssetAddress,
   type Result,
   type SpokeChainKey,
   type SpokeExecActionParams,
-  type StellarChainKey,
   type TxReturnType,
   type DepositReturnType,
   type SendMessageReturnType,
 } from '@sodax/types';
-import { encodeFunctionData, erc20Abi, isAddress } from 'viem';
+import { encodeFunctionData, erc20Abi } from 'viem';
 import { invariant } from '../shared/utils/tiny-invariant.js';
+import type { ApprovalRequest } from '../shared/chain/ChainContract.js';
+import { walletNameOf } from '../shared/chain/signer.js';
 import { stataTokenFactoryAbi } from '../shared/abis/stataTokenFactory.abi.js';
 import { mapRelayFailure } from '../errors/relay-error-mapping.js';
 import { approveFailed, intentCreationFailed, lookupFailed } from '../errors/wrappers.js';
@@ -121,41 +115,9 @@ export class AssetService {
       invariant(params.amount > 0n, 'Amount must be greater than 0');
       invariant(params.asset.length > 0, 'Source asset is required');
 
-      if (isStellarChainKeyType(params.srcChainKey)) {
-        const result = await this.spoke.isAllowanceValid({
-          srcChainKey: params.srcChainKey,
-          token: params.asset,
-          amount: params.amount,
-          owner: params.srcAddress,
-        } satisfies SpokeIsAllowanceValidParamsStellar);
-
-        if (!result.ok) return result;
-
-        return result;
-      }
-
-      if (isEvmSpokeOnlyChainKeyType(params.srcChainKey) || isHubChainKeyType(params.srcChainKey)) {
-        const spender = isHubChainKeyType(params.srcChainKey)
-          ? await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey)
-          : this.config.sodaxConfig.chains[params.srcChainKey].addresses.assetManager;
-
-        const result = await this.spoke.isAllowanceValid({
-          srcChainKey: params.srcChainKey,
-          token: params.asset,
-          amount: params.amount,
-          owner: params.srcAddress,
-          spender: spender as GetAddressType<EvmChainKey | HubChainKey>,
-        });
-
-        if (!result.ok) return result;
-
-        return result;
-      }
-
-      return {
-        ok: true,
-        value: true,
-      };
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      if (!approval) return { ok: true, value: true };
+      return await approval.isGranted(await this.approvalRequestOf(params));
     } catch (error) {
       return {
         ok: false,
@@ -173,77 +135,35 @@ export class AssetService {
       invariant(params.amount > 0n, 'Amount must be greater than 0');
       invariant(params.asset.length > 0, 'Source asset is required');
 
-      if (isStellarChainKeyType(params.srcChainKey)) {
-        invariant(
-          isOptionalStellarWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Stellar wallet provider.',
-        );
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: params.asset,
-          amount: params.amount,
-          owner: params.srcAddress as GetAddressType<StellarChainKey>,
-        } as const;
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      dexInvariant(approval, 'Approve only supported for EVM/Stellar spoke chains');
+      invariant(approval.isToken(params.asset), 'Invalid source asset address for EVM chain');
+      invariant(
+        isUndefinedOrValidWalletProviderForChainKey(params.srcChainKey, _params.walletProvider),
+        `Invalid wallet provider. Expected ${walletNameOf(params.srcChainKey)} wallet provider.`,
+      );
 
-        const result = await this.spoke.approve<StellarChainKey, boolean>(
-          _params.raw
-            ? {
-                ...coreParams,
-                raw: true,
-              }
-            : {
-                ...coreParams,
-                raw: false,
-                walletProvider: _params.walletProvider,
-              },
-        );
-
-        if (!result.ok) return { ok: false, error: approveFailed('dex', result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<StellarChainKey, boolean> as TxReturnType<K, Raw>,
-        };
-      }
-
-      if (isEvmSpokeOnlyChainKeyType(params.srcChainKey) || isHubChainKeyType(params.srcChainKey)) {
-        invariant(isAddress(params.asset), 'Invalid source asset address for EVM chain');
-        invariant(
-          isOptionalEvmWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Evm wallet provider.',
-        );
-
-        const spender = isHubChainKeyType(params.srcChainKey)
-          ? await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey)
-          : this.config.sodaxConfig.chains[params.srcChainKey].addresses.assetManager;
-
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: params.asset,
-          amount: params.amount,
-          owner: params.srcAddress as GetAddressType<EvmChainKey | HubChainKey>,
-          spender: spender as GetAddressType<EvmChainKey | HubChainKey>,
-        } as const;
-
-        const result = await this.spoke.approve<HubChainKey | EvmSpokeOnlyChainKey, Raw>({
-          ...coreParams,
-          raw: _params.raw,
-          walletProvider: _params.walletProvider,
-        });
-
-        if (!result.ok) return { ok: false, error: approveFailed('dex', result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, Raw> as TxReturnType<K, Raw>,
-        };
-      }
-
-      dexInvariant(false, 'Approve only supported for EVM/Stellar spoke chains');
+      const result = await approval.grant(await this.approvalRequestOf(params), _params);
+      if (!result.ok) return { ok: false, error: approveFailed('dex', result.error) };
+      return result;
     } catch (error) {
       if (isDexApproveError(error)) return { ok: false, error };
       return { ok: false, error: approveFailed('dex', error) };
     }
+  }
+
+  /** The grant an asset deposit needs. On the hub the caller's hub wallet pulls the tokens. */
+  private async approvalRequestOf<K extends SpokeChainKey>(params: {
+    srcChainKey: K;
+    srcAddress: string;
+    asset: string;
+    amount: bigint;
+  }): Promise<ApprovalRequest<K>> {
+    const { srcChainKey: chainKey, srcAddress: owner, asset: token, amount } = params;
+    const spender = isHubChainKeyType(chainKey)
+      ? await this.hubProvider.getUserHubWalletAddress(owner, chainKey)
+      : undefined;
+    return { chainKey, token, amount, owner, spender };
   }
 
   /** Spoke deposit carrying the hub wrap calls; `dst` mints the StatATokens into another hub wallet. */

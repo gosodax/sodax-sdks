@@ -54,6 +54,7 @@ import { okResponse } from '../test-utils/fetch.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../test-utils/walletProviders.js';
 import * as xrpDestination from '../delivery/xrp-destination.js';
+import { stubApproval } from '../test-utils/approvalAnswers.js';
 
 // Stand-ins for the static / module-level collaborators. The top-level `beforeEach` routes a spy on
 // each real static to its stand-in, and `afterEach` resets them, so a test only sets return values.
@@ -1859,8 +1860,8 @@ describe('LeverageYieldService — the funding spender per source chain', () => 
   const ARB_ASSET_MANAGER = sodax.config.getChainConfig(ARBITRUM).addresses.assetManager;
 
   /**
-   * Regression: the approval was encoded without a spender. `spoke.approve` stays real so the assertion reaches the
-   * ERC-20 layer.
+   * Regression: the approval was encoded without a spender. The chain's answer stays real so the assertion reaches
+   * the ERC-20 layer.
    */
   it('approves the spoke asset manager on an EVM spoke, all the way down to the ERC-20 call', async () => {
     mocks.erc20Approve.mockResolvedValueOnce('0xapproveTx');
@@ -1881,7 +1882,7 @@ describe('LeverageYieldService — the funding spender per source chain', () => 
   });
 
   it('asks for no spender on Stellar, where the approval is a trustline', async () => {
-    const approve = vi.spyOn(sodax.spoke, 'approve').mockResolvedValue({ ok: true, value: '0xtrustline' } as never);
+    const approve = stubApproval(sodax.spoke, 'grant').mockResolvedValue({ ok: true, value: '0xtrustline' } as never);
 
     await sodax.leverageYield.approvePositionFunding({
       srcChainKey: ChainKeys.STELLAR_MAINNET,
@@ -1891,12 +1892,12 @@ describe('LeverageYieldService — the funding spender per source chain', () => 
       walletProvider: mockBitcoinProvider as never,
     });
 
-    expect(approve.mock.calls[0]?.[0]).not.toHaveProperty('spender');
+    expect(approve.mock.calls[0]?.[0]).toMatchObject({ chainKey: ChainKeys.STELLAR_MAINNET, spender: undefined });
   });
 
-  it('fails a chain with no approval concept as APPROVE_FAILED, and reports its allowance as valid, without a spender', async () => {
-    const approve = vi.spyOn(sodax.spoke, 'approve');
-    const isAllowanceValid = vi.spyOn(sodax.spoke, 'isAllowanceValid');
+  it('fails a chain with no approval concept as APPROVE_FAILED, and reports its allowance as valid, asking no chain', async () => {
+    const approve = stubApproval(sodax.spoke, 'grant');
+    const isAllowanceValid = stubApproval(sodax.spoke, 'isGranted');
     const solana = {
       srcChainKey: ChainKeys.SOLANA_MAINNET,
       srcAddress: SAMPLE_USER,
@@ -1913,11 +1914,11 @@ describe('LeverageYieldService — the funding spender per source chain', () => 
     expectErr(approval, 'APPROVE_FAILED');
     expect(approve).not.toHaveBeenCalled();
     expect(allowance).toEqual({ ok: true, value: true });
-    expect(isAllowanceValid.mock.calls[0]?.[0]).not.toHaveProperty('spender');
+    expect(isAllowanceValid).not.toHaveBeenCalled();
   });
 
   it('reads the allowance against the same spender the approval uses', async () => {
-    const isAllowanceValid = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
+    const isAllowanceValid = stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: true });
 
     await sodax.leverageYield.isPositionFundingAllowanceValid({
       srcChainKey: 'sonic',
@@ -1933,12 +1934,15 @@ describe('LeverageYieldService — the funding spender per source chain', () => 
     });
 
     expect(isAllowanceValid.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ spender: HUB_WALLET }));
-    expect(isAllowanceValid.mock.calls[1]?.[0]).toEqual(expect.objectContaining({ spender: ARB_ASSET_MANAGER }));
+    // A spoke knows who takes its deposits: the test above pins the asset manager down to the ERC-20 call.
+    expect(isAllowanceValid.mock.calls[1]?.[0]).toEqual(
+      expect.objectContaining({ chainKey: ARBITRUM, spender: undefined }),
+    );
   });
 
   it('rejects a non-positive amount before resolving any spender or touching the wallet', async () => {
-    const isAllowanceValid = vi.spyOn(sodax.spoke, 'isAllowanceValid');
-    const approve = vi.spyOn(sodax.spoke, 'approve');
+    const isAllowanceValid = stubApproval(sodax.spoke, 'isGranted');
+    const approve = stubApproval(sodax.spoke, 'grant');
     const zero = { srcAddress: SAMPLE_USER, token: POS_COLLATERAL, amount: 0n } as const;
 
     const allowance = await sodax.leverageYield.isPositionFundingAllowanceValid({ ...zero, srcChainKey: ARBITRUM });
@@ -1961,7 +1965,7 @@ describe('LeverageYieldService.approvePositionFunding — waiting for the approv
    * ask for a second approval.
    */
   it('approves the user hub wallet on the hub and waits on the EVM provider receipt, not on verifyTxHash', async () => {
-    const approve = vi.spyOn(sodax.spoke, 'approve').mockResolvedValue({ ok: true, value: '0xapproveTx' } as never);
+    const approve = stubApproval(sodax.spoke, 'grant').mockResolvedValue({ ok: true, value: '0xapproveTx' } as never);
     const verify = vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
     const wait = vi.mocked(mockEvmProvider.waitForTransactionReceipt);
     wait.mockResolvedValueOnce({ status: 'success' } as never);
@@ -1982,7 +1986,7 @@ describe('LeverageYieldService.approvePositionFunding — waiting for the approv
   });
 
   it('falls back to verifyTxHash for a non-EVM provider, and fails closed when it reports failure', async () => {
-    vi.spyOn(sodax.spoke, 'approve').mockResolvedValue({ ok: true, value: '0xapproveTx' } as never);
+    stubApproval(sodax.spoke, 'grant').mockResolvedValue({ ok: true, value: '0xapproveTx' } as never);
     vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValue({
       ok: false,
       error: new Error('reverted'),
@@ -2717,8 +2721,7 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
     walletProvider,
     partnerFee: FEE,
   });
-  const allowance = (valid: boolean) =>
-    vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: valid });
+  const allowance = (valid: boolean) => stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: valid });
   const stubCreate = () => {
     const intent = makeIntent(ARBITRUM);
     return vi.spyOn(sodax.leverageYield, 'createVaultIntent').mockImplementation(
@@ -2739,17 +2742,15 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
   };
 
   describe('getApprovalStrategy', () => {
-    it("checks a deposit's allowance against the swap spender: the asset manager on a spoke, the intents contract (sequential) on the hub", async () => {
+    it("checks a deposit's allowance against the swap spender: the spoke's own on a spoke, the intents contract (sequential) on the hub", async () => {
       const allowanceSpy = allowance(true);
       await expect(sodax.leverageYield.getApprovalStrategy(deposit(makeBatchProvider()))).resolves.toEqual({
         ok: true,
         value: 'not-required',
       });
+      // A spoke knows who takes its deposits: `features.questions.fixture.json` pins the asset manager it reads.
       expect(allowanceSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          srcChainKey: ARBITRUM,
-          spender: sodax.config.getChainConfig(ARBITRUM).addresses.assetManager,
-        }),
+        expect.objectContaining({ chainKey: ARBITRUM, spender: undefined }),
       );
 
       allowanceSpy.mockResolvedValue({ ok: true, value: false });
@@ -2766,11 +2767,12 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
   describe('vaultSwapWithApproval', () => {
     it('sends approve + deposit as one batch, keeping the per-intent partner fee', async () => {
       allowance(false);
-      const buildSpy = vi
-        .spyOn(sodax.spoke, 'buildApproveTxs')
-        .mockResolvedValueOnce({ ok: true, value: { approveTx: RAW_APPROVE } });
+      const buildSpy = stubApproval(sodax.spoke, 'buildGrantTxs').mockResolvedValueOnce({
+        ok: true,
+        value: { approveTx: RAW_APPROVE },
+      });
       const createSpy = stubCreate();
-      const approveSpy = vi.spyOn(sodax.spoke, 'approve');
+      const approveSpy = stubApproval(sodax.spoke, 'grant');
       stubCompletion();
       const wallet = makeBatchProvider();
 
@@ -2781,18 +2783,16 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
       expect(wallet.sendAtomicBatch).toHaveBeenCalledWith([RAW_APPROVE, RAW_DEPOSIT], {
         expectedChainId: ARBITRUM_CHAIN_ID,
       });
-      expect(buildSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ spender: sodax.config.getChainConfig(ARBITRUM).addresses.assetManager, raw: true }),
-      );
+      expect(buildSpy).toHaveBeenCalledWith(expect.objectContaining({ chainKey: ARBITRUM, spender: undefined }));
       expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ raw: true, partnerFee: FEE }));
       expect(approveSpy).not.toHaveBeenCalled();
     });
 
     it('approves separately when the wallet refuses the batch before signing', async () => {
       allowance(false);
-      vi.spyOn(sodax.spoke, 'buildApproveTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: RAW_APPROVE } });
+      stubApproval(sodax.spoke, 'buildGrantTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: RAW_APPROVE } });
       const createSpy = stubCreate();
-      const approveSpy = vi.spyOn(sodax.spoke, 'approve').mockResolvedValueOnce({ ok: true, value: '0xapproveTx' });
+      const approveSpy = stubApproval(sodax.spoke, 'grant').mockResolvedValueOnce({ ok: true, value: '0xapproveTx' });
       vi.spyOn(sodax.spoke, 'waitForTxReceipt').mockResolvedValueOnce({
         ok: true,
         value: { status: 'success', receipt: {} as never },
@@ -2806,7 +2806,8 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
       expect(value.approvalStrategy).toBe('sequential');
       expect(value.intentDeliveryInfo.srcTxHash).toBe('0xspokeTx');
       expect(approveSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ spender: sodax.config.getChainConfig(ARBITRUM).addresses.assetManager, raw: false }),
+        expect.objectContaining({ chainKey: ARBITRUM, spender: undefined }),
+        expect.objectContaining({ walletProvider: wallet }),
       );
       // The batch path already built the deposit, so the fallback skips a second unsigned build.
       expect(createSpy).toHaveBeenCalledTimes(2);
@@ -2828,7 +2829,7 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
     it('approves a Stellar deposit separately, with no spender, then deposits', async () => {
       const allowanceSpy = allowance(false);
       const createSpy = stubCreate();
-      const approveSpy = vi.spyOn(sodax.spoke, 'approve').mockResolvedValueOnce({ ok: true, value: '0xtrustline' });
+      const approveSpy = stubApproval(sodax.spoke, 'grant').mockResolvedValueOnce({ ok: true, value: '0xtrustline' });
       vi.spyOn(sodax.spoke, 'waitForTxReceipt').mockResolvedValueOnce({
         ok: true,
         value: { status: 'success', receipt: {} as never },
@@ -2843,17 +2844,19 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
 
       expect(expectOk(result).approvalStrategy).toBe('sequential');
       expect(allowanceSpy).toHaveBeenCalledWith(expect.not.objectContaining({ spender: expect.anything() }));
-      expect(approveSpy).toHaveBeenCalledWith(expect.objectContaining({ srcChainKey: STELLAR, raw: false }));
-      expect(approveSpy).toHaveBeenCalledWith(expect.not.objectContaining({ spender: expect.anything() }));
+      expect(approveSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ chainKey: STELLAR, spender: undefined }),
+        expect.objectContaining({ walletProvider: { chainType: 'STELLAR' } }),
+      );
       // The unsigned build first, then the signed deposit.
       expect(createSpy.mock.calls.map(([call]) => call.raw === true)).toEqual([true, false]);
     });
 
     it('never relays or resends a batch that was sent but not confirmed, waiting at least the default for it', async () => {
       allowance(false);
-      vi.spyOn(sodax.spoke, 'buildApproveTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: RAW_APPROVE } });
+      stubApproval(sodax.spoke, 'buildGrantTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: RAW_APPROVE } });
       stubCreate();
-      const approveSpy = vi.spyOn(sodax.spoke, 'approve');
+      const approveSpy = stubApproval(sodax.spoke, 'grant');
       const wallet = makeBatchProvider();
       wallet.waitForBatch.mockRejectedValueOnce(new Error('timed out'));
 
@@ -2873,7 +2876,7 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
     it('does not deposit over an approval that did not confirm', async () => {
       allowance(false);
       const createSpy = stubCreate();
-      vi.spyOn(sodax.spoke, 'approve').mockResolvedValueOnce({ ok: true, value: '0xapproveTx' });
+      stubApproval(sodax.spoke, 'grant').mockResolvedValueOnce({ ok: true, value: '0xapproveTx' });
       vi.spyOn(sodax.spoke, 'waitForTxReceipt').mockResolvedValueOnce({
         ok: true,
         value: { status: 'failure', error: new Error('reverted') },
@@ -2897,7 +2900,7 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
         feature: 'leverageYield',
       });
       vi.spyOn(sodax.leverageYield, 'createVaultIntent').mockResolvedValueOnce({ ok: false, error: invalid });
-      const approveSpy = vi.spyOn(sodax.spoke, 'approve');
+      const approveSpy = stubApproval(sodax.spoke, 'grant');
 
       const unbuildable = await sodax.leverageYield.vaultSwapWithApproval(deposit(mockEvmProvider));
       stubCreate();
@@ -2910,7 +2913,7 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
     });
 
     it('runs a withdraw as vaultSwap does, with no approval', async () => {
-      const allowanceSpy = vi.spyOn(sodax.spoke, 'isAllowanceValid');
+      const allowanceSpy = stubApproval(sodax.spoke, 'isGranted');
       const createSpy = stubCreate();
       stubCompletion();
 
@@ -2942,9 +2945,9 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
 
     it('finishes a batch that confirms after the first wait, without sending anything again', async () => {
       allowance(false);
-      vi.spyOn(sodax.spoke, 'buildApproveTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: RAW_APPROVE } });
+      stubApproval(sodax.spoke, 'buildGrantTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: RAW_APPROVE } });
       const createSpy = stubCreate();
-      const approveSpy = vi.spyOn(sodax.spoke, 'approve');
+      const approveSpy = stubApproval(sodax.spoke, 'grant');
       const wallet = makeBatchProvider();
       wallet.waitForBatch.mockRejectedValueOnce(new Error('Timed out while waiting for call bundle'));
 
@@ -2983,7 +2986,7 @@ describe('LeverageYieldService.getApprovalStrategy and vaultSwapWithApproval', (
     it('skips the approval strategy and the submit-tx backend', async () => {
       const wallet = makeBatchProvider();
       const backendOn = new Sodax({ logger: 'silent', leverageYield: { useBackendSubmitTx: true } });
-      const allowanceSpy = vi.spyOn(backendOn.spoke, 'isAllowanceValid');
+      const allowanceSpy = stubApproval(backendOn.spoke, 'isGranted');
       const submitSpy = vi.spyOn(backendOn.api.leverageYield, 'submitTx');
       mocks.getIntent.mockResolvedValueOnce(makeIntent(ARBITRUM));
       stubResumeRelay();

@@ -9,7 +9,7 @@ import type {
   WalletProviderSlot,
 } from '@sodax/types';
 import { invariant } from '../../utils/tiny-invariant.js';
-import type { PublicClient } from 'viem';
+import { isAddress, type PublicClient } from 'viem';
 import type { ApprovalBatch, ApprovalRequest } from '../../chain/ChainContract.js';
 import { assertSignerFor } from '../../chain/signer.js';
 import type { ConfigService } from '../../config/ConfigService.js';
@@ -33,6 +33,7 @@ export type Erc20Chain<K extends EvmChainKey> = {
 /** The ERC-20 allowance as a chain's `approval` answer, in the transaction types every EVM chain shares. */
 export type Erc20Approval<K extends EvmChainKey> = {
   readonly gates: 'deposit';
+  readonly isToken: (token: string) => boolean;
   readonly isGranted: (request: ApprovalRequest<K>) => Promise<Result<boolean>>;
   readonly grant: <Raw extends boolean>(
     request: ApprovalRequest<K>,
@@ -83,6 +84,7 @@ export function erc20Approval<K extends HubChainKey | EvmSpokeOnlyChainKey>(
   return {
     gates: 'deposit',
     batch: chain.batch,
+    isToken: token => isAddress(token),
 
     isGranted: async request => {
       try {

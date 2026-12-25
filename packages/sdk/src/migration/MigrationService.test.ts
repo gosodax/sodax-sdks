@@ -13,6 +13,7 @@ import {
   mockStellarWalletProvider,
 } from '../test-utils/walletProviders.js';
 import type { UnifiedBnUSDMigrateParams } from './BnUSDMigrationService.js';
+import { stubApproval } from '../test-utils/approvalAnswers.js';
 
 const sodax = new Sodax();
 
@@ -131,8 +132,8 @@ afterEach(() => {
 });
 
 describe('MigrationService.isAllowanceValid — migrate', () => {
-  it('returns ok:true without a spoke check for bnUSD on chains without allowances (Solana)', async () => {
-    const isAllowanceValidSpy = vi.spyOn(sodax.spoke, 'isAllowanceValid');
+  it('returns ok:true without asking any chain for bnUSD on chains without allowances (Solana)', async () => {
+    const isAllowanceValidSpy = stubApproval(sodax.spoke, 'isGranted');
     // Not EVM, not Stellar — falls through to "no allowance required".
     const solanaToSonic = {
       ...solanaBnUSDParams(),
@@ -145,62 +146,62 @@ describe('MigrationService.isAllowanceValid — migrate', () => {
     expect(isAllowanceValidSpy).not.toHaveBeenCalled();
   });
 
-  it('delegates to spoke.isAllowanceValid for bnUSD migration on EVM spoke', async () => {
+  it('asks an EVM spoke for the bnUSD grant and leaves the spender to it', async () => {
     const params = bnUSDEvmSpokeParams();
-    const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
+    const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
 
     const result = await sodax.migration.isAllowanceValid(params, 'migrate');
 
     expect(result).toEqual({ ok: true, value: true });
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0]?.[0]).toMatchObject({
-      srcChainKey: ChainKeys.BSC_MAINNET,
+      chainKey: ChainKeys.BSC_MAINNET,
       token: params.srcbnUSD,
       amount: params.amount,
       owner: params.srcAddress,
-      // EVM spoke (non-hub) → spender is the assetManager.
-      spender: sodax.config.sodaxConfig.chains[ChainKeys.BSC_MAINNET].addresses.assetManager,
+      // A spoke knows who takes its deposits: `features.questions.fixture.json` pins the asset manager it reads.
+      spender: undefined,
     });
   });
 
   it('uses hub bnUSD token address as spender for bnUSD migration on Sonic (hub)', async () => {
     const params = bnUSDNewToLegacyParams();
-    const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
+    const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
 
     const result = await sodax.migration.isAllowanceValid(params, 'migrate');
 
     expect(result).toEqual({ ok: true, value: true });
     expect(spy.mock.calls[0]?.[0]).toMatchObject({
-      srcChainKey: ChainKeys.SONIC_MAINNET,
+      chainKey: ChainKeys.SONIC_MAINNET,
       token: params.srcbnUSD,
       // Hub spender comes from supportedTokens.bnUSD.address, not the asset manager.
       spender: sodax.config.sodaxConfig.chains[ChainKeys.SONIC_MAINNET]?.supportedTokens.bnUSD?.address,
     });
   });
 
-  it('delegates to spoke.isAllowanceValid for bnUSD migration on Stellar (no spender)', async () => {
+  it('asks Stellar for the bnUSD trustline (no spender)', async () => {
     const params = bnUSDStellarParams();
-    const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
+    const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
 
     const result = await sodax.migration.isAllowanceValid(params, 'migrate');
 
     expect(result).toEqual({ ok: true, value: true });
     const call = spy.mock.calls[0]?.[0];
     expect(call).toMatchObject({
-      srcChainKey: ChainKeys.STELLAR_MAINNET,
+      chainKey: ChainKeys.STELLAR_MAINNET,
       token: params.srcbnUSD,
       amount: params.amount,
       owner: params.srcAddress,
+      // A trustline has no spender: only the hub is told one.
+      spender: undefined,
     });
-    // Stellar trustline call must not include `spender` — that field is EVM-only.
-    expect(call).not.toHaveProperty('spender');
   });
 });
 
 describe('MigrationService.isAllowanceValid — revert', () => {
   it('uses hubProvider.getUserRouter to derive the spender for bnUSD revert on hub', async () => {
     const params = bnUSDNewToLegacyParams();
-    const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
+    const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
 
     const result = await sodax.migration.isAllowanceValid(params, 'revert');
 
@@ -209,26 +210,23 @@ describe('MigrationService.isAllowanceValid — revert', () => {
     expect(spy.mock.calls[0]?.[0]).toHaveProperty('spender', userRouterAddress);
   });
 
-  it('uses assetManager as spender for bnUSD revert on EVM spoke (non-hub)', async () => {
-    const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
+  it('leaves the spender to an EVM spoke for bnUSD revert (non-hub)', async () => {
+    const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
 
     const result = await sodax.migration.isAllowanceValid(bnUSDEvmSpokeParams(), 'revert');
 
     expect(result).toEqual({ ok: true, value: true });
     expect(getUserRouter).not.toHaveBeenCalled();
-    expect(spy.mock.calls[0]?.[0]).toHaveProperty(
-      'spender',
-      sodax.config.sodaxConfig.chains[ChainKeys.BSC_MAINNET].addresses.assetManager,
-    );
+    expect(spy.mock.calls[0]?.[0]).toMatchObject({ chainKey: ChainKeys.BSC_MAINNET, spender: undefined });
   });
 
-  it('delegates to spoke.isAllowanceValid for bnUSD revert on Stellar', async () => {
-    const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
+  it('asks Stellar for the bnUSD trustline on revert', async () => {
+    const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
 
     const result = await sodax.migration.isAllowanceValid(bnUSDStellarParams(), 'revert');
 
     expect(result).toEqual({ ok: true, value: true });
-    expect(spy.mock.calls[0]?.[0]).not.toHaveProperty('spender');
+    expect(spy.mock.calls[0]?.[0]).toMatchObject({ chainKey: ChainKeys.STELLAR_MAINNET, spender: undefined });
   });
 });
 
@@ -265,9 +263,9 @@ describe('MigrationService.isAllowanceValid — invalid input and errors', () =>
     for (const { label, run, message } of cases) expectFailure(await run(), message, label);
   });
 
-  it('forwards a thrown error from spoke.isAllowanceValid as-is', async () => {
+  it("forwards a thrown error from the chain's answer as-is", async () => {
     const spokeError = new Error('SPOKE_RPC_DOWN');
-    vi.spyOn(sodax.spoke, 'isAllowanceValid').mockRejectedValueOnce(spokeError);
+    stubApproval(sodax.spoke, 'isGranted').mockRejectedValueOnce(spokeError);
 
     const result = await sodax.migration.isAllowanceValid(bnUSDEvmSpokeParams(), 'migrate');
 
@@ -280,8 +278,7 @@ const rawApproveTx = { from: '0x1', to: '0x2', value: 0n, data: '0x' };
 describe('MigrationService.approve — migrate', () => {
   it('approves bnUSD on EVM spoke, forwarding the walletProvider only when raw=false', async () => {
     const params = bnUSDEvmSpokeParams();
-    const approveSpy = vi
-      .spyOn(sodax.spoke, 'approve')
+    const approveSpy = stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xapprove' })
       .mockResolvedValueOnce({ ok: true, value: rawApproveTx });
 
@@ -289,24 +286,25 @@ describe('MigrationService.approve — migrate', () => {
     const rawResult = await sodax.migration.approve({ params, raw: true }, 'migrate');
 
     expect(result).toEqual({ ok: true, value: '0xapprove' });
-    expect(approveSpy.mock.calls[0]?.[0]).toMatchObject({
-      srcChainKey: ChainKeys.BSC_MAINNET,
-      token: params.srcbnUSD,
-      amount: params.amount,
-      owner: params.srcAddress,
-      spender: sodax.config.sodaxConfig.chains[ChainKeys.BSC_MAINNET].addresses.assetManager,
-      raw: false,
-      walletProvider: mockEvmProvider,
-    });
+    expect(approveSpy.mock.calls[0]).toMatchObject([
+      // A spoke knows who takes its deposits: `features.questions.fixture.json` pins the asset manager it approves.
+      {
+        chainKey: ChainKeys.BSC_MAINNET,
+        token: params.srcbnUSD,
+        amount: params.amount,
+        owner: params.srcAddress,
+        spender: undefined,
+      },
+      { raw: false, walletProvider: mockEvmProvider },
+    ]);
     expectOk(rawResult);
-    expect(approveSpy.mock.calls[1]?.[0]?.raw).toBe(true);
-    expect(approveSpy.mock.calls[1]?.[0]).not.toHaveProperty('walletProvider');
+    expect(approveSpy.mock.calls[1]?.[1]?.raw).toBe(true);
+    expect(approveSpy.mock.calls[1]?.[1]).not.toHaveProperty('walletProvider');
   });
 
   it('approves bnUSD on Stellar without a spender, forwarding the walletProvider only when raw=false', async () => {
     const params = bnUSDStellarParams();
-    const approveSpy = vi
-      .spyOn(sodax.spoke, 'approve')
+    const approveSpy = stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xstellar-approve' })
       .mockResolvedValueOnce({ ok: true, value: rawApproveTx });
 
@@ -317,26 +315,21 @@ describe('MigrationService.approve — migrate', () => {
     const rawResult = await sodax.migration.approve({ params, raw: true }, 'migrate');
 
     expect(result).toEqual({ ok: true, value: '0xstellar-approve' });
-    const call = approveSpy.mock.calls[0]?.[0];
-    expect(call).toMatchObject({
-      srcChainKey: ChainKeys.STELLAR_MAINNET,
-      token: params.srcbnUSD,
-      raw: false,
-      walletProvider: mockStellarProvider,
-    });
-    // Stellar trustline params must NOT include `spender` (EVM-only).
-    expect(call).not.toHaveProperty('spender');
+    // A trustline has no spender: only the hub is told one.
+    expect(approveSpy.mock.calls[0]).toMatchObject([
+      { chainKey: ChainKeys.STELLAR_MAINNET, token: params.srcbnUSD, spender: undefined },
+      { raw: false, walletProvider: mockStellarProvider },
+    ]);
     expectOk(rawResult);
-    expect(approveSpy.mock.calls[1]?.[0]?.raw).toBe(true);
-    expect(approveSpy.mock.calls[1]?.[0]).not.toHaveProperty('walletProvider');
+    expect(approveSpy.mock.calls[1]?.[1]?.raw).toBe(true);
+    expect(approveSpy.mock.calls[1]?.[1]).not.toHaveProperty('walletProvider');
   });
 });
 
 describe('MigrationService.approve — revert', () => {
-  it('approves bnUSD revert on EVM spoke with the assetManager as spender, raw and non-raw', async () => {
+  it('approves bnUSD revert on EVM spoke and leaves the spender to it, raw and non-raw', async () => {
     const params = bnUSDEvmSpokeParams();
-    const approveSpy = vi
-      .spyOn(sodax.spoke, 'approve')
+    const approveSpy = stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xrevert-approve' })
       .mockResolvedValueOnce({ ok: true, value: rawApproveTx });
 
@@ -345,19 +338,15 @@ describe('MigrationService.approve — revert', () => {
 
     expect(result).toEqual({ ok: true, value: '0xrevert-approve' });
     expect(getUserRouter).not.toHaveBeenCalled();
-    expect(approveSpy.mock.calls[0]?.[0]).toHaveProperty(
-      'spender',
-      sodax.config.sodaxConfig.chains[ChainKeys.BSC_MAINNET].addresses.assetManager,
-    );
+    expect(approveSpy.mock.calls[0]?.[0]).toMatchObject({ chainKey: ChainKeys.BSC_MAINNET, spender: undefined });
     expectOk(rawResult);
-    expect(approveSpy.mock.calls[1]?.[0]?.raw).toBe(true);
-    expect(approveSpy.mock.calls[1]?.[0]).not.toHaveProperty('walletProvider');
+    expect(approveSpy.mock.calls[1]?.[1]?.raw).toBe(true);
+    expect(approveSpy.mock.calls[1]?.[1]).not.toHaveProperty('walletProvider');
   });
 
   it('approves bnUSD revert on hub (Sonic) with the user router as spender, raw and non-raw', async () => {
     const params = bnUSDNewToLegacyParams();
-    const approveSpy = vi
-      .spyOn(sodax.spoke, 'approve')
+    const approveSpy = stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xrevert-hub' })
       .mockResolvedValueOnce({ ok: true, value: rawApproveTx });
 
@@ -367,19 +356,18 @@ describe('MigrationService.approve — revert', () => {
     expect(result).toEqual({ ok: true, value: '0xrevert-hub' });
     expect(getUserRouter).toHaveBeenCalledWith(params.srcAddress);
     expect(approveSpy.mock.calls[0]?.[0]).toMatchObject({
-      srcChainKey: ChainKeys.SONIC_MAINNET,
+      chainKey: ChainKeys.SONIC_MAINNET,
       token: sonicBnUSDAddress,
       spender: userRouterAddress,
     });
     expectOk(rawResult);
-    expect(approveSpy.mock.calls[1]?.[0]?.raw).toBe(true);
-    expect(approveSpy.mock.calls[1]?.[0]).not.toHaveProperty('walletProvider');
+    expect(approveSpy.mock.calls[1]?.[1]?.raw).toBe(true);
+    expect(approveSpy.mock.calls[1]?.[1]).not.toHaveProperty('walletProvider');
   });
 
   it('approves bnUSD revert on Stellar without a spender, walletProvider only when raw=false', async () => {
     const params = bnUSDStellarParams();
-    const approveSpy = vi
-      .spyOn(sodax.spoke, 'approve')
+    const approveSpy = stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xrevert-stellar' })
       .mockResolvedValueOnce({ ok: true, value: rawApproveTx });
 
@@ -387,12 +375,10 @@ describe('MigrationService.approve — revert', () => {
     const rawResult = await sodax.migration.approve({ params, raw: true }, 'revert');
 
     expectOk(result);
-    const call = approveSpy.mock.calls[0]?.[0];
-    expect(call?.srcChainKey).toBe(ChainKeys.STELLAR_MAINNET);
-    expect(call).not.toHaveProperty('spender');
+    expect(approveSpy.mock.calls[0]?.[0]).toMatchObject({ chainKey: ChainKeys.STELLAR_MAINNET, spender: undefined });
     expectOk(rawResult);
-    expect(approveSpy.mock.calls[1]?.[0]?.raw).toBe(true);
-    expect(approveSpy.mock.calls[1]?.[0]).not.toHaveProperty('walletProvider');
+    expect(approveSpy.mock.calls[1]?.[1]?.raw).toBe(true);
+    expect(approveSpy.mock.calls[1]?.[1]).not.toHaveProperty('walletProvider');
   });
 });
 
@@ -465,10 +451,10 @@ describe('MigrationService.approve — invalid input and errors', () => {
     for (const { label, run, message } of cases) expectFailure(await run(), message, label);
   });
 
-  it('wraps a spoke.approve failure, returned (migrate) or thrown (revert), keeping its message', async () => {
+  it("wraps a failure of the chain's grant, returned (migrate) or thrown (revert), keeping its message", async () => {
     const returnedError = new Error('APPROVE_REJECTED');
     const thrownError = new Error('SPOKE_APPROVE_THROWS');
-    vi.spyOn(sodax.spoke, 'approve')
+    stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: false, error: returnedError })
       .mockRejectedValueOnce(thrownError);
     const run = (action: 'migrate' | 'revert') =>

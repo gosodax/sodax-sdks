@@ -2,7 +2,7 @@ import type { EvmSpokeOnlyChainKey, MonadChainKey } from '@sodax/types';
 import type { ChainContract } from '../../shared/chain/ChainContract.js';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
 import { erc20Approval } from '../../shared/services/erc-20/erc20Approval.js';
-import { confirmApprovalBatch, sendApprovalBatch } from '../../shared/utils/approvalBatch.js';
+import { confirmApprovalBatch, offersAtomicBatch, sendApprovalBatch } from '../../shared/utils/approvalBatch.js';
 import type { EvmSpokeService } from './EvmSpokeService.js';
 import type { MonadSpokeService } from './MonadSpokeService.js';
 
@@ -17,7 +17,13 @@ export const evmContract = (service: EvmSpokeService, config: ConfigService) =>
       waitForTransactionReceipt: params => service.waitForTransactionReceipt(params),
       depositSpender: chainKey => config.getChainConfig(chainKey).addresses.assetManager,
       batch: {
-        send: ({ chainKey, ...batch }) => sendApprovalBatch({ ...batch, srcChainKey: chainKey }),
+        isOffered: offersAtomicBatch,
+        send: ({ chainKey, grant: { resetTx, approveTx }, deposit, ...batch }) =>
+          sendApprovalBatch({
+            ...batch,
+            srcChainKey: chainKey,
+            txs: resetTx ? [resetTx, approveTx, deposit] : [approveTx, deposit],
+          }),
         confirm: confirmApprovalBatch,
       },
     }),

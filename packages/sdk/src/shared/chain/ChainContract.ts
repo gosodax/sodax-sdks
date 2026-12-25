@@ -4,6 +4,7 @@ import type {
   GetEstimateGasReturnType,
   GetWalletProviderType,
   Hex,
+  IWalletProvider,
   Result,
   SendMessageReturnType,
   SpokeChainKey,
@@ -27,6 +28,7 @@ import type {
 } from '../types/spoke-types.js';
 import type {
   ApprovalBatchErrorCode,
+  ApprovalOptions,
   ApprovalBatchResult,
   ConfirmApprovalBatchParams,
   SendApprovalBatchParams,
@@ -69,28 +71,36 @@ export type ApprovalRequest<K extends SpokeChainKey> = {
   readonly spender?: Address;
 };
 
-type ApprovalBatchOutcome = Promise<Result<ApprovalBatchResult, SodaxError<ApprovalBatchErrorCode>>>;
+/** The batch's transaction stands in as the deposit transaction. */
+type ApprovalBatchOutcome<K extends SpokeChainKey> = Promise<
+  Result<Omit<ApprovalBatchResult, 'txHash'> & { txHash: TxReturnType<K, false> }, SodaxError<ApprovalBatchErrorCode>>
+>;
 
 /** Grant and deposit as one transaction batch that lands whole or not at all. */
 export type ApprovalBatch<K extends SpokeChainKey> = {
-  /** Sends the unsigned transactions, the deposit last, and waits for the batch. */
+  /** Whether this wallet can send the batch on this chain. Any wallet may be asked, and one of another chain cannot. */
+  readonly isOffered: (params: ApprovalOptions & { chainKey: K; walletProvider: IWalletProvider }) => Promise<boolean>;
+  /** Sends the grant's transactions and then the deposit, all unsigned, and waits for the batch. */
   readonly send: (
     params: Omit<SendApprovalBatchParams, 'srcChainKey' | 'walletProvider' | 'txs'> & {
       chainKey: K;
       walletProvider: GetWalletProviderType<K>;
-      txs: readonly TxReturnType<K, true>[];
+      grant: ApprovalTxs<K>;
+      deposit: TxReturnType<K, true> | DepositReturnType<K, true>;
     },
-  ) => ApprovalBatchOutcome;
+  ) => ApprovalBatchOutcome<K>;
   /** Waits again for a batch that was sent and not seen to land. */
   readonly confirm: (
     params: Omit<ConfirmApprovalBatchParams, 'walletProvider'> & { walletProvider: GetWalletProviderType<K> },
-  ) => ApprovalBatchOutcome;
+  ) => ApprovalBatchOutcome<K>;
 };
 
 /** What a chain needs granted before a token moves. None of these throw: a failure is the result. */
 export type ChainApproval<K extends SpokeChainKey> = {
   /** What the grant gates: the chain taking the token as a deposit, or the account receiving the token at all. */
   readonly gates: 'deposit' | 'receipt';
+  /** Whether `token` can name a token here, for a feature to refuse a malformed one before it asks for a grant. */
+  readonly isToken: (token: string) => boolean;
   readonly isGranted: (request: ApprovalRequest<K>) => Promise<Result<boolean>>;
   /** One transaction, unsigned for a raw `signer`. A signed grant that first has to clear an old one sends two. */
   readonly grant: <Raw extends boolean>(

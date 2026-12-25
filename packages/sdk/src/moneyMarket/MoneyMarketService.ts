@@ -1,4 +1,4 @@
-import { encodeFunctionData, isAddress } from 'viem';
+import { encodeFunctionData } from 'viem';
 import { mapRelayFailure, type MapRelayFailureCtx } from '../errors/relay-error-mapping.js';
 import {
   verifyFailed,
@@ -27,9 +27,6 @@ import {
   type ConfigService,
   type SendMessageParams,
   type EstimateGasParams,
-  type SpokeIsAllowanceValidParamsHub,
-  type SpokeIsAllowanceValidParamsEvmSpoke,
-  type SpokeIsAllowanceValidParamsStellar,
   Erc20Service,
   EvmAssetManagerService,
   EvmVaultTokenService,
@@ -39,13 +36,10 @@ import {
   calculateFeeAmount,
   wrappedSonicAbi,
   isHubChainKeyType,
-  isEvmSpokeOnlyChainKeyType,
-  isStellarChainKeyType,
-  isOptionalEvmWalletProviderType,
-  isOptionalStellarWalletProviderType,
   isUndefinedOrValidWalletProviderForChainKey,
   rawTxNeedsPublicKey,
 } from '../shared/index.js';
+import type { ApprovalRequest } from '../shared/chain/ChainContract.js';
 import type { SrcPublicKeySlot } from '../shared/types/intent-types.js';
 import type { HubProvider, IntentTxResult, OutboundSettlement, TxHashPair } from '../shared/types/types.js';
 import type { SettlementFailure } from '../shared/types/spoke-types.js';
@@ -63,9 +57,6 @@ import {
   type GetWalletProviderType,
   type GetEstimateGasReturnType,
   type PartnerFee,
-  type HubChainKey,
-  type EvmSpokeOnlyChainKey,
-  type StellarChainKey,
   type GetMoneyMarketTokensApiResponse,
   isMpcRelayChainKey,
   DEFAULT_RELAY_TX_TIMEOUT,
@@ -287,65 +278,21 @@ export class MoneyMarketService {
         );
       }
 
+      const { token, amount } = params;
+      const source = this.spoke.ask(srcChainKey).approval;
+      const recipient = params.dstChainKey ? this.spoke.ask(params.dstChainKey).approval : null;
+      const depositsOnSource = params.action === 'supply' || params.action === 'repay';
       let inner: Result<boolean> = { ok: true, value: true };
 
-      // Stellar recipient (and Stellar sender, if any) must both hold a trustline for the token.
-      if (params.dstChainKey && isStellarChainKeyType(params.dstChainKey) && params.dstAddress) {
-        const targetResult = await this.spoke.isAllowanceValid({
-          srcChainKey: params.dstChainKey,
-          token: params.token,
-          amount: params.amount,
-          owner: params.dstAddress,
-        } satisfies SpokeIsAllowanceValidParamsStellar);
-
-        if (!targetResult.ok) {
-          inner = targetResult;
-        } else {
-          let srcHasTrustline = true;
-          if (isStellarChainKeyType(srcChainKey)) {
-            const allowanceResult = await this.spoke.isAllowanceValid({
-              srcChainKey,
-              token: params.token,
-              amount: params.amount,
-              owner: params.srcAddress,
-            } satisfies SpokeIsAllowanceValidParamsStellar);
-
-            if (!allowanceResult.ok) {
-              inner = allowanceResult;
-            } else {
-              srcHasTrustline = allowanceResult.value;
-              inner = { ok: true, value: targetResult.value && srcHasTrustline };
-            }
-          } else {
-            inner = { ok: true, value: targetResult.value };
-          }
+      // Where a grant gates receipt, the recipient needs it for the token, and so does the sender on such a chain.
+      if (params.dstChainKey && recipient?.gates === 'receipt' && params.dstAddress) {
+        inner = await recipient.isGranted({ chainKey: params.dstChainKey, token, amount, owner: params.dstAddress });
+        if (inner.ok && source?.gates === 'receipt') {
+          const sender = await source.isGranted({ chainKey: srcChainKey, token, amount, owner: params.srcAddress });
+          inner = sender.ok ? { ok: true, value: inner.value && sender.value } : sender;
         }
-      } else if (isStellarChainKeyType(srcChainKey)) {
-        inner = await this.spoke.isAllowanceValid({
-          srcChainKey,
-          token: params.token,
-          amount: params.amount,
-          owner: params.srcAddress,
-        } satisfies SpokeIsAllowanceValidParamsStellar);
-      } else if (params.action === 'supply' || params.action === 'repay') {
-        if (isHubChainKeyType(srcChainKey)) {
-          const spender = await this.hubProvider.getUserRouter(params.srcAddress as Address);
-          inner = await this.spoke.isAllowanceValid({
-            srcChainKey,
-            token: params.token,
-            amount: params.amount,
-            owner: params.srcAddress,
-            spender,
-          } satisfies SpokeIsAllowanceValidParamsHub);
-        } else if (isEvmSpokeOnlyChainKeyType(srcChainKey)) {
-          inner = await this.spoke.isAllowanceValid({
-            srcChainKey,
-            token: params.token,
-            amount: params.amount,
-            owner: params.srcAddress,
-            spender: this.config.getChainConfig(srcChainKey).addresses.assetManager,
-          } satisfies SpokeIsAllowanceValidParamsEvmSpoke);
-        }
+      } else if (source && (source.gates === 'receipt' || depositsOnSource)) {
+        inner = await source.isGranted(await this.approvalRequestOf(params));
       }
 
       if (inner.ok) return inner;
@@ -383,91 +330,41 @@ export class MoneyMarketService {
         { ...baseCtx, field: 'walletProvider' },
       );
 
-      if (isStellarChainKeyType(params.srcChainKey)) {
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      // A grant that gates receipt is needed whatever the action. One that gates a deposit, only where one is made.
+      if (approval?.gates !== 'receipt') {
         mmInvariant(
-          isOptionalStellarWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Stellar wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
+          params.action === 'supply' || params.action === 'repay',
+          'Invalid action (only supply and repay require approval on EVM)',
+          { ...baseCtx, field: 'action' },
         );
-
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: params.token,
-          amount: params.amount,
-          owner: params.srcAddress as GetAddressType<StellarChainKey>,
-        } as const;
-
-        const result = await this.spoke.approve<StellarChainKey, boolean>(
-          _params.raw
-            ? {
-                ...coreParams,
-                raw: true,
-              }
-            : {
-                ...coreParams,
-                raw: false,
-                walletProvider: _params.walletProvider,
-              },
-        );
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<StellarChainKey, boolean> as TxReturnType<K, Raw>,
-        };
       }
-
-      mmInvariant(
-        params.action === 'supply' || params.action === 'repay',
-        'Invalid action (only supply and repay require approval on EVM)',
-        { ...baseCtx, field: 'action' },
-      );
-
-      if (isHubChainKeyType(params.srcChainKey) || isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
-        mmInvariant(isAddress(params.token), 'Invalid token address', { ...baseCtx, field: 'token' });
-
-        mmInvariant(
-          isOptionalEvmWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Evm wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
-        );
-
-        const spender = isHubChainKeyType(params.srcChainKey)
-          ? await this.hubProvider.getUserRouter(params.srcAddress as Address)
-          : this.config.getChainConfig(params.srcChainKey).addresses.assetManager;
-
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: params.token as GetTokenAddressType<HubChainKey>,
-          amount: params.amount,
-          owner: params.srcAddress as GetAddressType<HubChainKey>,
-          spender,
-        } as const;
-
-        const result = await this.spoke.approve<HubChainKey | EvmSpokeOnlyChainKey, Raw>({
-          ...coreParams,
-          raw: _params.raw,
-          walletProvider: _params.walletProvider,
-        });
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, Raw> as TxReturnType<K, Raw>,
-        };
-      }
-
       // Chains without approval support (Solana, NEAR, ...) fail as a validation error, not a generic Error.
-      mmInvariant(false, 'Approve only supported for hub (Sonic), EVM spokes, and Stellar', {
+      mmInvariant(approval, 'Approve only supported for hub (Sonic), EVM spokes, and Stellar', {
         ...baseCtx,
         field: 'srcChainKey',
       });
+      mmInvariant(approval.isToken(params.token), 'Invalid token address', { ...baseCtx, field: 'token' });
+
+      const result = await approval.grant(await this.approvalRequestOf(params), _params);
+      if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
+      return result;
     } catch (error) {
       if (isMoneyMarketApproveError(error)) return { ok: false, error };
       return { ok: false, error: wrapApproveFailure(error) };
     }
+  }
+
+  /** The grant a money market deposit needs from its source. On the hub the caller's router pulls the tokens. */
+  private async approvalRequestOf<K extends SpokeChainKey>(params: {
+    srcChainKey: K;
+    srcAddress: string;
+    token: string;
+    amount: bigint;
+  }): Promise<ApprovalRequest<K>> {
+    const { srcChainKey: chainKey, srcAddress: owner, token, amount } = params;
+    const spender = isHubChainKeyType(chainKey) ? await this.hubProvider.getUserRouter(owner as Address) : undefined;
+    return { chainKey, token, amount, owner, spender };
   }
 
   public async supply<K extends SpokeChainKey>(

@@ -1,4 +1,4 @@
-import type { IWalletProvider, SpokeChainKey } from '@sodax/types';
+import { getChainType, type IWalletProvider, type SpokeChainKey } from '@sodax/types';
 import { invariant } from '../utils/tiny-invariant.js';
 import { isUndefinedOrValidWalletProviderForChainKey } from '../guards.js';
 
@@ -8,4 +8,10 @@ export function assertSignerFor(chainKey: SpokeChainKey, walletProvider: IWallet
     isUndefinedOrValidWalletProviderForChainKey(chainKey, walletProvider),
     `Invalid wallet provider for chain key: ${chainKey}, walletProvider.chainType: ${walletProvider?.chainType}`,
   );
+}
+
+/** A chain's wallet as feature errors have always named it: `Evm`, `Stellar`. */
+export function walletNameOf(chainKey: SpokeChainKey): string {
+  const chainType = getChainType(chainKey);
+  return `${chainType.charAt(0)}${chainType.slice(1).toLowerCase()}`;
 }

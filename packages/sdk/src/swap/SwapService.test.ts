@@ -41,8 +41,6 @@ import {
   type SodaxOptions,
   type SwapsClientOptions,
   type SwapServiceConstructorParams,
-  type SpokeIsAllowanceValidParamsEvmSpoke,
-  type SpokeIsAllowanceValidParamsHub,
   type WalletProviderSlot,
 } from '../index.js';
 import { AtomicityNotSupportedError, keccak256, TransactionExecutionError } from 'viem';
@@ -95,6 +93,7 @@ import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import type { XrpDestinationReadiness } from '../chains/xrp/XrpSpokeService.js';
 import * as xrpDestination from '../delivery/xrp-destination.js';
 import * as stellarDestination from '../delivery/stellar-destination.js';
+import { stubApproval } from '../test-utils/approvalAnswers.js';
 
 // Captured before `beforeEach` spies on them, so refundAddress tests can build real intents.
 const realConstructCreateIntentData = EvmSolverService.constructCreateIntentData;
@@ -407,7 +406,7 @@ beforeEach(() => {
   vi.spyOn(sodax.config, 'isValidSpokeChainKey').mockReturnValue(true);
   vi.spyOn(sodax.config, 'isValidIntentRelayChainId').mockReturnValue(true);
   vi.spyOn(sodax.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
-  vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
+  stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: true });
   vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress').mockImplementation(mocks.getUserHubWalletAddress);
   vi.spyOn(SonicSpokeService, 'createSwapIntent').mockImplementation(mocks.sonicCreateSwapIntent);
   vi.spyOn(EvmSolverService, 'constructCreateIntentData').mockImplementation(mocks.constructCreateIntentData);
@@ -447,9 +446,9 @@ afterEach(() => {
 const intentsContract = sodax.swaps.solver.intentsContract;
 
 describe('SwapService.isAllowanceValid', () => {
-  it('checks ERC20 allowance against the intents contract on the hub and the asset manager on EVM spokes', async () => {
+  it('checks ERC20 allowance against the intents contract on the hub and leaves the spender to an EVM spoke', async () => {
     const svc = sodax.swaps;
-    const spy = vi.spyOn(svc.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
+    const spy = stubApproval(svc.spoke, 'isGranted').mockResolvedValue({ ok: true, value: true });
 
     const onHub = await svc.isAllowanceValid({
       params: intentInput(ChainKeys.SONIC_MAINNET),
@@ -466,23 +465,18 @@ describe('SwapService.isAllowanceValid', () => {
     expect(onSpoke).toEqual({ ok: true, value: true });
     expect(spy).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({
-        srcChainKey: ChainKeys.SONIC_MAINNET,
-        spender: intentsContract,
-      } satisfies Partial<SpokeIsAllowanceValidParamsHub>),
+      expect.objectContaining({ chainKey: ChainKeys.SONIC_MAINNET, spender: intentsContract }),
     );
+    // A spoke knows who takes its deposits: `features.questions.fixture.json` pins the asset manager it approves.
     expect(spy).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({
-        srcChainKey: ChainKeys.BSC_MAINNET,
-        spender: spokeChainConfig[ChainKeys.BSC_MAINNET].addresses.assetManager,
-      } satisfies Partial<SpokeIsAllowanceValidParamsEvmSpoke>),
+      expect.objectContaining({ chainKey: ChainKeys.BSC_MAINNET, spender: undefined }),
     );
   });
 
   it('reads no allowance where there is none to grant (Stellar, Solana), but still checks the Stellar refund trustline', async () => {
     const svc = sodax.swaps;
-    const allowance = vi.spyOn(svc.spoke, 'isAllowanceValid');
+    const allowance = stubApproval(svc.spoke, 'isGranted');
     const recipient = vi.spyOn(svc.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
     const stellarUsdc = spokeChainConfig[ChainKeys.STELLAR_MAINNET].supportedTokens.USDC.address;
     const stellarParams = {
@@ -515,11 +509,10 @@ describe('SwapService.isAllowanceValid', () => {
 });
 
 describe('SwapService.approve', () => {
-  it('approves the intents contract on Sonic, and the asset manager on EVM spokes (raw=true returns raw tx, no walletProvider)', async () => {
+  it('approves the intents contract on Sonic, and leaves the spender to EVM spokes (raw=true returns raw tx, no walletProvider)', async () => {
     const svc = sodax.swaps;
     const rawTx = { from: '0x1', to: '0x2', data: '0x', value: 0n };
-    const spy = vi
-      .spyOn(svc.spoke, 'approve')
+    const spy = stubApproval(svc.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xapprove-hash' })
       .mockResolvedValueOnce({ ok: true, value: rawTx });
 
@@ -531,27 +524,20 @@ describe('SwapService.approve', () => {
     const onSpoke = await svc.approve({ params: intentInput(ChainKeys.BSC_MAINNET), raw: true });
 
     expect(onHub).toEqual({ ok: true, value: '0xapprove-hash' });
-    expect(spy.mock.calls[0]?.[0]).toMatchObject({
-      srcChainKey: ChainKeys.SONIC_MAINNET,
-      spender: intentsContract,
-      raw: false,
-      walletProvider: mockEvmProvider,
-    });
+    expect(spy.mock.calls[0]).toMatchObject([
+      { chainKey: ChainKeys.SONIC_MAINNET, spender: intentsContract },
+      { raw: false, walletProvider: mockEvmProvider },
+    ]);
     expect(expectOk(onSpoke)).toBe(rawTx);
-    expect(spy.mock.calls[1]?.[0]).toMatchObject({
-      srcChainKey: ChainKeys.BSC_MAINNET,
-      spender: spokeChainConfig[ChainKeys.BSC_MAINNET].addresses.assetManager,
-      raw: true,
-    });
-    // SwapService currently forwards `walletProvider` as `undefined` in raw mode.
-    expect(spy.mock.calls[1]?.[0].walletProvider).toBeUndefined();
+    // A spoke knows who takes its deposits: `features.questions.fixture.json` pins the asset manager it approves.
+    expect(spy.mock.calls[1]).toMatchObject([{ chainKey: ChainKeys.BSC_MAINNET, spender: undefined }, { raw: true }]);
+    expect(spy.mock.calls[1]?.[1].walletProvider).toBeUndefined();
   });
 
-  it('delegates Stellar trustline requests to the Stellar spoke service, without walletProvider when raw', async () => {
+  it('asks Stellar for its trustline, without walletProvider when raw', async () => {
     const svc = sodax.swaps;
     const rawTx = { from: '0x1', to: '0x2', data: '0x', value: 0n };
-    const spy = vi
-      .spyOn(svc.spoke, 'approve')
+    const spy = stubApproval(svc.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xtrustline' })
       .mockResolvedValueOnce({ ok: true, value: rawTx as never });
 
@@ -564,12 +550,12 @@ describe('SwapService.approve', () => {
 
     expectOk(exec, 'exec');
     expectOk(raw, 'raw');
-    expect(spy.mock.calls[0]?.[0]).toMatchObject({ srcChainKey: ChainKeys.STELLAR_MAINNET, raw: false });
-    expect(spy.mock.calls[1]?.[0]).toMatchObject({ raw: true });
-    expect(spy.mock.calls[1]?.[0]).not.toHaveProperty('walletProvider');
+    expect(spy.mock.calls[0]).toMatchObject([{ chainKey: ChainKeys.STELLAR_MAINNET }, { raw: false }]);
+    expect(spy.mock.calls[1]?.[1]).toMatchObject({ raw: true });
+    expect(spy.mock.calls[1]?.[1]).not.toHaveProperty('walletProvider');
   });
 
-  it('fails on an unsupported chain or a wallet provider of another family, and maps spoke.approve failures', async () => {
+  it("fails on an unsupported chain or a wallet provider of another family, and maps failures of the chain's grant", async () => {
     const onSolana = await sodax.swaps.approve({
       params: intentInput(ChainKeys.SOLANA_MAINNET),
       raw: false,
@@ -596,7 +582,7 @@ describe('SwapService.approve', () => {
     // A failure Result is wrapped as SodaxError(APPROVE_FAILED) with the cause; a rejection is returned as-is.
     const approveError = new Error('APPROVE_REJECTED');
     const thrownError = new Error('APPROVE_THROWS');
-    vi.spyOn(sodax.spoke, 'approve')
+    stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: false, error: approveError })
       .mockRejectedValueOnce(thrownError);
     const approveOnBsc = () =>
@@ -782,7 +768,7 @@ describe('SwapService.createIntent', () => {
       sodax.swaps.createIntent({ params: intentInput(srcChainKey), raw: false, walletProvider: mockEvmProvider });
 
     it('refuses a signed intent whose source allowance or trustline does not cover inputAmount, before any deposit', async () => {
-      const allowance = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: false });
+      const allowance = stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: false });
       const deposit = vi.spyOn(sodax.spoke, 'deposit');
 
       for (const chainKey of [ChainKeys.BSC_MAINNET, ChainKeys.SONIC_MAINNET]) {
@@ -820,7 +806,7 @@ describe('SwapService.createIntent', () => {
     });
 
     it('reports a missing allowance even when a recipient read fails', async () => {
-      vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: false });
+      stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: false });
       vi.spyOn(stellarDestination, 'checkStellarDestination').mockRejectedValue(new Error('horizon 503'));
       const params = {
         ...intentInput(ChainKeys.BSC_MAINNET),
@@ -836,7 +822,7 @@ describe('SwapService.createIntent', () => {
 
     it('wraps a failed allowance read as INTENT_CREATION_FAILED', async () => {
       const rpcDown = new Error('rpc down');
-      vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: false, error: rpcDown });
+      stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: false, error: rpcDown });
       const deposit = vi.spyOn(sodax.spoke, 'deposit');
 
       const error = expectErr(await signed(ChainKeys.BSC_MAINNET), 'INTENT_CREATION_FAILED', {
@@ -848,7 +834,7 @@ describe('SwapService.createIntent', () => {
     });
 
     it('leaves a Stellar source to the refund-side trustline check, since a deposit needs no trustline room', async () => {
-      const allowance = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: false });
+      const allowance = stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: false });
       vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
       mocks.getUserHubWalletAddress.mockResolvedValueOnce('0xhubwallet');
       mocks.constructCreateIntentData.mockReturnValueOnce(['0xintentdata', makeIntent(ChainKeys.STELLAR_MAINNET), 0n]);
@@ -865,7 +851,7 @@ describe('SwapService.createIntent', () => {
     });
 
     it('leaves a raw intent unchecked, since swapWithApproval builds it before the approval lands', async () => {
-      const allowance = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: false });
+      const allowance = stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: false });
       mocks.getUserHubWalletAddress.mockResolvedValueOnce('0xhubwallet');
       mocks.constructCreateIntentData.mockReturnValueOnce(['0xintentdata', makeIntent(ChainKeys.BSC_MAINNET), 0n]);
       vi.spyOn(sodax.spoke, 'deposit').mockResolvedValueOnce({
@@ -1915,7 +1901,7 @@ describe('SwapService.createIntent — extras (partnerFee + srcPublicKey)', () =
     vi.spyOn(s.config, 'isValidSpokeChainKey').mockReturnValue(true);
     vi.spyOn(s.hubProvider, 'getUserHubWalletAddress').mockResolvedValue('0xhubwallet');
     vi.spyOn(s.spoke, 'deposit').mockResolvedValue({ ok: true, value: '0xdeposit-hash' });
-    vi.spyOn(s.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
+    stubApproval(s.spoke, 'isGranted').mockResolvedValue({ ok: true, value: true });
     return s.swaps;
   };
 
@@ -2957,10 +2943,10 @@ describe('SwapService.swap — backend 2-step extras.apiKey on the wire (call-th
 describe('SwapService.buildApproveTxs', () => {
   const rawTx = { from: '0x1111111111111111111111111111111111111111', to: '0x0', value: 0n, data: '0x' };
 
-  it('approves the intents contract on the hub and the asset manager on an EVM spoke, for the intent token and amount', async () => {
+  it('approves the intents contract on the hub and leaves the spender to an EVM spoke, for the intent token and amount', async () => {
     const svc = sodax.swaps;
     const params = intentInput(ChainKeys.BSC_MAINNET);
-    const spy = vi.spyOn(svc.spoke, 'buildApproveTxs').mockResolvedValue({ ok: true, value: { approveTx: rawTx } });
+    const spy = stubApproval(svc.spoke, 'buildGrantTxs').mockResolvedValue({ ok: true, value: { approveTx: rawTx } });
 
     const onHub = await svc.buildApproveTxs({ params: intentInput(ChainKeys.SONIC_MAINNET), raw: true });
     const onSpoke = await svc.buildApproveTxs({ params, raw: true });
@@ -2969,34 +2955,36 @@ describe('SwapService.buildApproveTxs', () => {
     expect(onSpoke).toEqual({ ok: true, value: { approveTx: rawTx } });
     expect(spy).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ srcChainKey: ChainKeys.SONIC_MAINNET, spender: intentsContract, raw: true }),
+      expect.objectContaining({ chainKey: ChainKeys.SONIC_MAINNET, spender: intentsContract }),
     );
-    expect(spy).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        srcChainKey: ChainKeys.BSC_MAINNET,
-        spender: spokeChainConfig[ChainKeys.BSC_MAINNET].addresses.assetManager,
-        raw: true,
-        token: params.inputToken,
-        amount: params.inputAmount,
-        owner: params.srcAddress,
-      }),
-    );
+    // A spoke knows who takes its deposits: `features.questions.fixture.json` pins the asset manager it approves.
+    expect(spy).toHaveBeenNthCalledWith(2, {
+      chainKey: ChainKeys.BSC_MAINNET,
+      spender: undefined,
+      token: params.inputToken,
+      amount: params.inputAmount,
+      owner: params.srcAddress,
+    });
   });
 
-  it('routes Stellar to the trustline branch without a spender', async () => {
+  it('asks Stellar for its trustline without a spender', async () => {
     const svc = sodax.swaps;
-    vi.spyOn(svc.spoke, 'buildApproveTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: rawTx } });
+    const buildGrantTxs = stubApproval(svc.spoke, 'buildGrantTxs').mockResolvedValueOnce({
+      ok: true,
+      value: { approveTx: rawTx },
+    });
 
     await svc.buildApproveTxs({ params: intentInput(ChainKeys.STELLAR_MAINNET), raw: true });
 
-    expect(svc.spoke.buildApproveTxs).toHaveBeenCalledWith(expect.not.objectContaining({ spender: expect.anything() }));
+    expect(buildGrantTxs).toHaveBeenCalledWith(
+      expect.objectContaining({ chainKey: ChainKeys.STELLAR_MAINNET, spender: undefined }),
+    );
   });
 
-  it('wraps a spoke failure as SodaxError(APPROVE_FAILED) with the cause, and fails on an unsupported chain (Solana)', async () => {
+  it('wraps a chain failure as SodaxError(APPROVE_FAILED) with the cause, and fails on an unsupported chain (Solana)', async () => {
     const svc = sodax.swaps;
     const spokeError = new Error('BUILD_FAILED');
-    vi.spyOn(svc.spoke, 'buildApproveTxs').mockResolvedValueOnce({ ok: false, error: spokeError });
+    stubApproval(svc.spoke, 'buildGrantTxs').mockResolvedValueOnce({ ok: false, error: spokeError });
 
     const wrapped = expectErr(
       await svc.buildApproveTxs({ params: intentInput(ChainKeys.BSC_MAINNET), raw: true }),
@@ -3062,17 +3050,16 @@ describe('SwapService approval strategy and swapWithApproval', () => {
     mocks.solverPostExecution.mockResolvedValueOnce({ ok: true, value: { answer: 'OK', intent_hash: '0xhash' } });
   };
   const allowance = (valid: boolean) =>
-    vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: valid });
+    stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: valid });
   // Missing for the strategy read, then visible once the approval confirms.
   const allowanceAfterApproval = () =>
-    vi
-      .spyOn(sodax.spoke, 'isAllowanceValid')
+    stubApproval(sodax.spoke, 'isGranted')
       .mockResolvedValueOnce({ ok: true, value: false })
       .mockResolvedValue({ ok: true, value: true });
 
   describe('getApprovalStrategy', () => {
     it('surfaces a failed allowance read as ALLOWANCE_CHECK_FAILED', async () => {
-      vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: false, error: new Error('rpc down') });
+      stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: false, error: new Error('rpc down') });
 
       const result = await sodax.swaps.getApprovalStrategy({
         params: intentInput(ChainKeys.BSC_MAINNET),
@@ -3333,8 +3320,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
     });
 
     it('waits for a confirmed approval to show in allowance reads, so a lagging RPC node cannot refuse the swap', async () => {
-      const spokeAllowance = vi
-        .spyOn(sodax.spoke, 'isAllowanceValid')
+      const spokeAllowance = stubApproval(sodax.spoke, 'isGranted')
         .mockResolvedValueOnce({ ok: true, value: false })
         .mockResolvedValueOnce({ ok: true, value: false })
         .mockResolvedValue({ ok: true, value: true });
@@ -3361,7 +3347,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
     });
 
     it('keeps waiting for the approval to show when an allowance read fails after it confirms', async () => {
-      vi.spyOn(sodax.spoke, 'isAllowanceValid')
+      stubApproval(sodax.spoke, 'isGranted')
         .mockResolvedValueOnce({ ok: true, value: false })
         .mockResolvedValueOnce({ ok: false, error: new Error('rpc 429') })
         .mockResolvedValue({ ok: true, value: true });
@@ -3436,7 +3422,7 @@ describe('SwapService approval strategy and swapWithApproval', () => {
       swaps: { useBackendSubmitTx: false },
       analytics: { tracker: event => void events.push(event) },
     });
-    vi.spyOn(tracked.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
+    stubApproval(tracked.spoke, 'isGranted').mockResolvedValue({ ok: true, value: true });
     const approveSpy = vi.spyOn(tracked.swaps, 'approve');
     const createSpy = vi.spyOn(tracked.swaps, 'createIntent').mockResolvedValueOnce(intentResult('0xspokeTx'));
     vi.spyOn(tracked.spoke, 'verifyTxHash').mockResolvedValue({ ok: true, value: true });
