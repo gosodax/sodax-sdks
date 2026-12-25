@@ -28,7 +28,7 @@ behaviour is byte-identical to upstream, and the size drop is measured.
 
 - Search `packages/` and `apps/` (`.ts`, `.tsx`, `.mts`, `.js`, `.mjs`, `.cjs`) for every upstream
   package name, catching static imports, `import()` and `require()`. Also find the `@sodax/libs`
-  subpaths that re-export it (`packages/libs` entry files and `noExternal`) and search for those
+  subpaths that re-export it (`packages/libs` entry files and `alwaysBundle`) and search for those
   subpaths too. List each imported symbol and which `@sodax/*` package imports it.
 - Follow each symbol to the code it reaches, including methods called on returned objects. That
   set, and nothing else, is what the private package keeps.
@@ -126,14 +126,8 @@ For each `@sodax/*` package that imported the upstream code:
 - Replace the imports with `@sodax/<name>-sdk` entries, and remove the upstream packages from its
   `package.json`.
 - List `@sodax/<name>-sdk` as a `workspace:*` **devDependency** (never a dependency: it is not on
-  npm), bundle it, and inline its declarations. In the consumer's `tsup.config.ts`:
-
-  ```ts
-  dts: { compilerOptions: { rootDir: '..', paths: { '@sodax/<name>-sdk': ['../<name>-sdk/src/index.ts'] } } },
-  noExternal: [/* existing entries */ '@sodax/<name>-sdk'],
-  ```
-
-  Add one `paths` entry per subpath export. A consumer `dist` must never import the package.
+  npm), and add its name to `PRIVATE_PACKAGES` in the consumer's `tsdown.config.ts`, which bundles its
+  code and declarations. A consumer `dist` must never import the package.
 - Declare the private package's runtime dependencies on every consumer that bundles code reaching them.
 - Add it to the consumer's `knip.json` `ignoreDependencies`, and add the package to
   `NO_SKILL_PACKAGES` in `scripts/ai-drift-scope.mjs`.
@@ -143,7 +137,7 @@ For each `@sodax/*` package that imported the upstream code:
   trimming another line of root `AGENTS.md` in the same change. Run `pnpm check:ai-dev-files`
   right after the edit.
 - If `packages/libs` re-exports the upstream (§1), retarget those subpaths to the private package
-  and drop the upstream from libs' `package.json` and tsup `noExternal`. Removing a published
+  and drop the upstream from libs' `package.json` and tsdown `alwaysBundle`. Removing a published
   subpath instead is a breaking change: record it in the migration guide.
 - Remove the upstream catalog entries from `pnpm-workspace.yaml`, reinstall, and confirm
   `pnpm why <upstream>` is empty (or only reached through a dependency the spec keeps).
@@ -177,5 +171,5 @@ For each `@sodax/*` package that imported the upstream code:
 - PR body: a before/after table (slice, package, install closure), what the parity suite covers,
   licensing notes, type-level and runtime breaks, the live checks not run here with exact
   commands (`apps/node` smoke script, `apps/demo` wallet flow), and the other in-flight slimming
-  pull requests it conflicts with on shared files (`pnpm-workspace.yaml`, tsup and knip configs,
+  pull requests it conflicts with on shared files (`pnpm-workspace.yaml`, tsdown and knip configs,
   `scripts/ai-drift-scope.mjs`, root `AGENTS.md`, the migration guide) and their merge order.

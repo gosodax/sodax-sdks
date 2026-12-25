@@ -71,8 +71,8 @@
     "directory": "packages/wallet-sdk-react"
   },
   "scripts": {
-    "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 tsup && tsup --config tsup.privy-dts.config.ts && node ../../scripts/verify-dist-exports.mjs && node scripts/check-privy-isolation.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs dist/privy dist/solana-wallet-adapter",
-    "dev": "tsup --watch ./src",
+    "build": "tsdown && node ../../scripts/verify-dist-exports.mjs && node scripts/check-privy-isolation.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs dist/privy dist/solana-wallet-adapter",
+    "dev": "tsdown --watch ./src",
     "prepublishOnly": "pnpm run build",
     "clean": "rm -rf dist && rm -rf node_modules && rm -rf .turbo",
     "pretty": "biome format . --write",
@@ -131,12 +131,11 @@
     "@testing-library/react": "^16.1.0",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
-    "cross-env": "catalog:",
     "happy-dom": "^20.8.9",
     "knip": "catalog:",
     "react-dom": "19.1.4",
     "tslib": "catalog:",
-    "tsup": "catalog:",
+    "tsdown": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

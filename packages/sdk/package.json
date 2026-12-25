@@ -57,11 +57,11 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-shared-types.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs",
+    "build": "tsdown && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-shared-types.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs",
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "coverage": "vitest run --coverage",
-    "dev": "tsup --watch",
+    "dev": "tsdown --watch",
     "ci": "pnpm run pretty && pnpm run build && pnpm run test",
     "checkTs": "tsc --noEmit && node ../../scripts/check-tests-typechecked.mjs && node ../../scripts/check-sdk-chain-boundaries.mjs",
     "pretty": "biome format . --write",
@@ -115,7 +115,7 @@
     "@vitest/coverage-v8": "catalog:",
     "esbuild": "^0.28.0",
     "knip": "catalog:",
-    "tsup": "catalog:",
+    "tsdown": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

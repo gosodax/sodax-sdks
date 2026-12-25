@@ -58,7 +58,7 @@ pnpm checkTs          # TypeScript type checking across all packages
 pnpm test             # Run tests across all packages
 ```
 
-Package manager: **pnpm 10.32.1**. Requires Node.js 22.12 or newer (the `engines` field).
+Package manager: **pnpm 10.32.1**. Requires Node.js 22.18, 24.11 or 26 and newer (the `engines` field).
 
 ## Contributing
 

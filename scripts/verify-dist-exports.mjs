@@ -3,11 +3,9 @@ import { basename, join, posix, resolve } from 'node:path';
 
 // Post-build gate: assert a package emitted every file its `package.json` promises.
 //
-// tsup builds `dist/` with `clean: true` and emits JS in about a second but declarations ten
-// seconds later, so there is a wide window where `dist/` holds runtime output and no `.d.ts`.
-// Nothing downstream can tell that state apart from a finished build — turbo caches whatever
-// `dist/**` contains when the task exits 0, and a consumer resolving through `exports` gets a
-// "Failed to resolve entry for package" error that disappears the moment anything rebuilds.
+// The bundler writes JS and declarations separately, so a build that stops halfway can leave `dist/`
+// with runtime output and no `.d.ts`. Turbo caches whatever `dist/**` holds when the task exits 0,
+// and a consumer then gets "Failed to resolve entry for package" until something rebuilds.
 //
 // Turbo's cache is only as trustworthy as the task's exit code, so make the exit code honest:
 // run this after the bundler and a half-written `dist/` fails loudly instead of being cached.

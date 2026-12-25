@@ -1,7 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "concurrency": "16",
-  "globalDependencies": ["pnpm-workspace.yaml", "patches/**", ".npmrc"],
+  "globalDependencies": ["pnpm-workspace.yaml", "tsdown.base.mts", "patches/**", ".npmrc"],
   "tasks": {
     "dev": {
       "cache": false,

@@ -44,8 +44,8 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-shared-types.mjs && node ../../scripts/check-dist-node-globals.mjs",
-    "dev": "tsup --watch",
+    "build": "tsdown && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-shared-types.mjs && node ../../scripts/check-dist-node-globals.mjs",
+    "dev": "tsdown --watch",
     "ci": "pnpm run pretty && pnpm run build && pnpm run test",
     "checkTs": "tsc --noEmit && node ../../scripts/check-tests-typechecked.mjs",
     "test": "vitest run",
@@ -65,7 +65,7 @@
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "knip": "catalog:",
-    "tsup": "catalog:",
+    "tsdown": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

@@ -45,7 +45,7 @@ A new non-EVM chain follows §2; it is **not** a copy of an existing one. Ask wh
 
 | Quirk dimension | Trigger → what to add | Examples |
 | --- | --- | --- |
-| **Native SDK breaks the bundler** | → a `@sodax/libs/<chain>/…` subpath and/or force-bundle in wallet-core `tsup` | Stacks (`stacks/core`+`connect`), Injective (`wallet-strategy`), Near (`near-api-js` bundled) |
+| **Native SDK breaks the bundler** | → a `@sodax/libs/<chain>/…` subpath and/or `alwaysBundle` it in wallet-core `tsdown.config.ts` | Stacks (`stacks/core`+`connect`), Injective (`wallet-strategy`), Near (`near-api-js` bundled) |
 | **Special on-chain gate before deposit/MM** | → a dedicated dapp-kit hook | Near (storage: `useRegisterNearStorage`/`useNearStorageCheck`), Stellar (trustline: `useStellarTrustlineCheck`/`useEstablishTrustline`) |
 | **Native wallet SDK needs React context** | → `providerManaged: true` + a `providers/<chain>/` Provider/Hydrator/Actions trio | Solana, Sui (and EVM) |
 | **Needs a chain-specific helper** | → an `entities/<chain>/` helper | Stellar (`CustomSorobanServer`), Injective, Solana |

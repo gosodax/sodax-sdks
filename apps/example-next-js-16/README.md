@@ -38,10 +38,10 @@ workarounds. Downstream packages (`sdk`, `wallet-sdk-core`,
 across the entire chain.
 
 - **`@stacks/transactions` + `@stacks/network`** — bundled into
-  `@sodax/libs/stacks/core` via tsup `noExternal`.
+  `@sodax/libs/stacks/core` via tsdown `deps.alwaysBundle`.
 - **`@stacks/connect`** — bundled into `@sodax/libs/stacks/connect`.
   Unused transitive deps (`@reown/appkit`, `@stacks/connect-ui`,
-  `cross-fetch`) are replaced with noop stubs via an esbuild `onResolve`
+  `cross-fetch`) are replaced with noop stubs via a Rolldown `resolveId`
   plugin. SODAX only uses browser extension wallets (Leather, Xverse)
   and passes the provider directly via `request({ provider }, ...)`,
   so WalletConnect / UI picker code is never reached.

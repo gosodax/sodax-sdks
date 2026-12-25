@@ -128,7 +128,7 @@ import { XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin';
 ### Why
 
 - **API surface hygiene.** Consumers who only use hooks shouldn't pull concrete chain classes into their bundle just because they were re-exported. v2's barrel is shaped around the consumer-facing API; advanced use (e.g. `instanceof`) opts in via deep imports.
-- **Adding chains is non-breaking.** v1 required updating `index.ts` whenever a new chain landed. v2 auto-discovers per-chain entries via tsup glob — adding a chain doesn't touch the barrel.
+- **Adding chains is non-breaking.** v1 required updating `index.ts` whenever a new chain landed. v2 auto-discovers per-chain entries at build time — adding a chain doesn't touch the barrel.
 
 ### How to migrate
 

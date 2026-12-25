@@ -183,7 +183,7 @@ export { AptosXService } from './AptosXService.js';
 export { AptosWalletXConnector } from './AptosXConnector.js';
 ```
 
-`tsup.config.ts` already picks up `src/xchains/*/index.ts` via glob — **no config edit needed**. The sub-path export will resolve as `@sodax/wallet-sdk-react/xchains/aptos`.
+`tsdown.config.ts` already picks up every `src/xchains/<chain>/index.ts` — **no config edit needed**. The sub-path export will resolve as `@sodax/wallet-sdk-react/xchains/aptos`.
 
 See [`SUB_PATH_EXPORTS.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/SUB_PATH_EXPORTS.md) for the export plumbing.
 

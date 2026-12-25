@@ -3,11 +3,11 @@
   "entry": [
     "src/stacks/core/index.ts",
     "src/stacks/connect/index.ts",
-    "tsup.config.ts",
+    "tsdown.config.ts",
     "scripts/verify-stacks-connect-ui-stub.mjs",
     "scripts/verify-no-duplicate-bundling.mjs"
   ],
-  "project": ["src/**/*.ts", "scripts/**/*.mjs", "tsup.config.ts"],
+  "project": ["src/**/*.ts", "scripts/**/*.mjs", "tsdown.config.ts"],
   "ignoreBinaries": ["biome"],
   "ignoreExportsUsedInFile": true
 }

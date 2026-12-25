@@ -38,8 +38,8 @@
     "directory": "packages/dapp-kit"
   },
   "scripts": {
-    "build": "tsup && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-node-globals.mjs",
-    "dev": "tsup --watch ./src",
+    "build": "tsdown && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-node-globals.mjs",
+    "dev": "tsdown --watch ./src",
     "test": "vitest run",
     "prepublishOnly": "pnpm run build",
     "clean": "rm -rf dist && rm -rf node_modules && rm -rf .turbo",
@@ -59,7 +59,7 @@
     "@types/react": "catalog:",
     "knip": "catalog:",
     "tslib": "catalog:",
-    "tsup": "catalog:",
+    "tsdown": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

@@ -47,7 +47,7 @@ if (scanned === 0) {
 if (failed) {
   console.error(
     '\nverify-dist-self-contained: FAILED — dist still imports a bundled dep.\n' +
-      'Either restore the dep to `dependencies`, or fix tsup.config.ts `noExternal` to bundle it.',
+      'Either restore the dep to `dependencies`, or fix `alwaysBundle` in tsdown.config.ts to bundle it.',
   );
   process.exit(1);
 }

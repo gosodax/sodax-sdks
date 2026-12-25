@@ -10,5 +10,5 @@ export * from './SodaxWalletProvider.js';
 export * from './types/index.js';
 export type { IXConnector, IXService } from './types/interfaces.js';
 
-// Chain classes are not re-exported here: they ship as `@sodax/wallet-sdk-react/xchains/<chain>` sub-paths, which tsup
-// discovers from `src/xchains/<chain>/index.ts`.
+// Chain classes are not re-exported here: they ship as `@sodax/wallet-sdk-react/xchains/<chain>` sub-paths, which the
+// build discovers from `src/xchains/<chain>/index.ts`.

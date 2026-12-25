@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-// Must stay in sync with the stub in packages/libs/tsup.config.ts
+// Must stay in sync with the stub in packages/libs/tsdown.config.ts
 const STUB_EXPORTS = new Set([
   'getInstalledProviders',
   'getProviderFromId',
@@ -87,7 +87,7 @@ if (namespaceImportSeen) {
   console.error(
     'verify-stacks-connect-ui-stub: FAILED — @stacks/connect uses `import * as` from @stacks/connect-ui. ' +
       'The current stub exports named bindings only and would silently bind to undefined under namespace import. ' +
-      'Update the stub in packages/libs/tsup.config.ts to also emit a default export + `__esModule: true`.',
+      'Update the stub in packages/libs/tsdown.config.ts to also emit a default export + `__esModule: true`.',
   );
   process.exit(1);
 }
@@ -97,7 +97,7 @@ if (missing.size > 0) {
     'verify-stacks-connect-ui-stub: FAILED — @stacks/connect imports these from @stacks/connect-ui but the stub does not cover them:',
   );
   for (const n of missing) console.error(`  - ${n}`);
-  console.error('\nAdd them to the stub in packages/libs/tsup.config.ts AND to STUB_EXPORTS in this script.');
+  console.error('\nAdd them to the stub in packages/libs/tsdown.config.ts AND to STUB_EXPORTS in this script.');
   process.exit(1);
 }
 

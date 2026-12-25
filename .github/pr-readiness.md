@@ -29,7 +29,7 @@ Local gates are necessary, not sufficient. After opening the pull request, wait 
 
 ## 4. Order parallel pull requests
 
-When several pull requests are in flight against the same base and touch shared files (root `AGENTS.md`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, tsup and knip configs, migration guides, `scripts/ai-drift-scope.mjs`), they must merge in sequence without conflicts resolved by hand at merge time:
+When several pull requests are in flight against the same base and touch shared files (root `AGENTS.md`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, tsdown and knip configs, migration guides, `scripts/ai-drift-scope.mjs`), they must merge in sequence without conflicts resolved by hand at merge time:
 
 - Stack them (each pull request based on the previous branch), or rebase each one onto the base after the previous one merges, and re-run the gates.
 - In each PR body, name the pull requests it conflicts with and the order they should merge in.
