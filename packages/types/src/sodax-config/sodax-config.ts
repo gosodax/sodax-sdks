@@ -36,23 +36,8 @@ export type StellarSharedChainConfig = TxPollingConfig & {
   sorobanRpcUrl: string;
 };
 
-export type RadfiConfig = {
-  apiUrl: string;
-  /** `/auth/*` + `/wallets/*`. Unset resolves via `BOUND_COMPANION_HOSTS[apiUrl]`, then `apiUrl`. */
-  authUrl?: string;
-  /** `/transactions/*`. Unset resolves via `BOUND_COMPANION_HOSTS[apiUrl]`, then `apiUrl`. */
-  transactionsUrl?: string;
-  apiKey: string;
-  umsUrl: string;
-  accessToken: string;
-  refreshToken: string;
-};
-
 export type BitcoinSharedChainConfig = TxPollingConfig & {
   rpcUrl: string;
-  network: string;
-  radfi: RadfiConfig;
-  walletMode?: 'USER' | 'TRADING';
 };
 
 export type BridgeConfig = Prettify<BridgeDefaultConfig & BridgeOptions>;
@@ -67,19 +52,6 @@ export type BridgeOptions = {
 export type BridgeDefaultConfig = {}; // kept for future extension
 
 export const bridgeConfig = {} satisfies BridgeDefaultConfig;
-
-/** Input to {@link RadfiSigner}, a client-side hook kept out of {@link RadfiConfig} so no credential lives on SDK config;
- * called per outbound RadFi request, its headers merged in (e.g. Bound's `x-api-signature` HMAC, swaps-api gh-831). */
-export type RadfiSignContext = {
-  method: string;
-  path: string; // e.g. `/sodax/transaction`
-  /** Resolved base URL this request goes to. Bound serves several hosts — scope credentials on it. */
-  baseUrl: string;
-};
-export type RadfiSigner = (ctx: RadfiSignContext) => Record<string, string> | Promise<Record<string, string>>;
-export type RadfiOptions = {
-  signRequest?: RadfiSigner; // extra headers (e.g. `x-api-signature`) merged onto each routed RadFi request
-};
 
 /** @deprecated Use `swaps: { partnerFee, useBackendSubmitTx }` ({@link SwapsOptions}); removed in v3.
  * Still honoured only when `swaps.useBackendSubmitTx` is omitted; the default is now `true`. */
@@ -100,7 +72,6 @@ export type SodaxOptionalConfig = {
   /** Sent as `x-api-key`; client-side only. Overridable per request via `sodax.api.*` and swap()/bridge() submit-tx legs;
    * legacy solver requests use this key only. Browser-bundled keys are public. */
   apiKey?: string;
-  radfi?: RadfiOptions; // client-side only, never part of the backend data contract
   swaps?: SwapsOptions;
   moneyMarket?: MoneyMarketOptions;
   bridge?: BridgeOptions;

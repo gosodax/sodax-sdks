@@ -76,11 +76,13 @@ describe('BitcoinWalletProvider', () => {
     expect(await makeProvider('P2WPKH', { defaultFinalize: true }).signTransaction(psbt, false)).toBe(signedPsbt);
   });
 
-  it('extracts the transaction from the finalized PSBT a browser wallet returns', async () => {
-    const finalized = bitcoin.Psbt.fromBase64(signedPsbt).finalizeAllInputs().toHex();
+  it.each([
+    ['finalized', bitcoin.Psbt.fromBase64(signedPsbt).finalizeAllInputs().toHex()],
+    ['signed but not finalized', bitcoin.Psbt.fromBase64(signedPsbt).toHex()],
+  ])('extracts the transaction from the %s PSBT a browser wallet returns', async (_label, returned) => {
     const walletsKit: BitcoinWalletsKit = {
       getAccounts: vi.fn(async () => [v2.results.P2WPKH.address]),
-      signPsbt: vi.fn(async () => ({ psbtHex: finalized })),
+      signPsbt: vi.fn(async () => ({ psbtHex: returned })),
       signMessage: vi.fn(),
       signEcdsaMessage: vi.fn(),
       signBip322Message: vi.fn(),
@@ -91,7 +93,7 @@ describe('BitcoinWalletProvider', () => {
     expect(provider.chainType).toBe('BITCOIN');
     expect(await provider.getWalletAddress()).toBe(v2.results.P2WPKH.address);
     expect(await provider.signTransaction(psbt)).toBe(transaction);
-    expect(await provider.signTransaction(psbt, false)).toBe(finalized);
+    expect(await provider.signTransaction(psbt, false)).toBe(returned);
   });
 
   it('rejects a private key outside the curve order with the error of v2', () => {

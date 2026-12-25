@@ -160,7 +160,7 @@ const HANA_ADDRESS_TYPE_KEY = 'hana-address-type';
 export class BitcoinHanaXConnector extends BitcoinXConnector {
   private walletProvider: BitcoinHanaWalletProvider | undefined;
 
-  /** Address purpose used when connecting. Taproot (Ordinals) by default to match Bound Exchange. */
+  /** Address purpose used when connecting. Taproot (Ordinals) by default, as in v2, so a returning user keeps their address. */
   public addressPurpose: AddressPurpose;
 
   constructor(defaults?: BitcoinWalletDefaults) {

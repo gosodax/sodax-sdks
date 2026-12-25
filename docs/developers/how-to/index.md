@@ -54,7 +54,7 @@ Task guides for common integration work. For product pickers, start from a [solu
   <Card title="Stellar sponsoring" icon="star" href="/developers/how-to/stellar-sponsoring-getting-started">
     Activate a new Stellar account with the Sponsoring API.
   </Card>
-  <Card title="Bitcoin integration" icon="bitcoin" href="/developers/how-to/bitcoin-integration">
+  <Card title="SODAX for Bitcoin" icon="bitcoin" href="/developers/how-to/bitcoin-integration">
     Use Bitcoin as a source or destination network.
   </Card>
   <Card title="Testnet" icon="flask" href="/developers/how-to/testnet">

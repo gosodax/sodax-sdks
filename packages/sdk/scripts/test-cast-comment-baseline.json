@@ -1,6 +1,4 @@
 {
-  "src/chains/bitcoin/BitcoinSpokeService.test.ts": 3,
-  "src/chains/bitcoin/RadfiProvider.test.ts": 1,
   "src/chains/injective/InjectiveSpokeService.test.ts": 1,
   "src/chains/near/NearSpokeService.test.ts": 1,
   "src/chains/stacks/StacksSpokeService.test.ts": 1,

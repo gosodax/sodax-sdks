@@ -33,7 +33,7 @@ Given a chain key literal `K`, resolves to the exact wallet provider interface f
 ```ts
 GetWalletProviderType<typeof ChainKeys.ETHEREUM_MAINNET>  // IEvmWalletProvider
 GetWalletProviderType<typeof ChainKeys.SOLANA_MAINNET>    // ISolanaWalletProvider
-GetWalletProviderType<typeof ChainKeys.BITCOIN_MAINNET>   // IBitcoinWalletProvider
+GetWalletProviderType<typeof ChainKeys.BITCOIN_MPC_MAINNET> // IBitcoinWalletProvider
 GetWalletProviderType<SpokeChainKey>                      // IWalletProvider (broad union)
 ```
 

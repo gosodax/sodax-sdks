@@ -76,7 +76,7 @@ export function SupplyAssetsListItem({
 
   // BTC is high-value with 8 decimals — show more precision and use the Bitcoin protocol dust
   // (546 sats) instead of the flat token-unit threshold (which is ~1000 sats for BTC).
-  const isBtc = token.chainKey === ChainKeys.BITCOIN_MAINNET;
+  const isBtc = token.chainKey === ChainKeys.BITCOIN_MPC_MAINNET;
   const displayDecimals = isBtc ? 8 : BALANCE_DISPLAY_DECIMALS;
   const dustThreshold = isBtc ? BITCOIN_DUST_SATS / 10 ** token.decimals : DUST_THRESHOLD;
 

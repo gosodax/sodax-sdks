@@ -55,6 +55,10 @@ export function signEcdsaRecoverable(
   return { signature: signature.toCompactRawBytes(), recovery: signature.recovery };
 }
 
+/** The 33-byte compressed public key behind a recoverable `r || s` signature; throws when there is none. */
+export const recoverPublicKey = (hash: Uint8Array, signature: Uint8Array, recovery: number): Uint8Array =>
+  secp256k1.Signature.fromCompact(signature).addRecoveryBit(recovery).recoverPublicKey(hash).toRawBytes(true);
+
 export const verifyEcdsa = (hash: Uint8Array, publicKey: Uint8Array, signature: Uint8Array): boolean =>
   secp256k1.verify(signature, hash, publicKey);
 

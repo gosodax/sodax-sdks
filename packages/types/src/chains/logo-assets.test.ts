@@ -39,10 +39,14 @@ const missingLogos = (kind: 'token' | 'chain', owners: Map<string, string[]>): s
     .sort();
 };
 
+/** Logos of removed chains and tokens, which published v2 packages still load from these URLs. */
+const V2_LOGOS = ['chain/bitcoin.png', 'token/busd.png'];
+
 const orphanLogos = (kind: 'token' | 'chain', owners: Map<string, string[]>): string[] =>
   logoFileNames(kind)
     .filter(name => !owners.has(name))
     .map(name => `${kind}/${name}.png`)
+    .filter(path => !V2_LOGOS.includes(path))
     .sort();
 
 const malformedLogos = (kind: 'token' | 'chain'): string[] =>

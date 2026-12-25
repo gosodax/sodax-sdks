@@ -10,7 +10,6 @@ import type {
   CreateWithdrawIntentParamsV2,
   DeadlineQueryV2,
   DeadlineResponseV2,
-  FeeAmount,
   FeeQueryV2,
   FeeResponseV2,
   GasEstimateRequestV2,
@@ -25,7 +24,6 @@ import type {
   IntentHashResponseV2,
   IntentPacketRequestV2,
   IntentPacketResponseV2,
-  IntentRequestV2,
   IntentStateV2,
   LeverageYieldAprV2,
   LeverageYieldDepositQuoteRequestV2,
@@ -64,6 +62,7 @@ import {
   toExternalApiError,
   toInvalidResponseShapeError,
   toJsonBody,
+  toWireIntent,
   type RequestConfig,
   type RequestOverrideConfig,
 } from './api-utils.js';
@@ -136,12 +135,6 @@ export class LeverageYieldApiService implements ResultifiedLeverageYieldApiV2 {
     } catch (error) {
       return { ok: false, error: toExternalApiError({ api: 'leverageYield', feature: 'backend', endpoint, error }) };
     }
-  }
-
-  /** Drop the SDK-only bigint `feeAmount` (from `Intent & FeeAmount`) that the lenient serializer would otherwise send. */
-  private static toWireIntent(intent: IntentRequestV2): IntentRequestV2 {
-    const { feeAmount: _feeAmount, ...rest }: IntentRequestV2 & Partial<FeeAmount> = intent;
-    return rest;
   }
 
   private withQuery(base: string, params: Record<string, string>): string {
@@ -422,7 +415,7 @@ export class LeverageYieldApiService implements ResultifiedLeverageYieldApiV2 {
     const txSchema = rawTxSchemaForChainKey(body.srcChainKey);
     return this.request(
       '/leverage-yield/intents/cancel',
-      { method: 'POST', body: toJsonBody({ ...body, intent: LeverageYieldApiService.toWireIntent(body.intent) }) },
+      { method: 'POST', body: toJsonBody({ ...body, intent: toWireIntent(body.intent) }) },
       schemas.makeCancelIntentResponseSchema(txSchema),
       config,
     );
@@ -434,7 +427,7 @@ export class LeverageYieldApiService implements ResultifiedLeverageYieldApiV2 {
   ): Promise<Result<IntentHashResponseV2>> {
     return this.request(
       '/leverage-yield/intents/hash',
-      { method: 'POST', body: toJsonBody({ ...body, intent: LeverageYieldApiService.toWireIntent(body.intent) }) },
+      { method: 'POST', body: toJsonBody({ ...body, intent: toWireIntent(body.intent) }) },
       schemas.IntentHashResponseSchema,
       config,
     );
@@ -458,7 +451,7 @@ export class LeverageYieldApiService implements ResultifiedLeverageYieldApiV2 {
     body: IntentExtraDataRequestV2,
     config?: RequestOverrideConfig,
   ): Promise<Result<IntentExtraDataResponseV2>> {
-    const normalized = body.intent ? { ...body, intent: LeverageYieldApiService.toWireIntent(body.intent) } : body;
+    const normalized = body.intent ? { ...body, intent: toWireIntent(body.intent) } : body;
     return this.request(
       '/leverage-yield/intents/extra-data',
       { method: 'POST', body: toJsonBody(normalized) },
@@ -518,7 +511,7 @@ export class LeverageYieldApiService implements ResultifiedLeverageYieldApiV2 {
   ): Promise<Result<SubmitTxResponseV2>> {
     return this.request(
       '/leverage-yield/submit-tx',
-      { method: 'POST', body: toJsonBody({ ...body, intent: LeverageYieldApiService.toWireIntent(body.intent) }) },
+      { method: 'POST', body: toJsonBody({ ...body, intent: toWireIntent(body.intent) }) },
       schemas.SubmitTxResponseSchema,
       config,
     );

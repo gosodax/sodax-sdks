@@ -20,10 +20,8 @@ import {
   type MoneyMarketWithdrawParams,
   getUnmetMpcPayoutMinimum,
 } from '@sodax/dapp-kit';
-import { buildMmDeliveryParams } from '@/lib/mmBtc';
 import { DeliverableLiquidityNotice } from '@/components/shared/DeliverableLiquidityNotice';
 import { useUnmetDeliverableLiquidity } from '@/hooks/useDeliverableLiquidity';
-import { useBtcTradingBalance } from '@/hooks/useBtcTradingBalance';
 import { useAppStore } from '@/zustand/useAppStore';
 import {
   formatDecimalForDisplay,
@@ -85,12 +83,6 @@ export function WithdrawModal({
   const { address: srcAddress } = useXAccount({ xChainId: srcChainKey });
   const { address: dstAddress } = useXAccount({ xChainId: dstChainKey });
 
-  // BTC delivery goes to the Bound Exchange trading wallet; needs a signed-in session (balance not required).
-  const { isBitcoin: isBtcDelivery, tradingAddress: deliveryTradingAddress } = useBtcTradingBalance({
-    chainId: dstChainKey,
-  });
-  const btcDeliveryNotReady = isBtcDelivery && !!dstAddress && !deliveryTradingAddress;
-
   const isSameChain = srcChainKey === dstChainKey;
 
   const nearStorage = useNearStorageGate({
@@ -106,14 +98,6 @@ export function WithdrawModal({
     if (!amount || !srcAddress) return undefined;
     if (!isSameChain && !dstAddress) return undefined;
 
-    const crossChainParams = buildMmDeliveryParams({
-      dstChainKey,
-      dstAddress,
-      isSameChain,
-      btcTradingAddress: deliveryTradingAddress,
-    });
-    if (crossChainParams === null) return undefined; // BTC delivery requires a connected destination wallet
-
     const normalizedAmount = amount.replace(',', '.');
     const parsedAmount = parseUnits(normalizedAmount, destinationToken.decimals);
 
@@ -123,9 +107,9 @@ export function WithdrawModal({
       token: destinationToken.address,
       amount: parsedAmount,
       action: 'withdraw' as const,
-      ...crossChainParams,
+      ...(isSameChain ? {} : { dstChainKey, dstAddress }),
     };
-  }, [amount, srcAddress, dstAddress, srcChainKey, dstChainKey, destinationToken, isSameChain, deliveryTradingAddress]);
+  }, [amount, srcAddress, dstAddress, srcChainKey, dstChainKey, destinationToken, isSameChain]);
 
   const unmetPayoutMinimum =
     destinationToken && params?.amount
@@ -270,12 +254,6 @@ export function WithdrawModal({
                 >
                   Open wallet menu
                 </button>
-              </p>
-            )}
-            {btcDeliveryNotReady && (
-              <p className="text-xs text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg border border-amber-200 dark:border-amber-800">
-                Sign in to the <strong>Bitcoin Trading Wallet</strong> section on the Money Market page to receive the
-                withdrawn BTC.
               </p>
             )}
           </div>

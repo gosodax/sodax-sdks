@@ -195,7 +195,11 @@
               {
                 "group": "Bitcoin",
                 "icon": "bitcoin-sign",
-                "pages": ["developers/how-to/bitcoin-integration"]
+                "pages": [
+                  "developers/how-to/bitcoin-integration",
+                  "bitcoin/swap-with-api",
+                  "bitcoin/swap-with-sdk"
+                ]
               },
               {
                 "group": "Stellar",

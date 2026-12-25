@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AtomicityNotSupportedError,
   decodeAbiParameters,
@@ -18,6 +18,7 @@ import type {
   TokenInfo,
 } from '@sodax/types';
 import {
+  bitcoinSupportedTokens,
   ChainKeys,
   DEFAULT_BACKEND_API_TIMEOUT,
   DEFAULT_RELAY_TX_TIMEOUT,
@@ -97,31 +98,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// Bitcoin USER mode — createBridgeIntent invariants
-
-const BTC = ChainKeys.BITCOIN_MAINNET;
-// Must be checksum-valid: encodeAddress rejects malformed Bitcoin recipients.
-const BTC_USER_ADDR = 'bc1qzy3rx3z4vemc3xgqzy3rx3z4vemc3xgq20evkx';
-const BTC_TOKEN = '0:0';
-const HUB_BTC_WALLET = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' as Address;
-
-const mockBtcProvider = mockBitcoinWalletProvider();
-
-const btcBridgeInput = (): BridgeParams<typeof BTC, false> =>
-  ({
-    raw: false,
-    walletProvider: mockBtcProvider,
-    params: {
-      srcAddress: BTC_USER_ADDR,
-      srcChainKey: BTC,
-      srcToken: BTC_TOKEN,
-      amount: 100_000n,
-      dstChainKey: BSC,
-      dstToken: SAMPLE_TOKEN,
-      recipient: SAMPLE_DST,
-    },
-  }) as BridgeParams<typeof BTC, false>;
-
 describe('BridgeService.getFee — global-fee fallback', () => {
   it('falls back to the global fee, charges a per-call partnerFee, and 0n when no fee is configured', () => {
     // Regression: a global `fee` with no `bridge.partnerFee` was silently dropped.
@@ -135,129 +111,6 @@ describe('BridgeService.getFee — global-fee fallback', () => {
     const perCall = { address: '0x4444444444444444444444444444444444444444', percentage: 100 } as const;
     expect(sodax.bridge.getFee(1_000_000n, perCall)).toBe(10_000n);
     expect(sodax.bridge.getFee(1_000_000n)).toBe(0n);
-  });
-});
-
-describe('BridgeService.createBridgeIntent — Bitcoin USER mode', () => {
-  let ensureRadfiSpy: MockInstance<typeof sodax.spoke.bitcoin.radfi.ensureRadfiAccessToken>;
-  let depositSpy: MockInstance<typeof sodax.spoke.deposit>;
-
-  beforeEach(() => {
-    Object.defineProperty(sodax.spoke.bitcoin, 'walletMode', { value: 'USER', configurable: true });
-
-    vi.spyOn(sodax.spoke.bitcoin, 'getEffectiveWalletAddress').mockResolvedValue(BTC_USER_ADDR);
-    ensureRadfiSpy = vi.spyOn(sodax.spoke.bitcoin.radfi, 'ensureRadfiAccessToken').mockResolvedValue(undefined);
-    vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress').mockResolvedValue(HUB_BTC_WALLET);
-    vi.spyOn(sodax.config, 'getSpokeTokenFromOriginalAssetAddress').mockReturnValue({
-      address: BTC_TOKEN,
-      vault: '0xvault',
-      symbol: 'BTC',
-      decimals: 8,
-      hubAsset: '0x0000000000000000000000000000000000000b7c',
-    } as never);
-    // Short-circuit data encoding — the test only cares about the Bitcoin wiring before buildBridgeData.
-    vi.spyOn(sodax.bridge, 'buildBridgeData').mockReturnValue('0xdata');
-    depositSpy = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({
-      ok: true,
-      value: 'btctxhash',
-    });
-  });
-
-  afterEach(() => {
-    Object.defineProperty(sodax.spoke.bitcoin, 'walletMode', { value: 'TRADING', configurable: true });
-    vi.restoreAllMocks();
-    vi.clearAllMocks();
-  });
-
-  it('derives the hub wallet from the personal address, skips Radfi auth and EVM simulation', async () => {
-    const getEffectiveSpy = vi.spyOn(sodax.spoke.bitcoin, 'getEffectiveWalletAddress');
-    const getHubSpy = vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress');
-
-    const result = await sodax.bridge.createBridgeIntent(btcBridgeInput());
-
-    expectOk(result);
-    // Bound Exchange auth is TRADING-only.
-    expect(ensureRadfiSpy).not.toHaveBeenCalled();
-    // The hub skips EVM simulation for Bitcoin USER deposits.
-    expect(depositSpy).toHaveBeenCalledWith(expect.objectContaining({ skipSimulation: true }));
-    // The personal address (not a trading address) drives hub wallet derivation and the deposit.
-    expect(getEffectiveSpy).toHaveBeenCalledWith(BTC_USER_ADDR);
-    expect(getHubSpy).toHaveBeenCalledWith(BTC_USER_ADDR, BTC);
-    expect(depositSpy).toHaveBeenCalledWith(expect.objectContaining({ srcAddress: BTC_USER_ADDR }));
-  });
-
-  it('rejects a native-BTC deposit below the 546 sat dust limit', async () => {
-    const dustInput = btcBridgeInput();
-    const result = await sodax.bridge.createBridgeIntent({
-      ...dustInput,
-      params: { ...dustInput.params, amount: 100n },
-    });
-
-    const error = expectErr(result, 'VALIDATION_FAILED');
-    expect(error.message).toContain('Invalid amount');
-    expect(error.message).toContain('dust limit');
-  });
-});
-
-describe('BridgeService.createBridgeIntent — BTC destination post-fee dust', () => {
-  // The fee is charged on the hub in 18-decimal units, so treating a fixed wei-denominated `amount` as sats would
-  // inflate it by 10^10.
-  const btcDestInput = (
-    amount: bigint,
-    partnerFee?: { address: Address; percentage: number } | { address: Address; amount: bigint },
-  ): BridgeParams<typeof BSC, false> =>
-    ({
-      raw: false,
-      walletProvider: mockEvmProvider,
-      ...(partnerFee ? { extras: { partnerFee } } : {}),
-      params: {
-        srcAddress: SAMPLE_USER,
-        srcChainKey: BSC,
-        srcToken: SAMPLE_TOKEN,
-        amount,
-        dstChainKey: BTC,
-        dstToken: BTC_TOKEN,
-        recipient: BTC_USER_ADDR,
-      },
-    }) as BridgeParams<typeof BSC, false>;
-
-  const FEE_ADDR = '0x6666666666666666666666666666666666666666' as Address;
-
-  beforeEach(() => {
-    // Full XToken shape: the hub-unit dust math reads `decimals` and `hubAsset` off both endpoints.
-    vi.spyOn(sodax.config, 'getSpokeTokenFromOriginalAssetAddress').mockReturnValue({
-      address: BTC_TOKEN,
-      vault: '0xvault',
-      symbol: 'BTC',
-      decimals: 8,
-      hubAsset: '0xbtchub',
-    } as never);
-    vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress').mockResolvedValue(HUB_BTC_WALLET);
-    vi.spyOn(sodax.bridge, 'buildBridgeData').mockReturnValue('0xdata');
-    vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: '0xtxhash' });
-  });
-
-  it('checks post-fee delivery against dust, taking a fixed fee as wei rather than sats', async () => {
-    // 100 bps of 600 sats → 6 sats fee → delivered 594 ≥ 546.
-    const percentage = await sodax.bridge.createBridgeIntent(
-      btcDestInput(600n, { address: FEE_ADDR, percentage: 100 }),
-    );
-    expectOk(percentage);
-
-    // 10^10 wei = exactly 1 sat worth. 547 sats − 1 sat = 546 ≥ 546 → passes. Before the hub-unit
-    // fix this path threw `fee.amount <= inputAmount` (10^10 wei vs 547 "sats").
-    const fixed = await sodax.bridge.createBridgeIntent(btcDestInput(547n, { address: FEE_ADDR, amount: 10n ** 10n }));
-    expectOk(fixed);
-
-    // 100 bps of 550 sats → delivered 544 < 546; 100 sats worth of fixed fee: 600 − 100 = 500 < 546.
-    for (const input of [
-      btcDestInput(550n, { address: FEE_ADDR, percentage: 100 }),
-      btcDestInput(600n, { address: FEE_ADDR, amount: 100n * 10n ** 10n }),
-    ]) {
-      const result = await sodax.bridge.createBridgeIntent(input);
-      const error = expectErr(result, 'VALIDATION_FAILED');
-      expect(error.message).toContain('Post-fee');
-    }
   });
 });
 
@@ -415,7 +268,7 @@ describe('BridgeService.buildBridgeData — shared fee/decimal basis', () => {
 
   it('encodes the delivered amount in the destination token’s units, not hub units', () => {
     const src = realToken(ARBITRUM, 'USDC');
-    const dst = realToken(BTC, 'BTC');
+    const dst = realToken(ChainKeys.BITCOIN_MPC_MAINNET, 'BTC');
     const amount = 1_000_000n; // 1 USDC at 6 dp
     const data = sodax.bridge.buildBridgeData(
       {
@@ -425,7 +278,7 @@ describe('BridgeService.buildBridgeData — shared fee/decimal basis', () => {
         amount,
         dstChainKey: dst.chainKey,
         dstToken: dst.address,
-        recipient: BTC_USER_ADDR,
+        recipient: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
       },
       src,
       dst,
@@ -564,6 +417,26 @@ describe('BridgeService.createBridgeIntent — Stacks raw srcPublicKey guard', (
     expectOk(passed);
     expect(depositSpy).toHaveBeenCalledWith(expect.objectContaining({ srcPublicKey }));
   });
+
+  it('asks a Taproot sender for srcPublicKey, and passes it through', async () => {
+    const input = (extras?: { srcPublicKey: string }) => ({
+      params: {
+        ...stacksRawBridgeInput().params,
+        srcChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+        srcAddress: 'bc1p2yt8xuv22yy2jhtlg957eyucfsf5wdegtq0gy6khz57hmkv2jrps2xhc5e',
+      } as const,
+      raw: true as const,
+      extras,
+    });
+    const deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: { payload: '0xraw' } });
+
+    expect(expectErr(await sodax.bridge.createBridgeIntent(input()), 'VALIDATION_FAILED').message).toContain(
+      'srcPublicKey',
+    );
+    expect(deposit).not.toHaveBeenCalled();
+    expectOk(await sodax.bridge.createBridgeIntent(input({ srcPublicKey: '02ab' })));
+    expect(deposit).toHaveBeenCalledWith(expect.objectContaining({ srcPublicKey: '02ab' }));
+  });
 });
 
 describe('BridgeService.createBridgeIntent — validation invariants', () => {
@@ -572,7 +445,7 @@ describe('BridgeService.createBridgeIntent — validation invariants', () => {
     // INTENT_CREATION_FAILED.
     const result = await sodax.bridge.createBridgeIntent({
       raw: false,
-      walletProvider: mockBtcProvider,
+      walletProvider: mockBitcoinWalletProvider(),
       params: {
         srcAddress: SAMPLE_USER,
         srcChainKey: BSC,
@@ -618,8 +491,8 @@ describe('BridgeService.createBridgeIntent — validation invariants', () => {
 
 describe('BridgeService.createBridgeIntent — Sonic-sourced hub-asset resolution', () => {
   const SONIC = ChainKeys.SONIC_MAINNET;
-  // BTC hub asset on Sonic (bitcoinSupportedTokens.BTC.hubAsset) — no Sonic spoke-token entry.
-  const BTC_HUB_ASSET = '0xeb0393893b5bf98a50073d6740738b08e575058b' as Address;
+  // Held on Sonic, where it has no spoke-token entry.
+  const BTC_HUB_ASSET = bitcoinSupportedTokens.BTC.hubAsset;
   // sodaBTC vault — bitcoinSupportedTokens.BTC.vault.
   const SODA_BTC_VAULT = '0x7A1A5555842Ad2D0eD274d09b5c4406a95799D5d';
 
@@ -2265,7 +2138,7 @@ describe('BridgeService.getBridgeableAmount — vault steps on the hub', () => {
   });
 
   it('resolves a hub asset held on Sonic the way bridge() does', async () => {
-    const btc = realToken(BTC, 'BTC');
+    const btc = realToken(ChainKeys.BITCOIN_MPC_MAINNET, 'BTC');
     const sonicBtc = { ...btc, chainKey: ChainKeys.SONIC_MAINNET, address: btc.hubAsset };
     const BTC_CAP = 1_000_000_000n;
     const BTC_RESERVE = 250_000_000n;

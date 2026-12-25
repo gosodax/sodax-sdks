@@ -19,7 +19,6 @@ export const RelayChainIdMap = {
   [ChainKeys.LIGHTLINK_MAINNET]: 27756n,
   [ChainKeys.NEAR_MAINNET]: 15n,
   [ChainKeys.ETHEREUM_MAINNET]: 2n,
-  [ChainKeys.BITCOIN_MAINNET]: 627463n,
   [ChainKeys.REDBELLY_MAINNET]: 726564n,
   [ChainKeys.KAIA_MAINNET]: 27489n,
   [ChainKeys.STACKS_MAINNET]: 60n,
@@ -33,6 +32,7 @@ export const RelayChainIdMap = {
   [ChainKeys.TON_MAINNET]: 607n,
   [ChainKeys.ZCASH_MAINNET]: 133n,
   [ChainKeys.CARDANO_MAINNET]: 1815n,
+  [ChainKeys.BITCOIN_MPC_MAINNET]: 322n,
 } as const satisfies Record<ChainKey, bigint>;
 
 export type IntentChainId = (typeof RelayChainIdMap)[keyof typeof RelayChainIdMap];
@@ -277,20 +277,6 @@ export const baseChainInfo = {
       contractUrl: 'https://etherscan.io/address/',
     },
   },
-  [ChainKeys.BITCOIN_MAINNET]: {
-    name: 'Bitcoin',
-    key: ChainKeys.BITCOIN_MAINNET,
-    type: 'BITCOIN',
-    chainId: 'bitcoin',
-    mainnet: true,
-    logo: chainLogo(ChainKeys.BITCOIN_MAINNET),
-    explorer: {
-      baseUrl: 'https://mempool.space/',
-      txUrl: 'https://mempool.space/tx/',
-      addressUrl: 'https://mempool.space/address/',
-      contractUrl: 'https://mempool.space/address/',
-    },
-  },
   [ChainKeys.REDBELLY_MAINNET]: {
     name: 'Redbelly',
     key: ChainKeys.REDBELLY_MAINNET,
@@ -447,6 +433,21 @@ export const baseChainInfo = {
       txUrl: 'https://cardanoscan.io/transaction/',
       addressUrl: 'https://cardanoscan.io/address/',
       contractUrl: 'https://cardanoscan.io/address/',
+    },
+  },
+  [ChainKeys.BITCOIN_MPC_MAINNET]: {
+    name: 'Bitcoin',
+    key: ChainKeys.BITCOIN_MPC_MAINNET,
+    type: 'BITCOIN',
+    // The relay's internal routing id for Bitcoin.
+    chainId: 322,
+    mainnet: true,
+    logo: chainLogo(ChainKeys.BITCOIN_MPC_MAINNET),
+    explorer: {
+      baseUrl: 'https://mempool.space/',
+      txUrl: 'https://mempool.space/tx/',
+      addressUrl: 'https://mempool.space/address/',
+      contractUrl: 'https://mempool.space/address/',
     },
   },
 } as const satisfies Record<ChainKey, BaseChainInfo<ChainType>>;

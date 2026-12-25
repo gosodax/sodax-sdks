@@ -44,6 +44,7 @@ import {
   isTonChainKey,
   isZcashChainKey,
   isCardanoChainKey,
+  isValidWalletProviderForChainKey,
   isMpcRelayChainKey,
   isHubChainKey,
   isEvmChainKey,
@@ -179,6 +180,11 @@ export function isStacksChainKeyType(value: SpokeChainKey): value is StacksChain
   return isStacksChainKey(value);
 }
 
+/** A raw deposit needs `srcPublicKey` from an address that does not reveal the key: Stacks, and Bitcoin Taproot. */
+export function rawTxNeedsPublicKey(chainKey: SpokeChainKey, address: string): boolean {
+  return isStacksChainKeyType(chainKey) || (isBitcoinChainKeyType(chainKey) && /^bc1p/i.test(address));
+}
+
 export function isTronChainKeyType(value: SpokeChainKey): value is TronChainKey {
   return isTronChainKey(value);
 }
@@ -291,7 +297,7 @@ export function isUndefinedOrValidWalletProviderForChainKey<K extends SpokeChain
   chainKey: K,
   walletProvider: IWalletProvider | undefined,
 ): walletProvider is GetWalletProviderType<K> | undefined {
-  return walletProvider === undefined || getChainType(chainKey) === walletProvider.chainType;
+  return walletProvider === undefined || isValidWalletProviderForChainKey(chainKey, walletProvider);
 }
 
 export function isOptionalBitcoinWalletProviderType(

@@ -26,8 +26,8 @@ import { isAddress, isHex } from 'viem';
 import type { PendingBatch } from './activity';
 
 /**
- * Wallet families this widget can sign for. Bitcoin is deliberately absent: it settles through a
- * funded Bound trading wallet rather than a signed swaps-API payload, so it is a separate flow.
+ * Wallet families this widget can sign for. Bitcoin is deliberately absent: its wallets
+ * only sign, so the widget would have to broadcast the payment itself, and a deposit takes a block to confirm.
  */
 export const EXECUTABLE_CHAIN_TYPES = ['EVM', 'SOLANA', 'SUI', 'STELLAR', 'NEAR', 'STACKS', 'INJECTIVE'] as const;
 

@@ -13,19 +13,17 @@ import { retry } from '../../utils/retry.js';
 import type {
   RelayAction,
   RelayExtraData,
-  OnDemandRelayData,
   IntentDeliveryInfo,
   IntentRelayRequest,
   WaitUntilIntentExecutedPayload,
   RelayTxStatus,
   PacketData,
 } from '../../types/relay-types.js';
-import { isBitcoinChainKeyType, isSolanaChainKeyType } from '../../guards.js';
+import { isSolanaChainKeyType } from '../../guards.js';
 
 export type {
   RelayAction,
   RelayExtraData,
-  OnDemandRelayData,
   IntentDeliveryInfo,
   IntentRelayRequest,
   WaitUntilIntentExecutedPayload,
@@ -113,13 +111,11 @@ export type IntentRelayRequestParams = SubmitTxParams | GetTransactionPacketsPar
 
 export type RelayAndWaitParams = {
   srcTxHash: string;
-  // Required for split-tx chains (Solana, Bitcoin); Bitcoin on-demand passes an `OnDemandRelayData` object.
-  data?: RelayExtraData | OnDemandRelayData;
+  // Required for split-tx chains (Solana).
+  data?: RelayExtraData;
   chainKey: SpokeChainKey;
   relayerApiEndpoint: HttpUrl;
   timeout: number | undefined;
-  // Poll id when it differs from the submit hash (Bitcoin on-demand polls `od:<keccak256(payload_hex)>`).
-  pollTxHash?: string;
 };
 
 /** Per-attempt HTTP budget for a single relay request, so a hung connection can't stall polling. */
@@ -367,13 +363,13 @@ export async function waitUntilIntentExecuted(payload: WaitUntilIntentExecutedPa
  */
 export async function relayTxAndWaitPacket(params: RelayAndWaitParams): Promise<Result<PacketData>> {
   try {
-    const { srcTxHash, data, chainKey, relayerApiEndpoint, pollTxHash } = params;
+    const { srcTxHash, data, chainKey, relayerApiEndpoint } = params;
     // A destructuring default fires only on `undefined` and would let NaN through.
     const timeout = resolveTimeoutMs(params.timeout, DEFAULT_RELAY_TX_TIMEOUT);
     const intentRelayChainId = getIntentRelayChainId(chainKey).toString();
 
-    const isSplitTxChain = isSolanaChainKeyType(chainKey) || isBitcoinChainKeyType(chainKey);
-    invariant(!isSplitTxChain || data !== undefined, 'Data is required for Solana and Bitcoin chain keys');
+    const isSplitTxChain = isSolanaChainKeyType(chainKey);
+    invariant(!isSplitTxChain || data !== undefined, 'Data is required for Solana chain keys');
 
     const submitPayload: IntentRelayRequest<'submit'> = {
       action: 'submit',
@@ -394,7 +390,7 @@ export async function relayTxAndWaitPacket(params: RelayAndWaitParams): Promise<
 
     return await waitUntilIntentExecuted({
       intentRelayChainId,
-      srcTxHash: pollTxHash ?? srcTxHash,
+      srcTxHash,
       timeout,
       apiUrl: relayerApiEndpoint,
     });

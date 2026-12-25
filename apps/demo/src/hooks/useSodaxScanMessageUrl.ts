@@ -11,10 +11,8 @@ export interface UseSodaxScanMessageUrlResult {
 /**
  * Polling options for {@link useSodaxScanMessageUrl}.
  *
- * Defaults are tuned for cross-chain messages (especially Bitcoin on-demand borrow/withdraw) that can
- * take longer than a few seconds to appear in SodaxScan's index after the relay reports executed —
- * a wider window lets the link resolve once the message is indexed instead of giving up while it is
- * still propagating (which would otherwise leave no link at all for od:<hash> ids, no explorer fallback).
+ * Defaults are tuned for cross-chain messages, which can take longer than a few seconds to appear in
+ * SodaxScan's index after the relay reports executed.
  */
 export interface UseSodaxScanMessageUrlOptions {
   /** Max number of re-fetch attempts before giving up. Default: 10. */

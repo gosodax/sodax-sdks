@@ -4,9 +4,6 @@
 // has to hand-roll the per-chain dispatch below. Remaining gaps this file works around:
 //
 // a. No shared sign+broadcast hook/utility — every consumer hand-rolls the per-chain dispatch below.
-//    Bitcoin is the one chain not handled here: its 2-of-2 Bound Exchange trading wallet needs the
-//    SDK's BitcoinSpokeService.signAndSubmitRawTransaction (sign → Bound co-sign + broadcast), which
-//    SwapCard calls directly with the client's Bound session.
 // b. No `IntentResponseV2` → `IntentRequestV2` converter (see ./mappers.ts).
 // c. `approve` cannot auto-invalidate the `['swapsApi','allowance']` query — confirmation happens
 //    client-side, so callers refetch allowance manually. Signing/confirming an approve plan is the
@@ -37,8 +34,9 @@ import type {
   SuiRawTransaction,
   TxReturnType,
 } from '@sodax/dapp-kit';
-import { getEvmViemChain, type EvmChainKey } from '@sodax/dapp-kit';
+import { getEvmViemChain, isBitcoinWalletProviderType, type EvmChainKey } from '@sodax/dapp-kit';
 import { getXChainType } from '@sodax/wallet-sdk-react';
+import { signAndBroadcastBitcoinPsbt } from '@/lib/signAndBroadcastBitcoinPsbt';
 
 export class SwapsApiSignError extends Error {
   constructor(
@@ -130,16 +128,15 @@ export async function signAndBroadcastSwapsApiTx(args: {
       return await injective.signAndSendTransaction(tx as InjectiveRawTransaction);
     }
     case 'BITCOIN':
-      // Bitcoin is signable but not through this wallet-only dispatcher: the 2-of-2 Bound Exchange
-      // trading wallet needs the SDK's BitcoinSpokeService.signAndSubmitRawTransaction (sign → Bound
-      // co-sign + broadcast), which requires the client's Bound session + relay identity. SwapCard
-      // routes Bitcoin source there directly, so this branch should not be reached.
-      throw new SwapsApiSignError(
-        chainKey,
-        'sdk-gap',
-        'Bitcoin must be signed + submitted via BitcoinSpokeService.signAndSubmitRawTransaction (Bound trading-wallet flow), not this wallet-only dispatcher.',
-        tx,
-      );
+      if (!isBitcoinWalletProviderType(walletProvider) || !('psbt' in tx) || typeof tx.psbt !== 'string') {
+        throw new SwapsApiSignError(
+          chainKey,
+          'malformed-payload',
+          'Bitcoin: expected a PSBT and a Bitcoin wallet.',
+          tx,
+        );
+      }
+      return await signAndBroadcastBitcoinPsbt(tx.psbt, walletProvider);
     default:
       throw new SwapsApiSignError(chainKey, 'sdk-gap', `Unknown chain type for ${chainKey}`, tx);
   }
@@ -155,6 +152,7 @@ export function isSignableSwapsApiChain(chainKey: SpokeChainKey): boolean {
     chainType === 'SOLANA' ||
     chainType === 'STELLAR' ||
     chainType === 'STACKS' ||
-    chainType === 'INJECTIVE'
+    chainType === 'INJECTIVE' ||
+    chainType === 'BITCOIN'
   );
 }

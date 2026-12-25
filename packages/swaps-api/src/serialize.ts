@@ -1,4 +1,4 @@
-import type { IntentRequestV2 } from '@sodax/types';
+import type { IntentRequestV2, IntentResponseV2 } from '@sodax/types';
 import { SwapsApiError } from './errors.js';
 
 const INTENT_BIGINT_FIELDS = [
@@ -18,7 +18,7 @@ const isIntentBigintField = (key: string): key is IntentBigintField =>
   (INTENT_BIGINT_FIELDS as readonly string[]).includes(key);
 
 /** Converts the bigint fields to decimal strings. A `bigint` in any other field throws `VALIDATION_ERROR`. */
-export function serializeIntentRequest(intent: IntentRequestV2): SerializedIntentRequest {
+export function serializeIntentRequest(intent: IntentRequestV2 | IntentResponseV2): SerializedIntentRequest {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(intent)) {
     if (typeof value === 'bigint') {

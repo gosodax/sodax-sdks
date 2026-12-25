@@ -6,6 +6,9 @@ declare global {
   }
 }
 
+/** Esplora REST base used to read Bitcoin and to broadcast payments. */
+export const BITCOIN_RPC_URL = process.env.BITCOIN_RPC_URL ?? 'https://blockstream.info/api';
+
 export function chainIdToChainName(chainId: SpokeChainKey): string {
   return spokeChainConfig[chainId].chain.name;
 }
@@ -68,6 +71,7 @@ export const availableChains: ChainUI[] = [
   ChainKeys.SOLANA_MAINNET,
   ChainKeys.TRON_MAINNET,
   ChainKeys.XRP_MAINNET,
+  ChainKeys.BITCOIN_MPC_MAINNET,
   ChainKeys.BASE_MAINNET,
   ChainKeys.ARBITRUM_MAINNET,
   ChainKeys.SUI_MAINNET,

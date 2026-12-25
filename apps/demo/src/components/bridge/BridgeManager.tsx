@@ -11,7 +11,6 @@ import {
   useGetBridgeableAmount,
   useSodaxContext,
   useBalances,
-  loadRadfiSession,
   ChainKeys,
   type SpokeChainKey,
   type XToken,
@@ -136,11 +135,6 @@ export function BridgeManager() {
   const handleOpenDialog = () => {
     if (!fromToken || !toToken || !fromAccount.address || !toAccount.address) return;
 
-    const recipient =
-      toChainKey === ChainKeys.BITCOIN_MAINNET && toAccount.address
-        ? (loadRadfiSession(toAccount.address)?.tradingAddress ?? toAccount.address)
-        : toAccount.address;
-
     setOrder({
       srcChainKey: fromChainKey,
       srcToken: fromToken.address,
@@ -148,7 +142,7 @@ export function BridgeManager() {
       amount: parseUnits(fromAmount || '0', fromToken.decimals),
       dstChainKey: toChainKey,
       dstToken: toToken.address,
-      recipient,
+      recipient: toAccount.address,
     });
     setDialogOpen(true);
   };
@@ -249,16 +243,7 @@ export function BridgeManager() {
           <div className="grow">
             <Label htmlFor="toAddress">Destination address</Label>
             <div className="flex items-center gap-2">
-              <Input
-                id="toAddress"
-                type="text"
-                value={
-                  toChainKey === ChainKeys.BITCOIN_MAINNET && toAccount.address
-                    ? (loadRadfiSession(toAccount.address)?.tradingAddress ?? toAccount.address)
-                    : (toAccount.address ?? '')
-                }
-                disabled
-              />
+              <Input id="toAddress" type="text" value={toAccount.address ?? ''} disabled />
               {toAccount.address ? (
                 <Button
                   onClick={() => {

@@ -173,3 +173,27 @@ describe('rawTxSchemaForChainKey — Tron', () => {
     expect(v.safeParse(schema, body).success).toBe(false);
   });
 });
+
+describe('rawTxSchemaForChainKey — Bitcoin', () => {
+  const tx = {
+    from: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
+    to: 'bc1qreserve',
+    value: '20000',
+    data: 'ab'.repeat(32),
+    token: 'BTC',
+    psbt: 'cHNidP8BAP0=',
+  };
+  const schema = rawTxSchemaForChainKey(ChainKeys.BITCOIN_MPC_MAINNET);
+
+  it('converts the satoshis to a bigint and keeps the PSBT to sign', () => {
+    expect(v.parse(schema, tx)).toEqual({ ...tx, value: 20_000n });
+  });
+
+  it.each([
+    ['a value that is not a number', { ...tx, value: 'abc' }],
+    ['no PSBT', { ...tx, psbt: undefined }],
+    ['no memo', { ...tx, data: undefined }],
+  ])('rejects %s', (_label, body) => {
+    expect(v.safeParse(schema, body).success).toBe(false);
+  });
+});

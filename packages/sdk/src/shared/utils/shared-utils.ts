@@ -1,6 +1,5 @@
 import { invariant } from './tiny-invariant.js';
-import { isBitcoinChainKeyType, isPartnerFeeAmount, isPartnerFeePercentage } from '../guards.js';
-import type { ConfigService } from '../config/ConfigService.js';
+import { isPartnerFeeAmount, isPartnerFeePercentage } from '../guards.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import type { SodaxErrorContext } from '../../errors/codes.js';
 import {
@@ -9,7 +8,6 @@ import {
   type Hex,
   type XToken,
   getChainType,
-  isNativeBitcoinToken,
   FEE_PERCENTAGE_SCALE,
   type PartnerFee,
   type QuoteType,
@@ -25,17 +23,6 @@ import type { AddressCodec } from '../chain/AddressCodec.js';
 export { parseToStroops } from '../../chains/stellar/stellar-utils.js';
 export { retry } from './retry.js';
 export { sleep } from './sleep.js';
-
-/** Native BTC is the only transfer denominated in satoshis (subject to `BITCOIN_DUST_SATS`); BTC-family tokens are 8-decimal. */
-export function isNativeBitcoinTransfer(
-  config: ConfigService,
-  chainKey: SpokeChainKey,
-  token: XToken | undefined,
-): boolean {
-  return (
-    isBitcoinChainKeyType(chainKey) && !!token && isNativeBitcoinToken(config.getChainConfig(chainKey), token.address)
-  );
-}
 
 export function getRandomBytes(length: number): Uint8Array {
   if (!globalThis.crypto?.getRandomValues) {
@@ -148,7 +135,8 @@ export function assertMpcPayoutAboveMinimum({
 
 /**
  * Recipient bytes for a hub release (`AssetManager.transfer` `to`), NOT the {@link encodeAddress} identity. Non-EVM
- * MPC chains get a left-padded 20-byte hash, EVM MPC a plain address; TON pays its wallet hash, Cardano the raw address.
+ * MPC chains get a left-padded 20-byte hash, EVM MPC a plain address; TON pays its wallet hash, Cardano the raw address,
+ * Bitcoin the output scriptPubKey.
  */
 export function encodeRecipient(spokeChainId: SpokeChainKey, address: string): Hex {
   const codec = addressCodecOf(spokeChainId);

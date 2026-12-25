@@ -28,7 +28,6 @@ import {
   type PartnerFee,
   type SodaxOptions,
   type LeverageYieldConfig,
-  type RadfiSigner,
 } from '@sodax/types';
 import { isAddress } from 'viem';
 import type { BackendApiService } from '../../backendApi/BackendApiService.js';
@@ -48,8 +47,6 @@ export type ConfigServiceConstructorParams = {
   fee?: PartnerFee;
   /** Global backend API key, sent as `x-api-key`; held outside the swappable `SodaxConfig`. */
   apiKey?: string;
-  /** RadFi/Bound request signer; held outside the swappable `SodaxConfig`. */
-  radfiSigner?: RadfiSigner;
 };
 
 /**
@@ -70,7 +67,6 @@ export class ConfigService {
   public readonly apiKey: string | undefined;
 
   /** Holds the function reference only, never a credential. */
-  public readonly radfiSigner: RadfiSigner | undefined;
 
   private initialized = false;
 
@@ -85,22 +81,12 @@ export class ConfigService {
   private hubAssetToXTokenMap!: Map<Address, XToken>;
 
   // `api` / `userConfig` are unused until initialize() fetches config.
-  constructor({
-    api,
-    config,
-    userConfig,
-    logger,
-    analytics,
-    fee,
-    apiKey,
-    radfiSigner,
-  }: ConfigServiceConstructorParams) {
+  constructor({ api, config, userConfig, logger, analytics, fee, apiKey }: ConfigServiceConstructorParams) {
     this.sodax = config;
     this.logger = logger ?? resolveLogger(undefined);
     this.analytics = analytics ?? noopAnalytics;
     this.fee = fee;
     this.apiKey = apiKey;
-    this.radfiSigner = radfiSigner;
     this.loadSodaxConfigDataStructures(config);
   }
 

@@ -1,3 +1,2 @@
 export * from './BitcoinSpokeService.js';
-export * from './RadfiProvider.js';
-export * from './btc-utils.js';
+export { readSignedBitcoinTx } from './bitcoin-tx.js';

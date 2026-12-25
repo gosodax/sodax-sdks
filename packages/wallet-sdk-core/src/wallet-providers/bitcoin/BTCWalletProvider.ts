@@ -142,6 +142,11 @@ export class BitcoinWalletProvider extends BaseWalletProvider<BitcoinWalletDefau
     }
     const { Psbt } = await import('bitcoinjs-lib');
     const psbt = Psbt.fromHex(signedPsbt, { network: this.network });
+    try {
+      psbt.finalizeAllInputs();
+    } catch {
+      // The wallet finalized the inputs already; an unsigned input still fails in `extractTransaction`.
+    }
     return psbt.extractTransaction().toHex();
   }
 

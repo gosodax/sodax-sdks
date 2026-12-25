@@ -7,11 +7,6 @@ const HOOKS_DIR = resolve(fileURLToPath(import.meta.url), '..');
 
 /** `nativeThrow` marks hooks whose SDK methods throw natively, so they need no `unwrapResult`. */
 const HOOKS: Array<{ path: string; nativeThrow?: true }> = [
-  { path: 'bitcoin/useEnsureRadfiAccessToken.ts', nativeThrow: true },
-  { path: 'bitcoin/useFundTradingWallet.ts', nativeThrow: true },
-  { path: 'bitcoin/useRadfiAuth.ts', nativeThrow: true },
-  { path: 'bitcoin/useRadfiWithdraw.ts', nativeThrow: true },
-  { path: 'bitcoin/useRenewUtxos.ts', nativeThrow: true },
   { path: 'bridge/useBridge.ts' },
   { path: 'bridge/useBridgeApprove.ts' },
   { path: 'bridge/useBridgeWithApproval.ts' },
