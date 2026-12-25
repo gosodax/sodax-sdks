@@ -138,7 +138,7 @@ Storage blocking or simultaneous tabs prevent an exactly-once analytics guarante
 
 ## Not yet
 
-- **CI.** `Build Apps` in `.github/workflows/ci.yml` does not build this app, so a broken
+- **CI.** No job in `.github/workflows/ci.yml` builds this app, so a broken
   production build is not caught before deploy.
 - **Bundle.** The entry chunk is a single ~10.6 MB (~2.5 MB gzipped) file with no code splitting,
   and it includes wallet code for families this widget cannot execute.

@@ -51,8 +51,10 @@ pnpm test             # unit tests, plus the release and CI script tests
 pnpm check:ai         # when you change packages/skills
 ```
 
-CI runs more than this: `check:circular-deps`, `check:type-casts`, `check:knip`, `check-exports`, the
-package and app builds, and the docs gates (`check:doc-links`, `check:docs-nav`, `check:docs-pages`,
+CI runs `pnpm check:lint`, which fails on lint errors instead of fixing them, so commit what `pnpm lint`
+changes. Warnings do not fail. It also runs more than the list above: `check:circular-deps`,
+`check:type-casts`, `check:knip`, `check-exports`, the package and app builds, a browser boot of the
+demo, and the docs gates (`check:doc-links`, `check:docs-nav`, `check:docs-pages`,
 `check:docs-examples`, `check:ai-dev-files`, plus `pnpm docs:validate`). See
 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) for the full list, and run the ones that
 cover what you changed.
