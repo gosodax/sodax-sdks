@@ -19,7 +19,7 @@ export function findEntries(packageDir) {
     if (after === undefined) return [{ id, file: resolve(packageDir, before) }];
     return readdirSync(join(packageDir, before))
       .sort()
-      .map(match => ({ id: id.replace('*', match), file: resolve(packageDir, before + match + after) }))
+      .map(match => ({ id: id.replaceAll('*', match), file: resolve(packageDir, before + match + after) }))
       .filter(({ file }) => existsSync(file));
   });
 }
