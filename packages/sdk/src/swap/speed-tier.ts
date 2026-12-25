@@ -19,6 +19,7 @@ export type SwapSpeedTierParams = {
  * to SODAX until the solver fill. Sending the source transaction and the destination payout come on top.
  */
 export const SPEED_TIER_SECONDS = {
+  /** The received token is a sodaAsset. */
   sodaAsset: 20,
   default: 40,
   /** @deprecated No longer applied. Use {@link SPEED_TIER_SOURCE_ADJUSTMENT_SECONDS}. */
@@ -53,9 +54,8 @@ export function estimateSwapSpeedTier(
   { srcToken, dstToken }: SwapSpeedTierParams,
   isSodaAssetRelated: (vault: Address) => boolean,
 ): SwapSpeedTierResult {
-  const eitherSodaAsset = isSodaAssetRelated(srcToken.vault) || isSodaAssetRelated(dstToken.vault);
-
-  const baseSeconds = eitherSodaAsset ? SPEED_TIER_SECONDS.sodaAsset : SPEED_TIER_SECONDS.default;
+  // Only the received token sets the base: selling a sodaAsset does not make the swap faster.
+  const baseSeconds = isSodaAssetRelated(dstToken.vault) ? SPEED_TIER_SECONDS.sodaAsset : SPEED_TIER_SECONDS.default;
   const estimatedSeconds = baseSeconds + (SPEED_TIER_SOURCE_ADJUSTMENT_SECONDS[srcToken.chainKey] ?? 0);
 
   return { tier: secondsToTier(estimatedSeconds), estimatedSeconds };

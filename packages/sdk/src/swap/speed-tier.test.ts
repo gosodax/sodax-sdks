@@ -44,12 +44,21 @@ describe('estimateSwapSpeedTier', () => {
     ).toEqual({ tier: row.tier, estimatedSeconds: row.estimatedSeconds });
   });
 
-  it('uses the sodaAsset base when only one side is a sodaAsset', () => {
+  it.each([
+    { src: ChainKeys.BSC_MAINNET, toSodaAsset: 20, toPlain: 40 },
+    { src: ChainKeys.ETHEREUM_MAINNET, toSodaAsset: 55, toPlain: 75 },
+    { src: ChainKeys.XRP_MAINNET, toSodaAsset: 35, toPlain: 55 },
+    { src: ChainKeys.SONIC_MAINNET, toSodaAsset: 10, toPlain: 30 },
+  ])('picks the base from the received token only, from $src', ({ src, toSodaAsset, toPlain }) => {
     const plain = token(ChainKeys.BSC_MAINNET, PLAIN_VAULT);
     const soda = token(ChainKeys.BSC_MAINNET, SODA_VAULT);
 
-    expect(estimateSwapSpeedTier({ srcToken: soda, dstToken: plain }, isSodaAsset).estimatedSeconds).toBe(20);
-    expect(estimateSwapSpeedTier({ srcToken: plain, dstToken: soda }, isSodaAsset).estimatedSeconds).toBe(20);
+    expect(
+      estimateSwapSpeedTier({ srcToken: token(src, PLAIN_VAULT), dstToken: soda }, isSodaAsset).estimatedSeconds,
+    ).toBe(toSodaAsset);
+    expect(
+      estimateSwapSpeedTier({ srcToken: token(src, SODA_VAULT), dstToken: plain }, isSodaAsset).estimatedSeconds,
+    ).toBe(toPlain);
   });
 
   it.each([

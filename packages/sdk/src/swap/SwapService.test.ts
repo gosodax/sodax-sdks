@@ -1289,7 +1289,7 @@ describe('SwapService.getSwapSpeedTier', () => {
     // Regression test for a case-sensitivity bug: packaged reserve addresses (from SodaTokens) are
     // EIP-55 checksummed mixed-case, but ConfigService.isMoneyMarketReserveAsset lowercases its
     // query — so the Set backing it must be normalized too, or every checksummed entry silently
-    // misses and every sodaAsset pair reports the slow default tier instead of the fast one.
+    // misses and every swap to a sodaAsset reports the slow default tier instead of the fast one.
     const reserveHubAsset = sodax.config
       .getMoneyMarketReserveAssets()
       .find(address => address !== address.toLowerCase());
@@ -1299,15 +1299,6 @@ describe('SwapService.getSwapSpeedTier', () => {
 
     const result = sodax.swaps.getSwapSpeedTier({
       srcToken: {
-        symbol: 'RESERVE',
-        name: 'Reserve',
-        decimals: 18,
-        address: reserveHubAsset,
-        chainKey: ChainKeys.BSC_MAINNET,
-        hubAsset: reserveHubAsset,
-        vault: reserveHubAsset,
-      },
-      dstToken: {
         symbol: 'PLAIN',
         name: 'Plain',
         decimals: 18,
@@ -1315,6 +1306,15 @@ describe('SwapService.getSwapSpeedTier', () => {
         chainKey: ChainKeys.BSC_MAINNET,
         hubAsset: '0x2222222222222222222222222222222222222222',
         vault: '0x2222222222222222222222222222222222222222',
+      },
+      dstToken: {
+        symbol: 'RESERVE',
+        name: 'Reserve',
+        decimals: 18,
+        address: reserveHubAsset,
+        chainKey: ChainKeys.BSC_MAINNET,
+        hubAsset: reserveHubAsset,
+        vault: reserveHubAsset,
       },
     });
 
@@ -1329,8 +1329,12 @@ describe('SwapService.getSwapSpeedTier', () => {
       tier: 'slow',
       estimatedSeconds: SPEED_TIER_SECONDS.default,
     });
-    // The stablecoin side is still a sodaAsset, so the common route keeps its fast tier.
+    // Buying a stock with a stablecoin is slow; selling it for the stablecoin, a sodaAsset, is fast.
     expect(sodax.swaps.getSwapSpeedTier({ srcToken: robinhood.USDG, dstToken: robinhood.AAPL })).toEqual({
+      tier: 'slow',
+      estimatedSeconds: SPEED_TIER_SECONDS.default,
+    });
+    expect(sodax.swaps.getSwapSpeedTier({ srcToken: robinhood.AAPL, dstToken: robinhood.USDG })).toEqual({
       tier: 'fast',
       estimatedSeconds: SPEED_TIER_SECONDS.sodaAsset,
     });
