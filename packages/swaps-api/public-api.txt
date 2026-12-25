@@ -269,7 +269,13 @@ export const IntentStateSchema: v.ObjectSchema<{
     readonly pendingPayment: v.BooleanSchema<undefined>;
 }, undefined>;
 export const StatusResponseSchema: v.ObjectSchema<{
-    readonly status: v.PicklistSchema<Data, undefined>;
+    readonly status: v.PicklistSchema<[
+        -1,
+        1,
+        2,
+        3,
+        4
+    ], undefined>;
     readonly fillTxHash: v.OptionalSchema<v.StringSchema<undefined>, undefined>;
 }, undefined>;
 export const SubmitIntentResponseSchema: v.ObjectSchema<{
@@ -277,11 +283,71 @@ export const SubmitIntentResponseSchema: v.ObjectSchema<{
 }, undefined>;
 export const SubmitTxResponseSchema: v.ObjectSchema<{
     readonly success: v.BooleanSchema<undefined>;
-    readonly data: v.ObjectSchema<Data, undefined>;
+    readonly data: v.ObjectSchema<{
+        readonly status: v.PicklistSchema<[
+            "inserted",
+            "duplicate"
+        ], undefined>;
+        readonly message: v.StringSchema<undefined>;
+    }, undefined>;
 }, undefined>;
 export const SubmitTxStatusResponseSchema: v.ObjectSchema<{
     readonly success: v.BooleanSchema<undefined>;
-    readonly data: v.ObjectSchema<Data, undefined>;
+    readonly data: v.ObjectSchema<{
+        readonly txHash: v.StringSchema<undefined>;
+        readonly srcChainKey: v.StringSchema<undefined>;
+        readonly status: v.PicklistSchema<[
+            "pending",
+            "relaying",
+            "relayed",
+            "posting_execution",
+            "posted_execution",
+            "solved",
+            "failed"
+        ], undefined>;
+        readonly operation: v.OptionalSchema<v.PicklistSchema<[
+            "swap",
+            "leverage_deposit",
+            "leverage_withdraw"
+        ], undefined>, undefined>;
+        readonly failedAtStep: v.OptionalSchema<v.PicklistSchema<[
+            "pending",
+            "relaying",
+            "relayed",
+            "posting_execution",
+            "posted_execution",
+            "solved",
+            "failed"
+        ], undefined>, undefined>;
+        readonly failureReason: v.OptionalSchema<v.StringSchema<undefined>, undefined>;
+        readonly processingAttempts: v.NumberSchema<undefined>;
+        readonly abandonedAt: v.OptionalSchema<v.StringSchema<undefined>, undefined>;
+        readonly relayedForRefundAt: v.OptionalSchema<v.StringSchema<undefined>, undefined>;
+        readonly result: v.OptionalSchema<v.ObjectSchema<{
+            readonly dstIntentTxHash: v.StringSchema<undefined>;
+            readonly packetData: v.OptionalSchema<v.ObjectSchema<{
+                readonly src_chain_id: v.NumberSchema<undefined>;
+                readonly src_tx_hash: v.StringSchema<undefined>;
+                readonly src_address: v.StringSchema<undefined>;
+                readonly status: v.PicklistSchema<[
+                    "pending",
+                    "validating",
+                    "executing",
+                    "executed"
+                ], undefined>;
+                readonly dst_chain_id: v.NumberSchema<undefined>;
+                readonly conn_sn: v.NumberSchema<undefined>;
+                readonly dst_address: v.StringSchema<undefined>;
+                readonly dst_tx_hash: v.StringSchema<undefined>;
+                readonly signatures: v.ArraySchema<v.StringSchema<undefined>, undefined>;
+                readonly payload: v.StringSchema<undefined>;
+            }, undefined>, undefined>;
+            readonly intent_hash: v.OptionalSchema<v.StringSchema<undefined>, undefined>;
+            readonly fillTxHash: v.OptionalSchema<v.StringSchema<undefined>, undefined>;
+        }, undefined>, undefined>;
+        readonly userMessage: v.OptionalSchema<v.StringSchema<undefined>, undefined>;
+        readonly intentCancelled: v.OptionalSchema<v.BooleanSchema<undefined>, undefined>;
+    }, undefined>;
 }, undefined>;
 export const makeApproveResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
     readonly tx: v.GenericSchema<unknown, RawTxReturnType>;
@@ -292,12 +358,52 @@ export const makeCancelIntentResponseSchema: (txSchema: v.GenericSchema<unknown,
 }, undefined>;
 export const makeCreateIntentResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
     readonly tx: v.GenericSchema<unknown, RawTxReturnType>;
-    readonly intent: v.ObjectSchema<Data, undefined>;
-    readonly relayData: v.ObjectSchema<Data, undefined>;
+    readonly intent: v.ObjectSchema<{
+        readonly intentId: v.StringSchema<undefined>;
+        readonly creator: v.StringSchema<undefined>;
+        readonly inputToken: v.StringSchema<undefined>;
+        readonly outputToken: v.StringSchema<undefined>;
+        readonly inputAmount: v.StringSchema<undefined>;
+        readonly minOutputAmount: v.StringSchema<undefined>;
+        readonly deadline: v.StringSchema<undefined>;
+        readonly allowPartialFill: v.BooleanSchema<undefined>;
+        readonly srcChain: v.StringSchema<undefined>;
+        readonly dstChain: v.StringSchema<undefined>;
+        readonly srcAddress: v.StringSchema<undefined>;
+        readonly dstAddress: v.StringSchema<undefined>;
+        readonly solver: v.StringSchema<undefined>;
+        readonly data: v.StringSchema<undefined>;
+    }, undefined>;
+    readonly relayData: v.ObjectSchema<{
+        readonly address: v.StringSchema<undefined>;
+        readonly payload: v.StringSchema<undefined>;
+    }, undefined>;
 }, undefined>;
 export const makeQuoteResponseSchema: (txSchema: v.GenericSchema<unknown, RawTxReturnType>) => v.ObjectSchema<{
     readonly quotedAmount: v.StringSchema<undefined>;
-    readonly txData: v.OptionalSchema<v.ObjectSchema<Data, undefined>, undefined>;
+    readonly txData: v.OptionalSchema<v.ObjectSchema<{
+        readonly tx: v.GenericSchema<unknown, RawTxReturnType>;
+        readonly intent: v.ObjectSchema<{
+            readonly intentId: v.StringSchema<undefined>;
+            readonly creator: v.StringSchema<undefined>;
+            readonly inputToken: v.StringSchema<undefined>;
+            readonly outputToken: v.StringSchema<undefined>;
+            readonly inputAmount: v.StringSchema<undefined>;
+            readonly minOutputAmount: v.StringSchema<undefined>;
+            readonly deadline: v.StringSchema<undefined>;
+            readonly allowPartialFill: v.BooleanSchema<undefined>;
+            readonly srcChain: v.StringSchema<undefined>;
+            readonly dstChain: v.StringSchema<undefined>;
+            readonly srcAddress: v.StringSchema<undefined>;
+            readonly dstAddress: v.StringSchema<undefined>;
+            readonly solver: v.StringSchema<undefined>;
+            readonly data: v.StringSchema<undefined>;
+        }, undefined>;
+        readonly relayData: v.ObjectSchema<{
+            readonly address: v.StringSchema<undefined>;
+            readonly payload: v.StringSchema<undefined>;
+        }, undefined>;
+    }, undefined>, undefined>;
 }, undefined>;
 export function rawTxSchemaForChainKey(chainKey: string): v.GenericSchema<unknown, RawTxReturnType>;
 export interface SwapsApiConfig {

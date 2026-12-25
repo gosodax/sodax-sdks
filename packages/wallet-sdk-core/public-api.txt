@@ -2,6 +2,22 @@
 
 // === @sodax/wallet-sdk-core ===
 
+class MsgExecuteContractCompat extends MsgBase<ExecuteContractParams, MsgExecuteContractCompat, MsgExecuteContractCompatAmino> {
+    static fromJSON(params: ExecuteContractParams): MsgExecuteContractCompat;
+    toProto(): MsgExecuteContractCompat;
+    toAmino(): {
+        type: string;
+        value: MsgExecuteContractCompatAmino;
+    };
+    toWeb3Gw(): MsgExecuteContractCompatAmino & {
+        '@type': string;
+    };
+    toDirectSign(): {
+        type: string;
+        message: MsgExecuteContractCompat;
+    };
+    toBinary(): Uint8Array;
+}
 const STELLAR_ERROR_CODES: {
     readonly INVALID_CONFIG: 'INVALID_CONFIG';
     readonly SIGN_TX_ERROR: 'SIGN_TX_ERROR';
@@ -171,6 +187,7 @@ export const ChainId: {
     readonly Testnet: 'injective-888';
     readonly Devnet: 'injective-777';
 };
+export type ChainId = (typeof ChainId)[keyof typeof ChainId];
 export const EvmChainId: {
     readonly Mainnet: 1;
     readonly Ropsten: 3;
@@ -185,12 +202,14 @@ export const EvmChainId: {
     readonly DevnetEvm: 1337;
     readonly TestnetEvm: 1439;
 };
+export type EvmChainId = (typeof EvmChainId)[keyof typeof EvmChainId];
 export const Network: {
     readonly Mainnet: 'mainnet';
     readonly MainnetSentry: 'mainnetSentry';
     readonly Testnet: 'testnet';
     readonly TestnetSentry: 'testnetSentry';
 };
+export type Network = (typeof Network)[keyof typeof Network];
 export const SIGHASH_ALL: number;
 export const ZCASH_V5_VERSION_GROUP_ID: number;
 export const hyper: {
@@ -225,7 +244,16 @@ export const monad: {
 };
 export const robinhoodChain: {
     blockExplorers: Data;
-    contracts?: import("viem").Prettify<Data & Data> | undefined;
+    contracts?: import("viem").Prettify<{
+        [key: string]: import("viem").ChainContract | {
+            [sourceId: number]: import("viem").ChainContract | undefined;
+        } | undefined;
+    } & {
+        ensRegistry?: import("viem").ChainContract | undefined;
+        ensUniversalResolver?: import("viem").ChainContract | undefined;
+        multicall3?: import("viem").ChainContract | undefined;
+        universalSignatureVerifier?: import("viem").ChainContract | undefined;
+    }> | undefined;
     ensTlds?: readonly string[] | undefined;
     id: 4663;
     name: "Robinhood Chain";
@@ -520,10 +548,8 @@ export type CardanoWalletConfig = {
     defaults?: CardanoWalletDefaults;
 };
 export type CardanoWalletDefaults = Record<string, never>;
-export type ChainId = (typeof ChainId)[keyof typeof ChainId];
 export type Commitment = 'processed' | 'confirmed' | 'finalized' | 'recent' | 'single' | 'singleGossip' | 'root' | 'max';
 export type ConnectionConfig = InstalledWeb3Or<OwnConnectionConfig, ConnectionConfig>;
-export type EvmChainId = (typeof EvmChainId)[keyof typeof EvmChainId];
 export type EvmSendTransactionPolicy = Omit<Partial<SendTransactionParameters>, keyof EvmRawTransaction>;
 export type EvmWaitForCallsStatusPolicy = Partial<Omit<WaitForCallsStatusParameters, 'id' | 'status'>>;
 export type EvmWaitForTransactionReceiptPolicy = Partial<Omit<WaitForTransactionReceiptParameters, 'hash'>>;
@@ -560,7 +586,6 @@ export type NearWalletDefaults = {
     gasDefault?: bigint;
     depositDefault?: bigint;
 };
-export type Network = (typeof Network)[keyof typeof Network];
 export type PkSuiWallet = {
     keyPair: Ed25519Keypair;
 };
@@ -750,3 +775,21 @@ export { Transport } from 'viem';
 export { WaitForTransactionReceiptParameters } from 'viem';
 export { WalletClient } from 'viem';
 export { WalletClientConfig } from 'viem';
+type OwnConnectionConfig = {
+    httpAgent?: Agent | Agent | false;
+    commitment?: Commitment;
+    wsEndpoint?: string;
+    httpHeaders?: Record<string, string>;
+    fetch?: FetchFn;
+    fetchMiddleware?: FetchMiddleware;
+    disableRetryOnRateLimit?: boolean;
+    confirmTransactionInitialTimeout?: number;
+};
+type SolanaConnection = InstalledWeb3Or<SolanaWeb3Connection, Connection>;
+type SolanaVersionedTransaction = InstalledWeb3Or<SolanaWeb3VersionedTransaction, VersionedTransaction>;
+type TxResponse = Omit<TxResponse, 'height' | 'gasWanted' | 'gasUsed'> & {
+    height: number;
+    gasWanted: number;
+    gasUsed: number;
+    txHash: string;
+};

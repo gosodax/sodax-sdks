@@ -7,7 +7,13 @@ const useLeverageYieldApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeCh
 const useSwapsApiApproveAndBroadcast: <K extends SpokeChainKey = SpokeChainKey>({ mutationOptions }?: MutationHookParams<SwapsApiApprovalHashes, UseSwapsApiApproveAndBroadcastVars<K>>) => SafeUseMutationResult<SwapsApiApprovalHashes, Error, UseSwapsApiApproveAndBroadcastVars<K>>;
 export * from '@sodax/sdk';
 export const SodaxProvider: ({ children, config }: SodaxProviderProps) => ReactElement;
-export const hederaDestinationCheckQueryKey: (chainId: SpokeChainKey | undefined, token: string | undefined, address: string | undefined) => readonly Data;
+export const hederaDestinationCheckQueryKey: (chainId: SpokeChainKey | undefined, token: string | undefined, address: string | undefined) => readonly [
+    'shared',
+    'hederaDestinationCheck',
+    "0x2019.kaia" | "0x2105.base" | "0x38.bsc" | "0x89.polygon" | "0xa.optimism" | "0xa4b1.arbitrum" | "0xa86a.avax" | "bitcoin" | "cardano" | "ethereum" | "hedera" | "hyper" | "injective-1" | "lightlink" | "monad" | "near" | "redbelly" | "robinhood" | "solana" | "sonic" | "stacks" | "stellar" | "sui" | "ton" | "tron" | "xrp" | "zcash" | undefined,
+    string | undefined,
+    string | undefined
+];
 export const isTerminalSwapIntentStatus: (status: SwapIntentStatusCodeV2 | undefined) => boolean;
 export const retryUnlessAuthFailure: (failureCount: number, error: unknown) => boolean;
 export const useBackendAllMoneyMarketAssets: ({ queryOptions }?: UseBackendAllMoneyMarketAssetsParams) => UseQueryResult<MoneyMarketAsset[], Error>;

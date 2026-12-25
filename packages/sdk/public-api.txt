@@ -2,10 +2,93 @@
 
 // === @sodax/sdk ===
 
+class FeeBumpTransaction extends TransactionBase<FeeBumpTransaction> {
+    constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
+    get innerTransaction(): Transaction;
+    get operations(): OperationRecord[];
+    get feeSource(): string;
+    signatureBase(): Uint8Array;
+    toEnvelope(): TransactionEnvelope;
+}
+class Memo<T extends MemoType = MemoType> {
+    constructor(type: MemoType.None, value?: null);
+    constructor(type: MemoType.Hash | MemoType.Return, value: Uint8Array);
+    constructor(type: MemoType.Hash | MemoType.ID | MemoType.Return | MemoType.Text, value: string);
+    constructor(type: T, value: MemoValue);
+    get type(): T;
+    set type(_type: T);
+    get value(): MemoTypeToValue<T>;
+    set value(_value: MemoTypeToValue<T>);
+    static none(): Memo<MemoTypeNone>;
+    static text(text: string | Uint8Array): Memo<MemoTypeText>;
+    static id(id: string): Memo<MemoTypeID>;
+    static hash(hash: Uint8Array | string): Memo<MemoTypeHash>;
+    static return(hash: Uint8Array | string): Memo<MemoTypeReturn>;
+    toXdrObject(): Memo;
+    static fromXdrObject(object: Memo): Memo;
+    toXDRObject(): Memo;
+    static fromXDRObject(object: Memo): Memo;
+}
+class Transaction extends TransactionBase<Transaction | TransactionV0> {
+    constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
+    get timeBounds(): {
+        minTime: string;
+        maxTime: string;
+    } | undefined;
+    set timeBounds(_value: {
+        minTime: string;
+        maxTime: string;
+    } | undefined);
+    get ledgerBounds(): {
+        minLedger: number;
+        maxLedger: number;
+    } | undefined;
+    set ledgerBounds(_value: {
+        minLedger: number;
+        maxLedger: number;
+    } | undefined);
+    get minAccountSequence(): string | undefined;
+    set minAccountSequence(_value: string | undefined);
+    get minAccountSequenceAge(): bigint | undefined;
+    set minAccountSequenceAge(_value: bigint | undefined);
+    get minAccountSequenceLedgerGap(): number | undefined;
+    set minAccountSequenceLedgerGap(_value: number | undefined);
+    get extraSigners(): SignerKey[] | undefined;
+    set extraSigners(_value: SignerKey[] | undefined);
+    get sequence(): string;
+    set sequence(_value: string);
+    get source(): string;
+    set source(_value: string);
+    get operations(): OperationRecord[];
+    set operations(_value: OperationRecord[]);
+    get memo(): Memo<MemoType>;
+    set memo(_value: Memo<MemoType>);
+    signatureBase(): Uint8Array;
+    toEnvelope(): TransactionEnvelope;
+    getClaimableBalanceId(opIndex: number): string;
+}
+class TxGrpcApi extends BaseGrpcConsumer {
+    protected module: string;
+    fetchTx(hash: string): Promise<TxResponse>;
+    fetchTxPoll({ txHash, timeout, pollingInterval }: {
+        txHash: string;
+        timeout?: number;
+        pollingInterval?: number;
+    }): Promise<TxResponse>;
+    simulate(txRaw: TxRaw): Promise<TxClientSimulateResponse>;
+    broadcast(txRaw: TxRaw, { txTimeout }?: {
+        txTimeout?: number;
+    }): Promise<TxResponse>;
+}
 const FillEventSchema: v.ObjectSchema<{
     readonly eventType: v.LiteralSchema<"intent-filled", undefined>;
-    readonly txHash: v.SchemaWithPipe<readonly Data>;
-    readonly intentState: v.ObjectSchema<Data, undefined>;
+    readonly txHash: v.SchemaWithPipe<readonly [
+        v.StringSchema<undefined>,
+        v.NonEmptyAction<string, undefined>
+    ]>;
+    readonly intentState: v.ObjectSchema<{
+        readonly remainingInput: v.StringSchema<undefined>;
+    }, undefined>;
 }, undefined>;
 const isBridgeAllowanceCheckError: (e: unknown) => e is SodaxError<AllowanceCheckErrorCode>;
 const isBridgeApproveError: (e: unknown) => e is SodaxError<ApproveErrorCode>;
@@ -366,6 +449,7 @@ export class DexService {
     constructor({ config, hubProvider, spoke }: DexServiceConstructorParams);
 }
 export class Erc20Service {
+    private constructor();
     static getErc20Token(token: Address, publicClient: PublicClient): Promise<Erc20Token>;
     static getAllowance(params: Erc20GetAllowanceParams): Promise<bigint>;
     static isAllowanceValid<ChainKey extends EvmChainKey>(params: Erc20IsAllowanceParams<ChainKey>): Promise<Result<boolean>>;
@@ -376,6 +460,7 @@ export class Erc20Service {
     static encodeApprove(token: Address, to: Address, amount: bigint): EvmContractCall;
 }
 export class Erc4626Service {
+    private constructor();
     static getAsset(vault: Address, publicClient: PublicClient): Promise<Result<Address>>;
     static getTotalAssets(vault: Address, publicClient: PublicClient): Promise<Result<bigint>>;
     static convertToShares(vault: Address, assets: bigint, publicClient: PublicClient): Promise<Result<bigint>>;
@@ -398,6 +483,7 @@ export class Erc4626Service {
     static encodeRedeem(vault: Address, shares: bigint, receiver: Address, owner: Address): EvmContractCall;
 }
 export class EvmAssetManagerService {
+    private constructor();
     static getAssetInfo(asset: Address, assetManager: Address, client: PublicClient): Promise<AssetInfo>;
     static encodeTransfer(token: Address, to: Hex, amount: bigint, assetManager: Address): EvmContractCall;
     static depositToData(params: EvmDepositToDataParams, spokeChainId: SpokeChainKey, configService: ConfigService): Hex;
@@ -416,6 +502,7 @@ export class EvmHubProvider {
     fetchUserHubWalletAddress(address: string, chainKey: SpokeChainKey): Promise<Address>;
 }
 export class EvmSolverService {
+    private constructor();
     static constructCreateIntentData(createIntentParams: CreateIntentParams, creatorHubWalletAddress: Address, config: ConfigService, fee: PartnerFee | undefined): [
         Hex,
         Intent,
@@ -447,6 +534,7 @@ export class EvmSpokeService {
     waitForTransactionReceipt(params: WaitForTxReceiptParams<EvmSpokeOnlyChainKey>): Promise<Result<WaitForTxReceiptReturnType<EvmSpokeOnlyChainKey>>>;
 }
 export class EvmVaultTokenService {
+    private constructor();
     static getTokenInfo(vault: Address, token: Address, publicClient: PublicClient): Promise<TokenInfo>;
     static getTokenInfos(vault: Address, tokens: Address[], publicClient: PublicClient): Promise<TokenInfo[]>;
     static getVaultReserves(vault: Address, publicClient: PublicClient): Promise<VaultReserves>;
@@ -472,6 +560,7 @@ export class HederaSpokeService {
     requestAssociation<Raw extends boolean>(params: RequestHederaAssociationParams<Raw>): Promise<Result<RequestHederaAssociationReturnType<Raw>>>;
 }
 export class HookService {
+    private constructor();
     static encodeDeliveryData(request: HookRequest, recipient: string): Hex;
     static resolveDeliveryHook(chainKey: SpokeChainKey, request: HookRequest, recipient: string): {
         dstAddress: Address;
@@ -525,6 +614,7 @@ export class InjectiveSpokeService {
     waitForTransactionReceipt(params: WaitForTxReceiptParams<InjectiveChainKey>): Promise<Result<WaitForTxReceiptReturnType<InjectiveChainKey>>>;
 }
 export class IntentDataService {
+    private constructor();
     static composeIntentData(feeEnvelope: Hex, deliveryData?: Hex): Hex;
     static encodeIntentData(entries: IntentData[]): Hex;
     static extractFeePayload(data: Hex): Hex | undefined;
@@ -854,6 +944,7 @@ export class PartnerService {
     constructor({ config, hubProvider, spoke }: PartnerServiceConstructorParams);
 }
 export class Permit2Service {
+    private constructor();
     static getAllowance(permit2: Address, user: Address, token: Address, spender: Address, publicClient: PublicClient): Promise<Result<AllowanceInfo>>;
     static isAllowanceValid(permit2: Address, user: Address, token: Address, spender: Address, amount: bigint, publicClient: PublicClient): Promise<Result<boolean>>;
     static approve<R extends boolean = false>(srcAddress: Address, permit2: Address, token: Address, spender: Address, amount: bigint, expiration: number, walletProvider: IEvmWalletProvider, raw?: R): Promise<TxReturnType<EvmChainKey, R>>;
@@ -1000,6 +1091,7 @@ export class SolanaSpokeService {
     static buildTransactionInstruction(rawInstructions: SolanaRawTransactionInstruction[]): TransactionInstruction[];
 }
 export class SolverApiService {
+    private constructor();
     static getQuote(payload: SolverIntentQuoteRequest, config: SolverConfig, configService: ConfigService): Promise<Result<SolverIntentQuoteResponse, SolverErrorResponse>>;
     static postExecution(request: SolverExecutionRequest, config: SolverConfig, logger?: SodaxLogger, apiKey?: string): Promise<Result<SolverExecutionResponse, SolverErrorResponse>>;
     static getStatus(request: SolverIntentStatusRequest, config: SolverConfig, logger?: SodaxLogger, timeoutMs?: number, apiKey?: string): Promise<Result<SolverIntentStatusResponse, SolverErrorResponse>>;
@@ -1140,6 +1232,7 @@ export class StacksSpokeService {
     waitForTransactionReceipt(params: WaitForTxReceiptParams<StacksChainKey>): Promise<Result<WaitForTxReceiptReturnType<StacksChainKey>>>;
 }
 export class StakingLogic {
+    private constructor();
     static getUnstakeSodaRequests(stakedSoda: Address, user: Address, publicClient: PublicClient): Promise<readonly UserUnstakeInfo[]>;
     static encodeDepositFor(stakedSoda: Address, account: Address, amount: bigint): EvmContractCall;
     static encodeWithdrawTo(stakedSoda: Address, account: Address, value: bigint): EvmContractCall;
@@ -1477,7 +1570,7 @@ export const APPROVE_CODES: ReadonlySet<ApproveErrorCode>;
 export const ATOMIC_BATCH_REFUSED: string;
 export const ATOMIC_BATCH_UNCONFIRMED: string;
 export const BigNumberZeroDecimal: typeof globalThis.BigNumber;
-export const CARDANO_MIN_RELEASE_LOVELACE: string;
+export const CARDANO_MIN_RELEASE_LOVELACE: bigint;
 export const CREATE_INTENT_CODES: ReadonlySet<CreateIntentErrorCode>;
 export const DETAILED_STATUS_NOT_DELIVERED: string;
 export const GAS_ESTIMATION_CODES: ReadonlySet<GasEstimationErrorCode>;
@@ -1525,7 +1618,7 @@ export const RELAY_REQUEST_TIMEOUT_MS: number;
 export const SECONDS_PER_YEAR: BigNumber;
 export const SODAX_ERROR_CODES: readonly Data;
 export const SODAX_FEATURES: readonly Data;
-export const SOLVED_PAYOUT_HEADROOM_FACTOR: string;
+export const SOLVED_PAYOUT_HEADROOM_FACTOR: bigint;
 export const SPEED_TIER_SECONDS: {
     readonly sodaAsset: 15;
     readonly default: 35;
@@ -1543,7 +1636,7 @@ export const USD_DECIMALS: number;
 export const WAD: OriginBigNumber;
 export const WAD_RAY_RATIO: OriginBigNumber;
 export const WEI_DECIMALS: number;
-export const ZCASH_DUST_ZATOSHIS: string;
+export const ZCASH_DUST_ZATOSHIS: bigint;
 export const ZCASH_MAINNET_P2PKH_PREFIX: string;
 export const assetManagerAbi: readonly Data;
 export const bridgeInvariant: FeatureInvariant;
@@ -1652,7 +1745,16 @@ export const poolKeyAbi: readonly Data;
 export const recoveryInvariant: FeatureInvariant;
 export const robinhoodChain: {
     blockExplorers: Data;
-    contracts?: import("viem").Prettify<Data & Data> | undefined;
+    contracts?: import("viem").Prettify<{
+        [key: string]: import("viem").ChainContract | {
+            [sourceId: number]: import("viem").ChainContract | undefined;
+        } | undefined;
+    } & {
+        ensRegistry?: import("viem").ChainContract | undefined;
+        ensUniversalResolver?: import("viem").ChainContract | undefined;
+        multicall3?: import("viem").ChainContract | undefined;
+        universalSignatureVerifier?: import("viem").ChainContract | undefined;
+    }> | undefined;
     ensTlds?: readonly string[] | undefined;
     id: 4663;
     name: "Robinhood Chain";
@@ -5745,6 +5847,618 @@ type BitcoinBoundSlot<K extends SpokeChainKey> = GetChainType<K> extends 'BITCOI
 } : {
     bound?: never;
 };
+type Connection = {
+    address: 'GxS8i6D9qQjbSeniD487CnomUxU2pXt6V8P96T6MkUXB';
+    metadata: {
+        name: 'connection';
+        version: '0.1.0';
+        spec: '0.1.0';
+        description: 'Created with Anchor';
+    };
+    instructions: [
+        {
+            name: 'initialize';
+            discriminator: [
+                175,
+                175,
+                109,
+                31,
+                13,
+                152,
+                155,
+                237
+            ];
+            accounts: [
+                {
+                    name: 'signer';
+                    docs: [
+                        'Rent payer'
+                    ];
+                    writable: true;
+                    signer: true;
+                },
+                {
+                    name: 'systemProgram';
+                    address: '11111111111111111111111111111111';
+                },
+                {
+                    name: 'config';
+                    docs: [
+                        'config'
+                    ];
+                    writable: true;
+                    pda: {
+                        seeds: [
+                            {
+                                kind: 'const';
+                                value: [
+                                    99,
+                                    111,
+                                    110,
+                                    102,
+                                    105,
+                                    103
+                                ];
+                            }
+                        ];
+                    };
+                }
+            ];
+            args: [
+                {
+                    name: 'chainId';
+                    type: 'u128';
+                }
+            ];
+        },
+        {
+            name: 'queryVerifyMessageAccounts';
+            discriminator: [
+                97,
+                51,
+                83,
+                151,
+                233,
+                7,
+                126,
+                117
+            ];
+            accounts: [
+                {
+                    name: 'config';
+                    docs: [
+                        'config'
+                    ];
+                    pda: {
+                        seeds: [
+                            {
+                                kind: 'const';
+                                value: [
+                                    99,
+                                    111,
+                                    110,
+                                    102,
+                                    105,
+                                    103
+                                ];
+                            }
+                        ];
+                    };
+                }
+            ];
+            args: [
+                {
+                    name: 'srcChainId';
+                    type: 'u128';
+                },
+                {
+                    name: 'connSn';
+                    type: 'u128';
+                }
+            ];
+            returns: {
+                defined: {
+                    name: 'queryAccountsResponse';
+                };
+            };
+        },
+        {
+            name: 'sendMessage';
+            discriminator: [
+                57,
+                40,
+                34,
+                178,
+                189,
+                10,
+                65,
+                26
+            ];
+            accounts: [
+                {
+                    name: 'signer';
+                    writable: true;
+                    signer: true;
+                },
+                {
+                    name: 'dapp';
+                    signer: true;
+                    optional: true;
+                },
+                {
+                    name: 'systemProgram';
+                    address: '11111111111111111111111111111111';
+                },
+                {
+                    name: 'config';
+                    writable: true;
+                    pda: {
+                        seeds: [
+                            {
+                                kind: 'const';
+                                value: [
+                                    99,
+                                    111,
+                                    110,
+                                    102,
+                                    105,
+                                    103
+                                ];
+                            }
+                        ];
+                    };
+                }
+            ];
+            args: [
+                {
+                    name: 'dstChainId';
+                    type: 'u128';
+                },
+                {
+                    name: 'dstAddress';
+                    type: 'bytes';
+                },
+                {
+                    name: 'payload';
+                    type: 'bytes';
+                }
+            ];
+        },
+        {
+            name: 'setAdmin';
+            discriminator: [
+                251,
+                163,
+                0,
+                52,
+                91,
+                194,
+                187,
+                92
+            ];
+            accounts: [
+                {
+                    name: 'admin';
+                    docs: [
+                        'Transaction signer'
+                    ];
+                    writable: true;
+                    signer: true;
+                    relations: [
+                        'config'
+                    ];
+                },
+                {
+                    name: 'config';
+                    docs: [
+                        'config'
+                    ];
+                    writable: true;
+                    pda: {
+                        seeds: [
+                            {
+                                kind: 'const';
+                                value: [
+                                    99,
+                                    111,
+                                    110,
+                                    102,
+                                    105,
+                                    103
+                                ];
+                            }
+                        ];
+                    };
+                }
+            ];
+            args: [
+                {
+                    name: 'account';
+                    type: 'pubkey';
+                }
+            ];
+        },
+        {
+            name: 'setThreshold';
+            discriminator: [
+                155,
+                53,
+                245,
+                104,
+                116,
+                169,
+                239,
+                167
+            ];
+            accounts: [
+                {
+                    name: 'admin';
+                    docs: [
+                        'Transaction signer'
+                    ];
+                    writable: true;
+                    signer: true;
+                    relations: [
+                        'config'
+                    ];
+                },
+                {
+                    name: 'config';
+                    docs: [
+                        'config'
+                    ];
+                    writable: true;
+                    pda: {
+                        seeds: [
+                            {
+                                kind: 'const';
+                                value: [
+                                    99,
+                                    111,
+                                    110,
+                                    102,
+                                    105,
+                                    103
+                                ];
+                            }
+                        ];
+                    };
+                }
+            ];
+            args: [
+                {
+                    name: 'threshold';
+                    type: 'u8';
+                }
+            ];
+        },
+        {
+            name: 'updateValidators';
+            discriminator: [
+                211,
+                66,
+                122,
+                122,
+                121,
+                107,
+                148,
+                111
+            ];
+            accounts: [
+                {
+                    name: 'admin';
+                    docs: [
+                        'Transaction signer'
+                    ];
+                    writable: true;
+                    signer: true;
+                    relations: [
+                        'config'
+                    ];
+                },
+                {
+                    name: 'config';
+                    docs: [
+                        'config'
+                    ];
+                    writable: true;
+                    pda: {
+                        seeds: [
+                            {
+                                kind: 'const';
+                                value: [
+                                    99,
+                                    111,
+                                    110,
+                                    102,
+                                    105,
+                                    103
+                                ];
+                            }
+                        ];
+                    };
+                }
+            ];
+            args: [
+                {
+                    name: 'validators';
+                    type: {
+                        vec: {
+                            array: [
+                                'u8',
+                                65
+                            ];
+                        };
+                    };
+                },
+                {
+                    name: 'threshold';
+                    type: 'u8';
+                }
+            ];
+        },
+        {
+            name: 'verifyMessage';
+            discriminator: [
+                180,
+                193,
+                120,
+                55,
+                189,
+                135,
+                203,
+                83
+            ];
+            accounts: [
+                {
+                    name: 'signer';
+                    writable: true;
+                    signer: true;
+                },
+                {
+                    name: 'dapp';
+                    signer: true;
+                    optional: true;
+                },
+                {
+                    name: 'systemProgram';
+                    address: '11111111111111111111111111111111';
+                },
+                {
+                    name: 'config';
+                    writable: true;
+                    pda: {
+                        seeds: [
+                            {
+                                kind: 'const';
+                                value: [
+                                    99,
+                                    111,
+                                    110,
+                                    102,
+                                    105,
+                                    103
+                                ];
+                            }
+                        ];
+                    };
+                },
+                {
+                    name: 'receipt';
+                    writable: true;
+                }
+            ];
+            args: [
+                {
+                    name: 'srcChainId';
+                    type: 'u128';
+                },
+                {
+                    name: 'srcAddress';
+                    type: 'bytes';
+                },
+                {
+                    name: 'connSn';
+                    type: 'u128';
+                },
+                {
+                    name: 'payload';
+                    type: 'bytes';
+                },
+                {
+                    name: 'signatures';
+                    type: {
+                        vec: {
+                            array: [
+                                'u8',
+                                65
+                            ];
+                        };
+                    };
+                }
+            ];
+        }
+    ];
+    accounts: [
+        {
+            name: 'config';
+            discriminator: [
+                155,
+                12,
+                170,
+                224,
+                30,
+                250,
+                204,
+                130
+            ];
+        },
+        {
+            name: 'receipt';
+            discriminator: [
+                39,
+                154,
+                73,
+                106,
+                80,
+                102,
+                145,
+                153
+            ];
+        }
+    ];
+    events: [
+        {
+            name: 'sendMessage';
+            discriminator: [
+                146,
+                38,
+                13,
+                221,
+                87,
+                214,
+                247,
+                12
+            ];
+        }
+    ];
+    errors: [
+        {
+            code: 6000;
+            name: 'onlyAdmin';
+            msg: 'Only admin';
+        },
+        {
+            code: 6001;
+            name: 'adminValidatorCnnotBeRemoved';
+            msg: 'Admin Validator Cnnot Be Removed';
+        },
+        {
+            code: 6002;
+            name: 'validatorsMustBeGreaterThanThreshold';
+            msg: 'Validators Must Be Greater Than Threshold';
+        }
+    ];
+    types: [
+        {
+            name: 'accountMetadata';
+            type: {
+                kind: 'struct';
+                fields: [
+                    {
+                        name: 'pubkey';
+                        type: 'pubkey';
+                    },
+                    {
+                        name: 'isWritable';
+                        type: 'bool';
+                    },
+                    {
+                        name: 'isSigner';
+                        type: 'bool';
+                    }
+                ];
+            };
+        },
+        {
+            name: 'config';
+            type: {
+                kind: 'struct';
+                fields: [
+                    {
+                        name: 'admin';
+                        type: 'pubkey';
+                    },
+                    {
+                        name: 'chainId';
+                        type: 'u128';
+                    },
+                    {
+                        name: 'validators';
+                        type: {
+                            vec: {
+                                array: [
+                                    'u8',
+                                    65
+                                ];
+                            };
+                        };
+                    },
+                    {
+                        name: 'threshold';
+                        type: 'u8';
+                    },
+                    {
+                        name: 'sn';
+                        type: 'u128';
+                    },
+                    {
+                        name: 'bump';
+                        type: 'u8';
+                    }
+                ];
+            };
+        },
+        {
+            name: 'queryAccountsResponse';
+            type: {
+                kind: 'struct';
+                fields: [
+                    {
+                        name: 'accounts';
+                        type: {
+                            vec: {
+                                defined: {
+                                    name: 'accountMetadata';
+                                };
+                            };
+                        };
+                    }
+                ];
+            };
+        },
+        {
+            name: 'receipt';
+            type: {
+                kind: 'struct';
+                fields: [
+                ];
+            };
+        },
+        {
+            name: 'sendMessage';
+            type: {
+                kind: 'struct';
+                fields: [
+                    {
+                        name: 'srcChainId';
+                        type: 'u128';
+                    },
+                    {
+                        name: 'srcAddress';
+                        type: 'bytes';
+                    },
+                    {
+                        name: 'connSn';
+                        type: 'u128';
+                    },
+                    {
+                        name: 'dstChainId';
+                        type: 'u128';
+                    },
+                    {
+                        name: 'dstAddress';
+                        type: 'bytes';
+                    },
+                    {
+                        name: 'payload';
+                        type: 'bytes';
+                    }
+                ];
+            };
+        }
+    ];
+};
 type Ctx = Partial<SodaxErrorContext>;
 type FormattedBnUSDMigrateParams = {
     srcChainKey: SpokeChainKey;
@@ -5791,6 +6505,7 @@ type ResultifiedSwapsApiV2 = {
         config?: RequestOverrideConfig
     ]) => Promise<Result<R>> : never;
 };
+type SolanaConnection = InstalledWeb3Or<SolanaWeb3Connection, Connection>;
 type SpokeApproveParamsCommon<K extends SpokeChainKey, Raw extends boolean> = {
     token: GetTokenAddressType<K>;
     amount: bigint;
@@ -5817,4 +6532,10 @@ type SuiTxObject = {
     $kind: 'Input';
     Input: number;
     type?: 'object' | undefined;
+};
+type TxResponse = Omit<TxResponse, 'height' | 'gasWanted' | 'gasUsed'> & {
+    height: number;
+    gasWanted: number;
+    gasUsed: number;
+    txHash: string;
 };

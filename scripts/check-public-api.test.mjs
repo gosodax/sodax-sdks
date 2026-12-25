@@ -78,6 +78,8 @@ test('leaves out comments, private members, versions and the data inside constan
   const record = describe(t, {
     'dist/index.d.ts': [
       '/** Doc. */',
+      'export declare const DUST = 546n;',
+      'export declare const OFFSET = -1;',
       'export declare class C { private secret; #hidden; open: string }',
       'export declare const VERSION = "1.2.3";',
       'export declare const TOKENS: { readonly soda: { readonly decimals: 18 } };',
@@ -85,8 +87,48 @@ test('leaves out comments, private members, versions and the data inside constan
   });
   assert.match(record, /export class C \{\n {4}open: string;\n\}/);
   assert.match(record, /export const VERSION: string;/);
+  assert.match(record, /export const DUST: bigint;/);
+  assert.match(record, /export const OFFSET: number;/);
   assert.match(record, /readonly soda: Data;/);
   assert.doesNotMatch(record, /Doc\.|secret|hidden|1\.2\.3|decimals/);
+});
+
+test('keeps the types inside the constants that hold schemas and functions', t => {
+  const record = describe(t, {
+    'dist/index.d.ts': [
+      'interface Schema<T> { type: T }',
+      "export declare const RESPONSE: Schema<{ status: Schema<['open', 'done']>; data: { hash: string } }>;",
+      'export declare const client: { readonly v2: { get: (options: { deep: { id: string } }, pair: [string]) => void } };',
+    ].join('\n'),
+  });
+  assert.match(record, /Schema<\[\n? *'open',\n? *'done'\n? *\]>/);
+  assert.match(record, /hash: string/);
+  assert.match(record, /id: string/);
+  assert.match(record, /pair: \[\n? *string\n? *\]/);
+  assert.doesNotMatch(record, /Data/);
+});
+
+test('records an own type that shares its name with a bundled private one', t => {
+  const record = describe(
+    t,
+    {
+      'dist/index.d.ts': 'type Connection$1 = 1;\nexport declare function get(): Connection$1;\nexport {};',
+      'node_modules/@sodax/x-sdk/dist/index.d.ts': 'export type Connection = 2;',
+    },
+    { ...ENTRY, devDependencies: { '@sodax/x-sdk': 'workspace:*' } },
+  );
+  assert.match(record, /^type Connection = 1;/m);
+});
+
+test('swapped overloads and a constructor that turns private each show', t => {
+  const [first, second] = ['(x: string): 1;', "(x: 'a'): 2;"].map(rest => `export declare function o${rest}`);
+  const before = describe(t, { 'dist/index.d.ts': `${first}\n${second}\nexport declare class C { }` });
+  const swapped = describe(t, { 'dist/index.d.ts': `${second}\n${first}\nexport declare class C { }` });
+  const closed = describe(t, {
+    'dist/index.d.ts': `${first}\n${second}\nexport declare class C { private constructor(); }`,
+  });
+  assert.notEqual(before, swapped);
+  assert.deepEqual(changedLines(before, closed), ['+     private constructor();']);
 });
 
 test('records every entry of a subpath pattern', t => {

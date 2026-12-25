@@ -24,21 +24,20 @@ export function findEntries(packageDir) {
   });
 }
 
-/** Names of the types that a package's bundled private packages declare. */
-function bundledTypeNames(ts, packageDir) {
+/** The text of every declaration in a package's bundled private packages. */
+function bundledDeclarations(ts, packageDir) {
   const { devDependencies = {} } = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'));
-  const names = new Set();
+  const texts = new Set();
   for (const dependency of Object.keys(devDependencies).filter(name => /^@sodax\/.+-sdk$/.test(name))) {
     const dist = join(packageDir, 'node_modules', dependency, 'dist');
-    for (const file of readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter(path => path.endsWith('.d.ts'))) {
-      const source = ts.createSourceFile(file, readFileSync(join(dist, file), 'utf8'), ts.ScriptTarget.Latest);
-      for (const statement of source.statements) {
-        const declarations = ts.isVariableStatement(statement) ? statement.declarationList.declarations : [statement];
-        for (const { name } of declarations) if (name) names.add(name.text);
-      }
+    const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter(path => path.endsWith('.d.ts'));
+    for (const file of files) {
+      const content = readFileSync(join(dist, file), 'utf8');
+      const { statements } = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
+      for (const statement of statements) texts.add(withoutSuffix(describeStatement(ts, statement).text));
     }
   }
-  return names;
+  return texts;
 }
 
 /** The recorded text of every entry point of a package. */
@@ -54,7 +53,7 @@ export function describePackage(ts, packageDir) {
       types: [],
     },
   );
-  const bundled = bundledTypeNames(ts, packageDir);
+  const bundled = bundledDeclarations(ts, packageDir);
   const sections = entries.map(({ id, file }) => {
     const source = program.getSourceFile(file);
     if (!source) throw new Error(`${id}: ${file} is missing. Build the packages first.`);
@@ -95,16 +94,18 @@ function describeEntry(ts, checker, source, packageDir, bundled) {
   // private packages are recorded by name only, because a change to them already shows in this repository.
   const seen = new Set(pending);
   for (const symbol of pending) {
-    for (const statement of new Set(symbol.declarations.filter(own).map(node => topLevelStatement(ts, node)))) {
-      if (!statement) continue;
-      const { text, used } = describeStatement(ts, checker, statement);
-      lines.add(`${exported.has(symbol) ? 'export ' : ''}${text}`);
-      for (const reference of used.map(target)) {
-        if (seen.has(reference) || bundled.has(withoutSuffix(reference.name))) continue;
-        if (!reference.declarations?.some(node => own(node) && topLevelStatement(ts, node))) continue;
-        seen.add(reference);
-        pending.push(reference);
-      }
+    const statements = [...new Set(symbol.declarations.filter(own).map(node => topLevelStatement(ts, node)))]
+      .filter(statement => statement !== undefined)
+      .map(statement => describeStatement(ts, statement, checker));
+    if (!exported.has(symbol) && statements.every(({ text }) => bundled.has(withoutSuffix(text)))) continue;
+    // One entry per symbol keeps overloads in order: TypeScript picks the first that matches.
+    const prefix = exported.has(symbol) ? 'export ' : '';
+    if (statements.length > 0) lines.add(statements.map(({ text }) => prefix + text).join('\n'));
+    for (const reference of statements.flatMap(({ used }) => used).map(target)) {
+      if (seen.has(reference) || !reference.declarations?.some(node => own(node) && topLevelStatement(ts, node)))
+        continue;
+      seen.add(reference);
+      pending.push(reference);
     }
   }
   return `${[...new Set([...lines].map(withoutSuffix))].sort().join('\n')}\n`;
@@ -142,39 +143,72 @@ function topLevelStatement(ts, declaration) {
   return declares && !ts.isImportDeclaration(statement) ? statement : undefined;
 }
 
-const isPrivate = (ts, member) =>
-  (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Private) !== 0 ||
+/** A private constructor stays public knowledge: consumers cannot call `new`. */
+const isHidden = (ts, member) =>
+  (!ts.isConstructorDeclaration(member) && (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Private) !== 0) ||
   (member.name !== undefined && ts.isPrivateIdentifier(member.name));
 
+/** Whether a type spells out plain values, as the types of token tables and contract ABIs do. */
+function isData(ts, type) {
+  if (ts.isTypeLiteralNode(type)) {
+    return type.members.every(member => ts.isPropertySignature(member) && member.type && isData(ts, member.type));
+  }
+  if (ts.isTupleTypeNode(type)) return type.elements.every(element => isData(ts, element));
+  if (ts.isArrayTypeNode(type)) return isData(ts, type.elementType);
+  if (ts.isTypeOperatorNode(type) || ts.isParenthesizedTypeNode(type) || ts.isRestTypeNode(type))
+    return isData(ts, type.type);
+  if (ts.isUnionTypeNode(type)) return type.types.every(member => isData(ts, member));
+  return ts.isLiteralTypeNode(type) || ts.isToken(type);
+}
+
+/** The type of a constant declared by its value, such as the package version: a new value is not a new type. */
+function initializerType(ts, initializer) {
+  const value = ts.isPrefixUnaryExpression(initializer) ? initializer.operand : initializer;
+  if (ts.isBigIntLiteral(value)) return 'bigint';
+  if (ts.isNumericLiteral(value)) return 'number';
+  if (ts.isStringLiteralLike(value)) return 'string';
+  throw new Error(`Cannot tell the type of ${initializer.getText()}.`);
+}
+
 /** The text of a declaration without comments, private members and data, and the symbols that text refers to. */
-function describeStatement(ts, checker, statement) {
+function describeStatement(ts, statement, checker) {
   const { factory } = ts;
-  const constant = ts.isVariableStatement(statement);
   const used = [];
+  // `level` counts the object types between a constant and a node. It is undefined where the node is part of a type.
+  const visitor = (context, level) => node => {
+    if (node.kind === ts.SyntaxKind.ExportKeyword || node.kind === ts.SyntaxKind.DeclareKeyword) return undefined;
+    if (ts.isClassElement(node) && isHidden(ts, node)) return undefined;
+    const collapsible = level > 0 || ts.isTupleTypeNode(node);
+    if (level !== undefined && collapsible && isTable(ts, node)) return factory.createTypeReferenceNode('Data');
+    if (level !== undefined && ts.isVariableDeclaration(node) && node.initializer) {
+      const type = factory.createTypeReferenceNode(initializerType(ts, node.initializer));
+      return factory.createVariableDeclaration(node.name, undefined, type);
+    }
+    if (checker && ts.isIdentifier(node) && node.parent.name !== node) {
+      const symbol = checker.getSymbolAtLocation(node);
+      if (symbol) used.push(symbol);
+    }
+    return ts.visitEachChild(node, visitor(context, nextLevel(ts, node, level)), context);
+  };
   const { transformed } = ts.transform(statement, [
-    context => root => {
-      const visit = depth => node => {
-        if (node.kind === ts.SyntaxKind.ExportKeyword || node.kind === ts.SyntaxKind.DeclareKeyword) return undefined;
-        if (ts.isClassElement(node) && isPrivate(ts, node)) return undefined;
-        // Constants such as token tables and contract ABIs are data below their first level of keys.
-        const data = ts.isTupleTypeNode(node) || (ts.isTypeLiteralNode(node) && depth > 0);
-        if (constant && data) return factory.createTypeReferenceNode('Data');
-        // A literal such as the package version is a value, not a type.
-        if (constant && ts.isVariableDeclaration(node) && node.initializer) {
-          const type = ts.isNumericLiteral(node.initializer) ? 'number' : 'string';
-          return factory.createVariableDeclaration(node.name, undefined, factory.createTypeReferenceNode(type));
-        }
-        if (ts.isIdentifier(node) && node.parent.name !== node) {
-          const symbol = checker.getSymbolAtLocation(node);
-          if (symbol) used.push(symbol);
-        }
-        return ts.visitEachChild(node, visit(ts.isTypeLiteralNode(node) ? depth + 1 : depth), context);
-      };
-      return ts.visitNode(root, visit(0));
-    },
+    context => root => ts.visitNode(root, visitor(context, ts.isVariableStatement(statement) ? 0 : undefined)),
   ]);
   const printer = ts.createPrinter({ removeComments: true });
   return { text: printer.printNode(ts.EmitHint.Unspecified, transformed[0], statement.getSourceFile()), used };
+}
+
+const isTable = (ts, node) => (ts.isTypeLiteralNode(node) || ts.isTupleTypeNode(node)) && isData(ts, node);
+
+function nextLevel(ts, node, level) {
+  if (level === undefined) return undefined;
+  if (ts.isTypeLiteralNode(node)) return level + 1;
+  const leadsToValue =
+    ts.isVariableStatement(node) ||
+    ts.isVariableDeclarationList(node) ||
+    ts.isVariableDeclaration(node) ||
+    ts.isPropertySignature(node) ||
+    ts.isTypeOperatorNode(node);
+  return leadsToValue ? level : undefined;
 }
 
 /** Lines only in the record (`-`) and only in the build (`+`), enough to name what changed. */
@@ -209,6 +243,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     failed = true;
     const changes = changedLines(recorded, built);
     console.error(`check-public-api: the public API of ${manifest.name} differs from packages/${name}/${RECORD}:`);
+    if (changes.length === 0) console.error('  the same lines in another order');
     for (const line of changes.slice(0, 40)) console.error(`  ${line}`);
     if (changes.length > 40) console.error(`  … and ${changes.length - 40} more lines`);
   }

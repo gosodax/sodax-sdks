@@ -46,14 +46,14 @@ export function useIsChainEnabled(chainType: ChainType): boolean;
 export function useIsWalletInstalled(options: UseIsWalletInstalledOptions): boolean;
 export function useWalletConfig(): SodaxWalletConfig;
 export function useWalletModal({ onConnected, hydrationTimeoutMs }?: UseWalletModalOptions): UseWalletModalResult;
-export function useWalletProvider<K extends ChainType | undefined>(options?: {
-    xChainId?: never;
-    xChainType?: K;
-}): GetWalletProviderReturnType<K> | undefined;
 export function useWalletProvider<S extends SpokeChainKey>(options: {
     xChainId: S;
     xChainType?: never;
 }): GetWalletProviderType<GetChainType<S>> | undefined;
+export function useWalletProvider<K extends ChainType | undefined>(options?: {
+    xChainId?: never;
+    xChainType?: K;
+}): GetWalletProviderReturnType<K> | undefined;
 export function useXAccount({ xChainId, xChainType }: UseXAccountOptions): XAccount;
 export function useXAccounts(): Partial<Record<"BITCOIN" | "CARDANO" | "EVM" | "INJECTIVE" | "NEAR" | "SOLANA" | "STACKS" | "STELLAR" | "SUI" | "TON" | "TRON" | "XRP" | "ZCASH", XAccount>>;
 export function useXConnect(): UseMutationResult<XAccount | undefined, Error, IXConnector>;
@@ -487,6 +487,7 @@ export class BitcoinHanaXConnector extends BitcoinXConnector {
     recreateWalletProvider(xAccount: XAccount): IBitcoinWalletProvider | undefined;
 }
 export class BitcoinXService extends XService {
+    private constructor();
     static getInstance(rpcUrl?: string): BitcoinXService;
     getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
 }
@@ -580,6 +581,7 @@ export class CardanoXConnector extends XConnector {
 }
 export class CardanoXService extends XService {
     rpcUrl: string | undefined;
+    private constructor();
     static getInstance(config?: {
         rpcUrl?: string;
     }): CardanoXService;
@@ -637,6 +639,7 @@ export class EvmXConnector extends XConnector {
 }
 export class EvmXService extends XService {
     wagmiConfig: Config | undefined;
+    private constructor();
     static getInstance(): EvmXService;
     _getTokenBalance(address: string | undefined, chainId: number, tokenAddress: string): Promise<bigint>;
     _getChainBalance(address: string | undefined, chainId: number): Promise<bigint>;
@@ -850,6 +853,7 @@ export class InjectiveXService extends XService {
     indexerGrpcAccountPortfolioApi: IndexerGrpcAccountPortfolioApi;
     chainGrpcWasmApi: ChainGrpcWasmApi;
     msgBroadcaster: MsgBroadcaster;
+    private constructor();
     static getInstance(rpcConfig?: InjectiveRpcConfig): InjectiveXService;
     getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
 }
@@ -906,6 +910,7 @@ export class NearXConnector extends XConnector {
 export class NearXService extends XService {
     walletSelector: NearConnector;
     rpcUrl: string;
+    private constructor();
     static getInstance(rpcUrl?: string): NearXService;
     getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
 }
@@ -964,6 +969,7 @@ export class SolanaXConnector extends XConnector {
 export class SolanaXService extends XService {
     connection: SolanaConnection | undefined;
     wallet: SolanaWalletState | undefined;
+    private constructor();
     static getInstance(): SolanaXService;
     getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
     getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
@@ -980,6 +986,7 @@ interface IXConnector {
     connect(): Promise<XAccount | undefined>;
     disconnect(): Promise<void>;
 }
+type SolanaConnection = InstalledWeb3Or<SolanaWeb3Connection, Connection>;
 type XAccount = {
     address: string | undefined;
     xChainType: ChainType | undefined;
@@ -1021,6 +1028,7 @@ export class StacksXConnector extends XConnector {
 }
 export class StacksXService extends XService {
     network: StacksNetwork;
+    private constructor();
     static getInstance(network?: StacksNetworkName | StacksNetwork): StacksXService;
     getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
 }
@@ -1080,6 +1088,71 @@ class CustomSorobanServer extends RpcServer {
     sendTransaction(tx: Transaction | FeeBumpTransaction): Promise<Api.SendTransactionResponse>;
     getTransaction(hash: string): Promise<Api.GetTransactionResponse>;
 }
+class FeeBumpTransaction extends TransactionBase<FeeBumpTransaction> {
+    constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
+    get innerTransaction(): Transaction;
+    get operations(): OperationRecord[];
+    get feeSource(): string;
+    signatureBase(): Uint8Array;
+    toEnvelope(): TransactionEnvelope;
+}
+class Memo<T extends MemoType = MemoType> {
+    constructor(type: MemoType.None, value?: null);
+    constructor(type: MemoType.Hash | MemoType.Return, value: Uint8Array);
+    constructor(type: MemoType.Hash | MemoType.ID | MemoType.Return | MemoType.Text, value: string);
+    constructor(type: T, value: MemoValue);
+    get type(): T;
+    set type(_type: T);
+    get value(): MemoTypeToValue<T>;
+    set value(_value: MemoTypeToValue<T>);
+    static none(): Memo<MemoTypeNone>;
+    static text(text: string | Uint8Array): Memo<MemoTypeText>;
+    static id(id: string): Memo<MemoTypeID>;
+    static hash(hash: Uint8Array | string): Memo<MemoTypeHash>;
+    static return(hash: Uint8Array | string): Memo<MemoTypeReturn>;
+    toXdrObject(): Memo;
+    static fromXdrObject(object: Memo): Memo;
+    toXDRObject(): Memo;
+    static fromXDRObject(object: Memo): Memo;
+}
+class Transaction extends TransactionBase<Transaction | TransactionV0> {
+    constructor(envelope: TransactionEnvelope | string, networkPassphrase: string);
+    get timeBounds(): {
+        minTime: string;
+        maxTime: string;
+    } | undefined;
+    set timeBounds(_value: {
+        minTime: string;
+        maxTime: string;
+    } | undefined);
+    get ledgerBounds(): {
+        minLedger: number;
+        maxLedger: number;
+    } | undefined;
+    set ledgerBounds(_value: {
+        minLedger: number;
+        maxLedger: number;
+    } | undefined);
+    get minAccountSequence(): string | undefined;
+    set minAccountSequence(_value: string | undefined);
+    get minAccountSequenceAge(): bigint | undefined;
+    set minAccountSequenceAge(_value: bigint | undefined);
+    get minAccountSequenceLedgerGap(): number | undefined;
+    set minAccountSequenceLedgerGap(_value: number | undefined);
+    get extraSigners(): SignerKey[] | undefined;
+    set extraSigners(_value: SignerKey[] | undefined);
+    get sequence(): string;
+    set sequence(_value: string);
+    get source(): string;
+    set source(_value: string);
+    get operations(): OperationRecord[];
+    set operations(_value: OperationRecord[]);
+    get memo(): Memo<MemoType>;
+    set memo(_value: Memo<MemoType>);
+    signatureBase(): Uint8Array;
+    toEnvelope(): TransactionEnvelope;
+    getClaimableBalanceId(opIndex: number): string;
+}
 export class StellarWalletsKitXConnector extends XConnector {
     _wallet: StellarWalletType;
     constructor(wallet: StellarWalletType);
@@ -1094,6 +1167,7 @@ export class StellarXService extends XService {
     walletsKit: StellarWalletsKit;
     server: HorizonServer;
     sorobanServer: CustomSorobanServer;
+    private constructor();
     static getInstance(horizonRpcUrl?: string, sorobanRpcUrl?: string): StellarXService;
     getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
     getBalance(address: string | undefined, xToken: XToken): Promise<bigint>;
@@ -1164,6 +1238,7 @@ export class SuiXService extends XService {
     suiClient: SuiClientLike | undefined;
     suiWallet: unknown;
     suiAccount: unknown;
+    private constructor();
     static getInstance(): SuiXService;
     getBalances(address: string | undefined, xTokens: readonly XToken[]): Promise<Record<string, bigint>>;
 }
@@ -1232,6 +1307,7 @@ export class TonXConnector extends XConnector {
 export class TonXService extends XService {
     rpcUrl: string;
     manifestUrl?: string;
+    private constructor();
     static getInstance(config?: TonXServiceConfig): TonXService;
     tonConnect(): Promise<NonNullable<TonXService['ui']>>;
     get connectedUi(): TonXService['ui'];
@@ -1296,6 +1372,7 @@ export class TronXConnector extends XConnector {
 }
 export class TronXService extends XService {
     rpcUrl: string;
+    private constructor();
     static getInstance(config?: {
         rpcUrl?: string;
     }): TronXService;
@@ -1362,6 +1439,7 @@ export class XrpXConnector extends XConnector {
 }
 export class XrpXService extends XService {
     rpcUrl: string;
+    private constructor();
     static getInstance(config?: {
         rpcUrl?: string;
     }): XrpXService;
@@ -1420,6 +1498,7 @@ export class ZcashXConnector extends XConnector {
 }
 export class ZcashXService extends XService {
     rpcUrl: string | undefined;
+    private constructor();
     static getInstance(config?: {
         rpcUrl?: string;
     }): ZcashXService;

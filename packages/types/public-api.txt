@@ -172,15 +172,13 @@ const Direction: {
     readonly LEFT: 'Left';
     readonly RIGHT: 'Right';
 };
+type Direction = (typeof Direction)[keyof typeof Direction];
 const MethodResolveError: {
     readonly METHOD_EMPTY_NAME: 'MethodEmptyName';
     readonly METHOD_NOT_FOUND: 'MethodNotFound';
     readonly METHOD_INVALID_SIGNATURE: 'MethodInvalidSignature';
 };
-const VersionedMessage: {
-    deserializeMessageVersion(serializedMessage: Uint8Array): "legacy" | number;
-    deserialize: (serializedMessage: Uint8Array) => VersionedMessage;
-};
+type MethodResolveError = (typeof MethodResolveError)[keyof typeof MethodResolveError];
 const _default: typeof globalThis.fetch;
 enum POOL_TYPE {
     CLAMM = "CL",
@@ -348,7 +346,7 @@ export class VersionedTransaction {
 export const BACKEND_API_BASE_PATH: string;
 export const BITCOIN_CHAIN_KEYS: "bitcoin"[];
 export const BITCOIN_CHAIN_KEYS_SET: Set<"bitcoin">;
-export const BITCOIN_DUST_SATS: string;
+export const BITCOIN_DUST_SATS: bigint;
 export const BOUND_API_HOST: string;
 export const BOUND_COMPANION_HOSTS: Record<string, {
     auth?: string;
@@ -397,7 +395,7 @@ export const DEFAULT_BACKEND_API_HEADERS: {
     Accept: string;
 };
 export const DEFAULT_BACKEND_API_TIMEOUT: number;
-export const DEFAULT_DEADLINE_OFFSET: string;
+export const DEFAULT_DEADLINE_OFFSET: bigint;
 export const DEFAULT_MAX_RETRY: number;
 export const DEFAULT_RELAYER_API_ENDPOINT: string;
 export const DEFAULT_RELAY_TX_TIMEOUT: number;
@@ -409,12 +407,13 @@ export const EVM_CHAIN_KEYS: ChainKeysByType<"EVM">[];
 export const EVM_CHAIN_KEYS_SET: Set<ChainKeysByType<"EVM">>;
 export const EVM_SPOKE_ONLY_CHAIN_KEYS: EvmSpokeOnlyChainKey[];
 export const EVM_SPOKE_ONLY_CHAIN_KEYS_SET: Set<EvmSpokeOnlyChainKey>;
-export const FEE_PERCENTAGE_SCALE: string;
+export const FEE_PERCENTAGE_SCALE: bigint;
 export const HUB_CHAIN_KEY: "sonic";
 export const HookKind: {
     readonly HYPERCORE_DEPOSIT: 'hyperCoreDeposit';
     readonly FLINT_DEPOSIT: 'flintDeposit';
 };
+export type HookKind = (typeof HookKind)[keyof typeof HookKind];
 export const HubVaultSymbols: readonly Data;
 export const INJECTIVE_CHAIN_KEYS: "injective-1"[];
 export const INJECTIVE_CHAIN_KEYS_SET: Set<"injective-1">;
@@ -1066,7 +1065,43 @@ export const robinhoodSupportedTokens: {
     readonly ANT: Data;
 };
 export const sodaxConfig: {
-    chains: Data;
+    chains: {
+        readonly sonic: Data;
+        readonly redbelly: Data;
+        readonly solana: Data;
+        readonly "0xa86a.avax": Data;
+        readonly "0xa4b1.arbitrum": Data;
+        readonly "0x2105.base": Data;
+        readonly "0xa.optimism": Data;
+        readonly "0x38.bsc": Data;
+        readonly "0x89.polygon": Data;
+        readonly hyper: Data;
+        readonly lightlink: Data;
+        readonly "injective-1": Data;
+        readonly bitcoin: Data;
+        readonly stellar: Data;
+        readonly sui: Data;
+        readonly near: {
+            readonly rpcUrl: 'https://free.rpc.fastnear.com';
+            readonly chain: import("../chains/chain-info.js").BaseChainInfo<'NEAR'>;
+            readonly nativeToken: 'NEAR';
+            readonly addresses: Data;
+            readonly supportedTokens: Data;
+            readonly bnUSD: 'bnusd.sodax.near';
+            readonly pollingConfig: Data;
+        };
+        readonly ethereum: Data;
+        readonly "0x2019.kaia": Data;
+        readonly stacks: Data;
+        readonly hedera: Data;
+        readonly tron: Data;
+        readonly robinhood: Data;
+        readonly xrp: Data;
+        readonly monad: Data;
+        readonly ton: Data;
+        readonly zcash: Data;
+        readonly cardano: Data;
+    };
     swaps: Data;
     moneyMarket: Data;
     bridge: Data;
@@ -1250,7 +1285,15 @@ export const spokeChainConfig: {
     readonly bitcoin: Data;
     readonly stellar: Data;
     readonly sui: Data;
-    readonly near: Data;
+    readonly near: {
+        readonly rpcUrl: 'https://free.rpc.fastnear.com';
+        readonly chain: BaseChainInfo<'NEAR'>;
+        readonly nativeToken: 'NEAR';
+        readonly addresses: Data;
+        readonly supportedTokens: Data;
+        readonly bnUSD: 'bnusd.sodax.near';
+        readonly pollingConfig: Data;
+    };
     readonly ethereum: Data;
     readonly "0x2019.kaia": Data;
     readonly stacks: Data;
@@ -3064,7 +3107,6 @@ export type HederaSpokeChainConfig = EvmSpokeChainConfig & {
     mirrorNodeUrl?: string;
 };
 export type Hex = `0x${string}`;
-export type HookKind = (typeof HookKind)[keyof typeof HookKind];
 export type HttpUrl = `http://${string}` | `https://${string}`;
 export type HubAddress = Address;
 export type HubChainKey = typeof HUB_CHAIN_KEY;
@@ -4865,7 +4907,6 @@ type DeterministicStateInitAction = {
     deposit: NearToken;
     state_init: DeterministicAccountStateInit;
 };
-type Direction = (typeof Direction)[keyof typeof Direction];
 type DurableNonce = string;
 type DurableNonceTransactionConfirmationStrategy = BaseTransactionConfirmationStrategy & {
     minContextSlot: number;
@@ -5361,7 +5402,6 @@ type MessageV0Args = {
     compiledInstructions: MessageCompiledInstruction[];
     addressTableLookups: MessageAddressTableLookup[];
 };
-type MethodResolveError = (typeof MethodResolveError)[keyof typeof MethodResolveError];
 type MissingTrieValue = {
     context: MissingTrieValueContext;
     hash: CryptoHash;
@@ -5865,6 +5905,10 @@ type VersionedBlockResponse = {
     blockTime: number | null;
 };
 type VersionedMessage = Message | MessageV0;
+const VersionedMessage: {
+    deserializeMessageVersion(serializedMessage: Uint8Array): "legacy" | number;
+    deserialize: (serializedMessage: Uint8Array) => VersionedMessage;
+};
 type VersionedNoneModeBlockResponse = Omit<VersionedBlockResponse, 'transactions'>;
 type VersionedTransactionResponse = {
     slot: number;
