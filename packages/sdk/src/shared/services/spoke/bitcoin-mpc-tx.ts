@@ -21,7 +21,6 @@ export const MIN_SPENDABLE_UTXO_SAT: Record<BitcoinMpcAddressKind, bigint> = {
 /** At most this many inputs, so a wallet full of dust cannot build an oversized deposit. */
 export const MAX_DEPOSIT_INPUTS = 50;
 
-const SIGHASH_ALL = 0x01;
 const PSBT_MAGIC_HEX = '70736274ff';
 
 const INPUT_VBYTES: Record<BitcoinMpcAddressKind, number> = { p2pkh: 148, p2wpkh: 68, p2tr: 57.5 };
@@ -44,18 +43,21 @@ export function bitcoinMpcDepositVsize(kind: BitcoinMpcAddressKind, inputs: numb
   return Math.ceil(overhead + INPUT_VBYTES[kind] * inputs + outputs);
 }
 
+/** Fee (sats) of a deposit of that shape at `feeRate` sat/vB. */
+export function bitcoinMpcDepositFee(
+  kind: BitcoinMpcAddressKind,
+  inputs: number,
+  withChange: boolean,
+  feeRate: number,
+): bigint {
+  return BigInt(Math.ceil(bitcoinMpcDepositVsize(kind, inputs, withChange) * feeRate));
+}
+
 export function bitcoinMpcMemoScript(memo: Hex): Uint8Array {
   const bytes = hexToBytes(memo);
   if (bytes.length !== 32) throw new Error(`[bitcoin-mpc] memo ${memo} is not 32 bytes`);
   return Uint8Array.from([0x6a, 0x20, ...bytes]);
 }
-
-export type BuiltBitcoinMpcDeposit = {
-  psbt: Psbt;
-  inputs: BitcoinMpcUtxo[];
-  fee: bigint;
-  change: bigint;
-};
 
 /**
  * The UTXOs a deposit may spend, largest first: confirmed coins over the inscription floor that are also worth more than
@@ -89,6 +91,8 @@ export type SelectedBitcoinMpcInputs = {
   change: bigint;
 };
 
+export type BuiltBitcoinMpcDeposit = SelectedBitcoinMpcInputs & { psbt: Psbt };
+
 /**
  * Largest-first coin selection, no network access: the fewest selectable UTXOs that cover the amount and the fee. What is
  * left over goes back as change, or to the fee when it would not cover a change output above dust. A legacy (P2PKH)
@@ -104,8 +108,7 @@ export function selectBitcoinMpcInputs(params: {
   const { owner, amount, feeRate } = params;
   if (amount < BITCOIN_DUST_SATS)
     throw new Error(`deposit of ${amount} sat is under the ${BITCOIN_DUST_SATS} sat dust floor`);
-  const feeFor = (n: number, withChange: boolean) =>
-    BigInt(Math.ceil(bitcoinMpcDepositVsize(owner.kind, n, withChange) * feeRate));
+  const feeFor = (n: number, withChange: boolean) => bitcoinMpcDepositFee(owner.kind, n, withChange, feeRate);
 
   const inputs: BitcoinMpcUtxo[] = [];
   let inSum = 0n;
@@ -141,7 +144,7 @@ export function buildBitcoinMpcDepositPsbt(params: {
   if (owner.kind === 'p2tr' && tapInternalKey?.length !== 32) {
     throw new Error('a Taproot deposit needs the wallet x-only internal key');
   }
-  const { inputs, fee, change } = selected;
+  const { inputs, change } = selected;
   const psbt = new Psbt({ network: networks.bitcoin });
   for (const utxo of inputs) {
     if (owner.kind === 'p2pkh') {
@@ -169,7 +172,7 @@ export function buildBitcoinMpcDepositPsbt(params: {
   psbt.addOutput({ script: Buffer.from(reserveScript), value: Number(amount) });
   psbt.addOutput({ script: Buffer.from(bitcoinMpcMemoScript(memo)), value: 0 });
   if (change > 0n) psbt.addOutput({ script: Buffer.from(owner.script), value: Number(change) });
-  return { psbt, inputs, fee, change };
+  return { ...selected, psbt };
 }
 
 /** A wallet's signing result as a raw transaction: wallets return a raw tx, or a PSBT (hex or base64, maybe finalized). */
@@ -204,7 +207,7 @@ export function readSignedBitcoinTx(signed: string): { txHash: string; rawTx: st
   return { txHash: tx.getId(), rawTx: tx.toHex() };
 }
 
-const isSighashAll = (sig: Uint8Array): boolean => sig[sig.length - 1] === SIGHASH_ALL;
+const isSighashAll = (sig: Uint8Array): boolean => sig[sig.length - 1] === Transaction.SIGHASH_ALL;
 
 /** The relay takes withdraw signatures from compressed keys only, so BTC deposited with another key could not come back. */
 function assertCompressedKey(pubkey: Uint8Array): void {

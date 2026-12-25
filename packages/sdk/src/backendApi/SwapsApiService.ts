@@ -10,7 +10,6 @@ import type {
   CreateLimitOrderResponseV2,
   DeadlineQueryV2,
   DeadlineResponseV2,
-  FeeAmount,
   FeeQueryV2,
   FeeResponseV2,
   GasEstimateRequestV2,
@@ -24,7 +23,6 @@ import type {
   IntentHashResponseV2,
   IntentPacketRequestV2,
   IntentPacketResponseV2,
-  IntentRequestV2,
   IntentStateV2,
   ISwapsApiV2,
   QuoteQueryV2,
@@ -46,7 +44,7 @@ import { stripLegacyBackendMount } from './apiConfig.js';
 import { SwapsApi, SwapsApiError } from '@sodax/swaps-api';
 import * as v from 'valibot';
 
-import { apiKeyHeader, assignHeaders, mergeHeaders, type RequestOverrideConfig } from './api-utils.js';
+import { apiKeyHeader, assignHeaders, mergeHeaders, toWireIntent, type RequestOverrideConfig } from './api-utils.js';
 import { SodaxError } from '../errors/SodaxError.js';
 import { isAuthStatus } from '../errors/guards.js';
 import { consoleLogger } from '../shared/logger.js';
@@ -133,14 +131,6 @@ export class SwapsApiService implements ResultifiedSwapsApiV2 {
     }
   }
 
-  /** Drop the SDK-only bigint `feeAmount` (from `Intent & FeeAmount`), which would trip `serializeIntentRequest`. */
-  private static toWireIntent(intent: IntentRequestV2): IntentRequestV2;
-  private static toWireIntent(intent: SubmitTxRequestV2['intent']): SubmitTxRequestV2['intent'];
-  private static toWireIntent(intent: SubmitTxRequestV2['intent']): SubmitTxRequestV2['intent'] {
-    const { feeAmount: _feeAmount, ...rest }: SubmitTxRequestV2['intent'] & Partial<FeeAmount> = intent;
-    return rest;
-  }
-
   public async getTokens(config?: RequestOverrideConfig): Promise<Result<GetSwapTokensResponseV2>> {
     return this.toResult('/swaps/tokens', c => c.getTokens(), config);
   }
@@ -204,7 +194,7 @@ export class SwapsApiService implements ResultifiedSwapsApiV2 {
   ): Promise<Result<CancelIntentResponseV2>> {
     return this.toResult(
       '/swaps/intents/cancel',
-      c => c.cancelIntent({ ...body, intent: SwapsApiService.toWireIntent(body.intent) }),
+      c => c.cancelIntent({ ...body, intent: toWireIntent(body.intent) }),
       config,
     );
   }
@@ -215,7 +205,7 @@ export class SwapsApiService implements ResultifiedSwapsApiV2 {
   ): Promise<Result<IntentHashResponseV2>> {
     return this.toResult(
       '/swaps/intents/hash',
-      c => c.getIntentHash({ ...body, intent: SwapsApiService.toWireIntent(body.intent) }),
+      c => c.getIntentHash({ ...body, intent: toWireIntent(body.intent) }),
       config,
     );
   }
@@ -233,7 +223,7 @@ export class SwapsApiService implements ResultifiedSwapsApiV2 {
     body: IntentExtraDataRequestV2,
     config?: RequestOverrideConfig,
   ): Promise<Result<IntentExtraDataResponseV2>> {
-    const normalized = body.intent ? { ...body, intent: SwapsApiService.toWireIntent(body.intent) } : body;
+    const normalized = body.intent ? { ...body, intent: toWireIntent(body.intent) } : body;
     return this.toResult('/swaps/intents/extra-data', c => c.getIntentSubmitTxExtraData(normalized), config);
   }
 
@@ -271,11 +261,7 @@ export class SwapsApiService implements ResultifiedSwapsApiV2 {
 
   /** Idempotent on `(txHash, srcChainKey)`; returns on submission, poll `getSubmitTxStatus` for progress. */
   public async submitTx(body: SubmitTxRequestV2, config?: RequestOverrideConfig): Promise<Result<SubmitTxResponseV2>> {
-    return this.toResult(
-      '/swaps/submit-tx',
-      c => c.submitTx({ ...body, intent: SwapsApiService.toWireIntent(body.intent) }),
-      config,
-    );
+    return this.toResult('/swaps/submit-tx', c => c.submitTx({ ...body, intent: toWireIntent(body.intent) }), config);
   }
 
   public async getSubmitTxStatus(

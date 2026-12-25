@@ -22,6 +22,21 @@ export type ParsedBitcoinMpcAddress = {
   identity: Uint8Array;
 };
 
+type StandardScript = { kind: BitcoinMpcAddressKind | 'p2sh' | 'p2wsh'; hash: Uint8Array };
+
+/** The five standard output templates, with the key or script hash each one carries. */
+function matchStandardScript(s: Uint8Array): StandardScript | undefined {
+  if (s.length === 25 && s[0] === 0x76 && s[1] === 0xa9 && s[2] === 0x14 && s[23] === 0x88 && s[24] === 0xac) {
+    return { kind: 'p2pkh', hash: s.slice(3, 23) };
+  }
+  if (s.length === 23 && s[0] === 0xa9 && s[1] === 0x14 && s[22] === 0x87)
+    return { kind: 'p2sh', hash: s.slice(2, 22) };
+  if (s.length === 22 && s[0] === 0x00 && s[1] === 0x14) return { kind: 'p2wpkh', hash: s.slice(2) };
+  if (s.length === 34 && s[0] === 0x00 && s[1] === 0x20) return { kind: 'p2wsh', hash: s.slice(2) };
+  if (s.length === 34 && s[0] === 0x51 && s[1] === 0x20) return { kind: 'p2tr', hash: s.slice(2) };
+  return undefined;
+}
+
 /** Parses a mainnet sender address; throws for P2SH, P2WSH, other networks and malformed input. */
 export function parseBitcoinMpcAddress(address: string): ParsedBitcoinMpcAddress {
   let outputScript: Uint8Array;
@@ -30,15 +45,13 @@ export function parseBitcoinMpcAddress(address: string): ParsedBitcoinMpcAddress
   } catch (error) {
     throw new Error(`[bitcoin-mpc] ${address} is not a Bitcoin mainnet address`, { cause: error });
   }
-  const s = outputScript;
-  if (s.length === 25 && s[0] === 0x76 && s[1] === 0xa9 && s[2] === 0x14 && s[23] === 0x88 && s[24] === 0xac) {
-    return { kind: 'p2pkh', script: s, identity: s.slice(3, 23) };
+  const standard = matchStandardScript(outputScript);
+  if (!standard || standard.kind === 'p2sh' || standard.kind === 'p2wsh') {
+    throw new Error(
+      `[bitcoin-mpc] ${address} cannot own MPC Bitcoin funds: use a legacy 1…, native SegWit bc1q… or Taproot bc1p… address`,
+    );
   }
-  if (s.length === 22 && s[0] === 0x00 && s[1] === 0x14) return { kind: 'p2wpkh', script: s, identity: s.slice(2) };
-  if (s.length === 34 && s[0] === 0x51 && s[1] === 0x20) return { kind: 'p2tr', script: s, identity: s.slice(2) };
-  throw new Error(
-    `[bitcoin-mpc] ${address} cannot own MPC Bitcoin funds: use a legacy 1…, native SegWit bc1q… or Taproot bc1p… address`,
-  );
+  return { kind: standard.kind, script: outputScript, identity: standard.hash };
 }
 
 export function bitcoinMpcIdentityBytes(address: string): Hex {
@@ -47,15 +60,7 @@ export function bitcoinMpcIdentityBytes(address: string): Hex {
 
 /** Mirrors the bridge contract's `assert_standard_recipient`: the five standard templates with a non-zero hash. */
 export function isStandardBitcoinRecipientScript(s: Uint8Array): boolean {
-  const nonZero = (b: Uint8Array) => b.some(x => x !== 0);
-  if (s.length === 25 && s[0] === 0x76 && s[1] === 0xa9 && s[2] === 0x14 && s[23] === 0x88 && s[24] === 0xac) {
-    return nonZero(s.subarray(3, 23));
-  }
-  if (s.length === 23 && s[0] === 0xa9 && s[1] === 0x14 && s[22] === 0x87) return nonZero(s.subarray(2, 22));
-  if (s.length === 22 && s[0] === 0x00 && s[1] === 0x14) return nonZero(s.subarray(2));
-  if (s.length === 34 && s[0] === 0x00 && s[1] === 0x20) return nonZero(s.subarray(2));
-  if (s.length === 34 && s[0] === 0x51 && s[1] === 0x20) return nonZero(s.subarray(2));
-  return false;
+  return matchStandardScript(s)?.hash.some(x => x !== 0) ?? false;
 }
 
 /** The scriptPubKey a release pays (`AssetManager.transfer` `to`); any standard mainnet address may receive. */
@@ -88,7 +93,6 @@ export function bitcoinMpcSignText(messageHash: Hex): string {
 const COMPACT_SIGNATURE_BYTES = 65;
 const MAX_WITNESS_BYTES = 256;
 const BIP322_SIMPLE_PREFIX = 'smp';
-const SIGHASH_ALL = 0x01;
 
 /** BIP-137 headers the relay accepts: compressed P2PKH (31-34) and native SegWit (39-42). */
 const isCompactHeader = (b: number): boolean => (b >= 31 && b <= 34) || (b >= 39 && b <= 42);
@@ -167,20 +171,20 @@ function verifyBip322P2wpkh(text: string, sender: Uint8Array, items: Uint8Array[
   if (pubkey.length !== 33) throw new Error('BIP-322 P2WPKH pubkey must be compressed');
   if (!equal(hash160(pubkey), sender)) throw new Error('BIP-322 key hash does not match sender');
   const decoded = script.signature.decode(Buffer.from(derSig));
-  if (decoded.hashType !== SIGHASH_ALL) throw new Error('BIP-322 P2WPKH sighash must be SIGHASH_ALL');
+  if (decoded.hashType !== Transaction.SIGHASH_ALL) throw new Error('BIP-322 P2WPKH sighash must be SIGHASH_ALL');
   const challenge = Uint8Array.from([0x00, 0x14, ...sender]);
   const scriptCode = Buffer.from([0x76, 0xa9, 0x14, ...sender, 0x88, 0xac]);
-  const digest = bip322ToSign(text, challenge).hashForWitnessV0(0, scriptCode, 0, SIGHASH_ALL);
+  const digest = bip322ToSign(text, challenge).hashForWitnessV0(0, scriptCode, 0, Transaction.SIGHASH_ALL);
   if (!ecc.verify(digest, pubkey, decoded.signature, true)) throw new Error('BIP-322 P2WPKH signature does not verify');
 }
 
 function verifyBip322P2tr(text: string, outputKey: Uint8Array, items: Uint8Array[]): void {
   const [sig] = items;
   if (items.length !== 1 || !sig) throw new Error('BIP-322 P2TR key-path witness needs 1 item');
-  if (sig.length !== 64 && !(sig.length === 65 && sig[64] === SIGHASH_ALL)) {
+  if (sig.length !== 64 && !(sig.length === 65 && sig[64] === Transaction.SIGHASH_ALL)) {
     throw new Error('BIP-322 P2TR signature must be 64 bytes, or 65 with SIGHASH_ALL');
   }
-  const hashType = sig.length === 65 ? SIGHASH_ALL : Transaction.SIGHASH_DEFAULT;
+  const hashType = sig.length === 65 ? Transaction.SIGHASH_ALL : Transaction.SIGHASH_DEFAULT;
   const challenge = Uint8Array.from([0x51, 0x20, ...outputKey]);
   const digest = bip322ToSign(text, challenge).hashForWitnessV1(0, [Buffer.from(challenge)], [0], hashType);
   if (!ecc.verifySchnorr(digest, outputKey, sig.subarray(0, 64))) {

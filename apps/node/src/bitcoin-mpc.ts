@@ -5,28 +5,15 @@ import {
   ChainKeys,
   encodeContractCalls,
   encodeRecipient,
+  EvmAssetManagerService,
   getUnmetMpcPayoutMinimum,
   Sodax,
 } from '@sodax/sdk';
 import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
-import { encodeFunctionData, erc20Abi, type Hex } from 'viem';
+import { erc20Abi, type Hex } from 'viem';
 
 const CHAIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BTC = bitcoinMpcSupportedTokens.BTC;
-const transferAbi = [
-  {
-    type: 'function',
-    name: 'transfer',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'token', type: 'address' },
-      { name: 'to', type: 'bytes' },
-      { name: 'amount', type: 'uint256' },
-      { name: 'data', type: 'bytes' },
-    ],
-    outputs: [],
-  },
-] as const;
 
 const USAGE = `pnpm bitcoin-mpc deposit|withdraw <sats> --dry-run|--send
   deposit   pays <sats> BTC to the relay reserve, minted to your hub wallet as wrapped BTC (empty payload)
@@ -92,17 +79,11 @@ async function main() {
   const unmet = getUnmetMpcPayoutMinimum({ token: BTC, amount });
   if (unmet) throw new Error(`A BTC payout must be ${unmet.inclusive ? 'at least' : 'over'} ${unmet.minimum} sat`);
   if (wrapped < amount) throw new Error(`Hub wallet holds ${wrapped} sat of wrapped BTC, under ${amount}`);
-  const payload = encodeContractCalls([
-    {
-      address: sodax.hubProvider.chainConfig.addresses.assetManager,
-      value: 0n,
-      data: encodeFunctionData({
-        abi: transferAbi,
-        functionName: 'transfer',
-        args: [BTC.hubAsset, encodeRecipient(CHAIN, srcAddress), amount, '0x'],
-      }),
-    },
-  ]);
+  const payload = EvmAssetManagerService.withdrawAssetData(
+    { token: BTC.address, to: encodeRecipient(CHAIN, srcAddress), amount },
+    sodax.hubProvider,
+    CHAIN,
+  );
   if (mode === '--dry-run') {
     console.log('Withdrawal payload (not signed or sent):', payload);
     return;
@@ -125,7 +106,8 @@ main().catch((error: unknown) => {
   // Relay and wallet errors may carry signed request data in their causes, so only identifiers are printed.
   if (typeof error === 'object' && error !== null) {
     if ('txHash' in error && typeof error.txHash === 'string') console.error('Resume deposit:', error.txHash);
-    if ('trackingId' in error && typeof error.trackingId === 'string') console.error('Resume withdrawal:', error.trackingId);
+    if ('trackingId' in error && typeof error.trackingId === 'string')
+      console.error('Resume withdrawal:', error.trackingId);
   }
   console.error(`MPC Bitcoin smoke step failed: ${error instanceof Error ? error.message : String(error)}`);
   console.error('Check any transaction identifier above before repeating a send.');

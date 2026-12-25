@@ -39,13 +39,11 @@ const asCount = (v: unknown, where: string, what: string): number =>
 export function createEsploraClient(baseUrl: string) {
   const base = trimTrailingSlashes(baseUrl);
 
-  async function get(path: string): Promise<Response> {
-    const res = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(ESPLORA_TIMEOUT_MS) });
-    return res;
-  }
+  const request = (path: string, init?: RequestInit): Promise<Response> =>
+    fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(ESPLORA_TIMEOUT_MS) });
 
   async function getJson(path: string): Promise<unknown> {
-    const res = await get(path);
+    const res = await request(path);
     if (!res.ok) fail(path, `HTTP ${res.status}`);
     return res.json();
   }
@@ -69,7 +67,7 @@ export function createEsploraClient(baseUrl: string) {
     /** Full serialized transaction: a legacy (P2PKH) input must carry its previous transaction. */
     async getTxHex(txid: string): Promise<string> {
       const where = `/tx/${txid}/hex`;
-      const res = await get(where);
+      const res = await request(where);
       if (!res.ok) fail(where, `HTTP ${res.status}`);
       const text = (await res.text()).trim();
       return /^([0-9a-f]{2})+$/.test(text) ? text : fail(where, 'not hex');
@@ -89,7 +87,7 @@ export function createEsploraClient(baseUrl: string) {
 
     async getTxStatus(txid: string): Promise<EsploraTxStatus | null> {
       const where = `/tx/${txid}/status`;
-      const res = await get(where);
+      const res = await request(where);
       if (res.status === 404) return null;
       if (!res.ok) fail(where, `HTTP ${res.status}`);
       const body: unknown = await res.json();
@@ -104,11 +102,7 @@ export function createEsploraClient(baseUrl: string) {
      * a plain error the caller must treat as uncertain, because the transaction may still have been accepted.
      */
     async broadcast(rawHex: string): Promise<string> {
-      const res = await fetch(`${base}/tx`, {
-        method: 'POST',
-        body: rawHex,
-        signal: AbortSignal.timeout(ESPLORA_TIMEOUT_MS),
-      });
+      const res = await request('/tx', { method: 'POST', body: rawHex });
       const text = (await res.text()).trim();
       if (!res.ok) {
         const reason = `HTTP ${res.status}: ${text.slice(0, 200)}`;

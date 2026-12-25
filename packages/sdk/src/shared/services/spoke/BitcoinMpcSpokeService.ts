@@ -51,7 +51,7 @@ import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } f
 import { BitcoinBroadcastRejectedError, createEsploraClient, MAX_FEE_RATE_SAT_VB } from './bitcoin-mpc-esplora.js';
 import {
   assertBitcoinMpcDeposit,
-  bitcoinMpcDepositVsize,
+  bitcoinMpcDepositFee,
   buildBitcoinMpcDepositPsbt,
   selectBitcoinMpcInputs,
   spendableBitcoinMpcBalance,
@@ -359,7 +359,7 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
   public async estimateGas(params: EstimateGasParams<BitcoinMpcChainKey>): Promise<BitcoinMpcGasEstimate> {
     const kind = parseBitcoinMpcAddress(params.tx.from).kind;
     const feeRate = await this.esplora.getFeeRate();
-    return { fee: BigInt(Math.ceil(bitcoinMpcDepositVsize(kind, 1, true) * feeRate)), feeRate };
+    return { fee: bitcoinMpcDepositFee(kind, 1, true, feeRate), feeRate };
   }
 
   /** Withdraw / borrow (hub→Bitcoin) via the MPC relay; resolves to the `trackingId`. Raw mode is unsupported. */

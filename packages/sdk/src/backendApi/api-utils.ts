@@ -1,4 +1,10 @@
-import { DEFAULT_BACKEND_API_TIMEOUT, type SodaxLogger } from '@sodax/types';
+import {
+  DEFAULT_BACKEND_API_TIMEOUT,
+  type FeeAmount,
+  type IntentRequestV2,
+  type SodaxLogger,
+  type SubmitTxRequestV2,
+} from '@sodax/types';
 import type { SodaxErrorContext, SodaxFeature } from '../errors/codes.js';
 import { SodaxError } from '../errors/SodaxError.js';
 
@@ -26,6 +32,17 @@ export type RequestOverrideConfig = {
   /** Sent as `x-api-key`; an explicit `headers['x-api-key']` on this override wins over it. */
   apiKey?: string;
 };
+
+/**
+ * Drop the SDK-only bigint `feeAmount` (from `Intent & FeeAmount`): `serializeIntentRequest` trips on it, and the lenient
+ * leverage-yield serializer would send it.
+ */
+export function toWireIntent(intent: IntentRequestV2): IntentRequestV2;
+export function toWireIntent(intent: SubmitTxRequestV2['intent']): SubmitTxRequestV2['intent'];
+export function toWireIntent(intent: SubmitTxRequestV2['intent']): SubmitTxRequestV2['intent'] {
+  const { feeAmount: _feeAmount, ...rest }: SubmitTxRequestV2['intent'] & Partial<FeeAmount> = intent;
+  return rest;
+}
 
 const API_KEY_HEADER = 'x-api-key';
 
