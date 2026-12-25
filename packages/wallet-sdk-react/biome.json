@@ -35,6 +35,6 @@
         "noUnusedFunctionParameters": "off"
       }
     },
-    "includes": ["**", "!**/tsup.config.ts"]
+    "includes": ["**", "!**/tsdown.config.ts"]
   }
 }

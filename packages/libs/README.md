@@ -27,22 +27,22 @@ If the dep "just works" when consumers import it directly, it does **not** belon
 1. **Group by npm scope.** Put new subpaths under a folder matching the source package's scope — e.g. `@foo/bar-baz` → `src/foo/bar-baz/index.ts`, exposed as `@sodax/libs/foo/bar-baz`.
 2. **Re-export only what consumers need.** Keep the surface minimal so the transform is easy to review.
 3. **Wire up `package.json` `exports`** with `types` / `import` / `require` conditions mirroring the subpath.
-4. **Add a tsup `entry`** for the subpath in `tsup.config.ts`, plus whatever `noExternal` / stub / external adjustments are needed.
+4. **Add an `entry`** for the subpath in `tsdown.config.ts`, plus whatever `deps.alwaysBundle` / stub / `deps.neverBundle` adjustments are needed.
 5. **Add a `TODO` comment** at the top of `src/<scope>/<name>/index.ts` explaining *why* the bundle is needed and *when* it can be removed.
 6. **Update this README's "Current subpaths" table.**
 7. **(Recommended) Add a build-time invariant** under `scripts/` if the workaround depends on the shape of the upstream package — catches silent drift on upgrades. See `scripts/verify-stacks-connect-ui-stub.mjs` for the pattern.
 
 Design goals for each subpath:
 - Build output stays small — prefer browser `mainFields` so packages with browser / XHR entries drop their Node-only adapters.
-- Externalize Node builtins explicitly (`platform: 'neutral'` + `'browser'` doesn't auto-externalize them).
-- Keep any stub plugin in the shared plugin list at the top of `tsup.config.ts` — don't duplicate per subpath.
+- Externalize Node builtins explicitly (`platform: 'browser'` doesn't do it).
+- Add stubs to the one stub plugin at the top of `tsdown.config.ts` — don't duplicate per subpath.
 
 ## Removing a subpath
 
 Each subpath is a workaround. Revisit it when the upstream package releases a fix:
 1. Verify the upstream fix addresses the original issue (ideally reproduce with a minimal example).
 2. Change consumer imports from `@sodax/libs/<subpath>` back to the original npm package.
-3. Remove the `entry`, `noExternal`, and any related stubs / externals from `tsup.config.ts`.
+3. Remove the `entry`, `deps.alwaysBundle` name, and any related stubs / externals from `tsdown.config.ts`.
 4. Remove the subpath from `package.json` `exports` and the `src/` folder.
 5. Remove the companion drift-detection script if present.
 6. Update this README.

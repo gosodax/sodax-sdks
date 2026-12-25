@@ -75,7 +75,7 @@ if (checked === 0) {
 if (failed) {
   console.error('\nverify-no-duplicate-bundling: FAILED — a problem dep leaked back into a consumer dist.');
   console.error(
-    'Check that no consumer tsup.config.ts has the dep in `noExternal`. It should only be bundled in @sodax/libs.',
+    'Check that no consumer tsdown.config.ts has the dep in `alwaysBundle`. It should only be bundled in @sodax/libs.',
   );
   process.exit(1);
 }

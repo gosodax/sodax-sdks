@@ -23,7 +23,7 @@ What you change decides which workflow and checks apply:
 
 ## Setup
 
-Requirements: Node.js `>=22.12.0` (CI runs 24.x) and pnpm `10.32.1` — the version pinned in
+Requirements: Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` (CI runs 24.x) and pnpm `10.32.1` — the version pinned in
 `package.json` under `packageManager`, so `corepack enable` picks it up.
 
 ```shell

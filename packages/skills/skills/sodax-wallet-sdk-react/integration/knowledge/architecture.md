@@ -174,10 +174,10 @@ src/
 │                               # The only code that imports the optional peer @privy-io/react-auth
 └── xchains/<chain>/            # Per-chain XService + XConnector implementations
     │                           # Sub-path import: '@sodax/wallet-sdk-react/xchains/<chain>'
-    └── ...                     # Auto-discovered by tsup; not re-exported from barrel
+    └── ...                     # Auto-discovered by the build; not re-exported from barrel
 ```
 
-Adding a new chain = create `src/xchains/<chain>/index.ts`. tsup picks it up automatically; the package barrel does not need editing.
+Adding a new chain = create `src/xchains/<chain>/index.ts`. The build picks it up automatically; the package barrel does not need editing.
 
 ---
 

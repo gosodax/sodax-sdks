@@ -19,7 +19,7 @@ test('ignores tests, test helpers, files outside src and other rules', () => {
       cast('packages/sdk/src/a.test.tsx', 1),
       cast('packages/sdk/src/test-utils/a.ts', 1),
       cast('packages/sdk/src/e2e-tests/a.ts', 1),
-      cast('packages/sdk/tsup.config.ts', 1),
+      cast('packages/sdk/tsdown.config.ts', 1),
       cast('packages/sdk/src/a.ts', 1, 'lint/suspicious/noExplicitAny'),
     ],
   };
