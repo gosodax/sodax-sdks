@@ -51,8 +51,11 @@ export function erc20Approval<K extends HubChainKey | EvmSpokeOnlyChainKey>(
   config: ConfigService,
   chain: Erc20Chain<K>,
 ): Erc20Approval<K> {
+  const nativeTokenOf = (chainKey: K) => config.getChainConfig(chainKey).nativeToken;
+  const spenderOf = (request: ApprovalRequest<K>) => request.spender ?? chain.depositSpender?.(request.chainKey);
+
   const allowanceOf = (request: ApprovalRequest<K>) => {
-    const spender = request.spender ?? chain.depositSpender?.(request.chainKey);
+    const spender = spenderOf(request);
     invariant(spender, `A grant on ${request.chainKey} names its spender: no contract takes its deposits`);
     return { token: request.token as Address, from: request.owner as Address, spender, amount: request.amount };
   };
@@ -64,7 +67,7 @@ export function erc20Approval<K extends HubChainKey | EvmSpokeOnlyChainKey>(
       owner: from,
       spender,
       amount,
-      nativeToken: config.getChainConfig(request.chainKey).nativeToken as Address,
+      nativeToken: nativeTokenOf(request.chainKey) as Address,
       publicClient: chain.publicClient(request.chainKey),
     });
     logNoteworthyPlan(config, caller, request, plan);
@@ -88,6 +91,9 @@ export function erc20Approval<K extends HubChainKey | EvmSpokeOnlyChainKey>(
 
     isGranted: async request => {
       try {
+        // The native token needs no allowance, so a request for it is granted even where no spender is known.
+        const isNative = request.token.toLowerCase() === nativeTokenOf(request.chainKey).toLowerCase();
+        if (isNative && spenderOf(request) === undefined) return { ok: true, value: true };
         const { token, from: owner, spender, amount } = allowanceOf(request);
         return await chain.isAllowanceValid({ token, amount, owner, spender, chainKey: request.chainKey });
       } catch (error) {

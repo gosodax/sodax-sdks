@@ -536,7 +536,7 @@
   "sonic": {
     "isAllowanceValid": {
       "calls": [],
-      "outcome": "error Error: Invariant failed: A grant on sonic names its spender: no contract takes its deposits"
+      "outcome": "ok true"
     },
     "isAllowanceValid, spender given": {
       "calls": [

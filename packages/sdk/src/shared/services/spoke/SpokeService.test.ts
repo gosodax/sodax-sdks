@@ -129,6 +129,26 @@ describe('SpokeService.approve — sequential plan execution', () => {
   });
 });
 
+describe('the hub approval answer, asked without a spender', () => {
+  it('grants the native token, which needs no allowance, and refuses another token without a read', async () => {
+    const { approval } = spoke.ask(ChainKeys.SONIC_MAINNET);
+    invariant(approval, 'the hub answers approval');
+    const read = vi.spyOn(Erc20Service, 'getAllowance');
+    const request = { chainKey: ChainKeys.SONIC_MAINNET, amount: AMOUNT, owner: OWNER };
+
+    const native = await approval.isGranted({
+      ...request,
+      token: spokeChainConfig[ChainKeys.SONIC_MAINNET].nativeToken,
+    });
+    const other = await approval.isGranted({ ...request, token: TOKEN });
+
+    expect(native).toEqual({ ok: true, value: true });
+    expect(other.ok).toBe(false);
+    expect(String(!other.ok && other.error)).toContain('A grant on sonic names its spender');
+    expect(read).not.toHaveBeenCalled();
+  });
+});
+
 describe('SpokeService.buildApproveTxs', () => {
   it('names the reset separately from the approve when the token needs one, and omits it otherwise', async () => {
     const plan = stubPlan({ resetAmount: 0n, approveAmount: AMOUNT });
