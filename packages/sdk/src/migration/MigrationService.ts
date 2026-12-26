@@ -109,11 +109,11 @@ export class MigrationService {
       const { approval } = this.spoke.ask(srcChainKey);
       if (!approval) return { ok: true, value: true };
       if (action === 'migrate') {
-        migrationInvariant(
-          this.config.getChainConfig(srcChainKey).supportedTokens.bnUSD,
-          `bnUSD token not found for chain key: ${srcChainKey}`,
-          { ...baseCtx, field: 'bnUSDTokenAddress' },
-        );
+        const bnUSD = this.config.getChainConfig(srcChainKey).supportedTokens.bnUSD?.address ?? '';
+        migrationInvariant(approval.isToken(bnUSD), `bnUSD token not found for chain key: ${srcChainKey}`, {
+          ...baseCtx,
+          field: 'bnUSDTokenAddress',
+        });
       }
 
       const inner = await approval.isGranted({
