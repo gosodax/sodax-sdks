@@ -47,6 +47,7 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../mpcRelay/MpcRelayApiService.js';
+import { waitWhileNotifying } from '../mpcRelay/waitWhileNotifying.js';
 import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from './balance-utils.js';
 import { computeSignedMessageHash, randomWithdrawNonce } from './mpc-message.js';
 import {
@@ -395,23 +396,21 @@ export class ZcashSpokeService implements MpcRelaySettlement {
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
     const txid = canonicalTxid(txHash);
     // The relay waits for a confirmation and never re-checks a notification that arrived first.
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, this.chainId, txid);
-    }, RENOTIFY_INTERVAL_MS);
-
-    const options = {
-      timeout: Math.max(resolveTimeoutMs(timeout, 0), ZCASH_SETTLEMENT_FLOOR_MS),
-      pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-    };
-    try {
-      const index = this.depositOutputs.get(txid);
-      if (index !== undefined) {
-        return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txid, index), options);
-      }
-      return await this.waitForAnyOutput(txid, options.timeout, options.pollIntervalMs);
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: this.chainId, txHash: txid },
+      RENOTIFY_INTERVAL_MS,
+      async () => {
+        const options = {
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), ZCASH_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        };
+        const index = this.depositOutputs.get(txid);
+        if (index !== undefined) {
+          return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txid, index), options);
+        }
+        return await this.waitForAnyOutput(txid, options.timeout, options.pollIntervalMs);
+      },
+    );
   }
 
   /** Polls the relay for every output of a deposit with unknown output index (indices 0 and 1 while the node cannot read it). */
@@ -561,17 +560,15 @@ export class ZcashSpokeService implements MpcRelaySettlement {
   /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
   public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
     const { hubChainId, hubTxHash } = release;
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
-    }, RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForHubRelease(this.relayApiUrl, release, {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), ZCASH_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: hubChainId, txHash: hubTxHash, type: 'withdrawal' },
+      RENOTIFY_INTERVAL_MS,
+      () =>
+        waitForHubRelease(this.relayApiUrl, release, {
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), ZCASH_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        }),
+    );
   }
 
   public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {

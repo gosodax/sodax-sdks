@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MpcRelayChainMap, type Hex, type MpcRelayChainKey, type SpokeChainKey } from '@sodax/types';
 import { encodeAbiParameters, pad, toEventSelector, toHex, toRlp, type TransactionReceipt } from 'viem';
 import { Sodax } from '../../entities/Sodax.js';
+import { stubFetch } from '../../../test-utils/fetch.js';
 import * as IntentRelayApiService from '../intentRelay/IntentRelayApiService.js';
 import type { HubRelease } from '../mpcRelay/MpcRelayApiService.js';
 
@@ -734,5 +735,48 @@ describe('SpokeService — MPC relay submit and read', () => {
 
     expect(await spoke.getMpcRelayWithdrawal({ chainKey: TRON, trackingId: '0xtrack' })).toEqual(record);
     expect(read).toHaveBeenCalledWith('0xtrack');
+  });
+});
+
+describe('MPC-relay waits without a transaction hash', () => {
+  const services: Record<MpcRelayChainKey, Pick<typeof spoke.tron, 'waitForDeposit' | 'waitForHubRelease'>> = {
+    tron: spoke.tron,
+    xrp: spoke.xrp,
+    monad: spoke.monad,
+    ton: spoke.ton,
+    zcash: spoke.zcash,
+    cardano: spoke.cardano,
+  };
+  const waits = Object.entries(services).flatMap(([chainKey, service]) => [
+    { chainKey, wait: 'waitForDeposit', run: () => service.waitForDeposit('') },
+    {
+      chainKey,
+      wait: 'waitForHubRelease',
+      run: () => service.waitForHubRelease({ dstChainKey: TRON, hubChainId: '146', hubTxHash: '', logIndex: 0 }),
+    },
+  ]);
+
+  it('refuses a hash an untyped caller passed as a number, which every repeat would throw on', async () => {
+    const untyped: string = JSON.parse('123');
+
+    expect(await spoke.tron.waitForDeposit(untyped)).toEqual({
+      ok: false,
+      error: new Error('mpc-relay: cannot wait without a transaction hash'),
+    });
+  });
+
+  it.each(waits)('$chainKey $wait fails at once and schedules no notification', async ({ run }) => {
+    vi.useFakeTimers();
+    const fetch = stubFetch();
+    try {
+      const result = await run();
+
+      expect(result).toEqual({ ok: false, error: new Error('mpc-relay: cannot wait without a transaction hash') });
+      expect(vi.getTimerCount()).toBe(0);
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });

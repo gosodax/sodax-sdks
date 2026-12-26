@@ -47,6 +47,7 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../mpcRelay/MpcRelayApiService.js';
+import { waitWhileNotifying } from '../mpcRelay/waitWhileNotifying.js';
 import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from './balance-utils.js';
 import { computeSignedMessageHash, randomWithdrawNonce } from './mpc-message.js';
 import {
@@ -510,18 +511,12 @@ export class TonSpokeService implements MpcRelaySettlement {
   /** `txHash` is the reserve transaction hash returned by {@link deposit}. */
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
     // Re-notifying is idempotent and recovers a notify that reached the relay before toncenter indexed the tx.
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, this.chainId, txHash);
-    }, RENOTIFY_INTERVAL_MS);
-
-    try {
-      return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txHash), {
+    return waitWhileNotifying({ apiUrl: this.relayApiUrl, chainId: this.chainId, txHash }, RENOTIFY_INTERVAL_MS, () =>
+      waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txHash), {
         timeout: Math.max(resolveTimeoutMs(timeout, 0), TON_SETTLEMENT_FLOOR_MS),
         pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+      }),
+    );
   }
 
   public async getDepositRecord(txHash: string): Promise<Result<DepositRecord>> {
@@ -653,17 +648,15 @@ export class TonSpokeService implements MpcRelaySettlement {
   /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
   public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
     const { hubChainId, hubTxHash } = release;
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
-    }, RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForHubRelease(this.relayApiUrl, release, {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), TON_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: hubChainId, txHash: hubTxHash, type: 'withdrawal' },
+      RENOTIFY_INTERVAL_MS,
+      () =>
+        waitForHubRelease(this.relayApiUrl, release, {
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), TON_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        }),
+    );
   }
 
   public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {
