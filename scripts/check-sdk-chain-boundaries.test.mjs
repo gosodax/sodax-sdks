@@ -5,6 +5,9 @@ import test from 'node:test';
 import {
   chainVocabulary,
   familyOf,
+  featureOf,
+  findFeatureLoadingViolations,
+  findMisplacedCoreFiles,
   findNamingAndLoadingViolations,
   findViolations,
 } from './check-sdk-chain-boundaries.mjs';
@@ -407,5 +410,95 @@ test('lets a listed place load the chain type it names, and fails when it no lon
     `${sponsoring}:1 loads chain type "tron" through '../chains/tron/tron-utils.js'`,
     `${sponsoring}:2 loads "tronweb", the library of chain type "tron", outside its folder`,
     `${LIST} says src/sponsoring/ loads "xrp", which it no longer does: remove "loads"`,
+  ]);
+});
+
+const FEATURES = {
+  'index.ts': "export * from './features/swaps/index.js';\nexport * from './shared/index.js';\n",
+  'all.ts': "import { swaps } from './features/swaps/entry.js';\nexport const features = { swaps };\n",
+  'features/swaps/index.ts': "export * from './SwapService.js';\n",
+  'features/swaps/entry.ts': "import { SwapService } from './SwapService.js';\nexport const swaps = SwapService;\n",
+  'features/swaps/SwapService.ts':
+    "import { solve } from '../../shared/index.js';\nexport class SwapService {\n  solve = solve;\n}\n",
+  'features/staking/StakingService.ts':
+    "import { solve } from '../../shared/solver.js';\nexport class StakingService {\n  solve = solve;\n}\n",
+  'features/staking/types.ts': 'export type Stake = number;\n',
+  'shared/index.ts': "export * from './solver.js';\nexport { relay as send } from './relay.js';\n",
+  'shared/solver.ts': 'export const solve = 1;\n',
+  'shared/relay.ts': 'export const relay = 1;\n',
+  'shared/assemble.ts': "import { send } from './index.js';\nexport const assemble = send;\n",
+};
+const sourcesOf = files =>
+  new Map(Object.entries({ ...FEATURES, ...files }).map(([name, text]) => [file(...name.split('/')), text]));
+const checkFeatures = files => findFeatureLoadingViolations(ts, sourcesOf(files));
+const checkOwners = files => findMisplacedCoreFiles(ts, sourcesOf(files));
+
+test('names the feature folder of a file, at any depth', () => {
+  assert.equal(featureOf(file('features', 'swaps', 'SwapService.ts')), 'swaps');
+  assert.equal(featureOf(file('features', 'dex', 'abis', 'pool.abi.ts')), 'dex');
+  assert.equal(featureOf(file('shared', 'solver.ts')), undefined);
+});
+
+test('lets a feature load itself and core, and the files directly in src load every feature', () => {
+  assert.deepEqual(checkFeatures({}), []);
+});
+
+test('flags a feature loaded into core and into a chain folder', () => {
+  const source =
+    "import { SwapService } from '../features/swaps/SwapService.js';\nexport const service = SwapService;\n";
+  const deeper = source.replace("'../", "'../../");
+  const files = { 'shared/assemble.ts': source, 'chains/tron/TronSpokeService.ts': deeper };
+  assert.deepEqual(checkFeatures(files), [
+    `${file('shared', 'assemble.ts')}:1 core loads the feature "swaps" through '../features/swaps/SwapService.js'`,
+    `${file('chains', 'tron', 'TronSpokeService.ts')}:1 chain type "tron" loads the feature "swaps" through '../../features/swaps/SwapService.js'`,
+  ]);
+});
+
+test('flags a feature loaded into another feature, and not its types', () => {
+  const source = [
+    "import { SwapService } from '../swaps/SwapService.js';",
+    "import type { Stake } from '../staking/types.js';",
+    "export * from '../swaps/index.js';",
+    'export const service: Stake = SwapService.length;',
+  ].join('\n');
+  const dex = file('features', 'dex', 'DexService.ts');
+  assert.deepEqual(checkFeatures({ 'features/dex/DexService.ts': source }), [
+    `${dex}:1 the feature "dex" loads the feature "swaps" through '../swaps/SwapService.js'`,
+    `${dex}:3 the feature "dex" loads the feature "swaps" through '../swaps/index.js'`,
+  ]);
+});
+
+test('lets a test load another feature', () => {
+  const source = "import { SwapService } from '../swaps/SwapService.js';\n";
+  assert.deepEqual(checkFeatures({ 'features/dex/DexService.test.ts': source }), []);
+});
+
+test('leaves in core a file that core or two folders use, through an index or directly', () => {
+  assert.deepEqual(checkOwners({}), []);
+});
+
+test('flags a core file that one folder alone uses, through an index or directly', () => {
+  const direct = { 'features/staking/StakingService.ts': 'export class StakingService {}\n' };
+  assert.deepEqual(checkOwners(direct), [
+    `${file('shared', 'solver.ts')} is core, and src/features/swaps alone uses it at run time: move it into that folder`,
+  ]);
+
+  const throughIndex = {
+    'shared/assemble.ts': 'export const assemble = 1;\n',
+    'chains/tron/TronSpokeService.ts': "import { send } from '../../shared/index.js';\nexport const tron = send;\n",
+  };
+  assert.deepEqual(checkOwners(throughIndex), [
+    `${file('shared', 'relay.ts')} is core, and src/chains/tron alone uses it at run time: move it into that folder`,
+  ]);
+});
+
+test('counts no test, no type import and no export of the main entry as a use', () => {
+  const files = {
+    'features/staking/StakingService.ts':
+      "import type { solve } from '../../shared/solver.js';\nexport type Solve = typeof solve;\n",
+    'features/staking/StakingService.test.ts': "import { solve } from '../../shared/solver.js';\nvoid solve;\n",
+  };
+  assert.deepEqual(checkOwners(files), [
+    `${file('shared', 'solver.ts')} is core, and src/features/swaps alone uses it at run time: move it into that folder`,
   ]);
 });

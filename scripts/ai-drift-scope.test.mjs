@@ -59,7 +59,7 @@ const run = (t, changedFiles, { extra, ...options } = {}) =>
 const labels = scope => scope.groups.map(group => group.label).sort();
 
 test('routes a feature source change to that feature knowledge, granular skill and package guide', t => {
-  const scope = run(t, ['packages/sdk/src/swap/HookService.ts']);
+  const scope = run(t, ['packages/sdk/src/features/swaps/SwapService.ts']);
 
   assert.equal(scope.shouldRun, true);
   assert.deepEqual(scope.aiFiles.sort(), [
@@ -69,7 +69,7 @@ test('routes a feature source change to that feature knowledge, granular skill a
     'packages/skills/skills/sodax-sdk/swap/SKILL.md',
   ]);
   assert.equal(scope.groups.length, 1);
-  assert.deepEqual(scope.groups[0].changed, ['packages/sdk/src/swap/HookService.ts']);
+  assert.deepEqual(scope.groups[0].changed, ['packages/sdk/src/features/swaps/SwapService.ts']);
 });
 
 test('applies a segment alias so a directory name that differs from the knowledge filename still routes', t => {
@@ -111,7 +111,7 @@ test('audits package-wide knowledge for an SDK chain folder, and chain keys only
 // A shared helper alongside a feature change is the ordinary case. Treating it as "no feature owns
 // this package" doubles the audit budget for nothing and starves the features that did resolve.
 test('does not add package-wide knowledge when something in the package did resolve to a feature', t => {
-  const scope = run(t, ['packages/sdk/src/swap/HookService.ts', 'packages/sdk/src/shared/utils.ts']);
+  const scope = run(t, ['packages/sdk/src/features/swaps/SwapService.ts', 'packages/sdk/src/shared/utils.ts']);
 
   assert.deepEqual(labels(scope), ['packages/sdk:guide', 'packages/sdk:swap']);
   assert.ok(!scope.aiFiles.includes('packages/skills/skills/sodax-sdk/integration/knowledge/ai-rules.md'));
@@ -138,7 +138,7 @@ test('skips PRs that change no source an AI file describes', t => {
   assert.deepEqual(lockfileOnly.aiFiles, []);
 
   // Tests describe the code, not the public surface; a test-only diff cannot invalidate prose.
-  const testOnly = run(t, ['packages/sdk/src/swap/SwapService.test.ts']);
+  const testOnly = run(t, ['packages/sdk/src/features/swaps/SwapService.test.ts']);
   assert.equal(testOnly.shouldRun, false);
 });
 
@@ -166,7 +166,7 @@ test('audits root guidance only when the workspace layout, scripts or CI move', 
   const ci = run(t, ['.github/workflows/ci.yml']);
   assert.deepEqual(ci.aiFiles, ['AGENTS.md']);
 
-  const source = run(t, ['packages/sdk/src/swap/HookService.ts']);
+  const source = run(t, ['packages/sdk/src/features/swaps/SwapService.ts']);
   assert.ok(!source.aiFiles.includes('AGENTS.md'));
 });
 
@@ -183,9 +183,13 @@ test('drops the least specific files first when the audit budget is exceeded, an
 // A flat global sort tie-breaks on path, so one package would be audited exhaustively while another
 // is never opened at all.
 test('spreads a tight budget across every touched feature instead of alphabetically', t => {
-  const scope = run(t, ['packages/dapp-kit/src/hooks/mm/useSupply.ts', 'packages/sdk/src/swap/HookService.ts'], {
-    maxFiles: 2,
-  });
+  const scope = run(
+    t,
+    ['packages/dapp-kit/src/hooks/mm/useSupply.ts', 'packages/sdk/src/features/swaps/SwapService.ts'],
+    {
+      maxFiles: 2,
+    },
+  );
 
   assert.equal(scope.aiFiles.length, 2);
   assert.equal(scope.aiFiles.filter(path => path.includes('sodax-sdk')).length, 1, 'the SDK feature must keep a file');
@@ -197,9 +201,13 @@ test('spreads a tight budget across every touched feature instead of alphabetica
 });
 
 test('keeps a starved group in the output so the auditor is told it was touched but not read', t => {
-  const scope = run(t, ['packages/dapp-kit/src/hooks/mm/useSupply.ts', 'packages/sdk/src/swap/HookService.ts'], {
-    maxFiles: 1,
-  });
+  const scope = run(
+    t,
+    ['packages/dapp-kit/src/hooks/mm/useSupply.ts', 'packages/sdk/src/features/swaps/SwapService.ts'],
+    {
+      maxFiles: 1,
+    },
+  );
 
   assert.equal(scope.aiFiles.length, 1);
   assert.deepEqual(labels(scope), ['packages/dapp-kit:money-market', 'packages/sdk:swap']);
@@ -210,9 +218,9 @@ test('keeps a starved group in the output so the auditor is told it was touched 
 });
 
 test('honours the byte budget as well as the file count', t => {
-  const unbounded = run(t, ['packages/sdk/src/swap/HookService.ts']);
+  const unbounded = run(t, ['packages/sdk/src/features/swaps/SwapService.ts']);
   const budget = unbounded.bytes - 1;
-  const scope = run(t, ['packages/sdk/src/swap/HookService.ts'], { maxBytes: budget });
+  const scope = run(t, ['packages/sdk/src/features/swaps/SwapService.ts'], { maxBytes: budget });
 
   assert.ok(scope.aiFiles.length > 0);
   assert.ok(scope.aiFiles.length < unbounded.aiFiles.length);
@@ -243,7 +251,7 @@ test('a gate-only pull request still scopes root guidance rather than exiting si
 test('exports both flags the workflow branches on', t => {
   assert.equal(stepOutputs(run(t, ['scripts/ai-drift-scope.mjs'])), 'should_run=true\ngate_self_edited=true\n');
   assert.equal(
-    stepOutputs(run(t, ['packages/sdk/src/swap/HookService.ts'])),
+    stepOutputs(run(t, ['packages/sdk/src/features/swaps/SwapService.ts'])),
     'should_run=true\ngate_self_edited=false\n',
   );
 });
@@ -262,7 +270,7 @@ test('classifies AI files and leaves vendored skills and ordinary docs out', t =
   for (const path of [
     'packages/sdk/docs/SWAPS.md',
     'README.md',
-    'packages/sdk/src/swap/SwapService.ts',
+    'packages/sdk/src/features/swaps/SwapService.ts',
     '.claude/skills/cloudflare/SKILL.md',
   ]) {
     assert.equal(isAiFile(path), false, path);
@@ -302,6 +310,19 @@ test('every routing table entry resolves against the current repository', () => 
 
   for (const path of GATE_PATHS) {
     assert.ok(exists(path), `gate file ${path} is missing; the self-edit notice would never fire`);
+  }
+});
+
+// A feature folder that routes to no knowledge file of its own would audit package-wide guidance only.
+test('every feature folder of the SDK routes to the knowledge file of that feature', () => {
+  const features = readdirSync(join(REPO_ROOT, 'packages/sdk/src/features'));
+  assert.ok(features.length > 0);
+
+  for (const feature of features) {
+    const changedFiles = [`packages/sdk/src/features/${feature}/index.ts`];
+    const { aiFiles } = scopeAiDrift({ root: REPO_ROOT, changedFiles });
+    const own = aiFiles.filter(path => /\/knowledge\/features\/[^/]+\.md$/.test(path));
+    assert.ok(own.length > 0, `src/features/${feature} routes to no feature knowledge: ${aiFiles.join(', ')}`);
   }
 });
 
