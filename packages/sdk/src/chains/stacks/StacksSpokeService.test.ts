@@ -34,6 +34,7 @@ vi.mock('../../shared/utils/sleep.js', async () => {
 
 import { Sodax } from '../../Sodax.js';
 import { expectOk } from '../../test-utils/result.js';
+import { expectDroppableCache } from '../../test-utils/cache.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
 
 const sodax = new Sodax();
@@ -281,6 +282,33 @@ describe('StacksSpokeService.deposit', () => {
       }),
     );
     expect(mocks.makeUnsignedContractCall).not.toHaveBeenCalled();
+  });
+});
+
+describe('what StacksSpokeService keeps between calls', () => {
+  it('StacksSpokeService.ftAssetNames is a cache: a new instance caps a deposit as one that has answered', async () => {
+    vi.mocked(mockStacksProvider.sendTransaction).mockResolvedValue(TX_ID);
+    const fetchSpy = vi.fn(async () => ({ ok: true, json: async () => ({ fungible_tokens: [{ name: 'bnusd' }] }) }));
+    vi.stubGlobal('fetch', fetchSpy);
+
+    await expectDroppableCache({
+      make: () => new Sodax().spoke.stacks,
+      ask: async service => {
+        vi.spyOn(service, 'getImplContractAddress').mockResolvedValue(STACKS_ASSET_MGR_IMPL);
+        await service.deposit({
+          srcAddress: SRC_ADDR,
+          srcChainKey: STACKS,
+          to: HUB_WALLET,
+          token: STACKS_BNUSD,
+          amount: 1_000n,
+          data: '0x',
+          raw: false,
+          walletProvider: mockStacksProvider,
+        });
+        return vi.mocked(mockStacksProvider.sendTransaction).mock.lastCall?.[0];
+      },
+      cost: () => fetchSpy.mock.calls.length,
+    });
   });
 });
 

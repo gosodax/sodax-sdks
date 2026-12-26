@@ -19,6 +19,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import type { SpokeServiceType } from '../../shared/services/spoke/SpokeService.js';
 import { IndeterminateOutcomeError, spokeChainConfig } from '@sodax/types';
 import { Sodax } from '../../Sodax.js';
+import { expectDroppableCache } from '../../test-utils/cache.js';
 import { erc20Abi } from './erc20.abi.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { computeSignedMessageHash } from '../../shared/services/spoke/mpc-message.js';
@@ -69,6 +70,22 @@ const usdcTransferLog = (logIndex: number, address = USDC) => ({
   transactionHash: TX_HASH,
   transactionIndex: 0,
   removed: false,
+});
+
+describe('what MonadSpokeService keeps between calls', () => {
+  it('MonadSpokeService.publicClient is a cache: a new instance makes a client for the same chain and RPC URL', async () => {
+    const made = new Set<unknown>();
+
+    await expectDroppableCache({
+      make: () => new Sodax().spoke.monad,
+      ask: service => {
+        const client = service.getPublicClient();
+        made.add(client);
+        return { chainId: client.chain?.id, url: client.transport.url };
+      },
+      cost: () => made.size,
+    });
+  });
 });
 
 beforeEach(() => {

@@ -4,6 +4,7 @@ import type * as Horizon from '@sodax/stellar-sdk/horizon';
 import type { AnalyticsEvent, IStellarWalletProvider, StellarSponsorConfig } from '@sodax/types';
 import { Sodax } from '../../Sodax.js';
 import * as sharedUtils from '../../shared/utils/shared-utils.js';
+import { expectDroppableCache } from '../../test-utils/cache.js';
 import { jsonErrorResponse, okResponse, stubFetch } from '../../test-utils/fetch.js';
 import { expectErr, expectOk } from '../../test-utils/result.js';
 import { mockStellarWalletProvider } from '../../test-utils/walletProviders.js';
@@ -470,6 +471,34 @@ describe('published config validation', () => {
       expect(loadAccount).not.toHaveBeenCalledWith(SPONSOR.publicKey());
       expect(wallet.signTransaction).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe('what SponsoringService keeps between calls', () => {
+  it('SponsoringService.configCache is a cache: a new instance reads the same sponsor config', async () => {
+    mockFetch.mockResolvedValue(okResponse(SPONSOR_CONFIG));
+
+    await expectDroppableCache({
+      make: () => makeSodax().sodax,
+      ask: sodax => sodax.sponsoring.getStellarSponsorConfig(),
+      cost: () => configRequests().length,
+    });
+  });
+
+  it('SponsoringService.baseReserveCache is a cache: a new instance reads the same account status', async () => {
+    const reads: MockInstance[] = [];
+
+    await expectDroppableCache({
+      make: () => {
+        const { sodax, loadAccount, ledgers } = makeSodax();
+        stubBaseReserve(ledgers, 10_000_000);
+        loadAccount.mockResolvedValue(sponsoredAccountResponse('3.5', 1) as never);
+        reads.push(loadAccount, ledgers);
+        return sodax;
+      },
+      ask: sodax => sodax.sponsoring.getStellarAccountStatus({ address: USER.publicKey() }),
+      cost: () => reads.reduce((requests, read) => requests + read.mock.calls.length, 0),
+    });
   });
 });
 

@@ -63,7 +63,7 @@
     "coverage": "vitest run --coverage",
     "dev": "tsdown --watch",
     "ci": "pnpm run pretty && pnpm run build && pnpm run test",
-    "checkTs": "tsc --noEmit && node ../../scripts/check-tests-typechecked.mjs && node ../../scripts/check-sdk-chain-boundaries.mjs && node ./scripts/check-delivery-bundle.mjs",
+    "checkTs": "tsc --noEmit && node ../../scripts/check-tests-typechecked.mjs && node ../../scripts/check-sdk-chain-boundaries.mjs && node ./scripts/check-delivery-bundle.mjs && node ./scripts/check-instance-state.mjs",
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
     "size:check": "node ./scripts/size-check.mjs",

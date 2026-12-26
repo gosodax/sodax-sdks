@@ -1,0 +1,68 @@
+{
+  "CustomStellarAccount.sequenceNumber": {
+    "kind": "call",
+    "why": "The sequence number of one transaction being built. The account object is made for that transaction and dropped with the call."
+  },
+  "EvmHubProvider.hubAddressMap": {
+    "kind": "cache",
+    "why": "The hub wallet address of an address on a chain, which the hub derives and never changes.",
+    "test": "src/shared/entities/EvmHubProvider.test.ts"
+  },
+  "EvmSpokeService.publicClients": {
+    "kind": "exception",
+    "why": "getPublicClient fills it as a cache of one client per chain. The public constructPublicClient also writes it, with the RPC URL its caller passes, and later calls on that chain use that client. Taking that away changes what v2 does."
+  },
+  "MonadSpokeService.publicClient": {
+    "kind": "cache",
+    "why": "The client for the configured RPC URL, made again when the URL differs.",
+    "test": "src/chains/evm/MonadSpokeService.test.ts"
+  },
+  "Reader.pos": {
+    "kind": "call",
+    "why": "The position of one CBOR decode. A reader is made for one decode and dropped with it."
+  },
+  "SponsoringService.baseReserveCache": {
+    "kind": "cache",
+    "why": "The network's base reserve, read from the latest ledger and kept for an hour.",
+    "test": "src/features/sponsoring/SponsoringService.test.ts"
+  },
+  "SponsoringService.configCache": {
+    "kind": "cache",
+    "why": "The sponsor config of an endpoint, kept for a minute.",
+    "test": "src/features/sponsoring/SponsoringService.test.ts"
+  },
+  "SponsoringService.inflightBaseReserve": {
+    "kind": "call",
+    "why": "The base reserve read that is running, shared with callers that arrive meanwhile and cleared when it ends."
+  },
+  "SponsoringService.inflightConfig": {
+    "kind": "call",
+    "why": "The sponsor config request that is running, shared with callers that arrive meanwhile and removed when it ends."
+  },
+  "StacksSpokeService.ftAssetNames": {
+    "kind": "cache",
+    "why": "The fungible token names a token contract defines, which a deployed contract cannot change.",
+    "test": "src/chains/stacks/StacksSpokeService.test.ts"
+  },
+  "SuiSpokeService.assetManagerLookups": {
+    "kind": "call",
+    "why": "The asset manager lookup that is running for a chain, shared with callers that arrive meanwhile and removed when it ends."
+  },
+  "TonSpokeService.claimedHashes": {
+    "kind": "exception",
+    "why": "Which reserve transaction was given to which deposit, kept between deposit, resumeDeposit and waitForTransactionReceipt. A new instance does not have it, and removing it changes what TON does: #866."
+  },
+  "TonSpokeService.depositReserves": {
+    "kind": "exception",
+    "why": "Which reserve address a deposit paid, kept between deposit and waitForTransactionReceipt. A new instance does not have it, and removing it changes what TON does: #866."
+  },
+  "TonSpokeService.memoLocks": {
+    "kind": "call",
+    "why": "The lock that makes deposits with one memo run one after another, removed when the last of them ends."
+  },
+  "ZcashSpokeService.depositOutputs": {
+    "kind": "cache",
+    "why": "Which output of a deposit transaction pays the deposit address. Without it, every output is asked for.",
+    "test": "src/chains/zcash/ZcashSpokeService.test.ts"
+  }
+}

@@ -11,6 +11,7 @@ import { intentCreationFailed } from '../../errors/wrappers.js';
 import { Sodax } from '../../Sodax.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { abortingFetch } from '../../test-utils/fetch.js';
+import { expectDroppableCache } from '../../test-utils/cache.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
 import { inspectZcashV5Deposit, zcashIdentityBytes, zcashP2pkhScript, zcashZip317Fee } from './zcash-utils.js';
 
@@ -517,6 +518,27 @@ describe('ZcashSpokeService — relay submit and read', () => {
       '0xtrack',
       expect.objectContaining({ until: 'burned', timeout: 900_000 }),
     );
+  });
+});
+
+describe('what ZcashSpokeService keeps between calls', () => {
+  it('ZcashSpokeService.depositOutputs is a cache: a new instance finds the output of a deposit again', async () => {
+    const txid = '9a'.repeat(32);
+    rpcResults.getrawtransaction = { txid, vout: [{ n: 0 }, { n: 1 }, { n: 2 }] };
+    const read = vi
+      .spyOn(MpcRelayApiService, 'getDeposit')
+      .mockImplementation(async (_url, depositId) =>
+        depositId === `133-${txid}-2` ? settledDeposit : { ok: false, error: new Error('404') },
+      );
+    const wait = vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockResolvedValue(settledDeposit);
+
+    await expectDroppableCache({
+      make: () => new Sodax({ chains: { [ZCASH]: { rpcUrl: RPC_URL } } }).spoke.zcash,
+      ask: service => service.waitForDeposit(txid),
+      cost: () => rpcCalls.length + read.mock.calls.length + wait.mock.calls.length,
+    });
+    // Once the output is known, the wait asks for that output alone.
+    expect(wait.mock.calls.map(call => call[1])).toEqual([`133-${txid}-2`]);
   });
 });
 
