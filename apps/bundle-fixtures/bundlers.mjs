@@ -9,9 +9,12 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const EMPTY = path.join(HERE, 'empty.js');
 
-function page(dir, script) {
+/** Writes the page in `dir` that loads the script `src` beside it. */
+function page(dir, src, { module }) {
+  const type = module ? ' type="module"' : '';
+  const html = `<!doctype html><html><body><script${type} src="./${src}"></script></body></html>\n`;
   mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, 'index.html'), `<!doctype html><html><body>${script}</body></html>\n`);
+  writeFileSync(path.join(dir, 'index.html'), html);
 }
 
 const esbuild =
@@ -30,14 +33,14 @@ const esbuild =
       alias: { crypto: EMPTY },
       logLevel: 'error',
     });
-    page(out, '<script type="module" src="./app.js"></script>');
+    page(out, 'app.js', { module: true });
     return out;
   };
 
 async function vite({ file, work }) {
   const { build } = await import('vite');
   const out = path.join(work, 'out');
-  page(work, '<script type="module" src="./main.js"></script>');
+  page(work, 'main.js', { module: true });
   writeFileSync(path.join(work, 'main.js'), `import ${JSON.stringify(file)};\n`);
   await build({ root: work, configFile: false, logLevel: 'error', base: './', build: { outDir: out } });
   return out;
@@ -63,7 +66,7 @@ const webpackLike =
       );
     });
     if (stats.hasErrors()) throw new Error(stats.toString('errors-only'));
-    page(out, '<script src="./app.js"></script>');
+    page(out, 'app.js', { module: false });
     return out;
   };
 
