@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const destinationCheck = vi.fn();
 const establish = vi.fn();
 const requiresAssociation = vi.fn(() => true);
+const isListed = vi.fn(() => true);
 
 // Stubbing the child hooks keeps this a DOM-free assertion on the params the gate builds;
 // the resolver itself is covered by utils/hederaGate.test.ts.
@@ -14,7 +15,7 @@ vi.mock('./useEstablishHederaAssociation.js', () => ({
   useEstablishHederaAssociation: () => ({ mutateAsyncSafe: establish, isPending: false }),
 }));
 vi.mock('./useSodaxContext.js', () => ({
-  useSodaxContext: () => ({ sodax: { spoke: { hedera: { requiresAssociation } } } }),
+  useSodaxContext: () => ({ sodax: { spoke: { isListed, hedera: { requiresAssociation } } } }),
 }));
 
 const { useHederaGate } = await import('./useHederaGate.js');
@@ -43,9 +44,29 @@ beforeEach(() => {
   establish.mockReset();
   refetch.mockReset();
   requiresAssociation.mockReset().mockReturnValue(true);
+  isListed.mockReset().mockReturnValue(true);
 });
 
 describe('useHederaGate', () => {
+  it('runs the check, which holds the error, when the chain type is not listed', () => {
+    isListed.mockReturnValue(false);
+    requiresAssociation.mockImplementation(() => {
+      throw new Error('the chain service of a chain type that is not listed was read');
+    });
+    destinationCheck.mockReturnValue({ ...idle, isError: true, error: new Error('not in `chains`') });
+
+    const gate = useHederaGate({
+      dstChainKey: ChainKeys.HEDERA_MAINNET,
+      token: TOKEN,
+      address: ADDRESS,
+      amount: 1n,
+    } as never);
+
+    expect(isListed).toHaveBeenCalledWith(ChainKeys.HEDERA_MAINNET);
+    expect(destinationCheck.mock.calls[0]?.[0]?.params.chainId).toBe(ChainKeys.HEDERA_MAINNET);
+    expect(gate).toMatchObject({ checkFailed: true, blocksAction: true, error: new Error('not in `chains`') });
+  });
+
   it('checks the destination for exactly the swap output token', () => {
     const { destinationParams } = run({ ready: true });
 

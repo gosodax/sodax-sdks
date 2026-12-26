@@ -16,6 +16,7 @@ import { useReservesData } from '../hooks/mm/useReservesData.js';
 import { useSupply } from '../hooks/mm/useSupply.js';
 import { useGetAutoSwapPreferences } from '../hooks/partner/useGetAutoSwapPreferences.js';
 import { useHubAssetBalances } from '../hooks/recovery/useHubAssetBalances.js';
+import { useXrpGate } from '../hooks/shared/useXrpGate.js';
 import { useSponsorConfig } from '../hooks/sponsoring/useSponsorConfig.js';
 import { useStakingConfig } from '../hooks/staking/useStakingConfig.js';
 import { useQuote } from '../hooks/swap/useQuote.js';
@@ -135,6 +136,27 @@ describe('SodaxProvider with two entries', () => {
 
     const [query] = client.getQueryCache().getAll();
     expect(query?.queryKey).toEqual(['swap', 'quote', expect.objectContaining({ partnerFee })]);
+  });
+
+  it('blocks a payout to a chain type that is not listed, and holds the error that names its import', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } });
+    const useGate = () =>
+      useXrpGate({
+        dstChainKey: ChainKeys.XRP_MAINNET,
+        token: 'rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De',
+        address: 'rJB8dmrf4JxkLKHPUfdxyPwpXMyxjkQsyG',
+        amount: 1n,
+        walletProvider: undefined,
+      });
+
+    const first = renderHook(useGate, { swaps }, client);
+    expect(first.blocksAction).toBe(true);
+    first.retry();
+    await vi.waitFor(() => expect(client.isFetching()).toBe(0));
+    const gate = renderHook(useGate, { swaps }, client);
+
+    expect(gate).toMatchObject({ checkFailed: true, blocksAction: true });
+    expect(gate.error?.message).toContain("from '@sodax/sdk/chains/xrp'");
   });
 
   it.each(HOOKS_OF_UNLISTED_FEATURES)(
