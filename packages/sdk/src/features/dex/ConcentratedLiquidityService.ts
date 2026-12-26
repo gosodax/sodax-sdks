@@ -309,6 +309,10 @@ export class ClService {
   ): Promise<Result<IntentTxResult<K, Raw>>> {
     const { params, skipSimulation } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       dexInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         srcChainKey: params.srcChainKey,
         field: 'srcChainKey',
@@ -444,6 +448,10 @@ export class ClService {
   ): Promise<Result<IntentTxResult<K, Raw>>> {
     const { params, skipSimulation } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       dexInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         srcChainKey: params.srcChainKey,
         field: 'srcChainKey',
@@ -526,6 +534,10 @@ export class ClService {
   ): Promise<Result<IntentTxResult<K, Raw>>> {
     const { params, skipSimulation } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       dexInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         srcChainKey: params.srcChainKey,
         field: 'srcChainKey',
@@ -627,6 +639,10 @@ export class ClService {
       async () => {
         const { params, timeout } = _params;
         try {
+          this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+            srcChainKey: params.srcChainKey,
+            field: 'srcChainKey',
+          });
           const txResult = await this.executeSupplyLiquidity(_params);
 
           if (!txResult.ok) {
@@ -685,6 +701,10 @@ export class ClService {
       async () => {
         const { params, timeout } = _params;
         try {
+          this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+            srcChainKey: params.srcChainKey,
+            field: 'srcChainKey',
+          });
           const txResult = await this.executeIncreaseLiquidity(_params);
 
           if (!txResult.ok) {
@@ -743,6 +763,10 @@ export class ClService {
       async () => {
         const { params, timeout } = _params;
         try {
+          this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+            srcChainKey: params.srcChainKey,
+            field: 'srcChainKey',
+          });
           const txResult = await this.executeDecreaseLiquidity(_params);
 
           if (!txResult.ok) {
@@ -853,6 +877,10 @@ export class ClService {
   ): Promise<Result<IntentTxResult<K, Raw>>> {
     const { params, skipSimulation } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       dexInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         srcChainKey: params.srcChainKey,
         field: 'srcChainKey',
@@ -932,6 +960,10 @@ export class ClService {
       async () => {
         const { params, timeout } = _params;
         try {
+          this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+            srcChainKey: params.srcChainKey,
+            field: 'srcChainKey',
+          });
           const txResult = await this.executeClaimRewards(_params);
 
           if (!txResult.ok) {

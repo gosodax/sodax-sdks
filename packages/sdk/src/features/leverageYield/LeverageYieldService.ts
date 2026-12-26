@@ -687,6 +687,7 @@ export class LeverageYieldService {
 
     try {
       // The vault intent refunds to srcAddress; refuse a refundAddress an untyped caller passes rather than drop it.
+      this.spoke.assertListed(params.srcChainKey, leverageYieldInvariant, { ...baseCtx, field: 'srcChainKey' });
       leverageYieldInvariant(
         !('refundAddress' in params) || params.refundAddress === undefined,
         'Vault swaps take no refundAddress: a cancelled or expired vault intent refunds to srcAddress',
@@ -925,6 +926,7 @@ export class LeverageYieldService {
       'vaultSwap',
       async () => {
         try {
+          this.spoke.assertListed(params.srcChainKey, leverageYieldInvariant, { ...baseCtx, field: 'srcChainKey' });
           const createIntentResult = await this.createVaultIntent(_params);
           if (!createIntentResult.ok) {
             return { ok: false, error: createIntentResult.error };
@@ -1011,6 +1013,7 @@ export class LeverageYieldService {
       'vaultSwapWithApproval',
       async () => {
         try {
+          this.spoke.assertListed(params.srcChainKey, leverageYieldInvariant, { ...baseCtx, field: 'srcChainKey' });
           if (_params.resumeBatchId !== undefined) return await this.resumeAtomicBatch(_params, _params.resumeBatchId);
 
           const strategy = await this.getApprovalStrategy(_params);
@@ -1236,6 +1239,7 @@ export class LeverageYieldService {
     params: CreateIntentParams<K>,
   ): Promise<Result<boolean>> {
     try {
+      this.spoke.assertListed(params.srcChainKey, leverageYieldInvariant, { field: 'srcChainKey' });
       const { approval } = this.spoke.ask(params.srcChainKey);
       if (!approval) return { ok: true, value: true };
       return await approval.isGranted(this.depositGrantOf(params));
@@ -2662,6 +2666,7 @@ export class LeverageYieldService {
   }): Promise<Result<boolean, LeverageYieldAllowanceCheckError>> {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'allowanceCheck' satisfies LeverageYieldAction };
     try {
+      this.spoke.assertListed(params.srcChainKey, leverageYieldInvariant, { ...baseCtx, field: 'srcChainKey' });
       leverageYieldInvariant(params.amount > 0n, 'amount must be greater than 0', { ...baseCtx, field: 'amount' });
       const { approval } = this.spoke.ask(params.srcChainKey);
       if (!approval) return { ok: true, value: true };
@@ -2684,6 +2689,7 @@ export class LeverageYieldService {
   }): Promise<Result<TxReturnType<K, false>, LeverageYieldApproveError>> {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'approve' satisfies LeverageYieldAction };
     try {
+      this.spoke.assertListed(params.srcChainKey, leverageYieldInvariant, { ...baseCtx, field: 'srcChainKey' });
       leverageYieldInvariant(params.amount > 0n, 'amount must be greater than 0', { ...baseCtx, field: 'amount' });
       const { srcChainKey } = params;
       const { approval } = this.spoke.ask(srcChainKey);
@@ -2791,6 +2797,7 @@ export class LeverageYieldService {
     };
 
     try {
+      this.spoke.assertListed(params.srcChainKey, leverageYieldInvariant, { ...baseCtx, field: 'srcChainKey' });
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         ...baseCtx,
         field: 'srcChainKey',
@@ -2976,6 +2983,7 @@ export class LeverageYieldService {
     };
 
     try {
+      this.spoke.assertListed(params.srcChainKey, leverageYieldInvariant, { ...baseCtx, field: 'srcChainKey' });
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
         ...baseCtx,
         field: 'srcChainKey',

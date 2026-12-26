@@ -233,6 +233,7 @@ export class MoneyMarketService {
     params: EstimateGasParams<K>,
   ): Promise<Result<GetEstimateGasReturnType<K>, MoneyMarketGasEstimationError>> {
     try {
+      this.spoke.assertListed(params.chainKey, mmInvariant, { field: 'chainKey' });
       const result = (await this.spoke.estimateGas(params)) as Result<GetEstimateGasReturnType<K>>;
       if (result.ok) return result;
       return {
@@ -260,6 +261,7 @@ export class MoneyMarketService {
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: params.action };
 
     try {
+      this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
       mmInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
       mmInvariant(params.token.length > 0, 'Token is required', { ...baseCtx, field: 'token' });
 
@@ -280,13 +282,21 @@ export class MoneyMarketService {
 
       const { token, amount } = params;
       const source = this.spoke.ask(srcChainKey).approval;
-      const recipient = params.dstChainKey ? this.spoke.ask(params.dstChainKey).approval : null;
+      const recipient =
+        params.dstChainKey && params.dstAddress
+          ? await this.spoke.readReceiptGrant({
+              chainKey: params.dstChainKey,
+              token,
+              amount,
+              owner: params.dstAddress,
+            })
+          : undefined;
       const depositsOnSource = params.action === 'supply' || params.action === 'repay';
       let inner: Result<boolean> = { ok: true, value: true };
 
       // Where a grant gates receipt, the recipient needs it for the token, and so does the sender on such a chain.
-      if (params.dstChainKey && recipient?.gates === 'receipt' && params.dstAddress) {
-        inner = await recipient.isGranted({ chainKey: params.dstChainKey, token, amount, owner: params.dstAddress });
+      if (recipient) {
+        inner = recipient;
         if (inner.ok && source?.gates === 'receipt') {
           const sender = await source.isGranted({ chainKey: srcChainKey, token, amount, owner: params.srcAddress });
           inner = sender.ok ? { ok: true, value: inner.value && sender.value } : sender;
@@ -322,6 +332,7 @@ export class MoneyMarketService {
     const wrapApproveFailure = (cause: unknown) => approveFailed('moneyMarket', cause, baseCtx);
 
     try {
+      this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
       mmInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
       mmInvariant(params.token.length > 0, 'Token is required', { ...baseCtx, field: 'token' });
       mmInvariant(
@@ -379,6 +390,7 @@ export class MoneyMarketService {
         const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'supply' as const };
 
         try {
+          this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
           const txResult = await this.createSupplyIntent(_params);
           if (!txResult.ok) return { ok: false, error: txResult.error };
 
@@ -439,6 +451,7 @@ export class MoneyMarketService {
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'supply' as const };
 
     try {
+      this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
       mmInvariant(params.action === 'supply', 'Invalid action', { ...baseCtx, field: 'action' });
       mmInvariant(params.token.length > 0, 'Token is required', { ...baseCtx, field: 'token' });
       mmInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
@@ -547,6 +560,7 @@ export class MoneyMarketService {
         const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'borrow' as const };
 
         try {
+          this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
           const txResult = await this.createBorrowIntent(_params);
           if (!txResult.ok) return { ok: false, error: txResult.error };
 
@@ -618,6 +632,7 @@ export class MoneyMarketService {
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'borrow' as const };
 
     try {
+      this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
       mmInvariant(params.action === 'borrow', 'Invalid action', { ...baseCtx, field: 'action' });
       mmInvariant(params.token.length > 0, 'Token is required', { ...baseCtx, field: 'token' });
       mmInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
@@ -729,6 +744,7 @@ export class MoneyMarketService {
         const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'withdraw' as const };
 
         try {
+          this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
           const txResult = await this.createWithdrawIntent(_params);
           if (!txResult.ok) return { ok: false, error: txResult.error };
 
@@ -803,6 +819,7 @@ export class MoneyMarketService {
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'withdraw' as const };
 
     try {
+      this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
       mmInvariant(params.action === 'withdraw', 'Invalid action', { ...baseCtx, field: 'action' });
       mmInvariant(params.token.length > 0, 'Token is required', { ...baseCtx, field: 'token' });
       mmInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
@@ -912,6 +929,7 @@ export class MoneyMarketService {
         const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'repay' as const };
 
         try {
+          this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
           const txResult = await this.createRepayIntent(_params);
           if (!txResult.ok) return { ok: false, error: txResult.error };
 
@@ -972,6 +990,7 @@ export class MoneyMarketService {
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'repay' as const };
 
     try {
+      this.spoke.assertListed(params.srcChainKey, mmInvariant, { ...baseCtx, field: 'srcChainKey' });
       mmInvariant(params.action === 'repay', 'Invalid action', { ...baseCtx, field: 'action' });
       mmInvariant(params.token.length > 0, 'Token is required', { ...baseCtx, field: 'token' });
       mmInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });

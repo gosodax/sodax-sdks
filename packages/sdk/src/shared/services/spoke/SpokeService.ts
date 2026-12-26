@@ -67,7 +67,7 @@ import type { ZcashSpokeService } from '../../../chains/zcash/ZcashSpokeService.
 import type { CardanoSpokeService } from '../../../chains/cardano/CardanoSpokeService.js';
 import { isHubChainKeyType, isMpcRelayChainKeyType } from '../../guards.js';
 import type { SodaxErrorContext, SodaxFeature } from '../../../errors/codes.js';
-import { sodaxInvariant } from '../../../errors/invariant.js';
+import { type FeatureInvariant, sodaxInvariant } from '../../../errors/invariant.js';
 import type { ConfigService } from '../../config/ConfigService.js';
 import type { EvmHubProvider } from '../../entities/EvmHubProvider.js';
 import type {
@@ -101,6 +101,7 @@ import { EvmAssetManagerService } from '../hub/EvmAssetManagerService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 import type { ApprovalRequest, ChainApproval, ChainContract, ChainQuestions } from '../../chain/ChainContract.js';
 import type { ChainEntries, ChainServices, ChainTypeName } from '../../chain/ChainEntry.js';
+import { CHAIN_NOT_LISTED } from '../../chain/listed.js';
 import { throwWhereNotGiven } from '../../utils/throwWhereNotGiven.js';
 import { assertSignerFor } from '../../chain/signer.js';
 import { hubContract } from './hub-contract.js';
@@ -303,12 +304,36 @@ export class SpokeService {
     this.contracts = { ...contracts, [HUB_CHAIN_KEY]: hubContract(this.sonic, hubProvider, config) };
   }
 
+  /** Why a call cannot act on `chainKey`: this instance was not given its chain type. A key that is no chain has none. */
+  private whyNotListed(chainKey: SpokeChainKey): string | undefined {
+    const { chains } = this.config.sodaxConfig;
+    if (this.contracts[chainKey] || !Object.hasOwn(chains, chainKey)) return undefined;
+    const chainType = chains[chainKey].chain.type.toLowerCase();
+    return `This instance was not given the chain type "${chainType}", which a call that acts on ${chainKey} needs.`;
+  }
+
+  /**
+   * @internal The first refusal of a feature method that acts on `chainKey`, before any network request. Never
+   * called for a destination: delivering to a chain needs no entry.
+   */
+  public assertListed(
+    chainKey: SpokeChainKey,
+    refuse: FeatureInvariant,
+    context: Partial<SodaxErrorContext> & { field: string },
+  ): void {
+    const why = this.whyNotListed(chainKey);
+    if (why) refuse(false, why, { ...context, reason: CHAIN_NOT_LISTED });
+  }
+
   /** The contract that serves `chainKey`, which types every call on it by that key. */
   private chain<K extends SpokeChainKey>(chainKey: K): ChainContract<K> {
     const contract = this.contracts[chainKey];
     if (contract) return contract;
-    // Only an untyped caller gets here: `getChainType` throws for a key that is not a chain, as it always did.
-    throw new Error(`[SpokeService] No chain contract for ${chainKey} of type ${getChainType(chainKey)}`);
+    // Only an untyped caller gets past this: `getChainType` throws for a key that is not a chain, as it always did.
+    throw new Error(
+      this.whyNotListed(chainKey) ??
+        `[SpokeService] No chain contract for ${chainKey} of type ${getChainType(chainKey)}`,
+    );
   }
 
   /**
@@ -316,7 +341,11 @@ export class SpokeService {
    * A key that is no chain answers none of them, as a chain with nothing to do.
    */
   public ask<K extends SpokeChainKey>(chainKey: K): ChainQuestions<K> {
-    return this.contracts[chainKey] ?? NO_ANSWERS;
+    const contract = this.contracts[chainKey];
+    if (contract) return contract;
+    const why = this.whyNotListed(chainKey);
+    if (why) throw new Error(why);
+    return NO_ANSWERS;
   }
 
   public getSpokeService<C extends SpokeChainKey>(chainKey: C): GetSpokeServiceType<C> {
@@ -916,6 +945,29 @@ export class SpokeService {
       amount,
       maxAmount,
     });
+  }
+
+  /**
+   * @internal Whether a recipient on `chainKey` holds the grant its chain asks of an account before it can receive,
+   * or `undefined` where the chain asks for none. Core reads it, so a destination needs no entry.
+   */
+  public async readReceiptGrant({
+    chainKey,
+    ...request
+  }: {
+    chainKey: SpokeChainKey;
+    owner: string;
+    token: string;
+    amount: bigint;
+  }): Promise<Result<boolean> | undefined> {
+    const { chains } = this.config.sodaxConfig;
+    const read = Object.hasOwn(chains, chainKey) ? delivery[chains[chainKey].chain.type].receiptGrant : null;
+    if (!read) return undefined;
+    try {
+      return { ok: true, value: await read({ config: this.config, ...request }) };
+    } catch (error) {
+      return { ok: false, error };
+    }
   }
 
   /** {@link checkReleaseRecipient}, refusing with `VALIDATION_FAILED` and `context.reason` set to the refusal code. */

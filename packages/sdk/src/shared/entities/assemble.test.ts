@@ -1,5 +1,5 @@
-import { ChainKeys, spokeChainConfig } from '@sodax/types';
-import { describe, expect, it, vi } from 'vitest';
+import { ChainKeys, getIntentRelayChainId, spokeChainConfig } from '@sodax/types';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chains, features } from '../../all.js';
 import { BitcoinSpokeService } from '../../chains/bitcoin/BitcoinSpokeService.js';
 import { CardanoSpokeService } from '../../chains/cardano/CardanoSpokeService.js';
@@ -26,7 +26,10 @@ import { RecoveryService } from '../../features/recovery/RecoveryService.js';
 import { SponsoringService } from '../../features/sponsoring/SponsoringService.js';
 import { StakingService } from '../../features/staking/StakingService.js';
 import { SwapService } from '../../features/swaps/SwapService.js';
-import { expectOk } from '../../test-utils/result.js';
+import { delivery } from '../../delivery/index.js';
+import { chainKeyOf, printable, untyped } from '../../test-utils/recordChainQuestions.js';
+import { expectErr, expectOk } from '../../test-utils/result.js';
+import { serve } from '../../test-utils/scriptedFetch.js';
 import type { ChainServices, ChainTypeName } from '../chain/ChainEntry.js';
 import { type Entries, assemble } from './assemble.js';
 import type { FeatureName, FeatureServices } from './FeatureEntry.js';
@@ -72,6 +75,8 @@ const SETS: Record<string, Entries> = {
 };
 
 const SONIC = ChainKeys.SONIC_MAINNET;
+/** The selector of `simulateRecvMessage(uint256,bytes,bytes)`. */
+const SIMULATE_RECV_MESSAGE = '0xb889587e';
 const USER = '0x1111111111111111111111111111111111111111';
 
 describe.each(Object.entries(SETS))('an instance built from %s', (_name, entries) => {
@@ -121,10 +126,84 @@ describe.each(Object.entries(SETS))('an instance built from %s', (_name, entries
 
   it("serves the hub's chain key, and a spoke chain key exactly when its chain type was given", () => {
     expect(instance.spoke.ask(SONIC).approval).not.toBeNull();
-    const evmIsGiven = 'evm' in entries.chains;
-    expect(instance.spoke.ask(ChainKeys.BASE_MAINNET).approval === null).toBe(!evmIsGiven);
-    const stellarIsGiven = 'stellar' in entries.chains;
-    expect(instance.spoke.ask(ChainKeys.STELLAR_MAINNET).approval === null).toBe(!stellarIsGiven);
+    for (const [chainKey, chainType] of [
+      [ChainKeys.BASE_MAINNET, 'evm'],
+      [ChainKeys.STELLAR_MAINNET, 'stellar'],
+    ] as const) {
+      const ask = () => instance.spoke.ask(chainKey);
+      if (chainType in entries.chains) expect(ask().approval).not.toBeNull();
+      else
+        expect(ask).toThrow(
+          `This instance was not given the chain type "${chainType}", which a call that acts on ${chainKey} needs.`,
+        );
+    }
+  });
+
+  it('answers nothing for a key that is no chain, as it always did', () => {
+    expect(instance.spoke.ask(chainKeyOf('not-a-chain')).approval).toBeNull();
+  });
+});
+
+describe('the instance built from the EVM entry and the swaps entry', () => {
+  const instance = assemble(undefined, { chains: { evm: chains.evm }, features: { swaps: features.swaps } });
+  const stellar = spokeChainConfig[ChainKeys.STELLAR_MAINNET];
+  const usdc = stellar.supportedTokens.USDC.address;
+  const usdcLine = stellar.trustlineConfigs.find(line => line.contractId === usdc);
+  const RECIPIENT = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+  const HUB_WALLET = `0x${'44'.repeat(20)}`;
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('creates a swap from an EVM chain that pays out on Stellar, a chain type it was not given', async () => {
+    const sent = serve(({ url, body }) => {
+      // The recipient's account, with a trustline that has room.
+      if (url.startsWith(stellar.horizonRpcUrl)) {
+        const line = { limit: '1000.0000000', balance: '0.0000000', is_authorized: true };
+        const asset = { asset_code: usdcLine?.assetCode, asset_issuer: usdcLine?.assetIssuer };
+        return { status: 200, json: { balances: [{ ...line, ...asset }] } };
+      }
+      // The hub simulates the deposit, and says it would arrive by reverting with these words.
+      if (printable(body).includes(SIMULATE_RECV_MESSAGE)) {
+        return { status: 200, json: { jsonrpc: '2.0', id: 1, error: { code: 3, message: 'Simulation completed' } } };
+      }
+      return { status: 200, json: { jsonrpc: '2.0', id: 1, result: `0x${'00'.repeat(12)}${HUB_WALLET.slice(2)}` } };
+    });
+
+    const created = await instance.swaps.createIntent({
+      params: {
+        inputToken: spokeChainConfig[ChainKeys.BSC_MAINNET].supportedTokens.USDC.address,
+        outputToken: usdc,
+        inputAmount: 1_000_000_000_000_000_000n,
+        minOutputAmount: 900_000n,
+        deadline: 0n,
+        allowPartialFill: false,
+        srcChainKey: ChainKeys.BSC_MAINNET,
+        dstChainKey: ChainKeys.STELLAR_MAINNET,
+        srcAddress: USER,
+        dstAddress: RECIPIENT,
+        solver: '0x0000000000000000000000000000000000000000',
+        data: '0x',
+      },
+      raw: true,
+    });
+
+    const { tx, intent } = expectOk(created);
+    expect(tx).toMatchObject({ to: spokeChainConfig[ChainKeys.BSC_MAINNET].addresses.assetManager });
+    expect(intent.dstChain).toBe(getIntentRelayChainId(ChainKeys.STELLAR_MAINNET));
+    expect(intent.dstAddress).toBe(delivery.STELLAR.address.encodeRecipient(RECIPIENT, ChainKeys.STELLAR_MAINNET));
+    expect(sent.filter(({ url }) => url.startsWith(stellar.horizonRpcUrl)).map(({ url }) => url)).toEqual([
+      `${stellar.horizonRpcUrl}/accounts/${RECIPIENT}`,
+    ]);
+    expect(() => instance.spoke.stellar).toThrow();
+  });
+
+  it('refuses a swap from a chain type it was not given, before any network request', async () => {
+    const sent = serve(() => ({ fails: 'a network request was made' }));
+    const refused = await instance.swaps.createIntent(untyped({ params: { srcChainKey: ChainKeys.STELLAR_MAINNET } }));
+    expectErr(refused, 'VALIDATION_FAILED', { field: 'srcChainKey', reason: 'chain-not-listed' });
+    expect(sent).toEqual([]);
   });
 });
 

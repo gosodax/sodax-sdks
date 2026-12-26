@@ -53,6 +53,7 @@ export const TON_RENOTIFY_INTERVAL_MS = 6_000;
 export const tonDelivery = {
   address,
   checkRecipient: noRecipientCheck,
+  receiptGrant: null,
   hubRelease: {
     ton: {
       settlementFloorMs: TON_SETTLEMENT_FLOOR_MS,

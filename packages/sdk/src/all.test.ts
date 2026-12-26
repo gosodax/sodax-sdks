@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CHAIN_KEYS, HUB_CHAIN_KEY, isMpcRelayChainKey, type HubChainKey, type SpokeChainKey } from '@sodax/types';
+import {
+  CHAIN_KEYS,
+  HUB_CHAIN_KEY,
+  getChainType,
+  isMpcRelayChainKey,
+  type HubChainKey,
+  type SpokeChainKey,
+} from '@sodax/types';
 import { chains } from './all.js';
+import { delivery } from './delivery/index.js';
 import type { ChainContracts } from './shared/chain/ChainContract.js';
 import type { ChainServices } from './shared/chain/ChainEntry.js';
 import { Sodax } from './Sodax.js';
@@ -25,6 +33,10 @@ describe('the entries of every chain type', () => {
     const contract = contracts[key];
     expect(contract?.settlement.via).toBe(isMpcRelayChainKey(key) ? 'mpcRelay' : 'intentRelay');
     if (contract?.settlement.via === 'mpcRelay') expect(contract.settlement.relay).toBe(contract.service);
+  });
+
+  it.each(spokeKeys)('%s has core read the grant of a recipient exactly when its approval gates receipt', key => {
+    expect(delivery[getChainType(key)].receiptGrant !== null).toBe(contracts[key]?.approval?.gates === 'receipt');
   });
 
   it('serve every chain of a family with the one service of that family', () => {

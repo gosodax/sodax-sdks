@@ -523,6 +523,64 @@ describe('StellarSpokeService.hasSufficientTrustline', () => {
   });
 });
 
+describe('the trustline of a recipient, which core reads for a destination', () => {
+  const account = (balances: unknown[]): Reply => ({ status: 200, json: { balances } });
+  const requests = (sent: { method: string; url: string }[]) => sent.map(({ method, url }) => ({ method, url }));
+  const byCore = (token: string, amount: bigint) =>
+    sodax.spoke.readReceiptGrant({ chainKey: STELLAR, owner: SRC_ADDR, token, amount });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('answers as the Stellar service does, with the same request', async () => {
+    const cases: [token: string, lines: unknown[]][] = [
+      [STELLAR_NATIVE, []],
+      [STELLAR_LEGACY_BNUSD, []],
+      [STELLAR_USDC, []],
+      // limit=10 stroops, balance=9 stroops → 1 stroop of room; asked for 100.
+      [STELLAR_USDC, [usdcLine('0.0000010', '0.0000009')]],
+      [STELLAR_USDC, [usdcLine('1000.0000000', '0.0000000')]],
+      [STELLAR_USDC, [usdcLine('1000.0000000', '0.0000000', false)]],
+    ];
+    const answers: boolean[] = [];
+    for (const [token, lines] of cases) {
+      const byService = serve(() => account(lines));
+      const answer = await stellarSpoke.hasSufficientTrustline(token, 100n, SRC_ADDR);
+      const byDelivery = serve(() => account(lines));
+
+      expect(await byCore(token, 100n), token).toEqual({ ok: true, value: answer });
+      expect(requests(byDelivery), token).toEqual(requests(byService));
+      answers.push(answer);
+    }
+    expect(answers).toEqual([true, true, false, false, true, true]);
+  });
+
+  it('fails where the Stellar service throws: no trustline config for the token, or no such account', async () => {
+    serve(() => ({ status: 404, json: { status: 404 } }));
+    const unknownToken = 'CDOESNOTEXIST00000000000000000000000000000000000000000000';
+
+    await expect(stellarSpoke.hasSufficientTrustline(unknownToken, 100n, SRC_ADDR)).rejects.toThrow();
+    await expect(stellarSpoke.hasSufficientTrustline(STELLAR_USDC, 100n, SRC_ADDR)).rejects.toThrow();
+    expect(await byCore(unknownToken, 100n)).toMatchObject({
+      ok: false,
+      error: { message: expect.stringMatching(/Trustline config not found for token/) },
+    });
+    expect(await byCore(STELLAR_USDC, 100n)).toMatchObject({
+      ok: false,
+      error: { message: `Stellar account ${SRC_ADDR} does not exist` },
+    });
+  });
+
+  it('is asked of no chain but Stellar', async () => {
+    const sent = serve(() => account([]));
+    expect(
+      await sodax.spoke.readReceiptGrant({ chainKey: SONIC, owner: SRC_ADDR, token: STELLAR_USDC, amount: 1n }),
+    ).toBeUndefined();
+    expect(sent).toEqual([]);
+  });
+});
+
 describe('StellarSpokeService.checkDestination', () => {
   const HORIZON = spokeChainConfig[STELLAR].horizonRpcUrl;
   const account = (balances: unknown[]): Reply => ({ status: 200, json: { balances } });

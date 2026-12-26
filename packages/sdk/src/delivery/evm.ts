@@ -62,6 +62,7 @@ export const evmDelivery = {
   address,
   // Hedera alone has accounts that must opt in to a token before they can hold it.
   checkRecipient: async params => (params.chainKey === ChainKeys.HEDERA_MAINNET ? checkHederaRecipient(params) : READY),
+  receiptGrant: null,
   hubRelease: {
     monad: {
       settlementFloorMs: MONAD_SETTLEMENT_FLOOR_MS,

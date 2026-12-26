@@ -39,6 +39,7 @@ import {
 } from './MoneyMarketService.js';
 import { TRON_TEST_ADDRESS } from '../../chains/tron/tron-test-fixtures.js';
 import type { ReserveDataLegacy } from './MoneyMarketTypes.js';
+import { stellarDelivery } from '../../delivery/stellar.js';
 import * as xrpDestination from '../../delivery/xrp-destination.js';
 import { stubApproval } from '../../test-utils/approvalAnswers.js';
 
@@ -351,33 +352,36 @@ describe('MoneyMarketService.isAllowanceValid', () => {
       );
     });
 
-    it('Stellar dst (non-Stellar src): checks recipient trustline only', async () => {
-      const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
+    it('Stellar dst (non-Stellar src): has core read the recipient trustline, and asks the source nothing', async () => {
+      const source = stubApproval(sodax.spoke, 'isGranted');
+      const recipient = vi.spyOn(stellarDelivery, 'receiptGrant').mockResolvedValueOnce(true);
+      const params = supplyParams(ChainKeys.BSC_MAINNET);
 
       const result = await sodax.moneyMarket.isAllowanceValid({
-        params: {
-          ...supplyParams(ChainKeys.BSC_MAINNET),
-          dstChainKey: ChainKeys.STELLAR_MAINNET,
-          dstAddress: SAMPLE_DST_ADDRESS,
-        },
+        params: { ...params, dstChainKey: ChainKeys.STELLAR_MAINNET, dstAddress: SAMPLE_DST_ADDRESS },
       });
 
       expect(result).toEqual({ ok: true, value: true });
-      expect(spy).toHaveBeenCalledTimes(1);
-      expect(spy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          chainKey: ChainKeys.STELLAR_MAINNET,
-          owner: SAMPLE_DST_ADDRESS,
-        }),
-      );
+      expect(source).not.toHaveBeenCalled();
+      expect(recipient).toHaveBeenCalledTimes(1);
+      expect(recipient).toHaveBeenCalledWith({
+        config: sodax.config,
+        owner: SAMPLE_DST_ADDRESS,
+        token: params.token,
+        amount: params.amount,
+      });
     });
 
     it('Stellar src + Stellar dst: ANDs both trustline checks', async () => {
-      const spy = stubApproval(sodax.spoke, 'isGranted')
+      const recipient = vi
+        .spyOn(stellarDelivery, 'receiptGrant')
+        .mockResolvedValueOnce(true)
+        .mockResolvedValueOnce(true)
+        .mockResolvedValueOnce(false);
+      const source = stubApproval(sodax.spoke, 'isGranted')
         .mockResolvedValueOnce({ ok: true, value: true })
-        .mockResolvedValueOnce({ ok: true, value: true })
-        .mockResolvedValueOnce({ ok: true, value: true })
-        .mockResolvedValueOnce({ ok: true, value: false });
+        .mockResolvedValueOnce({ ok: true, value: false })
+        .mockResolvedValueOnce({ ok: true, value: true });
       const params = {
         ...supplyParams(ChainKeys.STELLAR_MAINNET),
         dstChainKey: ChainKeys.STELLAR_MAINNET,
@@ -385,9 +389,31 @@ describe('MoneyMarketService.isAllowanceValid', () => {
       };
 
       expect(await sodax.moneyMarket.isAllowanceValid({ params })).toEqual({ ok: true, value: true });
-      expect(spy).toHaveBeenCalledTimes(2);
-      // One insufficient trustline makes the whole check false.
+      expect(recipient).toHaveBeenCalledTimes(1);
+      expect(source).toHaveBeenCalledTimes(1);
+      expect(source).toHaveBeenCalledWith(
+        expect.objectContaining({ chainKey: ChainKeys.STELLAR_MAINNET, owner: SAMPLE_USER_ADDRESS }),
+      );
+      // One insufficient trustline makes the whole check false, whichever side it is on.
       expect(await sodax.moneyMarket.isAllowanceValid({ params })).toEqual({ ok: true, value: false });
+      expect(await sodax.moneyMarket.isAllowanceValid({ params })).toEqual({ ok: true, value: false });
+    });
+
+    it('a destination whose chain asks no grant of a recipient: asks the source alone', async () => {
+      const source = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
+      const recipient = vi.spyOn(stellarDelivery, 'receiptGrant');
+
+      const result = await sodax.moneyMarket.isAllowanceValid({
+        params: {
+          ...supplyParams(ChainKeys.BSC_MAINNET),
+          dstChainKey: ChainKeys.SOLANA_MAINNET,
+          dstAddress: SAMPLE_DST_ADDRESS,
+        },
+      });
+
+      expect(result).toEqual({ ok: true, value: true });
+      expect(source).toHaveBeenCalledTimes(1);
+      expect(recipient).not.toHaveBeenCalled();
     });
   });
 
@@ -413,26 +439,28 @@ describe('MoneyMarketService.isAllowanceValid', () => {
     const routerError = new Error('ROUTER_LOOKUP_FAILED');
     const rpcError = new Error('RPC_DOWN');
     const trustlineError = new Error('TRUSTLINE_FAILED');
+    const horizonError = new Error('HORIZON_DOWN');
     mocks.getUserRouter.mockRejectedValueOnce(routerError);
     stubApproval(sodax.spoke, 'isGranted')
       .mockRejectedValueOnce(rpcError)
-      .mockResolvedValueOnce({ ok: true, value: true })
       .mockResolvedValueOnce({ ok: false, error: trustlineError });
+    vi.spyOn(stellarDelivery, 'receiptGrant').mockResolvedValueOnce(true).mockRejectedValueOnce(horizonError);
+    const toStellar = { dstChainKey: ChainKeys.STELLAR_MAINNET, dstAddress: SAMPLE_DST_ADDRESS };
 
     const hub = await sodax.moneyMarket.isAllowanceValid({ params: supplyParams(ChainKeys.SONIC_MAINNET) });
     const spoke = await sodax.moneyMarket.isAllowanceValid({ params: supplyParams(ChainKeys.BSC_MAINNET) });
-    // Stellar src + dst: the second trustline lookup's failure Result is forwarded.
+    // Stellar src + dst: the sender's trustline lookup's failure Result is forwarded.
     const stellar = await sodax.moneyMarket.isAllowanceValid({
-      params: {
-        ...supplyParams(ChainKeys.STELLAR_MAINNET),
-        dstChainKey: ChainKeys.STELLAR_MAINNET,
-        dstAddress: SAMPLE_DST_ADDRESS,
-      },
+      params: { ...supplyParams(ChainKeys.STELLAR_MAINNET), ...toStellar },
+    });
+    const recipient = await sodax.moneyMarket.isAllowanceValid({
+      params: { ...supplyParams(ChainKeys.BSC_MAINNET), ...toStellar },
     });
 
     expect(hub).toMatchObject({ ok: false, error: expect.objectContaining({ message: routerError.message }) });
     expect(spoke).toMatchObject({ ok: false, error: expect.objectContaining({ message: rpcError.message }) });
     expect(stellar).toMatchObject({ ok: false, error: expect.objectContaining({ message: trustlineError.message }) });
+    expect(recipient).toMatchObject({ ok: false, error: expect.objectContaining({ message: horizonError.message }) });
   });
 });
 

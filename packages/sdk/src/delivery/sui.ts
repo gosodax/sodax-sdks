@@ -20,4 +20,9 @@ function decode(encoded: Hex): string {
 
 const address = { encode, decode, encodeRecipient: encode, encodeToken: encode } satisfies AddressCodec;
 
-export const suiDelivery = { address, checkRecipient: noRecipientCheck, hubRelease: {} } satisfies Delivery<'SUI'>;
+export const suiDelivery = {
+  address,
+  checkRecipient: noRecipientCheck,
+  receiptGrant: null,
+  hubRelease: {},
+} satisfies Delivery<'SUI'>;

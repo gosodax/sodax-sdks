@@ -96,6 +96,7 @@ export class MigrationService {
   ): Promise<Result<boolean, MigrationAllowanceCheckError>> {
     const baseCtx = { srcChainKey: params.srcChainKey };
     try {
+      this.spoke.assertListed(params.srcChainKey, migrationInvariant, { ...baseCtx, field: 'srcChainKey' });
       migrationInvariant(action === 'migrate' || action === 'revert', 'Invalid action', {
         ...baseCtx,
         field: 'action',
@@ -150,6 +151,7 @@ export class MigrationService {
     const wrapApproveFailure = (cause: unknown) => approveFailed('migration', cause, baseCtx);
 
     try {
+      this.spoke.assertListed(params.srcChainKey, migrationInvariant, { ...baseCtx, field: 'srcChainKey' });
       migrationInvariant(action === 'migrate' || action === 'revert', 'Invalid action', {
         ...baseCtx,
         field: 'action',
@@ -229,6 +231,7 @@ export class MigrationService {
           action: 'migratebnUSD' as const,
         };
         try {
+          this.spoke.assertListed(params.srcChainKey, migrationInvariant, { ...baseCtx, field: 'srcChainKey' });
           const intentResult = await this.createMigratebnUSDIntent(_params);
           if (!intentResult.ok) return { ok: false, error: intentResult.error };
 
@@ -326,6 +329,7 @@ export class MigrationService {
       action: 'migratebnUSD' as const,
     };
     try {
+      this.spoke.assertListed(params.srcChainKey, migrationInvariant, { ...baseCtx, field: 'srcChainKey' });
       if (!unchecked) {
         migrationInvariant(this.config.isValidSpokeChainKey(params.srcChainKey), 'Invalid spoke source chain key', {
           ...baseCtx,

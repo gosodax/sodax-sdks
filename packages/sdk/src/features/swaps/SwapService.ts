@@ -318,7 +318,12 @@ export class SwapService {
   public async estimateGas<C extends SpokeChainKey>(
     params: EstimateGasParams<C>,
   ): Promise<Result<GetEstimateGasReturnType<C>>> {
-    return this.spoke.estimateGas(params) as Promise<Result<GetEstimateGasReturnType<C>>>;
+    try {
+      this.spoke.assertListed(params.chainKey, swapInvariant, { field: 'chainKey' });
+      return await (this.spoke.estimateGas(params) as Promise<Result<GetEstimateGasReturnType<C>>>);
+    } catch (error) {
+      return { ok: false, error };
+    }
   }
 
   /**
@@ -561,6 +566,7 @@ export class SwapService {
       'swap',
       async () => {
         try {
+          this.spoke.assertListed(params.srcChainKey, swapInvariant, { ...baseCtx, field: 'srcChainKey' });
           const createIntentResult = await this.createIntent(_params);
           if (!createIntentResult.ok) {
             return { ok: false, error: createIntentResult.error };
@@ -637,6 +643,7 @@ export class SwapService {
       'swapWithApproval',
       async () => {
         try {
+          this.spoke.assertListed(params.srcChainKey, swapInvariant, { ...baseCtx, field: 'srcChainKey' });
           if (_params.resumeBatchId !== undefined) return await this.resumeAtomicBatch(_params, _params.resumeBatchId);
 
           const strategy = await this.getApprovalStrategy(_params);
@@ -1008,6 +1015,7 @@ export class SwapService {
     _params: SwapActionParams<K, boolean>,
   ): Promise<Result<boolean>> {
     try {
+      this.spoke.assertListed(_params.params.srcChainKey, swapInvariant, { field: 'srcChainKey' });
       const readiness = await this.checkSwapReadiness(_params.params, {
         sourceAllowance: true,
         partnerFee: _params.extras?.partnerFee ?? this.partnerFee,
@@ -1105,6 +1113,7 @@ export class SwapService {
 
   /** The allowance for the intent deposit. A source whose chain takes deposits without one has none to grant. */
   private async isSourceAllowanceValid<K extends SpokeChainKey>(params: CreateIntentParams<K>): Promise<boolean> {
+    this.spoke.assertListed(params.srcChainKey, swapInvariant, { field: 'srcChainKey' });
     const { approval } = this.spoke.ask(params.srcChainKey);
     if (approval?.gates !== 'deposit') return true;
     const allowance = await approval.isGranted(this.depositGrantOf(params));
@@ -1123,6 +1132,7 @@ export class SwapService {
     const wrapApproveFailure = (cause: unknown) => approveFailed('swap', cause);
 
     try {
+      this.spoke.assertListed(params.srcChainKey, swapInvariant, { field: 'srcChainKey' });
       const { approval } = this.spoke.ask(params.srcChainKey);
       if (!approval) {
         return {
@@ -1151,6 +1161,7 @@ export class SwapService {
     const wrapApproveFailure = (cause: unknown) => approveFailed('swap', cause);
 
     try {
+      this.spoke.assertListed(params.srcChainKey, swapInvariant, { field: 'srcChainKey' });
       const { approval } = this.spoke.ask(params.srcChainKey);
       if (!approval) {
         return {
@@ -1177,6 +1188,7 @@ export class SwapService {
     const baseCtx = { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey };
 
     try {
+      this.spoke.assertListed(params.srcChainKey, swapInvariant, { ...baseCtx, field: 'srcChainKey' });
       swapInvariant(
         isUndefinedOrValidWalletProviderForChainKey(params.srcChainKey, _params.walletProvider),
         `Invalid wallet provider for chain key: ${params.srcChainKey}`,
@@ -1405,6 +1417,7 @@ export class SwapService {
     const { params } = _params;
 
     try {
+      this.spoke.assertListed(params.srcChainKey, swapInvariant, { field: 'srcChainKey' });
       invariant(
         this.config.isValidIntentRelayChainId(params.intent.srcChain),
         `Invalid intent.srcChain: ${params.intent.srcChain}`,
@@ -1465,6 +1478,7 @@ export class SwapService {
   ): Promise<Result<TxHashPair>> {
     const { params } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, swapInvariant, { field: 'srcChainKey' });
       const cancelResult = await this.createCancelIntent<K, false>(_params);
       if (!cancelResult.ok) return cancelResult;
 

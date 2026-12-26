@@ -139,6 +139,11 @@ export class RecoveryService {
       async () => {
         const { params } = _params;
         try {
+          this.spoke.assertListed(params.srcChainKey, recoveryInvariant, {
+            action: 'withdrawHubAsset',
+            srcChainKey: params.srcChainKey,
+            field: 'srcChainKey',
+          });
           const token = this.config.getSpokeTokenFromOriginalAssetAddress(params.srcChainKey, params.token);
           const recipient = encodeRecipient(params.srcChainKey, params.srcAddress);
           if (token) {

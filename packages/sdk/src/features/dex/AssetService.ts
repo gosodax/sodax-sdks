@@ -112,6 +112,10 @@ export class AssetService {
   ): Promise<Result<boolean>> {
     const { params } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       invariant(params.amount > 0n, 'Amount must be greater than 0');
       invariant(params.asset.length > 0, 'Source asset is required');
 
@@ -132,6 +136,10 @@ export class AssetService {
     const { params } = _params;
 
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       invariant(params.amount > 0n, 'Amount must be greater than 0');
       invariant(params.asset.length > 0, 'Source asset is required');
 
@@ -172,6 +180,10 @@ export class AssetService {
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>>> {
     const { params, skipSimulation } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       invariant(params.amount > 0n, 'Amount must be greater than 0');
       invariant(params.asset.length > 0, 'Source asset is required');
       invariant(params.poolToken.length > 0, 'Pool token is required');
@@ -238,6 +250,10 @@ export class AssetService {
   ): Promise<Result<IntentTxResult<K, Raw, 'sendMessage'>>> {
     const { params, skipSimulation } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       invariant(params.amount > 0n, 'Amount must be greater than 0');
       invariant(params.asset.length > 0, 'Source asset is required');
       invariant(params.poolToken.length > 0, 'Pool token is required');
@@ -327,6 +343,10 @@ export class AssetService {
   public async deposit<K extends SpokeChainKey>(_params: AssetDepositAction<K, false>): Promise<Result<TxHashPair>> {
     const { params, timeout } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       const txResult = await this.executeDeposit(_params);
       if (!txResult.ok) return txResult;
       if (isMpcRelayChainKey(params.srcChainKey)) {
@@ -369,6 +389,10 @@ export class AssetService {
   ): Promise<Result<OutboundSettlement<K>>> {
     const { params, timeout } = _params;
     try {
+      this.spoke.assertListed(params.srcChainKey, dexInvariant, {
+        srcChainKey: params.srcChainKey,
+        field: 'srcChainKey',
+      });
       const txResult = await this.executeWithdraw(_params);
       if (!txResult.ok) return txResult;
       const { tx, relayData } = txResult.value;

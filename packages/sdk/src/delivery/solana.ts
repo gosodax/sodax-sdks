@@ -23,5 +23,6 @@ const address = { encode, decode, encodeRecipient: encode, encodeToken: encode }
 export const solanaDelivery = {
   address,
   checkRecipient: noRecipientCheck,
+  receiptGrant: null,
   hubRelease: {},
 } satisfies Delivery<'SOLANA'>;

@@ -35,6 +35,7 @@ describe('RecoveryService.withdrawHubAsset', () => {
       getUserHubWalletAddress: vi.fn(async () => hubWallet),
     } as unknown as HubProvider; // only the members withdrawHubAsset reads
     const spoke = {
+      assertListed: vi.fn(),
       sendMessage: vi.fn(async () => ({ ok: true, value: '0xsent' as Hex })),
       assertReleaseRecipientReady: vi.fn(async () => undefined),
     } as unknown as SpokeService; // stubbed send and recipient check
@@ -81,7 +82,7 @@ describe('RecoveryService.withdrawHubAsset — payout to an MPC-relay chain', ()
       analytics: noopAnalytics,
     } as unknown as ConfigService; // only the two members withdrawHubAsset reads
     const hubProvider = { config, getUserHubWalletAddress: vi.fn() } as unknown as HubProvider; // never reached
-    const spoke = { sendMessage: vi.fn() } as unknown as SpokeService; // never reached
+    const spoke = { assertListed: vi.fn(), sendMessage: vi.fn() } as unknown as SpokeService; // send is never reached
     const recovery = new RecoveryService({ config, hubProvider, spoke });
 
     const result = await recovery.withdrawHubAsset({
@@ -115,6 +116,7 @@ describe('RecoveryService.withdrawHubAsset — payout to an MPC-relay chain', ()
     const hubProvider = { config, getUserHubWalletAddress: vi.fn() } as unknown as HubProvider; // never reached
     const refusal = new SodaxError('VALIDATION_FAILED', 'requires a destination tag', { feature: 'recovery' });
     const spoke = {
+      assertListed: vi.fn(),
       sendMessage: vi.fn(),
       assertReleaseRecipientReady: vi.fn(async () => {
         throw refusal;
@@ -167,6 +169,7 @@ describe('RecoveryService.withdrawHubAsset — analytics', () => {
       getUserHubWalletAddress: vi.fn(async () => '0x0000000000000000000000000000000000004000'),
     } as unknown as HubProvider; // only the members withdrawHubAsset reads
     const spoke = {
+      assertListed: vi.fn(),
       sendMessage: vi.fn(async () => ({ ok: true, value: 'returned-id' })),
       assertReleaseRecipientReady: vi.fn(async () => undefined),
     } as unknown as SpokeService; // stubbed send and recipient check

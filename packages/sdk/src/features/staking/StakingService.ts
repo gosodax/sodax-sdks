@@ -202,6 +202,7 @@ export class StakingService {
     const { params } = _params;
     const baseCtx = { srcChainKey: params.srcChainKey, action: params.action };
     try {
+      this.spoke.assertListed(params.srcChainKey, stakingInvariant, { ...baseCtx, field: 'srcChainKey' });
       refuseMpcRelaySource(baseCtx);
       stakingInvariant(
         params.action === 'stake' || params.action === 'unstake' || params.action === 'instantUnstake',
@@ -244,6 +245,7 @@ export class StakingService {
     const wrapApproveFailure = (cause: unknown) => approveFailed('staking', cause, baseCtx);
 
     try {
+      this.spoke.assertListed(params.srcChainKey, stakingInvariant, { ...baseCtx, field: 'srcChainKey' });
       refuseMpcRelaySource(baseCtx);
       stakingInvariant(
         params.action === 'stake' || params.action === 'unstake' || params.action === 'instantUnstake',
@@ -371,6 +373,7 @@ export class StakingService {
     const { params, skipSimulation } = _params;
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'stake' as const };
     try {
+      this.spoke.assertListed(params.srcChainKey, stakingInvariant, { ...baseCtx, field: 'srcChainKey' });
       refuseMpcRelaySource(baseCtx);
       const sodaToken = this.config.getSodaToken(params.srcChainKey);
       stakingInvariant(sodaToken, 'SODA token not found', { ...baseCtx, field: 'sodaToken' });
@@ -510,6 +513,7 @@ export class StakingService {
     const { params } = _params;
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'unstake' as const };
     try {
+      this.spoke.assertListed(params.srcChainKey, stakingInvariant, { ...baseCtx, field: 'srcChainKey' });
       refuseMpcRelaySource(baseCtx);
       const xSoda = this.hubProvider.chainConfig.addresses.xSoda;
       const [hubWallet, underlyingSodaAmount] = await Promise.all([
@@ -646,6 +650,7 @@ export class StakingService {
     const { params } = _params;
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'instantUnstake' as const };
     try {
+      this.spoke.assertListed(params.srcChainKey, stakingInvariant, { ...baseCtx, field: 'srcChainKey' });
       refuseMpcRelaySource(baseCtx);
       const hubWallet = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey);
 
@@ -801,6 +806,7 @@ export class StakingService {
     const { params } = _params;
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'claim' as const };
     try {
+      this.spoke.assertListed(params.srcChainKey, stakingInvariant, { ...baseCtx, field: 'srcChainKey' });
       refuseMpcRelaySource(baseCtx);
       const hubWallet = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey);
 
@@ -959,6 +965,7 @@ export class StakingService {
     const { params } = _params;
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'cancelUnstake' as const };
     try {
+      this.spoke.assertListed(params.srcChainKey, stakingInvariant, { ...baseCtx, field: 'srcChainKey' });
       refuseMpcRelaySource(baseCtx);
       const hubWallet = await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey);
 

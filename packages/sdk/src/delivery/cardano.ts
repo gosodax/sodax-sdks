@@ -122,6 +122,7 @@ export const CARDANO_RENOTIFY_INTERVAL_MS = 30_000;
 export const cardanoDelivery = {
   address,
   checkRecipient: noRecipientCheck,
+  receiptGrant: null,
   hubRelease: {
     cardano: {
       settlementFloorMs: CARDANO_SETTLEMENT_FLOOR_MS,

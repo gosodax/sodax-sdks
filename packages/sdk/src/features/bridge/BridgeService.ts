@@ -184,6 +184,7 @@ export class BridgeService {
     const { params } = _params;
     const baseCtx = { srcChainKey: params.srcChainKey };
     try {
+      this.spoke.assertListed(params.srcChainKey, bridgeInvariant, { ...baseCtx, field: 'srcChainKey' });
       bridgeInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
       bridgeInvariant(params.srcToken.length > 0, 'Source asset is required', { ...baseCtx, field: 'srcToken' });
 
@@ -230,6 +231,7 @@ export class BridgeService {
     const wrapApproveFailure = (cause: unknown) => approveFailed('bridge', cause, baseCtx);
 
     try {
+      this.spoke.assertListed(params.srcChainKey, bridgeInvariant, { ...baseCtx, field: 'srcChainKey' });
       bridgeInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
       bridgeInvariant(params.srcToken.length > 0, 'Source asset is required', { ...baseCtx, field: 'srcToken' });
 
@@ -277,6 +279,7 @@ export class BridgeService {
     const wrapApproveFailure = (cause: unknown) => approveFailed('bridge', cause, baseCtx);
 
     try {
+      this.spoke.assertListed(params.srcChainKey, bridgeInvariant, { ...baseCtx, field: 'srcChainKey' });
       bridgeInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
       bridgeInvariant(params.srcToken.length > 0, 'Source asset is required', { ...baseCtx, field: 'srcToken' });
 
@@ -309,6 +312,7 @@ export class BridgeService {
         const { params } = _params;
         const baseCtx = { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey };
         try {
+          this.spoke.assertListed(params.srcChainKey, bridgeInvariant, { ...baseCtx, field: 'srcChainKey' });
           const created = await this.createBridgeIntent(_params);
           if (!created.ok) return { ok: false, error: created.error };
 
@@ -387,6 +391,7 @@ export class BridgeService {
       'bridgeWithApproval',
       async () => {
         try {
+          this.spoke.assertListed(params.srcChainKey, bridgeInvariant, { ...baseCtx, field: 'srcChainKey' });
           if (_params.resumeBatchId !== undefined) return await this.resumeAtomicBatch(_params, _params.resumeBatchId);
 
           const strategy = await this.getApprovalStrategy(_params);
@@ -683,6 +688,7 @@ export class BridgeService {
     const partnerFee = extras?.partnerFee ?? this.config.bridgePartnerFee;
     const baseCtx = { srcChainKey: params.srcChainKey, dstChainKey: params.dstChainKey };
     try {
+      this.spoke.assertListed(params.srcChainKey, bridgeInvariant, { ...baseCtx, field: 'srcChainKey' });
       bridgeInvariant(
         isUndefinedOrValidWalletProviderForChainKey(params.srcChainKey, _params.walletProvider),
         `Invalid wallet provider for chain key: ${params.srcChainKey}`,
