@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ChainKeys, type Address, type ChainKey, type XToken } from '@sodax/types';
-import { estimateSwapSpeedTier, SPEED_TIER_SECONDS } from './speed-tier.js';
+import { estimateSwapSpeedTier } from './speed-tier.js';
 
 const SODA_VAULT = '0x1111111111111111111111111111111111111111' as Address;
 const PLAIN_VAULT = '0x2222222222222222222222222222222222222222' as Address;
@@ -23,52 +23,64 @@ const token = (chainKey: ChainKey, vault: Address): XToken => ({
 const isSodaAsset = (vault: Address): boolean => vault.toLowerCase() === SODA_VAULT.toLowerCase();
 
 describe('estimateSwapSpeedTier', () => {
-  it('either token sodaAsset-related (non-ETH) → 15s / fast', () => {
-    const srcOnly = estimateSwapSpeedTier(
-      { srcToken: token(ChainKeys.SONIC_MAINNET, SODA_VAULT), dstToken: token(ChainKeys.BSC_MAINNET, PLAIN_VAULT) },
-      isSodaAsset,
-    );
-    expect(srcOnly).toEqual({ tier: 'fast', estimatedSeconds: SPEED_TIER_SECONDS.sodaAsset });
+  // Exact values, not arithmetic on the constants: changing a constant must fail here.
+  it.each([
+    { src: ChainKeys.BSC_MAINNET, sodaAsset: true, estimatedSeconds: 20, tier: 'fast' },
+    { src: ChainKeys.BSC_MAINNET, sodaAsset: false, estimatedSeconds: 40, tier: 'slow' },
+    { src: ChainKeys.ETHEREUM_MAINNET, sodaAsset: true, estimatedSeconds: 55, tier: 'slow' },
+    { src: ChainKeys.ETHEREUM_MAINNET, sodaAsset: false, estimatedSeconds: 75, tier: 'slow' },
+    { src: ChainKeys.XRP_MAINNET, sodaAsset: true, estimatedSeconds: 35, tier: 'slow' },
+    { src: ChainKeys.XRP_MAINNET, sodaAsset: false, estimatedSeconds: 55, tier: 'slow' },
+    { src: ChainKeys.SONIC_MAINNET, sodaAsset: true, estimatedSeconds: 10, tier: 'fast' },
+    { src: ChainKeys.SONIC_MAINNET, sodaAsset: false, estimatedSeconds: 30, tier: 'normal' },
+  ])('from $src, sodaAsset=$sodaAsset → $estimatedSeconds s / $tier', row => {
+    const vault = row.sodaAsset ? SODA_VAULT : PLAIN_VAULT;
 
-    const dstOnly = estimateSwapSpeedTier(
-      { srcToken: token(ChainKeys.SONIC_MAINNET, PLAIN_VAULT), dstToken: token(ChainKeys.BSC_MAINNET, SODA_VAULT) },
-      isSodaAsset,
-    );
-    expect(dstOnly).toEqual({ tier: 'fast', estimatedSeconds: SPEED_TIER_SECONDS.sodaAsset });
+    expect(
+      estimateSwapSpeedTier(
+        { srcToken: token(row.src, vault), dstToken: token(ChainKeys.ARBITRUM_MAINNET, vault) },
+        isSodaAsset,
+      ),
+    ).toEqual({ tier: row.tier, estimatedSeconds: row.estimatedSeconds });
   });
 
-  // One Ethereum leg is a row of the table below; both legs must still add the penalty only once.
-  it('adds the Ethereum penalty once even when both legs are on Ethereum', () => {
-    const bothEth = estimateSwapSpeedTier(
-      {
-        srcToken: token(ChainKeys.ETHEREUM_MAINNET, SODA_VAULT),
-        dstToken: token(ChainKeys.ETHEREUM_MAINNET, SODA_VAULT),
-      },
-      isSodaAsset,
-    );
-    expect(bothEth.estimatedSeconds).toBe(SPEED_TIER_SECONDS.sodaAsset + SPEED_TIER_SECONDS.ethereumPenalty);
+  it.each([
+    { src: ChainKeys.BSC_MAINNET, toSodaAsset: 20, toPlain: 40 },
+    { src: ChainKeys.ETHEREUM_MAINNET, toSodaAsset: 55, toPlain: 75 },
+    { src: ChainKeys.XRP_MAINNET, toSodaAsset: 35, toPlain: 55 },
+    { src: ChainKeys.SONIC_MAINNET, toSodaAsset: 10, toPlain: 30 },
+  ])('picks the base from the received token only, from $src', ({ src, toSodaAsset, toPlain }) => {
+    const plain = token(ChainKeys.BSC_MAINNET, PLAIN_VAULT);
+    const soda = token(ChainKeys.BSC_MAINNET, SODA_VAULT);
+
+    expect(
+      estimateSwapSpeedTier({ srcToken: token(src, PLAIN_VAULT), dstToken: soda }, isSodaAsset).estimatedSeconds,
+    ).toBe(toSodaAsset);
+    expect(
+      estimateSwapSpeedTier({ srcToken: token(src, SODA_VAULT), dstToken: plain }, isSodaAsset).estimatedSeconds,
+    ).toBe(toPlain);
   });
 
-  // The two rules are independent booleans, so these four rows are the complete output space.
-  // Exact values, not arithmetic on the constants: a change to either constant must fail here and
-  // be re-confirmed against the spec rather than silently recomputing the expectation.
-  it('maps each sodaAsset × Ethereum combination to its exact seconds and tier', () => {
-    for (const row of [
-      { sodaAsset: true, ethereum: false, estimatedSeconds: 15, tier: 'fast' },
-      { sodaAsset: true, ethereum: true, estimatedSeconds: 25, tier: 'normal' },
-      { sodaAsset: false, ethereum: false, estimatedSeconds: 35, tier: 'slow' },
-      { sodaAsset: false, ethereum: true, estimatedSeconds: 45, tier: 'slow' },
-    ]) {
-      const vault = row.sodaAsset ? SODA_VAULT : PLAIN_VAULT;
-      const srcChain = row.ethereum ? ChainKeys.ETHEREUM_MAINNET : ChainKeys.SONIC_MAINNET;
+  it.each([
+    ChainKeys.ETHEREUM_MAINNET,
+    ChainKeys.XRP_MAINNET,
+    ChainKeys.SONIC_MAINNET,
+  ])('ignores the destination chain: to %s equals the plain base', dst => {
+    const srcToken = token(ChainKeys.BSC_MAINNET, PLAIN_VAULT);
 
-      expect(
-        estimateSwapSpeedTier(
-          { srcToken: token(srcChain, vault), dstToken: token(ChainKeys.BSC_MAINNET, vault) },
-          isSodaAsset,
-        ),
-        `sodaAsset=${row.sodaAsset} ethereum=${row.ethereum}`,
-      ).toEqual({ tier: row.tier, estimatedSeconds: row.estimatedSeconds });
-    }
+    expect(estimateSwapSpeedTier({ srcToken, dstToken: token(dst, PLAIN_VAULT) }, isSodaAsset)).toEqual({
+      tier: 'slow',
+      estimatedSeconds: 40,
+    });
+    expect(estimateSwapSpeedTier({ srcToken, dstToken: token(dst, SODA_VAULT) }, isSodaAsset)).toEqual({
+      tier: 'fast',
+      estimatedSeconds: 20,
+    });
+  });
+
+  it('applies the source adjustment once when both sides are on Ethereum', () => {
+    const eth = token(ChainKeys.ETHEREUM_MAINNET, SODA_VAULT);
+
+    expect(estimateSwapSpeedTier({ srcToken: eth, dstToken: eth }, isSodaAsset).estimatedSeconds).toBe(55);
   });
 });
