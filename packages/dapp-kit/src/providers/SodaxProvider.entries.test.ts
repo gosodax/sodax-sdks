@@ -1,7 +1,13 @@
 // The provider with two entries, rendered for real: the hook of the listed feature works, and a hook of a
 // feature that is not listed reports the SDK's error, which names the import that lists it.
 
-import { ChainKeys, type FeatureEntries, type IEvmWalletProvider, type PartnerFee } from '@sodax/sdk';
+import {
+  type ChainEntries,
+  ChainKeys,
+  type FeatureEntries,
+  type IEvmWalletProvider,
+  type PartnerFee,
+} from '@sodax/sdk';
 import { evm } from '@sodax/sdk/chains/evm';
 import { swaps } from '@sodax/sdk/features/swaps';
 import { QueryClient, QueryClientProvider, type UseQueryResult } from '@tanstack/react-query';
@@ -16,6 +22,9 @@ import { useReservesData } from '../hooks/mm/useReservesData.js';
 import { useSupply } from '../hooks/mm/useSupply.js';
 import { useGetAutoSwapPreferences } from '../hooks/partner/useGetAutoSwapPreferences.js';
 import { useHubAssetBalances } from '../hooks/recovery/useHubAssetBalances.js';
+import { useHederaGate } from '../hooks/shared/useHederaGate.js';
+import { useNearStorageGate } from '../hooks/shared/useNearStorageGate.js';
+import { useStellarGate } from '../hooks/shared/useStellarGate.js';
 import { useXrpGate } from '../hooks/shared/useXrpGate.js';
 import { useSponsorConfig } from '../hooks/sponsoring/useSponsorConfig.js';
 import { useStakingConfig } from '../hooks/staking/useStakingConfig.js';
@@ -48,8 +57,13 @@ const WALLET: IEvmWalletProvider = {
 const notListed = (feature: string): string =>
   `sodax.${feature} was read, and "${feature}" is not in \`features\`. Add it: import { ${feature} } from '@sodax/sdk/features/${feature}' and pass it in \`features\` of new Sodax({ chains, features }).`;
 
-/** Renders the hook once under a provider that lists the EVM chain type and the given features, and returns what it returned. */
-function renderHook<T>(useHook: () => T, features: Partial<FeatureEntries>, client = new QueryClient()): T {
+/** Renders the hook once under a provider that lists the given features and chain types (EVM unless said), and returns what it returned. */
+function renderHook<T>(
+  useHook: () => T,
+  features: Partial<FeatureEntries>,
+  client = new QueryClient(),
+  chains: Partial<ChainEntries> = { evm },
+): T {
   const rendered: T[] = [];
   const Probe = (): null => {
     rendered.push(useHook());
@@ -57,7 +71,7 @@ function renderHook<T>(useHook: () => T, features: Partial<FeatureEntries>, clie
   };
   renderToString(
     createElement(SodaxProvider, {
-      config: { chains: { evm }, features, logger: 'silent' },
+      config: { chains, features, logger: 'silent' },
       children: createElement(QueryClientProvider, { client }, createElement(Probe)),
     }),
   );
@@ -110,6 +124,65 @@ const HOOKS_OF_UNLISTED_FEATURES: ReadonlyArray<readonly [string, () => UseQuery
   ],
 ];
 
+interface Gate {
+  blocksAction: boolean;
+  checkFailed: boolean;
+  retry: () => void;
+}
+
+// The last column is whether a failed check blocks: the NEAR gate leaves it to the SDK's own check before the hub burns.
+const GATES_OF_UNLISTED_CHAIN_TYPES: [string, () => Gate, Partial<ChainEntries>, string, boolean][] = [
+  [
+    'useXrpGate',
+    () =>
+      useXrpGate({
+        dstChainKey: ChainKeys.XRP_MAINNET,
+        token: 'rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De',
+        address: 'rJB8dmrf4JxkLKHPUfdxyPwpXMyxjkQsyG',
+        amount: 1n,
+        walletProvider: undefined,
+      }),
+    { evm },
+    '@sodax/sdk/chains/xrp',
+    true,
+  ],
+  [
+    'useHederaGate',
+    () =>
+      useHederaGate({ dstChainKey: ChainKeys.HEDERA_MAINNET, token: TOKEN, address: USER, walletProvider: undefined }),
+    {},
+    '@sodax/sdk/chains/evm',
+    true,
+  ],
+  [
+    'useStellarGate',
+    () =>
+      useStellarGate({
+        dstChainKey: ChainKeys.STELLAR_MAINNET,
+        token: 'CCT4ZYIYZ3TUO2AWQFEOFGBZ6HQP3GW5TA37CK7CRZVFRDXYTHTYX7KP',
+        address: 'GBZXN7PIRZGNMHGA7MUUUF4GWPY5AYPV6LY4UV2GL6VJGIQRXFDNMADI',
+        amount: 1n,
+        walletProvider: undefined,
+      }),
+    { evm },
+    '@sodax/sdk/chains/stellar',
+    true,
+  ],
+  [
+    'useNearStorageGate',
+    () =>
+      useNearStorageGate({
+        dstChainKey: ChainKeys.NEAR_MAINNET,
+        token: 'usdt.tether-token.near',
+        accountId: 'alice.near',
+        walletProvider: undefined,
+      }),
+    { evm },
+    '@sodax/sdk/chains/near',
+    false,
+  ],
+];
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -138,26 +211,25 @@ describe('SodaxProvider with two entries', () => {
     expect(query?.queryKey).toEqual(['swap', 'quote', expect.objectContaining({ partnerFee })]);
   });
 
-  it('blocks a payout to a chain type that is not listed, and holds the error that names its import', async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } });
-    const useGate = () =>
-      useXrpGate({
-        dstChainKey: ChainKeys.XRP_MAINNET,
-        token: 'rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De',
-        address: 'rJB8dmrf4JxkLKHPUfdxyPwpXMyxjkQsyG',
-        amount: 1n,
-        walletProvider: undefined,
-      });
+  it.each(GATES_OF_UNLISTED_CHAIN_TYPES)(
+    'reports the failed check of %s when its chain type is not listed, with the error that names the import',
+    async (_gate, useGate, chains, importPath, blocksAction) => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } });
 
-    const first = renderHook(useGate, { swaps }, client);
-    expect(first.blocksAction).toBe(true);
-    first.retry();
-    await vi.waitFor(() => expect(client.isFetching()).toBe(0));
-    const gate = renderHook(useGate, { swaps }, client);
+      const first = renderHook(useGate, { swaps }, client, chains);
+      expect(first.blocksAction).toBe(true);
+      first.retry();
+      await vi.waitFor(() => expect(client.isFetching()).toBe(0));
+      const gate = renderHook(useGate, { swaps }, client, chains);
 
-    expect(gate).toMatchObject({ checkFailed: true, blocksAction: true });
-    expect(gate.error?.message).toContain("from '@sodax/sdk/chains/xrp'");
-  });
+      expect(gate).toMatchObject({ checkFailed: true, blocksAction });
+      const [error] = client
+        .getQueryCache()
+        .getAll()
+        .flatMap(query => (query.state.error ? [query.state.error] : []));
+      expect(error?.message).toContain(`from '${importPath}'`);
+    },
+  );
 
   it.each(HOOKS_OF_UNLISTED_FEATURES)(
     'a query hook of %s, which is not listed, holds the error that says how to list it',

@@ -512,7 +512,7 @@ const sodaxConfig = {
 
 - `@sodax/sdk` is now a peer dependency of `@sodax/dapp-kit`, so an app holds one copy of it. The entries and the moved names come from `@sodax/sdk`: add it to your own `package.json` at the same version as `@sodax/dapp-kit`.
 - A hook of a feature that is not listed renders, and holds the error below in its `error` once its query or mutation runs.
-- `useXrpGate` and `useHederaGate` read the destination's chain service, so list `xrp` or `evm` in an app that uses them. Without it the gate blocks the action and holds the same error.
+- The destination gates `useXrpGate`, `useHederaGate`, `useStellarGate` and `useNearStorageGate` read the chain service of the destination, so list `xrp`, `evm`, `stellar` or `near` for the destinations your app gates. Without it the gate sets `checkFailed` with the same error for every token on that chain, the native one included, and the first three block the action.
 
 ### Step 7: name the types of an instance that lists less
 
