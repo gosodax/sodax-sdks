@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Sodax } from '../../shared/entities/Sodax.js';
 import { expectErr } from '../../test-utils/result.js';
 import { encodeRecipient } from '../../shared/utils/shared-utils.js';
-import type { CreateIntentParams } from '../../swap/SwapService.js';
+import type { CreateIntentParams } from '../../features/swaps/SwapService.js';
 
 const CHAIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BTC = bitcoinSupportedTokens.BTC;

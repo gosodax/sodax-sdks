@@ -1,22 +1,22 @@
-import { SwapService } from '../../swap/SwapService.js';
-import { MigrationService } from '../../migration/MigrationService.js';
+import { SwapService } from '../../features/swaps/SwapService.js';
+import { MigrationService } from '../../features/migration/MigrationService.js';
 import { BackendApiService } from '../../backendApi/BackendApiService.js';
-import { BridgeService } from '../../bridge/BridgeService.js';
-import { StakingService } from '../../staking/StakingService.js';
-import { DexService } from '../../dex/DexService.js';
+import { BridgeService } from '../../features/bridge/BridgeService.js';
+import { StakingService } from '../../features/staking/StakingService.js';
+import { DexService } from '../../features/dex/DexService.js';
 import { SpokeService } from '../services/spoke/SpokeService.js';
 import { EvmHubProvider } from './EvmHubProvider.js';
-import { MoneyMarketService } from '../../moneyMarket/MoneyMarketService.js';
+import { MoneyMarketService } from '../../features/moneyMarket/MoneyMarketService.js';
 import { sodaxConfig, type Result, type SodaxConfig, type SodaxOptions } from '@sodax/types';
 import type { HubProvider } from '../types/types.js';
 import { ConfigService } from '../config/index.js';
 import { mergeSodaxConfig } from '../config/mergeSodaxConfig.js';
 import { resolveLogger } from '../logger.js';
 import { resolveAnalytics } from '../analytics.js';
-import { PartnerService } from '../../partner/PartnerService.js';
-import { RecoveryService } from '../../recovery/RecoveryService.js';
-import { LeverageYieldService } from '../../leverageYield/LeverageYieldService.js';
-import { SponsoringService } from '../../sponsoring/SponsoringService.js';
+import { PartnerService } from '../../features/partners/PartnerService.js';
+import { RecoveryService } from '../../features/recovery/RecoveryService.js';
+import { LeverageYieldService } from '../../features/leverageYield/LeverageYieldService.js';
+import { SponsoringService } from '../../features/sponsoring/SponsoringService.js';
 
 export class Sodax {
   public readonly instanceConfig: SodaxConfig;

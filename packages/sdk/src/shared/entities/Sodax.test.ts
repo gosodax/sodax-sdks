@@ -61,35 +61,35 @@ vi.mock('../services/spoke/SpokeService.js', () => ({
   SpokeService: helpers.makeFakeService('SpokeService', helpers.captured.spoke),
 }));
 
-vi.mock('../../swap/SwapService.js', () => ({
+vi.mock('../../features/swaps/SwapService.js', () => ({
   SwapService: helpers.makeFakeService('SwapService', helpers.captured.swap),
 }));
 
-vi.mock('../../moneyMarket/MoneyMarketService.js', () => ({
+vi.mock('../../features/moneyMarket/MoneyMarketService.js', () => ({
   MoneyMarketService: helpers.makeFakeService('MoneyMarketService', helpers.captured.moneyMarket),
 }));
 
-vi.mock('../../dex/DexService.js', () => ({
+vi.mock('../../features/dex/DexService.js', () => ({
   DexService: helpers.makeFakeService('DexService', helpers.captured.dex),
 }));
 
-vi.mock('../../migration/MigrationService.js', () => ({
+vi.mock('../../features/migration/MigrationService.js', () => ({
   MigrationService: helpers.makeFakeService('MigrationService', helpers.captured.migration),
 }));
 
-vi.mock('../../bridge/BridgeService.js', () => ({
+vi.mock('../../features/bridge/BridgeService.js', () => ({
   BridgeService: helpers.makeFakeService('BridgeService', helpers.captured.bridge),
 }));
 
-vi.mock('../../staking/StakingService.js', () => ({
+vi.mock('../../features/staking/StakingService.js', () => ({
   StakingService: helpers.makeFakeService('StakingService', helpers.captured.staking),
 }));
 
-vi.mock('../../partner/PartnerService.js', () => ({
+vi.mock('../../features/partners/PartnerService.js', () => ({
   PartnerService: helpers.makeFakeService('PartnerService', helpers.captured.partner),
 }));
 
-vi.mock('../../recovery/RecoveryService.js', () => ({
+vi.mock('../../features/recovery/RecoveryService.js', () => ({
   RecoveryService: helpers.makeFakeService('RecoveryService', helpers.captured.recovery),
 }));
 

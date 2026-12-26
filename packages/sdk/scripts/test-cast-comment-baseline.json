@@ -6,16 +6,16 @@
   "src/chains/sui/SuiGrpcTransport.test.ts": 1,
   "src/chains/sui/SuiSpokeService.test.ts": 1,
   "src/errors/SodaxError.test.ts": 3,
-  "src/migration/MigrationService.test.ts": 2,
-  "src/moneyMarket/UiPoolDataProviderService.test.ts": 3,
-  "src/partner/PartnerFeeClaimService.test.ts": 3,
+  "src/features/migration/MigrationService.test.ts": 2,
+  "src/features/moneyMarket/UiPoolDataProviderService.test.ts": 3,
+  "src/features/partners/PartnerFeeClaimService.test.ts": 3,
+  "src/features/swaps/EvmSolverService.test.ts": 2,
+  "src/features/swaps/SolverApiService.test.ts": 1,
+  "src/features/swaps/SwapService.test.ts": 1,
   "src/shared/config/ConfigService.test.ts": 1,
   "src/shared/services/erc-20/Erc20Service.test.ts": 1,
   "src/shared/services/hub/EvmAssetManagerService.test.ts": 3,
   "src/shared/services/hub/EvmVaultTokenService.test.ts": 1,
   "src/shared/services/spoke/SonicSpokeService.test.ts": 3,
-  "src/shared/services/spoke/SpokeService.test.ts": 4,
-  "src/swap/EvmSolverService.test.ts": 2,
-  "src/swap/SolverApiService.test.ts": 1,
-  "src/swap/SwapService.test.ts": 1
+  "src/shared/services/spoke/SpokeService.test.ts": 4
 }

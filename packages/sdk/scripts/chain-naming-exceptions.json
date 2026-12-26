@@ -1,6 +1,6 @@
 [
   {
-    "path": "src/sponsoring/",
+    "path": "src/features/sponsoring/",
     "loads": "stellar",
     "why": "Sponsored activation is a Stellar feature and uses Stellar directly."
   },
@@ -28,7 +28,7 @@
     "why": "A table of EVM network definitions, which the hub also needs. Tables do not move in this step."
   },
   {
-    "path": "src/swap/speed-tier.ts",
+    "path": "src/features/swaps/speed-tier.ts",
     "why": "A speed estimate from fixed figures for two chains. It is data about the solver and asks no chain anything."
   },
   {
