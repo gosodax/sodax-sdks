@@ -91,7 +91,7 @@ export type AssetServiceConstructorParams = {
  * Wraps spoke tokens into the pools' StatATokens (spoke token → hub vault token → ERC-4626 StatAToken) and back.
  * @namespace SodaxFeatures
  */
-export class AssetService {
+export class AssetService<Keys extends SpokeChainKey = SpokeChainKey> {
   public readonly relayerApiEndpoint: HttpUrl;
   public readonly hubProvider: HubProvider;
   public readonly spoke: SpokeService;
@@ -107,7 +107,7 @@ export class AssetService {
   }
 
   /** Spender: asset manager on EVM spokes, user hub wallet on the hub; chains without approvals return `true`. */
-  public async isAllowanceValid<K extends SpokeChainKey, Raw extends boolean>(
+  public async isAllowanceValid<K extends Keys, Raw extends boolean>(
     _params: AssetDepositAction<K, Raw>,
   ): Promise<Result<boolean>> {
     const { params } = _params;
@@ -130,7 +130,7 @@ export class AssetService {
     }
   }
 
-  public async approve<K extends SpokeChainKey, Raw extends boolean>(
+  public async approve<K extends Keys, Raw extends boolean>(
     _params: AssetDepositAction<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>>> {
     const { params } = _params;
@@ -175,7 +175,7 @@ export class AssetService {
   }
 
   /** Spoke deposit carrying the hub wrap calls; `dst` mints the StatATokens into another hub wallet. */
-  public async executeDeposit<K extends SpokeChainKey, Raw extends boolean>(
+  public async executeDeposit<K extends Keys, Raw extends boolean>(
     _params: AssetDepositAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>>> {
     const { params, skipSimulation } = _params;
@@ -245,7 +245,7 @@ export class AssetService {
   }
 
   /** Spoke message carrying the hub unwrap calls; `amount` is in StatAToken shares. */
-  public async executeWithdraw<K extends SpokeChainKey, Raw extends boolean>(
+  public async executeWithdraw<K extends Keys, Raw extends boolean>(
     _params: AssetWithdrawAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'sendMessage'>>> {
     const { params, skipSimulation } = _params;
@@ -340,7 +340,7 @@ export class AssetService {
     );
   }
 
-  public async deposit<K extends SpokeChainKey>(_params: AssetDepositAction<K, false>): Promise<Result<TxHashPair>> {
+  public async deposit<K extends Keys>(_params: AssetDepositAction<K, false>): Promise<Result<TxHashPair>> {
     const { params, timeout } = _params;
     try {
       this.spoke.assertListed(params.srcChainKey, dexInvariant, {
@@ -384,7 +384,7 @@ export class AssetService {
   }
 
   /** From an MPC-relay chain the result carries the relay's `trackingId` in place of a source tx. */
-  public async withdraw<K extends SpokeChainKey>(
+  public async withdraw<K extends Keys>(
     _params: AssetWithdrawAction<K, false>,
   ): Promise<Result<OutboundSettlement<K>>> {
     const { params, timeout } = _params;

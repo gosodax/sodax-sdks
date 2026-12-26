@@ -31,7 +31,7 @@ import type { EvmHubProvider } from './EvmHubProvider.js';
 export type FeatureServices<Keys extends SpokeChainKey = SpokeChainKey> = {
   readonly swaps: SwapService<Keys>;
   readonly moneyMarket: MoneyMarketService<Keys>;
-  readonly dex: DexService;
+  readonly dex: DexService<Keys>;
   readonly migration: MigrationService;
   readonly bridge: BridgeService;
   readonly staking: StakingService;

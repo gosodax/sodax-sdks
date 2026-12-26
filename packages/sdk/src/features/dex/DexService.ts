@@ -1,3 +1,4 @@
+import type { SpokeChainKey } from '@sodax/types';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
 import { AssetService } from './AssetService.js';
 import { ClService } from './ConcentratedLiquidityService.js';
@@ -14,9 +15,9 @@ export type DexServiceConstructorParams = {
  * DEX facade: `assetService` (pool-token wrap/unwrap) and `clService` (concentrated liquidity); pools live on the hub.
  * @namespace SodaxFeatures
  */
-export class DexService {
-  public readonly assetService: AssetService;
-  public readonly clService: ClService;
+export class DexService<Keys extends SpokeChainKey = SpokeChainKey> {
+  public readonly assetService: AssetService<Keys>;
+  public readonly clService: ClService<Keys>;
 
   constructor({ config, hubProvider, spoke }: DexServiceConstructorParams) {
     this.assetService = new AssetService({
