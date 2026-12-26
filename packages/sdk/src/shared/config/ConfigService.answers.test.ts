@@ -1,11 +1,11 @@
 // Pins every answer of `sodax.config` and the content of `sodax.instanceConfig`: they describe what SODAX supports
 // and how the instance is configured, whatever the instance was built from. Each answer is recorded as a digest.
 // Re-record with RECORD_QUESTIONS_FIXTURE=1 only when a change of the packaged configuration is intended.
-import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHAIN_KEYS, type SodaxOptions, type SpokeChainKey, sodaxConfig } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
+import { digest } from '../../test-utils/digest.js';
 import { UNKNOWN_CHAIN_KEY, untyped } from '../../test-utils/recordChainQuestions.js';
 import { chains, features } from '../../all.js';
 import { type Entries, assemble } from '../entities/assemble.js';
@@ -116,19 +116,6 @@ const NOT_ANSWERS = [
 const descriptors = Object.entries(Object.getOwnPropertyDescriptors(ConfigService.prototype));
 const GETTERS = descriptors.filter(([, descriptor]) => descriptor.get).map(([name]) => name);
 const DECLARED_METHODS = descriptors.filter(([, descriptor]) => !descriptor.get).map(([name]) => name);
-
-function printable(_key: string, value: unknown): unknown {
-  if (typeof value === 'bigint') return `${value}n`;
-  if (value instanceof Map) return { map: [...value] };
-  if (value instanceof Set) return { set: [...value] };
-  if (value === undefined) return '<undefined>';
-  if (typeof value === 'function') return '<function>';
-  return value;
-}
-const digest = (value: unknown) =>
-  createHash('sha256')
-    .update(JSON.stringify(value, printable) ?? '<undefined>')
-    .digest('hex');
 
 /** The digest of every answer of one instance. Key order and array order count: a caller can see both. */
 async function answersOf(
