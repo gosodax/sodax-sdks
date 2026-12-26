@@ -44,7 +44,7 @@ import {
   type WalletProviderSlot,
 } from '../../index.js';
 import { AtomicityNotSupportedError, keccak256, TransactionExecutionError } from 'viem';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import { isAuthFailure } from '../../errors/guards.js';
 import {

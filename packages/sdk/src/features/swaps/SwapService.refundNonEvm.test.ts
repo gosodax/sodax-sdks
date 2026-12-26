@@ -18,7 +18,7 @@ import {
   parseAbiParameters,
 } from 'viem';
 import { getAddressFromPublicKey } from '@sodax/libs/stacks/core';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { IntentsAbi } from '../../shared/abis/intents.abi.js';
 import { encodeAddress, encodeRecipient, reverseEncodeAddress } from '../../shared/utils/shared-utils.js';
 import { calculateFeeAmount } from '../../shared/index.js';

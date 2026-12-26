@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ChainKeys, type IEvmWalletProvider } from '@sodax/types';
 import { isIndeterminateOutcomeError } from '../../errors/IndeterminateOutcomeError.js';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { HEDERA_DEFAULT_MIRROR_NODE_URL, hederaTokenId } from './HederaSpokeService.js';
 
 const sodax = new Sodax();

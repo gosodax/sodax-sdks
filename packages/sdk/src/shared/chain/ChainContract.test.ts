@@ -14,7 +14,7 @@ import type {
   WalletProviderSlot,
 } from '@sodax/types';
 import type { StellarSpokeService } from '../../chains/stellar/StellarSpokeService.js';
-import type { Sodax } from '../entities/Sodax.js';
+import type { Sodax } from '../../Sodax.js';
 import type { DepositParams, GetDepositParams } from '../types/spoke-types.js';
 import type { ChainContract, ChainContracts, ChainOperations, ChainQuestions } from './ChainContract.js';
 

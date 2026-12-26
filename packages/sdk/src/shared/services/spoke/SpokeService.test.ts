@@ -13,7 +13,7 @@ import {
   type SpokeChainKey,
   type XToken,
 } from '@sodax/types';
-import { Sodax } from '../../entities/Sodax.js';
+import { Sodax } from '../../../Sodax.js';
 import { Erc20Service } from '../erc-20/Erc20Service.js';
 import type { WalletBalanceMap } from './balance-utils.js';
 import { encodeRecipient } from '../../utils/shared-utils.js';

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import { type FeeBumpTransaction, Keypair, Networks, TransactionBuilder } from '@sodax/stellar-sdk';
 import type * as Horizon from '@sodax/stellar-sdk/horizon';
 import type { AnalyticsEvent, IStellarWalletProvider, StellarSponsorConfig } from '@sodax/types';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as sharedUtils from '../../shared/utils/shared-utils.js';
 import { jsonErrorResponse, okResponse, stubFetch } from '../../test-utils/fetch.js';
 import { expectErr, expectOk } from '../../test-utils/result.js';

@@ -8,7 +8,7 @@ import { concat, keccak256, toHex, type Hex } from 'viem';
 import { ChainKeys, isIndeterminateOutcomeError, type Result, type ZcashUnsignedTransaction } from '@sodax/types';
 import { mapRelayFailure } from '../../errors/relay-error-mapping.js';
 import { intentCreationFailed } from '../../errors/wrappers.js';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { abortingFetch } from '../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';

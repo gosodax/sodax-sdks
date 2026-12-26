@@ -32,7 +32,7 @@ vi.mock('../../shared/utils/sleep.js', async () => {
   };
 });
 
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { expectOk } from '../../test-utils/result.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
 

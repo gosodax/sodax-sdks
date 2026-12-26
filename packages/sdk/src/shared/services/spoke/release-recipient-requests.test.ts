@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainKeys, spokeChainConfig, type SpokeChainKey } from '@sodax/types';
 import * as v from 'valibot';
-import { Sodax } from '../../entities/Sodax.js';
+import { Sodax } from '../../../Sodax.js';
 import { encodeRecipient } from '../../utils/shared-utils.js';
 import { serve, type Reply, type Sent } from '../../../test-utils/scriptedFetch.js';
 import fixture from './release-recipient-requests.fixture.json' with { type: 'json' };

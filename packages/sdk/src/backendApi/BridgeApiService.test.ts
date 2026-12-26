@@ -1,7 +1,7 @@
 /** Covers the adapter's own mapping; routes, retries and serialization belong to the `@sodax/bridge-api` suite. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_API_BASE_URL, type BridgeSubmitTxRequestV2, type CreateBridgeIntentParamsV2 } from '@sodax/types';
-import { Sodax } from '../shared/entities/Sodax.js';
+import { Sodax } from '../Sodax.js';
 import { BridgeApiService, toCreateBridgeIntentParamsV2 } from './BridgeApiService.js';
 import { isAuthFailure } from '../errors/guards.js';
 import { BridgeApiError } from '@sodax/bridge-api';

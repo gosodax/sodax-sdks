@@ -10,7 +10,7 @@ import {
   tronSupportedTokens,
   type XToken,
 } from '@sodax/types';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import { decodeFunctionData } from 'viem';
 import { poolAbi } from '../../shared/abis/pool.abi.js';

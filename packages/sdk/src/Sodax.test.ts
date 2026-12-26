@@ -1,7 +1,7 @@
 /** The facade is only wiring, so every collaborator is faked and its constructor arguments are asserted. */
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { sodaxConfig, type Result, type SodaxConfig } from '@sodax/types';
-import { invariant } from '../utils/tiny-invariant.js';
+import { invariant } from './shared/utils/tiny-invariant.js';
 
 const helpers = vi.hoisted(() => {
   const captured = {
@@ -35,11 +35,11 @@ const helpers = vi.hoisted(() => {
   return { captured, makeFakeService };
 });
 
-vi.mock('../../backendApi/BackendApiService.js', () => ({
+vi.mock('./backendApi/BackendApiService.js', () => ({
   BackendApiService: helpers.makeFakeService('BackendApiService', helpers.captured.backendApi),
 }));
 
-vi.mock('../config/index.js', () => ({
+vi.mock('./shared/config/index.js', () => ({
   // ConfigService also exposes an `initialize` instance method that Sodax.initialize() delegates
   // to — bind it to the hoisted vi.fn so per-test `mockResolvedValueOnce` calls take effect.
   ConfigService: class FakeConfigService {
@@ -53,43 +53,43 @@ vi.mock('../config/index.js', () => ({
   },
 }));
 
-vi.mock('./EvmHubProvider.js', () => ({
+vi.mock('./shared/entities/EvmHubProvider.js', () => ({
   EvmHubProvider: helpers.makeFakeService('EvmHubProvider', helpers.captured.evmHub),
 }));
 
-vi.mock('../services/spoke/SpokeService.js', () => ({
+vi.mock('./shared/services/spoke/SpokeService.js', () => ({
   SpokeService: helpers.makeFakeService('SpokeService', helpers.captured.spoke),
 }));
 
-vi.mock('../../features/swaps/SwapService.js', () => ({
+vi.mock('./features/swaps/SwapService.js', () => ({
   SwapService: helpers.makeFakeService('SwapService', helpers.captured.swap),
 }));
 
-vi.mock('../../features/moneyMarket/MoneyMarketService.js', () => ({
+vi.mock('./features/moneyMarket/MoneyMarketService.js', () => ({
   MoneyMarketService: helpers.makeFakeService('MoneyMarketService', helpers.captured.moneyMarket),
 }));
 
-vi.mock('../../features/dex/DexService.js', () => ({
+vi.mock('./features/dex/DexService.js', () => ({
   DexService: helpers.makeFakeService('DexService', helpers.captured.dex),
 }));
 
-vi.mock('../../features/migration/MigrationService.js', () => ({
+vi.mock('./features/migration/MigrationService.js', () => ({
   MigrationService: helpers.makeFakeService('MigrationService', helpers.captured.migration),
 }));
 
-vi.mock('../../features/bridge/BridgeService.js', () => ({
+vi.mock('./features/bridge/BridgeService.js', () => ({
   BridgeService: helpers.makeFakeService('BridgeService', helpers.captured.bridge),
 }));
 
-vi.mock('../../features/staking/StakingService.js', () => ({
+vi.mock('./features/staking/StakingService.js', () => ({
   StakingService: helpers.makeFakeService('StakingService', helpers.captured.staking),
 }));
 
-vi.mock('../../features/partners/PartnerService.js', () => ({
+vi.mock('./features/partners/PartnerService.js', () => ({
   PartnerService: helpers.makeFakeService('PartnerService', helpers.captured.partner),
 }));
 
-vi.mock('../../features/recovery/RecoveryService.js', () => ({
+vi.mock('./features/recovery/RecoveryService.js', () => ({
   RecoveryService: helpers.makeFakeService('RecoveryService', helpers.captured.recovery),
 }));
 

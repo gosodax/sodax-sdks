@@ -18,7 +18,7 @@ import {
 import { privateKeyToAccount } from 'viem/accounts';
 import type { SpokeServiceType } from '../../shared/services/spoke/SpokeService.js';
 import { IndeterminateOutcomeError, spokeChainConfig } from '@sodax/types';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { erc20Abi } from './erc20.abi.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { computeSignedMessageHash } from '../../shared/services/spoke/mpc-message.js';

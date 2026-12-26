@@ -12,7 +12,7 @@ import {
   IndeterminateOutcomeError,
 } from '@sodax/types';
 import { pad, toEventSelector, toHex, type TransactionReceipt } from 'viem';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as IntentRelayApiService from '../../shared/services/intentRelay/IntentRelayApiService.js';
 import { TRON_TEST_ADDRESS, TRON_TEST_RECIPIENT_WORD } from '../../chains/tron/tron-test-fixtures.js';
 import { expectErr, expectOk } from '../../test-utils/result.js';

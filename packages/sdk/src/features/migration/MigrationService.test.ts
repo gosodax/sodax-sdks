@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { ChainKeys, type Address } from '@sodax/types';
 import { SodaxError } from '../../errors/SodaxError.js';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as IntentRelayApiService from '../../shared/services/intentRelay/IntentRelayApiService.js';
 import type { PacketData } from '../../shared/types/relay-types.js';
 import * as sharedUtils from '../../shared/utils/shared-utils.js';

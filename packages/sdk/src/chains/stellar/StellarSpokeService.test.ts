@@ -21,7 +21,7 @@ import type * as rpc from '@sodax/stellar-sdk/rpc';
 import type * as stellarXdr from '@sodax/stellar-sdk/xdr';
 import { ChainKeys, spokeChainConfig, type Hex, type IStellarWalletProvider } from '@sodax/types';
 import { checkStellarDestination } from '../../delivery/stellar-destination.js';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
 import { serve, type Reply } from '../../test-utils/scriptedFetch.js';

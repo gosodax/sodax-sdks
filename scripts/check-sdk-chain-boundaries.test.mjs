@@ -86,6 +86,21 @@ test('flags an import of an index that lists every family', () => {
   ]);
 });
 
+test('lets a chain test build the whole instance, and nothing else in a chain folder', () => {
+  const whole = { ...FAMILIES, 'Sodax.ts': 'export const sodax = 1;\n', 'all.ts': 'export const chains = 1;\n' };
+  const source = "import { sodax } from '../../Sodax.js';";
+  assert.deepEqual(check({ ...whole, 'chains/tron/TronSpokeService.test.ts': source }), []);
+  const shipped = file('chains', 'tron', 'address.ts');
+  assert.deepEqual(check({ ...whole, 'chains/tron/address.ts': source }), [
+    `${shipped}:1 chain family "tron" imports every family through '../../Sodax.js'`,
+  ]);
+  const test = file('chains', 'tron', 'TronSpokeService.test.ts');
+  assert.deepEqual(
+    check({ ...whole, 'chains/tron/TronSpokeService.test.ts': "import { chains } from '../../all.js';" }),
+    [`${test}:1 chain family "tron" imports every family through '../../all.js'`],
+  );
+});
+
 test('flags a shipped file that loads another family through shared code, with the chain of imports', () => {
   const violations = check({
     ...FAMILIES,
@@ -198,13 +213,13 @@ const VOCABULARY = chainVocabulary(
 const CHAINS = {
   'index.ts': "export * from './chains/index.js';\n",
   'chains/index.ts': "export * from './tron/index.js';\nexport * from './xrp/index.js';\n",
-  'chains/chain-contracts.ts': "import { tron } from './tron/tron-utils.js';\nexport const connect = () => tron;\n",
+  'all.ts': "import { tron } from './chains/tron/tron-utils.js';\nexport const chains = { tron };\n",
+  'Sodax.ts': "import { chains } from './all.js';\nexport const sodax = chains;\n",
   'chains/tron/index.ts': "export * from './tron-utils.js';\n",
   'chains/tron/tron-utils.ts':
     "import { TronWeb } from 'tronweb';\nimport { keccak256 } from 'viem';\nexport const tron = 1;\n",
   'chains/xrp/index.ts': "export * from './xrp-utils.js';\n",
   'chains/xrp/xrp-utils.ts': "import { encode } from '@sodax/libs/xrp/codec';\nexport const xrp = 1;\n",
-  'shared/services/spoke/SpokeService.ts': "import { connect } from '../../../chains/chain-contracts.js';\n",
 };
 const checkCore = (files, list = []) =>
   findNamingAndLoadingViolations(
@@ -345,22 +360,19 @@ test('flags a chain folder or a chain library loaded into feature code and share
     "import { TronWeb } from 'tronweb';",
     "import { decode } from '@sodax/libs/xrp/address';",
     "import { xrp } from '../chains/index.js';",
-    "import { connect } from '../chains/chain-contracts.js';",
+    "import { chains } from '../all.js';",
     "const lazy = () => import('../chains/xrp/xrp-utils.js');",
   ].join('\n');
   const feature = file('swap', 'SwapService.ts');
   assert.deepEqual(checkCore({ 'swap/SwapService.ts': source }), [
     `${feature}:1 loads chain type "tron" through '../chains/tron/tron-utils.js'`,
     `${feature}:4 loads every chain type through '../chains/index.js'`,
-    `${feature}:5 loads every chain type through '../chains/chain-contracts.js'`,
+    `${feature}:5 loads every chain type through '../all.js'`,
     `${feature}:6 loads chain type "xrp" through '../chains/xrp/xrp-utils.js'`,
     `${feature}:2 loads "tronweb", the library of chain type "tron", outside its folder`,
     `${feature}:3 loads "@sodax/libs/xrp", the library of chain type "xrp", outside its folder`,
   ]);
-  assert.equal(
-    checkCore({ 'shared/utils/shared-utils.ts': source.replaceAll("'../chains", "'../../chains") }).length,
-    6,
-  );
+  assert.equal(checkCore({ 'shared/utils/shared-utils.ts': source.replaceAll("'../", "'../../") }).length, 6);
 });
 
 test('flags a chain library loaded into another chain folder', () => {

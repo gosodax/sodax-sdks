@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ChainKeys } from '@sodax/types';
-import { Sodax } from './Sodax.js';
+import { Sodax } from '../../Sodax.js';
 
 const A = 'https://a.example';
 const B = 'https://b.example';

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SpokeChainKey } from '@sodax/types';
-import { Sodax } from '../shared/entities/Sodax.js';
+import { Sodax } from '../Sodax.js';
 import * as IntentRelayApiService from '../shared/services/intentRelay/IntentRelayApiService.js';
 import type { DepositRecord } from '../shared/services/mpcRelay/MpcRelayApiService.js';
 import type { IntentResponse } from './BackendApiService.js';

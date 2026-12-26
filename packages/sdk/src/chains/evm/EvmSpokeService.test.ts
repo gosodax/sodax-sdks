@@ -18,7 +18,7 @@ import { connectionAbi } from './connection.abi.js';
 import { erc20Abi } from './erc20.abi.js';
 import { spokeAssetManagerAbi } from './spokeAssetManager.abi.js';
 
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { Erc20Service } from '../../shared/services/erc-20/Erc20Service.js';
 import { expectOk } from '../../test-utils/result.js';
 import { mockEvmWalletProvider } from '../../test-utils/walletProviders.js';

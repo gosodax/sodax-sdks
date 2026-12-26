@@ -14,7 +14,7 @@ import {
   tokenOf,
   untyped,
 } from '../../test-utils/recordChainQuestions.js';
-import { Sodax } from '../entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import parity from '../utils/conversion-parity.fixture.json' with { type: 'json' };
 import { assertProductionSwapRoute } from '../utils/shared-utils.js';
 import recorded from './destination-rules.questions.fixture.json' with { type: 'json' };

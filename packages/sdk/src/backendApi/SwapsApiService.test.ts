@@ -7,7 +7,7 @@ import {
   type IntentRequestV2,
   type SubmitTxRequestV2,
 } from '@sodax/types';
-import { Sodax } from '../shared/entities/Sodax.js';
+import { Sodax } from '../Sodax.js';
 import { SwapsApiService } from './SwapsApiService.js';
 import { SwapsApiError } from '@sodax/swaps-api';
 import { abortingFetch, httpErrorResponse, okResponse, stubFetch } from '../test-utils/fetch.js';

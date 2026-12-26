@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CHAIN_KEYS, getChainType, spokeChainConfig, type SpokeChainKey } from '@sodax/types';
 import { keccak256 } from 'viem';
-import { Sodax } from '../../entities/Sodax.js';
+import { Sodax } from '../../../Sodax.js';
 import parity from '../../utils/conversion-parity.fixture.json' with { type: 'json' };
 import recorded from './SpokeService.dispatch.fixture.json' with { type: 'json' };
 

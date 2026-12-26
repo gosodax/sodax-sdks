@@ -2,7 +2,8 @@
 // Chain-folder gate for @sodax/sdk, run from the package dir as the tail of its `checkTs` script.
 // An app that leaves a chain out must be able to drop that chain's folder as a unit, so a file in
 // src/chains/<family>/ may load its own family and shared code, and never another family:
-//   1. no import of another family's folder or of an index that lists every family, in any form;
+//   1. no import of another family's folder or of a file that puts every family together, in any form, except
+//      that a test may build the whole instance from src/Sodax.ts;
 //   2. no path of run-time imports from a shipped file to another family through shared code.
 // Core delivers to every chain type from src/delivery/, so that folder must hold no chain's code:
 //   3. no import of a chain folder or of a package outside DELIVERY_PACKAGES, in any form;
@@ -10,9 +11,9 @@
 // Shared and feature code asks a chain through its contract, so outside the chain folders and delivery:
 //   5. code that runs names no chain: no guard of a spoke chain type or of a non-EVM wallet, no chain key but
 //      the hub's, no chain type literal and no named chain service, except the places NAMING_LIST records;
-//   6. no shipped file loads a chain folder or a chain type's library at run time, except the files of src/chains
-//      that put all chain types together and export them, the two files in LOADS_EVERY_CHAIN that load those,
-//      and a listed place that says which chain type it loads.
+//   6. no shipped file loads a chain folder or a chain type's library at run time, except the files directly in
+//      src and src/chains, which put all chain types together and export them, and a listed place that says
+//      which chain type it loads.
 // A chain type's library is a package its folder loads and SHARED_PACKAGES does not list, so:
 //   7. no second chain folder loads it.
 // Rules 5 to 7 read syntax and direct imports: they cannot tell a decision from a table, or see a chain
@@ -29,11 +30,8 @@ const DELIVERY_DIR = path.join(SRC, 'delivery');
 export const DELIVERY_PACKAGES = ['@scure/base', '@sodax/types', 'valibot', 'viem'];
 /** The packages a chain folder may share with core or another chain folder. Any other it loads is its own library. */
 export const SHARED_PACKAGES = ['@noble/hashes', '@scure/base', '@sodax/types', 'buffer', 'viem'];
-/** The files that may load what src/chains puts together: the public entry, and where an instance gets its chains. */
-const LOADS_EVERY_CHAIN = [
-  path.join(SRC, 'index.ts'),
-  path.join(SRC, 'shared', 'services', 'spoke', 'SpokeService.ts'),
-];
+/** The instance with every chain type, which a chain's test may build. */
+const WHOLE_INSTANCE = path.join(SRC, 'Sodax.ts');
 const NAMING_LIST = path.join('scripts', 'chain-naming-exceptions.json');
 const CHAIN_KEYS_SOURCE = path.join('..', 'types', 'src', 'chains', 'chain-keys.ts');
 /** `HUB_CHAIN_KEY` in @sodax/types. The hub is core, so its key and its guards may be named. */
@@ -65,7 +63,7 @@ const packageOf = specifier =>
 const libraryOf = specifier =>
   specifier.startsWith('@sodax/libs/') ? specifier.split('/').slice(0, 3).join('/') : packageOf(specifier);
 
-/** True for the two index files that export every family. */
+/** True for the files that put every family together: those directly in src and in src/chains. */
 const listsEveryFamily = file => path.dirname(file) === CHAINS_DIR || path.dirname(file) === SRC;
 
 /**
@@ -142,7 +140,7 @@ export function findViolations(ts, sources) {
       if (other && other !== family) {
         violations.push(`${file}:${line} chain family "${family}" imports "${other}" through '${specifier}'`);
         direct = true;
-      } else if (listsEveryFamily(target)) {
+      } else if (listsEveryFamily(target) && !(TEST.test(file) && target === WHOLE_INSTANCE)) {
         violations.push(`${file}:${line} chain family "${family}" imports every family through '${specifier}'`);
         direct = true;
       }
@@ -355,15 +353,15 @@ export function findNamingAndLoadingViolations(ts, sources, vocabulary, list) {
         loaders.get(library).push({ file, line, family, mayLoad });
         continue;
       }
-      // Rules 1 and 2 cover what a chain folder loads, and the files of src/chains are where chain types meet.
+      // Rules 1 and 2 cover what a chain folder loads, and the files that list every family are where they meet.
       const target = resolveSpecifier(sources, file, specifier);
-      if (family || !target || path.dirname(file) === CHAINS_DIR) continue;
+      if (family || !target || listsEveryFamily(file)) continue;
       const other = familyOf(target);
       if (other) {
         const entry = mayLoad.find(each => each.loads === other);
         if (entry) loaded.add(entry);
         else violations.push(`${file}:${line} loads chain type "${other}" through '${specifier}'`);
-      } else if (listsEveryFamily(target) && !LOADS_EVERY_CHAIN.includes(file)) {
+      } else if (listsEveryFamily(target)) {
         violations.push(`${file}:${line} loads every chain type through '${specifier}'`);
       }
     }

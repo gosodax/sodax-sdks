@@ -30,7 +30,7 @@ import {
 } from '@sodax/types';
 import * as IntentRelayApiService from '../../shared/services/intentRelay/IntentRelayApiService.js';
 import { EvmVaultTokenService } from '../../shared/services/hub/EvmVaultTokenService.js';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import type { XrpDestinationReadiness } from '../../chains/xrp/XrpSpokeService.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import { isAuthFailure } from '../../errors/guards.js';

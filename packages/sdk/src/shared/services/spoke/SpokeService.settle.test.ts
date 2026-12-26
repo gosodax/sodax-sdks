@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MpcRelayChainMap, type Hex, type MpcRelayChainKey, type SpokeChainKey } from '@sodax/types';
 import { encodeAbiParameters, pad, toEventSelector, toHex, toRlp, type TransactionReceipt } from 'viem';
-import { Sodax } from '../../entities/Sodax.js';
+import { Sodax } from '../../../Sodax.js';
 import * as IntentRelayApiService from '../intentRelay/IntentRelayApiService.js';
 import type { HubRelease } from '../mpcRelay/MpcRelayApiService.js';
 import * as hubRelease from '../mpcRelay/hubRelease.js';

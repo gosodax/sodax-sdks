@@ -13,7 +13,7 @@ import {
 } from '@sodax/types';
 import { encodeFunctionData, erc20Abi } from 'viem';
 import { wrappedSonicAbi, sonicWalletFactoryAbi } from '../../abis/index.js';
-import { Sodax } from '../../entities/Sodax.js';
+import { Sodax } from '../../../Sodax.js';
 import { SonicSpokeService } from './SonicSpokeService.js';
 import * as sharedUtils from '../../utils/shared-utils.js';
 import { encodeAddress } from '../../utils/shared-utils.js';

@@ -1,6 +1,6 @@
 import { getChainType, spokeChainConfig, type SpokeChainKey } from '@sodax/types';
 import { vi } from 'vitest';
-import type { Sodax } from '../shared/entities/Sodax.js';
+import type { Sodax } from '../Sodax.js';
 import { Erc20Service } from '../shared/services/erc-20/Erc20Service.js';
 import parity from '../shared/utils/conversion-parity.fixture.json' with { type: 'json' };
 

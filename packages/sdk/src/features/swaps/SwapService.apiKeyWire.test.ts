@@ -1,7 +1,7 @@
 /** Separate from SwapService.test.ts, which stubs `SolverApiService`, the transport under test here. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ChainKeys, SolverIntentStatusCode, type Hex } from '@sodax/types';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { okResponse, stubFetch } from '../../test-utils/fetch.js';
 import { expectOk } from '../../test-utils/result.js';
 

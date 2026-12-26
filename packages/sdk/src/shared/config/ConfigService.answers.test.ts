@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { CHAIN_KEYS, type SodaxOptions, type SpokeChainKey, sodaxConfig } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
 import { UNKNOWN_CHAIN_KEY, untyped } from '../../test-utils/recordChainQuestions.js';
-import { Sodax } from '../entities/Sodax.js';
+import { chains, features } from '../../all.js';
+import { type Entries, assemble } from '../entities/assemble.js';
+import { Sodax } from '../../Sodax.js';
 import { ConfigService } from './ConfigService.js';
 import recorded from './ConfigService.answers.fixture.json' with { type: 'json' };
 
@@ -129,13 +131,15 @@ const digest = (value: unknown) =>
     .digest('hex');
 
 /** The digest of every answer of one instance. Key order and array order count: a caller can see both. */
-async function answersOf(sodax: Sodax): Promise<Record<string, string>> {
-  const { config } = sodax;
-  const answers: Record<string, string> = { instanceConfig: digest(sodax.instanceConfig) };
+async function answersOf(
+  { config, instanceConfig }: Pick<Sodax, 'config' | 'instanceConfig'>,
+  initialize: () => Promise<unknown>,
+): Promise<Record<string, string>> {
+  const answers: Record<string, string> = { instanceConfig: digest(instanceConfig) };
   for (const name of GETTERS) answers[`config.${name}`] = digest(answer(() => Reflect.get(config, name)));
   for (const [name, call] of Object.entries(METHODS)) answers[`config.${name}()`] = digest(call(config));
   for (const field of ['fee', 'apiKey'] as const) answers[`config.${field}`] = digest(config[field]);
-  answers['config.initialize()'] = digest(await sodax.initialize());
+  answers['config.initialize()'] = digest(await initialize());
   answers['config.isInitialized(), afterwards'] = digest(config.isInitialized());
   return answers;
 }
@@ -149,6 +153,12 @@ const INSTANCES: Record<string, () => Sodax> = {
   'new Sodax(options)': () => new Sodax(OPTIONS),
 };
 
+const ENTRY_SETS: Record<string, Entries> = {
+  'every entry': { chains, features },
+  'the EVM entry alone': { chains: { evm: chains.evm }, features: {} },
+  'no entry': { chains: {}, features: {} },
+};
+
 describe('the answers of sodax.config and the content of sodax.instanceConfig', () => {
   it('records every public method of ConfigService', () => {
     const own = Object.getOwnPropertyNames(new Sodax().config).filter(
@@ -160,9 +170,19 @@ describe('the answers of sodax.config and the content of sodax.instanceConfig', 
 
   it('equal the recorded ones', async () => {
     const trace: Record<string, Record<string, string>> = {};
-    for (const [name, build] of Object.entries(INSTANCES)) trace[name] = await answersOf(build());
+    for (const [name, build] of Object.entries(INSTANCES)) {
+      const sodax = build();
+      trace[name] = await answersOf(sodax, () => sodax.initialize());
+    }
 
     if (process.env.RECORD_QUESTIONS_FIXTURE) writeFileSync(FIXTURE_PATH, `${JSON.stringify(trace, null, 2)}\n`);
     expect(trace).toEqual(recorded);
+  });
+
+  it.each(Object.entries(ENTRY_SETS))('are the same for an instance built from %s', async (_name, entries) => {
+    const plain = assemble(undefined, entries);
+    expect(await answersOf(plain, () => plain.config.initialize())).toEqual(recorded['new Sodax()']);
+    const configured = assemble(OPTIONS, entries);
+    expect(await answersOf(configured, () => configured.config.initialize())).toEqual(recorded['new Sodax(options)']);
   });
 });

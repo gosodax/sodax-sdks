@@ -53,7 +53,7 @@ import {
   type XToken,
 } from '@sodax/types';
 
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
 import { mockSolanaWalletProvider } from '../../test-utils/walletProviders.js';

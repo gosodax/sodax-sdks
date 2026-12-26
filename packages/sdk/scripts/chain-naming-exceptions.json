@@ -5,10 +5,6 @@
     "why": "Sponsored activation is a Stellar feature and uses Stellar directly."
   },
   {
-    "path": "src/chains/chain-contracts.ts",
-    "why": "The one place that puts all chain types together: it builds each chain type's service and gives each chain key its contract. #857 builds them from the values given."
-  },
-  {
     "path": "src/shared/guards.ts",
     "why": "Defines the public guards over chain keys and wallet types. Among them rawTxNeedsPublicKey and isApprovalSupportedChainKeyType, public functions with no instance to ask."
   },
@@ -33,8 +29,8 @@
   },
   {
     "path": "src/shared/services/spoke/SpokeService.ts",
-    "within": "SpokeService.constructor",
-    "why": "Sets the public sodax.spoke.<chain type> properties. #857 builds them from the values given."
+    "within": "CHAIN_TYPE_OF_SERVICE",
+    "why": "The names of the public sodax.spoke.<chain service> properties, each with its chain type, so that reading one that was not given can say which entry brings it. It loads no chain."
   },
   {
     "path": "src/shared/services/spoke/SpokeService.ts",

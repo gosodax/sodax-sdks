@@ -9,7 +9,7 @@ import {
 } from '@sodax/pancakeswap-sdk';
 import { ChainKeys, type Address, type PoolKey, type SpokeChainKey } from '@sodax/types';
 import type { PublicClient, TransactionReceipt } from 'viem';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import type {
   ClSupplyAction,
   ClLiquidityIncreaseLiquidityAction,

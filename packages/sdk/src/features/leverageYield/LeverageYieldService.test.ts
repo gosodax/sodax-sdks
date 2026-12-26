@@ -48,7 +48,7 @@ import { Erc4626Service } from '../../shared/services/Erc4626Service.js';
 import { SonicSpokeService } from '../../shared/services/spoke/SonicSpokeService.js';
 import { EvmSolverService } from '../../shared/services/solver/EvmSolverService.js';
 import { SolverApiService } from '../../shared/services/solver/SolverApiService.js';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { TRON_TEST_ADDRESS } from '../../chains/tron/tron-test-fixtures.js';
 import { okResponse } from '../../test-utils/fetch.js';
 import { expectErr, expectOk } from '../../test-utils/result.js';

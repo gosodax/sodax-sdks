@@ -99,8 +99,9 @@ import type {
 } from '../mpcRelay/MpcRelayApiService.js';
 import { EvmAssetManagerService } from '../hub/EvmAssetManagerService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
-import { connectChains } from '../../../chains/chain-contracts.js';
 import type { ApprovalRequest, ChainApproval, ChainContract, ChainQuestions } from '../../chain/ChainContract.js';
+import type { ChainEntries, ChainServices, ChainTypeName } from '../../chain/ChainEntry.js';
+import { throwWhereNotGiven } from '../../utils/throwWhereNotGiven.js';
 import { assertSignerFor } from '../../chain/signer.js';
 import { hubContract } from './hub-contract.js';
 
@@ -175,6 +176,25 @@ export type SpokeServiceConstructorParams = {
   hubProvider: EvmHubProvider;
 };
 
+/** Every chain service on `sodax.spoke`, with the chain type whose entry brings it. */
+const CHAIN_TYPE_OF_SERVICE: { readonly [Service in keyof ChainServices]: ChainTypeName } = {
+  evm: 'evm',
+  hedera: 'evm',
+  monad: 'evm',
+  injective: 'injective',
+  sui: 'sui',
+  solana: 'solana',
+  stellar: 'stellar',
+  bitcoin: 'bitcoin',
+  near: 'near',
+  stacks: 'stacks',
+  tron: 'tron',
+  xrp: 'xrp',
+  ton: 'ton',
+  zcash: 'zcash',
+  cardano: 'cardano',
+};
+
 /** `BridgeRequest(uint256 indexed dstChainId, bytes dstAddress, bytes payload)`, emitted by the hub AssetManager. */
 const BRIDGE_REQUEST_TOPIC = toEventSelector('BridgeRequest(uint256,bytes,bytes)');
 
@@ -239,52 +259,53 @@ export type { ReleaseRecipientReadiness } from '../../../delivery/Delivery.js';
 export class SpokeService {
   private readonly hubProvider: EvmHubProvider;
   private readonly config: ConfigService;
-  private readonly chains: { readonly [K in SpokeChainKey]?: ChainContract<K> };
+  private readonly contracts: { readonly [K in SpokeChainKey]?: ChainContract<K> };
 
-  public readonly evm: EvmSpokeService; // EVM spoke chains only — use `sonic` for the hub
+  // The chain services are set from the entries given. One whose chain type was not given throws when read.
+  declare public readonly evm: EvmSpokeService; // EVM spoke chains only — use `sonic` for the hub
   public readonly sonic: SonicSpokeService;
-  public readonly injective: InjectiveSpokeService;
-  public readonly sui: SuiSpokeService;
-  public readonly solana: SolanaSpokeService;
-  public readonly stellar: StellarSpokeService;
-  public readonly bitcoin: BitcoinSpokeService;
-  public readonly near: NearSpokeService;
-  public readonly stacks: StacksSpokeService;
-  public readonly tron: TronSpokeService;
-  public readonly xrp: XrpSpokeService;
+  declare public readonly injective: InjectiveSpokeService;
+  declare public readonly sui: SuiSpokeService;
+  declare public readonly solana: SolanaSpokeService;
+  declare public readonly stellar: StellarSpokeService;
+  declare public readonly bitcoin: BitcoinSpokeService;
+  declare public readonly near: NearSpokeService;
+  declare public readonly stacks: StacksSpokeService;
+  declare public readonly tron: TronSpokeService;
+  declare public readonly xrp: XrpSpokeService;
   /** Hedera HTS token associations; Hedera deposits and messages go through `evm`. */
-  public readonly hedera: HederaSpokeService;
-  public readonly monad: MonadSpokeService;
-  public readonly ton: TonSpokeService;
-  public readonly zcash: ZcashSpokeService;
-  public readonly cardano: CardanoSpokeService;
+  declare public readonly hedera: HederaSpokeService;
+  declare public readonly monad: MonadSpokeService;
+  declare public readonly ton: TonSpokeService;
+  declare public readonly zcash: ZcashSpokeService;
+  declare public readonly cardano: CardanoSpokeService;
 
-  public constructor({ config, hubProvider }: SpokeServiceConstructorParams) {
+  /** Serves the hub alone. */
+  public constructor({ config, hubProvider }: SpokeServiceConstructorParams);
+  /** @internal Serves the hub and the chain types of `chains`. */
+  public constructor({ config, hubProvider }: SpokeServiceConstructorParams, chains: Partial<ChainEntries>);
+  public constructor({ config, hubProvider }: SpokeServiceConstructorParams, chains: Partial<ChainEntries> = {}) {
     this.config = config;
     this.hubProvider = hubProvider;
-    const { services, contracts } = connectChains(this.config);
     this.sonic = new SonicSpokeService(this.config);
-    this.evm = services.evm;
-    this.injective = services.injective;
-    this.sui = services.sui;
-    this.solana = services.solana;
-    this.stellar = services.stellar;
-    this.bitcoin = services.bitcoin;
-    this.near = services.near;
-    this.stacks = services.stacks;
-    this.tron = services.tron;
-    this.xrp = services.xrp;
-    this.hedera = services.hedera;
-    this.monad = services.monad;
-    this.ton = services.ton;
-    this.zcash = services.zcash;
-    this.cardano = services.cardano;
-    this.chains = { ...contracts, [HUB_CHAIN_KEY]: hubContract(this.sonic, hubProvider, config) };
+    let contracts: { readonly [K in SpokeChainKey]?: ChainContract<K> } = {};
+    for (const entry of Object.values(chains)) {
+      const connected = entry.connect(config);
+      Object.assign(this, connected.services);
+      contracts = { ...contracts, ...connected.contracts };
+    }
+    throwWhereNotGiven<ChainServices>(
+      this,
+      CHAIN_TYPE_OF_SERVICE,
+      (name, chainType) =>
+        `sodax.spoke.${name} was read, and this instance was not given the chain type "${chainType}".`,
+    );
+    this.contracts = { ...contracts, [HUB_CHAIN_KEY]: hubContract(this.sonic, hubProvider, config) };
   }
 
   /** The contract that serves `chainKey`, which types every call on it by that key. */
   private chain<K extends SpokeChainKey>(chainKey: K): ChainContract<K> {
-    const contract = this.chains[chainKey];
+    const contract = this.contracts[chainKey];
     if (contract) return contract;
     // Only an untyped caller gets here: `getChainType` throws for a key that is not a chain, as it always did.
     throw new Error(`[SpokeService] No chain contract for ${chainKey} of type ${getChainType(chainKey)}`);
@@ -295,7 +316,7 @@ export class SpokeService {
    * A key that is no chain answers none of them, as a chain with nothing to do.
    */
   public ask<K extends SpokeChainKey>(chainKey: K): ChainQuestions<K> {
-    return this.chains[chainKey] ?? NO_ANSWERS;
+    return this.contracts[chainKey] ?? NO_ANSWERS;
   }
 
   public getSpokeService<C extends SpokeChainKey>(chainKey: C): GetSpokeServiceType<C> {

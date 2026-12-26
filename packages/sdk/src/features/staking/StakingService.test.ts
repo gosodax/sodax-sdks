@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainKeys, type Address, type Result, type SpokeChainKey } from '@sodax/types';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import * as IntentRelayApiService from '../../shared/services/intentRelay/IntentRelayApiService.js';
 import { expectErr, expectOk } from '../../test-utils/result.js';

@@ -1,6 +1,6 @@
 import type { SodaxLogger } from '@sodax/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import type { PoolBaseCurrencyHumanized, ReserveDataHumanized } from './MoneyMarketTypes.js';
 
 const warn = vi.fn();

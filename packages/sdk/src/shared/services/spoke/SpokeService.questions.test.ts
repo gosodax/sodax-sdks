@@ -20,7 +20,7 @@ import {
   UNKNOWN_CHAIN_KEY,
   untyped,
 } from '../../../test-utils/recordChainQuestions.js';
-import { Sodax } from '../../entities/Sodax.js';
+import { Sodax } from '../../../Sodax.js';
 import recorded from './SpokeService.questions.fixture.json' with { type: 'json' };
 
 const FIXTURE_PATH = fileURLToPath(new URL('./SpokeService.questions.fixture.json', import.meta.url));
