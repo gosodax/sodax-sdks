@@ -37,6 +37,7 @@ import {
   type RelayExtraData,
   type TxHashPair,
   isStacksChainKeyType,
+  rawTxNeedsPublicKey,
   isXrpChainKeyType,
   isNativeBitcoinTransfer,
   assertMpcPayoutAboveMinimum,
@@ -1447,10 +1448,10 @@ export class SwapService {
       if (!readiness.ready) {
         swapInvariant(false, readiness.message, { ...baseCtx, field: readiness.field, reason: readiness.reason });
       }
-      if (isStacksChainKeyType(params.srcChainKey) && _params.raw === true) {
+      if (_params.raw === true && rawTxNeedsPublicKey(params.srcChainKey, params.srcAddress)) {
         swapInvariant(
           extras?.srcPublicKey !== undefined,
-          'srcPublicKey is required for Stacks createIntent (raw) — the source tx is built unsigned and needs the signer public key',
+          `srcPublicKey is required for createIntent (raw) from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
           { ...baseCtx, field: 'srcPublicKey' },
         );
       }

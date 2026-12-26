@@ -23,7 +23,7 @@ import { getEthereumAddress } from '@injectivelabs/sdk-ts';
 import { XConnector, type XService } from './core/index.js';
 import type { IWalletProvider, XConnection } from './types/index.js';
 import type { IXConnector } from './types/interfaces.js';
-import type { SodaxWalletConfig } from './types/config.js';
+import type { SodaxWalletConfig, WalletChainType } from './types/config.js';
 import type { ChainActions, ChainActionsRegistry } from './types/chainActions.js';
 import { getEntryDefaults, getRpcUrl } from './utils/walletRpcConfig.js';
 
@@ -139,14 +139,14 @@ function narrowConnectors(items: readonly IXConnector[], chainType: ChainType): 
 
 /** Read `connectors` override from the matching chain-type slot, if any. */
 function readConnectorsOverride(
-  chainType: ChainType,
+  chainType: WalletChainType,
   walletConfig: SodaxWalletConfig | undefined,
 ): readonly IXConnector[] | undefined {
   return walletConfig?.[chainType]?.connectors;
 }
 
 /** Returns `true` if the chain-type slot is present in `walletConfig`. */
-function hasChainOfType(chainType: ChainType, walletConfig: SodaxWalletConfig): boolean {
+function hasChainOfType(chainType: WalletChainType, walletConfig: SodaxWalletConfig): boolean {
   return walletConfig[chainType] !== undefined;
 }
 
@@ -536,7 +536,8 @@ export const createChainServices = (walletConfig: SodaxWalletConfig, getStore: S
   const chainActions: ChainActionsRegistry = {};
 
   for (const chainType of ChainTypeArr) {
-    if (!hasChainOfType(chainType, walletConfig)) continue;
+    // MPC Bitcoin has no slot of its own: it is served by the Bitcoin wallet.
+    if (chainType === 'BITCOIN_MPC' || !hasChainOfType(chainType, walletConfig)) continue;
     const factory = chainRegistry[chainType];
     if (!factory) continue;
 

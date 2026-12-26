@@ -61,4 +61,7 @@ export type GetWalletProviderType<C extends SpokeChainKey | ChainType> =
                             ? IZcashWalletProvider
                             : GetChainType<C> extends 'CARDANO'
                               ? ICardanoWalletProvider
-                              : IWalletProvider;
+                              : // MPC Bitcoin reuses the Bitcoin wallet: one connection serves both Bitcoin chains.
+                                GetChainType<C> extends 'BITCOIN_MPC'
+                                ? IBitcoinWalletProvider
+                                : IWalletProvider;

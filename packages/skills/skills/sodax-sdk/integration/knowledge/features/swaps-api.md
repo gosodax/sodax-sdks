@@ -137,11 +137,10 @@ In React, the `sodax-dapp-kit` skill's `useSwapsApiBroadcastWithApproval` hook w
 
 ## Wire shapes — `bigint` vs decimal strings
 
-Request bodies that carry an `intent` struct (`cancelIntent`, `getIntentHash`,
-`getIntentSubmitTxExtraData`, `submitTx`) take `IntentRequestV2`, whose numeric fields
-(`intentId`, `inputAmount`, `minOutputAmount`, `deadline`, `srcChain`, `dstChain`) are **`bigint`**; the
-client serializes them to decimal strings on the wire. Server-returned intents (`IntentResponseV2`) come
-back with those fields as decimal **`string`** (outbound JSON can't carry bigint). The `amount` /
+Server-returned intents (`IntentResponseV2`) have their numeric fields (`intentId`, `inputAmount`,
+`minOutputAmount`, `deadline`, `srcChain`, `dstChain`) as decimal **`string`**, so they survive
+`JSON.stringify`. `submitTx` takes that intent unchanged. `cancelIntent`, `getIntentHash` and
+`getIntentSubmitTxExtraData` take `IntentRequestV2`: convert those six fields with `BigInt()`. The `amount` /
 `inputAmount` fields on the quote / create-intent request bodies are already decimal **strings**.
 
 ## `partnerFee`
@@ -158,7 +157,7 @@ The Bridge API is different: omitted `partnerFee` falls back to `bridgePartnerFe
 redirects the refund of a cancelled or expired intent. It needs a non-zero `deadline`, and limit orders
 refuse it. The intent stores it as `intent.srcAddress`, so `cancelIntent` must pass the depositor as `owner`.
 `owner` is the address on EVM and most chains, the personal wallet on Bitcoin, and the signer
-public key (not the address) on Stacks. A Bitcoin TRADING-mode cancel needs `owner` too, refund
+public key (not the address) on Stacks. On the deprecated `BITCOIN_MAINNET`, a TRADING-mode cancel needs `owner` too, refund
 address or not: its `intent.srcAddress` is the trading wallet.
 
 ## API key
@@ -212,11 +211,14 @@ quote.value.quotedAmount;     // decimal string
 ### Create intent
 
 ```ts
+const deadline = await sodax.api.swaps.getDeadline(); // unix seconds; { offsetSeconds } sets how far ahead
+if (!deadline.ok) return;
+
 const created = await sodax.api.swaps.createIntent({
   srcChainKey, dstChainKey, inputToken, outputToken,
   inputAmount: '1000000',
   minOutputAmount: '990000',
-  deadline: '0',              // "0" → no expiry (limit-order semantics)
+  deadline: deadline.value.deadline, // '0' never expires: limit orders only
   allowPartialFill: false,
   srcAddress, dstAddress,
   partnerFee,
@@ -257,31 +259,18 @@ it. Sign and broadcast it with that chain's wallet provider, dispatching on the 
 | Sui | `signAndExecuteTxn({ toJSON: async () => tx.data })` | `tx.data` is the base64 transaction |
 | ICON | `sendTransaction(tx as unknown as IcxCallTransaction)` | the runtime value is an `IcxCallTransaction`, but `RawTxReturnType`'s ICON variant is typed differently |
 | NEAR | `signAndSubmitTxn(tx)` | |
-| Bitcoin | `sodax.spoke.getSpokeService(ChainKeys.BITCOIN_MAINNET).signAndSubmitRawTransaction({ rawTx: tx, walletProvider, relayData, accessToken })` | needs a Bound Exchange session; put its token in the request body's `bound.accessToken` too. `relayData` fields are typed `Hex` here, plain strings on the API response |
+| Bitcoin (`BITCOIN_MPC_MAINNET`) | Follow [`../recipes/bitcoin-swaps-api.md`](../recipes/bitcoin-swaps-api.md) | sign `tx.psbt`, save, then broadcast it yourself |
 
-Each call returns the source-chain hash, which is the `txHash` for `submitTx`. Stacks request bodies also
-need `srcPublicKey`. An `approve` plan (`{ tx, resetTx? }`) is broadcast the same way, `resetTx` first and
+Except for Bitcoin, each call returns the source-chain hash, which is the `txHash` for `submitTx`. Request
+bodies from Stacks and from a Bitcoin `bc1p…` address need `srcPublicKey`, the signer's public key. An `approve` plan (`{ tx, resetTx? }`) is broadcast the same way, `resetTx` first and
 mined before `tx`. The Bridge and Leverage Yield API clients return the same `tx` shapes, so this table
 applies to them too.
 
 ### Submit tx + poll status
 
 ```ts
-// createIntent returns IntentResponseV2 (decimal strings); submitTx takes IntentRequestV2 (bigint).
-function toIntentRequest(intent: IntentResponseV2): IntentRequestV2 {
-  return {
-    ...intent,
-    intentId: BigInt(intent.intentId),
-    inputAmount: BigInt(intent.inputAmount),
-    minOutputAmount: BigInt(intent.minOutputAmount),
-    deadline: BigInt(intent.deadline),
-    srcChain: BigInt(intent.srcChain),
-    dstChain: BigInt(intent.dstChain),
-  };
-}
-
 const submit = await sodax.api.swaps.submitTx({
-  txHash, srcChainKey, walletAddress, intent: toIntentRequest(intent),
+  txHash, srcChainKey, walletAddress, intent, // from createIntent, unchanged
   relayData: relayData.payload,   // string — the payload, not the RelayExtraData object
 });
 if (!submit.ok) return;
@@ -291,6 +280,8 @@ const status = await sodax.api.swaps.getSubmitTxStatus({ txHash, srcChainKey });
 if (status.ok && status.value.data.status === 'solved') { /* settled */ }
 // Lifecycle: 'pending' → 'relaying' → 'relayed' → 'posting_execution' → 'posted_execution' → 'solved' | 'failed'.
 // Stop polling on 'solved', 'failed', or a set `data.abandonedAt` (processing budget exhausted).
+// A payout on Bitcoin or another MPC-relay chain is sent after 'solved'. To show it, keep polling (30s is enough)
+// until `data.result.releaseTxHash` is set.
 ```
 
 ## Status fields — three distinct `status` values (don't conflate)

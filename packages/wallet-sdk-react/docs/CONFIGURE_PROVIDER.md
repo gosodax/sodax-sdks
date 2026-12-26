@@ -144,7 +144,7 @@ const walletConfig: SodaxWalletConfig = {
 ```
 
 Bound Exchange hosts are **not** configured here — they live on `chains[BITCOIN_MAINNET].radfi` in
-the SDK config. See [Bitcoin Integration](https://docs.sodax.com/developers/how-to/bitcoin-integration#bound-hosts).
+the SDK config. See [Bitcoin through Bound](https://docs.sodax.com/developers/how-to/bitcoin-bound#bound-hosts).
 
 ### Multi-field RPC — Stellar, Injective
 

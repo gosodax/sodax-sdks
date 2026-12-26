@@ -229,7 +229,7 @@ ChainKeys.SONIC_MAINNET            // 'sonic'
 ChainKeys.ETHEREUM_MAINNET         // 'ethereum'
 ChainKeys.ARBITRUM_MAINNET         // '0xa4b1.arbitrum'
 ChainKeys.ICON_MAINNET             // '0x1.icon'
-ChainKeys.BITCOIN_MAINNET          // 'bitcoin'
+ChainKeys.BITCOIN_MPC_MAINNET      // 'bitcoin-mpc'
 // …
 ```
 

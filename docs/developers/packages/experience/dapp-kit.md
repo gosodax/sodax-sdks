@@ -88,7 +88,7 @@ import { useWalletProvider } from '@sodax/wallet-sdk-react';
 import { ChainKeys } from '@sodax/sdk';
 
 function MyFeature() {
-  const walletProvider = useWalletProvider(ChainKeys.BSC_MAINNET);
+  const walletProvider = useWalletProvider({ xChainId: ChainKeys.BSC_MAINNET });
   // undefined until wallet is connected
 }
 ```
@@ -104,7 +104,7 @@ import { ChainKeys } from '@sodax/sdk';
 import type { CreateIntentParams } from '@sodax/sdk';
 
 function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
-  const walletProvider = useWalletProvider(ChainKeys.BSC_MAINNET);
+  const walletProvider = useWalletProvider({ xChainId: ChainKeys.BSC_MAINNET });
   const { mutateAsyncSafe: swap, isPending } = useSwap();
 
   const handleSwap = async () => {
@@ -271,6 +271,8 @@ expires unfilled, so those go through `useSubmitLeveragePositionIntent()`, which
 - [`useMigrationAllowance()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/migrate/useMigrationAllowance.ts) — Check if approval is needed
 
 ### Bitcoin (Bound Exchange) Hooks
+
+Deprecated path, for `ChainKeys.BITCOIN_MAINNET` only. [MPC Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration) needs none of these hooks.
 
 - [`useRadfiSession()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/bitcoin/useRadfiSession.ts) — Manage Bound Exchange session (login, auto-refresh)
 - [`useRadfiAuth()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/bitcoin/useRadfiAuth.ts) — Authenticate with Bound Exchange via BIP322 signing

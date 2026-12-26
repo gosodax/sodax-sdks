@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { ChainType } from '@sodax/types';
-import type { SodaxWalletConfig } from '@/types/config.js';
+import type { SodaxWalletConfig, WalletChainType } from '@/types/config.js';
+import { toWalletChainType } from '@/actions/getXChainType.js';
 
 /**
  * Config-level context — answers "what did the consumer configure?" (before service init).
@@ -22,11 +23,11 @@ export function useWalletConfig(): SodaxWalletConfig {
 /** A chain type is "enabled" only when its slot is present in SodaxWalletConfig. */
 export function useIsChainEnabled(chainType: ChainType): boolean {
   const config = useWalletConfig();
-  return config[chainType] !== undefined;
+  return config[toWalletChainType(chainType)] !== undefined;
 }
 
 /** See {@link useIsChainEnabled} for the "enabled" semantic. */
 export function useEnabledChainTypes(): ChainType[] {
   const config = useWalletConfig();
-  return (Object.keys(config) as ChainType[]).filter(t => config[t] !== undefined);
+  return (Object.keys(config) as WalletChainType[]).filter(t => config[t] !== undefined);
 }

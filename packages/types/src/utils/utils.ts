@@ -39,6 +39,8 @@ import {
   type ZCASH_CHAIN_KEYS,
   CARDANO_CHAIN_KEYS_SET,
   type CARDANO_CHAIN_KEYS,
+  BITCOIN_MPC_CHAIN_KEYS_SET,
+  type BITCOIN_MPC_CHAIN_KEYS,
   MpcRelayChainMap,
   MpcRelayPayoutMinimums,
   MpcRelayPayoutFloors,
@@ -129,6 +131,11 @@ export function isZcashChainKey(chainId: SpokeChainKey): boolean {
 
 export function isCardanoChainKey(chainId: SpokeChainKey): boolean {
   return CARDANO_CHAIN_KEYS_SET.has(chainId as (typeof CARDANO_CHAIN_KEYS)[number]);
+}
+
+/** Bitcoin over the MPC relay; RadFi Bitcoin ({@link isBitcoinChainKey}) is a separate chain and does not match. */
+export function isBitcoinMpcChainKey(chainId: SpokeChainKey): boolean {
+  return BITCOIN_MPC_CHAIN_KEYS_SET.has(chainId as (typeof BITCOIN_MPC_CHAIN_KEYS)[number]);
 }
 
 export function isMonadChainKey(chainId: SpokeChainKey): boolean {
@@ -285,5 +292,7 @@ export function getChainKeyFromRelayChainId(chainId: IntentRelayChainId): ChainK
 }
 
 export function isValidWalletProviderForChainKey(chainKey: SpokeChainKey, walletProvider: IWalletProvider): boolean {
-  return getChainType(chainKey) === walletProvider.chainType;
+  const chainType = getChainType(chainKey);
+  // MPC Bitcoin signs with the Bitcoin wallet provider.
+  return (chainType === 'BITCOIN_MPC' ? 'BITCOIN' : chainType) === walletProvider.chainType;
 }

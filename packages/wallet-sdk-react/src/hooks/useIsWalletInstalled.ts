@@ -1,4 +1,5 @@
 import type { ChainType } from '@sodax/types';
+import { toWalletChainType } from '@/actions/index.js';
 import type { XConnector } from '@/core/XConnector.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 import { matchesConnectorIdentifier } from '@/utils/matchConnectorIdentifier.js';
@@ -79,7 +80,9 @@ export function isAnyConnectorInstalled(
   // Empty identifier list = explicit "match nothing".
   if (identifiers && identifiers.length === 0) return false;
 
-  const chainsToScan = chainType ? [xConnectorsByChain[chainType]] : Object.values(xConnectorsByChain);
+  const chainsToScan = chainType
+    ? [xConnectorsByChain[toWalletChainType(chainType)]]
+    : Object.values(xConnectorsByChain);
 
   for (const chainConnectors of chainsToScan) {
     if (!chainConnectors) continue;

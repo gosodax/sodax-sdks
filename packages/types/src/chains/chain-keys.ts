@@ -14,6 +14,7 @@ export const ChainTypeArr = [
   'TON',
   'ZCASH',
   'CARDANO',
+  'BITCOIN_MPC',
 ] as const;
 
 export const ChainKeys = {
@@ -33,6 +34,7 @@ export const ChainKeys = {
   LIGHTLINK_MAINNET: 'lightlink',
   NEAR_MAINNET: 'near',
   ETHEREUM_MAINNET: 'ethereum',
+  /** @deprecated Bitcoin through Bound. Use `BITCOIN_MPC_MAINNET`; keep this key only to let users withdraw their funds. */
   BITCOIN_MAINNET: 'bitcoin',
   REDBELLY_MAINNET: 'redbelly',
   KAIA_MAINNET: '0x2019.kaia',
@@ -45,6 +47,7 @@ export const ChainKeys = {
   TON_MAINNET: 'ton',
   ZCASH_MAINNET: 'zcash',
   CARDANO_MAINNET: 'cardano',
+  BITCOIN_MPC_MAINNET: 'bitcoin-mpc',
 } as const;
 
 export type ChainKey = (typeof ChainKeys)[keyof typeof ChainKeys];

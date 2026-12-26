@@ -1,4 +1,5 @@
 import type { ChainType } from '@sodax/types';
+import { toWalletChainType } from '@/actions/index.js';
 import type { XConnection } from '@/types/index.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 
@@ -18,5 +19,5 @@ export type UseXConnectionOptions = {
  * accommodate consumers that branch on chain availability.
  */
 export function useXConnection({ xChainType }: UseXConnectionOptions = {}): XConnection | undefined {
-  return useXWalletStore(state => (xChainType ? state.xConnections?.[xChainType] : undefined));
+  return useXWalletStore(state => (xChainType ? state.xConnections?.[toWalletChainType(xChainType)] : undefined));
 }

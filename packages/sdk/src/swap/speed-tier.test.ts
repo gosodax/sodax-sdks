@@ -49,7 +49,19 @@ describe('estimateSwapSpeedTier', () => {
     expect(bothEth.estimatedSeconds).toBe(SPEED_TIER_SECONDS.sodaAsset + SPEED_TIER_SECONDS.ethereumPenalty);
   });
 
-  // The two rules are independent booleans, so these four rows are the complete output space.
+  // Exact values here too: BTC on the MPC relay is itself a reserve, so without its own rule it reads as 15s / fast.
+  it.each([
+    { from: ChainKeys.BITCOIN_MPC_MAINNET, to: ChainKeys.BASE_MAINNET, estimatedSeconds: 615, tier: 'slow' },
+    { from: ChainKeys.BASE_MAINNET, to: ChainKeys.BITCOIN_MPC_MAINNET, estimatedSeconds: 615, tier: 'slow' },
+    { from: ChainKeys.BITCOIN_MPC_MAINNET, to: ChainKeys.ETHEREUM_MAINNET, estimatedSeconds: 625, tier: 'slow' },
+    { from: ChainKeys.BITCOIN_MAINNET, to: ChainKeys.BASE_MAINNET, estimatedSeconds: 15, tier: 'fast' },
+  ])('waits for a Bitcoin block only over the MPC relay: $from → $to', ({ from, to, estimatedSeconds, tier }) => {
+    expect(
+      estimateSwapSpeedTier({ srcToken: token(from, SODA_VAULT), dstToken: token(to, SODA_VAULT) }, isSodaAsset),
+    ).toEqual({ tier, estimatedSeconds });
+  });
+
+  // Off Bitcoin the two rules are independent booleans, so these four rows are the complete output space.
   // Exact values, not arithmetic on the constants: a change to either constant must fail here and
   // be re-confirmed against the spec rather than silently recomputing the expectation.
   it('maps each sodaAsset × Ethereum combination to its exact seconds and tier', () => {

@@ -95,7 +95,7 @@ The API builds each transaction unsigned, in its network's own format. `@sodax/w
 Some houses have their own rules:
 
 - A Stellar or XRP Ledger purse needs a trustline before it can receive. When the receiving wallet is connected, HARENA builds one with `POST /trustline/build` and has it signed before the intent ([Trustlines](/developers/http-api/swaps#trustlines)).
-- Bitcoin fights only as the opposition. A Bitcoin-source intent needs a session with the [Bitcoin signing partner](/developers/how-to/bitcoin-integration), which HARENA doesn't set up.
+- Bitcoin fights only as the opposition. A Bitcoin-source intent needs a session with the [Bitcoin signing partner](/developers/how-to/bitcoin-bound), which HARENA doesn't set up.
 
 ### 5. `/submit-tx/status` releases the finisher
 

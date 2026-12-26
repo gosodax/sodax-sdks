@@ -51,6 +51,7 @@ import { DEFAULT_SELECTED_CHAIN, SolverEnv, useAppStore } from '@/zustand/useApp
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
 import { loadLastSelection, saveLastSelection } from '@/lib/lastSelection';
 import { appendOrder } from '@/lib/orderHistory';
+import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { buildOrderSummary, toStoredIntent } from '@/components/swaps/OrderStatus';
 import { HOOK_LABELS, resolveAvailableHookKind, toHookRequest } from '@/lib/deliveryHooks';
 import { getChainName } from '@/constants';
@@ -149,6 +150,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   );
   const [sourceAmount, setSourceAmount] = useState<string>('');
   const [intentOrderPayload, setIntentOrderPayload] = useState<CreateIntentParams | undefined>(undefined);
+  // The dialog can reopen while an earlier order is still being built; only the latest build may land.
+  const buildIdRef = useRef(0);
   const supportedSpokeChains = sodax.config.getSupportedSpokeChains();
   // Only chains the selected environment can actually swap. A chain listed in one environment but
   // not the other (Tron is staging-only) otherwise resolves to an undefined token.
@@ -322,6 +325,10 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   };
 
   const createIntentOrderPayload = async () => {
+    // Drop the previous order first: the dialog is already open, and a slow or failed build must not leave it confirmable.
+    const buildId = ++buildIdRef.current;
+    setIntentOrderPayload(undefined);
+
     if (!quote) {
       console.error('Quote undefined');
       return;
@@ -373,13 +380,19 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     // the destination chain). The SDK resolves the hook's deployed address and encodes the payload.
     const hookRequest = deliveryHookEnabled && availableHookKind ? toHookRequest(availableHookKind) : undefined;
 
+    const deadline = await sodax.swaps.getSwapDeadline(BigInt(swapDeadlineSeconds(src.chain)));
+    if (!deadline.ok) {
+      console.error('could not read the hub clock for the deadline', deadline.error);
+      return;
+    }
+
     const createIntentParams = {
       inputToken: src.token.address, // The address of the input token on hub chain
       outputToken: dst.token.address, // The address of the output token on hub chain
       inputAmount: parseUnits(sourceAmount, src.token.decimals), // The amount of input tokens
       // The minimum amount of output tokens to accept
       minOutputAmount: forceNoFill ? quote.quoted_amount * 2n : BigInt(minOutputAmount.toFixed(0)),
-      deadline: BigInt(Math.floor(Date.now() / 1000) + 60 * 5), // Optional timestamp after which intent expires (0 = no deadline)
+      deadline: deadline.value, // Optional timestamp after which intent expires (0 = no deadline)
       allowPartialFill: false, // Whether the intent can be partially filled
       srcChainKey: src.chain, // Chain ID where input tokens originate
       dstChainKey: dst.chain, // Chain ID where output tokens should be delivered
@@ -393,6 +406,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       ...(refundAddress.trim() ? { refundAddress: refundAddress.trim() } : {}),
     } satisfies CreateIntentParams;
 
+    if (buildId !== buildIdRef.current) return;
     setIntentOrderPayload(createIntentParams);
     return createIntentParams;
   };

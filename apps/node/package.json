@@ -24,6 +24,7 @@
     "monad": "tsx src/monad.ts",
     "ton": "tsx src/ton.ts",
     "zcash": "tsx src/zcash.ts",
+    "bitcoin-mpc": "tsx src/bitcoin-mpc.ts",
     "bridge-raw": "tsx src/bridge-raw.ts",
     "test-libs": "tsx src/test-libs.ts",
     "stellar": "pnpm run build && node dist/stellar.js",

@@ -68,6 +68,7 @@ export const availableChains: ChainUI[] = [
   ChainKeys.SOLANA_MAINNET,
   ChainKeys.TRON_MAINNET,
   ChainKeys.XRP_MAINNET,
+  ChainKeys.BITCOIN_MPC_MAINNET,
   ChainKeys.BASE_MAINNET,
   ChainKeys.ARBITRUM_MAINNET,
   ChainKeys.SUI_MAINNET,

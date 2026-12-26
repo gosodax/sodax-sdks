@@ -172,8 +172,14 @@ export type ChainMeta = {
 
 // ─── Derived types — change `ChainMeta` and these update automatically ─────
 
-/** Resolves a `ChainKey` to its `ChainType` via the runtime `baseChainInfo` map. */
-export type ChainTypeOf<K extends ChainKey> = (typeof baseChainInfo)[K]['type'];
+/** Chain types with a wallet slot of their own. MPC Bitcoin signs with the Bitcoin wallet, so it shares that slot. */
+export type WalletChainType = Exclude<ChainType, 'BITCOIN_MPC'>;
+
+/** The wallet slot a chain type connects through. */
+export type WalletChainTypeOf<T extends ChainType> = T extends 'BITCOIN_MPC' ? 'BITCOIN' : T;
+
+/** Resolves a `ChainKey` to the `ChainType` of its wallet slot via the runtime `baseChainInfo` map. */
+export type ChainTypeOf<K extends ChainKey> = WalletChainTypeOf<(typeof baseChainInfo)[K]['type']>;
 
 /**
  * Flatten `A & B` into a single object type so TypeScript runs excess-property
@@ -184,7 +190,7 @@ export type ChainTypeOf<K extends ChainKey> = (typeof baseChainInfo)[K]['type'];
 type Merge<A, B> = { [K in keyof (A & B)]: (A & B)[K] };
 
 /** Per-chain-type slot shape — adapter fields + nested chain entries map. */
-export type ChainTypeConfig<T extends ChainType> = Merge<
+export type ChainTypeConfig<T extends WalletChainType> = Merge<
   ChainMeta[T]['adapter'],
   {
     /** Optional connector overrides. If omitted, uses defaults from chainRegistry. */
@@ -218,5 +224,5 @@ export type CardanoTypeConfig = ChainTypeConfig<'CARDANO'>;
 
 /** Top-level config for `<SodaxWalletProvider>`. Omitted chain-type slots are not mounted. */
 export type SodaxWalletConfig = {
-  [T in ChainType]?: ChainTypeConfig<T>;
+  [T in WalletChainType]?: ChainTypeConfig<T>;
 };

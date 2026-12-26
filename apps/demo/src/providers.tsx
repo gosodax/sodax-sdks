@@ -30,6 +30,7 @@ const rpcConfig: RpcConfig = {
   [ChainKeys.NEAR_MAINNET]: process.env.NEAR_RPC_URL ?? 'https://free.rpc.fastnear.com',
   [ChainKeys.TRON_MAINNET]: process.env.TRON_RPC_URL ?? 'https://api.trongrid.io',
   [ChainKeys.XRP_MAINNET]: process.env.XRP_RPC_URL ?? 'https://xrplcluster.com',
+  [ChainKeys.BITCOIN_MPC_MAINNET]: process.env.BITCOIN_MPC_RPC_URL ?? 'https://blockstream.info/api',
   [ChainKeys.TON_MAINNET]: process.env.TON_RPC_URL ?? 'https://toncenter.com/api/v2/jsonRPC',
   // Public Koios sends no CORS headers on responses, so Vite and Vercel both proxy it at `/__koios`.
   [ChainKeys.CARDANO_MAINNET]: process.env.CARDANO_RPC_URL ?? `${window.location.origin}/__koios`,
@@ -224,6 +225,7 @@ export default function Providers({ children, privy }: { children: ReactNode; pr
         [ChainKeys.BITCOIN_MAINNET]: rpcConfig[ChainKeys.BITCOIN_MAINNET],
         [ChainKeys.TRON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.TRON_MAINNET] },
         [ChainKeys.XRP_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.XRP_MAINNET] },
+        [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.BITCOIN_MPC_MAINNET] },
         [ChainKeys.TON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.TON_MAINNET] },
         [ChainKeys.CARDANO_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.CARDANO_MAINNET] },
         ...zcashChains,

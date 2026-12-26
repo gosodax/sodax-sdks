@@ -1,4 +1,10 @@
-import { arbitrumSupportedTokens, cardanoSupportedTokens, tronSupportedTokens, type XToken } from '@sodax/types';
+import {
+  arbitrumSupportedTokens,
+  bitcoinMpcSupportedTokens,
+  cardanoSupportedTokens,
+  tronSupportedTokens,
+  type XToken,
+} from '@sodax/types';
 import { describe, expect, it } from 'vitest';
 import { isSodaxError } from '../../index.js';
 import { assertMpcPayoutAboveMinimum } from './shared-utils.js';
@@ -32,6 +38,16 @@ describe('assertMpcPayoutAboveMinimum', () => {
 
     expect(() => run(ada, 1_000_000n)).not.toThrow();
     expect(() => run(ada, 25_000_000n)).not.toThrow();
+  });
+
+  it('refuses an MPC Bitcoin payout that does not cover the relay fee plus dust, and accepts 2,546 sat', () => {
+    const btc = bitcoinMpcSupportedTokens.BTC;
+    expect(isSodaxError(catchError(() => run(btc, 2_000n)))).toBe(true);
+    const error = catchError(() => run(btc, 2_545n));
+    expect(isSodaxError(error) && error.message).toBe(
+      'A BTC payout to bitcoin-mpc must be at least 0.00002546 BTC: the relay refuses a smaller release after the hub has burned it',
+    );
+    expect(() => run(btc, 2_546n)).not.toThrow();
   });
 
   it('keeps the release-fee wording for a minimum the amount must exceed (Tron)', () => {

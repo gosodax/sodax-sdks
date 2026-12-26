@@ -20,6 +20,7 @@ export * from './swap/index.js';
 export * from './tron/index.js';
 export * from './xrp/index.js';
 export * from './cardano/index.js';
+export * from './bitcoin-mpc/index.js';
 export * from './ton/index.js';
 export * from './zcash/index.js';
 export * from './utils/index.js';

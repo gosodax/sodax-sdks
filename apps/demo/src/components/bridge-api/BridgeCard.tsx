@@ -42,6 +42,7 @@ import {
   type RequestOverrideConfig,
   type SpokeChainKey,
   type XToken,
+  isBitcoinChainKey,
 } from '@sodax/dapp-kit';
 import {
   getXChainType,
@@ -232,7 +233,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
       dstAddress: recipient,
     };
     // Bitcoin source via Bound TRADING: thread the access token so the backend can build the PSBT.
-    if (fromChainType === 'BITCOIN') {
+    if (isBitcoinChainKey(fromChainKey)) {
       const accessToken = loadRadfiSession(fromAccount.address)?.accessToken;
       if (accessToken) body.bound = { accessToken };
     }
@@ -356,7 +357,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
   const fromBalance = sideBalance(fromChainKey, fromToken, sourceBitcoin.tradingBalance, fromBalances);
   const toBalance = sideBalance(toChainKey, toToken, destBitcoin.tradingBalance, toBalances);
 
-  const isSourceSignable = isSignableBridgeApiChain(fromChainKey) || fromChainType === 'BITCOIN';
+  const isSourceSignable = isSignableBridgeApiChain(fromChainKey) || isBitcoinChainKey(fromChainKey);
 
   const handleOpenDialog = () => {
     setApproveError(null);
@@ -413,7 +414,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
 
       // 2. Sign + broadcast on the source chain.
       let spokeTxHash: string;
-      if (getXChainType(fromChainKey) === 'BITCOIN') {
+      if (isBitcoinChainKey(fromChainKey)) {
         // Bitcoin uses a 2-of-2 Bound Exchange trading wallet: the user signs the Bound-built PSBT,
         // then Bound co-signs + broadcasts — routed through the SDK with the client's Bound session.
         const session = loadRadfiSession(fromAccount.address);
@@ -441,6 +442,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
       const request: BridgeSubmitTxRequestV2 = {
         txHash: spokeTxHash,
         srcChainKey: fromChainKey,
+        dstChainKey: toChainKey,
         walletAddress: fromAccount.address,
         relayData,
       };

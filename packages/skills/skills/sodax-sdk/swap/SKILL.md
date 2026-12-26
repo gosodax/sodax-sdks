@@ -20,9 +20,10 @@ Swap has materially different code paths depending on the answers. Don't skip:
    - Port v1 → v2 → § Migration workflow.
 2. **Signed flow (frontend wallet, browser/RN) or unsigned-tx flow (backend / custom relay)?**
    - Signed → `raw: false` + `walletProvider`.
-   - Unsigned → `raw: true`, you handle relay yourself.
-3. **One-shot `swap()` or manual settlement? Use backend submission only for an intent-relay source. For an MPC-relay source, settle the original deposit on Sonic before notifying the solver.**
+   - Unsigned → `raw: true`, you sign and broadcast `tx`, then finish as in question 3.
+3. **One-shot `swap()` or step by step?**
    - One-shot is the default for frontends. If the token may need an approval, prefer `swapWithApproval()` — it approves only when needed, and on an EIP-5792 wallet does approve + swap in one signature (`getApprovalStrategy()` tells you which path it will take). A wallet that must first upgrade the account (`'ready'`) prompts for it; pass `allowAccountUpgrade: false` to skip that and approve separately, e.g. after a `USER_REJECTED` with `context.reason === ACCOUNT_UPGRADE_DECLINED`. Step-by-step is for backends that already have a relay/orchestration layer. If your SDK has no `swapWithApproval()`, gate with `isAllowanceValid()`, call `approve()` and wait for it, then `swap()`.
+   - From Bitcoin, use step by step: a Bitcoin recipe below. `swap()` waits for the confirmation in the app.
    - For an intent-relay source, step-by-step code must reproduce BOTH paths `swap()` runs internally — the backend submit-tx attempt *and* the client-side relay fallback on any non-success. The helpers behind `swap()` are package-internal, so the loop is hand-written: [`../integration/knowledge/recipes/manual-submit-tx-with-fallback.md`](../integration/knowledge/recipes/manual-submit-tx-with-fallback.md).
 4. **Market order or limit order?** Limit orders use a different params shape — `deadline` becomes optional (forced to `0n` internally), not required.
 
@@ -36,7 +37,7 @@ Read in order. Skipping `ai-rules.md` is the most common cause of agents reverti
    - Signed one-shot → [`../integration/knowledge/recipes/signed-tx-flow.md`](../integration/knowledge/recipes/signed-tx-flow.md)
    - Backend step-by-step → [`../integration/knowledge/recipes/raw-tx-flow.md`](../integration/knowledge/recipes/raw-tx-flow.md) + [`../integration/knowledge/recipes/backend-server-init.md`](../integration/knowledge/recipes/backend-server-init.md)
 4. Error handling for swap-specific codes (`INTENT_CREATION_FAILED`, `EXECUTION_FAILED`, `RELAY_TIMEOUT`, solver-side `EXTERNAL_API_ERROR`) → [`../integration/knowledge/recipes/result-and-errors.md`](../integration/knowledge/recipes/result-and-errors.md) and [`../integration/knowledge/reference/error-codes.md`](../integration/knowledge/reference/error-codes.md).
-5. Chain quirks (Stellar trustline, BTC PSBT, Solana PDA, Tron MPC relay) → [`../integration/knowledge/chain-specifics.md`](../integration/knowledge/chain-specifics.md).
+5. **From or to Bitcoin** → [`../integration/knowledge/recipes/bitcoin-mpc.md`](../integration/knowledge/recipes/bitcoin-mpc.md), or on a server or in a script with an API key [`../integration/knowledge/recipes/bitcoin-swaps-api.md`](../integration/knowledge/recipes/bitcoin-swaps-api.md). Other chain quirks (Stellar trustline, Solana PDA, Tron MPC relay) → [`../integration/knowledge/chain-specifics.md`](../integration/knowledge/chain-specifics.md).
 6. Reading swap status → [`../integration/knowledge/features/swap.md`](../integration/knowledge/features/swap.md) § Reading swap status. Default to `getDetailedStatus({ srcChainKey, srcTxHash })` (works whichever completion path ran) and collapse it with `summarizeSwapStatus`.
 
 ### Swap-specific anti-patterns

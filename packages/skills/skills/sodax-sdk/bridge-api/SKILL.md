@@ -35,6 +35,7 @@ validates the response. Errors carry `feature: 'backend'`, `context.api: 'bridge
 
 - **`try/catch` for failures.** Every method returns `Result<T>` — branch on `result.ok`. `catch` won't fire for HTTP/timeout/validation failures.
 - **Passing `relayData.payload` to `submitTx`.** Unlike the swaps client, bridge `submitTx.relayData` is the FULL `{ address, payload }` object — pass `relayData` as-is (bridge has no `intent.creator` for the backend to rebuild the relay address).
+- **Omitting `dstChainKey` on `submitTx`.** Required when the source is an MPC-relay chain (Bitcoin, Tron, XRP, …). Always send it.
 - **Expecting an `intent` / `intent_hash`.** `createBridgeIntent` returns `{ tx, relayData }` only; submit-tx status terminal success is `status === 'executed' && result.dstIntentTxHash` (no solver `intent_hash`, no `'posting_execution'` state).
 - **Calling `getSubmitTxStatus` with only `txHash`.** Both `txHash` AND `srcChainKey` are required.
 - **Using SDK-domain param names in the body.** The wire DTO uses swaps naming (`inputToken`/`outputToken`/`inputAmount`/`srcAddress`/`dstAddress`); map SDK-domain `srcToken`/`dstToken`/`amount`/`recipient` via `toCreateBridgeIntentParamsV2`.
@@ -55,7 +56,7 @@ path via `bridge.useBackendSubmitTx`, which still checks tokens locally before h
 
 1. `pnpm tsc --noEmit` clean.
 2. Every `await sodax.api.bridge.<method>(...)` call site has `if (!result.ok)`.
-3. `submitTx.relayData` is the full `relayData` object (not `relayData.payload`); `getSubmitTxStatus` passes both `txHash` and `srcChainKey`.
+3. `submitTx` sends `dstChainKey` and the full `relayData` object (not `relayData.payload`); `getSubmitTxStatus` passes both `txHash` and `srcChainKey`.
 4. Bodies use the wire DTO names (`inputToken`/`outputToken`/`inputAmount`/`dstAddress`), mapped from SDK-domain params.
 5. Submit-tx status polling stops on `'executed'` (with `result.dstIntentTxHash`), `'failed'`, or a set `abandonedAt`.
 6. Tokens offered to users come from `getTokens()`, and the action is gated on the API bridgeable amount, when the flow must accept tokens newer than the installed SDK.

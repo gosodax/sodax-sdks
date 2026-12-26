@@ -26,7 +26,7 @@ export interface BitcoinBoundExtrasV2 {
 export interface SwapExtrasV2 {
   /** No default on `/swaps/*`: omit and nothing is charged; SDK `fee` / `swaps.partnerFee` do not apply here. */
   partnerFee?: PartnerFeeV2;
-  /** Compressed hex, for chains whose address can't yield it (e.g. Stacks); only used when building a raw intent. */
+  /** Compressed hex, for chains whose address can't yield it (Stacks, Bitcoin `bc1p…`); only used when building a raw intent. */
   srcPublicKey?: string;
   /** Only used for raw Bitcoin TRADING-mode intents. */
   bound?: BitcoinBoundExtrasV2;
@@ -110,7 +110,7 @@ export interface IntentResponseV2 {
   data: string;
 }
 
-/** Required by `POST /swaps/intents/submit` for Solana / Bitcoin sources. */
+/** Required by `POST /swaps/intents/submit` for Solana / Bitcoin Bound sources. */
 export interface RelayExtraDataRequestV2 {
   /** Hex. */
   address: string;
@@ -160,7 +160,7 @@ export interface QuoteResponseV2 {
 }
 
 export interface DeadlineQueryV2 {
-  /** Seconds added to the hub timestamp; default 300, minimum 1. */
+  /** Seconds added to the hub timestamp; default 300, minimum 1. Use hours from Bitcoin: a deposit confirms slowly. */
   offsetSeconds?: number;
 }
 
@@ -228,7 +228,7 @@ export interface SubmitIntentRequestV2 {
   chainId: string;
   /** Source-chain hash of the broadcast intent tx. */
   txHash: string;
-  /** Required for Solana / Bitcoin sources: the `relayData` from `/swaps/intents`, verbatim. */
+  /** Required for Solana / Bitcoin Bound sources: the `relayData` from `/swaps/intents`, verbatim. */
   data?: RelayExtraDataRequestV2;
 }
 
@@ -336,7 +336,7 @@ export interface GasEstimateRequestV2 {
 }
 
 export interface GasEstimateResponseV2 {
-  /** EVM/Bitcoin/Near/Solana → decimal string; Sui/Stellar/Stacks/Icon/Injective → structured object. */
+  /** EVM/Bitcoin Bound/Near/Solana → decimal string; Sui/Stellar/Stacks/Icon/Injective/Bitcoin → structured object. */
   gas: unknown;
 }
 
@@ -356,8 +356,8 @@ export interface SubmitTxRequestV2 {
   srcChainKey: string;
   /** Submitting wallet; 1–127 chars. */
   walletAddress: string;
-  /** From createIntent. */
-  intent: IntentRequestV2;
+  /** From createIntent; its answer can be passed back unchanged. */
+  intent: IntentRequestV2 | IntentResponseV2;
   /** Hex relay data from createIntent. */
   relayData: string;
 }
@@ -419,6 +419,8 @@ export interface SubmitTxStatusResultV2 {
   intent_hash?: string;
   /** Solver fill tx hash; MAY be absent even when `status === 'solved'` if confirmed via the on-chain journal. */
   fillTxHash?: string;
+  /** Payout tx on an MPC-relay destination (Bitcoin, Tron, XRP, …), set some time after `solved`. */
+  releaseTxHash?: string;
 }
 
 export interface SubmitTxStatusDataV2 {

@@ -1,5 +1,6 @@
 import type { ChainType } from '@sodax/types';
 import { useCallback } from 'react';
+import { toWalletChainType } from '@/actions/index.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 
 export type UseXDisconnectArgs = {
@@ -25,7 +26,7 @@ export function useXDisconnect(): (args: UseXDisconnectArgs) => Promise<void> {
 
   return useCallback(
     async ({ xChainType }: UseXDisconnectArgs) => {
-      const chainActions = actionsRegistry[xChainType];
+      const chainActions = actionsRegistry[toWalletChainType(xChainType)];
       if (chainActions) {
         await chainActions.disconnect();
       } else {

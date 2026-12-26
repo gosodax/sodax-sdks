@@ -259,6 +259,7 @@ describe('e2e', () => {
     [ChainKeys.TON_MAINNET]: [],
     [ChainKeys.ZCASH_MAINNET]: [],
     [ChainKeys.CARDANO_MAINNET]: [],
+    [ChainKeys.BITCOIN_MPC_MAINNET]: [],
   };
 
   it('Verify money market supported tokens as hub assets are contained in the Soda token vaults', async () => {

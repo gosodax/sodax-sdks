@@ -103,6 +103,11 @@ const CASES: Case[] = [
     sender: 'addr1vx9jrppy446d7fwntsh23cy55nzutt4jew6yysvnx9tfxychfqm3y',
     refund: 'addr1v8qud9437f5k3g6s9h0lflk6ueljwq0rkyecdaenxxn8scgu4xfgr',
   },
+  {
+    chainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+    sender: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
+    refund: 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr',
+  },
 ];
 const caseFor = (chainKey: SpokeChainKey): Case => {
   const c = CASES.find(x => x.chainKey === chainKey);
@@ -292,9 +297,13 @@ describe('createIntent with a refundAddress on non-EVM sources', () => {
     expect(otherFailures).toEqual([]);
     // Documents the format overlaps the SDK cannot tell apart: Sui and TON both take 32-byte hex, Sui left-pads a
     // 20-byte EVM address, and a NEAR account id may be any lowercase name, 64-hex implicit or 0x eth-implicit.
+    // The two Bitcoin chains share one address format.
     expect(accepted.sort()).toEqual(
       [
+        'bitcoin <- BITCOIN_MPC',
+        'bitcoin-mpc <- BITCOIN',
         'near <- BITCOIN',
+        'near <- BITCOIN_MPC',
         'near <- CARDANO',
         'near <- EVM',
         'near <- ICON',

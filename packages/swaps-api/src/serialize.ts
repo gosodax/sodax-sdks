@@ -1,4 +1,4 @@
-import type { IntentRequestV2 } from '@sodax/types';
+import type { IntentRequestV2, IntentResponseV2 } from '@sodax/types';
 import { SwapsApiError } from './errors.js';
 
 /**
@@ -27,7 +27,7 @@ const isIntentBigintField = (key: string): key is IntentBigintField =>
  * decimal strings; every other field is passed through. Throws `VALIDATION_ERROR` if a `bigint`
  * shows up in any other field — a caller bug we surface rather than silently coerce.
  */
-export function serializeIntentRequest(intent: IntentRequestV2): SerializedIntentRequest {
+export function serializeIntentRequest(intent: IntentRequestV2 | IntentResponseV2): SerializedIntentRequest {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(intent)) {
     if (typeof value === 'bigint') {

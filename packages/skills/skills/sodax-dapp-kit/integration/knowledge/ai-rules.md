@@ -29,6 +29,7 @@ DO / DO NOT / workflow / stop conditions for AI agents writing v2 dapp-kit code.
 - **DO** use the canonical hook shape: queries take `{ params, queryOptions }`; mutations take only `{ mutationOptions }` and flow domain inputs through `mutate(vars)`.
 - **DO** compose `onSuccess` instead of replacing it: `mutationOptions: { onSuccess: (data, vars, ctx) => myExtra(...) }` runs AFTER dapp-kit's hook-owned invalidations.
 - **DO** branch on `isMpcRelayChainKeyType(chainKey)` for Tron: no approval, settlement can take minutes, payouts have a floor (`getUnmetMpcPayoutMinimum`), and some features refuse a Tron source. Details: the `sodax-sdk` skill (integration mode), `chain-specifics.md` § "Tron (MPC relay)".
+- **DO** use `ChainKeys.BITCOIN_MPC_MAINNET` for anything Bitcoin, and read [`features/bitcoin.md`](features/bitcoin.md) first. **DO NOT** use `BITCOIN_MAINNET` or the `useRadfi*` hooks in new code: that path is deprecated.
 
 ## DO NOT
 
@@ -39,7 +40,7 @@ DO / DO NOT / workflow / stop conditions for AI agents writing v2 dapp-kit code.
 - **DO NOT** override `queryKey`, `queryFn`, or `enabled` via `queryOptions` — the hook owns those. The `queryOptions` slot is typed `Omit<UseQueryOptions, 'queryKey' | 'queryFn' | 'enabled'>`.
 - **DO NOT** override `mutationFn` via `mutationOptions` — the hook owns it. Type prevents this.
 - **DO NOT** import from `@sodax/dapp-kit/dist/...`. Deep-imports unstable; only the package root barrel is the public contract.
-- **DO NOT** add `@sodax/types` as a separate dependency. It's re-exported transitively via `@sodax/sdk` (which dapp-kit re-exports). Adding it independently invites version skew.
+- **DO NOT** add `@sodax/types` as a separate dependency. It's re-exported transitively via `@sodax/sdk` (which dapp-kit re-exports). Adding it independently invites version skew. The wallet SDK skills import `ChainKeys` and types from `@sodax/types`; in a dapp-kit project, import the same names from `@sodax/sdk`.
 - **DO NOT** recreate the v1 `invalidateMmQueries(...)` utility or anything similar. Each mutation hook invalidates the relevant keys in its own `onSuccess`. Add cross-feature invalidations via consumer `onSuccess`.
 - **DO NOT** destructure cross-chain mutation results as arrays — `[a, b] = result.value` is wrong. The shape is `TxHashPair = { srcChainTxHash, dstChainTxHash }` (object), or from Tron `{ trackingId, dstChainTxHash }` for `useBorrow`, `useWithdraw` and `useDexWithdraw` (`OutboundSettlement<K>`). This applies to `useBridge`, `useStake`/`useUnstake`/etc., `useDexDeposit`/`useDexWithdraw`, all four MM mutations, and all four migration mutations.
 - **DO NOT** use legacy chain-id constants (`BSC_MAINNET_CHAIN_ID`, etc.). They're gone in v2 — use `ChainKeys.X_MAINNET`.

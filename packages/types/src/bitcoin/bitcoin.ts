@@ -121,15 +121,16 @@ export interface IBitcoinWalletProvider extends ICoreWallet {
   readonly chainType: 'BITCOIN';
   getWalletAddress(): Promise<string>;
 
-  /** `psbt` is hex-encoded; resolves to the signed transaction hex. */
+  /** `psbt` is Base64. Resolves to a raw transaction in hex or, from some wallets, a signed PSBT in hex or Base64. */
   signTransaction(psbt: string, finalize?: boolean): Promise<string>;
 
   signEcdsaMessage(message: string): Promise<string>;
 
+  /** Base64. BIP-322, or BIP-137 for a legacy `1…` address when the wallet cannot sign BIP-322 for one. */
   signBip322Message(message: string): Promise<string>;
 
-  /** Hex. Needed only by money-market borrow/withdraw, where the relay verifies a non-recoverable BIP-322 signature;
-   * callers guard before use. */
+  /** Hex. Needed by a Taproot deposit, and by borrow/withdraw, where the relay verifies a non-recoverable BIP-322
+   * signature; callers guard before use. */
   getPublicKey?(): Promise<string>;
 
   /** Resolves to the transaction hash. */

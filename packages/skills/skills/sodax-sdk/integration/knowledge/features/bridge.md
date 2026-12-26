@@ -60,10 +60,10 @@ type CreateBridgeIntentParams<K extends SpokeChainKey> = {
 
 ### extras (per-action overrides)
 
-Chain-specific slots are keyed off `K`, so a non-Stacks action can't set `srcPublicKey` and a non-Bitcoin action can't set `bound`:
+Chain-specific slots are keyed off `K`, so only Stacks and MPC Bitcoin actions can set `srcPublicKey`, and only a deprecated `BITCOIN_MAINNET` action can set `bound`:
 
 ```ts
-type BridgeExtras<K extends SpokeChainKey> = (GetChainType<K> extends 'STACKS'
+type BridgeExtras<K extends SpokeChainKey> = (GetChainType<K> extends 'STACKS' | 'BITCOIN_MPC'
   ? { srcPublicKey?: string }
   : { srcPublicKey?: never }) &
   (GetChainType<K> extends 'BITCOIN' ? { bound?: { accessToken?: string } } : { bound?: never }) & {
@@ -76,8 +76,8 @@ type BridgeExtras<K extends SpokeChainKey> = (GetChainType<K> extends 'STACKS'
 |---|---|---|
 | `partnerFee` | any chain, optional | Takes precedence over the config-level `bridge.partnerFee` for this call. Omit to use the configured fee. |
 | `apiKey` | any chain, optional | Overrides the configured backend API key (`x-api-key`) for this action's backend submit-tx leg. Omit to use `new Sodax({ apiKey })`. |
-| `srcPublicKey` | Stacks source + `raw: true` — **required** | A Stacks address can't yield the signer public key at raw-tx build time. Omitting it fails `VALIDATION_FAILED` (`field: 'srcPublicKey'`). |
-| `bound` | raw Bitcoin TRADING source, optional | Bound Exchange (Radfi) access token; falls back to the `RadfiProvider` instance token. |
+| `srcPublicKey` | Stacks, or MPC Bitcoin from a `bc1p…` address, with `raw: true` — **required** | The address can't yield the signer public key at raw-tx build time. Omitting it fails `VALIDATION_FAILED` (`field: 'srcPublicKey'`). |
+| `bound` | deprecated `BITCOIN_MAINNET` source only | MPC Bitcoin does not use it. |
 
 ```ts
 const result = await sodax.bridge.bridge({
@@ -90,8 +90,8 @@ const result = await sodax.bridge.bridge({
 
 ## Validation rules to respect
 
-- **Native BTC dust limit (`BITCOIN_DUST_SATS` = 546 sats).** Native BTC is denominated in satoshis, and outputs below the dust limit are unspendable/rejected by nodes. Bitcoin as **source**: `amount >= 546`. Bitcoin as **destination**: the *post-fee delivered* amount must clear 546 — the partner fee is deducted on the hub in 18-dp vault units, so a percentage fee or a wei-denominated fixed `PartnerFee.amount` can push a nominally valid `amount` under the limit. Both fail `VALIDATION_FAILED` on `field: 'amount'`.
-- **Stacks + `raw: true`** requires `extras.srcPublicKey` (above).
+- **Bitcoin amounts are in satoshis.** From Bitcoin: `amount >= 546`. To `BITCOIN_MPC_MAINNET`: at least 2,546 sat (the 2,000 sat relay fee plus 546) must be left after the partner fee, which comes off on the hub. Both fail `VALIDATION_FAILED` on `field: 'amount'`; pre-check a payout with `getUnmetMpcPayoutMinimum`.
+- **`raw: true` from Stacks or a Bitcoin `bc1p…` address** requires `extras.srcPublicKey` (above).
 - **Tron payout floor.** A bridge to Tron fails `VALIDATION_FAILED` on `field: 'amount'` (`context.reason: 'mpc-payout-below-minimum'`) when the post-partner-fee delivered amount is at or below `MpcRelayPayoutMinimums`; pre-check with `getUnmetMpcPayoutMinimum`.
 - Amount must be `> 0n`; both chain keys must be registered spoke chains; both tokens must be supported on their chain and share a vault.
 
@@ -246,7 +246,7 @@ different contract on the hub.
 
 For a bridge between intent-relay chains, poll `getDetailedStatus` with the original `context.srcTxHash`. If backend submit-tx accepted it, processing may continue after the SDK returns. After `TX_SUBMIT_FAILED`, if no packet appears and the backend did not accept the deposit, resubmit the same tx to the intent relay. A Solana or Bitcoin source also needs the original `relayData`.
 
-A bridge with an MPC-relay end skips the backend. After a failure with `context.srcTxHash`, keep the original hash and destination. For an MPC source, use the source spoke's deposit wait, for example `sodax.spoke.tron.waitForDeposit(srcTxHash)`, and read `value.txs?.hubMint?.hash` as `hubTxHash`. If the source is Sonic, `hubTxHash` is the original source hash. For an intent-relay spoke source, resume the original inbound transfer with `relayTxAndWaitPacket` and use the delivered packet's `dst_tx_hash` as `hubTxHash`. If a Solana deposit never reached the intent relay, pass the original `relayData` (retained in the post-broadcast settlement error context or from the original `createBridgeIntent`) as `data`, with the original `srcTxHash`. Never create another deposit to reconstruct it. For an MPC destination, notify the hub release with `sodax.spoke.submitHubRelease({ hubTxHash, dstChainKey })` before polling. For delivery from an MPC source to an intent-relay destination, submit the existing hub delivery with `sodax.spoke.submitHubDelivery(hubTxHash)`. A hub-only bridge needs no destination submission. Poll `getDetailedStatus` with the original hash and `dstChainKey` (Sonic for a hub-only bridge). Do not call `bridge()` again.
+A bridge with an MPC-relay end skips the backend. After a failure with `context.srcTxHash`, keep the original hash and destination. For an MPC source, call `sodax.spoke.settle({ chainKey: srcChainKey, tx: srcTxHash, direction: 'inbound', relayData, dstChainKey })`: it waits for the hub mint and delivers to the destination, and repeating it with the same hash is safe. From an MPC-relay source `relayData` is unused, so `{ address: '0x', payload: '0x' }` works. For any other source, find `hubTxHash` first. If the source is Sonic, `hubTxHash` is the original source hash. For an intent-relay spoke source, resume the original inbound transfer with `relayTxAndWaitPacket` and use the delivered packet's `dst_tx_hash` as `hubTxHash`. If a Solana deposit never reached the intent relay, pass the original `relayData` (retained in the post-broadcast settlement error context or from the original `createBridgeIntent`) as `data`, with the original `srcTxHash`. Never create another deposit to reconstruct it. Then, for an MPC destination, notify the hub release with `sodax.spoke.submitHubRelease({ hubTxHash, dstChainKey })` before polling. A hub-only bridge needs no destination submission. Poll `getDetailedStatus` with the original hash and `dstChainKey` (Sonic for a hub-only bridge). Do not call `bridge()` again.
 
 ## Cross-references
 
