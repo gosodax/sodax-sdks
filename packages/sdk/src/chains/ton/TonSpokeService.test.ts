@@ -421,10 +421,14 @@ describe('TonSpokeService.deposit', () => {
       expect(sentMessage().messages[0]?.payload).toBe(buildTonCommentBody(memo).toBoc().toString('base64'));
     });
 
-    it('leaves an empty payload as it is', async () => {
-      await ton.deposit(depositParams(NATIVE_TON, { raw: true }));
+    it.each([
+      ['an empty payload', '0x'],
+      ['an empty call list', encodeContractCalls([])],
+      ['32 bytes that are no call list', `0x${'ab'.repeat(32)}`],
+    ] as const)('leaves %s byte for byte as it is', async (_name, data) => {
+      await ton.deposit(depositParams(NATIVE_TON, { data, raw: true }));
 
-      expect(payloadsSent()).toEqual(['0x']);
+      expect(payloadsSent()).toEqual([data]);
     });
   });
 

@@ -14,6 +14,7 @@ import {
   type TxReturnType,
 } from '@sodax/types';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
+import { holdsContractCalls } from '../../shared/utils/contractCalls.js';
 import { pollUntil } from '../../shared/utils/pollUntil.js';
 import { resolveTimeoutMs } from '../../shared/utils/resolveTimeoutMs.js';
 import type {
@@ -99,10 +100,10 @@ type ToncenterTx = TonRawTransactionReceipt;
 
 /**
  * `data` followed by 32 random bytes, so the memo derived from it belongs to this deposit alone. The hub calls decode
- * as before. An empty payload has no call list to follow and is left as it is.
+ * as before. A payload that holds no call is left byte for byte as it is.
  */
 function withDepositNonce(data: Hex): Hex {
-  if (data === '0x') return data;
+  if (!holdsContractCalls(data)) return data;
   return `${data}${Buffer.from(globalThis.crypto.getRandomValues(new Uint8Array(32))).toString('hex')}`;
 }
 
