@@ -14,7 +14,7 @@ import { tronDelivery } from './tron.js';
 import { xrpDelivery } from './xrp.js';
 import { zcashDelivery } from './zcash.js';
 
-/** How SODAX delivers to each chain type. A chain type that leaves one of the three statements out does not compile. */
+/** How SODAX delivers to each chain type. A chain type that leaves one of the four statements out does not compile. */
 export const delivery: { readonly [T in ChainType]: Delivery<T> } = {
   EVM: evmDelivery,
   INJECTIVE: injectiveDelivery,

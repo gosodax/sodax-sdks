@@ -8,7 +8,7 @@ import {
   type Result,
   type SodaxLogger,
 } from '@sodax/types';
-import { Sodax } from '../shared/entities/Sodax.js';
+import { Sodax } from '../Sodax.js';
 import { BackendApiService } from './BackendApiService.js';
 import { silentLogger } from '../shared/logger.js';
 import type { RequestOverrideConfig } from './api-utils.js';

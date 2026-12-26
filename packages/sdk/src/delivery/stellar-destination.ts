@@ -106,3 +106,21 @@ export async function checkStellarDestination(
   if (stellarTrustlineRoom(line) < amount) return { ready: false, reason: 'trustline_limit' };
   return { ready: true };
 }
+
+/**
+ * Whether the trustline of `address` for `token` has room for `amount`: `true` for a token that needs no trustline,
+ * `undefined` for an account without the line.
+ *
+ * @throws On a token without trustline config, an account that does not exist or a failed Horizon read.
+ */
+export async function hasStellarTrustlineRoom(
+  chainConfig: StellarSpokeChainConfig,
+  { address, token, amount }: { address: string; token: string; amount: bigint },
+): Promise<boolean | undefined> {
+  if (!stellarRequiresTrustline(chainConfig, token)) return true;
+  const trustlineConfig = stellarTrustlineConfigFor(chainConfig, token);
+  const balances = await readBalances(chainConfig.horizonRpcUrl, address);
+  if (!balances) throw new Error(`Stellar account ${address} does not exist`);
+  const line = findStellarTrustline(trustlineConfig, balances);
+  return line && stellarTrustlineRoom(line) >= amount;
+}

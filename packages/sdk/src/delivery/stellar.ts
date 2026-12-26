@@ -1,8 +1,12 @@
 import { ChainKeys } from '@sodax/types';
-import type { Delivery, RecipientCheck } from './Delivery.js';
+import type { Delivery, ReceiptGrantRead, RecipientCheck } from './Delivery.js';
 import { READY, refusal } from './recipient.js';
 import { stellarAddress } from './stellar-address.js';
-import { checkStellarDestination, type StellarDestinationReadiness } from './stellar-destination.js';
+import {
+  checkStellarDestination,
+  hasStellarTrustlineRoom,
+  type StellarDestinationReadiness,
+} from './stellar-destination.js';
 
 /** Why a Stellar release to `address` would be refused, worded for whoever picked the destination. */
 function refusalMessage(
@@ -31,8 +35,19 @@ const checkRecipient: RecipientCheck = async ({ config, recipient, token, amount
     : refusal(`stellar-${readiness.reason}`, refusalMessage(readiness.reason, destination, token));
 };
 
+const receiptGrant: ReceiptGrantRead = async ({ config, owner, token, amount }) => {
+  const granted = await hasStellarTrustlineRoom(config.getChainConfig(ChainKeys.STELLAR_MAINNET), {
+    address: owner,
+    token,
+    amount,
+  });
+  if (granted === undefined) config.logger.error(`No token balances found for token: ${token}`);
+  return granted ?? false;
+};
+
 export const stellarDelivery = {
   address: stellarAddress,
   checkRecipient,
+  receiptGrant,
   hubRelease: {},
 } satisfies Delivery<'STELLAR'>;

@@ -782,7 +782,7 @@ The Money Market SDK provides comprehensive data retrieval and formatting capabi
 #### Formatting User Data
 - `formatUserSummary(request)` - Format user portfolio summary with USD conversions
 
-**NOTE**: If you need more customized formatting, see [math-utils](https://github.com/gosodax/sodax-sdks/tree/main/packages/sdk/src/moneyMarket/math-utils).
+**NOTE**: If you need more customized formatting, see [math-utils](https://github.com/gosodax/sodax-sdks/tree/main/packages/sdk/src/features/moneyMarket/math-utils).
 
 ### Complete Example: Fetching and Formatting Data
 

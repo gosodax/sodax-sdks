@@ -3,7 +3,7 @@ import { ChainKeys, IndeterminateOutcomeError } from '@sodax/types';
 import { Keypair } from '@sodax/stellar-sdk';
 import { bytesToHex, concat, hexToBytes, keccak256, toHex, type Hex } from 'viem';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { CARDANO_ADDRESSES, CARDANO_CIP8 } from './cardano-test-vectors.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';

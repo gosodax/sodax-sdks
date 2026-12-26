@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Address, Hash } from 'viem';
 import { ChainKeys } from '@sodax/types';
 import { getEvmViemChain } from '../utils/constant-utils.js';
-import { Permit2Service } from './Permit2Service.js';
+import { Permit2Service } from '../../features/dex/Permit2Service.js';
 import { Erc4626Service } from './Erc4626Service.js';
 import { mockEvmWalletProvider } from '../../test-utils/walletProviders.js';
 

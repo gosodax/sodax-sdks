@@ -20,6 +20,8 @@ paths = [
   '''^packages/injective-sdk/test/fixtures/''',
   # Random hex inputs and results recorded from rlp and Buffer for parity tests (strict pass still scans it).
   '''^packages/sdk/src/shared/utils/conversion-parity\.fixture\.json$''',
+  # SHA-256 digests of what the configuration service answers, one of them under the name `config.apiKey` (strict pass still scans it).
+  '''^packages/sdk/src/shared/config/ConfigService\.answers\.fixture\.json$''',
   # Vendored third-party skill docs carry example keys/curl headers.
   '''(^|/)\.claude/''',
   '''(^|/)\.agents/''',

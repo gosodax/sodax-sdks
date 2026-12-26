@@ -26,6 +26,15 @@ export type RecipientCheck = (params: {
   maxAmount?: bigint;
 }) => Promise<ReleaseRecipientReadiness>;
 
+/** Whether `owner` holds the grant its chain asks of an account before it can receive `amount` of `token`. */
+export type ReceiptGrantRead = (params: {
+  config: ConfigService;
+  owner: string;
+  token: string;
+  /** In the spoke token's decimals. */
+  amount: bigint;
+}) => Promise<boolean>;
+
 /** How long the MPC relay is given to pay a release on one chain, and how often it is told again meanwhile. */
 export type HubReleaseTiming = { readonly settlementFloorMs: number; readonly renotifyIntervalMs: number };
 
@@ -35,11 +44,13 @@ type MpcRelayChainKeyOf<T extends ChainType> = {
 
 /**
  * What SODAX needs to deliver to a chain of type `T`, with none of the chain type's own code or library: the bytes of
- * an address, whether a recipient can receive, and the timing of a release through the MPC relay.
+ * an address, whether a recipient can receive, the grant a recipient needs, and the timing of a release through the MPC relay.
  */
 export type Delivery<T extends ChainType> = {
   readonly address: AddressCodec;
   readonly checkRecipient: RecipientCheck;
+  /** The read behind an approval that gates receipt, asked for a recipient. `null` where approval gates none. */
+  readonly receiptGrant: ReceiptGrantRead | null;
   /** Written with the chain keys as literal names: a key read from `ChainKeys` would make the statement a side effect. */
   readonly hubRelease: { readonly [K in MpcRelayChainKeyOf<T>]: HubReleaseTiming };
 };

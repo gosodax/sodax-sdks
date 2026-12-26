@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHAIN_KEYS, MpcRelayChainMap, type MpcRelayChainKey } from '@sodax/types';
 import { pad, toEventSelector, toHex, type TransactionReceipt } from 'viem';
-import { Sodax } from '../../entities/Sodax.js';
+import { Sodax } from '../../../Sodax.js';
 import type { HubRelease } from '../mpcRelay/MpcRelayApiService.js';
 import { serve, type Reply, type Sent } from '../../../test-utils/scriptedFetch.js';
 import fixture from './hub-release-requests.fixture.json' with { type: 'json' };

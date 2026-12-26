@@ -1,0 +1,347 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  SolverIntentErrorCode,
+  type Hex,
+  type SolverConfig,
+  type SolverExecutionRequest,
+  type SolverIntentQuoteRequest,
+  type SolverIntentStatusRequest,
+  type XToken,
+} from '@sodax/types';
+import type { ConfigService } from '../../config/ConfigService.js';
+import { silentLogger } from '../../logger.js';
+import * as sharedUtils from '../../utils/shared-utils.js';
+import { abortingFetch, okResponse, stubFetch } from '../../../test-utils/fetch.js';
+import { SolverApiService } from './SolverApiService.js';
+
+const SOLVER_CONFIG: SolverConfig = {
+  intentsContract: '0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef',
+  solverApiEndpoint: 'https://solver.example.test/v1/intent',
+  protocolIntentsContract: '0xaFf2EDb3057ed6f9C1dA6c930b8ddDf2beE573A5',
+};
+
+const SRC_TOKEN_ADDRESS = '0xaaaa000000000000000000000000000000000001';
+const DST_TOKEN_ADDRESS = '0xbbbb000000000000000000000000000000000002';
+const SRC_HUB_ASSET = '0xcccc000000000000000000000000000000000003';
+const DST_HUB_ASSET = '0xdddd000000000000000000000000000000000004';
+const INTENT_TX_HASH: Hex = '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef';
+const FILL_TX_HASH = '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef';
+
+const QUOTE_REQUEST: SolverIntentQuoteRequest = {
+  token_src: SRC_TOKEN_ADDRESS,
+  token_src_blockchain_id: 'sonic',
+  token_dst: DST_TOKEN_ADDRESS,
+  token_dst_blockchain_id: '0xa4b1.arbitrum',
+  amount: 1_000_000n,
+  quote_type: 'exact_input',
+};
+
+// XToken fixtures used to seed `getSpokeTokenFromOriginalAssetAddress` — only `hubAsset` is read.
+const srcXToken = { hubAsset: SRC_HUB_ASSET } as unknown as XToken;
+const dstXToken = { hubAsset: DST_HUB_ASSET } as unknown as XToken;
+
+const mockConfigService = {
+  isValidOriginalAssetAddress: vi.fn(),
+  getSpokeTokenFromOriginalAssetAddress: vi.fn(),
+  logger: silentLogger,
+} as unknown as ConfigService;
+
+const fetchMock = stubFetch();
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(sharedUtils, 'retry').mockImplementation(action => action(1));
+  // Default: every token address is supported, and resolves to the matching hub asset. Individual
+  // tests override these to drive the invariant branches.
+  vi.mocked(mockConfigService.isValidOriginalAssetAddress).mockReturnValue(true);
+  vi.mocked(mockConfigService.getSpokeTokenFromOriginalAssetAddress).mockImplementation((_chainId, asset) => {
+    if (asset === SRC_TOKEN_ADDRESS) return srcXToken;
+    if (asset === DST_TOKEN_ADDRESS) return dstXToken;
+    return undefined;
+  });
+});
+
+// The solver reads a non-OK body with `json()`, which the shared `httpErrorResponse` does not model.
+const errorResponse = (body: unknown) => ({ ok: false, json: async () => body });
+
+describe('SolverApiService.getQuote', () => {
+  describe('invariant guards (thrown synchronously, no fetch)', () => {
+    it('rejects each empty token field and a zero amount', async () => {
+      for (const [override, message] of [
+        [{ token_src: '' }, 'Empty token_src'],
+        [{ token_src_blockchain_id: '' }, 'Empty token_src_blockchain_id'],
+        [{ token_dst: '' }, 'Empty token_dst'],
+        [{ token_dst_blockchain_id: '' }, 'Empty token_dst_blockchain_id'],
+        [{ amount: 0n }, 'amount must be greater than 0'],
+      ] as const) {
+        const payload = { ...QUOTE_REQUEST, ...override } as SolverIntentQuoteRequest;
+        await expect(SolverApiService.getQuote(payload, SOLVER_CONFIG, mockConfigService)).rejects.toThrow(message);
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects a token_src or token_dst unsupported on its chain', async () => {
+      vi.mocked(mockConfigService.isValidOriginalAssetAddress).mockImplementation(
+        (_chain, asset) => asset !== SRC_TOKEN_ADDRESS,
+      );
+      await expect(SolverApiService.getQuote(QUOTE_REQUEST, SOLVER_CONFIG, mockConfigService)).rejects.toThrow(
+        'unsupported token_src for src chain',
+      );
+
+      vi.mocked(mockConfigService.isValidOriginalAssetAddress).mockImplementation(
+        (_chain, asset) => asset !== DST_TOKEN_ADDRESS,
+      );
+      await expect(SolverApiService.getQuote(QUOTE_REQUEST, SOLVER_CONFIG, mockConfigService)).rejects.toThrow(
+        'unsupported token_dst for dst chain',
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects when the hub asset for token_src or token_dst is missing (spoke-token lookup returns undefined)', async () => {
+      vi.mocked(mockConfigService.getSpokeTokenFromOriginalAssetAddress).mockImplementation((_chain, asset) =>
+        asset === DST_TOKEN_ADDRESS ? dstXToken : undefined,
+      );
+      await expect(SolverApiService.getQuote(QUOTE_REQUEST, SOLVER_CONFIG, mockConfigService)).rejects.toThrow(
+        'hub asset not found for token_src',
+      );
+
+      vi.mocked(mockConfigService.getSpokeTokenFromOriginalAssetAddress).mockImplementation((_chain, asset) =>
+        asset === SRC_TOKEN_ADDRESS ? srcXToken : undefined,
+      );
+      await expect(SolverApiService.getQuote(QUOTE_REQUEST, SOLVER_CONFIG, mockConfigService)).rejects.toThrow(
+        'hub asset not found for token_dst',
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
+  it('POSTs JSON to {endpoint}/quote with hub-translated tokens, stringified amount, quote_type, and coerces quoted_amount to bigint', async () => {
+    fetchMock.mockResolvedValueOnce(okResponse({ quoted_amount: '987654321' }));
+
+    const result = await SolverApiService.getQuote(QUOTE_REQUEST, SOLVER_CONFIG, mockConfigService);
+
+    expect(result).toEqual({ ok: true, value: { quoted_amount: 987_654_321n } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe('https://solver.example.test/v1/intent/quote');
+    expect(init?.method).toBe('POST');
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(JSON.parse(init?.body as string)).toEqual({
+      token_src: SRC_HUB_ASSET,
+      token_dst: DST_HUB_ASSET,
+      amount: '1000000',
+      quote_type: 'exact_input',
+    });
+  });
+
+  // A falsy throw picks the `e ? JSON.stringify(e) : 'Unknown error'` fallback.
+  it('returns a non-OK body verbatim as the error, and UNKNOWN with the stringified error when fetch throws', async () => {
+    const body = { detail: { code: SolverIntentErrorCode.NO_PATH_FOUND, message: 'no route' } };
+    fetchMock.mockResolvedValueOnce(errorResponse(body));
+    expect(await SolverApiService.getQuote(QUOTE_REQUEST, SOLVER_CONFIG, mockConfigService)).toEqual({
+      ok: false,
+      error: body,
+    });
+
+    const networkError = { kind: 'NetworkDown' };
+    fetchMock.mockRejectedValueOnce(networkError).mockRejectedValueOnce(undefined);
+
+    expect(await SolverApiService.getQuote(QUOTE_REQUEST, SOLVER_CONFIG, mockConfigService)).toEqual({
+      ok: false,
+      error: { detail: { code: SolverIntentErrorCode.UNKNOWN, message: JSON.stringify(networkError) } },
+    });
+    expect(await SolverApiService.getQuote(QUOTE_REQUEST, SOLVER_CONFIG, mockConfigService)).toEqual({
+      ok: false,
+      error: { detail: { code: SolverIntentErrorCode.UNKNOWN, message: 'Unknown error' } },
+    });
+  });
+});
+
+describe('SolverApiService.postExecution', () => {
+  const request: SolverExecutionRequest = { intent_tx_hash: INTENT_TX_HASH };
+  const successBody = { answer: 'OK', intent_hash: INTENT_TX_HASH } as const;
+
+  it('POSTs JSON to {endpoint}/execute with the intent_tx_hash and returns the parsed body', async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(successBody));
+
+    const result = await SolverApiService.postExecution(request, SOLVER_CONFIG);
+
+    expect(result).toEqual({ ok: true, value: successBody });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe('https://solver.example.test/v1/intent/execute');
+    expect(init?.method).toBe('POST');
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(JSON.parse(init?.body as string)).toEqual({ intent_tx_hash: INTENT_TX_HASH });
+  });
+
+  it('returns a non-OK body verbatim as the error, and UNKNOWN with the stringified error when the retry-wrapped fetch throws', async () => {
+    const body = { detail: { code: SolverIntentErrorCode.INTENT_NOT_FOUND, message: 'gone' } };
+    fetchMock.mockResolvedValueOnce(errorResponse(body));
+    expect(await SolverApiService.postExecution(request, SOLVER_CONFIG)).toEqual({ ok: false, error: body });
+
+    const failure = new Error('boom');
+    fetchMock.mockRejectedValueOnce(failure).mockRejectedValueOnce(undefined);
+
+    expect(await SolverApiService.postExecution(request, SOLVER_CONFIG)).toEqual({
+      ok: false,
+      error: { detail: { code: SolverIntentErrorCode.UNKNOWN, message: JSON.stringify(failure) } },
+    });
+    expect(await SolverApiService.postExecution(request, SOLVER_CONFIG)).toEqual({
+      ok: false,
+      error: { detail: { code: SolverIntentErrorCode.UNKNOWN, message: 'Unknown error' } },
+    });
+  });
+});
+
+describe('SolverApiService.getStatus', () => {
+  const request: SolverIntentStatusRequest = { intent_tx_hash: INTENT_TX_HASH };
+
+  it('rejects an empty intent_tx_hash before issuing any fetch', async () => {
+    await expect(SolverApiService.getStatus({ intent_tx_hash: '' as Hex }, SOLVER_CONFIG)).rejects.toThrow(
+      'Empty intent_tx_hash',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('POSTs JSON to {endpoint}/status with the request body and returns the parsed body', async () => {
+    const body = { status: 3, fill_tx_hash: FILL_TX_HASH };
+    fetchMock.mockResolvedValueOnce(okResponse(body));
+
+    const result = await SolverApiService.getStatus(request, SOLVER_CONFIG);
+
+    expect(result).toEqual({ ok: true, value: body });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe('https://solver.example.test/v1/intent/status');
+    expect(init?.method).toBe('POST');
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(JSON.parse(init?.body as string)).toEqual({ intent_tx_hash: INTENT_TX_HASH });
+  });
+
+  it('returns a non-OK body verbatim as the error, and UNKNOWN with the stringified error when fetch throws', async () => {
+    const body = { detail: { code: SolverIntentErrorCode.INTENT_NOT_FOUND, message: 'missing' } };
+    fetchMock.mockResolvedValueOnce(errorResponse(body));
+    expect(await SolverApiService.getStatus(request, SOLVER_CONFIG)).toEqual({ ok: false, error: body });
+
+    const failure = { reason: 'timeout' };
+    fetchMock.mockRejectedValueOnce(failure).mockRejectedValueOnce(undefined);
+
+    expect(await SolverApiService.getStatus(request, SOLVER_CONFIG)).toEqual({
+      ok: false,
+      error: { detail: { code: SolverIntentErrorCode.UNKNOWN, message: JSON.stringify(failure) } },
+    });
+    expect(await SolverApiService.getStatus(request, SOLVER_CONFIG)).toEqual({
+      ok: false,
+      error: { detail: { code: SolverIntentErrorCode.UNKNOWN, message: 'Unknown error' } },
+    });
+  });
+});
+
+// The tests above run without `timeoutMs` and assert that no `signal` is sent.
+
+describe('SolverApiService.getStatus with a timeout budget', () => {
+  const request: SolverIntentStatusRequest = { intent_tx_hash: INTENT_TX_HASH };
+
+  afterEach(() => {
+    vi.useRealTimers();
+    // Not `vi.clearAllMocks()`'s job: it clears recorded calls, not implementations. A leaked
+    // aborting fetch would hang the next test in this file that relies on the default fetch mock.
+    fetchMock.mockReset();
+  });
+
+  it('gives up at the budget when the connection hangs or the body stalls after headers arrive', async () => {
+    // `fetch` resolves as soon as headers land, so only a timer still armed over `json()` catches a stalled body.
+    const stalledBody = (url: unknown, init?: { signal?: AbortSignal | null }) =>
+      Promise.resolve({ ok: true, json: () => abortingFetch(url, init) });
+    for (const [label, impl] of [
+      ['hung connection', abortingFetch],
+      ['stalled body', stalledBody],
+    ] as const) {
+      vi.useFakeTimers();
+      fetchMock.mockReset().mockImplementation(impl);
+
+      const promise = SolverApiService.getStatus(request, SOLVER_CONFIG, silentLogger, 5_000);
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(await promise, label).toEqual({
+        ok: false,
+        error: {
+          detail: { code: SolverIntentErrorCode.UNKNOWN, message: 'solver /status timed out after 5000ms' },
+        },
+      });
+    }
+  });
+
+  it('answers normally inside the budget, forwarding the abort signal', async () => {
+    const body = { status: 3, fill_tx_hash: FILL_TX_HASH };
+    fetchMock.mockResolvedValueOnce(okResponse(body));
+
+    const result = await SolverApiService.getStatus(request, SOLVER_CONFIG, silentLogger, 5_000);
+
+    expect(result).toEqual({ ok: true, value: body });
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  // `setTimeout` coerces a non-finite budget to ~0, so arming a timer with one would abort a perfectly
+  // healthy request on the next tick and report it as a timeout — every call failing, not just slow ones.
+  it('answers normally when the budget is not finite, rather than aborting instantly', async () => {
+    vi.useFakeTimers();
+    const body = { status: 3, fill_tx_hash: FILL_TX_HASH };
+    fetchMock.mockResolvedValueOnce(okResponse(body));
+
+    const promise = SolverApiService.getStatus(request, SOLVER_CONFIG, silentLogger, Number.NaN);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(await promise).toEqual({ ok: true, value: body });
+    // No usable budget means no bound at all — the same call omitting the argument would make.
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    expect(init?.signal).toBeUndefined();
+  });
+
+  it('aborts immediately on a non-positive budget', async () => {
+    fetchMock.mockImplementation(abortingFetch);
+
+    const result = await SolverApiService.getStatus(request, SOLVER_CONFIG, silentLogger, 0);
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        detail: { code: SolverIntentErrorCode.UNKNOWN, message: 'solver /status timed out after 0ms' },
+      },
+    });
+  });
+});
+
+// The key must be added to `Content-Type`, never replace it, and an empty key must send no header.
+
+describe('SolverApiService API key', () => {
+  /** The shared double plus a configured key — the field `getQuote` reads for its `x-api-key`. */
+  const withApiKey = (apiKey: string | undefined): ConfigService =>
+    ({ ...mockConfigService, apiKey }) as unknown as ConfigService;
+
+  const sentHeaders = (): Record<string, string> => fetchMock.mock.calls[0]?.[1]?.headers;
+  const JSON_HEADER = { 'Content-Type': 'application/json' };
+  const request: SolverExecutionRequest = { intent_tx_hash: INTENT_TX_HASH };
+  const callEveryEndpoint = (apiKey: string | undefined) => [
+    () => SolverApiService.getQuote(QUOTE_REQUEST, SOLVER_CONFIG, withApiKey(apiKey)),
+    () => SolverApiService.postExecution(request, SOLVER_CONFIG, silentLogger, apiKey),
+    () => SolverApiService.getStatus(request, SOLVER_CONFIG, silentLogger, undefined, apiKey),
+  ];
+
+  it('sends the right headers on /quote, /execute and /status whether the key is set or empty', async () => {
+    // An unset key is every keyless test above; empty is the falsy edge that must send no header either.
+    for (const [label, apiKey, headers] of [
+      ['set', 'instance-key', { ...JSON_HEADER, 'x-api-key': 'instance-key' }],
+      ['empty', '', JSON_HEADER],
+    ] as const) {
+      for (const call of callEveryEndpoint(apiKey)) {
+        fetchMock.mockReset();
+        fetchMock.mockResolvedValueOnce(okResponse({ quoted_amount: '1', status: 3, answer: 'OK' }));
+        await call();
+        expect(sentHeaders(), label).toEqual(headers);
+      }
+    }
+  });
+});

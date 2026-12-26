@@ -15,9 +15,9 @@ Use it as the template shape for a new non-EVM family; confirm each file in `src
 
 ## `@sodax/sdk`
 - `chains/stacks/` — `StacksSpokeService.ts` (+ `StacksSpokeService.test.ts`), `stacks-utils.ts`, `delivery-parity.test.ts`, `contract.ts` (`stacksContract`) and the `index.ts` that `chains/index.ts` lists. Nothing in it imports another family's folder.
-- `chains/chain-contracts.ts` — `stacks: new StacksSpokeService(config)` and `...contractsFor(STACKS_CHAIN_KEYS, stacksContract(services.stacks))`.
+- `chains/stacks/entry.ts` — the `stacks` entry: `connect` constructs `new StacksSpokeService(config)` and returns it with `contractsFor(STACKS_CHAIN_KEYS, stacksContract(service))`; `all.ts` — `stacks` in `chains`.
 - `delivery/stacks.ts` — `stacksDelivery`: the c32 address codec without the Stacks library, `noRecipientCheck` and an empty `hubRelease`; `delivery/index.ts` — `STACKS: stacksDelivery`.
-- `shared/services/spoke/SpokeService.ts` — `type StacksChainKey`, add `| StacksSpokeService` to the union, the `GetSpokeServiceType` conditional (`C extends StacksChainKey ? StacksSpokeService`), a `public readonly stacks: StacksSpokeService` field, and `this.stacks = services.stacks` in the ctor. No `case` per operation.
+- `shared/services/spoke/SpokeService.ts` — `type StacksChainKey`, add `| StacksSpokeService` to the union, the `GetSpokeServiceType` conditional (`C extends StacksChainKey ? StacksSpokeService`), a `declare public readonly stacks: StacksSpokeService` field, and `stacks: 'stacks'` in `CHAIN_TYPE_OF_SERVICE`. No `case` per operation.
 - `shared/guards.ts`; `shared/types/spoke-types.ts` (DepositParams/SendMessage + the Stacks raw-receipt type).
 - **NOT touched (generic, verified 0 chain refs):** hub services (`EvmHubProvider`, `EvmAssetManagerService`) and intent-relay (`IntentRelayApiService`).
 

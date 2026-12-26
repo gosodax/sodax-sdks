@@ -12,7 +12,7 @@ import {
 } from '@sodax/types';
 import { encodeAbiParameters, getAddress, isHex, keccak256, sha256, toHex } from 'viem';
 import { IndeterminateOutcomeError, isIndeterminateOutcomeError } from '../../errors/IndeterminateOutcomeError.js';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import {
   assembleBroadcastHex,

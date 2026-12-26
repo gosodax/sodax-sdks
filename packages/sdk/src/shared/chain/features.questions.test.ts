@@ -15,7 +15,7 @@ import {
   tokenOf,
   untyped,
 } from '../../test-utils/recordChainQuestions.js';
-import { Sodax } from '../entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import recorded from './features.questions.fixture.json' with { type: 'json' };
 
 const FIXTURE_PATH = fileURLToPath(new URL('./features.questions.fixture.json', import.meta.url));

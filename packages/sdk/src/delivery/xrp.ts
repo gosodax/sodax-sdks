@@ -46,6 +46,7 @@ export const XRP_RENOTIFY_INTERVAL_MS = 6_000;
 export const xrpDelivery = {
   address: xrpAddress,
   checkRecipient: checkRecipient,
+  receiptGrant: null,
   hubRelease: {
     xrp: {
       settlementFloorMs: XRP_SETTLEMENT_FLOOR_MS,

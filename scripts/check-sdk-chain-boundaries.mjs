@@ -2,7 +2,8 @@
 // Chain-folder gate for @sodax/sdk, run from the package dir as the tail of its `checkTs` script.
 // An app that leaves a chain out must be able to drop that chain's folder as a unit, so a file in
 // src/chains/<family>/ may load its own family and shared code, and never another family:
-//   1. no import of another family's folder or of an index that lists every family, in any form;
+//   1. no import of another family's folder or of a file that puts every family together, in any form, except
+//      that a test may build the whole instance from src/Sodax.ts;
 //   2. no path of run-time imports from a shipped file to another family through shared code.
 // Core delivers to every chain type from src/delivery/, so that folder must hold no chain's code:
 //   3. no import of a chain folder or of a package outside DELIVERY_PACKAGES, in any form;
@@ -10,11 +11,19 @@
 // Shared and feature code asks a chain through its contract, so outside the chain folders and delivery:
 //   5. code that runs names no chain: no guard of a spoke chain type or of a non-EVM wallet, no chain key but
 //      the hub's, no chain type literal and no named chain service, except the places NAMING_LIST records;
-//   6. no shipped file loads a chain folder or a chain type's library at run time, except the files of src/chains
-//      that put all chain types together and export them, the two files in LOADS_EVERY_CHAIN that load those,
-//      and a listed place that says which chain type it loads.
+//   6. no shipped file loads a chain folder or a chain type's library at run time, except the files directly in
+//      src and src/chains, which put all chain types together and export them, and a listed place that says
+//      which chain type it loads.
 // A chain type's library is a package its folder loads and SHARED_PACKAGES does not list, so:
 //   7. no second chain folder loads it.
+// Core is what every app carries, whichever chain types and features it lists, and a feature is listed alone:
+//   8. no shipped file outside src/features loads a feature folder at run time, except the files directly in src;
+//   9. no shipped file of a feature folder loads another feature folder at run time;
+//  10. a core file belongs to core: when the shipped files of one chain or feature folder alone use what it
+//      defines at run time, it moves to that folder. A name imported through an index counts for the file that
+//      defines it, and the main entry's exports count for no one.
+// Rules 6, 8 and 9 look at every shipped file's own imports, which covers a path through other files: the first
+// import on such a path that leaves core is the one they flag.
 // Rules 5 to 7 read syntax and direct imports: they cannot tell a decision from a table, or see a chain
 // reached through a value they do not know.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -24,16 +33,14 @@ import { fileURLToPath } from 'node:url';
 
 const SRC = 'src';
 const CHAINS_DIR = path.join(SRC, 'chains');
+const FEATURES_DIR = path.join(SRC, 'features');
 const DELIVERY_DIR = path.join(SRC, 'delivery');
 /** The only packages delivery may load: every app pays for them, so no chain library and no `buffer`. */
 export const DELIVERY_PACKAGES = ['@scure/base', '@sodax/types', 'valibot', 'viem'];
 /** The packages a chain folder may share with core or another chain folder. Any other it loads is its own library. */
 export const SHARED_PACKAGES = ['@noble/hashes', '@scure/base', '@sodax/types', 'buffer', 'viem'];
-/** The files that may load what src/chains puts together: the public entry, and where an instance gets its chains. */
-const LOADS_EVERY_CHAIN = [
-  path.join(SRC, 'index.ts'),
-  path.join(SRC, 'shared', 'services', 'spoke', 'SpokeService.ts'),
-];
+/** The instance with every chain type, which a chain's test may build. */
+const WHOLE_INSTANCE = path.join(SRC, 'Sodax.ts');
 const NAMING_LIST = path.join('scripts', 'chain-naming-exceptions.json');
 const CHAIN_KEYS_SOURCE = path.join('..', 'types', 'src', 'chains', 'chain-keys.ts');
 /** `HUB_CHAIN_KEY` in @sodax/types. The hub is core, so its key and its guards may be named. */
@@ -43,10 +50,22 @@ const NOT_SHIPPED = /^(?:test-utils|e2e-tests)$/;
 const TEST = /\.test\.(?:ts|tsx)$/;
 const MOCK_CALLS = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock']);
 
-/** The family folder `file` belongs to, or undefined for a file outside src/chains/<family>/. */
-export function familyOf(file) {
-  const parts = path.relative(CHAINS_DIR, file).split(path.sep);
+/** The folder directly in `dir` that `file` is in, or undefined for a file that is in none. */
+function folderIn(dir, file) {
+  const parts = path.relative(dir, file).split(path.sep);
   return parts.length > 1 && parts[0] !== '..' ? parts[0] : undefined;
+}
+
+/** The family folder `file` belongs to, or undefined for a file outside src/chains/<family>/. */
+export const familyOf = file => folderIn(CHAINS_DIR, file);
+
+/** The feature folder `file` belongs to, or undefined for a file outside src/features/<feature>/. */
+export const featureOf = file => folderIn(FEATURES_DIR, file);
+
+/** The folder an app can leave out that `file` is in, or undefined for a file every app carries. */
+function ownFolderOf(file) {
+  const [family, feature] = [familyOf(file), featureOf(file)];
+  return family ? `chains/${family}` : feature && `features/${feature}`;
 }
 
 const inDelivery = file => !path.relative(DELIVERY_DIR, file).startsWith('..');
@@ -65,7 +84,7 @@ const packageOf = specifier =>
 const libraryOf = specifier =>
   specifier.startsWith('@sodax/libs/') ? specifier.split('/').slice(0, 3).join('/') : packageOf(specifier);
 
-/** True for the two index files that export every family. */
+/** True for the files that put every family together: those directly in src and in src/chains. */
 const listsEveryFamily = file => path.dirname(file) === CHAINS_DIR || path.dirname(file) === SRC;
 
 /**
@@ -142,7 +161,7 @@ export function findViolations(ts, sources) {
       if (other && other !== family) {
         violations.push(`${file}:${line} chain family "${family}" imports "${other}" through '${specifier}'`);
         direct = true;
-      } else if (listsEveryFamily(target)) {
+      } else if (listsEveryFamily(target) && !(TEST.test(file) && target === WHOLE_INSTANCE)) {
         violations.push(`${file}:${line} chain family "${family}" imports every family through '${specifier}'`);
         direct = true;
       }
@@ -355,15 +374,15 @@ export function findNamingAndLoadingViolations(ts, sources, vocabulary, list) {
         loaders.get(library).push({ file, line, family, mayLoad });
         continue;
       }
-      // Rules 1 and 2 cover what a chain folder loads, and the files of src/chains are where chain types meet.
+      // Rules 1 and 2 cover what a chain folder loads, and the files that list every family are where they meet.
       const target = resolveSpecifier(sources, file, specifier);
-      if (family || !target || path.dirname(file) === CHAINS_DIR) continue;
+      if (family || !target || listsEveryFamily(file)) continue;
       const other = familyOf(target);
       if (other) {
         const entry = mayLoad.find(each => each.loads === other);
         if (entry) loaded.add(entry);
         else violations.push(`${file}:${line} loads chain type "${other}" through '${specifier}'`);
-      } else if (listsEveryFamily(target) && !LOADS_EVERY_CHAIN.includes(file)) {
+      } else if (listsEveryFamily(target)) {
         violations.push(`${file}:${line} loads every chain type through '${specifier}'`);
       }
     }
@@ -398,6 +417,100 @@ export function findNamingAndLoadingViolations(ts, sources, vocabulary, list) {
   return violations;
 }
 
+/** Violations of rules 8 and 9 in `sources`. */
+export function findFeatureLoadingViolations(ts, sources) {
+  const violations = [];
+  for (const [file, source] of sources) {
+    if (!isShipped(file) || path.dirname(file) === SRC) continue;
+    const feature = featureOf(file);
+    for (const { specifier, line, runtime } of moduleSpecifiers(ts, file, source)) {
+      const target = runtime && specifier.startsWith('.') ? resolveSpecifier(sources, file, specifier) : undefined;
+      const loaded = target && featureOf(target);
+      if (!loaded || loaded === feature) continue;
+      const loader = feature ? `the feature "${feature}"` : familyOf(file) ? `chain type "${familyOf(file)}"` : 'core';
+      violations.push(`${file}:${line} ${loader} loads the feature "${loaded}" through '${specifier}'`);
+    }
+  }
+  return violations;
+}
+
+/**
+ * What `file` exports and imports by name. `defined` holds the names it declares, `passedOn` the names it re-exports
+ * with the file and name they come from, `passedOnWhole` the files it re-exports with `export *`, and `used` the names
+ * it imports at run time (`*` for the module as a whole).
+ */
+function namesOf(ts, sources, file, source) {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const names = { defined: new Set(), passedOn: new Map(), passedOnWhole: [], used: [] };
+  const targetOf = statement =>
+    statement.moduleSpecifier?.text.startsWith('.')
+      ? resolveSpecifier(sources, file, statement.moduleSpecifier.text)
+      : undefined;
+  for (const statement of tree.statements) {
+    const target = targetOf(statement);
+    if (ts.isExportDeclaration(statement)) {
+      if (!statement.moduleSpecifier && statement.exportClause && ts.isNamedExports(statement.exportClause)) {
+        for (const { name } of statement.exportClause.elements) names.defined.add(name.text);
+      } else if (target && !statement.exportClause) names.passedOnWhole.push(target);
+      else if (target && ts.isNamedExports(statement.exportClause)) {
+        for (const { name, propertyName } of statement.exportClause.elements) {
+          names.passedOn.set(name.text, { file: target, name: (propertyName ?? name).text });
+        }
+      }
+    } else if (ts.isImportDeclaration(statement)) {
+      const clause = statement.importClause;
+      if (!target || !clause || clause.isTypeOnly) continue;
+      const bindings = clause.namedBindings;
+      if (clause.name || (bindings && ts.isNamespaceImport(bindings))) names.used.push({ file: target, name: '*' });
+      if (bindings && ts.isNamedImports(bindings)) {
+        for (const { name, propertyName, isTypeOnly } of bindings.elements) {
+          if (!isTypeOnly) names.used.push({ file: target, name: (propertyName ?? name).text });
+        }
+      }
+    } else if (ts.canHaveModifiers(statement)) {
+      if (!ts.getModifiers(statement)?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue;
+      const declared = ts.isVariableStatement(statement) ? statement.declarationList.declarations : [statement];
+      for (const { name } of declared) if (name && ts.isIdentifier(name)) names.defined.add(name.text);
+    }
+  }
+  return names;
+}
+
+/** Violations of rule 10 in `sources`. */
+export function findMisplacedCoreFiles(ts, sources) {
+  const shipped = new Map([...sources].filter(([file]) => isShipped(file)));
+  const names = new Map([...shipped].map(([file, source]) => [file, namesOf(ts, shipped, file, source)]));
+
+  /** The file that defines `name`, as seen from `file`: an index passes a name on to where it is declared. */
+  const definer = (file, name, visited = new Set()) => {
+    const known = names.get(file);
+    if (!known || visited.has(file)) return undefined;
+    visited.add(file);
+    if (name === '*' || known.defined.has(name)) return file;
+    const passed = known.passedOn.get(name);
+    if (passed) return definer(passed.file, passed.name, visited);
+    for (const whole of known.passedOnWhole) {
+      const found = definer(whole, name, visited);
+      if (found) return found;
+    }
+    return undefined;
+  };
+
+  const usersOf = new Map();
+  for (const [file, { used }] of names) {
+    for (const use of used) {
+      const defining = definer(use.file, use.name);
+      if (!defining || defining === file || ownFolderOf(defining)) continue;
+      if (!usersOf.has(defining)) usersOf.set(defining, new Set());
+      usersOf.get(defining).add(ownFolderOf(file) ?? 'core');
+    }
+  }
+  return [...usersOf]
+    .filter(([, users]) => users.size === 1 && !users.has('core'))
+    .map(([file, [only]]) => `${file} is core, and src/${only} alone uses it at run time: move it into that folder`)
+    .sort();
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
@@ -410,11 +523,16 @@ if (isMain) {
   );
   const vocabulary = chainVocabulary(ts, readFileSync(CHAIN_KEYS_SOURCE, 'utf8'));
   const list = JSON.parse(readFileSync(NAMING_LIST, 'utf8'));
-  const violations = [...findViolations(ts, sources), ...findNamingAndLoadingViolations(ts, sources, vocabulary, list)];
+  const violations = [
+    ...findViolations(ts, sources),
+    ...findNamingAndLoadingViolations(ts, sources, vocabulary, list),
+    ...findFeatureLoadingViolations(ts, sources),
+    ...findMisplacedCoreFiles(ts, sources),
+  ];
   for (const violation of violations) console.error(violation);
   if (violations.length > 0) {
     console.error(
-      `check-sdk-chain-boundaries: ${violations.length} violation(s). Move what two families need into src/shared, keep shared code a chain file loads free of other chains, and keep src/delivery free of chain folders and of packages outside ${DELIVERY_PACKAGES.join(', ')}. Outside a chain folder, ask the chain contract (SpokeService.ask) or delivery instead of naming a chain, and keep a chain type's library in its folder: a package several may load goes in SHARED_PACKAGES.`,
+      `check-sdk-chain-boundaries: ${violations.length} violation(s). Move what two families need into src/shared, keep shared code a chain file loads free of other chains, and keep src/delivery free of chain folders and of packages outside ${DELIVERY_PACKAGES.join(', ')}. Outside a chain folder, ask the chain contract (SpokeService.ask) or delivery instead of naming a chain, and keep a chain type's library in its folder: a package several may load goes in SHARED_PACKAGES. Core loads no feature and a feature loads no other: what two of them need is core, and what one alone uses is its own.`,
     );
     process.exit(1);
   }
@@ -425,5 +543,9 @@ if (isMain) {
   );
   console.log(
     `check-sdk-chain-boundaries: outside them nothing names a chain or loads a chain's code or library, except the ${list.length} places in ${NAMING_LIST}`,
+  );
+  const featureFiles = [...sources.keys()].filter(featureOf).length;
+  console.log(
+    `check-sdk-chain-boundaries: core loads no feature, the ${featureFiles} files in src/features load no other feature, and no core file has one folder as its only user`,
   );
 }

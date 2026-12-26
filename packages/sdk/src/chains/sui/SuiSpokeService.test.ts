@@ -14,7 +14,7 @@ import {
   type SuiTransport,
 } from '@sodax/types';
 
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
 import { expectOk } from '../../test-utils/result.js';
 

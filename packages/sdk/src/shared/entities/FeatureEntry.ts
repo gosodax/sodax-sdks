@@ -1,0 +1,51 @@
+import type { BackendApiService } from '../../backendApi/BackendApiService.js';
+import type { BridgeService } from '../../features/bridge/BridgeService.js';
+import type { DexService } from '../../features/dex/DexService.js';
+import type { LeverageYieldService } from '../../features/leverageYield/LeverageYieldService.js';
+import type { MigrationService } from '../../features/migration/MigrationService.js';
+import type { MoneyMarketService } from '../../features/moneyMarket/MoneyMarketService.js';
+import type { PartnerService } from '../../features/partners/PartnerService.js';
+import type { RecoveryService } from '../../features/recovery/RecoveryService.js';
+import type { SponsoringService } from '../../features/sponsoring/SponsoringService.js';
+import type { StakingService } from '../../features/staking/StakingService.js';
+import type { SwapService } from '../../features/swaps/SwapService.js';
+import type { ChainTypeName } from '../chain/ChainEntry.js';
+import type { ConfigService } from '../config/ConfigService.js';
+import type { SpokeService } from '../services/spoke/SpokeService.js';
+import type { EvmHubProvider } from './EvmHubProvider.js';
+
+/** Each feature's service, under the name it has on `sodax`. */
+export type FeatureServices = {
+  readonly swaps: SwapService;
+  readonly moneyMarket: MoneyMarketService;
+  readonly dex: DexService;
+  readonly migration: MigrationService;
+  readonly bridge: BridgeService;
+  readonly staking: StakingService;
+  readonly partners: PartnerService;
+  readonly recovery: RecoveryService;
+  readonly leverageYield: LeverageYieldService;
+  readonly sponsoring: SponsoringService;
+};
+
+export type FeatureName = keyof FeatureServices;
+
+/** The core services a feature is created from. */
+export type CoreServices = {
+  readonly config: ConfigService;
+  readonly hubProvider: EvmHubProvider;
+  readonly spoke: SpokeService;
+  readonly backendApi: BackendApiService;
+};
+
+/** Everything `Sodax` needs from one feature. */
+export type FeatureEntry<F extends FeatureName> = {
+  /** Found in a bundle exactly when the feature's code is in it. */
+  readonly marker: string;
+  /** The chain types the feature cannot work without. */
+  readonly requires: readonly ChainTypeName[];
+  readonly create: (core: CoreServices) => FeatureServices[F];
+};
+
+/** One entry per feature, each under its own name. */
+export type FeatureEntries = { readonly [F in FeatureName]: FeatureEntry<F> };

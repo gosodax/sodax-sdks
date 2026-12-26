@@ -20,5 +20,6 @@ const address = {
 export const injectiveDelivery = {
   address,
   checkRecipient: noRecipientCheck,
+  receiptGrant: null,
   hubRelease: {},
 } satisfies Delivery<'INJECTIVE'>;

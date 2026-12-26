@@ -93,5 +93,6 @@ const address = { encode, decode, encodeRecipient: encode, encodeToken: encode }
 export const stacksDelivery = {
   address,
   checkRecipient: noRecipientCheck,
+  receiptGrant: null,
   hubRelease: {},
 } satisfies Delivery<'STACKS'>;

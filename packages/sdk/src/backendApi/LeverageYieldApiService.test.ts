@@ -7,7 +7,7 @@ import {
   type LeverageYieldSubmitTxRequestV2,
   type Result,
 } from '@sodax/types';
-import { Sodax } from '../shared/entities/Sodax.js';
+import { Sodax } from '../Sodax.js';
 import { LeverageYieldApiService } from './LeverageYieldApiService.js';
 import { isAuthFailure } from '../errors/guards.js';
 import { silentLogger } from '../shared/logger.js';

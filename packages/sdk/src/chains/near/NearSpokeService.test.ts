@@ -9,7 +9,7 @@ import {
   type SendMsgArgs,
 } from '@sodax/types';
 
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as sleepModule from '../../shared/utils/sleep.js';
 import { expectOk } from '../../test-utils/result.js';
 import { serve, type Reply } from '../../test-utils/scriptedFetch.js';

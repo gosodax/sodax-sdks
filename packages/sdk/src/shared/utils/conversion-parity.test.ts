@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAIN_KEYS, type Hex, type SpokeChainKey } from '@sodax/types';
 import { isHex } from 'viem';
-import { decodePacketIntentTarget } from '../../swap/selectSolvedIntentPacket.js';
+import { decodePacketIntentTarget } from '../../features/swaps/selectSolvedIntentPacket.js';
 import { SpokeService } from '../services/spoke/SpokeService.js';
 import { encodeAddress, encodeRecipient, encodeTokenIdentifier, reverseEncodeAddress } from './shared-utils.js';
 import fixture from './conversion-parity.fixture.json' with { type: 'json' };

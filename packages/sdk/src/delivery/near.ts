@@ -30,4 +30,4 @@ const checkRecipient: RecipientCheck = async ({ config, recipient, token }) => {
       );
 };
 
-export const nearDelivery = { address, checkRecipient, hubRelease: {} } satisfies Delivery<'NEAR'>;
+export const nearDelivery = { address, checkRecipient, receiptGrant: null, hubRelease: {} } satisfies Delivery<'NEAR'>;

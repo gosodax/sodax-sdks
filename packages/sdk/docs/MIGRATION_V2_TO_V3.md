@@ -356,3 +356,12 @@ Imports do not change. `encodeAddress`, `reverseEncodeAddress`, `encodeTokenIden
 One edge changed:
 
 - `reverseEncodeAddress` for Stacks throws on bytes that are not a Stacks address. v2 printed whatever Clarity value the bytes held, so an integer came back as its digits.
+
+## One folder per feature, built from entries
+
+Imports do not change, and `new Sodax(options)` still has every chain type and every feature. Inside `@sodax/sdk`, each feature now sits in its own folder beside the chain folders, and the code every app loads builds an instance from the chain and feature entries it is handed. Feature methods answer as before, held against answers recorded for every chain.
+
+Two edges changed:
+
+- A `SpokeService` you construct yourself with `new SpokeService({ config, hubProvider })` serves the hub chain only. Reading a chain service on it, such as `spoke.stellar`, throws, and a call for a spoke chain fails, each with an error that names the chain type it was not given. Use `sodax.spoke`, which serves every chain as before.
+- `sodax.moneyMarket.isAllowanceValid` with a recipient on Stellar (`dstChainKey` and `dstAddress`) gives the same answer from the same Horizon request. When that request fails, the `cause` of the `ALLOWANCE_CHECK_FAILED` error is a plain `Error`, such as `Stellar account … does not exist`, instead of the Stellar library's error class.

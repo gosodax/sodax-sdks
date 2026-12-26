@@ -1,12 +1,8 @@
 [
   {
-    "path": "src/sponsoring/",
+    "path": "src/features/sponsoring/",
     "loads": "stellar",
     "why": "Sponsored activation is a Stellar feature and uses Stellar directly."
-  },
-  {
-    "path": "src/chains/chain-contracts.ts",
-    "why": "The one place that puts all chain types together: it builds each chain type's service and gives each chain key its contract. #857 builds them from the values given."
   },
   {
     "path": "src/shared/guards.ts",
@@ -28,13 +24,13 @@
     "why": "A table of EVM network definitions, which the hub also needs. Tables do not move in this step."
   },
   {
-    "path": "src/swap/speed-tier.ts",
+    "path": "src/features/swaps/speed-tier.ts",
     "why": "A speed estimate from fixed figures for two chains. It is data about the solver and asks no chain anything."
   },
   {
     "path": "src/shared/services/spoke/SpokeService.ts",
-    "within": "SpokeService.constructor",
-    "why": "Sets the public sodax.spoke.<chain type> properties. #857 builds them from the values given."
+    "within": "CHAIN_TYPE_OF_SERVICE",
+    "why": "The names of the public sodax.spoke.<chain service> properties, each with its chain type, so that reading one that was not given can say which entry brings it. It loads no chain."
   },
   {
     "path": "src/shared/services/spoke/SpokeService.ts",

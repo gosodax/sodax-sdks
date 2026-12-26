@@ -576,15 +576,15 @@
     },
     "moneyMarket.isAllowanceValid borrow, paid out on Stellar": {
       "calls": [
-        "stellar.hasSufficientTrustline(\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+        "delivery.STELLAR.receiptGrant({\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"token\":\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\",\"amount\":\"1000n\"})"
       ],
       "outcome": "ok true"
     },
     "moneyMarket.isAllowanceValid borrow, paid out on Stellar, service fails": {
       "calls": [
-        "stellar.hasSufficientTrustline(\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+        "delivery.STELLAR.receiptGrant({\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"token\":\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\",\"amount\":\"1000n\"})"
       ],
-      "outcome": "error Error: stellar.hasSufficientTrustline failed [ALLOWANCE_CHECK_FAILED {\"phase\":\"allowanceCheck\",\"srcChainKey\":\"sonic\",\"dstChainKey\":\"stellar\",\"action\":\"borrow\"}] <- stellar.hasSufficientTrustline failed"
+      "outcome": "error Error: delivery.STELLAR.receiptGrant failed [ALLOWANCE_CHECK_FAILED {\"phase\":\"allowanceCheck\",\"srcChainKey\":\"sonic\",\"dstChainKey\":\"stellar\",\"action\":\"borrow\"}] <- delivery.STELLAR.receiptGrant failed"
     },
     "moneyMarket.approve borrow, paid out on Stellar raw": {
       "calls": [],
@@ -1322,15 +1322,15 @@
     },
     "moneyMarket.isAllowanceValid borrow, paid out on Stellar": {
       "calls": [
-        "stellar.hasSufficientTrustline(\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+        "delivery.STELLAR.receiptGrant({\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"token\":\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\",\"amount\":\"1000n\"})"
       ],
       "outcome": "ok true"
     },
     "moneyMarket.isAllowanceValid borrow, paid out on Stellar, service fails": {
       "calls": [
-        "stellar.hasSufficientTrustline(\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+        "delivery.STELLAR.receiptGrant({\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"token\":\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\",\"amount\":\"1000n\"})"
       ],
-      "outcome": "error Error: stellar.hasSufficientTrustline failed [ALLOWANCE_CHECK_FAILED {\"phase\":\"allowanceCheck\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"stellar\",\"action\":\"borrow\"}] <- stellar.hasSufficientTrustline failed"
+      "outcome": "error Error: delivery.STELLAR.receiptGrant failed [ALLOWANCE_CHECK_FAILED {\"phase\":\"allowanceCheck\",\"srcChainKey\":\"0xa4b1.arbitrum\",\"dstChainKey\":\"stellar\",\"action\":\"borrow\"}] <- delivery.STELLAR.receiptGrant failed"
     },
     "moneyMarket.approve borrow, paid out on Stellar raw": {
       "calls": [],
@@ -2004,16 +2004,16 @@
     },
     "moneyMarket.isAllowanceValid borrow, paid out on Stellar": {
       "calls": [
-        "stellar.hasSufficientTrustline(\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")",
+        "delivery.STELLAR.receiptGrant({\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"token\":\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\",\"amount\":\"1000n\"})",
         "stellar.hasSufficientTrustline(\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
       ],
       "outcome": "ok true"
     },
     "moneyMarket.isAllowanceValid borrow, paid out on Stellar, service fails": {
       "calls": [
-        "stellar.hasSufficientTrustline(\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+        "delivery.STELLAR.receiptGrant({\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"token\":\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\",\"amount\":\"1000n\"})"
       ],
-      "outcome": "error Error: stellar.hasSufficientTrustline failed [ALLOWANCE_CHECK_FAILED {\"phase\":\"allowanceCheck\",\"srcChainKey\":\"stellar\",\"dstChainKey\":\"stellar\",\"action\":\"borrow\"}] <- stellar.hasSufficientTrustline failed"
+      "outcome": "error Error: delivery.STELLAR.receiptGrant failed [ALLOWANCE_CHECK_FAILED {\"phase\":\"allowanceCheck\",\"srcChainKey\":\"stellar\",\"dstChainKey\":\"stellar\",\"action\":\"borrow\"}] <- delivery.STELLAR.receiptGrant failed"
     },
     "moneyMarket.approve borrow, paid out on Stellar raw": {
       "calls": [
@@ -2533,15 +2533,15 @@
     },
     "moneyMarket.isAllowanceValid borrow, paid out on Stellar": {
       "calls": [
-        "stellar.hasSufficientTrustline(\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+        "delivery.STELLAR.receiptGrant({\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"token\":\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\",\"amount\":\"1000n\"})"
       ],
       "outcome": "ok true"
     },
     "moneyMarket.isAllowanceValid borrow, paid out on Stellar, service fails": {
       "calls": [
-        "stellar.hasSufficientTrustline(\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\", \"1000n\", \"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\")"
+        "delivery.STELLAR.receiptGrant({\"owner\":\"GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\",\"token\":\"CD6YBFFWMU2UJHX2NGRJ7RN76IJVTCC7MRA46DUBXNB7E6W7H7JRJ2CX\",\"amount\":\"1000n\"})"
       ],
-      "outcome": "error Error: stellar.hasSufficientTrustline failed [ALLOWANCE_CHECK_FAILED {\"phase\":\"allowanceCheck\",\"srcChainKey\":\"solana\",\"dstChainKey\":\"stellar\",\"action\":\"borrow\"}] <- stellar.hasSufficientTrustline failed"
+      "outcome": "error Error: delivery.STELLAR.receiptGrant failed [ALLOWANCE_CHECK_FAILED {\"phase\":\"allowanceCheck\",\"srcChainKey\":\"solana\",\"dstChainKey\":\"stellar\",\"action\":\"borrow\"}] <- delivery.STELLAR.receiptGrant failed"
     },
     "moneyMarket.approve borrow, paid out on Stellar raw": {
       "calls": [],

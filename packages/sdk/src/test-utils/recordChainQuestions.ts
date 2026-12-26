@@ -1,6 +1,8 @@
 import { getChainType, spokeChainConfig, type SpokeChainKey } from '@sodax/types';
 import { vi } from 'vitest';
-import type { Sodax } from '../shared/entities/Sodax.js';
+import type { ReceiptGrantRead } from '../delivery/Delivery.js';
+import { delivery } from '../delivery/index.js';
+import type { Sodax } from '../Sodax.js';
 import { Erc20Service } from '../shared/services/erc-20/Erc20Service.js';
 import parity from '../shared/utils/conversion-parity.fixture.json' with { type: 'json' };
 
@@ -48,6 +50,11 @@ const ASKED: Record<
   },
 };
 const PLAN_READS = ['token', 'owner', 'spender', 'amount', 'nativeToken', 'publicClient'];
+const GRANT_READS = ['owner', 'token', 'amount'];
+
+const statesReceiptGrant = <T extends { readonly receiptGrant: ReceiptGrantRead | null }>(
+  entry: T,
+): entry is T & { receiptGrant: ReceiptGrantRead } => entry.receiptGrant !== null;
 const APPROVE_READS = ['token', 'amount', 'from', 'spender', 'raw', 'walletProvider', 'expectedChainId'];
 
 /** The hub reads a feature makes to pick its spender. */
@@ -122,9 +129,9 @@ function describeOutcome(outcome: unknown): string {
 }
 
 /**
- * Replaces what answers a question about a chain today (the chain services, the ERC-20 helper and the hub reads that
- * pick a spender) with doubles that log each call. These sit below `SpokeService` and the features, so a recording
- * made through them stays valid when the code between moves.
+ * Replaces what answers a question about a chain today (the chain services, the read core makes for a recipient, the
+ * ERC-20 helper and the hub reads that pick a spender) with doubles that log each call. These sit below `SpokeService`
+ * and the features, so a recording made through them stays valid when the code between moves.
  */
 export function recordChainQuestions(sodax: Sodax): {
   ask: (scenario: Scenario, run: () => unknown) => Promise<Recorded>;
@@ -176,6 +183,17 @@ export function recordChainQuestions(sodax: Sodax): {
         return answer;
       });
     }
+  }
+
+  // The grant of a recipient is read by core, for a destination whose chain type the instance may not have.
+  // `delivery` is one object for every test file of a worker, so the double is a spy, which vitest restores per file.
+  for (const [chainType, entry] of Object.entries(delivery)) {
+    if (!statesReceiptGrant(entry)) continue;
+    vi.spyOn(entry, 'receiptGrant').mockImplementation(async params => {
+      calls.push(`delivery.${chainType}.receiptGrant(${printable(fieldsRead(params, GRANT_READS))})`);
+      if (scenario.serviceFails) throw new Error(`delivery.${chainType}.receiptGrant failed`);
+      return state.granted;
+    });
   }
 
   vi.spyOn(Erc20Service, 'planApproval').mockImplementation(async params => {

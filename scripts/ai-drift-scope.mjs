@@ -38,15 +38,17 @@ export const NO_SKILL_PACKAGES = new Set([
   'packages/xrp-sdk',
 ]);
 
-// Source directory whose children name a feature the knowledge tree documents one file per.
+// Source directories whose children name a feature the knowledge tree documents one file per; the
+// first one that holds the changed file decides. The SDK keeps each feature in src/features/<name>
+// and its core beside that folder.
 // wallet-sdk-react is deliberately absent: its knowledge splits by connectivity concern
 // (connect, wallet-modal, …), which no src/ directory maps onto, so it always audits
 // package-wide.
-const FEATURE_ROOT = {
-  'packages/sdk': 'src',
-  'packages/dapp-kit': 'src/hooks',
-  'packages/wallet-sdk-core': 'src/wallet-providers',
-  'packages/types': 'src',
+const FEATURE_ROOTS = {
+  'packages/sdk': ['src/features', 'src'],
+  'packages/dapp-kit': ['src/hooks'],
+  'packages/wallet-sdk-core': ['src/wallet-providers'],
+  'packages/types': ['src'],
 };
 
 // A package that is itself one feature of the skill it routes into: any change to it belongs to
@@ -67,6 +69,9 @@ export const SEGMENT_ALIASES = {
     errors: 'error-codes',
     chains: 'chain-keys',
     backend: 'backend-api',
+    // A feature folder carries the name of its property on `sodax`; the knowledge files keep the singular.
+    swaps: 'swap',
+    partners: 'partner',
   },
   'sodax-dapp-kit': {
     mm: 'money-market',
@@ -153,13 +158,13 @@ const walkMarkdown = (root, dir) => {
   });
 };
 
-// A feature segment is the directory under FEATURE_ROOT that owns the changed file. A file
+// A feature segment is the directory under a feature root that owns the changed file. A file
 // sitting directly in that root (index.ts, constants.ts) belongs to no single feature.
 const segmentOf = (pkg, skill, path) => {
   if (PACKAGE_SEGMENT[pkg]) return PACKAGE_SEGMENT[pkg];
 
-  const root = FEATURE_ROOT[pkg];
-  if (!root || !path.startsWith(`${pkg}/${root}/`)) return null;
+  const root = FEATURE_ROOTS[pkg]?.find(candidate => path.startsWith(`${pkg}/${candidate}/`));
+  if (!root) return null;
 
   const rest = path.slice(`${pkg}/${root}/`.length);
   if (!rest.includes('/')) return null;

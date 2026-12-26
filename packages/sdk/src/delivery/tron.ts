@@ -74,6 +74,7 @@ export const TRON_RENOTIFY_INTERVAL_MS = 6_000;
 export const tronDelivery = {
   address,
   checkRecipient: noRecipientCheck,
+  receiptGrant: null,
   hubRelease: {
     tron: {
       settlementFloorMs: TRON_SETTLEMENT_FLOOR_MS,

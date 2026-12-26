@@ -4,7 +4,7 @@
  */
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ChainKeys, EvmRawTransaction, SpokeChainKey, TronRawTransaction, TronRawWithdraw } from '@sodax/types';
-import type { Sodax } from '../entities/Sodax.js';
+import type { Sodax } from '../../Sodax.js';
 
 type Tron = typeof ChainKeys.TRON_MAINNET;
 type Arbitrum = typeof ChainKeys.ARBITRUM_MAINNET;

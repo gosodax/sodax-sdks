@@ -186,6 +186,7 @@ const address = {
 export const bitcoinDelivery = {
   address,
   checkRecipient: noRecipientCheck,
+  receiptGrant: null,
   hubRelease: {
     'bitcoin-mpc': {
       settlementFloorMs: BITCOIN_SETTLEMENT_FLOOR_MS,

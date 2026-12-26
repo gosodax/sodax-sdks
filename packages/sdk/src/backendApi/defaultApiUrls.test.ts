@@ -3,7 +3,7 @@
  * to `/v1/be/swaps/submit-tx`.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Sodax } from '../shared/entities/Sodax.js';
+import { Sodax } from '../Sodax.js';
 import { silentLogger } from '../shared/logger.js';
 import { okResponse, stubFetch } from '../test-utils/fetch.js';
 

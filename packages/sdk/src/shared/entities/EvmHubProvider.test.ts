@@ -1,9 +1,11 @@
 /**
  * The hub is read by two clients with separate config (`hub.rpcUrls` and `chains.sonic.rpcUrls`), so both are asserted.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChainKeys } from '@sodax/types';
-import { Sodax } from './Sodax.js';
+import { Sodax } from '../../Sodax.js';
+import { expectDroppableCache } from '../../test-utils/cache.js';
+import { serve } from '../../test-utils/scriptedFetch.js';
 
 const A = 'https://a.example';
 const B = 'https://b.example';
@@ -32,5 +34,32 @@ describe('Sodax hub RPC failover wiring', () => {
     expect(endpointUrls(transport)).toEqual([A, B, C]);
     // Independence: the hub knob was untouched, so its client stays single-endpoint.
     expect(sodax.hubProvider.publicClient.transport.transports).toHaveLength(1);
+  });
+});
+
+describe('what EvmHubProvider keeps between calls', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('EvmHubProvider.hubAddressMap is a cache: a new instance reads the same hub wallet address', async () => {
+    const hubWallet = `0x${'44'.repeat(20)}`;
+    const sent = serve(() => ({
+      status: 200,
+      json: { jsonrpc: '2.0', id: 1, result: `0x${'00'.repeat(12)}${'44'.repeat(20)}` },
+    }));
+
+    await expectDroppableCache({
+      make: () => new Sodax().hubProvider,
+      ask: hubProvider =>
+        hubProvider.getUserHubWalletAddress('0x1111111111111111111111111111111111111111', ChainKeys.BSC_MAINNET),
+      cost: () => sent.length,
+    });
+    expect(
+      await new Sodax().hubProvider.getUserHubWalletAddress(
+        '0x1111111111111111111111111111111111111111',
+        ChainKeys.BSC_MAINNET,
+      ),
+    ).toBe(hubWallet);
   });
 });

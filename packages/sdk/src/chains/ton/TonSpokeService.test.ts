@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Address, beginCell, Cell } from '@sodax/ton-sdk';
 import { isIndeterminateOutcomeError, tonSupportedTokens, type Hex } from '@sodax/types';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { concat, keccak256, toHex } from 'viem';
 import { computePayloadHash } from '../../shared/services/mpcRelay/MpcRelayApiService.js';

@@ -1,0 +1,8 @@
+import type { FeatureEntry } from '../../shared/entities/FeatureEntry.js';
+import { LeverageYieldService } from './LeverageYieldService.js';
+
+export const leverageYield: FeatureEntry<'leverageYield'> = {
+  marker: 'sodax:feature:leverageYield',
+  requires: [],
+  create: core => new LeverageYieldService(core),
+};

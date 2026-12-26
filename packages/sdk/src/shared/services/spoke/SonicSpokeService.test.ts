@@ -13,14 +13,14 @@ import {
 } from '@sodax/types';
 import { encodeFunctionData, erc20Abi } from 'viem';
 import { wrappedSonicAbi, sonicWalletFactoryAbi } from '../../abis/index.js';
-import { Sodax } from '../../entities/Sodax.js';
+import { Sodax } from '../../../Sodax.js';
 import { SonicSpokeService } from './SonicSpokeService.js';
 import * as sharedUtils from '../../utils/shared-utils.js';
 import { encodeAddress } from '../../utils/shared-utils.js';
 import { encodeContractCalls } from '../../utils/evm-utils.js';
 import { Erc20Service } from '../erc-20/Erc20Service.js';
-import { EvmSolverService } from '../../../swap/EvmSolverService.js';
-import { IntentDataService } from '../../../swap/IntentDataService.js';
+import { EvmSolverService } from '../solver/EvmSolverService.js';
+import { IntentDataService } from '../solver/IntentDataService.js';
 import { expectOk } from '../../../test-utils/result.js';
 import { mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
 import type { CreateIntentParams } from '../../types/intent-types.js';

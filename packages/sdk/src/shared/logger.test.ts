@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SodaxLogger } from '@sodax/types';
 import { consoleLogger, resolveLogger, silentLogger } from './logger.js';
-import { Sodax } from './entities/Sodax.js';
+import { Sodax } from '../Sodax.js';
 
 describe('resolveLogger', () => {
   it("resolves undefined and 'console' to the console logger, 'silent' to the silent logger, and a custom instance unchanged", () => {

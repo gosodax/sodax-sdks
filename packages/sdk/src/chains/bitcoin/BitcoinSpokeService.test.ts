@@ -5,7 +5,7 @@ import { crypto as btcCrypto, networks, payments, Psbt, Transaction } from 'bitc
 import { sha256 } from '@noble/hashes/sha256';
 import type { Hex } from 'viem';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Sodax } from '../../shared/entities/Sodax.js';
+import { Sodax } from '../../Sodax.js';
 import { encodeAddress } from '../../shared/utils/shared-utils.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';

@@ -77,6 +77,7 @@ export const ZCASH_RENOTIFY_INTERVAL_MS = 30_000;
 export const zcashDelivery = {
   address,
   checkRecipient: noRecipientCheck,
+  receiptGrant: null,
   hubRelease: {
     zcash: {
       settlementFloorMs: ZCASH_SETTLEMENT_FLOOR_MS,
