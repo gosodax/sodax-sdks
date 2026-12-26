@@ -132,11 +132,8 @@ For each `@sodax/*` package that imported the upstream code:
 - When a consumer declares a dependency only for the bundled code, list it in that consumer's
   `ignoreDependencies` in the root `knip.json`. Add the package to `NO_SKILL_PACKAGES` in
   `scripts/ai-drift-scope.mjs`.
-- Route it from the root `AGENTS.md` package table. That file has a hard line cap
-  (`pnpm check:ai-dev-files`), so private slim packages share one row: extend that row's role and
-  guide links instead of adding a row. If the row does not exist yet, creating it means merging or
-  trimming another line of root `AGENTS.md` in the same change. Run `pnpm check:ai-dev-files`
-  right after the edit.
+- Link its guide from the private-libraries row of the root `AGENTS.md` table, and record its
+  dependencies in `scripts/dependency-boundaries.json`.
 - If `packages/libs` re-exports the upstream (§1), retarget those subpaths to the private package
   and drop the upstream from libs' `package.json` and tsdown `alwaysBundle`. Removing a published
   subpath instead is a breaking change: record it in the migration guide.

@@ -22,7 +22,7 @@ A spec states outcomes; the plan states mechanics. Keep the spec at the level a 
 - Name a public API only when its exact shape is the requirement (for example, a method partners already call must keep its signature).
 - Test each requirement by asking whether it would still hold if the work were built another way. If it would not, it belongs in the plan.
 - Acceptance criteria name the observable proof (behaviour a test suite covers, a smoke run, a demo flow, a command), not the test file that will hold it.
-- When the spec is written after the work exists (from a branch or pull request), describe what the work delivers; do not transcribe the diff or the changeset.
+- When the spec is written after the work exists (from a branch or pull request), describe what the work delivers; do not transcribe the diff.
 
 ## Flow
 

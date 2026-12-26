@@ -14,11 +14,11 @@
             "patterns": [
               {
                 "group": ["@sodax/sdk", "@sodax/sdk/**"],
-                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                "message": "Reverse dependency: see scripts/dependency-boundaries.json."
               },
               {
                 "group": ["@sodax/dapp-kit", "@sodax/dapp-kit/**"],
-                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                "message": "Reverse dependency: see scripts/dependency-boundaries.json."
               }
             ]
           }

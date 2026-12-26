@@ -20,15 +20,15 @@
               },
               {
                 "group": ["@sodax/dapp-kit", "@sodax/dapp-kit/**"],
-                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                "message": "Reverse dependency: see scripts/dependency-boundaries.json."
               },
               {
                 "group": ["@sodax/wallet-sdk-core", "@sodax/wallet-sdk-core/**"],
-                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                "message": "Reverse dependency: see scripts/dependency-boundaries.json."
               },
               {
                 "group": ["@sodax/wallet-sdk-react", "@sodax/wallet-sdk-react/**"],
-                "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                "message": "Reverse dependency: see scripts/dependency-boundaries.json."
               },
               {
                 "group": ["react", "react/**"],
@@ -70,15 +70,15 @@
                   },
                   {
                     "group": ["@sodax/dapp-kit", "@sodax/dapp-kit/**"],
-                    "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                    "message": "Reverse dependency: see scripts/dependency-boundaries.json."
                   },
                   {
                     "group": ["@sodax/wallet-sdk-core", "@sodax/wallet-sdk-core/**"],
-                    "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                    "message": "Reverse dependency: see scripts/dependency-boundaries.json."
                   },
                   {
                     "group": ["@sodax/wallet-sdk-react", "@sodax/wallet-sdk-react/**"],
-                    "message": "Reverse dependency: see Dependency Direction in the root AGENTS.md."
+                    "message": "Reverse dependency: see scripts/dependency-boundaries.json."
                   },
                   {
                     "group": ["react", "react/**"],

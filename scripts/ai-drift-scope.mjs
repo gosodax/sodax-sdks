@@ -103,9 +103,6 @@ const KNOWLEDGE_MODES = ['integration', 'migration-v1-to-v2'];
 // covering a claim the feature files do not already state.
 const PACKAGE_WIDE_KNOWLEDGE = ['ai-rules.md', 'architecture.md', 'chain-specifics.md'];
 
-// Third-party skills vendored into .claude/skills/. Not ours to keep in sync with this repo.
-const VENDORED_DEV_SKILLS = new Set(['cloudflare', 'resend', 'email-best-practices', 'valibot']);
-
 // Root AGENTS.md describes the package roster, dependency direction, commands and CI shape —
 // it only goes stale when one of those moves, or when this gate itself does.
 const ROOT_GUIDANCE_TRIGGERS = [
@@ -138,8 +135,7 @@ export const isAiFile = path => {
   if (/^(packages|apps)\/[^/]+\/(AGENTS|CLAUDE)\.md$/.test(path)) return true;
   if (path.startsWith('packages/skills/skills/') && path.endsWith('.md')) return true;
 
-  const devSkill = path.match(/^\.claude\/skills\/([^/]+)\/.+\.md$/);
-  return Boolean(devSkill) && !VENDORED_DEV_SKILLS.has(devSkill[1]);
+  return /^\.claude\/skills\/[^/]+\/.+\.md$/.test(path);
 };
 
 const packageOf = path => {
@@ -205,9 +201,7 @@ const devSkillGroups = (root, exists, changed) => {
   const base = '.claude/skills';
   if (!existsSync(join(root, base))) return [];
 
-  const skills = readdirSync(join(root, base)).filter(
-    name => !VENDORED_DEV_SKILLS.has(name) && statSync(join(root, base, name)).isDirectory(),
-  );
+  const skills = readdirSync(join(root, base)).filter(name => statSync(join(root, base, name)).isDirectory());
 
   return skills.flatMap(name => {
     const files = walkMarkdown(root, `${base}/${name}`);

@@ -145,14 +145,9 @@ lists from it by hand; the SDK does not fetch it at runtime. You **may** use it 
 So: optionally fetch the oracle to pre-fill an EVM suggestion, then **confirm the environment + activation with
 the requester / solver team** before writing. Production-readiness is a solver-team coordination call, not a pure lookup.
 
-**Tokens added but not filled yet (activation).** If the solver team wants a token listed but **not yet filled**,
-mark the parked state with the repo's existing convention (documentation only — no test enforces it):
-- **Listed but flagged** — keep the entry active and append a trailing `// NOTE: Not Implemented`. It stays a full
-  list member (exported, counted by `isSwapSupportedToken`, returned by accessors); only the solver withholds fills.
-- **Parked (excluded)** — comment the whole line out with a trailing reason. It is **not** a list member
-  (`isSwapSupportedToken` returns false), so the SDK won't offer it at all.
-
-Confirm which behavior the solver team intends and match the surrounding entries' comment style.
+**A token the solver does not fill yet.** Confirm with the solver team which they want:
+- **Staging-only** — list it in `stagingSwapSupportedTokens` with a one-line comment above it giving the reason, like the entries there.
+- **Parked** — leave it out of both lists. `isSwapSupportedToken` returns false, so the SDK won't offer it.
 
 ### c) Batch / list input
 When handed a **list** of tokens (e.g. 8 at once):
@@ -195,15 +190,7 @@ fails too, as an orphan. The URL only resolves once merged to `main`. See
   only makes the SDK *aware* of the token; it does not create liquidity or routes.
 
 ## 5. Docs Drift
-Changing `packages/types/src` triggers Docs Drift. Update the matching *mapped*
-feature page (`packages/sdk/docs/SWAPS.md` for swap tokens, `MONEY_MARKET.md` for
-MM tokens) — any mapped `packages/sdk/docs/` page satisfies a `types` change.
-`packages/types/README.md` passes the gate but does not publish, so
-prefer a page that does. JSDoc and `packages/skills` do not pass. A brand-new
-`packages/sdk/docs/` page must join the `mirrored` list in
-`scripts/docs-pages-map.json` plus a `docs/docs.json` nav entry — or, if it is
-not ready to go live, the map's `unpublished` list. Ask for the `docs-not-needed` label only
-when the change is truly not user-facing (checksum/casing, internal rename).
+Changing `packages/types/src` needs a mapped page changed too: `packages/sdk/docs/SWAPS.md` for swap tokens, `MONEY_MARKET.md` for money-market tokens. Prefer these to `packages/types/README.md`, which passes the check but is not published.
 
 ## 6. Verify
 ```bash

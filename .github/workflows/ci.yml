@@ -136,6 +136,15 @@ jobs:
       - name: AI dev file validation
         run: pnpm check:ai-dev-files
 
+      - name: No plans, notes or stray screenshots in git
+        run: pnpm check:tracked-files
+
+      - name: Workspace dependency boundaries
+        run: pnpm check:dependency-boundaries
+
+      - name: Comment length
+        run: pnpm check:inline-comments
+
       # The hand-written pages' prose has no other check: check:doc-links reads mapped sources,
       # check:docs-nav reads navigation and check:docs-examples reads only code fences. `broken-links` is also the
       # only check that catches a relative link, which resolves in preview and 404s in prod.

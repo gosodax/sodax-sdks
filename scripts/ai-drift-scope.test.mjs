@@ -256,7 +256,7 @@ test('exports both flags the workflow branches on', t => {
   );
 });
 
-test('classifies AI files and leaves vendored skills and ordinary docs out', t => {
+test('classifies AI files and leaves ordinary docs out', t => {
   for (const path of [
     'AGENTS.md',
     'packages/sdk/AGENTS.md',
@@ -267,12 +267,7 @@ test('classifies AI files and leaves vendored skills and ordinary docs out', t =
     assert.equal(isAiFile(path), true, path);
   }
 
-  for (const path of [
-    'packages/sdk/docs/SWAPS.md',
-    'README.md',
-    'packages/sdk/src/features/swaps/SwapService.ts',
-    '.claude/skills/cloudflare/SKILL.md',
-  ]) {
+  for (const path of ['packages/sdk/docs/SWAPS.md', 'README.md', 'packages/sdk/src/features/swaps/SwapService.ts']) {
     assert.equal(isAiFile(path), false, path);
   }
 });
