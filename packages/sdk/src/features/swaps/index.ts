@@ -1,3 +1,4 @@
+export { swaps } from './entry.js';
 export * from './speed-tier.js';
 export * from './SwapService.js';
 // `isBackendSubmitTxAbandoned` is deliberately not exported: it is internal routing logic.

@@ -46,7 +46,32 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.mjs"
     },
+    "./all": {
+      "types": "./dist/all.d.ts",
+      "default": "./dist/all.mjs"
+    },
+    "./chains/*": {
+      "types": "./dist/chains/*/index.d.ts",
+      "default": "./dist/chains/*/index.mjs"
+    },
+    "./features/*": {
+      "types": "./dist/features/*/index.d.ts",
+      "default": "./dist/features/*/index.mjs"
+    },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "all": [
+        "./dist/all.d.ts"
+      ],
+      "chains/*": [
+        "./dist/chains/*/index.d.ts"
+      ],
+      "features/*": [
+        "./dist/features/*/index.d.ts"
+      ]
+    }
   },
   "engines": {
     "node": ">=22.12.0"
@@ -57,7 +82,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsdown && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-shared-types.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs",
+    "build": "tsdown && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-shared-types.mjs && node ../../scripts/check-dist-node-globals.mjs && node ../../scripts/check-dist-optional-peers.mjs && node ./scripts/check-dist-paths.mjs",
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "coverage": "vitest run --coverage",
@@ -67,7 +92,7 @@
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
     "size:check": "node ./scripts/size-check.mjs",
-    "check-exports": "publint --strict && attw --pack --ignore-rules=cjs-resolves-to-esm",
+    "check-exports": "publint --strict && node ./scripts/check-exports.mjs",
     "prepublishOnly": "pnpm run ci",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
   },

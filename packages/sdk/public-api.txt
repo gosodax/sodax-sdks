@@ -632,6 +632,8 @@ export { assertMpcSwapRoute };
 export { assertProductionSwapRoute };
 export { assetManagerAbi };
 export { binomialApproximatedRayPow };
+export { bitcoin };
+export { bridge };
 export { bridgeInvariant };
 export { buildJettonDepositBody };
 export { buildTonCommentBody };
@@ -645,6 +647,7 @@ export { calculateHealthFactorFromBalances };
 export { calculateHealthFactorFromBalancesBigUnits };
 export { calculateLinearInterest };
 export { calculatePercentageFeeAmount };
+export { cardano };
 export { cardanoAddressFromRecipientBytes };
 export { cardanoDepositMetadata };
 export { cardanoIdentityBytes };
@@ -669,6 +672,7 @@ export { createInvariant };
 export { decodeAccountId };
 export { deepMerge };
 export { defaultHookAbi };
+export { dex };
 export { dexInvariant };
 export { encodeAccountId };
 export { encodeAddress };
@@ -679,6 +683,7 @@ export { encodeTrc20TransferParams };
 export { erc20Abi };
 export { erc4626Abi };
 export { estimateSwapSpeedTier };
+export { evm };
 export { executionFailed };
 export { formatBasisPoints };
 export { formatEModeCategory };
@@ -714,6 +719,7 @@ export { hederaTokenId };
 export { hexToBigInt };
 export { hexToSolanaAddress };
 export { hyper };
+export { injective };
 export { inspectZcashV5Deposit };
 export { intentCreationFailed };
 export { isApprovalSupportedChainKeyType };
@@ -811,18 +817,22 @@ export { isValidNearAccountId };
 export { isVaultSwapWithApprovalError };
 export { isXrpChainKeyType };
 export { isZcashChainKeyType };
+export { leverageYield };
 export { leverageYieldInvariant };
 export { leveragedNetApyPct };
 export { lookupFailed };
 export { mapRelayFailure };
 export { mergeSodaxConfig };
 export { messageOf };
+export { migration };
 export { migrationInvariant };
 export { mintPositionParamsAbi };
 export { mmInvariant };
 export { modifyLiquidityParamsAbi };
 export { monad };
+export { moneyMarket };
 export { nativeToUSD };
+export { near };
 export { noopAnalytics };
 export { normalize };
 export { normalizeBN };
@@ -839,6 +849,7 @@ export { parseTokenArrayFromJson };
 export { parseTonComment };
 export { parseZcashV5Outputs };
 export { partnerInvariant };
+export { partners };
 export { permit2Abi };
 export { poolAbi };
 export { poolKeyAbi };
@@ -852,6 +863,7 @@ export { rayPow };
 export { rayToWad };
 export { readSignedBitcoinTx };
 export { readTrc20TransferCall };
+export { recovery };
 export { recoveryInvariant };
 export { relayTxAndWaitPacket };
 export { reportPositionIntent };
@@ -870,28 +882,37 @@ export { silentLogger };
 export { sizeLeverageBorrow };
 export { sleep };
 export { sodaxInvariant };
+export { solana };
 export { sonicWalletFactoryAbi };
 export { spliceMemo };
 export { spokeAssetManagerAbi };
+export { sponsoring };
 export { sponsoringInvariant };
+export { stacks };
 export { stakedSodaAbi };
+export { staking };
 export { stakingInvariant };
 export { stakingRouterAbi };
 export { stataTokenFactoryAbi };
+export { stellar };
 export { submitTransaction };
 export { submitWithdraw };
+export { sui };
 export { summarizeSwapStatus };
 export { swapExactInSingleParamsAbi };
 export { swapInvariant };
+export { swaps };
 export { timeToBreakevenYears };
 export { toCreateBridgeIntentParamsV2 };
 export { toDepositId };
 export { toHubReleaseId };
+export { ton };
 export { tonAddressHash };
 export { tonIdentityBytes };
 export { tonSignDataMessage };
 export { tonWalletAddress };
 export { tonWithdrawSignText };
+export { tron };
 export { tronAddressToWord };
 export { tronBase58ToHex };
 export { tronHashToBase58 };
@@ -914,15 +935,700 @@ export { waitUntilIntentExecuted };
 export { walletFactoryAbi };
 export { withErrorContext };
 export { wrappedSonicAbi };
+export { xrp };
 export { xrpCurrencyCode };
 export { xrpHashToClassicAddress };
 export { xrpIdentityBytes };
 export { xrpTokenRef };
+export { zcash };
 export { zcashHash160 };
 export { zcashHashToAddress };
 export { zcashIdentityBytes };
 export { zcashP2pkhScript };
 export { zcashZip317Fee };
+
+// === @sodax/sdk/all ===
+
+export { chains };
+export { features };
+
+// === @sodax/sdk/chains/bitcoin ===
+
+export { BitcoinSpokeService };
+export { bitcoin };
+export { readSignedBitcoinTx };
+
+// === @sodax/sdk/chains/cardano ===
+
+export { CARDANO_MIN_RELEASE_LOVELACE };
+export { CardanoSpokeService };
+export { ParsedCardanoAddress };
+export { cardano };
+export { cardanoAddressFromRecipientBytes };
+export { cardanoDepositMetadata };
+export { cardanoIdentityBytes };
+export { cardanoRecipientBytes };
+export { cardanoSignDataFields };
+export { cardanoSignDataPayload };
+export { parseCardanoAddress };
+
+// === @sodax/sdk/chains/evm ===
+
+export { CreateViemPublicClientParams };
+export { EvmSpokeService };
+export { HEDERA_DEFAULT_MIRROR_NODE_URL };
+export { HederaDestinationReadiness };
+export { HederaSpokeService };
+export { MonadSpokeService };
+export { RequestHederaAssociationParams };
+export { RequestHederaAssociationReturnType };
+export { connectionAbi };
+export { erc20Abi };
+export { evm };
+export { hederaTokenId };
+export { spokeAssetManagerAbi };
+
+// === @sodax/sdk/chains/injective ===
+
+export { AllowanceResponse };
+export { ConnMsg };
+export { ExecuteMsg };
+export { InjTokenInfo };
+export { Injective20Token };
+export { InjectiveBalance };
+export { InjectiveSpokeService };
+export { InstantiateMsg };
+export { QueryMsg };
+export { State };
+export { injective };
+
+// === @sodax/sdk/chains/near ===
+
+export { CallResponse };
+export { NEAR_DEFAULT_GAS };
+export { NEAR_STORAGE_DEPOSIT };
+export { NearSpokeService };
+export { QueryResponse };
+export { near };
+
+// === @sodax/sdk/chains/solana ===
+
+export { SolanaSpokeService };
+export { convertTransactionInstructionToRaw };
+export { getAssetManagerIdl };
+export { getAssetManagerProgram };
+export { getConnectionIdl };
+export { getConnectionProgram };
+export { getProvider };
+export { getSolanaAddressBytes };
+export { hexToSolanaAddress };
+export { isSolanaNativeToken };
+export { solana };
+
+// === @sodax/sdk/chains/stacks ===
+
+export { StacksSpokeService };
+export { serializeAddressData };
+export { stacks };
+export { waitForStacksTransaction };
+
+// === @sodax/sdk/chains/stellar ===
+
+export { CustomSorobanServer };
+export { CustomStellarAccount };
+export { RequestTrustlineParams };
+export { StellarDestinationReadiness };
+export { StellarSpokeService };
+export { stellar };
+
+// === @sodax/sdk/chains/sui ===
+
+export { SuiGrpcTransport };
+export { SuiSpokeService };
+export { sui };
+
+// === @sodax/sdk/chains/ton ===
+
+export { JETTON_TRANSFER_NOTIFICATION_OP };
+export { JETTON_TRANSFER_OP };
+export { TonDepositNotFoundError };
+export { TonDepositRecovery };
+export { TonSpokeService };
+export { buildJettonDepositBody };
+export { buildTonCommentBody };
+export { normalizeTonAddress };
+export { parseJettonNotificationMemo };
+export { parseTonComment };
+export { ton };
+export { tonAddressHash };
+export { tonIdentityBytes };
+export { tonSignDataMessage };
+export { tonWalletAddress };
+export { tonWithdrawSignText };
+
+// === @sodax/sdk/chains/tron ===
+
+export { ExpectedDepositTransfer };
+export { SignedWalletMessage };
+export { Trc20TransferCall };
+export { TronSpokeService };
+export { assembleBroadcastHex };
+export { assertDepositTransfer };
+export { computeSignedMessageHash };
+export { encodeTrc20TransferParams };
+export { readTrc20TransferCall };
+export { setExpiration };
+export { spliceMemo };
+export { tron };
+export { tronAddressToWord };
+export { tronBase58ToHex };
+export { tronHashToBase58 };
+export { tronIdentityBytes };
+
+// === @sodax/sdk/chains/xrp ===
+
+export { RequestXrpTrustlineParams };
+export { RequestXrpTrustlineReturnType };
+export { XrpDestinationReadiness };
+export { XrpSpokeService };
+export { decodeAccountId };
+export { encodeAccountId };
+export { xrp };
+export { xrpCurrencyCode };
+export { xrpHashToClassicAddress };
+export { xrpIdentityBytes };
+export { xrpTokenRef };
+
+// === @sodax/sdk/chains/zcash ===
+
+export { ZCASH_DUST_ZATOSHIS };
+export { ZCASH_MAINNET_P2PKH_PREFIX };
+export { ZcashParsedOutput };
+export { ZcashSpokeService };
+export { inspectZcashV5Deposit };
+export { parseZcashV5Outputs };
+export { zcash };
+export { zcashHash160 };
+export { zcashHashToAddress };
+export { zcashIdentityBytes };
+export { zcashP2pkhScript };
+export { zcashZip317Fee };
+
+// === @sodax/sdk/features/bridge ===
+
+export { BridgeAction };
+export { BridgeAllowanceCheckError };
+export { BridgeAllowanceCheckErrorCode };
+export { BridgeApproveError };
+export { BridgeApproveErrorCode };
+export { BridgeCreateIntentError };
+export { BridgeCreateIntentErrorCode };
+export { BridgeDetailedStatusError };
+export { BridgeDetailedStatusErrorCode };
+export { BridgeError };
+export { BridgeErrorCode };
+export { BridgeExtras };
+export { BridgeLookupError };
+export { BridgeLookupErrorCode };
+export { BridgeOrchestrationError };
+export { BridgeOrchestrationErrorCode };
+export { BridgeParams };
+export { BridgeService };
+export { BridgeServiceConstructorParams };
+export { BridgeWithApprovalError };
+export { BridgeWithApprovalErrorCode };
+export { BridgeWithApprovalParams };
+export { BridgeWithApprovalResponse };
+export { CreateBridgeIntentParams };
+export { DetailedBridgeStatus };
+export { DetailedBridgeStatusKey };
+export { bridge };
+export { bridgeInvariant };
+export { isBridgeAllowanceCheckError };
+export { isBridgeApproveError };
+export { isBridgeCreateIntentError };
+export { isBridgeError };
+export { isBridgeLookupError };
+export { isBridgeOrchestrationError };
+export { isBridgeWithApprovalError };
+
+// === @sodax/sdk/features/dex ===
+
+export { AllowanceInfo };
+export { AllowanceTransferDetails };
+export { ApyRange };
+export { AssetDepositAction };
+export { AssetService };
+export { AssetServiceConstructorParams };
+export { AssetWithdrawAction };
+export { ClClaimRewardsParams };
+export { ClDecreaseLiquidityParams };
+export { ClGetPoolDataParams };
+export { ClIncreaseLiquidityParams };
+export { ClLiquidityClaimRewardsAction };
+export { ClLiquidityDecreaseLiquidityAction };
+export { ClLiquidityIncreaseLiquidityAction };
+export { ClLiquidityWithdrawAction };
+export { ClMintPositionEventLog };
+export { ClPositionInfo };
+export { ClService };
+export { ClServiceConstructorParams };
+export { ClSupplyAction };
+export { ClSupplyParams };
+export { ClWithdrawParams };
+export { ConcentratedLiquidityParams };
+export { ConcentratedLiquidityTokenInfo };
+export { CreateAssetDepositParams };
+export { CreateAssetWithdrawParams };
+export { DexApproveError };
+export { DexApproveErrorCode };
+export { DexCreateIntentError };
+export { DexCreateIntentErrorCode };
+export { DexError };
+export { DexErrorCode };
+export { DexService };
+export { DexServiceConstructorParams };
+export { EnrichedToken };
+export { Permit2Service };
+export { PermitBatch };
+export { PermitDetails };
+export { PermitSingle };
+export { PoolData };
+export { PoolRewardConfig };
+export { PoolSpokeAssets };
+export { TokenSpenderPair };
+export { TokenWithConversion };
+export { dex };
+export { dexInvariant };
+export { isDexApproveError };
+export { isDexCreateIntentError };
+export { isDexError };
+export { permit2Abi };
+export { stataTokenFactoryAbi };
+
+// === @sodax/sdk/features/leverageYield ===
+
+export { BreakevenInput };
+export { CreateVaultIntentResult };
+export { DetailedLeverageYieldStatus };
+export { DetailedLeverageYieldStatusKey };
+export { LeverageBorrowSizing };
+export { LeverageLegProjection };
+export { LeverageLegQuote };
+export { LeverageLegRequest };
+export { LeveragePositionIntentResult };
+export { LeverageYieldAction };
+export { LeverageYieldAllowanceCheckError };
+export { LeverageYieldAllowanceCheckErrorCode };
+export { LeverageYieldAllowanceParams };
+export { LeverageYieldApproveError };
+export { LeverageYieldApproveErrorCode };
+export { LeverageYieldApproveParams };
+export { LeverageYieldApr };
+export { LeverageYieldCreateIntentError };
+export { LeverageYieldCreateIntentErrorCode };
+export { LeverageYieldDetailedStatusError };
+export { LeverageYieldDetailedStatusErrorCode };
+export { LeverageYieldEffectiveApr };
+export { LeverageYieldError };
+export { LeverageYieldErrorCode };
+export { LeverageYieldExtras };
+export { LeverageYieldLookupError };
+export { LeverageYieldLookupErrorCode };
+export { LeverageYieldLsdApr };
+export { LeverageYieldPosition };
+export { LeverageYieldPostExecutionError };
+export { LeverageYieldPostExecutionErrorCode };
+export { LeverageYieldQuoteParams };
+export { LeverageYieldService };
+export { LeverageYieldServiceConstructorParams };
+export { LeverageYieldSwapDepositParams };
+export { LeverageYieldSwapError };
+export { LeverageYieldSwapErrorCode };
+export { LeverageYieldSwapPayload };
+export { LeverageYieldSwapWithdrawParams };
+export { MAX_POSITION_FEE_BPS };
+export { OpenPositionFromDebtTokenParams };
+export { OpenPositionParams };
+export { PositionBatchCall };
+export { PositionDirectCall };
+export { PositionFundingParams };
+export { PositionIntentCall };
+export { PositionIntentNotifier };
+export { PositionLegQuote };
+export { PositionOperationParams };
+export { PositionOrigin };
+export { PositionSide };
+export { ReserveRiskParams };
+export { VaultSwapActionParams };
+export { VaultSwapResponse };
+export { VaultSwapWithApprovalError };
+export { VaultSwapWithApprovalErrorCode };
+export { VaultSwapWithApprovalParams };
+export { VaultSwapWithApprovalResponse };
+export { isLeverageYieldAllowanceCheckError };
+export { isLeverageYieldApproveError };
+export { isLeverageYieldCreateIntentError };
+export { isLeverageYieldError };
+export { isLeverageYieldLookupError };
+export { isLeverageYieldPostExecutionError };
+export { isLeverageYieldSwapError };
+export { isNoRouteRefusal };
+export { isVaultSwapWithApprovalError };
+export { leverageYield };
+export { leverageYieldInvariant };
+export { leveragedNetApyPct };
+export { projectLeverageLeg };
+export { reportPositionIntent };
+export { resolvePositionFundingAddress };
+export { sizeLeverageBorrow };
+export { timeToBreakevenYears };
+
+// === @sodax/sdk/features/migration ===
+
+export { BnUSDMigrationService };
+export { BnUSDMigrationServiceConstructorParams };
+export { BnUSDRevertMigrationParams };
+export { MigrateOrchestrationError };
+export { MigrateOrchestrationErrorCode };
+export { MigrationAction };
+export { MigrationAllowanceCheckError };
+export { MigrationAllowanceCheckErrorCode };
+export { MigrationApproveError };
+export { MigrationApproveErrorCode };
+export { MigrationCreateIntentError };
+export { MigrationCreateIntentErrorCode };
+export { MigrationDirection };
+export { MigrationError };
+export { MigrationErrorCode };
+export { MigrationOp };
+export { MigrationParams };
+export { MigrationRevertParams };
+export { MigrationService };
+export { MigrationServiceConstructorParams };
+export { MigrationTokens };
+export { SupportedMigrationTokens };
+export { UnifiedBnUSDMigrateAction };
+export { UnifiedBnUSDMigrateParams };
+export { isMigrateOrchestrationError };
+export { isMigrationAllowanceCheckError };
+export { isMigrationApproveError };
+export { isMigrationCreateIntentError };
+export { isMigrationError };
+export { isUnifiedBnUSDMigrateParams };
+export { migration };
+export { migrationInvariant };
+
+// === @sodax/sdk/features/moneyMarket ===
+
+export { AggregatedReserveData };
+export { BaseCurrencyInfo };
+export { BigNumberValue };
+export { BigNumberZeroDecimal };
+export { CalculateAllReserveIncentivesRequest };
+export { CalculateAllUserIncentivesRequest };
+export { CalculateCompoundedRateRequest };
+export { CombinedReserveData };
+export { ComputedUserReserve };
+export { EModeCategory };
+export { EModeCategoryHumanized };
+export { EModeData };
+export { EModeDataString };
+export { EmodeDataHumanized };
+export { FormatReserveRequest };
+export { FormatReserveResponse };
+export { FormatReserveUSDRequest };
+export { FormatReserveUSDResponse };
+export { FormatReservesAndIncentivesUSDRequest };
+export { FormatReservesUSDRequest };
+export { FormatUserSummaryAndIncentivesRequest };
+export { FormatUserSummaryAndIncentivesResponse };
+export { FormatUserSummaryRequest };
+export { FormatUserSummaryResponse };
+export { FormattedReserveEMode };
+export { HALF_RAY };
+export { HALF_WAD };
+export { IncentiveDataHumanized };
+export { LTV_PRECISION };
+export { LendingPoolService };
+export { LendingPoolServiceConstructorParams };
+export { MoneyMarketAction };
+export { MoneyMarketAllowanceCheckError };
+export { MoneyMarketAllowanceCheckErrorCode };
+export { MoneyMarketAllowanceParams };
+export { MoneyMarketApproveActionParams };
+export { MoneyMarketApproveError };
+export { MoneyMarketApproveErrorCode };
+export { MoneyMarketBorrowActionParams };
+export { MoneyMarketBorrowParams };
+export { MoneyMarketCreateIntentError };
+export { MoneyMarketCreateIntentErrorCode };
+export { MoneyMarketDataService };
+export { MoneyMarketDataServiceConstructorParams };
+export { MoneyMarketEncodeBorrowParams };
+export { MoneyMarketEncodeRepayParams };
+export { MoneyMarketEncodeRepayWithATokensParams };
+export { MoneyMarketEncodeSupplyParams };
+export { MoneyMarketEncodeWithdrawParams };
+export { MoneyMarketError };
+export { MoneyMarketErrorCode };
+export { MoneyMarketGasEstimationError };
+export { MoneyMarketGasEstimationErrorCode };
+export { MoneyMarketOrchestrationError };
+export { MoneyMarketOrchestrationErrorCode };
+export { MoneyMarketParams };
+export { MoneyMarketRepayActionParams };
+export { MoneyMarketRepayParams };
+export { MoneyMarketService };
+export { MoneyMarketServiceConstructorParams };
+export { MoneyMarketSupplyActionParams };
+export { MoneyMarketSupplyParams };
+export { MoneyMarketWithdrawActionParams };
+export { MoneyMarketWithdrawParams };
+export { PoolBaseCurrencyHumanized };
+export { RAY };
+export { RAY_DECIMALS };
+export { ReserveCalculationData };
+export { ReserveData };
+export { ReserveDataHumanized };
+export { ReserveDataLegacy };
+export { ReserveDataWithPrice };
+export { ReserveEMode };
+export { ReserveIncentiveDict };
+export { ReservesDataHumanized };
+export { ReservesIncentiveDataHumanized };
+export { RewardInfoHumanized };
+export { SECONDS_PER_YEAR };
+export { USD_DECIMALS };
+export { UiPoolDataProviderInterface };
+export { UiPoolDataProviderService };
+export { UiPoolDataProviderServiceConstructorParams };
+export { UserIncentiveData };
+export { UserIncentiveDataHumanized };
+export { UserIncentiveDict };
+export { UserReserveCalculationData };
+export { UserReserveData };
+export { UserReserveDataHumanized };
+export { UserReserveDataString };
+export { UserReservesIncentivesDataHumanized };
+export { UserRewardInfoHumanized };
+export { WAD };
+export { WAD_RAY_RATIO };
+export { WEI_DECIMALS };
+export { binomialApproximatedRayPow };
+export { calculateAllReserveIncentives };
+export { calculateAllUserIncentives };
+export { calculateAvailableBorrowsMarketReferenceCurrency };
+export { calculateCompoundedInterest };
+export { calculateCompoundedRate };
+export { calculateHealthFactorFromBalances };
+export { calculateHealthFactorFromBalancesBigUnits };
+export { calculateLinearInterest };
+export { formatBasisPoints };
+export { formatEModeCategory };
+export { formatEModes };
+export { formatPercentage };
+export { formatReserve };
+export { formatReserveUSD };
+export { formatReserves };
+export { formatReservesAndIncentives };
+export { formatUserSummary };
+export { formatUserSummaryAndIncentives };
+export { getAndFormatReserveEModes };
+export { getCompoundedBalance };
+export { getLinearBalance };
+export { getMarketReferenceCurrencyAndUsdBalance };
+export { getReserveNormalizedIncome };
+export { getReservesEModes };
+export { isMoneyMarketAllowanceCheckError };
+export { isMoneyMarketApproveError };
+export { isMoneyMarketCreateIntentError };
+export { isMoneyMarketError };
+export { isMoneyMarketGasEstimationError };
+export { isMoneyMarketOrchestrationError };
+export { mmInvariant };
+export { moneyMarket };
+export { nativeToUSD };
+export { normalize };
+export { normalizeBN };
+export { normalizedToUsd };
+export { rayDiv };
+export { rayMul };
+export { rayPow };
+export { rayToWad };
+export { uiPoolDataAbi };
+export { valueToBigNumber };
+export { valueToZDBigNumber };
+export { wadToRay };
+
+// === @sodax/sdk/features/partners ===
+
+export { AssetEntry };
+export { AutoSwapPreferences };
+export { FeeTokenApproveAction };
+export { FeeTokenApproveParams };
+export { GetUserIntentParams };
+export { IntentAutoSwapResult };
+export { PartnerAction };
+export { PartnerError };
+export { PartnerErrorCode };
+export { PartnerFeeClaimAssetBalance };
+export { PartnerFeeClaimCancelAction };
+export { PartnerFeeClaimCancelParams };
+export { PartnerFeeClaimService };
+export { PartnerFeeClaimServiceConstructorParams };
+export { PartnerFeeClaimSwapAction };
+export { PartnerFeeClaimSwapParams };
+export { PartnerService };
+export { PartnerServiceConfig };
+export { PartnerServiceConstructorParams };
+export { ProtocolIntentsAbi };
+export { SetSwapPreferenceAction };
+export { SetSwapPreferenceParams };
+export { isPartnerError };
+export { partnerInvariant };
+export { partners };
+
+// === @sodax/sdk/features/recovery ===
+
+export { FetchHubAssetBalancesParams };
+export { HubAssetBalance };
+export { RecoveryAction };
+export { RecoveryError };
+export { RecoveryErrorCode };
+export { RecoveryService };
+export { RecoveryServiceConstructorParams };
+export { WithdrawHubAssetAction };
+export { WithdrawHubAssetParams };
+export { isRecoveryError };
+export { recovery };
+export { recoveryInvariant };
+
+// === @sodax/sdk/features/sponsoring ===
+
+export { ActivateStellarAccountParams };
+export { ActivateStellarAccountResult };
+export { SPONSOR_CONFIG_TTL_MS };
+export { STELLAR_BASE_RESERVE_TTL_MS };
+export { STELLAR_TRUSTLINE_MIN_XLM_STROOPS };
+export { SponsorFailureAction };
+export { SponsorFailureClass };
+export { SponsoringAction };
+export { SponsoringConfigError };
+export { SponsoringConfigErrorCode };
+export { SponsoringLookupError };
+export { SponsoringLookupErrorCode };
+export { SponsoringOrchestrationError };
+export { SponsoringOrchestrationErrorCode };
+export { SponsoringService };
+export { StellarAccountStatus };
+export { classifySponsorError };
+export { isSponsoringConfigError };
+export { isSponsoringLookupError };
+export { isSponsoringOrchestrationError };
+export { sponsoring };
+export { sponsoringInvariant };
+
+// === @sodax/sdk/features/staking ===
+
+export { CancelUnstakeAction };
+export { CancelUnstakeParams };
+export { ClaimAction };
+export { ClaimParams };
+export { InstantUnstakeAction };
+export { InstantUnstakeParams };
+export { StakeAction };
+export { StakeOrchestrationError };
+export { StakeOrchestrationErrorCode };
+export { StakeParams };
+export { StakingActionType };
+export { StakingActionUnion };
+export { StakingAllowanceCheckError };
+export { StakingAllowanceCheckErrorCode };
+export { StakingApproveError };
+export { StakingApproveErrorCode };
+export { StakingConfig };
+export { StakingCreateIntentError };
+export { StakingCreateIntentErrorCode };
+export { StakingError };
+export { StakingErrorCode };
+export { StakingInfo };
+export { StakingInfoFetchError };
+export { StakingInfoFetchErrorCode };
+export { StakingLogic };
+export { StakingOrchestrationError };
+export { StakingOrchestrationErrorCode };
+export { StakingParamsUnion };
+export { StakingService };
+export { StakingServiceConstructorParams };
+export { UnstakeAction };
+export { UnstakeParams };
+export { UnstakeRequestWithPenalty };
+export { UnstakingInfo };
+export { isStakeOrchestrationError };
+export { isStakingAllowanceCheckError };
+export { isStakingApproveError };
+export { isStakingCreateIntentError };
+export { isStakingError };
+export { isStakingInfoFetchError };
+export { isStakingOrchestrationError };
+export { stakedSodaAbi };
+export { staking };
+export { stakingInvariant };
+export { stakingRouterAbi };
+
+// === @sodax/sdk/features/swaps ===
+
+export { CancelIntentActionParams };
+export { CancelIntentParams };
+export { CreateIntentParams };
+export { CreateIntentResult };
+export { CreateLimitOrderParams };
+export { DETAILED_STATUS_NOT_DELIVERED };
+export { DetailedStatusError };
+export { DetailedStatusErrorCode };
+export { DetailedSwapStatus };
+export { DetailedSwapStatusKey };
+export { FeeData };
+export { GetIntentSubmitTxExtraDataParams };
+export { GetQuoteParams };
+export { Intent };
+export { IntentData };
+export { IntentDataType };
+export { IntentDelivery };
+export { IntentState };
+export { LimitOrderActionParams };
+export { PostExecutionError };
+export { PostExecutionErrorCode };
+export { SPEED_TIER_SECONDS };
+export { SPEED_TIER_THRESHOLDS };
+export { SwapAction };
+export { SwapActionParams };
+export { SwapApprovalStrategy };
+export { SwapCreateIntentError };
+export { SwapCreateIntentErrorCode };
+export { SwapError };
+export { SwapErrorCode };
+export { SwapExtras };
+export { SwapResponse };
+export { SwapService };
+export { SwapServiceConstructorParams };
+export { SwapSpeedTier };
+export { SwapSpeedTierParams };
+export { SwapSpeedTierResult };
+export { SwapStatusSummary };
+export { SwapWithApprovalError };
+export { SwapWithApprovalErrorCode };
+export { SwapWithApprovalParams };
+export { SwapWithApprovalResponse };
+export { estimateSwapSpeedTier };
+export { isPostExecutionError };
+export { isSwapCreateIntentError };
+export { isSwapError };
+export { isSwapWithApprovalError };
+export { summarizeSwapStatus };
+export { swapInvariant };
+export { swaps };
 
 // === declarations ===
 
@@ -2681,7 +3387,11 @@ const WEI_DECIMALS: 18;
 const ZCASH_DUST_ZATOSHIS: 54n;
 const ZCASH_MAINNET_P2PKH_PREFIX: "1cb8";
 const assetManagerAbi: readonly Data;
+const bitcoin: ChainEntry<'bitcoin'>;
+const bridge: FeatureEntry<'bridge'>;
 const bridgeInvariant: FeatureInvariant;
+const cardano: ChainEntry<'cardano'>;
+const chains: ChainEntries;
 const clPoolAbi: readonly Data;
 const clPoolManagerAbi: readonly Data;
 const clPositionManagerAbi: readonly Data;
@@ -2691,9 +3401,12 @@ const clTickLensAbi: readonly Data;
 const connectionAbi: readonly Data;
 const consoleLogger: import('@sodax/types').SodaxLogger;
 const defaultHookAbi: readonly Data;
+const dex: FeatureEntry<'dex'>;
 const dexInvariant: FeatureInvariant;
 const erc20Abi: readonly Data;
 const erc4626Abi: readonly Data;
+const evm: ChainEntry<'evm'>;
+const features: FeatureEntries;
 const hyper: {
     blockExplorers: Data;
     contracts: Data;
@@ -2709,6 +3422,7 @@ const hyper: {
     formatters?: undefined;
     serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
 };
+const injective: ChainEntry<'injective'>;
 const isBridgeAllowanceCheckError: (e: unknown) => e is SodaxError<AllowanceCheckErrorCode>;
 const isBridgeApproveError: (e: unknown) => e is SodaxError<ApproveErrorCode>;
 const isBridgeCreateIntentError: (e: unknown) => e is SodaxError<CreateIntentErrorCode>;
@@ -2756,7 +3470,9 @@ const isSwapCreateIntentError: (e: unknown) => e is SodaxError<CreateIntentError
 const isSwapError: (e: unknown) => e is SodaxError<SwapErrorCode>;
 const isSwapWithApprovalError: (e: unknown) => e is SodaxError<SwapWithApprovalErrorCode>;
 const isVaultSwapWithApprovalError: (e: unknown) => e is SodaxError<VaultSwapWithApprovalErrorCode>;
+const leverageYield: FeatureEntry<'leverageYield'>;
 const leverageYieldInvariant: FeatureInvariant;
+const migration: FeatureEntry<'migration'>;
 const migrationInvariant: FeatureInvariant;
 const mintPositionParamsAbi: readonly Data;
 const mmInvariant: FeatureInvariant;
@@ -2776,16 +3492,20 @@ const monad: {
     formatters?: undefined;
     serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
 };
+const moneyMarket: FeatureEntry<'moneyMarket'>;
+const near: ChainEntry<'near'>;
 const noopAnalytics: ResolvedAnalytics;
 const pancakeSwapInfinityDefaultHookAbi: readonly Data;
 const pancakeSwapInfinityPoolManagerAbi: readonly Data;
 const pancakeSwapInfinityPositionManagerAbi: readonly Data;
 const partnerInvariant: FeatureInvariant;
+const partners: FeatureEntry<'partners'>;
 const permit2Abi: readonly Data;
 const poolAbi: readonly Data;
 const poolKeyAbi: readonly Data;
 const positionDirectCall: unique symbol;
 const positionIntentCall: unique symbol;
+const recovery: FeatureEntry<'recovery'>;
 const recoveryInvariant: FeatureInvariant;
 const robinhoodChain: {
     blockExplorers: Data;
@@ -2812,21 +3532,32 @@ const robinhoodChain: {
     serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
 };
 const silentLogger: import('@sodax/types').SodaxLogger;
+const solana: ChainEntry<'solana'>;
 const sonicWalletFactoryAbi: readonly Data;
 const spokeAssetManagerAbi: readonly Data;
+const sponsoring: FeatureEntry<'sponsoring'>;
 const sponsoringInvariant: FeatureInvariant;
+const stacks: ChainEntry<'stacks'>;
 const stakedSodaAbi: readonly Data;
+const staking: FeatureEntry<'staking'>;
 const stakingInvariant: FeatureInvariant;
 const stakingRouterAbi: readonly Data;
 const stataTokenFactoryAbi: readonly Data;
+const stellar: ChainEntry<'stellar'>;
+const sui: ChainEntry<'sui'>;
 const swapExactInSingleParamsAbi: readonly Data;
 const swapInvariant: FeatureInvariant;
+const swaps: FeatureEntry<'swaps'>;
+const ton: ChainEntry<'ton'>;
+const tron: ChainEntry<'tron'>;
 const uiPoolDataAbi: readonly Data;
 const universalRouterAbi: readonly Data;
 const variableDebtTokenAbi: readonly Data;
 const vaultTokenAbi: readonly Data;
 const walletFactoryAbi: readonly Data;
 const wrappedSonicAbi: readonly Data;
+const xrp: ChainEntry<'xrp'>;
+const zcash: ChainEntry<'zcash'>;
 enum IntentDataType {
     ARRAY = 0,
     FEE = 1,
@@ -4237,13 +4968,38 @@ type AggregatedReserveData = {
     virtualUnderlyingBalance: bigint;
 };
 type AllowanceCheckErrorCode = Extract<SodaxErrorCode, 'VALIDATION_FAILED' | 'ALLOWANCE_CHECK_FAILED' | 'UNKNOWN'>;
+type ApprovalBatch<K extends import('@sodax/types').SpokeChainKey> = {
+    readonly isOffered: (params: ApprovalOptions & {
+        chainKey: K;
+        walletProvider: import('@sodax/types').IWalletProvider;
+    }) => Promise<boolean>;
+    readonly send: (params: Omit<SendApprovalBatchParams, 'srcChainKey' | 'walletProvider' | 'txs'> & {
+        chainKey: K;
+        walletProvider: import('@sodax/types').GetWalletProviderType<K>;
+        grant: ApprovalTxs<K>;
+        deposit: import('@sodax/types').TxReturnType<K, true> | import('@sodax/types').DepositReturnType<K, true>;
+    }) => ApprovalBatchOutcome<K>;
+    readonly confirm: (params: Omit<ConfirmApprovalBatchParams, 'walletProvider'> & {
+        walletProvider: import('@sodax/types').GetWalletProviderType<K>;
+    }) => ApprovalBatchOutcome<K>;
+};
 type ApprovalBatchErrorCode = 'USER_REJECTED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED';
+type ApprovalBatchOutcome<K extends import('@sodax/types').SpokeChainKey> = Promise<import('@sodax/types').Result<Omit<ApprovalBatchResult, 'txHash'> & {
+    txHash: import('@sodax/types').TxReturnType<K, false>;
+}, SodaxError<ApprovalBatchErrorCode>>>;
 type ApprovalBatchResult = {
     txHash: import('@sodax/types').Hash;
     batchId: string;
 };
 type ApprovalOptions = {
     allowAccountUpgrade?: boolean;
+};
+type ApprovalRequest<K extends import('@sodax/types').SpokeChainKey> = {
+    readonly chainKey: K;
+    readonly token: string;
+    readonly amount: bigint;
+    readonly owner: string;
+    readonly spender?: import('@sodax/types').Address;
 };
 type ApprovalStrategy = 'not-required' | 'atomic-batch' | 'sequential';
 type ApprovalStrategyError = SodaxError<ApprovalStrategyErrorCode>;
@@ -5583,6 +6339,62 @@ type CancelUnstakeParams<K extends import('@sodax/types').SpokeChainKey> = {
     requestId: bigint;
     action: 'cancelUnstake';
 };
+type ChainApproval<K extends import('@sodax/types').SpokeChainKey> = {
+    readonly gates: 'deposit' | 'receipt';
+    readonly isToken: (token: string) => boolean;
+    readonly isGranted: (request: ApprovalRequest<K>) => Promise<import('@sodax/types').Result<boolean>>;
+    readonly grant: <Raw extends boolean>(request: ApprovalRequest<K>, signer: import('@sodax/types').WalletProviderSlot<K, Raw>) => Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>>>;
+    readonly buildGrantTxs: (request: ApprovalRequest<K>) => Promise<import('@sodax/types').Result<ApprovalTxs<K>>>;
+    readonly batch: ApprovalBatch<K> | null;
+};
+type ChainContract<K extends import('@sodax/types').SpokeChainKey> = ChainQuestions<K> & {
+    readonly service: GetSpokeServiceType<K>;
+    readonly operations: ChainOperations<K>;
+    readonly settlement: ChainSettlement;
+};
+type ChainContracts<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
+    readonly [Key in K]: ChainContract<Key>;
+};
+type ChainEntries = {
+    readonly [T in ChainTypeName]: ChainEntry<T>;
+};
+type ChainEntry<T extends ChainTypeName> = {
+    readonly marker: string;
+    readonly connect: (config: ConfigService) => {
+        readonly services: ChainServicesOf<T>;
+        readonly contracts: ChainContracts<ChainKeysOf<T>>;
+    };
+};
+type ChainKeysOf<T extends ChainTypeName> = {
+    [K in Exclude<import('@sodax/types').SpokeChainKey, import('@sodax/types').HubChainKey>]: import('@sodax/types').GetChainType<K> extends Uppercase<T> ? K : never;
+}[Exclude<import('@sodax/types').SpokeChainKey, import('@sodax/types').HubChainKey>];
+type ChainOperations<K extends import('@sodax/types').SpokeChainKey> = {
+    readonly estimateGas: (params: EstimateGasParams<K>) => Promise<import('@sodax/types').GetEstimateGasReturnType<K>>;
+    readonly getDeposit: (params: GetDepositParams<K>) => Promise<bigint>;
+    readonly getWalletBalance: (params: GetBalanceParams<K>) => Promise<bigint>;
+    readonly getWalletBalances: (params: GetBalancesParams<K>) => Promise<WalletBalanceMap>;
+    readonly waitForTransactionReceipt: (params: WaitForTxReceiptParams<K>) => Promise<import('@sodax/types').Result<WaitForTxReceiptReturnType<K>>>;
+    readonly deposit: <Raw extends boolean>(params: DepositParams<K, Raw>) => Promise<import('@sodax/types').DepositReturnType<K, Raw>>;
+    readonly sendMessage: <Raw extends boolean>(params: SendMessageParams<K, Raw>) => Promise<import('@sodax/types').SendMessageReturnType<K, Raw>>;
+};
+type ChainQuestions<K extends import('@sodax/types').SpokeChainKey> = {
+    readonly approval: ChainApproval<K> | null;
+    readonly confirmBeforeRelay: ConfirmBeforeRelay<K> | null;
+    readonly withdrawalLimits: WithdrawalLimits<K> | null;
+    readonly simulationEncoding: SimulationEncoding | null;
+    readonly rawSender: ((srcAddress: string) => string) | null;
+};
+type ChainServicesOf<T extends ChainTypeName> = Pick<SpokeService, T extends 'evm' ? 'evm' | 'hedera' | 'monad' : T>;
+type ChainSettlement = {
+    readonly via: 'hub';
+} | {
+    readonly via: 'intentRelay';
+} | {
+    readonly via: 'mpcRelay';
+    readonly relay: MpcRelaySettlement;
+    readonly simulatesDeposit?: boolean;
+};
+type ChainTypeName = Lowercase<import('@sodax/types').ChainType>;
 type ClClaimRewardsParams<K extends import('@sodax/types').SpokeChainKey> = {
     srcChainKey: K;
     srcAddress: import('@sodax/types').Address;
@@ -5692,6 +6504,10 @@ type ConfirmApprovalBatchParams = {
     feature: import('@sodax/types').SodaxFeature;
     context?: SodaxErrorContext;
 };
+type ConfirmBeforeRelay<K extends import('@sodax/types').SpokeChainKey> = (params: {
+    txHash: string;
+    chainKey: K;
+}) => Promise<import('@sodax/types').Result<boolean>>;
 type Connection = {
     address: 'GxS8i6D9qQjbSeniD487CnomUxU2pXt6V8P96T6MkUXB';
     metadata: {
@@ -6304,6 +7120,12 @@ type Connection = {
         }
     ];
 };
+type CoreServices = {
+    readonly config: ConfigService;
+    readonly hubProvider: EvmHubProvider;
+    readonly spoke: SpokeService;
+    readonly backendApi: BackendApiService;
+};
 type CreateAssetDepositParams<K extends import('@sodax/types').SpokeChainKey> = {
     srcChainKey: K;
     srcAddress: import('@sodax/types').GetAddressType<K>;
@@ -6540,7 +7362,28 @@ type ExpectedDepositTransfer = {
     token?: string;
     maxFeeLimitSun: number;
 };
+type FeatureEntries = {
+    readonly [F in FeatureName]: FeatureEntry<F>;
+};
+type FeatureEntry<F extends FeatureName> = {
+    readonly marker: string;
+    readonly requires: readonly ChainTypeName[];
+    readonly create: (core: CoreServices) => FeatureServices[F];
+};
 type FeatureInvariant = (cond: unknown, message: string, context?: Partial<SodaxErrorContext>) => asserts cond;
+type FeatureName = keyof FeatureServices;
+type FeatureServices = {
+    readonly swaps: SwapService;
+    readonly moneyMarket: MoneyMarketService;
+    readonly dex: DexService;
+    readonly migration: MigrationService;
+    readonly bridge: BridgeService;
+    readonly staking: StakingService;
+    readonly partners: PartnerService;
+    readonly recovery: RecoveryService;
+    readonly leverageYield: LeverageYieldService;
+    readonly sponsoring: SponsoringService;
+};
 type FeeData = {
     fee: bigint;
     receiver: import('@sodax/types').Address;
@@ -7355,6 +8198,10 @@ type SettlementFailure = {
     phase: 'verification' | 'relay';
     cause: unknown;
 };
+type SimulationEncoding = (token: string, assetManager: string) => {
+    encodedToken: import('@sodax/types').Hex;
+    encodedSrcAddress: import('@sodax/types').Hex;
+};
 type SodaxErrorCode = 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'EXECUTION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'APPROVE_FAILED' | 'ALLOWANCE_CHECK_FAILED' | 'GAS_ESTIMATION_FAILED' | 'LOOKUP_FAILED' | 'EXTERNAL_API_ERROR' | 'UNKNOWN';
 type SodaxErrorContext = {
     action?: string;
@@ -7717,6 +8564,10 @@ type WithdrawInfo = {
 };
 type WithdrawMessagePayload = import('@sodax/types').MpcWithdrawMessage;
 type WithdrawScheme = import('@sodax/types').MpcWithdrawScheme;
+type WithdrawalLimits<K extends import('@sodax/types').SpokeChainKey> = {
+    readonly getLimit: (token: string, chainKey: K) => Promise<bigint>;
+    readonly getAvailable: (token: string, chainKey: K) => Promise<bigint>;
+};
 type WithdrawalSettledOn = 'released' | 'burned';
 type WithdrawalStatus = 'submitted' | 'burned' | 'attested' | 'released' | 'failed';
 type XrpDestinationReadiness = {
