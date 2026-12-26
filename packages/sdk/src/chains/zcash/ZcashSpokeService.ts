@@ -50,6 +50,7 @@ import {
   readHubReleaseRecord,
   waitForPaidHubRelease,
 } from '../../shared/services/mpcRelay/hubRelease.js';
+import { waitWhileNotifying } from '../../shared/services/mpcRelay/waitWhileNotifying.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
@@ -388,23 +389,21 @@ export class ZcashSpokeService implements MpcRelaySettlement {
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
     const txid = canonicalTxid(txHash);
     // The relay waits for a confirmation and never re-checks a notification that arrived first.
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, this.chainId, txid);
-    }, ZCASH_RENOTIFY_INTERVAL_MS);
-
-    const options = {
-      timeout: Math.max(resolveTimeoutMs(timeout, 0), ZCASH_SETTLEMENT_FLOOR_MS),
-      pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-    };
-    try {
-      const index = this.depositOutputs.get(txid);
-      if (index !== undefined) {
-        return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txid, index), options);
-      }
-      return await this.waitForAnyOutput(txid, options.timeout, options.pollIntervalMs);
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: this.chainId, txHash: txid },
+      ZCASH_RENOTIFY_INTERVAL_MS,
+      async () => {
+        const options = {
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), ZCASH_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        };
+        const index = this.depositOutputs.get(txid);
+        if (index !== undefined) {
+          return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txid, index), options);
+        }
+        return await this.waitForAnyOutput(txid, options.timeout, options.pollIntervalMs);
+      },
+    );
   }
 
   /** Polls the relay for every output of a deposit with unknown output index (indices 0 and 1 while the node cannot read it). */

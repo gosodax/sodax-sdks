@@ -11,6 +11,7 @@ import {
   type DepositRecord,
   type HubRelease,
 } from './MpcRelayApiService.js';
+import { waitWhileNotifying } from './waitWhileNotifying.js';
 
 /** Notify the relay of a hub tx releasing to an MPC relay chain; it has no hub watcher and learns of it only through `/notify`. */
 export async function notifyRelayOfHubRelease(config: ConfigService, release: HubRelease): Promise<Result<void>> {
@@ -37,17 +38,15 @@ export async function waitForPaidHubRelease(
   const { dstChainKey, hubChainId, hubTxHash } = release;
   const { mpcRelayApiEndpoint, pollingConfig } = config.getChainConfig(dstChainKey);
   const { settlementFloorMs, renotifyIntervalMs } = hubReleaseTiming(dstChainKey);
-  const renotify = setInterval(() => {
-    void notify(mpcRelayApiEndpoint, hubChainId, hubTxHash, 'withdrawal');
-  }, renotifyIntervalMs);
-  try {
-    return await waitForHubRelease(mpcRelayApiEndpoint, release, {
-      timeout: Math.max(resolveTimeoutMs(timeout, 0), settlementFloorMs),
-      pollIntervalMs: pollingConfig.pollingIntervalMs,
-    });
-  } finally {
-    clearInterval(renotify);
-  }
+  return waitWhileNotifying(
+    { apiUrl: mpcRelayApiEndpoint, chainId: hubChainId, txHash: hubTxHash, type: 'withdrawal' },
+    renotifyIntervalMs,
+    () =>
+      waitForHubRelease(mpcRelayApiEndpoint, release, {
+        timeout: Math.max(resolveTimeoutMs(timeout, 0), settlementFloorMs),
+        pollIntervalMs: pollingConfig.pollingIntervalMs,
+      }),
+  );
 }
 
 /** One read of a hub release's record, without notifying: a status read must not change anything. */

@@ -53,6 +53,7 @@ import {
   readHubReleaseRecord,
   waitForPaidHubRelease,
 } from '../../shared/services/mpcRelay/hubRelease.js';
+import { waitWhileNotifying } from '../../shared/services/mpcRelay/waitWhileNotifying.js';
 import { computeSignedMessageHash, randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
 import { XRP_RENOTIFY_INTERVAL_MS, XRP_SETTLEMENT_FLOOR_MS } from '../../delivery/xrp.js';
 import { checkXrpDestination, type XrpDestinationReadiness } from '../../delivery/xrp-destination.js';
@@ -322,18 +323,15 @@ export class XrpSpokeService implements MpcRelaySettlement {
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
     const hash = toRelayTxHash(txHash);
     // `/notify` accepts a tx before its ledger validates and never re-checks, so re-notify (idempotent).
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, this.chainId, hash);
-    }, XRP_RENOTIFY_INTERVAL_MS);
-
-    try {
-      return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash), {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), XRP_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: this.chainId, txHash: hash },
+      XRP_RENOTIFY_INTERVAL_MS,
+      () =>
+        waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash), {
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), XRP_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        }),
+    );
   }
 
   public async getDepositRecord(txHash: string): Promise<Result<DepositRecord>> {
