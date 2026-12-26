@@ -306,9 +306,9 @@ ChainKeys.BSC_MAINNET
 
 ## Related source files
 
-- `packages/sdk/src/swap/SolverApiService.ts` — stateless HTTP client for the three solver endpoints
-- `packages/sdk/src/swap/SwapService.ts` — public service facade; use `sodax.swaps`
-- `packages/sdk/src/swap/EvmSolverService.ts` — EVM-level intent ABI encoding/decoding and event parsing
+- `packages/sdk/src/shared/services/solver/SolverApiService.ts` — stateless HTTP client for the three solver endpoints
+- `packages/sdk/src/features/swaps/SwapService.ts` — public service facade; use `sodax.swaps`
+- `packages/sdk/src/shared/services/solver/EvmSolverService.ts` — EVM-level intent ABI encoding/decoding and event parsing
 - `packages/sdk/docs/SWAPS.md` — full swap feature documentation
 - `packages/sdk/docs/ARCHITECTURE_REFACTOR_SUMMARY.md` — v2 architecture reference (chain keys, `Result<T>`, error convention)
 - `packages/sdk/CHAIN_ID_MIGRATION.md` — mapping from old `*_CHAIN_ID` constants to `ChainKeys.*`

@@ -1,6 +1,6 @@
 # packages/sdk
 
-Core SODAX SDK. `Sodax` (`src/shared/entities/Sodax.ts`) is the facade: it constructs every feature service from one config object. Must work without React or a wallet package, since backends and bots use it directly.
+Core SODAX SDK. `Sodax` (`src/Sodax.ts`) is the facade: `assemble` builds it from one config object and the chain and feature entries of `src/all.ts`. Must work without React or a wallet package, since backends and bots use it directly.
 
 ## Rules
 
@@ -8,19 +8,21 @@ Core SODAX SDK. `Sodax` (`src/shared/entities/Sodax.ts`) is the facade: it const
 - Request payload chain keys drive both TypeScript narrowing and spoke selection. Route chain-specific work through `this.spoke`; never construct a chain provider in a feature service.
 - Read chain and token config through `ConfigService`; never copy lists. The backend fetch in `initialize()` is disabled under `TODO(config-v2)`, so packaged defaults plus constructor overrides are what runs.
 - Inject shared dependencies through the constructor; do not import singletons.
+- A method that acts on a chain first calls `this.spoke.assertListed(chainKey, …)`: a chain type the instance was not given is refused before any request, a destination never.
+- An instance holds no state that outlives a call: `scripts/instance-state.json` lists every field written after construction.
 - Backend request/response types stay JSON-safe: amounts are strings.
 - Log through `this.config.logger`.
 - Wrap each public user action in `this.config.analytics.trackResult(feature, action, run, data)`, with the work that can fail inside `run`. The `data` builders send only public inputs and on-chain identifiers, keep amounts as `bigint`, and report failure as `{ code: error.code }`.
 
-## Chain Folders
+## Chain And Feature Folders
 
-Everything one chain family owns sits in `src/chains/<family>/`: its spoke service, helpers, clients, tests, `contract.ts` and an `index.ts` of its exports. `src/shared` holds what several families use, such as `SpokeService`, the hub services and the two relays. `pnpm checkTs` enforces the rules below.
+What one chain family owns sits in `src/chains/<family>/`, what one feature owns in `src/features/<name>/`. The rest is core, which every app loads. `pnpm checkTs` enforces the rules below.
 
-- A family folder imports its own files and `src/shared`, never another family, its library or an index that lists the families. Nor may a shipped file load another family through shared code: take `sleep` and `retry` from their own modules, not `shared-utils.ts`. What two families need goes in `src/shared`.
-- `contract.ts` gives the family's `ChainContract` (`src/shared/chain/ChainContract.ts`): its service, operations, settlement and an answer to every question core asks a chain, `null` where it has none. `src/chains/chain-contracts.ts` maps each chain key to its contract; a key or an answer left out does not compile. Neither is exported.
-- Outside the chain folders and `src/delivery/`, code names no chain, chain type or chain service and loads no chain library: a feature asks `this.spoke.ask(chainKey)` and `SpokeService` asks `this.chain(chainKey)`, without a cast. `scripts/chain-naming-exceptions.json` lists the places no question fits yet; it only shrinks.
-- `src/delivery/` is what core needs to deliver to each chain type without its folder: address, recipient and token bytes, the recipient check and the MPC relay release timing (`Delivery.ts`). Every app carries it, so it loads no chain folder, chain library or `buffer`, and a family imports from it instead of keeping a copy. Its bundle has a size budget. Change a codec only with its recorded results and the family's `delivery-parity.test.ts`.
-- Code outside `src/chains` must not import `buffer` or `rlp` (Biome `noRestrictedImports`): use viem.
+- Each folder gives an `entry.ts`, listed in `src/all.ts`. Core loads no chain or feature folder, a feature no other feature. A core file one folder alone uses moves into it.
+- A family folder imports its own files and core, never another family or its library, also not through shared code: take `sleep` and `retry` from their own modules, not `shared-utils.ts`.
+- `contract.ts` gives the family's `ChainContract` (`src/shared/chain/ChainContract.ts`): its service, operations, settlement and an answer to every question core asks a chain, `null` where it has none. The entry maps each chain key to it; a key or an answer left out does not compile.
+- Outside the chain folders and `src/delivery/`, code names no chain, chain type or chain service and loads no chain library: a feature asks `this.spoke.ask(chainKey)` and `SpokeService` asks `this.chain(chainKey)`. `scripts/chain-naming-exceptions.json` lists the places no question fits yet; it only shrinks.
+- `src/delivery/` is what core needs to deliver to each chain type without its folder (`Delivery.ts`). It loads no chain folder, chain library or `buffer`, and a family imports from it instead of keeping a copy. Its bundle has a size budget. Change a codec only with its recorded results and the family's `delivery-parity.test.ts`.
 
 ## Errors And Results
 

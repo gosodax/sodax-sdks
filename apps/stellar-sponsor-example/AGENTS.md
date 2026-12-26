@@ -104,4 +104,4 @@ pnpm checkTs           # tsc --noEmit
 pnpm lint / pnpm pretty
 ```
 
-Scenario expectations in `lab/scenarios.ts` are **hand-declared**, deliberately duplicating the status→action table in `packages/sdk/src/sponsoring/errors.ts`. Deriving them from `classifySponsorError` would make the assertion vacuous. Coverage is guarded at compile time (`as const satisfies`) and mock/lab agreement is proved at runtime by the catalog-drift banner.
+Scenario expectations in `lab/scenarios.ts` are **hand-declared**, deliberately duplicating the status→action table in `packages/sdk/src/features/sponsoring/errors.ts`. Deriving them from `classifySponsorError` would make the assertion vacuous. Coverage is guarded at compile time (`as const satisfies`) and mock/lab agreement is proved at runtime by the catalog-drift banner.

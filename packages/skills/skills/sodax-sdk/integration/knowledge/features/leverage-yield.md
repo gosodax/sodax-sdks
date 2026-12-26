@@ -348,7 +348,7 @@ type PositionFundingParams<K> = {
   amount: bigint;           // in `token`'s OWN decimals — wrapping to the 18-dp hub reserve happens in the batch
   eModeCategory?: number;   // fixed for the life of the position; defaults to 0
   minCollateralOut: bigint; // slippage floor on what the solver must deliver
-  partnerFee?: PartnerFee;  // percentage variant only; FIXED AT CREATION, capped (see `MAX_POSITION_FEE_BPS` in `packages/sdk/src/leverageYield/LeverageYieldService.ts`); rate and receiver must be set together or not at all; defaults to leverageYield.partnerFee
+  partnerFee?: PartnerFee;  // percentage variant only; FIXED AT CREATION, capped (see `MAX_POSITION_FEE_BPS` in `packages/sdk/src/features/leverageYield/LeverageYieldService.ts`); rate and receiver must be set together or not at all; defaults to leverageYield.partnerFee
 };
 type OpenPositionParams<K>              = PositionFundingParams<K> & { borrowToken: Address; borrowAmount: bigint };
 type OpenPositionFromDebtTokenParams<K> = PositionFundingParams<K> & { collateral: Address; totalInput: bigint };

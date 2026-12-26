@@ -81,7 +81,7 @@ The proxy at `/api/sodax/[...path]` forwards only the paths a swap needs, rate-l
 
 `percentage` is basis points, so `10` is 0.1% ([partner fee](/developers/http-api/swaps#partner-fee)). On every other path it deletes `partnerFee`, and it deletes any `hook` too, so output always goes to the address the user typed.
 
-With the fee set, the intent's `data` field carries it. The encoding is in the SDK's [`EvmSolverService.createIntentFeeData`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/swap/EvmSolverService.ts) and [`IntentDataService`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/swap/IntentDataService.ts).
+With the fee set, the intent's `data` field carries it. The encoding is in the SDK's [`EvmSolverService.createIntentFeeData`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/solver/EvmSolverService.ts) and [`IntentDataService`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/solver/IntentDataService.ts).
 
 ## The live pot from one endpoint
 

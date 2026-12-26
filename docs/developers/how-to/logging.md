@@ -221,7 +221,7 @@ These route through the configured logger:
 
 Staking, migration, recovery and the DEX `AssetService` emit nothing today. Some pure utility and
 static-helper functions — `shared/utils/*`, `chains/solana/utils`,
-`swap/IntentDataService` — still call `console.*` directly because they hold no instance logger;
+`shared/services/solver/IntentDataService` — still call `console.*` directly because they hold no instance logger;
 threading it through is tracked as follow-up.
 
 ## React mutation errors
