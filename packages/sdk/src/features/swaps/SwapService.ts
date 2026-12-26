@@ -322,7 +322,7 @@ function invalidCancelSender(
 }
 
 /** Intent-based swaps: spoke intent relayed to the Sonic hub, filled by the solver on the destination chain. */
-export class SwapService {
+export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
   readonly hubProvider: HubProvider;
   readonly config: ConfigService;
   readonly spoke: SpokeService;
@@ -354,9 +354,7 @@ export class SwapService {
     this.useBackendSubmitTxOverride = useBackendSubmitTx;
   }
 
-  public async estimateGas<C extends SpokeChainKey>(
-    params: EstimateGasParams<C>,
-  ): Promise<Result<GetEstimateGasReturnType<C>>> {
+  public async estimateGas<C extends Keys>(params: EstimateGasParams<C>): Promise<Result<GetEstimateGasReturnType<C>>> {
     try {
       this.spoke.assertListed(params.chainKey, swapInvariant, { field: 'chainKey' });
       return await (this.spoke.estimateGas(params) as Promise<Result<GetEstimateGasReturnType<C>>>);
@@ -594,9 +592,7 @@ export class SwapService {
    * End-to-end swap: createIntent, then backend submit-tx (falls back to client-side relay + postExecution; idempotent).
    * `timeout` is per attempt, not end-to-end — see `docs/SWAPS.md` § How `timeout` bounds each attempt.
    */
-  public async swap<K extends SpokeChainKey>(
-    _params: SwapActionParams<K, false>,
-  ): Promise<Result<SwapResponse, SwapError>> {
+  public async swap<K extends Keys>(_params: SwapActionParams<K, false>): Promise<Result<SwapResponse, SwapError>> {
     const { params } = _params;
     const srcChainKey = params.srcChainKey;
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey };
@@ -642,7 +638,7 @@ export class SwapService {
    * Read-only: the approval path {@link swapWithApproval} would take, decided by the source allowance alone. `'ready'`
    * wallets need an account upgrade on the first batch; `allowAccountUpgrade: false` rules them out.
    */
-  public async getApprovalStrategy<K extends SpokeChainKey>(
+  public async getApprovalStrategy<K extends Keys>(
     _params: SwapWithApprovalParams<K>,
   ): Promise<Result<SwapApprovalStrategy, ApprovalStrategyError>> {
     const { params, walletProvider, allowAccountUpgrade = true } = _params;
@@ -671,7 +667,7 @@ export class SwapService {
    * {@link swap} with approval folded in (one atomic EIP-5792 batch when possible). A batch the user saw is never
    * resent as separate txs: on {@link ATOMIC_BATCH_UNCONFIRMED} it may have landed, so resume via `resumeBatchId`.
    */
-  public async swapWithApproval<K extends SpokeChainKey>(
+  public async swapWithApproval<K extends Keys>(
     _params: SwapWithApprovalParams<K>,
   ): Promise<Result<SwapWithApprovalResponse, SwapWithApprovalError>> {
     const { params } = _params;
@@ -730,7 +726,7 @@ export class SwapService {
     );
   }
 
-  private async createIntentInAtomicBatch<K extends SpokeChainKey>(
+  private async createIntentInAtomicBatch<K extends Keys>(
     _params: SwapActionParams<K, false>,
   ): Promise<Result<CreateIntentResult<K, false>, SwapWithApprovalError>> {
     const { params, walletProvider, extras, skipSimulation } = _params;
@@ -847,7 +843,7 @@ export class SwapService {
     };
   }
 
-  private async approveThenCreateIntent<K extends SpokeChainKey>(
+  private async approveThenCreateIntent<K extends Keys>(
     _params: SwapActionParams<K, false>,
     validated = false,
   ): Promise<Result<CreateIntentResult<K, false>, SwapWithApprovalError>> {
@@ -1050,9 +1046,7 @@ export class SwapService {
    * Whether the swap is ready to sign: the source allowance covers `inputAmount`, and the refund and payout recipients
    * can receive their tokens. {@link approve} fixes the allowance only; `createIntent` reruns this check.
    */
-  public async isAllowanceValid<K extends SpokeChainKey>(
-    _params: SwapActionParams<K, boolean>,
-  ): Promise<Result<boolean>> {
+  public async isAllowanceValid<K extends Keys>(_params: SwapActionParams<K, boolean>): Promise<Result<boolean>> {
     try {
       this.spoke.assertListed(_params.params.srcChainKey, swapInvariant, { field: 'srcChainKey' });
       const readiness = await this.checkSwapReadiness(_params.params, {
@@ -1080,7 +1074,7 @@ export class SwapService {
   }
 
   /** {@link isAllowanceValid} with the failing side and reason; throws on an invalid or deadline-less refundAddress, or a failed read. */
-  private async checkSwapReadiness<K extends SpokeChainKey>(
+  private async checkSwapReadiness<K extends Keys>(
     _swapParams: CreateIntentParams<K>,
     { sourceAllowance, partnerFee }: { sourceAllowance: boolean; partnerFee: PartnerFee | undefined },
   ): Promise<SwapReadiness> {
@@ -1155,7 +1149,7 @@ export class SwapService {
   }
 
   /** The allowance for the intent deposit. A source whose chain takes deposits without one has none to grant. */
-  private async isSourceAllowanceValid<K extends SpokeChainKey>(params: CreateIntentParams<K>): Promise<boolean> {
+  private async isSourceAllowanceValid<K extends Keys>(params: CreateIntentParams<K>): Promise<boolean> {
     this.spoke.assertListed(params.srcChainKey, swapInvariant, { field: 'srcChainKey' });
     const { approval } = this.spoke.ask(params.srcChainKey);
     if (approval?.gates !== 'deposit') return true;
@@ -1168,7 +1162,7 @@ export class SwapService {
    * Raw mode returns one tx and cannot express a USDT-style reset + approve; use {@link buildApproveTxs}.
    * Signed mode may send two txs (user signs twice); the returned hash is the last one's.
    */
-  public async approve<K extends SpokeChainKey, Raw extends boolean>(
+  public async approve<K extends Keys, Raw extends boolean>(
     _params: SwapActionParams<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>>> {
     const { params } = _params;
@@ -1197,9 +1191,7 @@ export class SwapService {
   }
 
   /** Unsigned approval txs in broadcast order; when `resetTx` is present it must be mined before `approveTx` is valid. */
-  public async buildApproveTxs<K extends SpokeChainKey>(
-    _params: SwapActionParams<K, true>,
-  ): Promise<Result<ApprovalTxs<K>>> {
+  public async buildApproveTxs<K extends Keys>(_params: SwapActionParams<K, true>): Promise<Result<ApprovalTxs<K>>> {
     const { params } = _params;
     const wrapApproveFailure = (cause: unknown) => approveFailed('swap', cause);
 
@@ -1222,7 +1214,7 @@ export class SwapService {
   }
 
   /** Creates the intent on the source chain without relaying or notifying the solver (use `swap()` for end-to-end). */
-  public async createIntent<K extends SpokeChainKey, Raw extends boolean>(
+  public async createIntent<K extends Keys, Raw extends boolean>(
     _params: SwapActionParams<K, Raw>,
   ): Promise<Result<CreateIntentResult<K, Raw>, SwapCreateIntentError>> {
     const { skipSimulation, extras } = _params;
@@ -1415,7 +1407,7 @@ export class SwapService {
   }
 
   /** End-to-end swap with `deadline` forced to `0n`: no expiry until filled or cancelled. */
-  public async createLimitOrder<K extends SpokeChainKey>(
+  public async createLimitOrder<K extends Keys>(
     _params: LimitOrderActionParams<K, false>,
   ): Promise<Result<SwapResponse, SwapError>> {
     const { timeout, skipSimulation } = _params;
@@ -1432,7 +1424,7 @@ export class SwapService {
     });
   }
 
-  public async createLimitOrderIntent<K extends SpokeChainKey, Raw extends boolean>(
+  public async createLimitOrderIntent<K extends Keys, Raw extends boolean>(
     _params: LimitOrderActionParams<K, Raw>,
   ): Promise<Result<CreateIntentResult<K, Raw>, SwapCreateIntentError>> {
     const limitOrderParams: CreateIntentParams<K> = {
@@ -1446,7 +1438,7 @@ export class SwapService {
     } as SwapActionParams<K, Raw>);
   }
 
-  public async cancelLimitOrder<K extends SpokeChainKey>(
+  public async cancelLimitOrder<K extends Keys>(
     params: CancelIntentActionParams<K, false>,
   ): Promise<Result<TxHashPair>> {
     return this.cancelIntent(params);
@@ -1456,7 +1448,7 @@ export class SwapService {
    * Builds/broadcasts the cancel tx only; {@link cancelIntent} also relays it and waits for the hub. Fails with
    * `VALIDATION_FAILED` for a malformed or non-owner sender, `LOOKUP_FAILED` when the owner check cannot read.
    */
-  public async createCancelIntent<K extends SpokeChainKey, Raw extends boolean>(
+  public async createCancelIntent<K extends Keys, Raw extends boolean>(
     _params: CancelIntentActionParams<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>>> {
     const { params } = _params;
@@ -1518,9 +1510,7 @@ export class SwapService {
     }
   }
 
-  public async cancelIntent<K extends SpokeChainKey>(
-    _params: CancelIntentActionParams<K, false>,
-  ): Promise<Result<TxHashPair>> {
+  public async cancelIntent<K extends Keys>(_params: CancelIntentActionParams<K, false>): Promise<Result<TxHashPair>> {
     const { params } = _params;
     try {
       this.spoke.assertListed(params.srcChainKey, swapInvariant, { field: 'srcChainKey' });
