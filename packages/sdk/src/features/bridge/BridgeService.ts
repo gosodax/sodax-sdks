@@ -146,7 +146,7 @@ function backendRelaysBridge(srcChainKey: SpokeChainKey, dstChainKey: SpokeChain
   return !isMpcRelayChainKey(srcChainKey) && !(dstChainKey !== undefined && isMpcRelayChainKey(dstChainKey));
 }
 
-export class BridgeService {
+export class BridgeService<Keys extends SpokeChainKey = SpokeChainKey> {
   public readonly hubProvider: HubProvider;
   public readonly config: ConfigService;
   public readonly spoke: SpokeService;
@@ -178,7 +178,7 @@ export class BridgeService {
   }
 
   /** Spender: hub wallet router on the hub, asset manager on EVM spokes; chains without approvals return `true`. */
-  public async isAllowanceValid<S extends SpokeChainKey, Raw extends boolean>(
+  public async isAllowanceValid<S extends Keys, Raw extends boolean>(
     _params: BridgeParams<S, Raw>,
   ): Promise<Result<boolean, BridgeAllowanceCheckError>> {
     const { params } = _params;
@@ -222,7 +222,7 @@ export class BridgeService {
    * Approves the bridge spender (EVM and Stellar only). Returns a SINGLE transaction; for the unsigned
    * reset-then-approve case use {@link BridgeService.buildApproveTxs}.
    */
-  public async approve<K extends SpokeChainKey, Raw extends boolean>(
+  public async approve<K extends Keys, Raw extends boolean>(
     _params: BridgeParams<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>, BridgeApproveError>> {
     const { params } = _params;
@@ -270,7 +270,7 @@ export class BridgeService {
    * Unsigned approval txs: `approveTx`, preceded by `resetTx` when a stale allowance must be zeroed first.
    * Wait for `resetTx` to be mined — `approveTx` is not valid until it lands.
    */
-  public async buildApproveTxs<K extends SpokeChainKey>(
+  public async buildApproveTxs<K extends Keys>(
     _params: BridgeParams<K, true>,
   ): Promise<Result<ApprovalTxs<K>, BridgeApproveError>> {
     const { params } = _params;
@@ -302,7 +302,7 @@ export class BridgeService {
    * Deposit, then relay via the backend submit-tx (default; falls back to client-side relay on any non-success,
    * re-relaying is idempotent). `timeout` is PER-ATTEMPT, not end-to-end — see `docs/BRIDGE.md`.
    */
-  public async bridge<K extends SpokeChainKey>(
+  public async bridge<K extends Keys>(
     _params: BridgeParams<K, false>,
   ): Promise<Result<TxHashPair, BridgeOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -348,7 +348,7 @@ export class BridgeService {
    * Read-only: which approval path {@link bridgeWithApproval} would take. `'atomic-batch'` needs an EVM spoke
    * source and EIP-5792 atomic support (`'ready'` counts unless `allowAccountUpgrade: false`).
    */
-  public async getApprovalStrategy<K extends SpokeChainKey>(
+  public async getApprovalStrategy<K extends Keys>(
     _params: BridgeWithApprovalParams<K>,
   ): Promise<Result<ApprovalStrategy, BridgeAllowanceCheckError>> {
     const { params, walletProvider, allowAccountUpgrade = true } = _params;
@@ -381,7 +381,7 @@ export class BridgeService {
    * {@link bridge} with approval folded in (one atomic EIP-5792 batch when possible). A batch the user saw is never
    * retried as separate txs; on {@link ATOMIC_BATCH_UNCONFIRMED} don't resend — call again with `resumeBatchId`.
    */
-  public async bridgeWithApproval<K extends SpokeChainKey>(
+  public async bridgeWithApproval<K extends Keys>(
     _params: BridgeWithApprovalParams<K>,
   ): Promise<Result<BridgeWithApprovalResponse, BridgeWithApprovalError>> {
     const { params } = _params;
@@ -440,7 +440,7 @@ export class BridgeService {
   }
 
   /** Sends `[reset?, approve, deposit]` as one EIP-5792 atomic batch; the batch tx hash stands in as the deposit tx. */
-  private async createBridgeIntentInAtomicBatch<K extends SpokeChainKey>(
+  private async createBridgeIntentInAtomicBatch<K extends Keys>(
     _params: BridgeParams<K, false>,
   ): Promise<Result<IntentTxResult<K, false>, BridgeWithApprovalError>> {
     const { params, walletProvider, extras, skipSimulation } = _params;
@@ -543,7 +543,7 @@ export class BridgeService {
     return { ok: true, value: { srcChainTxHash: srcTxHash, dstChainTxHash, approvalStrategy: 'atomic-batch' } };
   }
 
-  private async approveThenCreateBridgeIntent<K extends SpokeChainKey>(
+  private async approveThenCreateBridgeIntent<K extends Keys>(
     _params: BridgeParams<K, false>,
     validated = false,
   ): Promise<Result<IntentTxResult<K, false>, BridgeWithApprovalError>> {
@@ -680,7 +680,7 @@ export class BridgeService {
   }
 
   /** Spoke deposit only; the caller relays (`spoke.settle` inbound when either end is an MPC-relay chain). */
-  async createBridgeIntent<K extends SpokeChainKey, Raw extends boolean>(
+  async createBridgeIntent<K extends Keys, Raw extends boolean>(
     _params: BridgeParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>, BridgeCreateIntentError>> {
     const { params, skipSimulation, extras } = _params;
