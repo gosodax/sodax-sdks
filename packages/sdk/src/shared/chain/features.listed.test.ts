@@ -28,7 +28,7 @@ const NEEDS_NO_ENTRY = new Set([
   'waitForHubRelease',
 ]);
 
-type Method = { isPublic: boolean; reaches: boolean; calls: Set<string> };
+type Method = { isPublic: boolean; reaches: boolean; calls: Set<string>; chainIsListed: boolean };
 
 /** Every method of every class in a feature folder: whether it uses `this.spoke`, and which methods it calls. */
 function methodsOf(feature: string): Map<string, Map<string, Method>> {
@@ -52,12 +52,23 @@ function methodsOf(feature: string): Map<string, Map<string, Method>> {
           isPublic: (flags & hidden) === 0 && ts.isMethodDeclaration(member),
           reaches: spokeMembers.some(used => used === undefined || !NEEDS_NO_ENTRY.has(used)),
           calls: new Set([...body.matchAll(/this\.(?:\w+\.)?(\w+)\b/g)].map(match => match[1] ?? '')),
+          chainIsListed: member.typeParameters?.[0]?.constraint?.getText(source) === 'Keys',
         });
       }
       classes.set(statement.name.text, methods);
     }
   }
   return classes;
+}
+
+/** `Class.method` for every method whose first type parameter, its chain, is one of the chains the instance lists. */
+function methodsTypedByTheListedChains(): string[] {
+  const found: string[] = [];
+  for (const feature of readdirSync(FEATURES_DIR))
+    for (const [className, methods] of methodsOf(feature))
+      for (const [name, method] of methods)
+        if (method.isPublic && method.chainIsListed) found.push(`${className}.${name}`);
+  return found.sort();
 }
 
 /** `Class.method` for every public method that can reach a chain, itself or through a method of its feature. */
@@ -213,6 +224,10 @@ describe('a feature method that would act on a chain whose chain type was not gi
   });
 
   const refusing = Object.entries(ROWS).flatMap(([name, row]) => (typeof row === 'string' ? [] : [{ name, ...row }]));
+  it('types the chain of every method that refuses, and of no other, by the chains the instance lists', () => {
+    expect(refusing.map(row => row.name).sort()).toEqual(methodsTypedByTheListedChains());
+  });
+
   it.each(refusing)('$name refuses before any network request', async ({ field, call, wrappedIn }) => {
     for (const chainKey of spokeChainKeys) {
       const result = await call(chainKey);

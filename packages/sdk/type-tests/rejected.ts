@@ -1,6 +1,6 @@
 // What the compiler must refuse. Each line under `@ts-expect-error` fails to compile, or this file does.
 // Compiled against the built package, as an app compiles: `pnpm check:type-tests`, on TypeScript 5.0 and this repository's.
-import { ChainKeys, EvmSpokeService, Sodax, type SodaxOptions, SwapService } from '@sodax/sdk';
+import { ChainKeys, EvmSpokeService, Sodax, type SodaxOptions, type SpokeChainKey, SwapService } from '@sodax/sdk';
 import type { chains, features } from '@sodax/sdk/all';
 import { evm } from '@sodax/sdk/chains/evm';
 import { solana } from '@sodax/sdk/chains/solana';
@@ -14,6 +14,15 @@ const listed = new Sodax({ chains: { evm }, features: { swaps } });
 listed.moneyMarket;
 // @ts-expect-error a chain service that is not listed is not on `spoke`
 listed.spoke.solana;
+
+const TOKEN = '0x0000000000000000000000000000000000000000';
+// @ts-expect-error a call does not act on a chain whose chain type is not listed
+listed.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET);
+// @ts-expect-error a swap does not start on a chain whose chain type is not listed
+listed.swaps.swap<typeof ChainKeys.SOLANA_MAINNET>;
+declare const fromARoute: SpokeChainKey;
+// @ts-expect-error a chain key that arrives at run time is narrowed with `isListedChainKey` first
+listed.spoke.getLimit(TOKEN, fromARoute);
 
 // @ts-expect-error an entry sits under its own name
 new Sodax({ chains: { evm: solana }, features: {} });

@@ -1,5 +1,14 @@
 // What the compiler must accept, as an app writes it.
-import { ChainKeys, Sodax, type EvmSpokeService, type SodaxOptions, type SwapService } from '@sodax/sdk';
+import {
+  ChainKeys,
+  Sodax,
+  isListedChainKey,
+  type EvmSpokeService,
+  type ListedChainKey,
+  type SodaxOptions,
+  type SpokeChainKey,
+  type SwapService,
+} from '@sodax/sdk';
 import { chains, features } from '@sodax/sdk/all';
 import { evm } from '@sodax/sdk/chains/evm';
 import { solana } from '@sodax/sdk/chains/solana';
@@ -20,6 +29,14 @@ const swapService: SwapService = listed.swaps;
 const evmService: EvmSpokeService = listed.spoke.evm;
 const sameType: Sodax<{ evm: typeof evm }, { swaps: typeof swaps }> = listed;
 
+const TOKEN = '0x0000000000000000000000000000000000000000';
+const ownChainKey: ListedChainKey<typeof listed> = ChainKeys.BASE_MAINNET;
+const hubChainKey: ListedChainKey<typeof listed> = ChainKeys.SONIC_MAINNET;
+const fromARoute = (chainKey: SpokeChainKey) =>
+  isListedChainKey(listed, chainKey) ? listed.spoke.getLimit(TOKEN, chainKey) : undefined;
+const onAnyChain = (chainKey: SpokeChainKey) => everything.spoke.getLimit(TOKEN, chainKey);
+const needsEvm = (sodax: typeof listed) => sodax.swaps;
+
 const hubOnly = new Sodax({ chains: {}, features: {} });
 const sponsored = new Sodax({ chains: { stellar }, features: { sponsoring } });
 
@@ -29,6 +46,13 @@ export const accepted = [
   swapService,
   evmService,
   sameType,
+  ownChainKey,
+  hubChainKey,
+  fromARoute,
+  onAnyChain,
+  needsEvm(everything),
+  listed.swaps.swap<typeof ChainKeys.BASE_MAINNET>,
+  listed.swaps.swap<typeof ChainKeys.SONIC_MAINNET>,
   hubOnly.hubProvider,
   sponsored.sponsoring,
 ];
