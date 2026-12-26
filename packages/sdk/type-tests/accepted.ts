@@ -36,6 +36,7 @@ const fromARoute = (chainKey: SpokeChainKey) =>
   isListedChainKey(listed, chainKey) ? listed.spoke.getLimit(TOKEN, chainKey) : undefined;
 const onAnyChain = (chainKey: SpokeChainKey) => everything.spoke.getLimit(TOKEN, chainKey);
 const needsEvm = (sodax: typeof listed) => sodax.swaps;
+const notNarrowed = (chainKey: SpokeChainKey) => (isListedChainKey(everything, chainKey) ? 0 : chainKey.length);
 
 const hubOnly = new Sodax({ chains: {}, features: {} });
 const sponsored = new Sodax({ chains: { stellar }, features: { sponsoring } });
@@ -50,6 +51,7 @@ export const accepted = [
   hubChainKey,
   fromARoute,
   onAnyChain,
+  notNarrowed,
   needsEvm(everything),
   listed.swaps.swap<typeof ChainKeys.BASE_MAINNET>,
   listed.swaps.swap<typeof ChainKeys.SONIC_MAINNET>,

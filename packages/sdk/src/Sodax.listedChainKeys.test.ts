@@ -3,6 +3,7 @@ import { ChainKeys, type SpokeChainKey } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
 import { Sodax, isListedChainKey, type ListedChainKey } from './Sodax.js';
 import { chains, features } from './all.js';
+import { untypedInstance } from './test-utils/instance.js';
 
 const { evm, solana } = chains;
 const { swaps } = features;
@@ -87,5 +88,34 @@ describe('an instance that lists more', () => {
     // @ts-expect-error an instance that lists less has no solana
     const needsSolana: typeof evmAndSolana = evmAlone;
     expect(needsSolana).toBe(evmAlone);
+  });
+});
+
+describe('isListedChainKey where the type cannot tell what is listed', () => {
+  it('narrows nothing on a type that lists every chain type, which may hold an instance that lists less', () => {
+    const keyLength = (sodax: Sodax, key: SpokeChainKey) => (isListedChainKey(sodax, key) ? 0 : key.length);
+    const evmAloneAsV2: Sodax = untypedInstance({ chains: { evm }, features: { swaps } });
+    expect(keyLength(evmAloneAsV2, ChainKeys.SOLANA_MAINNET)).toBe(ChainKeys.SOLANA_MAINNET.length);
+  });
+
+  it('counts a chain type under an optional key, and the instance refuses it when it was not given', async () => {
+    const mayListSolana = (chains: { evm: typeof evm; solana?: typeof solana }) =>
+      new Sodax({ chains, features: { swaps } });
+    const without = mayListSolana({ evm });
+    const withSolana = mayListSolana({ evm, solana });
+
+    const limit = await without.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET);
+    expect(limit).toMatchObject({ ok: false, error: { message: expect.stringContaining(NOT_LISTED) } });
+    const solanaKey: ListedChainKey<typeof without> = ChainKeys.SOLANA_MAINNET;
+    expect(isListedChainKey(without, solanaKey)).toBe(false);
+    expect(isListedChainKey(withSolana, solanaKey)).toBe(true);
+    // @ts-expect-error a service that may be missing is not typed as present
+    expect(() => without.spoke.solana).toThrow('solana');
+  });
+
+  it('needs an instance whose type carries its chain keys', () => {
+    const answerAlone = { spoke: { isListed: (key: SpokeChainKey) => evmAlone.spoke.isListed(key) } };
+    // @ts-expect-error the answer alone says nothing about the chain keys to narrow to
+    expect(isListedChainKey(answerAlone, ChainKeys.BASE_MAINNET)).toBe(true);
   });
 });

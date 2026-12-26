@@ -3429,9 +3429,6 @@ const isLeverageYieldError: (e: unknown) => e is SodaxError<LeverageYieldErrorCo
 const isLeverageYieldLookupError: (e: unknown) => e is SodaxError<LookupErrorCode>;
 const isLeverageYieldPostExecutionError: (e: unknown) => e is SodaxError<LeverageYieldPostExecutionErrorCode>;
 const isLeverageYieldSwapError: (e: unknown) => e is SodaxError<LeverageYieldSwapErrorCode>;
-const isListedChainKey: <S extends {
-    readonly spoke: Pick<SpokeService, 'isListed'>;
-}>(sodax: S, chainKey: import('@sodax/types').SpokeChainKey) => chainKey is ListedChainKey<S> & import('@sodax/types').SpokeChainKey;
 const isMigrateOrchestrationError: (e: unknown) => e is SodaxError<MigrateOrchestrationErrorCode>;
 const isMigrationAllowanceCheckError: (e: unknown) => e is SodaxError<AllowanceCheckErrorCode>;
 const isMigrationApproveError: (e: unknown) => e is SodaxError<ApproveErrorCode>;
@@ -3690,6 +3687,10 @@ function isFeatureError<F extends import('@sodax/types').SodaxFeature>(feature: 
 };
 function isHubChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').HubChainKey;
 function isInjectiveChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').InjectiveChainKey;
+function isListedChainKey(sodax: {
+    readonly spoke: SpokeService;
+}, chainKey: import('@sodax/types').SpokeChainKey): boolean;
+function isListedChainKey<S extends ListsChains>(sodax: S, chainKey: import('@sodax/types').SpokeChainKey): chainKey is ListedChainKey<S> & import('@sodax/types').SpokeChainKey;
 function isMonadChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').MonadChainKey;
 function isMpcRelayChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').MpcRelayChainKey;
 function isNearChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').NearChainKey;
@@ -7613,7 +7614,7 @@ type IntentTxResult<K extends import('@sodax/types').SpokeChainKey, Raw extends 
     tx: SpokeOperationReturnType<K, Raw, Op>;
     relayData: RelayExtraData;
 };
-type KeysOf<C> = import('@sodax/types').HubChainKey | ChainKeysOf<Listed<C> & ChainTypeName>;
+type KeysOf<C> = import('@sodax/types').HubChainKey | ChainKeysOf<Named<C> & ChainTypeName>;
 type LendingPoolServiceConstructorParams = {
     hubProvider: HubProvider;
     config: ConfigService;
@@ -7758,11 +7759,14 @@ type LimitOrderActionParams<K extends import('@sodax/types').SpokeChainKey, Raw 
 type Listed<T> = {
     [K in keyof T]-?: undefined extends T[K] ? never : K;
 }[keyof T];
-type ListedChainKey<S> = S extends {
+type ListedChainKey<S extends ListsChains> = S extends {
     readonly spoke: {
         getLimit(token: string, chainId: infer Keys): unknown;
     };
 } ? Keys : never;
+type ListsChains = {
+    readonly spoke: Pick<SpokeService, 'isListed' | 'getLimit'>;
+};
 type LookupErrorCode = Extract<SodaxErrorCode, 'VALIDATION_FAILED' | 'LOOKUP_FAILED' | 'UNKNOWN'>;
 type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | 'hubTxHash'> & {
     feature: import('@sodax/types').SodaxFeature;
@@ -7896,6 +7900,13 @@ type MpcWithdrawalSettlement = {
     trackingId: string;
     dstChainTxHash: string;
 };
+type Named<T> = {
+    [K in keyof T]-?: [
+        T[K]
+    ] extends [
+        undefined
+    ] ? never : K;
+}[keyof T];
 type OnlyKeysOf<T, Shape> = T & {
     readonly [K in Exclude<keyof T, keyof Shape>]: never;
 };

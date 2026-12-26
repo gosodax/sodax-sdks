@@ -56,7 +56,7 @@ function limitOn(chainKey: SpokeChainKey, token: string) {
 }
 ```
 
-Starting a swap on a Solana chain is a compile error on this instance, and a swap from Base that pays out on Solana compiles. A call from JavaScript, or with a chain key the compiler cannot see through, is refused at run time as before: `VALIDATION_FAILED` with `context.reason` set to `chain-not-listed`. The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
+Starting a swap on a Solana chain is a compile error on this instance, and a swap from Base that pays out on Solana compiles. A call from JavaScript, or with a chain key the compiler cannot see through, is refused at run time as before: `VALIDATION_FAILED` with `context.reason` set to `chain-not-listed`. So is a chain type that sits under an optional key of `chains`: the compiler cannot see whether it was given, so the call compiles. On a type that lists every chain type `isListedChainKey` answers and narrows nothing. The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
 
 ### Settings
 
