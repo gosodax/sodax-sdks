@@ -205,7 +205,7 @@ const isReserveBorrowable = (configuration: bigint): boolean =>
  * Money market supply/borrow/withdraw/repay, relayed from any spoke to the Aave-style pool on the hub.
  * @namespace SodaxFeatures
  */
-export class MoneyMarketService {
+export class MoneyMarketService<Keys extends SpokeChainKey = SpokeChainKey> {
   readonly hubProvider: HubProvider;
   readonly config: ConfigService;
   readonly spoke: SpokeService;
@@ -229,7 +229,7 @@ export class MoneyMarketService {
     this.data = new MoneyMarketDataService({ hubProvider, config: config });
   }
 
-  public async estimateGas<K extends SpokeChainKey>(
+  public async estimateGas<K extends Keys>(
     params: EstimateGasParams<K>,
   ): Promise<Result<GetEstimateGasReturnType<K>, MoneyMarketGasEstimationError>> {
     try {
@@ -253,7 +253,7 @@ export class MoneyMarketService {
    * Checks ERC-20 allowance (hub router / spoke asset manager) or Stellar trustlines on sender and recipient.
    * Withdraw/borrow on EVM need no approval and always return `true`.
    */
-  public async isAllowanceValid<K extends SpokeChainKey>(
+  public async isAllowanceValid<K extends Keys>(
     _params: MoneyMarketAllowanceParams<K>,
   ): Promise<Result<boolean, MoneyMarketAllowanceCheckError>> {
     const { params } = _params;
@@ -323,7 +323,7 @@ export class MoneyMarketService {
    * Approves the hub router (hub) or asset manager (EVM spoke), or sets a Stellar trustline.
    * Borrow/withdraw on EVM return an error since they need no approval.
    */
-  public async approve<K extends SpokeChainKey, Raw extends boolean>(
+  public async approve<K extends Keys, Raw extends boolean>(
     _params: MoneyMarketApproveActionParams<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>, MoneyMarketApproveError>> {
     const { params, walletProvider } = _params;
@@ -378,7 +378,7 @@ export class MoneyMarketService {
     return { chainKey, token, amount, owner, spender };
   }
 
-  public async supply<K extends SpokeChainKey>(
+  public async supply<K extends Keys>(
     _params: MoneyMarketSupplyActionParams<K, false>,
   ): Promise<Result<TxHashPair, MoneyMarketOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -442,7 +442,7 @@ export class MoneyMarketService {
   }
 
   /** Executes (or returns raw) the spoke-side supply tx plus `relayData`, without waiting for hub settlement. */
-  public async createSupplyIntent<K extends SpokeChainKey, Raw extends boolean>(
+  public async createSupplyIntent<K extends Keys, Raw extends boolean>(
     _params: MoneyMarketSupplyActionParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>> {
     const { params, extras, walletProvider } = _params;
@@ -547,7 +547,7 @@ export class MoneyMarketService {
   }
 
   /** From an MPC-relay chain, `srcChainTxHash` is replaced by the relay's `trackingId` ({@link OutboundSettlement}). */
-  public async borrow<K extends SpokeChainKey>(
+  public async borrow<K extends Keys>(
     _params: MoneyMarketBorrowActionParams<K, false>,
   ): Promise<Result<OutboundSettlement<K>, MoneyMarketOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -623,7 +623,7 @@ export class MoneyMarketService {
   }
 
   /** Sends (or returns raw) the spoke-side borrow message plus `relayData`, without waiting for delivery. */
-  public async createBorrowIntent<K extends SpokeChainKey, Raw extends boolean>(
+  public async createBorrowIntent<K extends Keys, Raw extends boolean>(
     _params: MoneyMarketBorrowActionParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'sendMessage'>, MoneyMarketCreateIntentError>> {
     const { params, walletProvider } = _params;
@@ -730,7 +730,7 @@ export class MoneyMarketService {
   }
 
   /** From an MPC-relay chain, `srcChainTxHash` is replaced by the relay's `trackingId` ({@link OutboundSettlement}). */
-  public async withdraw<K extends SpokeChainKey>(
+  public async withdraw<K extends Keys>(
     _params: MoneyMarketWithdrawActionParams<K, false>,
   ): Promise<Result<OutboundSettlement<K>, MoneyMarketOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -810,7 +810,7 @@ export class MoneyMarketService {
   }
 
   /** Sends (or returns raw) the spoke-side withdraw message plus `relayData`, without waiting for delivery. */
-  public async createWithdrawIntent<K extends SpokeChainKey, Raw extends boolean>(
+  public async createWithdrawIntent<K extends Keys, Raw extends boolean>(
     _params: MoneyMarketWithdrawActionParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'sendMessage'>, MoneyMarketCreateIntentError>> {
     const { params, walletProvider } = _params;
@@ -917,7 +917,7 @@ export class MoneyMarketService {
     }
   }
 
-  public async repay<K extends SpokeChainKey>(
+  public async repay<K extends Keys>(
     _params: MoneyMarketRepayActionParams<K, false>,
   ): Promise<Result<TxHashPair, MoneyMarketOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -981,7 +981,7 @@ export class MoneyMarketService {
   }
 
   /** Executes (or returns raw) the spoke-side repay tx plus `relayData`, without waiting for hub settlement. */
-  public async createRepayIntent<K extends SpokeChainKey, Raw extends boolean>(
+  public async createRepayIntent<K extends Keys, Raw extends boolean>(
     _params: MoneyMarketRepayActionParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>> {
     const { params, extras, walletProvider } = _params;

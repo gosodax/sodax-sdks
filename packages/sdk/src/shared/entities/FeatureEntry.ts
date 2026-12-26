@@ -30,7 +30,7 @@ import type { EvmHubProvider } from './EvmHubProvider.js';
 /** Each feature's service, under the name it has on `sodax`. */
 export type FeatureServices<Keys extends SpokeChainKey = SpokeChainKey> = {
   readonly swaps: SwapService<Keys>;
-  readonly moneyMarket: MoneyMarketService;
+  readonly moneyMarket: MoneyMarketService<Keys>;
   readonly dex: DexService;
   readonly migration: MigrationService;
   readonly bridge: BridgeService;
