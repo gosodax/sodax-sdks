@@ -70,7 +70,8 @@ describe('useXrpGate', () => {
       token: TOKEN,
       address: ADDRESS,
       amount: 1n,
-    } as never);
+      walletProvider: undefined,
+    });
 
     expect(isListed).toHaveBeenCalledWith(ChainKeys.XRP_MAINNET);
     expect(destinationCheck.mock.calls[0]?.[0]?.params.chainId).toBe(ChainKeys.XRP_MAINNET);
