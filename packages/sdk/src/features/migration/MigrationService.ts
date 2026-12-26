@@ -75,7 +75,7 @@ export type MigrationServiceConstructorParams = {
  * `migrate*` methods relay to the hub and wait; `createMigrate*Intent` only submit the spoke deposit.
  * @namespace SodaxFeatures
  */
-export class MigrationService {
+export class MigrationService<Keys extends SpokeChainKey = SpokeChainKey> {
   readonly bnUSDMigrationService: BnUSDMigrationService;
   readonly hubProvider: HubProvider;
   readonly relayerApiEndpoint: HttpUrl;
@@ -90,7 +90,7 @@ export class MigrationService {
     this.spoke = spoke;
   }
 
-  public async isAllowanceValid<K extends SpokeChainKey>(
+  public async isAllowanceValid<K extends Keys>(
     params: MigrationParams<K> | MigrationRevertParams<K>,
     action: MigrationAction,
   ): Promise<Result<boolean, MigrationAllowanceCheckError>> {
@@ -141,7 +141,7 @@ export class MigrationService {
     }
   }
 
-  public async approve<K extends SpokeChainKey, Raw extends boolean>(
+  public async approve<K extends Keys, Raw extends boolean>(
     _params: UnifiedBnUSDMigrateAction<K, Raw>,
     action: MigrationAction,
   ): Promise<Result<TxReturnType<K, Raw>, MigrationApproveError>> {
@@ -217,7 +217,7 @@ export class MigrationService {
    * Migrates bnUSD in either direction (inferred from which token is legacy), relaying via the hub.
    * When neither endpoint is Sonic it also waits for the hub → destination-spoke intent to execute.
    */
-  async migratebnUSD<K extends SpokeChainKey>(
+  async migratebnUSD<K extends Keys>(
     _params: UnifiedBnUSDMigrateAction<K, false>,
   ): Promise<Result<TxHashPair, MigrateOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -319,7 +319,7 @@ export class MigrationService {
     );
   }
 
-  async createMigratebnUSDIntent<K extends SpokeChainKey, Raw extends boolean>(
+  async createMigratebnUSDIntent<K extends Keys, Raw extends boolean>(
     _params: UnifiedBnUSDMigrateAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>, MigrationCreateIntentError>> {
     const { params, unchecked, skipSimulation } = _params;
