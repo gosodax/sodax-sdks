@@ -7,13 +7,13 @@ import { Address, beginCell, Cell } from '@sodax/ton-sdk';
 import { isIndeterminateOutcomeError, tonSupportedTokens, type Hex } from '@sodax/types';
 import { Sodax } from '../../Sodax.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
-import { concat, decodeAbiParameters, keccak256, parseAbiParameters, toHex } from 'viem';
+import { concat, keccak256, toHex } from 'viem';
 import { computePayloadHash } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
-import { abortingFetch } from '../../test-utils/fetch.js';
 import { encodeContractCalls } from '../../shared/utils/evm-utils.js';
+import { abortingFetch } from '../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
 import { buildTonCommentBody, tonWalletAddress } from './ton-utils.js';
-import { TonDepositNotFoundError, type TonDepositRecovery, type TonSpokeService } from './TonSpokeService.js';
+import { TonDepositNotFoundError, type TonDepositRecovery } from './TonSpokeService.js';
 
 /** Shaped like `@tonconnect/sdk`'s `UserRejectsError`, whose class name a bundler may mangle. */
 class TonConnectUserRejectsError extends Error {
@@ -35,8 +35,6 @@ const SENDER_ADDRESS = tonWalletAddress(PUBKEY).toString({ bounceable: false });
 const SENDER_JETTON_WALLET = tonWalletAddress(`0x${'09'.repeat(32)}`);
 const RESERVE_JETTON_WALLET = tonWalletAddress(`0x${'08'.repeat(32)}`);
 const RESERVE_TX_HASH = Buffer.from('cd'.repeat(32), 'hex').toString('base64');
-
-const HUB_CALLS = parseAbiParameters('(address,uint256,bytes)[]');
 
 type Call = { method: string; params: Record<string, unknown> };
 let calls: Call[];
@@ -258,6 +256,28 @@ describe('TonSpokeService.deposit', () => {
     expect(body?.equals(buildTonCommentBody(MEMO))).toBe(true);
   });
 
+  it('gives the relay the hub calls byte for byte, and pays with the memo of exactly those bytes', async () => {
+    const data = encodeContractCalls([{ address: HUB_WALLET, value: 5n, data: '0xdeadbeef' }]);
+    const memo = computePayloadHash(HUB_WALLET, data);
+    vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValueOnce({
+      ok: true,
+      value: {
+        depositMethod: 'memo',
+        reserveAddress: RESERVE,
+        memo,
+        payloadHash: memo,
+        path: 'm/0',
+        hubWallet: HUB_WALLET,
+      },
+    });
+    stubToncenter({ txs: [nativeTx('200', memo)] });
+
+    await ton.deposit(depositParams(NATIVE_TON, { data }));
+
+    expect(MpcRelayApiService.getDepositAddress).toHaveBeenCalledWith(expect.anything(), PUBKEY, '607', data);
+    expect(sentMessage().messages[0]?.payload).toBe(buildTonCommentBody(memo).toBoc().toString('base64'));
+  });
+
   it('sends a jetton through the sender own jetton wallet, forwarding enough TON to notify the reserve', async () => {
     stubToncenter({ txs: [jettonTx('200', MEMO)] });
 
@@ -368,80 +388,6 @@ describe('TonSpokeService.deposit', () => {
 
     expect(raw).toMatchObject({ from: tonWalletAddress(PUBKEY).toString(), value: 2_000_000n, token: NATIVE_TON });
     expect(sendTransaction).not.toHaveBeenCalled();
-  });
-
-  describe('a memo of its own', () => {
-    const hubCalls = encodeContractCalls([{ address: HUB_WALLET, value: 5n, data: '0xdeadbeef' }]);
-    const payloadsSent = () => vi.mocked(MpcRelayApiService.getDepositAddress).mock.calls.map(([, , , data]) => data);
-
-    beforeEach(() => {
-      stubToncenter();
-      // The relay derives the memo from the payload it is given.
-      vi.mocked(MpcRelayApiService.getDepositAddress).mockImplementation(async (_url, _owner, _chain, data) => ({
-        ok: true,
-        value: {
-          depositMethod: 'memo',
-          reserveAddress: RESERVE,
-          memo: computePayloadHash(HUB_WALLET, data),
-          payloadHash: computePayloadHash(HUB_WALLET, data),
-          path: 'm/0',
-          hubWallet: HUB_WALLET,
-        },
-      }));
-    });
-
-    /** A wallet deposit that is sent and never found: it ends with its recovery details. */
-    const depositNeverFound = async (service: TonSpokeService, data: Hex): Promise<TonDepositRecovery> => {
-      vi.useFakeTimers();
-      const ended = service.deposit(depositParams(NATIVE_TON, { data })).catch((error: unknown) => error);
-      await vi.advanceTimersByTimeAsync(120_000);
-      const error = await ended;
-      if (!(error instanceof TonDepositNotFoundError)) throw new Error('expected the recovery details');
-      return error.recovery;
-    };
-
-    it('follows the hub calls with 32 random bytes, so two identical deposits never share a memo', async () => {
-      const recoveries = [
-        await depositNeverFound(ton, hubCalls),
-        await depositNeverFound(new Sodax().spoke.ton, hubCalls),
-      ];
-
-      const [first, second] = payloadsSent();
-      if (!first || !second) throw new Error('expected two deposit-address requests');
-      expect(first).not.toBe(second);
-      for (const payload of [first, second]) {
-        expect(payload).toMatch(new RegExp(`^${hubCalls}[0-9a-f]{64}$`));
-        // What runs on the hub is read from the call list, which the bytes after it do not change.
-        expect(decodeAbiParameters(HUB_CALLS, payload)).toEqual(decodeAbiParameters(HUB_CALLS, hubCalls));
-      }
-      expect(recoveries.map(recovery => recovery.memo)).toEqual([
-        computePayloadHash(HUB_WALLET, first),
-        computePayloadHash(HUB_WALLET, second),
-      ]);
-      expect(recoveries[0]?.memo).not.toBe(recoveries[1]?.memo);
-    });
-
-    it('sends the memo of the payload it gave the relay', async () => {
-      const recovery = await depositNeverFound(ton, hubCalls);
-
-      expect(sentMessage().messages[0]?.payload).toBe(buildTonCommentBody(recovery.memo).toBoc().toString('base64'));
-    });
-
-    it.each<[string, Hex]>([
-      ['an empty payload', '0x'],
-      ['an empty call list', encodeContractCalls([])],
-      ['32 bytes that are no call list', `0x${'ab'.repeat(32)}`],
-    ])('leaves %s byte for byte as it is', async (_name, data) => {
-      await depositNeverFound(ton, data);
-
-      expect(payloadsSent()).toEqual([data]);
-    });
-
-    it('leaves the payload of a raw deposit as it is, so its caller can compute the memo to find it again', async () => {
-      await ton.deposit(depositParams(NATIVE_TON, { data: hubCalls, raw: true }));
-
-      expect(payloadsSent()).toEqual([hubCalls]);
-    });
   });
 
   it('refuses a memo mismatch (even raw), an address-mode relay response and a hub wallet the relay disagrees with', async () => {

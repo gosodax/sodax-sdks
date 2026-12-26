@@ -14,7 +14,6 @@ import {
   type TxReturnType,
 } from '@sodax/types';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
-import { holdsContractCalls } from '../../shared/utils/contractCalls.js';
 import { pollUntil } from '../../shared/utils/pollUntil.js';
 import { resolveTimeoutMs } from '../../shared/utils/resolveTimeoutMs.js';
 import type {
@@ -97,15 +96,6 @@ const DEPOSIT_TX_POLL_INTERVAL_MS = 3_000;
 const RESERVE_TX_PAGE_SIZE = 16;
 
 type ToncenterTx = TonRawTransactionReceipt;
-
-/**
- * `data` followed by 32 random bytes, so the memo derived from it belongs to this deposit alone. The hub calls decode
- * as before. A payload that holds no call is left byte for byte as it is.
- */
-function withDepositNonce(data: Hex): Hex {
-  if (!holdsContractCalls(data)) return data;
-  return `${data}${Buffer.from(globalThis.crypto.getRandomValues(new Uint8Array(32))).toString('hex')}`;
-}
 
 /** toncenter reports hashes as base64; this returns bare lowercase hex. */
 function toHexHash(hash: string): string {
@@ -396,10 +386,7 @@ export class TonSpokeService implements MpcRelaySettlement {
   public async deposit<R extends boolean = false>(
     params: DepositParams<TonChainKey, R>,
   ): Promise<TxReturnType<TonChainKey, R>> {
-    const { srcAddress, token, amount, to } = params;
-    const isRaw = 'raw' in params && params.raw;
-    // A raw deposit keeps the memo of its payload: its caller computes that memo to find the deposit again.
-    const data = isRaw ? params.data : withDepositNonce(params.data);
+    const { srcAddress, token, amount, data, to } = params;
     const owner = tonIdentityBytes(srcAddress);
 
     const addr = await getDepositAddress(this.relayApiUrl, owner, this.chainId, data);
@@ -423,6 +410,7 @@ export class TonSpokeService implements MpcRelaySettlement {
       throw new Error('[TonSpokeService.deposit] relay memo does not match the requested hub payload');
     }
 
+    const isRaw = 'raw' in params && params.raw;
     const sender = isRaw ? tonWalletAddress(srcAddress).toString() : await params.walletProvider.getAccountAddress();
     const reserve = Address.parse(reserveAddress).toString();
 
