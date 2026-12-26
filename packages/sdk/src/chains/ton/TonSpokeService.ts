@@ -397,7 +397,9 @@ export class TonSpokeService implements MpcRelaySettlement {
     params: DepositParams<TonChainKey, R>,
   ): Promise<TxReturnType<TonChainKey, R>> {
     const { srcAddress, token, amount, to } = params;
-    const data = withDepositNonce(params.data);
+    const isRaw = 'raw' in params && params.raw;
+    // A raw deposit keeps the memo of its payload: its caller computes that memo to find the deposit again.
+    const data = isRaw ? params.data : withDepositNonce(params.data);
     const owner = tonIdentityBytes(srcAddress);
 
     const addr = await getDepositAddress(this.relayApiUrl, owner, this.chainId, data);
@@ -421,7 +423,6 @@ export class TonSpokeService implements MpcRelaySettlement {
       throw new Error('[TonSpokeService.deposit] relay memo does not match the requested hub payload');
     }
 
-    const isRaw = 'raw' in params && params.raw;
     const sender = isRaw ? tonWalletAddress(srcAddress).toString() : await params.walletProvider.getAccountAddress();
     const reserve = Address.parse(reserveAddress).toString();
 
