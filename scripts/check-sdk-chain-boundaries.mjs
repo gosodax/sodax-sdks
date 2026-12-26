@@ -11,15 +11,13 @@
 // Shared and feature code asks a chain through its contract, so outside the chain folders and delivery:
 //   5. code that runs names no chain: no guard of a spoke chain type or of a non-EVM wallet, no chain key but
 //      the hub's, no chain type literal and no named chain service, except the places NAMING_LIST records;
-//   6. no shipped file loads a chain folder or a chain type's library at run time, except the files directly in
-//      src and src/chains, which put all chain types together and export them, and a listed place that says
-//      which chain type it loads. src/Sodax.ts is not one of them: it creates an instance from the entries it is
-//      handed, so it is core and loads none.
+//   6. no shipped file loads a chain folder or a chain type's library at run time, except src/all.ts and the
+//      index of src/chains, which put all chain types together, and a listed place that says which chain type it
+//      loads. The main entry and src/Sodax.ts are core: they load none.
 // A chain type's library is a package its folder loads and SHARED_PACKAGES does not list, so:
 //   7. no second chain folder loads it.
 // Core is what every app carries, whichever chain types and features it lists, and a feature is listed alone:
-//   8. no shipped file outside src/features loads a feature folder at run time, except the files directly in src
-//      that put everything together;
+//   8. no shipped file outside src/features loads a feature folder at run time, except src/all.ts;
 //   9. no shipped file of a feature folder loads another feature folder at run time;
 //  10. a core file belongs to core: when the shipped files of one chain or feature folder alone use what it
 //      defines at run time, it moves to that folder. A name imported through an index counts for the file that
@@ -86,10 +84,8 @@ const packageOf = specifier =>
 const libraryOf = specifier =>
   specifier.startsWith('@sodax/libs/') ? specifier.split('/').slice(0, 3).join('/') : packageOf(specifier);
 
-/** The file that creates an instance from the entries it is handed. It is core, though it sits directly in src. */
-const CREATES_AN_INSTANCE = path.join(SRC, 'Sodax.ts');
-/** True for the files directly in src that put every chain type and feature together and export them. */
-const putsEverythingTogether = file => path.dirname(file) === SRC && file !== CREATES_AN_INSTANCE;
+/** True for the one file that puts every chain type and feature together at run time. The main entry is core. */
+const putsEverythingTogether = file => file === WHOLE_INSTANCE;
 /** True for the files that put every family together: those directly in src/chains, and the ones above. */
 const listsEveryFamily = file => path.dirname(file) === CHAINS_DIR || putsEverythingTogether(file);
 

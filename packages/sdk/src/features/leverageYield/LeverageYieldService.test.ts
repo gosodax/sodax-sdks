@@ -1,3 +1,4 @@
+import { MAX_POSITION_FEE_BPS } from './index.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AtomicityNotSupportedError,
@@ -27,7 +28,6 @@ import {
   type EvmRawTransaction,
   ATOMIC_BATCH_UNCONFIRMED,
   isAuthFailure,
-  MAX_POSITION_FEE_BPS,
   SolverIntentStatusCode,
   type PartnerFee,
   DETAILED_STATUS_NOT_DELIVERED,

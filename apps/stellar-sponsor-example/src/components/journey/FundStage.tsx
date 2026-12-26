@@ -1,4 +1,5 @@
-import { STELLAR_TRUSTLINE_MIN_XLM_STROOPS, type StellarAccountStatus } from '@sodax/dapp-kit';
+import type { StellarAccountStatus } from '@sodax/dapp-kit';
+import { STELLAR_TRUSTLINE_MIN_XLM_STROOPS } from '@sodax/sdk/features/sponsoring';
 import type { UseQueryResult } from '@tanstack/react-query';
 import Button from '../Button';
 import CopyButton from '../CopyButton';

@@ -35,13 +35,12 @@ import {
 import {
   ATOMIC_BATCH_UNCONFIRMED,
   DETAILED_STATUS_NOT_DELIVERED,
-  SPEED_TIER_SECONDS,
-  SwapService,
   type IntentResponse,
   type SwapServiceConstructorParams,
   type WalletProviderSlot,
 } from '../../index.js';
 import { AtomicityNotSupportedError, keccak256, TransactionExecutionError } from 'viem';
+import { SPEED_TIER_SECONDS, SwapService } from './index.js';
 import { Sodax } from '../../Sodax.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import { isAuthFailure } from '../../errors/guards.js';

@@ -11,7 +11,8 @@
  */
 
 import { useMemo } from 'react';
-import { isNoRouteRefusal, useSodaxContext } from '@sodax/dapp-kit';
+import { useSodaxContext } from '@sodax/dapp-kit';
+import { isNoRouteRefusal } from '@sodax/sdk/features/leverageYield';
 import { useQuery } from '@tanstack/react-query';
 import { parseUnits, type Address } from 'viem';
 

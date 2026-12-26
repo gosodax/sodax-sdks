@@ -1,24 +1,6 @@
 import type { Address, Hash, Hex } from 'viem';
-import {
-  EvmAssetManagerService,
-  EvmHubProvider,
-  EvmWalletAbstraction,
-  getHubChainConfig,
-  spokeChainConfig,
-  SpokeService,
-  type SuiSpokeChainConfig,
-  SuiSpokeProvider,
-  getMoneyMarketConfig,
-  type EvmHubProviderConfig,
-  Sodax,
-  type SodaxConfig,
-  type UnifiedBnUSDMigrateParams,
-  type PartnerFee,
-  DEFAULT_RELAYER_API_ENDPOINT,
-  BridgeService,
-  type CreateBridgeIntentParams,
-  encodeAddress,
-} from '@sodax/sdk';
+import { EvmAssetManagerService, EvmHubProvider, EvmWalletAbstraction, getHubChainConfig, spokeChainConfig, SpokeService, type SuiSpokeChainConfig, SuiSpokeProvider, getMoneyMarketConfig, type EvmHubProviderConfig, Sodax, type SodaxConfig, type UnifiedBnUSDMigrateParams, type PartnerFee, DEFAULT_RELAYER_API_ENDPOINT, type CreateBridgeIntentParams, encodeAddress } from '@sodax/sdk';
+import { BridgeService } from '@sodax/sdk/features/bridge';
 import { SONIC_MAINNET_CHAIN_ID, SUI_MAINNET_CHAIN_ID, type SpokeChainId } from '@sodax/types';
 
 import dotenv from 'dotenv';

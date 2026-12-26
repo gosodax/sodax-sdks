@@ -1,4 +1,5 @@
-import { STELLAR_TRUSTLINE_MIN_XLM_STROOPS, type Sodax, type StellarAccountStatus } from '@sodax/sdk';
+import type { Sodax, StellarAccountStatus } from '@sodax/sdk';
+import { STELLAR_TRUSTLINE_MIN_XLM_STROOPS } from '@sodax/sdk/features/sponsoring';
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 import type { ReadHookParams } from '../shared/types.js';
 import { useSodaxContext } from '../shared/useSodaxContext.js';

@@ -1,4 +1,5 @@
-import { type IBitcoinWalletProvider, readSignedBitcoinTx } from '@sodax/dapp-kit';
+import type { IBitcoinWalletProvider } from '@sodax/dapp-kit';
+import { readSignedBitcoinTx } from '@sodax/sdk/chains/bitcoin';
 import { BITCOIN_RPC_URL } from '@/constants';
 
 /**

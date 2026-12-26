@@ -62,7 +62,7 @@ export async function createSwap({ from, publicKey, recipient, sats }: SwapInput
 // #endregion create
 
 // #region send
-import { readSignedBitcoinTx } from '@sodax/sdk';
+import { readSignedBitcoinTx } from '@sodax/sdk/chains/bitcoin';
 
 const BITCOIN_API = 'https://blockstream.info/api';
 

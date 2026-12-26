@@ -1,15 +1,13 @@
+import {
+  cardanoAddressFromRecipientBytes,
+  cardanoIdentityBytes,
+  cardanoRecipientBytes,
+  parseCardanoAddress,
+} from '../../delivery/cardano.js';
 import { describe, expect, it } from 'vitest';
 import type { Hex } from 'viem';
 import { decodeCbor } from './cardano-cbor.js';
-import {
-  cardanoAddressFromRecipientBytes,
-  cardanoDepositMetadata,
-  cardanoIdentityBytes,
-  cardanoRecipientBytes,
-  cardanoSignDataFields,
-  cardanoSignDataPayload,
-  parseCardanoAddress,
-} from './cardano-utils.js';
+import { cardanoDepositMetadata, cardanoSignDataFields, cardanoSignDataPayload } from './cardano-utils.js';
 import { computeSignedMessageHash } from '../../shared/services/spoke/mpc-message.js';
 import {
   CARDANO_ADDRESSES,

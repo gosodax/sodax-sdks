@@ -1,3 +1,4 @@
+import { tronBase58ToHex, tronHashToBase58, tronIdentityBytes } from '../../delivery/tron.js';
 import { tronSupportedTokens } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
 import {
@@ -8,9 +9,6 @@ import {
   setExpiration,
   spliceMemo,
   tronAddressToWord,
-  tronBase58ToHex,
-  tronHashToBase58,
-  tronIdentityBytes,
 } from './tron-utils.js';
 import { nativeTransferRaw, pbBytes, pbVarint, trc20TransferRaw, tronRawData } from './tron-test-fixtures.js';
 

@@ -1,15 +1,8 @@
 import 'dotenv/config';
 
 import { formatUnits, parseUnits, type Hex } from 'viem';
-import {
-  Sodax,
-  encodeContractCalls,
-  encodeRecipient,
-  spokeChainConfig,
-  ChainKeys,
-  tonWalletAddress,
-  moneyMarketSupportedTokens,
-} from '@sodax/sdk';
+import { Sodax, encodeContractCalls, encodeRecipient, spokeChainConfig, ChainKeys, moneyMarketSupportedTokens } from '@sodax/sdk';
+import { tonWalletAddress } from '@sodax/sdk/chains/ton';
 import { TonWalletProvider } from '@sodax/wallet-sdk-core';
 import { chains, features } from '@sodax/sdk/all';
 

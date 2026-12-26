@@ -44,7 +44,7 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
-import { TON_RENOTIFY_INTERVAL_MS, TON_SETTLEMENT_FLOOR_MS } from '../../delivery/ton.js';
+import { TON_RENOTIFY_INTERVAL_MS, TON_SETTLEMENT_FLOOR_MS, tonIdentityBytes } from '../../delivery/ton.js';
 import {
   notifyRelayOfHubRelease,
   readHubReleaseRecord,
@@ -61,7 +61,6 @@ import {
   buildTonCommentBody,
   normalizeTonAddress,
   parseTonComment,
-  tonIdentityBytes,
   tonWalletAddress,
 } from './ton-utils.js';
 

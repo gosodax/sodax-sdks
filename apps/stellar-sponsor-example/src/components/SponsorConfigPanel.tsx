@@ -1,4 +1,5 @@
-import { SPONSOR_CONFIG_TTL_MS, useSponsorConfig } from '@sodax/dapp-kit';
+import { useSponsorConfig } from '@sodax/dapp-kit';
+import { SPONSOR_CONFIG_TTL_MS } from '@sodax/sdk/features/sponsoring';
 import Button from './Button';
 import Card, { Row } from './Card';
 import HashLink from './HashLink';

@@ -1,3 +1,4 @@
+import { xrpIdentityBytes } from '../../delivery/xrp-address.js';
 import { IndeterminateOutcomeError, isIndeterminateOutcomeError } from '../../errors/IndeterminateOutcomeError.js';
 import { pollUntil } from '../../shared/utils/pollUntil.js';
 import { resolveTimeoutMs } from '../../shared/utils/resolveTimeoutMs.js';
@@ -55,7 +56,7 @@ import {
 } from '../../shared/services/mpcRelay/hubRelease.js';
 import { computeSignedMessageHash, randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
 import { XRP_RENOTIFY_INTERVAL_MS, XRP_SETTLEMENT_FLOOR_MS } from '../../delivery/xrp.js';
-import { checkXrpDestination, type XrpDestinationReadiness } from '../../delivery/xrp-destination.js';
+import { checkXrpDestination, type XrpDestinationReadiness, xrpTokenRef } from '../../delivery/xrp-destination.js';
 import {
   orIfMissing,
   parseXrplDecimal,
@@ -63,7 +64,6 @@ import {
   XRP_RPC_TIMEOUT_MS,
   xrplRpc,
 } from '../../delivery/xrp-ledger.js';
-import { xrpIdentityBytes, xrpTokenRef } from './xrp-utils.js';
 
 export type { XrpDestinationReadiness } from '../../delivery/xrp-destination.js';
 import {

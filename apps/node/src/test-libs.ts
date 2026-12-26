@@ -8,7 +8,8 @@
 // Run: `pnpm --filter node test-libs` (no env / wallet required; all calls
 // build locally and never touch the network).
 
-import { encodeAddress, reverseEncodeAddress, serializeAddressData, Sodax } from '@sodax/sdk';
+import { encodeAddress, reverseEncodeAddress, Sodax } from '@sodax/sdk';
+import { serializeAddressData } from '@sodax/sdk/chains/stacks';
 import { PostConditionMode, StacksWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys } from '@sodax/types';
 import { chains, features } from '@sodax/sdk/all';

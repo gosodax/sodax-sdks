@@ -100,7 +100,7 @@ export type {
   IntentState,
   SwapExtras,
 } from '../../shared/types/intent-types.js';
-export { IntentDataType } from '../../shared/types/intent-types.js';
+
 import type {
   CreateIntentParams,
   CreateLimitOrderParams,

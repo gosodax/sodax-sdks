@@ -1,12 +1,6 @@
 // #region verify-backing
-import {
-  ChainKeys,
-  erc20Abi,
-  hederaSupportedTokens,
-  robinhoodSupportedTokens,
-  Sodax,
-  spokeChainConfig,
-} from '@sodax/sdk';
+import { ChainKeys, hederaSupportedTokens, robinhoodSupportedTokens, Sodax, spokeChainConfig } from '@sodax/sdk';
+import { erc20Abi } from '@sodax/sdk/chains/evm';
 import { chains, features } from '@sodax/sdk/all';
 
 const sodax = new Sodax({ chains, features });

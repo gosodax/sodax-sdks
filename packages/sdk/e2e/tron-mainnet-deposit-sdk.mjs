@@ -6,7 +6,8 @@
  */
 import { createPublicClient, http, sha256 } from 'viem';
 import { privateKeyToAccount, sign } from 'viem/accounts';
-import { ChainKeys, Sodax, TronSpokeService } from '@sodax/sdk';
+import { ChainKeys, Sodax } from '@sodax/sdk';
+import { TronSpokeService } from '@sodax/sdk/chains/tron';
 
 // live mainnet infra (matches spokeChainConfig[TRON_MAINNET] + CLAUDE.md)
 const RELAY = 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';

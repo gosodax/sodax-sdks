@@ -30,14 +30,13 @@ import {
   useEModes,
   useXBalances,
   EvmVaultTokenService,
-  getReservesEModes,
   type GetWalletProviderType,
-  projectLeverageLeg,
-  sizeLeverageBorrow,
   type LeverageLegRequest,
   type SpokeChainKey,
   type XToken,
 } from '@sodax/dapp-kit';
+import { getReservesEModes } from '@sodax/sdk/features/moneyMarket';
+import { projectLeverageLeg, sizeLeverageBorrow } from '@sodax/sdk/features/leverageYield';
 import { getXChainType, useEvmSwitchChain, useWalletProvider, useXAccount, useXService } from '@sodax/wallet-sdk-react';
 import { formatUnits, isAddress, parseUnits, type Address } from 'viem';
 import {

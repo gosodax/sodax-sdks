@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_POSITION_FEE_BPS, Sodax } from '../../index.js';
+import { Sodax } from '../../index.js';
+import { MAX_POSITION_FEE_BPS } from './index.js';
 import { expectErr, expectOk } from '../../test-utils/result.js';
 import { chains, features } from '../../all.js';
 
