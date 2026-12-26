@@ -152,9 +152,6 @@ export class TonDepositNotFoundError extends IndeterminateOutcomeError<TonDeposi
  */
 export class TonSpokeService implements MpcRelaySettlement {
   private readonly config: ConfigService;
-  /** Reserve tx hash → the deposit (recovery key) it was handed to, so a hash is never given to a second deposit. */
-  private readonly claimedHashes = new Map<string, string>();
-  private readonly depositReserves = new Map<string, string>();
   private readonly memoLocks = new Map<string, Promise<void>>();
 
   constructor(config: ConfigService) {
@@ -283,23 +280,17 @@ export class TonSpokeService implements MpcRelaySettlement {
     }
   }
 
-  /** Identifies one broadcast deposit, so resuming it again finds the hash it already claimed. */
-  private recoveryKey(recovery: TonDepositRecovery): string {
-    return recovery.broadcastId;
-  }
-
-  /** Pages back with toncenter's lt/hash cursor past `recovery.sinceLt`: a busy reserve can exceed one page. */
-  private async scanReserve(
-    recovery: TonDepositRecovery,
-    key: string,
-    remainingMs: number,
-    reuseOwnClaim: boolean,
-  ): Promise<Hex | undefined> {
+  /**
+   * Every reserve transaction newer than `recovery.sinceLt` that matches the deposit, oldest first. Pages back with
+   * toncenter's lt/hash cursor: a busy reserve can exceed one page.
+   */
+  private async scanReserve(recovery: TonDepositRecovery, remainingMs: number): Promise<Hex[]> {
     const deadline = Date.now() + remainingMs;
     const sinceLt = BigInt(recovery.sinceLt);
     const reserveJettonWallet = this.isNative(recovery.token)
       ? undefined
       : await this.jettonWalletOf(recovery.token, recovery.reserveAddress, Math.min(TON_RPC_TIMEOUT_MS, remainingMs));
+    const matches: { lt: bigint; hash: Hex }[] = [];
     let cursor: ToncenterTx['transaction_id'] | undefined;
     for (;;) {
       const page = await this.rpc<ToncenterTx[]>(
@@ -316,12 +307,7 @@ export class TonSpokeService implements MpcRelaySettlement {
         if (cursor && tx.transaction_id.lt === cursor.lt && tx.transaction_id.hash === cursor.hash) continue;
         if (BigInt(tx.transaction_id.lt) <= sinceLt) continue;
         if (!tx.transaction_id.hash || !this.matchesDeposit(tx, recovery, reserveJettonWallet)) continue;
-        const hash: Hex = `0x${toHexHash(tx.transaction_id.hash)}`;
-        const claimedBy = this.claimedHashes.get(hash);
-        if (claimedBy !== undefined && !(reuseOwnClaim && claimedBy === key)) continue;
-        this.claimedHashes.set(hash, key);
-        this.depositReserves.set(hash, recovery.reserveAddress);
-        return hash;
+        matches.push({ lt: BigInt(tx.transaction_id.lt), hash: `0x${toHexHash(tx.transaction_id.hash)}` });
       }
       const last = page.at(-1)?.transaction_id;
       const reachedSince = page.some(tx => BigInt(tx.transaction_id.lt) <= sinceLt);
@@ -331,22 +317,22 @@ export class TonSpokeService implements MpcRelaySettlement {
         !last ||
         (cursor && last.lt === cursor.lt && last.hash === cursor.hash)
       ) {
-        return undefined;
+        return matches.sort((a, b) => (a.lt < b.lt ? -1 : a.lt > b.lt ? 1 : 0)).map(match => match.hash);
       }
       cursor = last;
     }
   }
 
-  /** `reuseOwnClaim` (resume only) lets the same recovery get back the hash it already claimed. */
-  private async findReserveTx(recovery: TonDepositRecovery, timeoutMs: number, reuseOwnClaim = false): Promise<Hex> {
-    const key = this.recoveryKey(recovery);
-    const hash = await pollUntil(
-      async remainingMs => {
+  /** Polls until the reserve shows at least one transaction of the deposit. */
+  private async findReserveTxs(recovery: TonDepositRecovery, timeoutMs: number): Promise<[Hex, ...Hex[]]> {
+    const found = await pollUntil(
+      async (remainingMs): Promise<[Hex, ...Hex[]] | undefined> => {
         try {
-          return await this.scanReserve(recovery, key, remainingMs, reuseOwnClaim);
+          const [oldest, ...newer] = await this.scanReserve(recovery, remainingMs);
+          return oldest ? [oldest, ...newer] : undefined;
         } catch (error) {
           try {
-            this.config.logger.debug('[TonSpokeService.findReserveTx] poll error', { error });
+            this.config.logger.debug('[TonSpokeService.findReserveTxs] poll error', { error });
           } catch {
             // Logging must not discard the recovery handle.
           }
@@ -355,8 +341,17 @@ export class TonSpokeService implements MpcRelaySettlement {
       },
       { timeoutMs, intervalMs: DEPOSIT_TX_POLL_INTERVAL_MS },
     );
-    if (!hash) throw new TonDepositNotFoundError(recovery);
-    return hash;
+    if (!found) throw new TonDepositNotFoundError(recovery);
+    return found;
+  }
+
+  /**
+   * Notifies every match and resolves to the oldest. Alike deposits share the hub wallet and the payload, and a
+   * notification is safe to repeat, so no paid deposit is left unnotified and none needs to be told apart.
+   */
+  private async notifyDiscoveredDeposits([oldest, ...newer]: [Hex, ...Hex[]]): Promise<Hex> {
+    for (const txHash of [oldest, ...newer]) await this.notifyDiscoveredDeposit(txHash);
+    return oldest;
   }
 
   private async notifyDiscoveredDeposit(txHash: Hex): Promise<Hex> {
@@ -376,10 +371,10 @@ export class TonSpokeService implements MpcRelaySettlement {
 
   /** Find and notify a broadcast deposit without sending funds again; idempotent per recovery. */
   public async resumeDeposit(recovery: TonDepositRecovery, timeoutMs?: number): Promise<string> {
-    const txHash = await this.withMemoLock(recovery.memo, () =>
-      this.findReserveTx(recovery, resolveTimeoutMs(timeoutMs, DEPOSIT_TX_DISCOVERY_TIMEOUT_MS), true),
+    const txHashes = await this.withMemoLock(recovery.memo, () =>
+      this.findReserveTxs(recovery, resolveTimeoutMs(timeoutMs, DEPOSIT_TX_DISCOVERY_TIMEOUT_MS)),
     );
-    return this.notifyDiscoveredDeposit(txHash);
+    return this.notifyDiscoveredDeposits(txHashes);
   }
 
   /**
@@ -400,7 +395,7 @@ export class TonSpokeService implements MpcRelaySettlement {
       );
     }
     const { reserveAddress, memo, hubWallet } = addr.value;
-    this.warnOnUnknownReserve(reserveAddress);
+    this.assertConfiguredReserve(reserveAddress);
 
     // The relay derives the hub wallet from the owner, so `to` is only an assertion; a mismatch means identity drift.
     if (to.toLowerCase() !== hubWallet.toLowerCase()) {
@@ -448,7 +443,7 @@ export class TonSpokeService implements MpcRelaySettlement {
       } satisfies TonRawTransaction as TxReturnType<TonChainKey, R>;
     }
 
-    const txHash = await this.withMemoLock(memo, async () => {
+    const txHashes = await this.withMemoLock(memo, async () => {
       const sinceLt = await this.reserveLatestLt(reserveAddress);
       const recovery: TonDepositRecovery = {
         broadcastId: globalThis.crypto.randomUUID(),
@@ -479,9 +474,9 @@ export class TonSpokeService implements MpcRelaySettlement {
           recovery,
         });
       }
-      return this.findReserveTx(recovery, DEPOSIT_TX_DISCOVERY_TIMEOUT_MS);
+      return this.findReserveTxs(recovery, DEPOSIT_TX_DISCOVERY_TIMEOUT_MS);
     });
-    return (await this.notifyDiscoveredDeposit(txHash)) satisfies string as TxReturnType<TonChainKey, R>;
+    return (await this.notifyDiscoveredDeposits(txHashes)) satisfies string as TxReturnType<TonChainKey, R>;
   }
 
   /** Notify the relay of a landed deposit with retries; a failure keeps the tx hash, the only handle to re-notify. */
@@ -499,12 +494,12 @@ export class TonSpokeService implements MpcRelaySettlement {
     }
   }
 
-  /** Warn when the relay's reserve differs from the configured one, without blocking — reserves can rotate. */
-  private warnOnUnknownReserve(reserveAddress: string): void {
-    const expected = this.chainConfig.addresses.reserve;
-    if (normalizeTonAddress(reserveAddress) !== normalizeTonAddress(expected)) {
-      this.config.logger.warn(
-        `[TonSpokeService] MPC relay returned reserve ${reserveAddress}, chain config expects ${expected} — paying the relay's address, but the config may be stale`,
+  /** A deposit pays only the configured reserve, so the relay's answer alone cannot decide where funds go. */
+  private assertConfiguredReserve(reserveAddress: string): void {
+    const configured = this.chainConfig.addresses.reserve;
+    if (normalizeTonAddress(reserveAddress) !== normalizeTonAddress(configured)) {
+      throw new Error(
+        `[TonSpokeService.deposit] relay names reserve ${reserveAddress}, but the chain configuration names ${configured}; nothing was signed. If the reserve moved, set the new address in TON's chain settings`,
       );
     }
   }
@@ -661,7 +656,7 @@ export class TonSpokeService implements MpcRelaySettlement {
           const txs = await this.rpc<ToncenterTx[]>(
             'getTransactions',
             {
-              address: this.depositReserves.get(`0x${want}`) ?? this.chainConfig.addresses.reserve,
+              address: this.chainConfig.addresses.reserve,
               limit: 50,
             },
             Math.min(TON_RPC_TIMEOUT_MS, remainingMs),
