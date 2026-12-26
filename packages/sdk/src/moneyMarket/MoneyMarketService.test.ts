@@ -40,6 +40,7 @@ import {
 import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
 import type { ReserveDataLegacy } from './MoneyMarketTypes.js';
 import * as xrpDestination from '../delivery/xrp-destination.js';
+import { stubApproval } from '../test-utils/approvalAnswers.js';
 
 const sodax = new Sodax();
 
@@ -271,9 +272,9 @@ describe('MoneyMarketService static encoders', () => {
 
 describe('MoneyMarketService.isAllowanceValid', () => {
   describe('happy paths', () => {
-    it('on hub (Sonic) supply: looks up the user router and delegates to spoke.isAllowanceValid', async () => {
+    it('on hub (Sonic) supply: looks up the user router and asks the hub for the grant', async () => {
       mocks.getUserRouter.mockResolvedValueOnce(USER_ROUTER);
-      const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
+      const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
 
       const result = await sodax.moneyMarket.isAllowanceValid({
         params: supplyParams(ChainKeys.SONIC_MAINNET),
@@ -283,7 +284,7 @@ describe('MoneyMarketService.isAllowanceValid', () => {
       expect(mocks.getUserRouter).toHaveBeenCalledWith(SAMPLE_USER_ADDRESS);
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({
-          srcChainKey: ChainKeys.SONIC_MAINNET,
+          chainKey: ChainKeys.SONIC_MAINNET,
           owner: SAMPLE_USER_ADDRESS,
           spender: USER_ROUTER,
           token: SAMPLE_EVM_TOKEN,
@@ -292,8 +293,8 @@ describe('MoneyMarketService.isAllowanceValid', () => {
       );
     });
 
-    it('on EVM spoke (BSC) supply and repay: delegates with the spoke assetManager as spender', async () => {
-      const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
+    it('on EVM spoke (BSC) supply and repay: asks the spoke and leaves the spender to it', async () => {
+      const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: true });
 
       const result = await sodax.moneyMarket.isAllowanceValid({ params: supplyParams(ChainKeys.BSC_MAINNET) });
       await sodax.moneyMarket.isAllowanceValid({ params: repayParams(ChainKeys.BSC_MAINNET) });
@@ -301,15 +302,13 @@ describe('MoneyMarketService.isAllowanceValid', () => {
       expect(result).toEqual({ ok: true, value: true });
       expect(spy).toHaveBeenCalledTimes(2);
       for (const [call] of spy.mock.calls) {
-        expect(call).toMatchObject({
-          srcChainKey: ChainKeys.BSC_MAINNET,
-          spender: spokeChainConfig[ChainKeys.BSC_MAINNET].addresses.assetManager,
-        });
+        // A spoke knows who takes its deposits: `features.questions.fixture.json` pins the asset manager it reads.
+        expect(call).toMatchObject({ chainKey: ChainKeys.BSC_MAINNET, spender: undefined });
       }
     });
 
     it('withdraw and borrow: short-circuit to true with no spoke call AND validate the token on dstChainKey', async () => {
-      const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid');
+      const spy = stubApproval(sodax.spoke, 'isGranted');
       const supportedTokenSpy = vi.spyOn(sodax.config, 'isMoneyMarketSupportedToken');
 
       for (const params of [withdrawParams(ChainKeys.BSC_MAINNET), borrowParams(ChainKeys.BSC_MAINNET)]) {
@@ -326,7 +325,7 @@ describe('MoneyMarketService.isAllowanceValid', () => {
     });
 
     it('Solana supply: short-circuits to true (no allowance concept) without calling spoke', async () => {
-      const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid');
+      const spy = stubApproval(sodax.spoke, 'isGranted');
 
       const result = await sodax.moneyMarket.isAllowanceValid({
         params: supplyParams(ChainKeys.SOLANA_MAINNET),
@@ -337,7 +336,7 @@ describe('MoneyMarketService.isAllowanceValid', () => {
     });
 
     it('Stellar src: delegates Stellar trustline check with srcAddress as owner', async () => {
-      const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
+      const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
 
       const result = await sodax.moneyMarket.isAllowanceValid({
         params: supplyParams(ChainKeys.STELLAR_MAINNET),
@@ -346,14 +345,14 @@ describe('MoneyMarketService.isAllowanceValid', () => {
       expect(result).toEqual({ ok: true, value: true });
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({
-          srcChainKey: ChainKeys.STELLAR_MAINNET,
+          chainKey: ChainKeys.STELLAR_MAINNET,
           owner: SAMPLE_USER_ADDRESS,
         }),
       );
     });
 
     it('Stellar dst (non-Stellar src): checks recipient trustline only', async () => {
-      const spy = vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValueOnce({ ok: true, value: true });
+      const spy = stubApproval(sodax.spoke, 'isGranted').mockResolvedValueOnce({ ok: true, value: true });
 
       const result = await sodax.moneyMarket.isAllowanceValid({
         params: {
@@ -367,15 +366,14 @@ describe('MoneyMarketService.isAllowanceValid', () => {
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({
-          srcChainKey: ChainKeys.STELLAR_MAINNET,
+          chainKey: ChainKeys.STELLAR_MAINNET,
           owner: SAMPLE_DST_ADDRESS,
         }),
       );
     });
 
     it('Stellar src + Stellar dst: ANDs both trustline checks', async () => {
-      const spy = vi
-        .spyOn(sodax.spoke, 'isAllowanceValid')
+      const spy = stubApproval(sodax.spoke, 'isGranted')
         .mockResolvedValueOnce({ ok: true, value: true })
         .mockResolvedValueOnce({ ok: true, value: true })
         .mockResolvedValueOnce({ ok: true, value: true })
@@ -416,7 +414,7 @@ describe('MoneyMarketService.isAllowanceValid', () => {
     const rpcError = new Error('RPC_DOWN');
     const trustlineError = new Error('TRUSTLINE_FAILED');
     mocks.getUserRouter.mockRejectedValueOnce(routerError);
-    vi.spyOn(sodax.spoke, 'isAllowanceValid')
+    stubApproval(sodax.spoke, 'isGranted')
       .mockRejectedValueOnce(rpcError)
       .mockResolvedValueOnce({ ok: true, value: true })
       .mockResolvedValueOnce({ ok: false, error: trustlineError });
@@ -444,9 +442,8 @@ describe('MoneyMarketService.isAllowanceValid', () => {
 describe('MoneyMarketService.approve', () => {
   const rawTx = { from: SAMPLE_USER_ADDRESS, to: SAMPLE_EVM_TOKEN, data: '0x', value: 0n };
 
-  it('on hub (Sonic) supply: resolves the user router and delegates to spoke.approve, raw or exec', async () => {
-    const spy = vi
-      .spyOn(sodax.spoke, 'approve')
+  it('on hub (Sonic) supply: resolves the user router and asks the hub to grant, raw or exec', async () => {
+    const spy = stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xapprove-hash' })
       .mockResolvedValueOnce({ ok: true, value: rawTx });
 
@@ -459,20 +456,15 @@ describe('MoneyMarketService.approve', () => {
 
     expect(result).toEqual({ ok: true, value: '0xapprove-hash' });
     expect(spy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        srcChainKey: ChainKeys.SONIC_MAINNET,
-        spender: USER_ROUTER,
-        raw: false,
-        walletProvider: mockEvmProvider,
-      }),
+      expect.objectContaining({ chainKey: ChainKeys.SONIC_MAINNET, spender: USER_ROUTER }),
+      expect.objectContaining({ raw: false, walletProvider: mockEvmProvider }),
     );
     expect(rawResult).toEqual({ ok: true, value: rawTx });
-    expect(spy.mock.calls[1]?.[0].raw).toBe(true);
+    expect(spy.mock.calls[1]?.[1].raw).toBe(true);
   });
 
-  it('on EVM spoke supply: delegates with the spoke assetManager as spender, raw or exec', async () => {
-    const spy = vi
-      .spyOn(sodax.spoke, 'approve')
+  it('on EVM spoke supply: asks the spoke to grant and leaves the spender to it, raw or exec', async () => {
+    const spy = stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xapprove-hash' })
       .mockResolvedValueOnce({ ok: true, value: rawTx });
 
@@ -486,21 +478,17 @@ describe('MoneyMarketService.approve', () => {
     expectOk(result, 'exec');
     expectOk(rawResult, 'raw');
     expect(spy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        srcChainKey: ChainKeys.BSC_MAINNET,
-        spender: spokeChainConfig[ChainKeys.BSC_MAINNET].addresses.assetManager,
-        raw: false,
-      }),
+      expect.objectContaining({ chainKey: ChainKeys.BSC_MAINNET, spender: undefined }),
+      expect.objectContaining({ raw: false }),
     );
   });
 
   it('on Stellar: delegates a trustline approval for any action, raw or exec', async () => {
-    const spy = vi
-      .spyOn(sodax.spoke, 'approve')
+    const spy = stubApproval(sodax.spoke, 'grant')
       .mockResolvedValueOnce({ ok: true, value: '0xtrustline' })
       .mockResolvedValueOnce({ ok: true, value: '0xtrustline-raw' });
 
-    // Stellar's branch sits before the action invariant: a trustline enables incoming and outgoing transfers.
+    // A trustline is needed whatever the action: it enables incoming and outgoing transfers.
     await sodax.moneyMarket.approve({
       raw: false,
       params: withdrawParams(ChainKeys.STELLAR_MAINNET),
@@ -509,7 +497,7 @@ describe('MoneyMarketService.approve', () => {
     const rawResult = await sodax.moneyMarket.approve({ raw: true, params: withdrawParams(ChainKeys.STELLAR_MAINNET) });
 
     expect(spy).toHaveBeenCalledTimes(2);
-    expect(spy.mock.calls[0]?.[0]?.srcChainKey).toBe(ChainKeys.STELLAR_MAINNET);
+    expect(spy.mock.calls[0]?.[0]?.chainKey).toBe(ChainKeys.STELLAR_MAINNET);
     expectOk(rawResult);
   });
 
@@ -559,9 +547,7 @@ describe('MoneyMarketService.approve', () => {
     const thrown = new Error('APPROVE_THREW');
     const approveError = new Error('APPROVE_REJECTED');
     mocks.getUserRouter.mockRejectedValueOnce(routerError);
-    vi.spyOn(sodax.spoke, 'approve')
-      .mockRejectedValueOnce(thrown)
-      .mockResolvedValue({ ok: false, error: approveError });
+    stubApproval(sodax.spoke, 'grant').mockRejectedValueOnce(thrown).mockResolvedValue({ ok: false, error: approveError });
     const exec = (srcChainKey: typeof ChainKeys.SONIC_MAINNET | typeof ChainKeys.BSC_MAINNET) =>
       sodax.moneyMarket.approve({ raw: false, params: supplyParams(srcChainKey), walletProvider: mockEvmProvider });
 

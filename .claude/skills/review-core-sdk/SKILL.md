@@ -23,7 +23,7 @@ description: 'Use when reviewing a change, diff, or PR to the SODAX core SDK (pa
 ## 3. Review dimensions
 Walk the diff against each:
 - **Source-verified** — every behavioral claim matches `src/`; no stale references to refactored-away symbols.
-- **Architecture & boundaries** — dependency direction intact (`@sodax/types` ← sdk ← dapp-kit); chain-specific work routes through `this.spoke.getSpokeService(chainKey)`, not new chain providers; feature services stay lean (reusable/chain-specific logic moved to `utils/`, entities, or spoke services).
+- **Architecture & boundaries** — dependency direction intact (`@sodax/types` ← sdk ← dapp-kit); chain-specific work routes through `this.spoke` (its methods, or `this.spoke.ask(chainKey)` for a chain contract question), not new chain providers, and a feature names no chain or chain type; feature services stay lean (reusable/chain-specific logic moved to `utils/`, entities, or spoke services).
 - **Types & safety** — no `any` / `@ts-ignore` / non-null `!` / unsafe casts; public ops return `Result<T>` and fail via `SodaxError` (discriminate on `feature` / `code`); validation, amount/decimal, address, and signing surfaces are not weakened (financial code).
 - **Source-derived config** — no chain/token lists hardcoded in feature code; config flows through `ConfigService` / `@sodax/types`.
 - **Tests** — new behavior has meaningful tests beside it (flows, invariants, edge cases, chain/feature matrix); no `.only` / `.skip` (lint blocks these); a new EVM spoke is added to `TEST_CHAINS`.

@@ -1,0 +1,44 @@
+[
+  {
+    "path": "src/sponsoring/",
+    "loads": "stellar",
+    "why": "Sponsored activation is a Stellar feature and uses Stellar directly."
+  },
+  {
+    "path": "src/chains/chain-contracts.ts",
+    "why": "The one place that puts all chain types together: it builds each chain type's service and gives each chain key its contract. #857 builds them from the values given."
+  },
+  {
+    "path": "src/shared/guards.ts",
+    "why": "Defines the public guards over chain keys and wallet types. Among them rawTxNeedsPublicKey and isApprovalSupportedChainKeyType, public functions with no instance to ask."
+  },
+  {
+    "path": "src/shared/services/intentRelay/IntentRelayApiService.ts",
+    "within": "relayTxAndWaitPacket",
+    "why": "Public function with no instance to ask. The relay wants the payload with a Solana transaction, a fact of the relay's protocol."
+  },
+  {
+    "path": "src/shared/utils/approvalBatch.ts",
+    "within": "resolveApprovalStrategy",
+    "why": "Public function with no instance to ask. EVM's approval answer uses the same code, so the rule has one implementation."
+  },
+  {
+    "path": "src/shared/utils/constant-utils.ts",
+    "within": "getEvmViemChain",
+    "why": "A table of EVM network definitions, which the hub also needs. Tables do not move in this step."
+  },
+  {
+    "path": "src/swap/speed-tier.ts",
+    "why": "A speed estimate from fixed figures for two chains. It is data about the solver and asks no chain anything."
+  },
+  {
+    "path": "src/shared/services/spoke/SpokeService.ts",
+    "within": "SpokeService.constructor",
+    "why": "Sets the public sodax.spoke.<chain type> properties. #857 builds them from the values given."
+  },
+  {
+    "path": "src/shared/services/spoke/SpokeService.ts",
+    "within": "SpokeService.getMpcRelaySettlement",
+    "why": "Picks the wording of one error by chain type. The wording is public and recorded."
+  }
+]

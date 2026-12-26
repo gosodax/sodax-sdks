@@ -38,7 +38,7 @@ Most "new feature" work is closest to one of the existing services in `packages/
 
 1. **Facade** — `src/shared/entities/Sodax.ts`: `import { <Feature>Service } from '../../<feature>/<Feature>Service.js'`; add a `public readonly <feature>: <Feature>Service;` field; construct it in the ctor — `this.<feature> = new <Feature>Service({ hubProvider: this.hubProvider, config: this.config, spoke: this.spoke })` (match the nearest feature's deps).
 2. **Public surface** — `src/index.ts`: add `export * from './<feature>/index.js';` so the feature's public types ship.
-3. **Chain routing** — never construct chain providers. Route chain-specific work through `this.spoke.getSpokeService(chainKey)`. Public operations that can fail return `Result<T>` and fail via `SodaxError` — see `packages/sdk/AGENTS.md` → "Service Pattern" and "Errors And Results".
+3. **Chain routing** — never construct chain providers. Route chain-specific work through `this.spoke`: its methods, or `this.spoke.ask(chainKey)` for a question on the chain contract (approval, raw sender). A feature names no chain or chain type; `checkTs` fails on one. Public operations that can fail return `Result<T>` and fail via `SodaxError` — see `packages/sdk/AGENTS.md` → "Service Pattern" and "Errors And Results".
 
 ## React hook layer (only if it is a product/UI flow)
 

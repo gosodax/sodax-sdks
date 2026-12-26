@@ -7,4 +7,9 @@ export const bitcoinContract = (service: BitcoinSpokeService) =>
     service,
     operations: service,
     settlement: { via: 'mpcRelay', relay: service, simulatesDeposit: true },
+    approval: null,
+    confirmBeforeRelay: null,
+    withdrawalLimits: null,
+    simulationEncoding: null,
+    rawSender: null,
   }) satisfies ChainContract<BitcoinChainKey>;

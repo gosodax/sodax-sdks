@@ -19,6 +19,7 @@ import {
 import { formatUnits } from 'viem';
 import type { AddressCodec } from '../../delivery/Delivery.js';
 import { delivery } from '../../delivery/index.js';
+import { isSameToken } from '../../delivery/destination-rules.js';
 
 export { parseToStroops } from '../../delivery/stellar-destination.js';
 export { retry } from './retry.js';
@@ -153,11 +154,7 @@ export function assertProductionSwapRoute(
     // Scoped to MPC-relay legs: other chains keep deferring token support to the solver.
     if (!isMpcRelayChainKey(chainKey)) continue;
     const supportedTokens = getSupportedSolverTokens(chainKey);
-    const isSupported = supportedTokens?.some(
-      entry =>
-        entry.address === token ||
-        (getChainType(chainKey) === 'EVM' && entry.address.toLowerCase() === token.toLowerCase()),
-    );
+    const isSupported = supportedTokens?.some(entry => isSameToken(chainKey, entry.address, token));
     if (isSupported) continue;
     throw new SodaxError('VALIDATION_FAILED', 'This swap token is unavailable on the production solver', {
       feature: 'swap',

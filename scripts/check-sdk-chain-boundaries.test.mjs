@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import { familyOf, findViolations } from './check-sdk-chain-boundaries.mjs';
+import {
+  chainVocabulary,
+  familyOf,
+  findNamingAndLoadingViolations,
+  findViolations,
+} from './check-sdk-chain-boundaries.mjs';
 
 // The root has no TypeScript of its own; the package this gate runs in has it.
 const ts = createRequire(new URL('../packages/sdk/package.json', import.meta.url))('typescript');
@@ -180,5 +185,215 @@ test('lets a delivery test use any package, and no chain folder', () => {
   ].join('\n');
   assert.deepEqual(check({ ...FAMILIES, 'delivery/Delivery.test.ts': source }), [
     `${file('delivery', 'Delivery.test.ts')}:3 delivery imports chain family "tron" through '../chains/tron/tron-utils.js'`,
+  ]);
+});
+
+const VOCABULARY = chainVocabulary(
+  ts,
+  [
+    "export const ChainTypeArr = ['EVM', 'TRON', 'XRP'] as const;",
+    "export const ChainKeys = { SONIC_MAINNET: 'sonic', BASE_MAINNET: '0x2105.base', TRON_MAINNET: 'tron', XRP_MAINNET: 'xrp' } as const;",
+  ].join('\n'),
+);
+const CHAINS = {
+  'index.ts': "export * from './chains/index.js';\n",
+  'chains/index.ts': "export * from './tron/index.js';\nexport * from './xrp/index.js';\n",
+  'chains/chain-contracts.ts': "import { tron } from './tron/tron-utils.js';\nexport const connect = () => tron;\n",
+  'chains/tron/index.ts': "export * from './tron-utils.js';\n",
+  'chains/tron/tron-utils.ts':
+    "import { TronWeb } from 'tronweb';\nimport { keccak256 } from 'viem';\nexport const tron = 1;\n",
+  'chains/xrp/index.ts': "export * from './xrp-utils.js';\n",
+  'chains/xrp/xrp-utils.ts': "import { encode } from '@sodax/libs/xrp/codec';\nexport const xrp = 1;\n",
+  'shared/services/spoke/SpokeService.ts': "import { connect } from '../../../chains/chain-contracts.js';\n",
+};
+const checkCore = (files, list = []) =>
+  findNamingAndLoadingViolations(
+    ts,
+    new Map(Object.entries({ ...CHAINS, ...files }).map(([name, text]) => [file(...name.split('/')), text])),
+    VOCABULARY,
+    list,
+  );
+const LIST = 'scripts/chain-naming-exceptions.json';
+
+test('reads the chain types and chain keys from the source of chain-keys.ts', () => {
+  assert.deepEqual(VOCABULARY.chainTypes, ['EVM', 'TRON', 'XRP']);
+  assert.equal(VOCABULARY.chainKeys.TRON_MAINNET, 'tron');
+});
+
+test('flags a guard, a chain key, a chain type literal and a named chain service in feature and shared code', () => {
+  const source = [
+    'export function deposit(chainKey, spoke) {',
+    '  if (isTronChainKeyType(chainKey)) return 1;',
+    '  if (isXrpWalletProviderType(spoke)) return 2;',
+    '  if (chainKey === ChainKeys.BASE_MAINNET) return 3;',
+    "  if (chainKey === 'xrp') return 4;",
+    "  if (getChainType(chainKey) === 'TRON') return 5;",
+    '  if (TRON_CHAIN_KEYS.includes(chainKey)) return 6;',
+    '  if (spoke instanceof TronSpokeService) return 7;',
+    '  return this.spoke.tron.deposit(spoke.xrp);',
+    '}',
+  ].join('\n');
+  const feature = file('swap', 'SwapService.ts');
+  assert.deepEqual(checkCore({ 'swap/SwapService.ts': source }), [
+    `${feature}:2 names the chain guard "isTronChainKeyType" outside a chain folder`,
+    `${feature}:3 names the chain guard "isXrpWalletProviderType" outside a chain folder`,
+    `${feature}:4 names the chain key "ChainKeys.BASE_MAINNET" outside a chain folder`,
+    `${feature}:5 names the chain key 'xrp' outside a chain folder`,
+    `${feature}:6 names the chain type 'TRON' outside a chain folder`,
+    `${feature}:7 names the chain keys "TRON_CHAIN_KEYS" outside a chain folder`,
+    `${feature}:8 names the chain service "TronSpokeService" outside a chain folder`,
+    `${feature}:9 names the chain service "tron" outside a chain folder`,
+    `${feature}:9 names the chain service "xrp" outside a chain folder`,
+  ]);
+  assert.equal(checkCore({ 'shared/utils/shared-utils.ts': source }).length, 9);
+});
+
+test('lets core name the hub, an EVM wallet and the MPC relay, and ask the contract', () => {
+  const source = [
+    'export function deposit(chainKey, walletProvider, spoke) {',
+    '  if (isHubChainKeyType(chainKey) || isSonicChainKeyType(chainKey)) return spoke.sonic;',
+    '  if (chainKey === ChainKeys.SONIC_MAINNET || chainKey === HUB_CHAIN_KEY) return 1;',
+    '  if (isEvmWalletProviderType(walletProvider) || isOptionalEvmWalletProviderType(walletProvider)) return 2;',
+    '  if (isMpcRelayChainKeyType(chainKey)) return 3;',
+    "  invariant(spoke.ask(chainKey).approval, 'Approval only supported for EVM spoke chains and Stellar');",
+    "  return base.tron + 'sonic';",
+    '}',
+  ].join('\n');
+  assert.deepEqual(checkCore({ 'swap/SwapService.ts': source }), []);
+});
+
+test('reads only code that runs: not types, import lists, tests or test support', () => {
+  const types = [
+    "import { isTronChainKeyType, type TronChainKey } from '../shared/guards.js';",
+    "export { isXrpChainKeyType } from '../shared/guards.js';",
+    "export type Source<K> = K extends TronChainKey ? 'TRON' : GetChainType<K> extends 'XRP' ? 1 : never;",
+    'export interface Services { tron: TronSpokeService }',
+    "export function typed(key: TronChainKey, kind: 'TRON'): key is TronChainKey { return check<'TRON'>(key) satisfies boolean; }",
+  ].join('\n');
+  const named = 'export const key = ChainKeys.TRON_MAINNET;';
+  assert.deepEqual(
+    checkCore({
+      'swap/types.ts': types,
+      'swap/SwapService.test.ts': named,
+      'test-utils/chains.ts': named,
+      'e2e-tests/swap.ts': named,
+    }),
+    [],
+  );
+});
+
+test('lets a chain folder and delivery name a chain', () => {
+  const named = "export const isTron = key => isTronChainKeyType(key) || getChainType(key) === 'TRON';";
+  assert.deepEqual(checkCore({ 'chains/tron/contract.ts': named, 'delivery/tron.ts': named }), []);
+});
+
+test('accepts a listed place: a folder, a file, or one declaration in a file', () => {
+  const service = [
+    'export class SpokeService {',
+    '  constructor(services) { this.tron = services.tron; }',
+    "  wording(chainKey) { return getChainType(chainKey) === 'EVM' ? 'settle' : 'spoke'; }",
+    '}',
+    'export function relay(chainKey) { return isTronChainKeyType(chainKey); }',
+    'export const table = key => (key === ChainKeys.XRP_MAINNET ? 1 : 2);',
+  ].join('\n');
+  const files = {
+    'sponsoring/internal/create.ts': 'export const key = ChainKeys.XRP_MAINNET;',
+    'shared/guards.ts': 'export const isTronChainKeyType = key => isTronChainKey(key);',
+    'shared/service.ts': service,
+  };
+  const list = [
+    { path: 'src/sponsoring/', why: 'A feature of one chain.' },
+    { path: 'src/shared/guards.ts', why: 'Defines the public guards.' },
+    { path: 'src/shared/service.ts', within: 'SpokeService.constructor', why: 'Sets the public properties.' },
+    { path: 'src/shared/service.ts', within: 'SpokeService.wording', why: 'Public wording.' },
+    { path: 'src/shared/service.ts', within: 'relay', why: 'Public function.' },
+    { path: 'src/shared/service.ts', within: 'table', why: 'A table.' },
+  ];
+  assert.deepEqual(checkCore(files, list), []);
+
+  const shared = file('shared', 'service.ts');
+  assert.deepEqual(checkCore(files, list.slice(0, 4)), [
+    `${shared}:5 names the chain guard "isTronChainKeyType" outside a chain folder`,
+    `${shared}:6 names the chain key "ChainKeys.XRP_MAINNET" outside a chain folder`,
+  ]);
+});
+
+test('fails on a list entry that matches nothing, and on one without a reason', () => {
+  const files = { 'shared/guards.ts': 'export const isTronChainKeyType = key => isTronChainKey(key);' };
+  assert.deepEqual(
+    checkCore(files, [
+      { path: 'src/shared/guards.ts', why: 'Defines the public guards.' },
+      { path: 'src/shared/guards.ts', within: 'isXrpChainKeyType', why: 'Gone.' },
+      { path: 'src/swap/speed-tier.ts', why: 'Gone.' },
+    ]),
+    [
+      `${LIST} lists src/shared/guards.ts isXrpChainKeyType, which names no chain any more: remove the entry`,
+      `${LIST} lists src/swap/speed-tier.ts, which names no chain any more: remove the entry`,
+    ],
+  );
+  assert.deepEqual(checkCore(files, [{ path: 'src/shared/guards.ts', why: ' ' }]), [
+    `${LIST} entry 1 needs a path and a reason, and may add only within and loads`,
+  ]);
+  assert.deepEqual(checkCore(files, [{ path: 'src/shared/guards.ts', why: 'Guards.', reason: 'x' }]), [
+    `${LIST} entry 1 needs a path and a reason, and may add only within and loads`,
+  ]);
+});
+
+test('flags a chain folder or a chain library loaded into feature code and shared code', () => {
+  const source = [
+    "import { tron } from '../chains/tron/tron-utils.js';",
+    "import { TronWeb } from 'tronweb';",
+    "import { decode } from '@sodax/libs/xrp/address';",
+    "import { xrp } from '../chains/index.js';",
+    "import { connect } from '../chains/chain-contracts.js';",
+    "const lazy = () => import('../chains/xrp/xrp-utils.js');",
+  ].join('\n');
+  const feature = file('swap', 'SwapService.ts');
+  assert.deepEqual(checkCore({ 'swap/SwapService.ts': source }), [
+    `${feature}:1 loads chain type "tron" through '../chains/tron/tron-utils.js'`,
+    `${feature}:4 loads every chain type through '../chains/index.js'`,
+    `${feature}:5 loads every chain type through '../chains/chain-contracts.js'`,
+    `${feature}:6 loads chain type "xrp" through '../chains/xrp/xrp-utils.js'`,
+    `${feature}:2 loads "tronweb", the library of chain type "tron", outside its folder`,
+    `${feature}:3 loads "@sodax/libs/xrp", the library of chain type "xrp", outside its folder`,
+  ]);
+  assert.equal(
+    checkCore({ 'shared/utils/shared-utils.ts': source.replaceAll("'../chains", "'../../chains") }).length,
+    6,
+  );
+});
+
+test('flags a chain library loaded into another chain folder', () => {
+  const tron = file('chains', 'tron', 'tron-utils.ts');
+  const xrp = file('chains', 'xrp', 'address.ts');
+  assert.deepEqual(checkCore({ 'chains/xrp/address.ts': "import { TronWeb } from 'tronweb/utils';" }), [
+    `"tronweb" is loaded by chain types "tron" and "xrp": ${tron}:1, ${xrp}:1`,
+  ]);
+});
+
+test('lets core and chain folders load shared packages, types of any package, and core its own packages', () => {
+  const shared = [
+    "import { keccak256 } from 'viem';",
+    "import type { TronWeb } from 'tronweb';",
+    "import { Buffer } from 'buffer';",
+  ].join('\n');
+  const core = `${shared}\nimport BigNumber from 'bignumber.js';`;
+  assert.deepEqual(checkCore({ 'swap/SwapService.ts': core, 'chains/xrp/address.ts': shared }), []);
+});
+
+test('lets a listed place load the chain type it names, and fails when it no longer does', () => {
+  const source = [
+    "import { tron } from '../chains/tron/tron-utils.js';",
+    "import { TronWeb } from 'tronweb';",
+    'export const key = ChainKeys.TRON_MAINNET;',
+  ].join('\n');
+  const entry = { path: 'src/sponsoring/', loads: 'tron', why: 'A feature of one chain.' };
+  assert.deepEqual(checkCore({ 'sponsoring/SponsoringService.ts': source }, [entry]), []);
+
+  const sponsoring = file('sponsoring', 'SponsoringService.ts');
+  assert.deepEqual(checkCore({ 'sponsoring/SponsoringService.ts': source }, [{ ...entry, loads: 'xrp' }]), [
+    `${sponsoring}:1 loads chain type "tron" through '../chains/tron/tron-utils.js'`,
+    `${sponsoring}:2 loads "tronweb", the library of chain type "tron", outside its folder`,
+    `${LIST} says src/sponsoring/ loads "xrp", which it no longer does: remove "loads"`,
   ]);
 });

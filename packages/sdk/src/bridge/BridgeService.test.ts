@@ -40,6 +40,7 @@ import { invariant } from '../shared/utils/tiny-invariant.js';
 import type { BridgeParams, BridgeWithApprovalParams } from './BridgeService.js';
 import { ATOMIC_BATCH_UNCONFIRMED } from '../shared/utils/approvalBatch.js';
 import { TRON_TEST_ADDRESS } from '../chains/tron/tron-test-fixtures.js';
+import { stubApproval } from '../test-utils/approvalAnswers.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import { mockBitcoinWalletProvider, mockEvmWalletProvider } from '../test-utils/walletProviders.js';
 import * as xrpDestination from '../delivery/xrp-destination.js';
@@ -909,68 +910,65 @@ describe('BridgeService.buildApproveTxs', () => {
       },
     }) as BridgeParams<K, true>;
 
-  it("approves the caller's own hub wallet on Sonic and the asset manager on an EVM spoke, for the bridge amount", async () => {
+  it("approves the caller's own hub wallet on Sonic and leaves the spender to an EVM spoke, for the bridge amount", async () => {
     // Swaps resolves the hub spender synchronously from `solver.intentsContract`; reusing that here
     // would approve the wrong contract and still typecheck.
     vi.spyOn(sodax.bridge.hubProvider, 'getUserHubWalletAddress').mockResolvedValueOnce(HUB_WALLET);
-    vi.spyOn(sodax.bridge.spoke, 'buildApproveTxs').mockResolvedValue({ ok: true, value: { approveTx: rawTx } });
+    const buildGrantTxs = stubApproval(sodax.spoke, 'buildGrantTxs').mockResolvedValue({
+      ok: true,
+      value: { approveTx: rawTx },
+    });
 
     const hub = await sodax.bridge.buildApproveTxs(approveInput(SONIC));
 
     expect(hub).toEqual({ ok: true, value: { approveTx: rawTx } });
     expect(sodax.bridge.hubProvider.getUserHubWalletAddress).toHaveBeenCalledWith(SAMPLE_USER, SONIC);
-    expect(sodax.bridge.spoke.buildApproveTxs).toHaveBeenCalledWith(
-      expect.objectContaining({ srcChainKey: SONIC, spender: HUB_WALLET, raw: true }),
-    );
+    expect(buildGrantTxs).toHaveBeenCalledWith(expect.objectContaining({ chainKey: SONIC, spender: HUB_WALLET }));
 
     const input = approveInput(BSC);
     const spoke = await sodax.bridge.buildApproveTxs(input);
 
     expect(spoke).toEqual({ ok: true, value: { approveTx: rawTx } });
-    expect(sodax.bridge.spoke.buildApproveTxs).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        srcChainKey: BSC,
-        spender: sodax.bridge.config.getChainConfig(BSC).addresses.assetManager,
-        raw: true,
-        token: input.params.srcToken,
-        amount: input.params.amount,
-        owner: input.params.srcAddress,
-      }),
-    );
+    // A spoke knows who takes its deposits: `features.questions.fixture.json` pins the asset manager it approves.
+    expect(buildGrantTxs).toHaveBeenLastCalledWith({
+      chainKey: BSC,
+      spender: undefined,
+      token: input.params.srcToken,
+      amount: input.params.amount,
+      owner: input.params.srcAddress,
+    });
   });
 
-  it('resolves the same spender as approve() does, on both EVM branches', async () => {
+  it('asks for the same grant as approve() does, on the hub and on an EVM spoke', async () => {
     // Pins the property, not the shared call, so an inlined copy of the resolver would fail it.
     vi.spyOn(sodax.bridge.hubProvider, 'getUserHubWalletAddress').mockResolvedValue(HUB_WALLET);
-    const buildSpy = vi
-      .spyOn(sodax.bridge.spoke, 'buildApproveTxs')
-      .mockResolvedValue({ ok: true, value: { approveTx: rawTx } });
-    const approveSpy = vi.spyOn(sodax.bridge.spoke, 'approve').mockResolvedValue({ ok: true, value: rawTx });
+    const buildSpy = stubApproval(sodax.spoke, 'buildGrantTxs').mockResolvedValue({ ok: true, value: { approveTx: rawTx } });
+    const approveSpy = stubApproval(sodax.spoke, 'grant').mockResolvedValue({ ok: true, value: rawTx });
 
     for (const chainKey of [SONIC, BSC] as const) {
       await sodax.bridge.buildApproveTxs(approveInput(chainKey));
       await sodax.bridge.approve({ ...approveInput(chainKey), raw: true } as BridgeParams<typeof chainKey, true>);
     }
 
-    const spenderOf = (spy: typeof buildSpy | typeof approveSpy) =>
-      spy.mock.calls.map(([args]) => (args as { spender: string }).spender);
-    expect(spenderOf(buildSpy)).toEqual(spenderOf(approveSpy));
-    expect(spenderOf(buildSpy)).toEqual([HUB_WALLET, sodax.bridge.config.getChainConfig(BSC).addresses.assetManager]);
+    const requestOf = (spy: typeof buildSpy) => spy.mock.calls.map(([request]) => request);
+    expect(requestOf(buildSpy)).toEqual(requestOf(approveSpy));
+    expect(requestOf(buildSpy).map(request => request.spender)).toEqual([HUB_WALLET, undefined]);
   });
 
-  it('routes Stellar to the trustline branch without a spender', async () => {
-    vi.spyOn(sodax.bridge.spoke, 'buildApproveTxs').mockResolvedValueOnce({ ok: true, value: { approveTx: rawTx } });
+  it('asks Stellar for its trustline without a spender', async () => {
+    const buildGrantTxs = stubApproval(sodax.spoke, 'buildGrantTxs').mockResolvedValueOnce({
+      ok: true,
+      value: { approveTx: rawTx },
+    });
 
     await sodax.bridge.buildApproveTxs(approveInput(STELLAR));
 
-    expect(sodax.bridge.spoke.buildApproveTxs).toHaveBeenCalledWith(
-      expect.not.objectContaining({ spender: expect.anything() }),
-    );
+    expect(buildGrantTxs).toHaveBeenCalledWith(expect.objectContaining({ chainKey: STELLAR, spender: undefined }));
   });
 
-  it('wraps a spoke failure as SodaxError(APPROVE_FAILED) on the bridge feature, cause preserved', async () => {
+  it('wraps a chain failure as SodaxError(APPROVE_FAILED) on the bridge feature, cause preserved', async () => {
     const spokeError = new Error('BUILD_FAILED');
-    vi.spyOn(sodax.bridge.spoke, 'buildApproveTxs').mockResolvedValueOnce({ ok: false, error: spokeError });
+    stubApproval(sodax.spoke, 'buildGrantTxs').mockResolvedValueOnce({ ok: false, error: spokeError });
 
     const result = await sodax.bridge.buildApproveTxs(approveInput(BSC));
 

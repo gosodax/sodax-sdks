@@ -1,4 +1,5 @@
 import type {
+  EvmChainKey,
   EvmRawTransaction,
   EvmSpokeOnlyChainKey,
   Hash,
@@ -64,15 +65,21 @@ export async function resolveApprovalStrategy({
   walletProvider,
   allowAccountUpgrade = true,
 }: ResolveApprovalStrategyParams): Promise<Exclude<ApprovalStrategy, 'not-required'>> {
-  if (
+  const batched =
     isEvmSpokeOnlyChainKeyType(srcChainKey) &&
-    isEvmWalletProviderType(walletProvider) &&
-    canSendAtomicBatch(walletProvider)
-  ) {
-    const support = await readAtomicBatchSupport(walletProvider, getEvmViemChain(srcChainKey).id);
-    if (support === 'supported' || (support === 'ready' && allowAccountUpgrade)) return 'atomic-batch';
-  }
-  return 'sequential';
+    (await offersAtomicBatch({ chainKey: srcChainKey, walletProvider, allowAccountUpgrade }));
+  return batched ? 'atomic-batch' : 'sequential';
+}
+
+/** Whether the wallet reports EIP-5792 atomic support on an EVM chain. `'ready'` counts unless an upgrade is ruled out. */
+export async function offersAtomicBatch({
+  chainKey,
+  walletProvider,
+  allowAccountUpgrade = true,
+}: ApprovalOptions & { chainKey: EvmChainKey; walletProvider: IWalletProvider }): Promise<boolean> {
+  if (!isEvmWalletProviderType(walletProvider) || !canSendAtomicBatch(walletProvider)) return false;
+  const support = await readAtomicBatchSupport(walletProvider, getEvmViemChain(chainKey).id);
+  return support === 'supported' || (support === 'ready' && allowAccountUpgrade);
 }
 
 export type ApprovalBatchErrorCode = 'USER_REJECTED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED';

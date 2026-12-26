@@ -45,7 +45,6 @@
       "project": ["src/**/*.ts"],
       "ignoreDependencies": [
         "@exodus/bytes",
-        "@noble/ed25519",
         "@protobuf-ts/grpcweb-transport",
         "buffer",
         "feaxios",

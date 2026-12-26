@@ -194,7 +194,7 @@ export type SpokeIsAllowanceValidParamsOther<K extends OtherSpokeChainKey = Othe
     srcChainKey: K;
   };
 
-/** @internal Distributive: picks the variant based on `K`. Defaults to the full union. */
+/** Distributive: picks the variant based on `K`. Defaults to the full union. */
 export type SpokeIsAllowanceValidParams<K extends SpokeChainKey = SpokeChainKey> = K extends MonadChainKey
   ? SpokeIsAllowanceValidParamsOther<K>
   : K extends EvmChainKey

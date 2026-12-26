@@ -30,14 +30,9 @@ import {
   waitUntilIntentExecuted,
   type HubProvider,
   isHubChainKeyType,
-  isStellarChainKeyType,
-  type SpokeIsAllowanceValidParamsStellar,
-  type SpokeIsAllowanceValidParams,
-  type SpokeApproveParams,
-  isEvmSpokeOnlyChainKeyType,
-  isOptionalEvmWalletProviderType,
-  isOptionalStellarWalletProviderType,
+  isUndefinedOrValidWalletProviderForChainKey,
 } from '../shared/index.js';
+import { walletNameOf } from '../shared/chain/signer.js';
 import {
   ChainKeys,
   type Address,
@@ -53,10 +48,7 @@ import {
   isNewbnUSDToken,
   type GetAddressType,
   type GetTokenAddressType,
-  type EvmChainKey,
   type GetWalletProviderType,
-  type StellarChainKey,
-  type EvmSpokeOnlyChainKey,
   type HubChainKey,
   type DepositReturnType,
 } from '@sodax/types';
@@ -110,71 +102,29 @@ export class MigrationService {
       });
       migrationInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
 
-      let inner: Result<boolean> = { ok: true, value: true };
+      migrationInvariant(params.dstAddress.length > 0, 'To address is required', { ...baseCtx, field: 'dstAddress' });
+      migrationInvariant(isUnifiedBnUSDMigrateParams(params), 'Invalid params', { ...baseCtx, field: 'params' });
 
+      const { srcChainKey } = params;
+      const { approval } = this.spoke.ask(srcChainKey);
+      if (!approval) return { ok: true, value: true };
       if (action === 'migrate') {
-        migrationInvariant(params.dstAddress.length > 0, 'To address is required', { ...baseCtx, field: 'dstAddress' });
-        migrationInvariant(isUnifiedBnUSDMigrateParams(params), 'Invalid params', { ...baseCtx, field: 'params' });
-
-        if (
-          isUnifiedBnUSDMigrateParams(params) &&
-          (isEvmSpokeOnlyChainKeyType(params.srcChainKey) || isHubChainKeyType(params.srcChainKey))
-        ) {
-          const bnUSDTokenAddress = this.config.getChainConfig(params.srcChainKey).supportedTokens.bnUSD?.address ?? '';
-          migrationInvariant(
-            isAddress(bnUSDTokenAddress),
-            `bnUSD token not found for chain key: ${params.srcChainKey}`,
-            {
-              ...baseCtx,
-              field: 'bnUSDTokenAddress',
-            },
-          );
-
-          inner = await this.spoke.isAllowanceValid({
-            srcChainKey: params.srcChainKey,
-            token: params.srcbnUSD,
-            amount: params.amount,
-            owner: params.srcAddress,
-            spender: isHubChainKeyType(params.srcChainKey)
-              ? bnUSDTokenAddress
-              : this.config.getChainConfig(params.srcChainKey).addresses.assetManager,
-          });
-        } else if (isUnifiedBnUSDMigrateParams(params) && isStellarChainKeyType(params.srcChainKey)) {
-          inner = await this.spoke.isAllowanceValid({
-            srcChainKey: params.srcChainKey,
-            token: params.srcbnUSD,
-            amount: params.amount,
-            owner: params.srcAddress,
-          } satisfies SpokeIsAllowanceValidParamsStellar);
-        }
-      } else {
-        migrationInvariant(params.dstAddress.length > 0, 'To address is required', { ...baseCtx, field: 'dstAddress' });
-        migrationInvariant(isUnifiedBnUSDMigrateParams(params), 'Invalid params', { ...baseCtx, field: 'params' });
-
-        if (
-          isUnifiedBnUSDMigrateParams(params) &&
-          (isEvmSpokeOnlyChainKeyType(params.srcChainKey) || isHubChainKeyType(params.srcChainKey))
-        ) {
-          const spender: Address = isHubChainKeyType(params.srcChainKey)
-            ? await this.hubProvider.getUserRouter(params.srcAddress as Address)
-            : this.config.getChainConfig(params.srcChainKey).addresses.assetManager;
-
-          inner = await this.spoke.isAllowanceValid({
-            srcChainKey: params.srcChainKey,
-            token: params.srcbnUSD,
-            amount: params.amount,
-            owner: params.srcAddress,
-            spender,
-          } satisfies SpokeIsAllowanceValidParams<EvmChainKey>);
-        } else if (isUnifiedBnUSDMigrateParams(params) && isStellarChainKeyType(params.srcChainKey)) {
-          inner = await this.spoke.isAllowanceValid({
-            srcChainKey: params.srcChainKey,
-            token: params.srcbnUSD,
-            amount: params.amount,
-            owner: params.srcAddress,
-          } satisfies SpokeIsAllowanceValidParamsStellar);
-        }
+        const bnUSD = this.config.getChainConfig(srcChainKey).supportedTokens.bnUSD?.address ?? '';
+        migrationInvariant(approval.isToken(bnUSD), `bnUSD token not found for chain key: ${srcChainKey}`, {
+          ...baseCtx,
+          field: 'bnUSDTokenAddress',
+        });
       }
+
+      const inner = await approval.isGranted({
+        chainKey: srcChainKey,
+        token: params.srcbnUSD,
+        amount: params.amount,
+        owner: params.srcAddress,
+        spender: isHubChainKeyType(srcChainKey)
+          ? await this.hubSpenderOf(srcChainKey, params.srcAddress, action)
+          : undefined,
+      });
 
       if (inner.ok) return inner;
       return {
@@ -207,192 +157,58 @@ export class MigrationService {
       migrationInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
       migrationInvariant(params.dstAddress.length > 0, 'To address is required', { ...baseCtx, field: 'dstAddress' });
 
-      if (action === 'migrate') {
-        migrationInvariant(isUnifiedBnUSDMigrateParams(params), 'Invalid params', { ...baseCtx, field: 'params' });
-
-        if (isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
-          migrationInvariant(
-            isOptionalEvmWalletProviderType(_params.walletProvider),
-            'Invalid wallet provider. Expected Evm wallet provider.',
-            { ...baseCtx, field: 'walletProvider' },
-          );
-
-          const srcChainKey = params.srcChainKey as EvmSpokeOnlyChainKey;
-          const coreParams = {
-            srcChainKey: srcChainKey,
-            token: params.srcbnUSD as GetTokenAddressType<EvmSpokeOnlyChainKey>,
-            amount: params.amount,
-            owner: params.srcAddress as GetAddressType<EvmSpokeOnlyChainKey>,
-            spender: this.config.getChainConfig(srcChainKey).addresses.assetManager,
-          } as const;
-
-          const approveParams = _params.raw
-            ? ({
-                ...coreParams,
-                raw: true,
-              } as SpokeApproveParams<EvmSpokeOnlyChainKey, true>)
-            : ({
-                ...coreParams,
-                raw: false,
-                walletProvider: _params.walletProvider,
-              } as SpokeApproveParams<EvmSpokeOnlyChainKey, false>);
-
-          const result = await this.spoke.approve<EvmSpokeOnlyChainKey, boolean>(approveParams);
-
-          if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-          return {
-            ok: true,
-            value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, boolean> as TxReturnType<K, Raw>,
-          };
-        }
-
-        if (isStellarChainKeyType(params.srcChainKey)) {
-          migrationInvariant(
-            isOptionalStellarWalletProviderType(_params.walletProvider),
-            'Invalid wallet provider. Expected Stellar wallet provider.',
-            { ...baseCtx, field: 'walletProvider' },
-          );
-
-          const coreParams = {
-            srcChainKey: params.srcChainKey,
-            token: params.srcbnUSD,
-            amount: params.amount,
-            owner: params.srcAddress as GetAddressType<StellarChainKey>,
-          } as const;
-
-          const result = await this.spoke.approve<StellarChainKey, boolean>(
-            _params.raw
-              ? { ...coreParams, raw: true }
-              : { ...coreParams, raw: false, walletProvider: _params.walletProvider },
-          );
-
-          if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-          return {
-            ok: true,
-            value: result.value satisfies TxReturnType<StellarChainKey, boolean> as TxReturnType<K, Raw>,
-          };
-        }
-
-        migrationInvariant(false, 'Invalid params for migrate action', { ...baseCtx, field: 'srcChainKey' });
-      }
-
       migrationInvariant(isUnifiedBnUSDMigrateParams(params), 'Invalid params', { ...baseCtx, field: 'params' });
 
-      if (isUnifiedBnUSDMigrateParams(params) && isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
-        migrationInvariant(
-          isOptionalEvmWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Evm wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
-        );
-
-        const spender: Address = isHubChainKeyType(params.srcChainKey)
-          ? await this.hubProvider.getUserRouter(params.srcAddress as Address)
-          : this.config.getChainConfig(params.srcChainKey).addresses.assetManager;
-
-        const srcChainKey = params.srcChainKey as EvmSpokeOnlyChainKey;
-        const coreParams = {
-          srcChainKey: srcChainKey,
-          token: params.srcbnUSD as GetTokenAddressType<EvmChainKey>,
-          amount: params.amount,
-          owner: params.srcAddress as GetAddressType<EvmChainKey>,
-          spender,
-        } as const;
-
-        const approveParams = _params.raw
-          ? ({
-              ...coreParams,
-              raw: true,
-            } satisfies SpokeApproveParams<EvmSpokeOnlyChainKey, true>)
-          : ({
-              ...coreParams,
-              raw: false,
-              walletProvider: _params.walletProvider,
-            } satisfies SpokeApproveParams<EvmSpokeOnlyChainKey, false>);
-
-        const result = await this.spoke.approve<EvmSpokeOnlyChainKey, boolean>(approveParams);
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, boolean> as TxReturnType<K, Raw>,
-        };
+      const { srcChainKey } = params;
+      const { approval } = this.spoke.ask(srcChainKey);
+      if (action === 'migrate') {
+        // The hub's own bnUSD contract takes a migration from the hub, so there is nothing to approve there.
+        migrationInvariant(approval && !isHubChainKeyType(srcChainKey), 'Invalid params for migrate action', {
+          ...baseCtx,
+          field: 'srcChainKey',
+        });
+      } else {
+        migrationInvariant(approval, 'Invalid params or chain type for revert action', {
+          ...baseCtx,
+          field: 'srcChainKey',
+        });
       }
+      migrationInvariant(
+        isUndefinedOrValidWalletProviderForChainKey(srcChainKey, _params.walletProvider),
+        `Invalid wallet provider. Expected ${walletNameOf(srcChainKey)} wallet provider.`,
+        { ...baseCtx, field: 'walletProvider' },
+      );
 
-      if (isUnifiedBnUSDMigrateParams(params) && isHubChainKeyType(params.srcChainKey)) {
-        migrationInvariant(
-          isOptionalEvmWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Evm wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
-        );
-
-        const { srcAddress, srcbnUSD } = params;
-        migrationInvariant(isAddress(srcAddress) && isAddress(srcbnUSD), 'Invalid hub address', {
+      let spender: Address | undefined;
+      if (isHubChainKeyType(srcChainKey)) {
+        migrationInvariant(isAddress(params.srcAddress) && isAddress(params.srcbnUSD), 'Invalid hub address', {
           ...baseCtx,
           field: 'srcAddress',
         });
-
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: srcbnUSD,
-          amount: params.amount,
-          owner: srcAddress,
-          spender: await this.hubProvider.getUserRouter(srcAddress),
-        } as const;
-
-        const approveParams = _params.raw
-          ? ({ ...coreParams, raw: true } satisfies SpokeApproveParams<HubChainKey, true>)
-          : ({
-              ...coreParams,
-              raw: false,
-              walletProvider: _params.walletProvider,
-            } satisfies SpokeApproveParams<HubChainKey, false>);
-
-        const result = await this.spoke.approve<HubChainKey, boolean>(approveParams);
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<HubChainKey, boolean> as TxReturnType<K, Raw>,
-        };
+        spender = await this.hubSpenderOf(srcChainKey, params.srcAddress, action);
       }
 
-      if (isUnifiedBnUSDMigrateParams(params) && isStellarChainKeyType(params.srcChainKey)) {
-        migrationInvariant(
-          isOptionalStellarWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Stellar wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
-        );
-
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: params.srcbnUSD,
-          amount: params.amount,
-          owner: params.srcAddress as GetAddressType<StellarChainKey>,
-        } as const;
-
-        const result = await this.spoke.approve<StellarChainKey, boolean>(
-          _params.raw
-            ? { ...coreParams, raw: true }
-            : { ...coreParams, raw: false, walletProvider: _params.walletProvider },
-        );
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<StellarChainKey, boolean> as TxReturnType<K, Raw>,
-        };
-      }
-
-      migrationInvariant(false, 'Invalid params or chain type for revert action', { ...baseCtx, field: 'srcChainKey' });
+      const result = await approval.grant(
+        { chainKey: srcChainKey, token: params.srcbnUSD, amount: params.amount, owner: params.srcAddress, spender },
+        _params,
+      );
+      if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
+      return result;
     } catch (error) {
       if (isMigrationApproveError(error)) return { ok: false, error };
       return { ok: false, error: wrapApproveFailure(error) };
     }
+  }
+
+  /** Who pulls the bnUSD on the hub: its token contract for a migration, the caller's router for a revert. */
+  private async hubSpenderOf(srcChainKey: HubChainKey, srcAddress: string, action: MigrationAction): Promise<Address> {
+    if (action === 'revert') return await this.hubProvider.getUserRouter(srcAddress as Address);
+    const bnUSD = this.config.getChainConfig(srcChainKey).supportedTokens.bnUSD?.address ?? '';
+    migrationInvariant(isAddress(bnUSD), `bnUSD token not found for chain key: ${srcChainKey}`, {
+      srcChainKey,
+      field: 'bnUSDTokenAddress',
+    });
+    return bnUSD;
   }
 
   /**

@@ -12,14 +12,12 @@ import {
   EvmAssetManagerService,
   type ConfigService,
   isHubChainKeyType,
-  isStellarChainKeyType,
   Erc20Service,
-  isEvmSpokeOnlyChainKeyType,
-  isOptionalEvmWalletProviderType,
-  isOptionalStellarWalletProviderType,
   type SendMessageParams,
-  type SpokeApproveParams,
+  isUndefinedOrValidWalletProviderForChainKey,
 } from '../shared/index.js';
+import type { ApprovalRequest } from '../shared/chain/ChainContract.js';
+import { walletNameOf } from '../shared/chain/signer.js';
 import {
   type HttpUrl,
   type XToken,
@@ -31,12 +29,8 @@ import {
   type GetAddressType,
   type Result,
   type GetWalletProviderType,
-  type EvmChainKey,
-  type HubChainKey,
   type GetTokenAddressType,
-  type StellarChainKey,
   type SpokeExecActionParams,
-  type EvmSpokeOnlyChainKey,
   type DepositReturnType,
   type SendMessageReturnType,
   isMpcRelayChainKey,
@@ -222,28 +216,9 @@ export class StakingService {
           : this.hubProvider.chainConfig.addresses.xSoda;
       stakingInvariant(targetToken, 'Target token not found', { ...baseCtx, field: 'targetToken' });
 
-      let inner: Result<boolean> = { ok: true, value: true };
-
-      if (isEvmSpokeOnlyChainKeyType(params.srcChainKey) || isHubChainKeyType(params.srcChainKey)) {
-        const spender = isHubChainKeyType(params.srcChainKey)
-          ? await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey)
-          : this.config.getChainConfig(params.srcChainKey).addresses.assetManager;
-
-        inner = await this.spoke.isAllowanceValid({
-          srcChainKey: params.srcChainKey,
-          token: targetToken,
-          amount: params.amount,
-          owner: params.srcAddress,
-          spender: spender as GetAddressType<EvmChainKey | HubChainKey>,
-        });
-      } else if (isStellarChainKeyType(params.srcChainKey)) {
-        inner = await this.spoke.isAllowanceValid({
-          srcChainKey: params.srcChainKey,
-          token: targetToken,
-          amount: params.amount,
-          owner: params.srcAddress,
-        });
-      }
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      if (!approval) return { ok: true, value: true };
+      const inner = await approval.isGranted(await this.approvalRequestOf(params, targetToken));
 
       if (inner.ok) return inner;
       return {
@@ -283,84 +258,36 @@ export class StakingService {
           : this.hubProvider.chainConfig.addresses.xSoda;
       stakingInvariant(targetToken, 'Target token not found', { ...baseCtx, field: 'targetToken' });
 
-      if (isEvmSpokeOnlyChainKeyType(params.srcChainKey) || isHubChainKeyType(params.srcChainKey)) {
-        stakingInvariant(
-          isOptionalEvmWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Evm wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
-        );
-
-        const spender = isHubChainKeyType(params.srcChainKey)
-          ? await this.hubProvider.getUserHubWalletAddress(params.srcAddress, params.srcChainKey)
-          : this.config.getChainConfig(params.srcChainKey).addresses.assetManager;
-
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: targetToken as GetTokenAddressType<EvmSpokeOnlyChainKey | HubChainKey>,
-          amount: params.amount,
-          owner: params.srcAddress,
-          spender: spender,
-        } as const;
-
-        const result = await this.spoke.approve<HubChainKey | EvmSpokeOnlyChainKey, Raw>({
-          ...coreParams,
-          raw: _params.raw,
-          walletProvider: _params.walletProvider,
-        } as SpokeApproveParams<HubChainKey | EvmSpokeOnlyChainKey, Raw>);
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<HubChainKey | EvmSpokeOnlyChainKey, boolean> as TxReturnType<
-            K,
-            Raw
-          >,
-        };
-      }
-
-      if (isStellarChainKeyType(params.srcChainKey)) {
-        stakingInvariant(
-          isOptionalStellarWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Stellar wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
-        );
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: targetToken,
-          amount: params.amount,
-          owner: params.srcAddress,
-        } as const;
-
-        const result = await this.spoke.approve<StellarChainKey, boolean>(
-          _params.raw
-            ? {
-                ...coreParams,
-                raw: true,
-              }
-            : {
-                ...coreParams,
-                raw: false,
-                walletProvider: _params.walletProvider,
-              },
-        );
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<StellarChainKey, boolean> as TxReturnType<K, Raw>,
-        };
-      }
-
-      stakingInvariant(false, 'Approval only supported for EVM spoke chains and Stellar', {
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      stakingInvariant(approval, 'Approval only supported for EVM spoke chains and Stellar', {
         ...baseCtx,
         field: 'srcChainKey',
       });
+      stakingInvariant(
+        isUndefinedOrValidWalletProviderForChainKey(params.srcChainKey, _params.walletProvider),
+        `Invalid wallet provider. Expected ${walletNameOf(params.srcChainKey)} wallet provider.`,
+        { ...baseCtx, field: 'walletProvider' },
+      );
+
+      const result = await approval.grant(await this.approvalRequestOf(params, targetToken), _params);
+      if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
+      return result;
     } catch (error) {
       if (isStakingApproveError(error)) return { ok: false, error };
       return { ok: false, error: wrapApproveFailure(error) };
     }
+  }
+
+  /** The grant a staking deposit of `token` needs. On the hub the caller's hub wallet pulls the tokens. */
+  private async approvalRequestOf<K extends SpokeChainKey>(
+    params: { srcChainKey: K; srcAddress: string; amount: bigint },
+    token: string,
+  ): Promise<ApprovalRequest<K>> {
+    const { srcChainKey: chainKey, srcAddress: owner, amount } = params;
+    const spender = isHubChainKeyType(chainKey)
+      ? await this.hubProvider.getUserHubWalletAddress(owner, chainKey)
+      : undefined;
+    return { chainKey, token, amount, owner, spender };
   }
 
   /** Stakes SODA and waits for the hub tx; for hub-chain callers both hashes are identical. */

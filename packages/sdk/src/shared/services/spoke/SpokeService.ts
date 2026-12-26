@@ -9,7 +9,6 @@ import {
   toHex,
   toRlp,
   type Address,
-  type PublicClient,
   type TransactionReceipt,
 } from 'viem';
 import {
@@ -17,6 +16,7 @@ import {
   type Hex,
   type BitcoinChainKey,
   type HubChainKey,
+  type WalletProviderSlot,
   type InjectiveChainKey,
   type NearChainKey,
   type SolanaChainKey,
@@ -34,7 +34,6 @@ import {
   getChainType,
   type EvmSpokeOnlyChainKey,
   type GetEstimateGasReturnType,
-  type EvmChainKey,
   getIntentRelayChainId,
   getMpcRelayChainInfo,
   MpcRelayChainMap,
@@ -50,7 +49,6 @@ import type { ReleaseRecipientReadiness } from '../../../delivery/Delivery.js';
 import { delivery } from '../../../delivery/index.js';
 import { notifyRelayOfHubRelease, readHubReleaseRecord, waitForPaidHubRelease } from '../mpcRelay/hubRelease.js';
 import { encodeAddress, encodeTokenIdentifier } from '../../utils/shared-utils.js';
-import { getEvmViemChain } from '../../utils/constant-utils.js';
 import type { StacksSpokeService } from '../../../chains/stacks/StacksSpokeService.js';
 import type { BitcoinSpokeService } from '../../../chains/bitcoin/BitcoinSpokeService.js';
 import type { NearSpokeService } from '../../../chains/near/NearSpokeService.js';
@@ -67,23 +65,7 @@ import type { MonadSpokeService } from '../../../chains/evm/MonadSpokeService.js
 import type { TonSpokeService } from '../../../chains/ton/TonSpokeService.js';
 import type { ZcashSpokeService } from '../../../chains/zcash/ZcashSpokeService.js';
 import type { CardanoSpokeService } from '../../../chains/cardano/CardanoSpokeService.js';
-import {
-  isHubChainKeyType,
-  isNearChainKeyType,
-  isSolanaChainKeyType,
-  isSpokeIsAllowanceValidParamsEvmSpoke,
-  isSpokeIsAllowanceValidParamsHub,
-  isSpokeIsAllowanceValidParamsStellar,
-  isStellarChainKeyType,
-  isSpokeApproveParamsHub,
-  isSpokeApproveParamsEvmSpoke,
-  isSpokeApproveParamsStellar,
-  isStacksChainKeyType,
-  isSuiChainKeyType,
-  isMpcRelayChainKeyType,
-  isEvmWalletProviderType,
-  isUndefinedOrValidWalletProviderForChainKey,
-} from '../../guards.js';
+import { isHubChainKeyType, isMpcRelayChainKeyType } from '../../guards.js';
 import type { SodaxErrorContext, SodaxFeature } from '../../../errors/codes.js';
 import { sodaxInvariant } from '../../../errors/invariant.js';
 import type { ConfigService } from '../../config/ConfigService.js';
@@ -103,9 +85,6 @@ import type {
   SpokeIsAllowanceValidParams,
   SpokeApproveParams,
   ApprovalTxs,
-  SpokeApproveParamsHub,
-  SpokeApproveParamsStellar,
-  SpokeApproveParamsEvmSpoke,
   SettleParams,
   SettlementDirection,
   SettlementFailure,
@@ -119,11 +98,10 @@ import type {
   WithdrawalRecord,
 } from '../mpcRelay/MpcRelayApiService.js';
 import { EvmAssetManagerService } from '../hub/EvmAssetManagerService.js';
-import { Erc20Service, type Erc20ApprovalPlan, type Erc20ApproveParams } from '../erc-20/Erc20Service.js';
-import type { RequestTrustlineParams } from '../../../chains/stellar/StellarSpokeService.js';
 import { invariant } from '../../utils/tiny-invariant.js';
 import { connectChains } from '../../../chains/chain-contracts.js';
-import type { ChainContract } from '../../chain/ChainContract.js';
+import type { ApprovalRequest, ChainApproval, ChainContract, ChainQuestions } from '../../chain/ChainContract.js';
+import { assertSignerFor } from '../../chain/signer.js';
 import { hubContract } from './hub-contract.js';
 
 export type SpokeServiceType =
@@ -174,6 +152,23 @@ export type GetSpokeServiceType<C extends SpokeChainKey> = C extends EvmSpokeOnl
                             : C extends CardanoChainKey
                               ? CardanoSpokeService
                               : SpokeServiceType;
+
+const NO_ANSWERS = {
+  approval: null,
+  confirmBeforeRelay: null,
+  withdrawalLimits: null,
+  simulationEncoding: null,
+  rawSender: null,
+} as const;
+
+/** The public approval params without their chain. Only the hub and EVM variants name a spender. */
+type PublicApprovalParams = {
+  srcChainKey: SpokeChainKey;
+  token: string;
+  amount: bigint;
+  owner: string;
+  spender?: Address;
+};
 
 export type SpokeServiceConstructorParams = {
   config: ConfigService;
@@ -284,7 +279,7 @@ export class SpokeService {
     this.ton = services.ton;
     this.zcash = services.zcash;
     this.cardano = services.cardano;
-    this.chains = { ...contracts, [HUB_CHAIN_KEY]: hubContract(this.sonic, hubProvider) };
+    this.chains = { ...contracts, [HUB_CHAIN_KEY]: hubContract(this.sonic, hubProvider, config) };
   }
 
   /** The contract that serves `chainKey`, which types every call on it by that key. */
@@ -295,45 +290,37 @@ export class SpokeService {
     throw new Error(`[SpokeService] No chain contract for ${chainKey} of type ${getChainType(chainKey)}`);
   }
 
+  /**
+   * @internal The door from feature code into a chain: what `chainKey` answers to the contract's questions.
+   * A key that is no chain answers none of them, as a chain with nothing to do.
+   */
+  public ask<K extends SpokeChainKey>(chainKey: K): ChainQuestions<K> {
+    return this.chains[chainKey] ?? NO_ANSWERS;
+  }
+
   public getSpokeService<C extends SpokeChainKey>(chainKey: C): GetSpokeServiceType<C> {
     return this.chain(chainKey).service;
+  }
+
+  /** The chain's approval answer and the request to ask it with, for the params of a public approval method. */
+  private approvalOf<K extends SpokeChainKey>(
+    params: PublicApprovalParams,
+  ): {
+    approval: ChainApproval<K> | null;
+    request: ApprovalRequest<K>;
+  } {
+    // The public params pick their variant by `K` in a conditional type, which hides that `srcChainKey` is `K`.
+    const chainKey = params.srcChainKey as K;
+    const { token, amount, owner, spender } = params;
+    return { approval: this.ask(chainKey).approval, request: { chainKey, token, amount, owner, spender } };
   }
 
   /** Check ERC-20 allowance (EVM / hub) or Stellar trustline sufficiency. */
   public async isAllowanceValid(params: SpokeIsAllowanceValidParams): Promise<Result<boolean>> {
     try {
-      if (isSpokeIsAllowanceValidParamsHub(params)) {
-        const { srcChainKey, token, amount, owner, spender } = params;
-        return await this.sonic.isAllowanceValid({
-          token: token as Address,
-          amount,
-          owner: owner as Address,
-          spender,
-          chainKey: srcChainKey,
-        });
-      }
-
-      if (isSpokeIsAllowanceValidParamsEvmSpoke(params)) {
-        const { srcChainKey, token, amount, owner } = params;
-        const spender = params.spender ?? this.config.getChainConfig(srcChainKey).addresses.assetManager;
-        return await this.evm.isAllowanceValid({
-          token: token as Address,
-          amount,
-          owner: owner as Address,
-          spender,
-          chainKey: srcChainKey,
-        });
-      }
-
-      if (isSpokeIsAllowanceValidParamsStellar(params)) {
-        const { token, amount, owner } = params;
-        return {
-          ok: true,
-          value: await this.stellar.hasSufficientTrustline(token, amount, owner),
-        };
-      }
-
-      return { ok: true, value: true };
+      const { approval, request } = this.approvalOf(params);
+      if (!approval) return { ok: true, value: true };
+      return await approval.isGranted(request);
     } catch (error) {
       return { ok: false, error };
     }
@@ -347,50 +334,16 @@ export class SpokeService {
     params: SpokeApproveParams<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>>> {
     try {
-      invariant(
-        isUndefinedOrValidWalletProviderForChainKey(params.srcChainKey, params.walletProvider),
-        `Invalid wallet provider for chain key: ${params.srcChainKey}, walletProvider.chainType: ${params.walletProvider?.chainType}`,
-      );
-
-      // `HubChainKey` is a subset of `EvmChainKey`, so hub and EVM spoke share `EvmReturnType<Raw>`.
-      if (isSpokeApproveParamsHub(params) || isSpokeApproveParamsEvmSpoke(params)) {
-        if (params.raw) {
-          // A two-step plan cannot be a single `tx`; `buildApproveTxs` returns the whole plan.
-          const tx = await Erc20Service.approve<Raw>({
-            ...params,
-            token: params.token,
-            amount: params.amount,
-            from: params.owner,
-            spender: params.spender,
-          } as Erc20ApproveParams<Raw>);
-
-          return { ok: true, value: tx satisfies TxReturnType<EvmChainKey, Raw> as TxReturnType<K, Raw> };
-        }
-
-        const result = await this.executeErc20ApprovalPlan<Raw>(params);
-        if (!result.ok) {
-          return result;
-        }
-
+      assertSignerFor(params.srcChainKey, params.walletProvider);
+      const { approval, request } = this.approvalOf<K>(params);
+      if (!approval) {
         return {
-          ok: true,
-          value: result.value satisfies TxReturnType<EvmChainKey, Raw> as TxReturnType<K, Raw>,
+          ok: false,
+          error: new Error('[SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported'),
         };
       }
-
-      if (isSpokeApproveParamsStellar(params)) {
-        const result = await this.requestTrustlineForApproval<Raw>(params);
-
-        return {
-          ok: true,
-          value: result satisfies TxReturnType<StellarChainKey, Raw> as TxReturnType<K, Raw>,
-        };
-      }
-
-      return {
-        ok: false,
-        error: new Error('[SpokeService.approve] Only hub (Sonic), EVM spokes, and Stellar are supported'),
-      };
+      // Every variant of the params carries `K`'s signer; the conditional type that picks the variant hides it.
+      return await approval.grant(request, params as WalletProviderSlot<K, Raw>);
     } catch (error) {
       return { ok: false, error };
     }
@@ -404,151 +357,17 @@ export class SpokeService {
     params: SpokeApproveParams<K, true>,
   ): Promise<Result<ApprovalTxs<K>>> {
     try {
-      if (isSpokeApproveParamsHub(params) || isSpokeApproveParamsEvmSpoke(params)) {
-        const plan = await this.planErc20Approval(params, 'buildApproveTxs');
-        // Encoding only — the raw path of `Erc20Service.approve` does no I/O.
-        const encode = (amount: bigint): Promise<TxReturnType<EvmChainKey, true>> =>
-          Erc20Service.approve<true>({
-            token: params.token,
-            amount,
-            from: params.owner,
-            spender: params.spender,
-            raw: true,
-          });
-
-        // Encoded in broadcast order so the code reads the way the caller must act.
-        const resetTx =
-          plan.resetAmount === undefined
-            ? undefined
-            : ((await encode(plan.resetAmount)) satisfies TxReturnType<EvmChainKey, true> as TxReturnType<K, true>);
-        const approveTx = (await encode(plan.approveAmount)) satisfies TxReturnType<EvmChainKey, true> as TxReturnType<
-          K,
-          true
-        >;
-
-        return { ok: true, value: resetTx === undefined ? { approveTx } : { resetTx, approveTx } };
-      }
-
-      if (isSpokeApproveParamsStellar(params)) {
-        // Forced: `requestTrustline` reads `raw` at runtime, so `raw: false` would otherwise broadcast.
-        const tx = await this.requestTrustlineForApproval<true>({ ...params, raw: true });
-
-        // A trustline is always a single transaction — there is no allowance to reset.
+      const { approval, request } = this.approvalOf<K>(params);
+      if (!approval) {
         return {
-          ok: true,
-          value: { approveTx: tx satisfies TxReturnType<StellarChainKey, true> as TxReturnType<K, true> },
+          ok: false,
+          error: new Error('[SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported'),
         };
       }
-
-      return {
-        ok: false,
-        error: new Error('[SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported'),
-      };
+      return await approval.buildGrantTxs(request);
     } catch (error) {
       return { ok: false, error };
     }
-  }
-
-  /**
-   * Sign and broadcast the ERC-20 approval plan; a TetherToken-style `approve(0)` reset must be mined before
-   * the approve is valid (an EIP-5792 atomic batch can carry both). Returns the last hash.
-   */
-  private async executeErc20ApprovalPlan<Raw extends boolean>(
-    params: SpokeApproveParamsHub<HubChainKey, Raw> | SpokeApproveParamsEvmSpoke<EvmSpokeOnlyChainKey, Raw>,
-  ): Promise<Result<TxReturnType<EvmChainKey, Raw>>> {
-    const { walletProvider } = params;
-    invariant(
-      walletProvider !== undefined && isEvmWalletProviderType(walletProvider),
-      '[SpokeService.approve] Expected an EVM wallet provider for a signed approval',
-    );
-
-    const plan = await this.planErc20Approval(params, 'approve');
-    const sendApprove = (amount: bigint): Promise<Hex> =>
-      Erc20Service.approve<false>({
-        token: params.token,
-        amount,
-        from: params.owner,
-        spender: params.spender,
-        raw: false,
-        walletProvider,
-        // Covers the reset leg too — an approval must not broadcast on the wrong EVM network.
-        expectedChainId: getEvmViemChain(params.srcChainKey).id,
-      });
-
-    if (plan.resetAmount !== undefined) {
-      const resetHash = await sendApprove(plan.resetAmount);
-      const receipt = await this.waitForTxReceipt({ txHash: resetHash, chainKey: params.srcChainKey });
-
-      // The approve is certain to revert until the reset is on-chain, so stop rather than pay for it.
-      if (!receipt.ok || receipt.value.status !== 'success') {
-        return {
-          ok: false,
-          error: new Error(
-            `[SpokeService.approve] allowance reset transaction ${resetHash} did not confirm. Retry the approval — once the reset has landed it takes a single transaction.`,
-          ),
-        };
-      }
-    }
-
-    const txHash = await sendApprove(plan.approveAmount);
-
-    return { ok: true, value: txHash satisfies TxReturnType<EvmChainKey, false> as TxReturnType<EvmChainKey, Raw> };
-  }
-
-  /** Stellar approves via a single trustline tx; shared by both approval entry points. */
-  private requestTrustlineForApproval<Raw extends boolean>(
-    params: SpokeApproveParamsStellar<StellarChainKey, Raw>,
-  ): Promise<TxReturnType<StellarChainKey, Raw>> {
-    return this.stellar.requestTrustline<Raw>({
-      ...params,
-      srcAddress: params.owner,
-      srcChainKey: params.srcChainKey,
-      token: params.token,
-      amount: params.amount,
-    } as RequestTrustlineParams<StellarChainKey, Raw>);
-  }
-
-  /** Resolve the chain-specific inputs {@link Erc20Service.planApproval} needs, and record the plan. */
-  private async planErc20Approval<Raw extends boolean>(
-    params: SpokeApproveParamsHub<HubChainKey, Raw> | SpokeApproveParamsEvmSpoke<EvmSpokeOnlyChainKey, Raw>,
-    caller: 'approve' | 'buildApproveTxs',
-  ): Promise<Erc20ApprovalPlan> {
-    const plan = await Erc20Service.planApproval({
-      token: params.token,
-      owner: params.owner,
-      spender: params.spender,
-      amount: params.amount,
-      nativeToken: this.config.getChainConfig(params.srcChainKey).nativeToken as Address,
-      publicClient: this.getEvmPublicClient(params.srcChainKey),
-    });
-
-    this.logApprovalPlan(caller, params.srcChainKey, params.token, plan);
-    return plan;
-  }
-
-  private getEvmPublicClient(chainKey: HubChainKey | EvmSpokeOnlyChainKey): PublicClient {
-    return isHubChainKeyType(chainKey) ? this.sonic.publicClient : this.evm.getPublicClient(chainKey);
-  }
-
-  /** Log only plans with an extra tx to sign or an inconclusive probe; the ordinary single approve stays silent. */
-  private logApprovalPlan(
-    caller: 'approve' | 'buildApproveTxs',
-    chainKey: SpokeChainKey,
-    token: string,
-    plan: Erc20ApprovalPlan,
-  ): void {
-    const isNoteworthy =
-      plan.resetAmount !== undefined || plan.reason === 'reset-not-viable' || plan.reason === 'allowance-read-failed';
-    if (!isNoteworthy) {
-      return;
-    }
-
-    this.config.logger.debug(`[SpokeService.${caller}] approval plan`, {
-      chainKey,
-      token,
-      needsReset: plan.resetAmount !== undefined,
-      reason: plan.reason,
-    });
   }
 
   public async estimateGas<C extends SpokeChainKey>(
@@ -607,16 +426,13 @@ export class SpokeService {
   ): Promise<{ encodedToken: Hex; encodedSrcAddress: Hex }> {
     if (isMpcRelayChainKeyType(srcChainKey)) return this.readMpcSimulationEncoding(srcChainKey, token);
     const assetManager = this.config.getChainConfig(srcChainKey).addresses.assetManager;
-    switch (getChainType(srcChainKey)) {
-      case 'SUI':
-        return this.sui.encodeSimulationParams(token, assetManager);
-      default:
-        return {
-          // Token identifiers on NEAR/INJECTIVE are not addresses — recipient validation stays on the address leg only.
-          encodedToken: encodeTokenIdentifier(srcChainKey, token),
-          encodedSrcAddress: encodeAddress(srcChainKey, assetManager),
-        };
-    }
+    const { simulationEncoding } = this.ask(srcChainKey);
+    if (simulationEncoding) return simulationEncoding(token, assetManager);
+    return {
+      // Token identifiers on NEAR/INJECTIVE are not addresses — recipient validation stays on the address leg only.
+      encodedToken: encodeTokenIdentifier(srcChainKey, token),
+      encodedSrcAddress: encodeAddress(srcChainKey, assetManager),
+    };
   }
 
   /** The MPC relay mints under placeholder ids that only the hub records, so they are read from it. */
@@ -816,11 +632,9 @@ export class SpokeService {
   /** Max withdrawable limit for a token. */
   public async getLimit(token: string, chainId: SpokeChainKey): Promise<Result<bigint>> {
     try {
-      if (isNearChainKeyType(chainId)) {
-        const value = await this.near.getLimit(token, chainId);
-        return { ok: true, value };
-      }
-      return { ok: false, error: new Error(`getLimit not supported for ${chainId} chain`) };
+      const { withdrawalLimits } = this.ask(chainId);
+      if (!withdrawalLimits) return { ok: false, error: new Error(`getLimit not supported for ${chainId} chain`) };
+      return { ok: true, value: await withdrawalLimits.getLimit(token, chainId) };
     } catch (error) {
       return { ok: false, error };
     }
@@ -829,47 +643,21 @@ export class SpokeService {
   /** Currently available withdrawable amount for a token. */
   public async getAvailable(token: string, chainId: SpokeChainKey): Promise<Result<bigint>> {
     try {
-      if (isNearChainKeyType(chainId)) {
-        const value = await this.near.getAvailable(token, chainId);
-        return { ok: true, value };
-      }
-      return { ok: false, error: new Error(`getAvailable not supported for ${chainId} chain`) };
+      const { withdrawalLimits } = this.ask(chainId);
+      if (!withdrawalLimits) return { ok: false, error: new Error(`getAvailable not supported for ${chainId} chain`) };
+      return { ok: true, value: await withdrawalLimits.getAvailable(token, chainId) };
     } catch (error) {
       return { ok: false, error };
     }
   }
-  /** Verifies the tx exists on chain; only Stellar and Solana are checked, others are assumed to exist. */
+
+  /** Confirms the tx on its own chain where the chain asks for that before a relay; others are assumed to exist. */
   public async verifyTxHash(params: VerifyTxHashParams): Promise<Result<boolean>> {
     try {
-      const { txHash, chainKey } = params;
-
-      if (isSolanaChainKeyType(chainKey)) {
-        const result = await this.solana.waitForTransactionReceipt({ txHash, chainKey });
-
-        if (!result.ok || result.value.status !== 'success') {
-          this.config.logger.warn(
-            `Solana verifyTxHash failed: ${!result.ok ? result.error : 'error' in result.value ? result.value.error : 'unknown'}`,
-          );
-          this.config.logger.warn('Returning true to assume transaction exists on chain in future ');
-          return { ok: true, value: true };
-        }
-
-        return { ok: true, value: true };
-      }
-      if (isNearChainKeyType(chainKey)) {
-        return this.verifyReceiptStatus(this.near.waitForTransactionReceipt({ txHash, chainKey }));
-      }
-      if (isStellarChainKeyType(chainKey)) {
-        return this.verifyReceiptStatus(this.stellar.waitForTransactionReceipt({ txHash, chainKey }));
-      }
-      if (isSuiChainKeyType(chainKey)) {
-        return this.verifyReceiptStatus(this.sui.waitForTransactionReceipt({ txHash, chainKey }));
-      }
-      if (isStacksChainKeyType(chainKey)) {
-        return this.verifyReceiptStatus(this.stacks.waitForTransactionReceipt({ txHash, chainKey }));
-      }
-
-      return { ok: true, value: true };
+      const { confirmBeforeRelay } = this.ask(params.chainKey);
+      if (!confirmBeforeRelay) return { ok: true, value: true };
+      // Not awaited: a receipt read that throws rejects this call, as it always has.
+      return confirmBeforeRelay({ txHash: params.txHash, chainKey: params.chainKey });
     } catch (error) {
       return { ok: false, error };
     }
@@ -1274,13 +1062,6 @@ export class SpokeService {
     });
     if (!packet.ok) return { ok: false, error: { phase: 'relay', cause: packet.error } };
     return { ok: true, value: packet.value.dst_tx_hash };
-  }
-
-  private async verifyReceiptStatus(receiptPromise: Promise<Result<{ status: string }>>): Promise<Result<boolean>> {
-    const result = await receiptPromise;
-    return result.ok && result.value.status === 'success'
-      ? { ok: true, value: true }
-      : { ok: false, error: new Error('TRANSACTION_VERIFICATION_FAILED') };
   }
 
   public async waitForTxReceipt<C extends SpokeChainKey = SpokeChainKey>(

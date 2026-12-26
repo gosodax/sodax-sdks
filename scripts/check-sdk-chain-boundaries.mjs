@@ -7,6 +7,16 @@
 // Core delivers to every chain type from src/delivery/, so that folder must hold no chain's code:
 //   3. no import of a chain folder or of a package outside DELIVERY_PACKAGES, in any form;
 //   4. no path of run-time imports from a shipped delivery file to either.
+// Shared and feature code asks a chain through its contract, so outside the chain folders and delivery:
+//   5. code that runs names no chain: no guard of a spoke chain type or of a non-EVM wallet, no chain key but
+//      the hub's, no chain type literal and no named chain service, except the places NAMING_LIST records;
+//   6. no shipped file loads a chain folder or a chain type's library at run time, except the files of src/chains
+//      that put all chain types together and export them, the two files in LOADS_EVERY_CHAIN that load those,
+//      and a listed place that says which chain type it loads.
+// A chain type's library is a package its folder loads and SHARED_PACKAGES does not list, so:
+//   7. no second chain folder loads it.
+// Rules 5 to 7 read syntax and direct imports: they cannot tell a decision from a table, or see a chain
+// reached through a value they do not know.
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -17,7 +27,19 @@ const CHAINS_DIR = path.join(SRC, 'chains');
 const DELIVERY_DIR = path.join(SRC, 'delivery');
 /** The only packages delivery may load: every app pays for them, so no chain library and no `buffer`. */
 export const DELIVERY_PACKAGES = ['@scure/base', '@sodax/types', 'valibot', 'viem'];
+/** The packages a chain folder may share with core or another chain folder. Any other it loads is its own library. */
+export const SHARED_PACKAGES = ['@noble/hashes', '@scure/base', '@sodax/types', 'buffer', 'viem'];
+/** The files that may load what src/chains puts together: the public entry, and where an instance gets its chains. */
+const LOADS_EVERY_CHAIN = [
+  path.join(SRC, 'index.ts'),
+  path.join(SRC, 'shared', 'services', 'spoke', 'SpokeService.ts'),
+];
+const NAMING_LIST = path.join('scripts', 'chain-naming-exceptions.json');
+const CHAIN_KEYS_SOURCE = path.join('..', 'types', 'src', 'chains', 'chain-keys.ts');
+/** `HUB_CHAIN_KEY` in @sodax/types. The hub is core, so its key and its guards may be named. */
+const HUB_KEY_NAME = 'SONIC_MAINNET';
 const SOURCE = /\.(?:ts|tsx|mts|cts)$/;
+const NOT_SHIPPED = /^(?:test-utils|e2e-tests)$/;
 const TEST = /\.test\.(?:ts|tsx)$/;
 const MOCK_CALLS = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock']);
 
@@ -29,12 +51,19 @@ export function familyOf(file) {
 
 const inDelivery = file => !path.relative(DELIVERY_DIR, file).startsWith('..');
 
+/** True for a file an app runs: not a test and not test support. */
+const isShipped = file => !TEST.test(file) && !NOT_SHIPPED.test(path.relative(SRC, file).split(path.sep)[0]);
+
 /** The package a bare specifier names: `viem/chains` is `viem`, `@scure/base/x` is `@scure/base`. */
 const packageOf = specifier =>
   specifier
     .split('/')
     .slice(0, specifier.startsWith('@') ? 2 : 1)
     .join('/');
+
+/** What ownership is counted by: the package, or the subpath of `@sodax/libs`, which re-exports one library each. */
+const libraryOf = specifier =>
+  specifier.startsWith('@sodax/libs/') ? specifier.split('/').slice(0, 3).join('/') : packageOf(specifier);
 
 /** True for the two index files that export every family. */
 const listsEveryFamily = file => path.dirname(file) === CHAINS_DIR || path.dirname(file) === SRC;
@@ -185,6 +214,190 @@ function findDeliveryViolations(imports) {
   return violations;
 }
 
+/** The chain types and chain keys `@sodax/types` declares, read from the source of its `chain-keys.ts`. */
+export function chainVocabulary(ts, source) {
+  const tree = ts.createSourceFile('chain-keys.ts', source, ts.ScriptTarget.Latest, true);
+  const declared = name => {
+    for (const statement of tree.statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const { name: declaredName, initializer } of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaredName) || declaredName.text !== name) continue;
+        let value = initializer;
+        while (value && (ts.isAsExpression(value) || ts.isSatisfiesExpression(value))) value = value.expression;
+        return value;
+      }
+    }
+    throw new Error(`chain-keys.ts declares no ${name}`);
+  };
+  return {
+    chainTypes: declared('ChainTypeArr').elements.map(element => element.text),
+    chainKeys: Object.fromEntries(
+      declared('ChainKeys').properties.map(property => [property.name.text, property.initializer.text]),
+    ),
+  };
+}
+
+const pascal = word => `${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}`;
+/** `isXrpChainKeyType` is `Is Xrp Chain Key Type`, and `EVM_CHAIN_KEYS` is `Evm Chain Keys`. */
+const wordsOf = name => (name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+/g) ?? []).map(pascal);
+
+/**
+ * Where `source` names a chain in code that runs: `{ line, what, within }`, `within` being the declarations around
+ * it (`relayTxAndWaitPacket`, `SpokeService`, `SpokeService.constructor`). Types and import lists are not code that runs.
+ */
+export function chainNamings(ts, file, source, { chainTypes, chainKeys }) {
+  const spokeKeys = Object.entries(chainKeys).filter(([name]) => name !== HUB_KEY_NAME);
+  const keyNames = new Set(spokeKeys.map(([name]) => name));
+  const keyValues = new Set(spokeKeys.map(([, value]) => value));
+  const typeLiterals = new Set(chainTypes);
+  const chainWords = new Set([...chainTypes, ...spokeKeys.map(([name]) => name.split('_')[0])].map(pascal));
+
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const found = [];
+  const add = (node, what, within) =>
+    found.push({ line: tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1, what, within });
+
+  const nameOfIdentifier = name => {
+    const words = wordsOf(name);
+    const chains = words.filter(word => chainWords.has(word));
+    if (chains.length === 0) return undefined;
+    // The hub's wallet is an EVM wallet, so asking for one names no spoke chain.
+    const evmWallet = words.includes('Wallet') && chains.every(word => word === 'Evm');
+    if (/^is[A-Z]/.test(name)) return evmWallet ? undefined : `the chain guard "${name}"`;
+    if (/_CHAIN_KEYS(?:_SET)?$/.test(name)) return `the chain keys "${name}"`;
+    if (/SpokeService$/.test(name)) return `the chain service "${name}"`;
+    return undefined;
+  };
+  const lastNameOf = expression =>
+    ts.isIdentifier(expression)
+      ? expression.text
+      : ts.isPropertyAccessExpression(expression)
+        ? expression.name.text
+        : '';
+
+  const visit = (node, within) => {
+    if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return;
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
+
+    let scope = within;
+    const owner = node.parent && ts.isClassLike(node.parent) ? node.parent.name?.text : undefined;
+    if (ts.isConstructorDeclaration(node) && owner) scope = [...within, `${owner}.constructor`];
+    else if (ts.isClassElement(node) && owner && node.name && ts.isIdentifier(node.name))
+      scope = [...within, `${owner}.${node.name.text}`];
+    else if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name)
+      scope = [...within, node.name.text];
+    else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && within.length === 0)
+      scope = [node.name.text];
+
+    if (ts.isIdentifier(node)) {
+      const what = nameOfIdentifier(node.text);
+      if (what) add(node, what, scope);
+    } else if (ts.isStringLiteralLike(node)) {
+      if (typeLiterals.has(node.text)) add(node, `the chain type '${node.text}'`, scope);
+      else if (keyValues.has(node.text)) add(node, `the chain key '${node.text}'`, scope);
+    } else if (ts.isPropertyAccessExpression(node)) {
+      const { expression, name } = node;
+      const onSpoke =
+        expression.kind === ts.SyntaxKind.ThisKeyword
+          ? scope.some(each => /SpokeService$/.test(each))
+          : /spoke/i.test(lastNameOf(expression));
+      if (ts.isIdentifier(expression) && expression.text === 'ChainKeys' && keyNames.has(name.text))
+        add(name, `the chain key "ChainKeys.${name.text}"`, scope);
+      else if (onSpoke && name.text === name.text.toLowerCase() && chainWords.has(pascal(name.text)))
+        add(name, `the chain service "${name.text}"`, scope);
+    }
+    ts.forEachChild(node, child => visit(child, scope));
+  };
+  visit(tree, []);
+  return found;
+}
+
+const covers = (entry, file) => (entry.path.endsWith('/') ? file.startsWith(entry.path) : file === entry.path);
+
+/**
+ * Violations of rules 5 to 7 in `sources`. `list` holds the places that still name a chain, each
+ * `{ path, within?, loads?, why }`: a file or a folder (ending in `/`), the declaration inside it, the chain type whose
+ * code and library the place also loads, and the reason no question fits. An entry that matches nothing is a violation.
+ */
+export function findNamingAndLoadingViolations(ts, sources, vocabulary, list) {
+  const posix = file => file.split(path.sep).join('/');
+  const violations = [];
+  const used = new Set();
+  const loaded = new Set();
+
+  for (const [index, entry] of list.entries()) {
+    const known = Object.keys(entry).every(key => ['path', 'within', 'loads', 'why'].includes(key));
+    if (!known || typeof entry.path !== 'string' || typeof entry.why !== 'string' || entry.why.trim() === '')
+      violations.push(`${NAMING_LIST} entry ${index + 1} needs a path and a reason, and may add only within and loads`);
+  }
+  const entries = list.filter(entry => typeof entry.path === 'string');
+
+  const shipped = [...sources].filter(([file]) => isShipped(file));
+  for (const [file, source] of shipped) {
+    if (familyOf(file) || inDelivery(file)) continue;
+    for (const { line, what, within } of chainNamings(ts, file, source, vocabulary)) {
+      const entry = entries.find(each => covers(each, posix(file)) && (!each.within || within.includes(each.within)));
+      if (entry) used.add(entry);
+      else violations.push(`${file}:${line} names ${what} outside a chain folder`);
+    }
+  }
+
+  const loaders = new Map();
+  for (const [file, source] of shipped) {
+    const family = familyOf(file);
+    const mayLoad = entries.filter(entry => entry.loads && covers(entry, posix(file)));
+    for (const { specifier, line, runtime } of moduleSpecifiers(ts, file, source)) {
+      if (!runtime) continue;
+      if (!specifier.startsWith('.')) {
+        const library = libraryOf(specifier);
+        if (SHARED_PACKAGES.includes(packageOf(specifier))) continue;
+        if (!loaders.has(library)) loaders.set(library, []);
+        loaders.get(library).push({ file, line, family, mayLoad });
+        continue;
+      }
+      // Rules 1 and 2 cover what a chain folder loads, and the files of src/chains are where chain types meet.
+      const target = resolveSpecifier(sources, file, specifier);
+      if (family || !target || path.dirname(file) === CHAINS_DIR) continue;
+      const other = familyOf(target);
+      if (other) {
+        const entry = mayLoad.find(each => each.loads === other);
+        if (entry) loaded.add(entry);
+        else violations.push(`${file}:${line} loads chain type "${other}" through '${specifier}'`);
+      } else if (listsEveryFamily(target) && !LOADS_EVERY_CHAIN.includes(file)) {
+        violations.push(`${file}:${line} loads every chain type through '${specifier}'`);
+      }
+    }
+  }
+  for (const [library, found] of loaders) {
+    const families = [...new Set(found.map(each => each.family).filter(Boolean))].sort();
+    if (families.length === 0) continue;
+    if (families.length > 1) {
+      const where = found.filter(each => each.family).map(each => `${each.file}:${each.line}`);
+      violations.push(
+        `"${library}" is loaded by chain types ${families.map(each => `"${each}"`).join(' and ')}: ${where.join(', ')}`,
+      );
+    }
+    for (const { file, line, family, mayLoad } of found) {
+      if (family) continue;
+      const entry = mayLoad.find(each => families.includes(each.loads));
+      if (entry) loaded.add(entry);
+      else
+        violations.push(
+          `${file}:${line} loads "${library}", the library of chain type "${families[0]}", outside its folder`,
+        );
+    }
+  }
+
+  for (const entry of entries) {
+    const place = entry.within ? `${entry.path} ${entry.within}` : entry.path;
+    if (!used.has(entry) && !(entry.loads && loaded.has(entry)))
+      violations.push(`${NAMING_LIST} lists ${place}, which names no chain any more: remove the entry`);
+    else if (entry.loads && !loaded.has(entry))
+      violations.push(`${NAMING_LIST} says ${place} loads "${entry.loads}", which it no longer does: remove "loads"`);
+  }
+  return violations;
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
@@ -195,11 +408,13 @@ if (isMain) {
       .map(entry => path.join(entry.parentPath, entry.name))
       .map(file => [file, readFileSync(file, 'utf8')]),
   );
-  const violations = findViolations(ts, sources);
+  const vocabulary = chainVocabulary(ts, readFileSync(CHAIN_KEYS_SOURCE, 'utf8'));
+  const list = JSON.parse(readFileSync(NAMING_LIST, 'utf8'));
+  const violations = [...findViolations(ts, sources), ...findNamingAndLoadingViolations(ts, sources, vocabulary, list)];
   for (const violation of violations) console.error(violation);
   if (violations.length > 0) {
     console.error(
-      `check-sdk-chain-boundaries: ${violations.length} violation(s). Move what two families need into src/shared, keep shared code a chain file loads free of other chains, and keep src/delivery free of chain folders and of packages outside ${DELIVERY_PACKAGES.join(', ')}.`,
+      `check-sdk-chain-boundaries: ${violations.length} violation(s). Move what two families need into src/shared, keep shared code a chain file loads free of other chains, and keep src/delivery free of chain folders and of packages outside ${DELIVERY_PACKAGES.join(', ')}. Outside a chain folder, ask the chain contract (SpokeService.ask) or delivery instead of naming a chain, and keep a chain type's library in its folder: a package several may load goes in SHARED_PACKAGES.`,
     );
     process.exit(1);
   }
@@ -207,5 +422,8 @@ if (isMain) {
   const deliveryFiles = [...sources.keys()].filter(inDelivery).length;
   console.log(
     `check-sdk-chain-boundaries: ${chainFiles} files in src/chains load no other chain family, and ${deliveryFiles} files in src/delivery load no chain`,
+  );
+  console.log(
+    `check-sdk-chain-boundaries: outside them nothing names a chain or loads a chain's code or library, except the ${list.length} places in ${NAMING_LIST}`,
   );
 }

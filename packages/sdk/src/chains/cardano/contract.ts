@@ -7,4 +7,9 @@ export const cardanoContract = (service: CardanoSpokeService) =>
     service,
     operations: service,
     settlement: { via: 'mpcRelay', relay: service },
+    approval: null,
+    confirmBeforeRelay: null,
+    withdrawalLimits: null,
+    simulationEncoding: null,
+    rawSender: null,
   }) satisfies ChainContract<CardanoChainKey>;

@@ -25,6 +25,7 @@ import { calculateFeeAmount } from '../shared/index.js';
 import { mockSolanaWalletProvider } from '../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
 import type { CreateIntentParams, Intent } from './SwapService.js';
+import { stubApproval } from '../test-utils/approvalAnswers.js';
 
 const sodax = new Sodax({
   solver: { solverApiEndpoint: 'https://api.example.com/v1/intent' },
@@ -202,7 +203,7 @@ let sendMessage: MockInstance<typeof sodax.spoke.sendMessage>;
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress').mockImplementation(async (a, c) => hubWalletOf(a, c));
-  vi.spyOn(sodax.spoke, 'isAllowanceValid').mockResolvedValue({ ok: true, value: true });
+  stubApproval(sodax.spoke, 'isGranted').mockResolvedValue({ ok: true, value: true });
   deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: 'tx' });
   checkRecipient = vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockResolvedValue({ ready: true });
   sendMessage = vi.spyOn(sodax.spoke, 'sendMessage').mockResolvedValue({ ok: true, value: 'tx' });

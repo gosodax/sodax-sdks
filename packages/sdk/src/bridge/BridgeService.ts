@@ -13,20 +13,14 @@ import {
   wrappedSonicAbi,
   isHubChainKeyType,
   rawTxNeedsPublicKey,
-  isStellarChainKeyType,
-  type SpokeIsAllowanceValidParamsHub,
-  type SpokeIsAllowanceValidParamsEvmSpoke,
-  type SpokeIsAllowanceValidParamsStellar,
-  isEvmSpokeOnlyChainKeyType,
   isUndefinedOrValidWalletProviderForChainKey,
-  isOptionalEvmWalletProviderType,
-  isOptionalStellarWalletProviderType,
   isEvmWalletProviderType,
-  type SpokeApproveParams,
 } from '../shared/index.js';
 import type { IntentTxResult, TxHashPair } from '../shared/types/types.js';
 import type { SrcPublicKeySlot } from '../shared/types/intent-types.js';
 import type { ApprovalTxs } from '../shared/types/spoke-types.js';
+import type { ApprovalRequest } from '../shared/chain/ChainContract.js';
+import { walletNameOf } from '../shared/chain/signer.js';
 import type { BackendApiService, RequestOverrideConfig } from '../backendApi/index.js';
 import { runBackendSubmitTx } from '../backendApi/runBackendSubmitTx.js';
 import {
@@ -44,10 +38,7 @@ import { canSendAtomicBatch } from '../shared/utils/evmAtomicBatch.js';
 import {
   approvalBatchWaitMs,
   confirmApproval,
-  confirmApprovalBatch,
-  resolveApprovalStrategy,
   runWithApproval,
-  sendApprovalBatch,
   type ApprovalOptions,
   type ApprovalStrategy,
 } from '../shared/utils/approvalBatch.js';
@@ -63,14 +54,11 @@ import {
   type EvmContractCall,
   type PartnerFee,
   type VaultReserves,
-  type StellarChainKey,
   isHubChainKey,
   isMpcRelayChainKey,
   type GetWalletProviderType,
-  type EvmSpokeOnlyChainKey,
   type GetTokenAddressType,
   type SpokeExecActionParams,
-  type EvmRawTransaction,
   DEFAULT_RELAY_TX_TIMEOUT,
   type DepositReturnType,
 } from '@sodax/types';
@@ -199,35 +187,21 @@ export class BridgeService {
       bridgeInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
       bridgeInvariant(params.srcToken.length > 0, 'Source asset is required', { ...baseCtx, field: 'srcToken' });
 
-      let inner: Result<boolean> = { ok: true, value: true };
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      if (!approval) return { ok: true, value: true };
 
-      if (isHubChainKeyType(params.srcChainKey)) {
-        inner = await this.spoke.isAllowanceValid({
-          srcChainKey: params.srcChainKey,
-          token: params.srcToken,
-          amount: params.amount,
-          owner: params.srcAddress,
-          spender: await this.hubProvider.service.getUserRouter({
-            address: params.srcAddress as GetAddressType<HubChainKey>,
-            chainId: params.srcChainKey,
-          }),
-        } satisfies SpokeIsAllowanceValidParamsHub);
-      } else if (isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
-        inner = await this.spoke.isAllowanceValid({
-          srcChainKey: params.srcChainKey,
-          token: params.srcToken,
-          amount: params.amount,
-          owner: params.srcAddress,
-          spender: this.config.getChainConfig(params.srcChainKey).addresses.assetManager,
-        } satisfies SpokeIsAllowanceValidParamsEvmSpoke);
-      } else if (isStellarChainKeyType(params.srcChainKey)) {
-        inner = await this.spoke.isAllowanceValid({
-          srcChainKey: params.srcChainKey,
-          token: params.srcToken,
-          amount: params.amount,
-          owner: params.srcAddress,
-        } satisfies SpokeIsAllowanceValidParamsStellar);
-      }
+      const inner = await approval.isGranted({
+        chainKey: params.srcChainKey,
+        token: params.srcToken,
+        amount: params.amount,
+        owner: params.srcAddress,
+        spender: isHubChainKeyType(params.srcChainKey)
+          ? await this.hubProvider.service.getUserRouter({
+              address: params.srcAddress as GetAddressType<HubChainKey>,
+              chainId: params.srcChainKey,
+            })
+          : undefined,
+      });
 
       if (inner.ok) return inner;
       return {
@@ -259,88 +233,35 @@ export class BridgeService {
       bridgeInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
       bridgeInvariant(params.srcToken.length > 0, 'Source asset is required', { ...baseCtx, field: 'srcToken' });
 
-      if (isHubChainKeyType(params.srcChainKey) || isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
-        bridgeInvariant(
-          isOptionalEvmWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Evm wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
-        );
-        const spender = await this.resolveEvmApprovalSpender(params.srcChainKey, params.srcAddress);
-
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          owner: params.srcAddress as GetAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          token: params.srcToken as GetTokenAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          amount: params.amount,
-          spender,
-        } as const;
-
-        const result = await this.spoke.approve<HubChainKey | EvmSpokeOnlyChainKey, Raw>({
-          ...coreParams,
-          raw: _params.raw,
-          walletProvider: _params.walletProvider,
-        } as SpokeApproveParams<HubChainKey | EvmSpokeOnlyChainKey, Raw>);
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, Raw> as TxReturnType<K, Raw>,
-        };
-      }
-
-      if (isStellarChainKeyType(params.srcChainKey)) {
-        bridgeInvariant(
-          isOptionalStellarWalletProviderType(_params.walletProvider),
-          'Invalid wallet provider. Expected Stellar wallet provider.',
-          { ...baseCtx, field: 'walletProvider' },
-        );
-        const coreParams = {
-          srcChainKey: params.srcChainKey,
-          token: params.srcToken,
-          amount: params.amount,
-          owner: params.srcAddress as GetAddressType<StellarChainKey>,
-        } as const;
-
-        const result = await this.spoke.approve<StellarChainKey, boolean>(
-          _params.raw
-            ? {
-                ...coreParams,
-                raw: true,
-              }
-            : {
-                ...coreParams,
-                raw: false,
-                walletProvider: _params.walletProvider,
-              },
-        );
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<StellarChainKey, boolean> as TxReturnType<K, Raw>,
-        };
-      }
-
-      bridgeInvariant(false, 'Approval only supported for EVM spoke chains and Stellar', {
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      bridgeInvariant(approval, 'Approval only supported for EVM spoke chains and Stellar', {
         ...baseCtx,
         field: 'srcChainKey',
       });
+      bridgeInvariant(
+        isUndefinedOrValidWalletProviderForChainKey(params.srcChainKey, _params.walletProvider),
+        `Invalid wallet provider. Expected ${walletNameOf(params.srcChainKey)} wallet provider.`,
+        { ...baseCtx, field: 'walletProvider' },
+      );
+
+      const result = await approval.grant(await this.approvalRequestOf(params), _params);
+      if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
+      return result;
     } catch (error) {
       if (isBridgeApproveError(error)) return { ok: false, error };
       return { ok: false, error: wrapApproveFailure(error) };
     }
   }
 
-  /** Bridge EVM spender (NOT the swaps spender): per-caller hub wallet router on the hub, asset manager on a spoke. */
-  private async resolveEvmApprovalSpender(
-    srcChainKey: HubChainKey | EvmSpokeOnlyChainKey,
-    srcAddress: string,
-  ): Promise<GetAddressType<HubChainKey | EvmSpokeOnlyChainKey>> {
-    return isHubChainKeyType(srcChainKey)
-      ? await this.hubProvider.getUserHubWalletAddress(srcAddress, srcChainKey)
-      : this.config.getChainConfig(srcChainKey).addresses.assetManager;
+  /** The grant a bridge deposit needs. The hub's spender is the caller's hub wallet (NOT the swaps spender). */
+  private async approvalRequestOf<K extends SpokeChainKey>(
+    params: CreateBridgeIntentParams<K>,
+  ): Promise<ApprovalRequest<K>> {
+    const { srcChainKey: chainKey, srcToken: token, amount, srcAddress: owner } = params;
+    const spender = isHubChainKeyType(chainKey)
+      ? await this.hubProvider.getUserHubWalletAddress(owner, chainKey)
+      : undefined;
+    return { chainKey, token, amount, owner, spender };
   }
 
   /**
@@ -359,47 +280,15 @@ export class BridgeService {
       bridgeInvariant(params.amount > 0n, 'Amount must be greater than 0', { ...baseCtx, field: 'amount' });
       bridgeInvariant(params.srcToken.length > 0, 'Source asset is required', { ...baseCtx, field: 'srcToken' });
 
-      if (isHubChainKeyType(params.srcChainKey) || isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
-        const spender = await this.resolveEvmApprovalSpender(params.srcChainKey, params.srcAddress);
-
-        const result = await this.spoke.buildApproveTxs<HubChainKey | EvmSpokeOnlyChainKey>({
-          srcChainKey: params.srcChainKey,
-          owner: params.srcAddress as GetAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          token: params.srcToken as GetTokenAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          amount: params.amount,
-          spender,
-          raw: true,
-        });
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies ApprovalTxs<HubChainKey | EvmSpokeOnlyChainKey> as ApprovalTxs<K>,
-        };
-      }
-
-      if (isStellarChainKeyType(params.srcChainKey)) {
-        const result = await this.spoke.buildApproveTxs<StellarChainKey>({
-          srcChainKey: params.srcChainKey,
-          token: params.srcToken,
-          amount: params.amount,
-          owner: params.srcAddress as GetAddressType<StellarChainKey>,
-          raw: true,
-        });
-
-        if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
-
-        return {
-          ok: true,
-          value: result.value satisfies ApprovalTxs<StellarChainKey> as ApprovalTxs<K>,
-        };
-      }
-
-      bridgeInvariant(false, 'Approval only supported for EVM spoke chains and Stellar', {
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      bridgeInvariant(approval, 'Approval only supported for EVM spoke chains and Stellar', {
         ...baseCtx,
         field: 'srcChainKey',
       });
+
+      const result = await approval.buildGrantTxs(await this.approvalRequestOf(params));
+      if (!result.ok) return { ok: false, error: wrapApproveFailure(result.error) };
+      return result;
     } catch (error) {
       if (isBridgeApproveError(error)) return { ok: false, error };
       return { ok: false, error: wrapApproveFailure(error) };
@@ -474,7 +363,13 @@ export class BridgeService {
     if (allowance.value) return { ok: true, value: 'not-required' };
     return {
       ok: true,
-      value: await resolveApprovalStrategy({ srcChainKey: params.srcChainKey, walletProvider, allowAccountUpgrade }),
+      value: (await this.spoke.ask(params.srcChainKey).approval?.batch?.isOffered({
+        chainKey: params.srcChainKey,
+        walletProvider,
+        allowAccountUpgrade,
+      }))
+        ? 'atomic-batch'
+        : 'sequential',
     };
   }
 
@@ -545,8 +440,9 @@ export class BridgeService {
   ): Promise<Result<IntentTxResult<K, false>, BridgeWithApprovalError>> {
     const { params, walletProvider, extras, skipSimulation } = _params;
     const srcChainKey = params.srcChainKey;
+    const batch = this.spoke.ask(srcChainKey).approval?.batch;
     bridgeInvariant(
-      isEvmSpokeOnlyChainKeyType(srcChainKey) && isEvmWalletProviderType(walletProvider),
+      batch && isEvmWalletProviderType(walletProvider),
       'Atomic batches need an EVM spoke source and an EVM wallet provider',
     );
     const ctx = {
@@ -563,13 +459,11 @@ export class BridgeService {
     if (!approval.ok) return { ok: false, error: withErrorContext(approval.error, ctx) };
     if (!created.ok) return { ok: false, error: withErrorContext(created.error, ctx) };
 
-    // An EVM spoke source makes every unsigned leg an EvmRawTransaction.
-    const { resetTx, approveTx } = approval.value as ApprovalTxs<EvmSpokeOnlyChainKey>;
-    const depositTx = created.value.tx as EvmRawTransaction;
-    const sent = await sendApprovalBatch({
+    const sent = await batch.send({
       walletProvider,
-      srcChainKey,
-      txs: resetTx ? [resetTx, approveTx, depositTx] : [approveTx, depositTx],
+      chainKey: srcChainKey,
+      grant: approval.value,
+      deposit: created.value.tx,
       timeoutMs: approvalBatchWaitMs(_params.timeout),
       feature: 'bridge',
       context: ctx,
@@ -578,7 +472,7 @@ export class BridgeService {
     return {
       ok: true,
       value: {
-        tx: sent.value.txHash satisfies TxReturnType<EvmSpokeOnlyChainKey, false> as TxReturnType<K, false>,
+        tx: sent.value.txHash,
         relayData: created.value.relayData,
       },
     };
@@ -591,10 +485,9 @@ export class BridgeService {
   ): Promise<Result<BridgeWithApprovalResponse, BridgeWithApprovalError>> {
     const { params, walletProvider } = _params;
     const srcChainKey = params.srcChainKey;
+    const batch = this.spoke.ask(srcChainKey).approval?.batch;
     bridgeInvariant(
-      isEvmSpokeOnlyChainKeyType(srcChainKey) &&
-        isEvmWalletProviderType(walletProvider) &&
-        canSendAtomicBatch(walletProvider),
+      batch && isEvmWalletProviderType(walletProvider) && canSendAtomicBatch(walletProvider),
       'Resuming an atomic batch needs an EVM spoke source and an EIP-5792 wallet provider',
     );
     const ctx = {
@@ -605,7 +498,7 @@ export class BridgeService {
     };
     const timeoutMs = approvalBatchWaitMs(_params.timeout);
 
-    const deposit = await confirmApprovalBatch({
+    const deposit = await batch.confirm({
       walletProvider,
       batchId,
       callCount: _params.resumeBatchCallCount,

@@ -76,6 +76,8 @@ const rawTx = await sodax.spoke.stellar.requestTrustline({
 
 When Stellar is the **source chain**, `approve` delegates to `requestTrustline` internally. Bridge's `isAllowanceValid` delegates to `hasSufficientTrustline`; swaps' checks that the source account holds an authorized trustline, so a refund can land, and that the payout recipient can receive. The exact signatures for swaps and bridge are shown below.
 
+Every feature asks the source chain for its own approval step, which is why one pair of methods covers an ERC-20 allowance on an EVM chain and a trustline on Stellar. A source chain with no such step needs no approval.
+
 ### SwapService
 
 ```typescript

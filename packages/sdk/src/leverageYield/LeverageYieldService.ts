@@ -12,15 +12,7 @@ import {
   SonicSpokeService,
   isSonicChainKeyType,
   isHubChainKeyType,
-  isEvmSpokeOnlyChainKeyType,
-  isStellarChainKeyType,
-  isXrpChainKeyType,
   isEvmWalletProviderType,
-  isOptionalEvmWalletProviderType,
-  isOptionalStellarWalletProviderType,
-  type SpokeIsAllowanceValidParamsEvmSpoke,
-  type SpokeIsAllowanceValidParamsHub,
-  type SpokeIsAllowanceValidParamsStellar,
   isPartnerFeeAmount,
   isPartnerFeePercentage,
   isUndefinedOrValidWalletProviderForChainKey,
@@ -47,7 +39,6 @@ import type {
   Address,
   EvmContractCall,
   EvmRawTransaction,
-  EvmSpokeOnlyChainKey,
   FeeAmount,
   GetAddressType,
   GetTokenAddressType,
@@ -55,6 +46,7 @@ import type {
   Hash,
   Hex,
   HubChainKey,
+  WalletProviderSlot,
   IEvmWalletProvider,
   IWalletProvider,
   LeveragePosition,
@@ -74,7 +66,6 @@ import type {
   SonicChainKey,
   SpokeChainKey,
   SpokeExecActionParams,
-  StellarChainKey,
   TxReturnType,
   XToken,
 } from '@sodax/types';
@@ -94,17 +85,16 @@ import { canSendAtomicBatch } from '../shared/utils/evmAtomicBatch.js';
 import {
   approvalBatchWaitMs,
   confirmApproval,
-  confirmApprovalBatch,
-  resolveApprovalStrategy,
   runWithApproval,
-  sendApprovalBatch,
   type ApprovalOptions,
   type ApprovalStrategy,
   type ApprovalStrategyError,
 } from '../shared/utils/approvalBatch.js';
 import { intentDepositSpender } from '../swap/intentDepositSpender.js';
-import type { ApprovalTxs } from '../shared/types/spoke-types.js';
-import { encodeFunctionData, erc20Abi, isAddress, isAddressEqual, isHex, parseAbi, zeroAddress } from 'viem';
+import { payoutNeedsUpperBound } from '../delivery/destination-rules.js';
+import type { ApprovalRequest } from '../shared/chain/ChainContract.js';
+import { walletNameOf } from '../shared/chain/signer.js';
+import { encodeFunctionData, erc20Abi, isAddressEqual, isHex, parseAbi, zeroAddress } from 'viem';
 import type { ConfigService } from '../shared/config/ConfigService.js';
 import type { CreateIntentParams, Intent } from '../shared/types/intent-types.js';
 import { EvmSolverService } from '../swap/EvmSolverService.js';
@@ -748,8 +738,11 @@ export class LeverageYieldService {
           context: { ...baseCtx, field: 'minOutputAmount' },
         });
         if (
-          isXrpChainKeyType(params.dstChainKey) &&
-          outputTokenInfo.address !== this.config.getChainConfig(params.dstChainKey).nativeToken
+          payoutNeedsUpperBound(
+            params.dstChainKey,
+            outputTokenInfo.address,
+            this.config.getChainConfig(params.dstChainKey).nativeToken,
+          )
         ) {
           const quote = await this.getQuote({
             token_src: params.inputToken,
@@ -990,7 +983,13 @@ export class LeverageYieldService {
     if (allowance.value) return { ok: true, value: 'not-required' };
     return {
       ok: true,
-      value: await resolveApprovalStrategy({ srcChainKey: params.srcChainKey, walletProvider, allowAccountUpgrade }),
+      value: (await this.spoke.ask(params.srcChainKey).approval?.batch?.isOffered({
+        chainKey: params.srcChainKey,
+        walletProvider,
+        allowAccountUpgrade,
+      }))
+        ? 'atomic-batch'
+        : 'sequential',
     };
   }
 
@@ -1066,8 +1065,10 @@ export class LeverageYieldService {
   ): Promise<Result<CreateVaultIntentResult<K, false>, VaultSwapWithApprovalError>> {
     const { params, walletProvider, extras, skipSimulation, partnerFee } = _params;
     const srcChainKey = params.srcChainKey;
+    const { approval: grant } = this.spoke.ask(srcChainKey);
+    const batch = grant?.batch;
     leverageYieldInvariant(
-      isEvmSpokeOnlyChainKeyType(srcChainKey) && isEvmWalletProviderType(walletProvider),
+      grant && batch && isEvmWalletProviderType(walletProvider),
       'Atomic batches need an EVM spoke source and an EVM wallet provider',
     );
     const ctx = {
@@ -1078,18 +1079,17 @@ export class LeverageYieldService {
     };
 
     const [approval, created] = await Promise.all([
-      this.buildDepositApproveTxs(params, srcChainKey),
+      grant.buildGrantTxs(this.depositGrantOf(params)),
       this.createVaultIntent<K, true>({ params, extras, skipSimulation, partnerFee, raw: true }),
     ]);
     if (!approval.ok) return { ok: false, error: approveFailed('leverageYield', approval.error, ctx) };
     if (!created.ok) return { ok: false, error: withErrorContext(created.error, ctx) };
 
-    const { resetTx, approveTx } = approval.value;
-    const depositTx = created.value.tx as EvmRawTransaction;
-    const sent = await sendApprovalBatch({
+    const sent = await batch.send({
       walletProvider,
-      srcChainKey,
-      txs: resetTx ? [resetTx, approveTx, depositTx] : [approveTx, depositTx],
+      chainKey: srcChainKey,
+      grant: approval.value,
+      deposit: created.value.tx,
       timeoutMs: approvalBatchWaitMs(_params.timeout),
       feature: 'leverageYield',
       context: ctx,
@@ -1098,7 +1098,7 @@ export class LeverageYieldService {
     return {
       ok: true,
       value: {
-        tx: sent.value.txHash satisfies TxReturnType<EvmSpokeOnlyChainKey, false> as TxReturnType<K, false>,
+        tx: sent.value.txHash,
         intent: created.value.intent,
         relayData: created.value.relayData,
       },
@@ -1112,10 +1112,9 @@ export class LeverageYieldService {
   ): Promise<Result<VaultSwapWithApprovalResponse, VaultSwapWithApprovalError>> {
     const { params, walletProvider } = _params;
     const srcChainKey = params.srcChainKey;
+    const batch = this.spoke.ask(srcChainKey).approval?.batch;
     leverageYieldInvariant(
-      isEvmSpokeOnlyChainKeyType(srcChainKey) &&
-        isEvmWalletProviderType(walletProvider) &&
-        canSendAtomicBatch(walletProvider),
+      batch && isEvmWalletProviderType(walletProvider) && canSendAtomicBatch(walletProvider),
       'Resuming an atomic batch needs an EVM spoke source and an EIP-5792 wallet provider',
     );
     const ctx = {
@@ -1126,7 +1125,7 @@ export class LeverageYieldService {
     };
     const timeoutMs = approvalBatchWaitMs(_params.timeout);
 
-    const deposit = await confirmApprovalBatch({
+    const deposit = await batch.confirm({
       walletProvider,
       batchId,
       callCount: _params.resumeBatchCallCount,
@@ -1222,56 +1221,24 @@ export class LeverageYieldService {
     return this.createVaultIntent(_params);
   }
 
+  /** The grant a vault swap's deposit needs from its source chain: the same one a swap's does. */
+  private depositGrantOf<K extends SpokeChainKey>(params: CreateIntentParams<K>): ApprovalRequest<K> {
+    return {
+      chainKey: params.srcChainKey,
+      token: params.inputToken,
+      amount: params.inputAmount,
+      owner: params.srcAddress,
+      spender: intentDepositSpender(this.config, params.srcChainKey),
+    };
+  }
+
   private async isDepositAllowanceValid<K extends SpokeChainKey>(
     params: CreateIntentParams<K>,
   ): Promise<Result<boolean>> {
     try {
-      const { srcChainKey } = params;
-      if (isHubChainKeyType(srcChainKey)) {
-        return await this.spoke.isAllowanceValid({
-          srcChainKey,
-          token: params.inputToken,
-          amount: params.inputAmount,
-          owner: params.srcAddress,
-          spender: intentDepositSpender(this.config, srcChainKey),
-        } satisfies SpokeIsAllowanceValidParamsHub);
-      }
-      if (isEvmSpokeOnlyChainKeyType(srcChainKey)) {
-        return await this.spoke.isAllowanceValid({
-          srcChainKey,
-          token: params.inputToken,
-          amount: params.inputAmount,
-          owner: params.srcAddress,
-          spender: intentDepositSpender(this.config, srcChainKey),
-        } satisfies SpokeIsAllowanceValidParamsEvmSpoke);
-      }
-      if (isStellarChainKeyType(srcChainKey)) {
-        return await this.spoke.isAllowanceValid({
-          srcChainKey,
-          token: params.inputToken,
-          amount: params.inputAmount,
-          owner: params.srcAddress,
-        } satisfies SpokeIsAllowanceValidParamsStellar);
-      }
-      return { ok: true, value: true };
-    } catch (error) {
-      return { ok: false, error };
-    }
-  }
-
-  private async buildDepositApproveTxs(
-    params: CreateIntentParams,
-    srcChainKey: EvmSpokeOnlyChainKey,
-  ): Promise<Result<ApprovalTxs<EvmSpokeOnlyChainKey>>> {
-    try {
-      return await this.spoke.buildApproveTxs<EvmSpokeOnlyChainKey>({
-        srcChainKey,
-        owner: params.srcAddress as GetAddressType<EvmSpokeOnlyChainKey>,
-        token: params.inputToken as GetTokenAddressType<EvmSpokeOnlyChainKey>,
-        amount: params.inputAmount,
-        spender: intentDepositSpender(this.config, srcChainKey),
-        raw: true,
-      });
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      if (!approval) return { ok: true, value: true };
+      return await approval.isGranted(this.depositGrantOf(params));
     } catch (error) {
       return { ok: false, error };
     }
@@ -1283,49 +1250,16 @@ export class LeverageYieldService {
   ): Promise<Result<TxReturnType<K, false>>> {
     const { params, walletProvider } = _params;
     try {
-      if (isHubChainKeyType(params.srcChainKey) || isEvmSpokeOnlyChainKeyType(params.srcChainKey)) {
-        leverageYieldInvariant(
-          isOptionalEvmWalletProviderType(walletProvider),
-          'Invalid wallet provider. Expected Evm wallet provider.',
-        );
-        const result = await this.spoke.approve<HubChainKey | EvmSpokeOnlyChainKey, false>({
-          srcChainKey: params.srcChainKey,
-          owner: params.srcAddress as GetAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          token: params.inputToken as GetTokenAddressType<HubChainKey | EvmSpokeOnlyChainKey>,
-          amount: params.inputAmount,
-          spender: intentDepositSpender(this.config, params.srcChainKey),
-          raw: false,
-          walletProvider,
-        });
-        if (!result.ok) return result;
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<EvmSpokeOnlyChainKey, false> as TxReturnType<K, false>,
-        };
-      }
-      if (isStellarChainKeyType(params.srcChainKey)) {
-        leverageYieldInvariant(
-          isOptionalStellarWalletProviderType(walletProvider),
-          'Invalid wallet provider. Expected Stellar wallet provider.',
-        );
-        const result = await this.spoke.approve<StellarChainKey, false>({
-          srcChainKey: params.srcChainKey,
-          token: params.inputToken,
-          amount: params.inputAmount,
-          owner: params.srcAddress as GetAddressType<StellarChainKey>,
-          raw: false,
-          walletProvider,
-        });
-        if (!result.ok) return result;
-        return {
-          ok: true,
-          value: result.value satisfies TxReturnType<StellarChainKey, false> as TxReturnType<K, false>,
-        };
-      }
-      leverageYieldInvariant(false, 'Approve only supported for hub (Sonic), EVM spokes, and Stellar', {
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      leverageYieldInvariant(approval, 'Approve only supported for hub (Sonic), EVM spokes, and Stellar', {
         srcChainKey: params.srcChainKey,
         field: 'srcChainKey',
       });
+      leverageYieldInvariant(
+        isUndefinedOrValidWalletProviderForChainKey(params.srcChainKey, walletProvider),
+        `Invalid wallet provider. Expected ${walletNameOf(params.srcChainKey)} wallet provider.`,
+      );
+      return await approval.grant(this.depositGrantOf(params), _params);
     } catch (error) {
       return { ok: false, error };
     }
@@ -2729,22 +2663,9 @@ export class LeverageYieldService {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'allowanceCheck' satisfies LeverageYieldAction };
     try {
       leverageYieldInvariant(params.amount > 0n, 'amount must be greater than 0', { ...baseCtx, field: 'amount' });
-      const srcChainKey: SpokeChainKey = params.srcChainKey;
-      const inner =
-        isHubChainKeyType(srcChainKey) || isEvmSpokeOnlyChainKeyType(srcChainKey)
-          ? await this.spoke.isAllowanceValid({
-              srcChainKey,
-              token: params.token,
-              amount: params.amount,
-              owner: params.srcAddress,
-              spender: await this.resolveFundingSpender(srcChainKey, params.srcAddress),
-            })
-          : await this.spoke.isAllowanceValid({
-              srcChainKey,
-              token: params.token,
-              amount: params.amount,
-              owner: params.srcAddress,
-            });
+      const { approval } = this.spoke.ask(params.srcChainKey);
+      if (!approval) return { ok: true, value: true };
+      const inner = await approval.isGranted(await this.fundingGrantOf(params));
       if (inner.ok) return inner;
       return { ok: false, error: allowanceCheckFailed('leverageYield', inner.error, baseCtx) };
     } catch (error) {
@@ -2764,33 +2685,16 @@ export class LeverageYieldService {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'approve' satisfies LeverageYieldAction };
     try {
       leverageYieldInvariant(params.amount > 0n, 'amount must be greater than 0', { ...baseCtx, field: 'amount' });
-      const srcChainKey: SpokeChainKey = params.srcChainKey;
-      let inner: Result<TxReturnType<SpokeChainKey, false>> = {
-        ok: false,
-        error: new Error(`[LeverageYieldService.approvePositionFunding] approve is unsupported on ${srcChainKey}`),
-      };
-      if (isHubChainKeyType(srcChainKey) || isEvmSpokeOnlyChainKeyType(srcChainKey)) {
-        leverageYieldInvariant(isAddress(params.token), 'Invalid token address', { ...baseCtx, field: 'token' });
-        inner = await this.spoke.approve<HubChainKey | EvmSpokeOnlyChainKey, false>({
-          srcChainKey,
-          token: params.token,
-          amount: params.amount,
-          owner: params.srcAddress as Address,
-          spender: await this.resolveFundingSpender(srcChainKey, params.srcAddress),
-          raw: false,
-          // `K` stays open here, so the provider is only checkable against the chain key inside `spoke.approve`.
-          walletProvider: params.walletProvider as GetWalletProviderType<HubChainKey>,
-        });
-      } else if (isStellarChainKeyType(srcChainKey)) {
-        inner = await this.spoke.approve<StellarChainKey, false>({
-          srcChainKey,
-          token: params.token,
-          amount: params.amount,
-          owner: params.srcAddress as GetAddressType<StellarChainKey>,
-          raw: false,
-          walletProvider: params.walletProvider as GetWalletProviderType<StellarChainKey>,
-        });
+      const { srcChainKey } = params;
+      const { approval } = this.spoke.ask(srcChainKey);
+      if (!approval) {
+        const unsupported = `[LeverageYieldService.approvePositionFunding] approve is unsupported on ${srcChainKey}`;
+        return { ok: false, error: approveFailed('leverageYield', new Error(unsupported), baseCtx) };
       }
+      leverageYieldInvariant(approval.isToken(params.token), 'Invalid token address', { ...baseCtx, field: 'token' });
+      // The public params leave the wallet optional; the chain's answer refuses a signed grant without one.
+      const signer = { raw: false, walletProvider: params.walletProvider } as WalletProviderSlot<K, false>;
+      const inner = await approval.grant(await this.fundingGrantOf(params), signer);
       if (!inner.ok) return { ok: false, error: approveFailed('leverageYield', inner.error, baseCtx) };
 
       // `verifyTxHash` returns immediately on EVM chains, so wait on the EVM provider's receipt there.
@@ -2806,20 +2710,25 @@ export class LeverageYieldService {
         if (!landed.ok) return { ok: false, error: approveFailed('leverageYield', landed.error, baseCtx) };
       }
 
-      return inner as Result<TxReturnType<K, false>, never>;
+      return inner;
     } catch (error) {
       if (isLeverageYieldApproveError(error)) return { ok: false, error };
       return { ok: false, error: approveFailed('leverageYield', error, baseCtx) };
     }
   }
 
-  /** On the hub the pull happens inside the routed batch (the hub wallet); on an EVM spoke it's the asset manager. */
-  private async resolveFundingSpender(
-    srcChainKey: HubChainKey | EvmSpokeOnlyChainKey,
-    srcAddress: string,
-  ): Promise<Address> {
-    if (isHubChainKeyType(srcChainKey)) return await this.hubProvider.getUserHubWalletAddress(srcAddress, srcChainKey);
-    return this.config.getChainConfig(srcChainKey).addresses.assetManager;
+  /** The grant position funding needs. On the hub the pull happens inside the routed batch, so the hub wallet spends. */
+  private async fundingGrantOf<K extends SpokeChainKey>(params: {
+    srcChainKey: K;
+    srcAddress: string;
+    token: string;
+    amount: bigint;
+  }): Promise<ApprovalRequest<K>> {
+    const { srcChainKey: chainKey, srcAddress: owner, token, amount } = params;
+    const spender = isHubChainKeyType(chainKey)
+      ? await this.hubProvider.getUserHubWalletAddress(owner, chainKey)
+      : undefined;
+    return { chainKey, token, amount, owner, spender };
   }
 
   /**

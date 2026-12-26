@@ -1,3 +1,5 @@
+import * as ed from '@noble/ed25519';
+import { blake2b } from '@noble/hashes/blake2b';
 import { bytesToHex, hexToBytes } from 'viem';
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,6 +13,7 @@ import {
   cardanoTxHash,
   encodeCardanoDepositBody,
   encodeCardanoTxOutput,
+  verifyCardanoPaymentWitness,
   type CardanoProtocolParams,
   type CardanoUtxo,
 } from './cardano-tx.js';
@@ -160,5 +163,34 @@ describe('cardano CBOR encoding', () => {
     expect(() => encode({ ...utxo(1n), txHash: 'AB'.repeat(32) })).toThrow(/64 lowercase hex/);
     expect(() => encode({ ...utxo(1n), index: 65_536 })).toThrow(/0\.\.65535/);
     expect(() => encodeCardanoDepositBody({ ...body, auxiliaryDataHash: new Uint8Array(31) })).toThrow(/32 bytes/);
+  });
+});
+
+describe('cardano payment witness', () => {
+  const txId = new Uint8Array(32).fill(7);
+  const witnessSet = (key: Uint8Array, signature: Uint8Array) =>
+    hexToBytes(`0xa10081825820${bytesToHex(key).slice(2)}5840${bytesToHex(signature).slice(2)}`);
+  const paymentHashOf = (key: Uint8Array) => blake2b(key, { dkLen: 28 });
+
+  it("accepts the payment key's signature over the transaction and refuses one over another", async () => {
+    const secret = new Uint8Array(32).fill(1);
+    const key = await ed.getPublicKeyAsync(secret);
+    const signature = await ed.signAsync(txId, secret);
+
+    expect(() => verifyCardanoPaymentWitness(witnessSet(key, signature), paymentHashOf(key), txId)).not.toThrow();
+    expect(() =>
+      verifyCardanoPaymentWitness(witnessSet(key, signature), paymentHashOf(key), new Uint8Array(32).fill(8)),
+    ).toThrow(/invalid signature/);
+  });
+
+  it('refuses a key encoding that only the lenient rules accept', async () => {
+    // The identity point with y written as p + 1, signed by (R = base point, s = 1): valid under ZIP-215 alone.
+    const key = hexToBytes(`0xee${'ff'.repeat(30)}7f`);
+    const signature = hexToBytes(`0x58${'66'.repeat(31)}01${'00'.repeat(31)}`);
+
+    expect(await ed.verifyAsync(signature, txId, key, { zip215: true })).toBe(true);
+    expect(() => verifyCardanoPaymentWitness(witnessSet(key, signature), paymentHashOf(key), txId)).toThrow(
+      /invalid signature/,
+    );
   });
 });
