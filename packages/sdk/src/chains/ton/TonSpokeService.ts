@@ -97,6 +97,15 @@ const RESERVE_TX_PAGE_SIZE = 16;
 
 type ToncenterTx = TonRawTransactionReceipt;
 
+/**
+ * `data` followed by 32 random bytes, so the memo derived from it belongs to this deposit alone. The hub calls decode
+ * as before. An empty payload has no call list to follow and is left as it is.
+ */
+function withDepositNonce(data: Hex): Hex {
+  if (data === '0x') return data;
+  return `${data}${Buffer.from(globalThis.crypto.getRandomValues(new Uint8Array(32))).toString('hex')}`;
+}
+
 /** toncenter reports hashes as base64; this returns bare lowercase hex. */
 function toHexHash(hash: string): string {
   return /^[0-9a-fA-F]{64}$/.test(hash) ? hash.toLowerCase() : Buffer.from(hash, 'base64').toString('hex');
@@ -386,7 +395,8 @@ export class TonSpokeService implements MpcRelaySettlement {
   public async deposit<R extends boolean = false>(
     params: DepositParams<TonChainKey, R>,
   ): Promise<TxReturnType<TonChainKey, R>> {
-    const { srcAddress, token, amount, data, to } = params;
+    const { srcAddress, token, amount, to } = params;
+    const data = withDepositNonce(params.data);
     const owner = tonIdentityBytes(srcAddress);
 
     const addr = await getDepositAddress(this.relayApiUrl, owner, this.chainId, data);
