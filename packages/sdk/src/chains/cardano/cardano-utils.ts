@@ -6,13 +6,7 @@ import { bytesToHex, hexToBytes, type Hex } from 'viem';
 import { CARDANO_KEY_HASH_LEN } from '../../delivery/cardano.js';
 import { decodeCbor, type CborValue } from './cardano-cbor.js';
 
-export {
-  cardanoAddressFromRecipientBytes,
-  cardanoIdentityBytes,
-  cardanoRecipientBytes,
-  parseCardanoAddress,
-  type ParsedCardanoAddress,
-} from '../../delivery/cardano.js';
+export type { ParsedCardanoAddress } from '../../delivery/cardano.js';
 
 /** Smallest release the relay pays, in lovelace (1 ADA); below it the burned wrapped ADA is never paid out. */
 export const CARDANO_MIN_RELEASE_LOVELACE = 1_000_000n;

@@ -1,9 +1,5 @@
-import {
-  SPONSOR_CONFIG_TTL_MS,
-  useSodaxContext,
-  useStellarAccountActive,
-  useStellarAccountStatus,
-} from '@sodax/dapp-kit';
+import { useSodaxContext, useStellarAccountActive, useStellarAccountStatus } from '@sodax/dapp-kit';
+import { SPONSOR_CONFIG_TTL_MS } from '@sodax/sdk/features/sponsoring';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import Button from '../../components/Button';

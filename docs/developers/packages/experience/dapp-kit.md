@@ -25,7 +25,7 @@ High-level React hooks library for dApp developers. Wraps `@sodax/sdk` with Reac
 ## Installation
 
 ```bash
-pnpm add @sodax/dapp-kit @tanstack/react-query
+pnpm add @sodax/dapp-kit @sodax/sdk @tanstack/react-query
 # Optional: wallet connectivity
 pnpm add @sodax/wallet-sdk-react
 ```
@@ -34,7 +34,7 @@ pnpm add @sodax/wallet-sdk-react
 
 ### 1. Set up providers
 
-RPC URLs are injected through `config.chains`. `SodaxProvider` is the outermost wrapper; `QueryClientProvider` wraps everything inside it.
+`config` takes the options of `new Sodax`: the chain types and features your dApp uses, each imported from its own path, with RPC URLs on the chain type's entry. `SodaxProvider` is the outermost wrapper; `QueryClientProvider` wraps everything inside it.
 
 ```tsx
 // providers.tsx
@@ -42,17 +42,25 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { SodaxProvider, createSodaxQueryClient } from '@sodax/dapp-kit';
 import { SodaxWalletProvider, type SodaxWalletConfig } from '@sodax/wallet-sdk-react';
 import { ChainKeys, type SodaxOptions } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const queryClient = createSodaxQueryClient();
 
-const sodaxConfig: SodaxOptions = {
-  chains: {
-    [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://sonic-rpc.publicnode.com' },
+// List the chain types and features your dApp uses. A chain's settings go on the entry of its type.
+const chains = {
+  evm: evm.with({
     [ChainKeys.BSC_MAINNET]: { rpcUrl: 'https://bsc-dataseed.binance.org' },
     [ChainKeys.BASE_MAINNET]: { rpcUrl: 'https://base.drpc.org' },
     [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: 'https://arb1.arbitrum.io/rpc' },
-    // Add chains your dApp needs
-  },
+  }),
+};
+const features = { swaps };
+
+const sodaxConfig: SodaxOptions<typeof chains, typeof features> = {
+  chains,
+  features,
+  hub: { rpcUrl: 'https://sonic-rpc.publicnode.com' }, // Sonic
 };
 
 const walletConfig: SodaxWalletConfig = {
@@ -135,7 +143,7 @@ function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
 
 ### Provider
 
-- [`SodaxProvider`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/providers/SodaxProvider.tsx) — Wraps your app, creates the `Sodax` SDK instance. Accepts `config?: SodaxOptions`.
+- [`SodaxProvider`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/providers/SodaxProvider.tsx) — Wraps your app, creates the `Sodax` SDK instance. Takes `config`, the options of `new Sodax`: the chain types and features your dApp uses.
 - [`createSodaxQueryClient()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/providers/createSodaxQueryClient.ts) — Factory for a `QueryClient` with global mutation observability (`onMutationError` hook, `meta.silent` opt-out).
 
 ### Swap Hooks

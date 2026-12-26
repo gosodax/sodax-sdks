@@ -146,7 +146,7 @@ Server-returned intents (`IntentResponseV2`) have their numeric fields (`intentI
 ## `partnerFee`
 
 Optional on the type, but no default: the backend does not fill it in, and
-`new Sodax({ fee })` / `new Sodax({ swaps: { partnerFee } })` only reach the
+`new Sodax({ chains, features, fee })` / `new Sodax({ chains, features: { swaps: swaps.with({ partnerFee }) } })` only reach the
 `sodax.swaps` orchestrator — not this wire path. Send the same value on quote and
 create-intent. `checkAllowance` / `approve` inherit the field but ignore it.
 The Bridge API is different: omitted `partnerFee` falls back to `bridgePartnerFee`.
@@ -163,7 +163,7 @@ public key (not the address) on Stacks.
 
 The backend guards `POST /swaps/*` routes with an `x-api-key` header check (keys come from the partner
 portal). Unlike `partnerFee`, the config-level key DOES reach this wire path: there is ONE
-instance-wide key, `new Sodax({ apiKey })`, sent on every backend request — this client,
+instance-wide key, `new Sodax({ chains, features, apiKey })`, sent on every backend request — this client,
 `sodax.backendApi`, `sodax.api.bridge`, the solver API, and the backend submit-tx legs of `swap()` /
 `bridge()`. There is no per-feature or per-slice swaps key. Override per call via the trailing
 `RequestOverrideConfig`:
@@ -314,6 +314,8 @@ To point the swaps API at its own host (separate from the base backend API), con
 
 ```ts
 const sodax = new Sodax({
+  chains,
+  features,
   api: {
     baseApiConfig: { baseURL: 'https://api.example/v1' },
     swapsApiConfig: { baseURL: 'https://swaps.example/v1' },

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishSwap } from './finish-swap.js';
 import { submitSwap } from './swap-btc.js';
 import { type SavedUsdcSwap, sendUsdcForBtc } from './swap-to-btc.js';
+import { chains, features } from '@sodax/sdk/all';
 
 const USDC_TX = `0x${'22'.repeat(32)}` as const;
 const HUB_TX = `0x${'11'.repeat(32)}` as const;
@@ -10,7 +11,7 @@ const BITCOIN_ADDRESS = 'bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw';
 const intent = { intentId: 123_456_789_012_345_678_901n, inputAmount: 100_000_000n };
 
 function setup({ allowed = true, saved }: { allowed?: boolean; saved?: SavedUsdcSwap } = {}) {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
   const steps: string[] = [];
   const waitForTransactionReceipt = vi.fn(async () => {
     steps.push('approval mined');

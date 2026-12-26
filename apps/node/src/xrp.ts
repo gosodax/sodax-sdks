@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { createPublicClient, http, type Hex } from 'viem';
 import { Sodax, encodeContractCalls, encodeRecipient } from '@sodax/sdk';
 import { XrpWalletProvider } from '@sodax/wallet-sdk-core';
+import { chains, features } from '@sodax/sdk/all';
 
 /**
  * XRPL MPC-relay harness — one file, driving the REAL @sodax/sdk against the live mainnet relay.
@@ -58,7 +59,7 @@ const amountUnits = BigInt(Math.round(AMOUNT_XRP * 1e6));
 // so it cannot drift from the provider the SDK actually uses.
 const walletProvider = new XrpWalletProvider({ privateKey: PK });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const xrp = sodax.spoke.xrp; // XrpSpokeService, already constructed with the mainnet config
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 

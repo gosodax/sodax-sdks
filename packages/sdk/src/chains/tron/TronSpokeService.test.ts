@@ -1,5 +1,7 @@
 /** Native TRX and TRC-20 differ only in how the unsigned transfer is built; everything after that is shared. */
 
+import { computeSignedMessageHash } from '../../shared/services/spoke/mpc-message.js';
+import { tronBase58ToHex, tronIdentityBytes } from '../../delivery/tron.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ChainKeys,
@@ -14,20 +16,13 @@ import { encodeAbiParameters, getAddress, isHex, keccak256, sha256, toHex } from
 import { IndeterminateOutcomeError, isIndeterminateOutcomeError } from '../../errors/IndeterminateOutcomeError.js';
 import { Sodax } from '../../Sodax.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
-import {
-  assembleBroadcastHex,
-  computeSignedMessageHash,
-  encodeTrc20TransferParams,
-  readTrc20TransferCall,
-  spliceMemo,
-  tronBase58ToHex,
-  tronIdentityBytes,
-} from './tron-utils.js';
+import { assembleBroadcastHex, encodeTrc20TransferParams, readTrc20TransferCall, spliceMemo } from './tron-utils.js';
 import { abortingFetch } from '../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
 import { nativeTransferRaw, trc20TransferRaw } from './tron-test-fixtures.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const tron = sodax.spoke.tron;
 
 const TRON = 'tron' as const;

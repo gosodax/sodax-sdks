@@ -119,8 +119,11 @@ The SDKs set that header for you when you pass the key in configuration:
 ```typescript
 // @sodax/sdk — one instance-wide key. Server-side only: Node, a Route Handler or a Server Action.
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { bridge } from '@sodax/sdk/features/bridge';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const sodax = new Sodax({ chains: { evm }, features: { bridge, swaps }, apiKey: process.env.SODAX_API_KEY });
 ```
 
 It rides every SODAX backend transport the instance uses: the data API, `sodax.api.swaps`, `sodax.api.bridge`, the solver API, and the backend submit-tx legs of `sodax.swaps.swap()` and `sodax.bridge.bridge()`. Sponsoring is the exception — see [below](#sponsoring-keys-are-separate).
@@ -214,7 +217,7 @@ The [Stellar Sponsoring API](/developers/how-to/stellar-sponsoring-getting-start
 Sponsoring keys are not self-serve. Request one from the SODAX team, as described on that page.
 
 <Note>
-  If you use both, set the sponsoring key on its own config slice — `api.sponsoringApiConfig.apiKey`. Without it, an instance-wide `new Sodax({ apiKey })` will reach sponsoring whenever the call targets a SODAX gateway root, and a portal key sent there is rejected.
+  If you use both, set the sponsoring key on its own config slice — `api.sponsoringApiConfig.apiKey`. Without it, an instance-wide `new Sodax({ chains, features, apiKey })` will reach sponsoring whenever the call targets a SODAX gateway root, and a portal key sent there is rejected.
 </Note>
 
 ## Get help

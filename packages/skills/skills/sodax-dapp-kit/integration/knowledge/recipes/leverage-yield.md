@@ -352,7 +352,8 @@ at fill with Aave `'36'`. Two SDK helpers size it, with the solver quote taken b
 ```ts
 // @ai-snippets-skip — illustrative sizing flow; the reserves, prices and risk params are the
 // caller's. Exact shapes are in features/leverage-yield.md.
-import { sizeLeverageBorrow, projectLeverageLeg, type LeverageLegRequest } from '@sodax/sdk';
+import { type LeverageLegRequest } from '@sodax/sdk';
+import { sizeLeverageBorrow, projectLeverageLeg } from '@sodax/sdk/features/leverageYield';
 
 const request: LeverageLegRequest = {
   side: 'collateral', // 'debt' when funding with the debt token instead
@@ -414,5 +415,5 @@ would not cover the debt reverts on the pool's health-factor check rather than h
 the floor covers the debt before posting.
 
 > The deployed `leverageYield.positionFactory` ships as a packaged default, so positions work from
-> `new Sodax()` with no configuration. Override it for a fork or a staging deployment; blank it and
+> `new Sodax({ chains, features })` with no further settings. Override it for a fork or a staging deployment; blank it and
 > the SDK fails closed with a lookup error rather than guessing an address.

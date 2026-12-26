@@ -9,6 +9,7 @@ import { jsonErrorResponse, okResponse, stubFetch } from '../../test-utils/fetch
 import { expectErr, expectOk } from '../../test-utils/result.js';
 import { mockStellarWalletProvider } from '../../test-utils/walletProviders.js';
 import { SPONSOR_CONFIG_TTL_MS } from './SponsoringService.js';
+import { chains, features } from '../../all.js';
 
 const SPONSOR = Keypair.random();
 const USER = Keypair.random();
@@ -70,6 +71,8 @@ function makeSodax(keys: { instanceApiKey?: string; sponsoringApiKey?: string } 
   // Install analytics in every test because disabled emitters do not evaluate payload builders.
   const events: AnalyticsEvent[] = [];
   const sodax = new Sodax({
+    chains,
+    features,
     ...(keys.instanceApiKey ? { apiKey: keys.instanceApiKey } : {}),
     api: {
       sponsoringApiConfig: {

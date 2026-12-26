@@ -82,7 +82,7 @@ Before creating migration intents, you should check if the allowance is valid. A
 - **Destination Chain (Stellar)**: When Stellar is specified as the destination chain, frontends/clients need to manually check trustlines using `StellarSpokeService.hasSufficientTrustline` before executing migration operations.
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 // Reverse bnUSD migration (new bnUSD on Sonic → legacy bnUSD on Sui) — source chain is Sonic, so an allowance is checked
 const revertParams: UnifiedBnUSDMigrateParams<typeof ChainKeys.SONIC_MAINNET> = {
@@ -122,7 +122,7 @@ the same way.
 - **Destination Chain (Stellar)**: When Stellar is specified as the destination chain, frontends/clients need to manually establish trustlines using `StellarSpokeService.requestTrustline` before executing migration operations.
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 // Approve new bnUSD for reverse migration (revertParams from the allowance example above)
 const approveResult = await sodax.migration.approve(
@@ -191,7 +191,7 @@ Migrate legacy bnUSD tokens to new bnUSD tokens on any spoke chain.
 **Note**: When migrating to Stellar as the destination chain, ensure you have established the necessary trustlines using `StellarSpokeService.hasSufficientTrustline` and `StellarSpokeService.requestTrustline` before executing the migration.
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 const migrationParams: UnifiedBnUSDMigrateParams<typeof ChainKeys.SUI_MAINNET> = {
   srcChainKey: ChainKeys.SUI_MAINNET,
@@ -227,7 +227,7 @@ Revert new bnUSD tokens back to legacy bnUSD tokens. Legacy bnUSD exists on Sui 
 **Note**: When migrating to Stellar as the destination chain, ensure you have established the necessary trustlines using `StellarSpokeService.hasSufficientTrustline` and `StellarSpokeService.requestTrustline` before executing the migration.
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 const revertParams: UnifiedBnUSDMigrateParams<typeof ChainKeys.SONIC_MAINNET> = {
   srcChainKey: ChainKeys.SONIC_MAINNET,
@@ -289,8 +289,10 @@ if (result.ok) {
 import { Sodax, ChainKeys, type UnifiedBnUSDMigrateParams, type SpokeChainKey } from '@sodax/sdk';
 import { SuiWalletProvider } from '@sodax/wallet-sdk-core';
 import type { Address } from 'viem';
+import { sui } from '@sodax/sdk/chains/sui';
+import { migration } from '@sodax/sdk/features/migration';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { sui }, features: { migration } });
 const suiWalletProvider = new SuiWalletProvider({ grpcUrl: '...', mnemonics: '...' });
 
 async function migrateBnUSD(
@@ -340,7 +342,8 @@ await migrateBnUSD(
 All async public methods on `MigrationService` return `Promise<Result<T, SodaxError<NarrowCode>>>` where `NarrowCode` is a narrow per-method union of `MigrationErrorCode`. Discriminate on `error.code`, never on `error.message`. The original lower-level failure (a viem revert, a fetch error, a relay timeout) is preserved on `error.cause`; structured metadata (chain, action, direction, phase, relayCode) is on `error.context`.
 
 ```typescript
-import { isMigrateOrchestrationError, type MigrateOrchestrationError } from '@sodax/sdk';
+import { type MigrateOrchestrationError } from '@sodax/sdk';
+import { isMigrateOrchestrationError } from '@sodax/sdk/features/migration';
 
 const result = await sodax.migration.migratebnUSD({ /* params */ });
 if (!result.ok) {
@@ -388,7 +391,7 @@ Every migration error carries an `error.context` payload. Fields vary by code:
 Per-method type guards are runtime-checked and compile-checked in lockstep with the union types. Use them in `catch` blocks to short-circuit when a foreign code escapes:
 
 ```typescript
-import { isMigrateOrchestrationError, isMigrationError } from '@sodax/sdk';
+import { isMigrateOrchestrationError, isMigrationError } from '@sodax/sdk/features/migration';
 
 try {
   // ... call sodax.migration.migratebnUSD ...
@@ -406,7 +409,7 @@ Available guards: `isMigrationError` (broad — any migration error), `isMigrate
 Precondition failures throw a typed `VALIDATION_FAILED` from inside the public method's `try/catch`, surfacing as a typed `Result.error` rather than a generic prose `Error`. Consumers discriminate validation failures the same way as any other code.
 
 ```typescript
-import { migrationInvariant } from '@sodax/sdk';
+import { migrationInvariant } from '@sodax/sdk/features/migration';
 
 migrationInvariant(amount > 0n, 'Amount must be greater than 0', { field: 'amount' });
 ```
@@ -433,8 +436,12 @@ The MigrationService is wired internally by the `Sodax` facade. Custom relay end
 
 ```typescript
 import { Sodax } from '@sodax/sdk';
+import { sui } from '@sodax/sdk/chains/sui';
+import { migration } from '@sodax/sdk/features/migration';
 
 const sodax = new Sodax({
+  chains: { sui },
+  features: { migration },
   relay: {
     relayerApiEndpoint: 'https://custom-relay-api.example.com',
   },

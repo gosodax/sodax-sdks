@@ -12,8 +12,10 @@ All money market operations are accessed through the `moneyMarket` property of a
 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { moneyMarket } });
 
 // All money market methods are available through sodax.moneyMarket
 const supplyResult = await sodax.moneyMarket.supply({
@@ -36,8 +38,10 @@ The configuration is the one bundled with the SDK version you are using. `sodax.
 
 ```typescript
 import { Sodax, ChainKeys, type SpokeChainKey, type Address } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { moneyMarket } });
 await sodax.config.initialize(); // optional; adds no tokens
 
 // All supported spoke chains (general config)
@@ -639,7 +643,7 @@ Use `error.context.action` (`'supply' | 'borrow' | 'withdraw' | 'repay'`) to dis
 ### Discrimination example
 
 ```typescript
-import { isMoneyMarketOrchestrationError } from '@sodax/sdk';
+import { isMoneyMarketOrchestrationError } from '@sodax/sdk/features/moneyMarket';
 
 const result = await sodax.moneyMarket.supply({
   params: supplyParams,
@@ -910,7 +914,7 @@ The `userSummary` object contains the user's portfolio information:
 The SDK also provides utility functions for formatting specific values:
 
 ```typescript
-import { formatPercentage, formatBasisPoints } from '@sodax/sdk';
+import { formatPercentage, formatBasisPoints } from '@sodax/sdk/features/moneyMarket';
 
 // Format RAY-precision (27 decimal) rate as a percentage string
 const rateValue = 52500000000000000000000000n; // 5.25% in RAY

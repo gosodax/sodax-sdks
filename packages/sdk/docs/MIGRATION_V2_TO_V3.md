@@ -359,9 +359,224 @@ One edge changed:
 
 ## One folder per feature, built from entries
 
-Imports do not change, and `new Sodax(options)` still has every chain type and every feature. Inside `@sodax/sdk`, each feature now sits in its own folder beside the chain folders, and the code every app loads builds an instance from the chain and feature entries it is handed. Feature methods answer as before, held against answers recorded for every chain.
+Inside `@sodax/sdk`, each feature now sits in its own folder beside the chain folders, and the code every app loads builds an instance from the chain and feature entries it is handed. The next section says how an app hands them over. Feature methods answer as before, held against answers recorded for every chain.
 
 Two edges changed:
 
-- A `SpokeService` you construct yourself with `new SpokeService({ config, hubProvider })` serves the hub chain only. Reading a chain service on it, such as `spoke.stellar`, throws, and a call for a spoke chain fails, each with an error that names the chain type it was not given. Use `sodax.spoke`, which serves every chain as before.
+- A `SpokeService` you construct yourself with `new SpokeService({ config, hubProvider })` serves the hub chain only. Reading a chain service on it, such as `spoke.stellar`, throws, and a call for a spoke chain fails, each with an error that names the chain type it was not given. Use `sodax.spoke`, which serves the chain types the instance lists.
 - `sodax.moneyMarket.isAllowanceValid` with a recipient on Stellar (`dstChainKey` and `dstAddress`) gives the same answer from the same Horizon request. When that request fails, the `cause` of the `ALLOWANCE_CHECK_FAILED` error is a plain `Error`, such as `Stellar account … does not exist`, instead of the Stellar library's error class.
+
+## `new Sodax` takes `chains` and `features`
+
+An instance is made of the chain types and features it is handed, and an app's bundle holds those and no others. `chains` and `features` are required. Apply the steps below in order. Each one is a rewrite of what the compiler, or the error thrown when the instance is created, points at.
+
+### Step 1: hand `new Sodax` the two options
+
+To keep everything, as in v2, take both records from `@sodax/sdk/all`. To ship only what the app uses, import each entry from its path.
+
+```ts
+// v2
+import { Sodax } from '@sodax/sdk';
+const sodax = new Sodax();
+
+// v3, everything
+import { Sodax } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
+const sodax = new Sodax({ chains, features });
+
+// v3, only what the app uses
+import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
+```
+
+List the chain types where your users sign, send or read. `evm` covers every EVM chain, and the hub is part of every instance. A swap, bridge or withdrawal can still pay out on any chain SODAX supports, listed or not. `new Sodax()` without the two options throws and says what to write. A key set to `undefined` lists nothing, so an app can list an entry on a condition: `solana: enabled ? solana : undefined`.
+
+The options that belong to no entry do not change: `api`, `solver`, `relay`, `logger`, `analytics`, `fee` and `apiKey` stay beside `chains` and `features`.
+
+### Step 2: move each chain's settings onto the entry of its type
+
+`entry.with(settings)` takes the value the v2 key took. The entry is named after the chain's type in lower case, so the settings of `ChainKeys.ARBITRUM_MAINNET`, whose `getChainType` is `'EVM'`, go on `evm`.
+
+```ts
+// v2
+new Sodax({
+  chains: {
+    [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: 'https://arbitrum.example.com' },
+    [ChainKeys.SOLANA_MAINNET]: { rpcUrl: 'https://solana.example.com' },
+  },
+});
+
+// v3
+import { evm } from '@sodax/sdk/chains/evm';
+import { solana } from '@sodax/sdk/chains/solana';
+
+new Sodax({
+  chains: {
+    evm: evm.with({ [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: 'https://arbitrum.example.com' } }),
+    solana: solana.with({ [ChainKeys.SOLANA_MAINNET]: { rpcUrl: 'https://solana.example.com' } }),
+  },
+  features,
+});
+```
+
+To change one entry of the full record, spread it: `{ ...chains, solana: chains.solana.with({ ... }) }`.
+
+### Step 3: move Sonic's settings to `hub`
+
+v2 had two places for Sonic: `hub` and `chains[ChainKeys.SONIC_MAINNET]`. v3 has `hub`. One key, such as `rpcUrl`, now sets Sonic for the hub and for calls that start on Sonic.
+
+```ts
+// v2
+new Sodax({
+  hub: { rpcUrl: 'https://sonic.example.com' },
+  chains: { [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://sonic.example.com' } },
+});
+
+// v3
+new Sodax({ chains, features, hub: { rpcUrl: 'https://sonic.example.com' } });
+```
+
+### Step 4: move each feature's settings onto its entry
+
+This covers the v2 options `swaps`, `moneyMarket`, `bridge`, `leverageYield` and `dex`, and the deprecated `swapsOptions` and `bridgeOptions`, whose flag joins the other settings of its feature.
+
+```ts
+// v2
+new Sodax({
+  swaps: { partnerFee },
+  swapsOptions: { useBackendSubmitTx: false },
+  moneyMarket: { partnerFee },
+});
+
+// v3
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
+import { swaps } from '@sodax/sdk/features/swaps';
+
+new Sodax({
+  chains,
+  features: {
+    swaps: swaps.with({ partnerFee, useBackendSubmitTx: false }),
+    moneyMarket: moneyMarket.with({ partnerFee }),
+  },
+});
+```
+
+`.with()` called again on an entry merges the new settings over the ones it has, key by key. A `partnerFee` is one value: a later one replaces the earlier whole.
+
+A v2 option that moved is refused when the instance is created, with the line to write instead.
+
+| v2 option | v3 |
+| --- | --- |
+| `chains: { [chainKey]: settings }` | `chains: { solana: solana.with({ [chainKey]: settings }) }`, on the entry of the chain's type |
+| `chains: { [ChainKeys.SONIC_MAINNET]: settings }` and `hub: settings` | `hub: settings` |
+| `swaps`, `moneyMarket`, `bridge`, `leverageYield`, `dex` | `features: { swaps: swaps.with(settings) }`, on the feature's entry |
+| `swapsOptions`, `bridgeOptions` | `features: { swaps: swaps.with({ useBackendSubmitTx }) }` |
+| `api`, `solver`, `relay`, `logger`, `analytics`, `fee`, `apiKey` | Unchanged |
+
+### Step 5: import each run-time name from its path
+
+Every run-time name of a chain type or a feature is imported from its path, `@sodax/sdk/chains/<chain type>` or `@sodax/sdk/features/<feature>`. `@sodax/sdk` keeps core and every type, so an import that only names a type does not change. The compiler points at each import to move: `'SwapService' cannot be used as a value because it was exported using 'export type'`. [Moved names](#moved-names) lists every name with its path.
+
+```ts
+// v2
+import { SwapService, type CreateIntentParams } from '@sodax/sdk';
+
+// v3
+import type { CreateIntentParams } from '@sodax/sdk';
+import { SwapService } from '@sodax/sdk/features/swaps';
+```
+
+### Step 6: `@sodax/dapp-kit`
+
+`SodaxProvider` takes the same options in `config`, which is now required. Keep the object outside the component, or memoize it, as before.
+
+```tsx
+// v2
+const sodaxConfig: SodaxOptions = {
+  chains: { [ChainKeys.BSC_MAINNET]: { rpcUrl: 'https://bsc.example.com' } },
+};
+<SodaxProvider config={sodaxConfig}>{children}</SodaxProvider>;
+
+// v3
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
+
+const sodaxConfig = {
+  chains: { evm: evm.with({ [ChainKeys.BSC_MAINNET]: { rpcUrl: 'https://bsc.example.com' } }) },
+  features: { swaps },
+};
+<SodaxProvider config={sodaxConfig}>{children}</SodaxProvider>;
+```
+
+- `@sodax/sdk` is now a peer dependency of `@sodax/dapp-kit`, so an app holds one copy of it. The entries and the moved names come from `@sodax/sdk`: add it to your own `package.json` at the same version as `@sodax/dapp-kit`.
+- A hook of a feature that is not listed renders, and holds the error below in its `error` once its query or mutation runs.
+- The destination gates `useXrpGate`, `useHederaGate`, `useStellarGate` and `useNearStorageGate` read the chain service of the destination, so list `xrp`, `evm`, `stellar` or `near` for the destinations your app gates. Without it the gate sets `checkFailed` with the same error for every token on that chain, the native one included, and the first three block the action.
+
+### Step 7: name the types of an instance that lists less
+
+`Sodax` and `SodaxOptions` written with no type arguments are the instance, and the options, that list everything. For less, name your two records and pass their types.
+
+```ts
+// v2
+const options: SodaxOptions = { hub: { rpcUrl: 'https://sonic.example.com' } };
+function quote(sodax: Sodax) {}
+
+// v3
+const chains = { evm };
+const features = { swaps };
+
+const options: SodaxOptions<typeof chains, typeof features> = {
+  chains,
+  features,
+  hub: { rpcUrl: 'https://sonic.example.com' },
+};
+function quote(sodax: Sodax<typeof chains, typeof features>) {}
+```
+
+- `SodaxOptions` is defined by `@sodax/sdk` and re-exported by `@sodax/dapp-kit`. `@sodax/types` no longer exports it, nor `SwapsClientOptions` and `BridgeClientOptions`.
+- Chain settings are typed for their chain. A key that belongs to another chain, or a plain `string` where the chain wants an `http://` or `https://` URL, compiled in v2 and is an error now.
+
+### What is not listed
+
+- Reading a feature or chain service that is not listed, such as `sodax.moneyMarket` or `sodax.spoke.solana`, is a compile error, and at run time it throws with the import line to add.
+- A call that would act on a chain whose chain type is not listed returns `VALIDATION_FAILED` before any request, with `context.reason` set to `chain-not-listed` and `context.nextAction` giving the fix. `isListedChainKey(sodax, chainKey)` says whether an instance acts on a chain.
+- `sponsoring` needs `stellar` beside it.
+
+### Moved names
+
+The 209 run-time names that moved, by the path to import them from. The build writes this table and the list below it, and fails when they differ from what it exports.
+
+| Import from | Names |
+| --- | --- |
+| `@sodax/sdk/chains/bitcoin` | `BitcoinSpokeService` |
+| `@sodax/sdk/chains/cardano` | `CARDANO_MIN_RELEASE_LOVELACE`, `CardanoSpokeService`, `cardanoDepositMetadata`, `cardanoSignDataFields`, `cardanoSignDataPayload` |
+| `@sodax/sdk/chains/evm` | `EvmSpokeService`, `HederaSpokeService`, `MonadSpokeService`, `connectionAbi`, `erc20Abi`, `spokeAssetManagerAbi` |
+| `@sodax/sdk/chains/injective` | `Injective20Token`, `InjectiveSpokeService` |
+| `@sodax/sdk/chains/near` | `NEAR_DEFAULT_GAS`, `NEAR_STORAGE_DEPOSIT`, `NearSpokeService` |
+| `@sodax/sdk/chains/solana` | `SolanaSpokeService`, `convertTransactionInstructionToRaw`, `getAssetManagerIdl`, `getAssetManagerProgram`, `getConnectionIdl`, `getConnectionProgram`, `getProvider`, `getSolanaAddressBytes`, `hexToSolanaAddress`, `isSolanaNativeToken` |
+| `@sodax/sdk/chains/stacks` | `StacksSpokeService`, `serializeAddressData`, `waitForStacksTransaction` |
+| `@sodax/sdk/chains/stellar` | `CustomSorobanServer`, `CustomStellarAccount`, `StellarSpokeService` |
+| `@sodax/sdk/chains/sui` | `SuiGrpcTransport`, `SuiSpokeService` |
+| `@sodax/sdk/chains/ton` | `JETTON_TRANSFER_NOTIFICATION_OP`, `JETTON_TRANSFER_OP`, `TonDepositNotFoundError`, `TonSpokeService`, `buildJettonDepositBody`, `buildTonCommentBody`, `normalizeTonAddress`, `parseJettonNotificationMemo`, `parseTonComment`, `tonAddressHash`, `tonSignDataMessage`, `tonWalletAddress`, `tonWithdrawSignText` |
+| `@sodax/sdk/chains/tron` | `TronSpokeService`, `assembleBroadcastHex`, `assertDepositTransfer`, `encodeTrc20TransferParams`, `readTrc20TransferCall`, `setExpiration`, `spliceMemo`, `tronAddressToWord` |
+| `@sodax/sdk/chains/xrp` | `XrpSpokeService` |
+| `@sodax/sdk/chains/zcash` | `ZCASH_DUST_ZATOSHIS`, `ZcashSpokeService`, `inspectZcashV5Deposit`, `parseZcashV5Outputs`, `zcashHash160`, `zcashP2pkhScript`, `zcashZip317Fee` |
+| `@sodax/sdk/features/bridge` | `BridgeService`, `bridgeInvariant`, `isBridgeAllowanceCheckError`, `isBridgeApproveError`, `isBridgeCreateIntentError`, `isBridgeError`, `isBridgeLookupError`, `isBridgeOrchestrationError`, `isBridgeWithApprovalError` |
+| `@sodax/sdk/features/dex` | `AssetService`, `ClService`, `DexService`, `Permit2Service`, `dexInvariant`, `isDexApproveError`, `isDexCreateIntentError`, `isDexError`, `permit2Abi`, `stataTokenFactoryAbi` |
+| `@sodax/sdk/features/leverageYield` | `LeverageYieldService`, `MAX_POSITION_FEE_BPS`, `isLeverageYieldAllowanceCheckError`, `isLeverageYieldApproveError`, `isLeverageYieldCreateIntentError`, `isLeverageYieldError`, `isLeverageYieldLookupError`, `isLeverageYieldPostExecutionError`, `isLeverageYieldSwapError`, `isNoRouteRefusal`, `isVaultSwapWithApprovalError`, `leverageYieldInvariant`, `leveragedNetApyPct`, `projectLeverageLeg`, `reportPositionIntent`, `resolvePositionFundingAddress`, `sizeLeverageBorrow`, `timeToBreakevenYears` |
+| `@sodax/sdk/features/migration` | `BnUSDMigrationService`, `MigrationService`, `SupportedMigrationTokens`, `isMigrateOrchestrationError`, `isMigrationAllowanceCheckError`, `isMigrationApproveError`, `isMigrationCreateIntentError`, `isMigrationError`, `isUnifiedBnUSDMigrateParams`, `migrationInvariant` |
+| `@sodax/sdk/features/moneyMarket` | `BigNumberZeroDecimal`, `HALF_RAY`, `HALF_WAD`, `LTV_PRECISION`, `LendingPoolService`, `MoneyMarketDataService`, `MoneyMarketService`, `RAY`, `RAY_DECIMALS`, `SECONDS_PER_YEAR`, `USD_DECIMALS`, `UiPoolDataProviderService`, `WAD`, `WAD_RAY_RATIO`, `WEI_DECIMALS`, `binomialApproximatedRayPow`, `calculateAllReserveIncentives`, `calculateAllUserIncentives`, `calculateAvailableBorrowsMarketReferenceCurrency`, `calculateCompoundedInterest`, `calculateCompoundedRate`, `calculateHealthFactorFromBalances`, `calculateHealthFactorFromBalancesBigUnits`, `calculateLinearInterest`, `formatBasisPoints`, `formatEModeCategory`, `formatEModes`, `formatPercentage`, `formatReserve`, `formatReserveUSD`, `formatReserves`, `formatReservesAndIncentives`, `formatUserSummary`, `formatUserSummaryAndIncentives`, `getAndFormatReserveEModes`, `getCompoundedBalance`, `getLinearBalance`, `getMarketReferenceCurrencyAndUsdBalance`, `getReserveNormalizedIncome`, `getReservesEModes`, `isMoneyMarketAllowanceCheckError`, `isMoneyMarketApproveError`, `isMoneyMarketCreateIntentError`, `isMoneyMarketError`, `isMoneyMarketGasEstimationError`, `isMoneyMarketOrchestrationError`, `mmInvariant`, `nativeToUSD`, `normalize`, `normalizeBN`, `normalizedToUsd`, `rayDiv`, `rayMul`, `rayPow`, `rayToWad`, `uiPoolDataAbi`, `valueToBigNumber`, `valueToZDBigNumber`, `wadToRay` |
+| `@sodax/sdk/features/partners` | `PartnerFeeClaimService`, `PartnerService`, `ProtocolIntentsAbi`, `isPartnerError`, `partnerInvariant` |
+| `@sodax/sdk/features/recovery` | `RecoveryService`, `isRecoveryError`, `recoveryInvariant` |
+| `@sodax/sdk/features/sponsoring` | `SPONSOR_CONFIG_TTL_MS`, `STELLAR_BASE_RESERVE_TTL_MS`, `STELLAR_TRUSTLINE_MIN_XLM_STROOPS`, `SponsoringService`, `classifySponsorError`, `isSponsoringConfigError`, `isSponsoringLookupError`, `isSponsoringOrchestrationError`, `sponsoringInvariant` |
+| `@sodax/sdk/features/staking` | `StakingLogic`, `StakingService`, `isStakeOrchestrationError`, `isStakingAllowanceCheckError`, `isStakingApproveError`, `isStakingCreateIntentError`, `isStakingError`, `isStakingInfoFetchError`, `isStakingOrchestrationError`, `stakedSodaAbi`, `stakingInvariant`, `stakingRouterAbi` |
+| `@sodax/sdk/features/swaps` | `SPEED_TIER_SECONDS`, `SPEED_TIER_THRESHOLDS`, `SwapService`, `estimateSwapSpeedTier`, `isPostExecutionError`, `isSwapCreateIntentError`, `isSwapError`, `isSwapWithApprovalError`, `summarizeSwapStatus`, `swapInvariant` |
+
+### Removed names
+
+The v2 main entry exported these names, and v3 exports them from nowhere. Each went with what it belonged to, which the sections of this guide describe: ICON and BALN migration, the Bitcoin trading wallet, and the options that moved onto the entries.
+
+- Run-time names: `BOUND_API_HOST`, `BOUND_COMPANION_HOSTS`, `BalnSwapService`, `DEPRECATED_BOUND_HOSTS`, `ICON_CHAIN_KEYS`, `ICON_CHAIN_KEYS_SET`, `ICON_TX_RESULT_WAIT_MAX_RETRY`, `IconSpokeService`, `IcxMigrationService`, `LockupMultiplier`, `LockupPeriod`, `RadfiApiError`, `RadfiProvider`, `balnSwapAbi`, `calcOpReturnOutputVbytes`, `canonicalizeBitcoinAddress`, `encodeBtcPayloadToBytes`, `estimateBitcoinTxSize`, `getIconAddressBytes`, `iconSupportedTokens`, `isBalnMigrateParams`, `isIconAddress`, `isIconChainKey`, `isIconChainKeyType`, `isIcxCreateRevertMigrationParams`, `isIcxMigrateParams`, `isJsonRpcPayloadResponse`, `isMigrationLookupError`, `isNativeBitcoinToken`, `isNativeBitcoinTransfer`, `isResponseAddressType`, `isResponseSigningType`, `isRevertMigrationOrchestrationError`, `isValidBitcoinAddress`, `normalizePsbtToBase64`, `normalizeSignatureToBase64`, `requestAddress`, `requestJsonRpc`, `requestSigning`
+- Types: `BalnLockParams`, `BalnMigrateAction`, `BalnMigrateParams`, `BalnSwapAbi`, `BalnSwapServiceConstructorParams`, `BitcoinBoundExtras`, `BitcoinBoundExtrasV2`, `BitcoinFee`, `BitcoinRpcConfig`, `BitcoinTransactionInput`, `BitcoinTransactionOutput`, `BitcoinTransactionResult`, `BitcoinTransactionStatus`, `BitcoinUTXO`, `BridgeClientOptions`, `BtcPayload`, `DetailedLock`, `HanaWalletRequestEvent`, `HanaWalletResponseEvent`, `IIconWalletProvider`, `IconAddress`, `IconChainKey`, `IconContractAddress`, `IconEoaAddress`, `IconGasEstimate`, `IconJsonRpcVersion`, `IconRawTransaction`, `IconReturnType`, `IconSpokeChainConfig`, `IconTransactionResult`, `IcxCallTransaction`, `IcxCreateRevertMigrationParams`, `IcxMigrateAction`, `IcxMigrateParams`, `IcxMigrationServiceConstructorParams`, `IcxRawTransaction`, `IcxRevertMigrationAction`, `IcxRevertMigrationParams`, `IcxTokenType`, `JsonRpcPayloadResponse`, `MigrationLookupError`, `MigrationLookupErrorCode`, `OnDemandBtcPayload`, `OnDemandRelayData`, `RadfiAuthResult`, `RadfiBuildTxResponse`, `RadfiConfig`, `RadfiDepositTxResponse`, `RadfiErrorBody`, `RadfiHost`, `RadfiMaxSpentResponse`, `RadfiOptions`, `RadfiProviderOptions`, `RadfiResponseEnvelope`, `RadfiSignContext`, `RadfiSigner`, `RadfiTradingWallet`, `RadfiUtxo`, `RadfiUtxoListResponse`, `RadfiWalletBalance`, `RelayRequestDetail`, `RelayRequestSigning`, `ResponseAddressType`, `ResponseSigningType`, `RevertMigrationOrchestrationError`, `RevertMigrationOrchestrationErrorCode`, `SwapsClientOptions`, `UTXO`, `UnstakeRequest`, `WalletMode`

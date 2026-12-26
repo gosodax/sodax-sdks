@@ -153,8 +153,9 @@ Filter a network's swap tokens with `isRealWorldAsset`. How tokens are flagged, 
 {/* example: robinhood-stocks/find-stocks.ts#find-stocks */}
 ```typescript
 import { ChainKeys, isRealWorldAsset, Sodax } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 await sodax.initialize();
 
 // Every tokenized stock and ETF the SDK can swap on Hedera.
@@ -172,8 +173,9 @@ This example buys AAPL on Hedera with USDC on Hedera. Amounts are always in the 
 {/* example: robinhood-stocks/quote.ts#quote */}
 ```typescript
 import { ChainKeys, hederaSupportedTokens, Sodax, type SolverIntentQuoteRequest } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 await sodax.initialize();
 
 const usdc = hederaSupportedTokens.USDC;
@@ -353,16 +355,11 @@ The script below runs the check for AAPL with `@sodax/sdk`, which supplies the a
 
 {/* example: robinhood-stocks/verify-backing.ts#verify-backing */}
 ```typescript
-import {
-  ChainKeys,
-  erc20Abi,
-  hederaSupportedTokens,
-  robinhoodSupportedTokens,
-  Sodax,
-  spokeChainConfig,
-} from '@sodax/sdk';
+import { ChainKeys, hederaSupportedTokens, robinhoodSupportedTokens, Sodax, spokeChainConfig } from '@sodax/sdk';
+import { erc20Abi } from '@sodax/sdk/chains/evm';
+import { chains, features } from '@sodax/sdk/all';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const hedera = sodax.spoke.evm.getPublicClient(ChainKeys.HEDERA_MAINNET);
 const robinhood = sodax.spoke.evm.getPublicClient(ChainKeys.ROBINHOOD_MAINNET);
 

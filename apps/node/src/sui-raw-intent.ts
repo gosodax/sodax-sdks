@@ -2,6 +2,7 @@ import 'dotenv/config';
 
 import { Sodax, ChainKeys, type SuiSpokeChainConfig } from '@sodax/sdk';
 import { Transaction } from '@mysten/sui/transactions';
+import { chains, features } from '@sodax/sdk/all';
 
 // NO private key needed. `raw: true` only BUILDS the unsigned source tx — nothing is signed here —
 // so a plain source address is enough. This mirrors how a backend uses the SDK: it builds the
@@ -18,7 +19,7 @@ const inputToken =
   process.env.INPUT_TOKEN ?? '0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI';
 
 // No-arg Sodax uses the packaged static defaults (hub RPC, spoke configs, solver, relay).
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 /**
  * Does the Sui raw path still produce a signable transaction over gRPC?

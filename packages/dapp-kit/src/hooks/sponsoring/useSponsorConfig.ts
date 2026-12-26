@@ -1,4 +1,5 @@
-import { SPONSOR_CONFIG_TTL_MS, type Sodax, type StellarSponsorConfig } from '@sodax/sdk';
+import type { Sodax, StellarSponsorConfig } from '@sodax/sdk';
+import { SPONSOR_CONFIG_TTL_MS } from '@sodax/sdk/features/sponsoring';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useSodaxContext } from '../shared/useSodaxContext.js';
 import type { ReadHookParams } from '../shared/types.js';

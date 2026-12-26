@@ -489,7 +489,7 @@ export { useXrpTrustlineReserveCheck };
 
 // === declarations ===
 
-const SodaxProvider: ({ children, config }: SodaxProviderProps) => import('react').ReactElement;
+const SodaxProvider: <C extends Partial<import('@sodax/sdk').ChainEntries>, F extends Partial<import('@sodax/sdk').FeatureEntries>>({ children, config }: SodaxProviderProps<C, F>) => import('react').ReactElement;
 const hederaDestinationCheckQueryKey: (chainId: import('@sodax/sdk').SpokeChainKey | undefined, token: string | undefined, address: string | undefined) => readonly [
     'shared',
     'hederaDestinationCheck',
@@ -984,9 +984,9 @@ interface NearStorageGateState {
 interface SodaxContextType {
     sodax: import('@sodax/sdk').Sodax;
 }
-interface SodaxProviderProps {
+interface SodaxProviderProps<C extends Partial<import('@sodax/sdk').ChainEntries>, F extends Partial<import('@sodax/sdk').FeatureEntries>> {
     children: import('react').ReactNode;
-    config?: import('@sodax/sdk').SodaxOptions;
+    config: import('@sodax/sdk').SodaxOptions<C, F>;
 }
 interface StellarGate extends StellarGateState {
     isChecking: boolean;

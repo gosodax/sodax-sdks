@@ -1,4 +1,5 @@
 import { SodaxProvider, createSodaxQueryClient, type SodaxOptions } from '@sodax/dapp-kit';
+import { chains, features } from '@sodax/sdk/all';
 import { ChainKeys, spokeChainConfig } from '@sodax/types';
 import { SodaxWalletProvider, type SodaxWalletConfig } from '@sodax/wallet-sdk-react';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -38,12 +39,16 @@ function buildSodaxConfig(
       },
     },
     chains: {
-      [ChainKeys.STELLAR_MAINNET]: {
-        ...STELLAR,
-        horizonRpcUrl: resolved.horizonRpcUrl,
-        sorobanRpcUrl: resolved.sorobanRpcUrl,
-      },
+      ...chains,
+      stellar: chains.stellar.with({
+        [ChainKeys.STELLAR_MAINNET]: {
+          ...STELLAR,
+          horizonRpcUrl: resolved.horizonRpcUrl,
+          sorobanRpcUrl: resolved.sorobanRpcUrl,
+        },
+      }),
     },
+    features,
     analytics,
   };
 }

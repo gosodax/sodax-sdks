@@ -28,8 +28,9 @@ import { serve, type Reply } from '../../test-utils/scriptedFetch.js';
 import { mockStellarWalletProvider } from '../../test-utils/walletProviders.js';
 import { CustomStellarAccount } from './StellarSpokeService.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const stellarSpoke = sodax.spoke.stellar;
 
 const STELLAR = ChainKeys.STELLAR_MAINNET;

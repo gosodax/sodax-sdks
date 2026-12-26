@@ -16,11 +16,12 @@ Supplying an ERC-20 needs an allowance first. Native POL needs none. The allowan
 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
 
 const sodax = new Sodax({
-  chains: {
-    [ChainKeys.POLYGON_MAINNET]: { rpcUrl: 'https://polygon.drpc.org' }, // not the packaged default
-  },
+  chains: { evm: evm.with({ [ChainKeys.POLYGON_MAINNET]: { rpcUrl: 'https://polygon.drpc.org' } }) },
+  features: { moneyMarket },
 });
 
 // find() returns XToken | undefined, so narrow before using the address

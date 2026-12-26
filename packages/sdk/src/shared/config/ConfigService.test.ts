@@ -10,14 +10,14 @@ import {
   type Result,
   type GetAllConfigApiResponse,
   type PartnerFee,
-  type SodaxOptions,
 } from '@sodax/types';
 import { ConfigService } from './ConfigService.js';
 import { deepMerge } from '../utils/deepMerge.js';
 import type { BackendApiService } from '../../backendApi/BackendApiService.js';
+import type { ConfigOverrides } from './mergeSodaxConfig.js';
 
 function makeService(
-  userConfig: SodaxOptions | undefined,
+  userConfig: ConfigOverrides | undefined,
   response: Result<GetAllConfigApiResponse>,
   fee?: PartnerFee,
   apiKey?: string,
@@ -86,22 +86,22 @@ describe('ConfigService — effective per-feature fee falls back to the global f
   const FEATURES = [
     {
       name: 'swap',
-      override: (f: PartnerFee): SodaxOptions => ({ swaps: { partnerFee: f } }),
+      override: (f: PartnerFee): ConfigOverrides => ({ swaps: { partnerFee: f } }),
       get: (s: ConfigService) => s.swapPartnerFee,
     },
     {
       name: 'moneyMarket',
-      override: (f: PartnerFee): SodaxOptions => ({ moneyMarket: { partnerFee: f } }),
+      override: (f: PartnerFee): ConfigOverrides => ({ moneyMarket: { partnerFee: f } }),
       get: (s: ConfigService) => s.moneyMarketPartnerFee,
     },
     {
       name: 'bridge',
-      override: (f: PartnerFee): SodaxOptions => ({ bridge: { partnerFee: f } }),
+      override: (f: PartnerFee): ConfigOverrides => ({ bridge: { partnerFee: f } }),
       get: (s: ConfigService) => s.bridgePartnerFee,
     },
     {
       name: 'leverageYield',
-      override: (f: PartnerFee): SodaxOptions => ({ leverageYield: { partnerFee: f } }),
+      override: (f: PartnerFee): ConfigOverrides => ({ leverageYield: { partnerFee: f } }),
       get: (s: ConfigService) => s.leverageYieldPartnerFee,
     },
   ];

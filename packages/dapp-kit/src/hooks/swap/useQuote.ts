@@ -59,9 +59,13 @@ export function getSwapQuoteQueryOptions({
  */
 export const useQuote = ({ params, queryOptions }: UseQuoteParams = {}): UseQueryResult<SwapQuote> => {
   const { sodax } = useSodaxContext();
+  // The fee comes from core, so `sodax.swaps` is read when the query runs and a missing feature is the query's error.
+  const reader: SwapQuoteReader = {
+    swaps: { partnerFee: sodax.config.swapPartnerFee, getQuote: request => sodax.swaps.getQuote(request) },
+  };
 
   return useQuery({
-    ...getSwapQuoteQueryOptions({ sodax, payload: params?.payload }),
+    ...getSwapQuoteQueryOptions({ sodax: reader, payload: params?.payload }),
     ...queryOptions,
   });
 };

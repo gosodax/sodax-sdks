@@ -25,13 +25,7 @@ Docs: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integ
 Call `signBtc` once: it asks for the signature and saves the signed payment, without sending it. Then call `sendBtc` and `submitSwap`, and read `getSwapState` whenever you like. After an error or a restart, call `sendBtc` and `submitSwap` again: they send that same payment, so the user never pays twice.
 
 ```ts
-import {
-  ChainKeys,
-  DETAILED_STATUS_NOT_DELIVERED,
-  readSignedBitcoinTx,
-  SolverIntentStatusCode,
-  summarizeSwapStatus,
-} from '@sodax/sdk';
+import { ChainKeys, DETAILED_STATUS_NOT_DELIVERED, SolverIntentStatusCode } from '@sodax/sdk';
 import type {
   CreateIntentParams,
   IBitcoinWalletProvider,
@@ -40,6 +34,8 @@ import type {
   SpokeChainKey,
   SubmitTxRequestV2,
 } from '@sodax/sdk';
+import { readSignedBitcoinTx } from '@sodax/sdk/chains/bitcoin';
+import { summarizeSwapStatus } from '@sodax/sdk/features/swaps';
 
 const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BASE = ChainKeys.BASE_MAINNET;
@@ -197,6 +193,8 @@ import { ChainKeys, Sodax } from '@sodax/sdk';
 import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
 import { finishSwap } from './finish-swap.js';
 import { btcQuoteRequest, getSwapState, type SavedSwap, sendBtc, signBtc, submitSwap } from './swap-btc.js';
+import { bitcoin } from '@sodax/sdk/chains/bitcoin';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const { BTC_PRIVATE_KEY, RECIPIENT } = process.env;
 if (!BTC_PRIVATE_KEY || !RECIPIENT) throw new Error('Set BTC_PRIVATE_KEY and RECIPIENT');
@@ -216,7 +214,7 @@ const store = {
   },
 };
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const sodax = new Sodax({ chains: { bitcoin }, features: { swaps }, apiKey: process.env.SODAX_API_KEY });
 const amount = 100_000n; // sats
 
 async function getQuote() {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ChainKeys } from '@sodax/types';
 import { Sodax } from '../index.js';
+import { chains, features } from '../all.js';
 
 /**
  * The relayer returns two packets for this fill: the delivery (conn_sn 174635) must be picked over the internal hop
@@ -11,7 +12,7 @@ const EXPECTED_DST_TX_HASH = '0xcc4cc5b6977d98909696859d0d6b9c967f573ea87d9503ab
 const WRONG_DST_TX_HASH = '0x29dd2ae8a3c6e1a4ed791aca307a8754fc3951b2f067564f38e40e49f435cc54';
 
 describe('SwapService.getSolvedIntentPacket (e2e, live relayer)', () => {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
 
   it('selects the user-facing IntentFilled packet for a multi-packet fill tx', async () => {
     const result = await sodax.swaps.getSolvedIntentPacket({

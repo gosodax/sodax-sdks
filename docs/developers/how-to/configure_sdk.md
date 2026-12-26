@@ -4,23 +4,40 @@ icon: gears
 generatedFrom: packages/sdk/docs/CONFIGURE_SDK.md
 ---
 
-Learn how to configure the SODAX SDK for your application. The SDK supports Swaps (intent-based solver swaps), Money Market (cross-chain lending and borrowing), and many other cross-chain DeFi services. All feature configurations are optional—you can use just the features you need.
+Learn how to configure the SODAX SDK for your application. An instance is made of the chain types and the features you hand it, so your app's bundle holds those and no others. Every other setting is optional.
 
-`new Sodax(...)` accepts [`SodaxOptions`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts) — a deep-partial override of the static [`SodaxDefaultConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts) data shape plus client-side options (`logger`, global `fee`, and per-feature `partnerFee` options). The merged result is [`SodaxConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts) (exposed as `sodax.instanceConfig`). All three live in `@sodax/types` and are re-exported from `@sodax/sdk`.
+`new Sodax(...)` accepts [`SodaxOptions`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/Sodax.ts): the two required options `chains` and `features`, and the settings that belong to no entry (`hub`, `api`, `solver`, `relay`, `logger`, `analytics`, the global `fee` and `apiKey`). A setting of one chain or one feature goes on its entry with `entry.with(settings)`. The merged result is [`SodaxConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts) (exposed as `sodax.instanceConfig`), built over the static [`SodaxDefaultConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts) data shape.
 
 ## Basic Configuration
 
-### Default Configuration
+### What an instance is made of
 
-Initialize the SDK with default Sonic mainnet configurations (no fees):
+List the chain types where your users sign, send or read, and the features your app calls. Each comes from its own path:
 
 ```typescript
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 ```
 
-The constructor signature is `new Sodax(config?: SodaxOptions)`, where `SodaxOptions = DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig` — a deep-partial override of the `SodaxDefaultConfig` data contract plus the client-side options: the `logger` sink (see [LOGGING.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LOGGING.md)), the opt-in `analytics` tracker (see [Analytics](#analytics)), the global partner `fee`, and per-feature options on `swaps` / `bridge` / `moneyMarket` / `leverageYield` (including `partnerFee` and `useBackendSubmitTx` — see [Backend submit-tx 2-step](#backend-submit-tx-2-step-swapsusebackendsubmittx)). The `logger`, `analytics` and global `fee` are kept off the data contract: they are resolved once and never fetched from or overwritten by the backend config. `useBackendSubmitTx` lives on the feature option slots (`swaps` / `bridge` / `leverageYield`) alongside `partnerFee`; the effective value is resolved on `ConfigService` — `sodax.config.swapUseBackendSubmitTx` / `sodax.config.bridgeUseBackendSubmitTx` / `sodax.config.leverageYieldUseBackendSubmitTx` (all default `true`). When called with no arguments the SDK merges your overrides with the packaged static defaults ([`sodaxConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts)) using a recursive `deepMerge`. Omitted keys keep their default values.
+`evm` covers every EVM chain, and the hub (Sonic) is part of every instance. A swap, bridge or withdrawal can still pay out on a chain whose type is not listed. Reading a feature that is not listed, such as `sodax.moneyMarket` here, is a compile error, and at run time it throws with the import line to add.
+
+An app that uses everything takes both records from `@sodax/sdk/all`:
+
+```typescript
+import { Sodax } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
+
+const sodax = new Sodax({ chains, features });
+```
+
+Examples on this page that show one setting write `new Sodax({ chains, features, ... })` for the two records your app already holds.
+
+### Settings
+
+A setting of one chain type or one feature goes on its entry: `evm.with({ [chainKey]: settings })` and `swaps.with(settings)`. The settings that belong to no entry stay on `new Sodax`: the `logger` sink (see [LOGGING.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LOGGING.md)), the opt-in `analytics` tracker (see [Analytics](#analytics)), the global partner `fee`, `apiKey`, `hub`, `api`, `solver` and `relay`. The `logger`, `analytics` and global `fee` are kept off the data contract: they are resolved once and never fetched from or overwritten by the backend config. `useBackendSubmitTx` is a setting of the `swaps`, `bridge` and `leverageYield` entries, alongside `partnerFee`; the effective value is resolved on `ConfigService` — `sodax.config.swapUseBackendSubmitTx` / `sodax.config.bridgeUseBackendSubmitTx` / `sodax.config.leverageYieldUseBackendSubmitTx` (all default `true`). The SDK merges your settings with the packaged static defaults ([`sodaxConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts)) using a recursive `deepMerge`. Omitted keys keep their default values.
 
 ### Dynamic Configuration
 
@@ -61,7 +78,7 @@ Top-level keys of the consolidated `SodaxConfig` — the `SodaxDefaultConfig` da
 | `solver` | `SolverConfig` | Intents contract addresses and solver HTTP API endpoint. |
 | `relay` | `RelayConfig` | Relayer HTTP endpoint and spoke-to-intent relay chain ID map. |
 
-The global partner `fee` is **not** a data key — it is a `SodaxOptions` client-side option (like `logger`). Set it via `new Sodax({ fee })` and read the resolved value back on `sodax.config.fee`. It is the default applied to any feature whose own `partnerFee` is unset (see [Partner Fees](#partner-fees)).
+The global partner `fee` is **not** a data key — it is a `SodaxOptions` client-side option (like `logger`). Set it via `new Sodax({ chains, features, fee })` and read the resolved value back on `sodax.config.fee`. It is the default applied to any feature whose own `partnerFee` is unset (see [Partner Fees](#partner-fees)).
 
 ### Partner Fees
 
@@ -76,11 +93,15 @@ const partnerFee: PartnerFee = {
 };
 
 // Global fee applied to every feature that has no per-feature override
-const sodaxWithGlobalFee = new Sodax({ fee: partnerFee });
+const sodaxWithGlobalFee = new Sodax({ chains, features, fee: partnerFee });
 ```
 
 ```typescript
 import { Sodax, PartnerFee } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { bridge } from '@sodax/sdk/features/bridge';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const partnerFee: PartnerFee = {
   address: '0x0000000000000000000000000000000000000000', // fee recipient (hub / EVM address)
@@ -89,24 +110,30 @@ const partnerFee: PartnerFee = {
 
 // Fee on swaps only
 const sodaxWithSwapFees = new Sodax({
-  swaps: { partnerFee },
+  chains: { evm },
+  features: { swaps: swaps.with({ partnerFee }) },
 });
 
 // Fee on money market only
 const sodaxWithMoneyMarketFees = new Sodax({
-  moneyMarket: { partnerFee },
+  chains: { evm },
+  features: { moneyMarket: moneyMarket.with({ partnerFee }) },
 });
 
 // Fee on bridge only
 const sodaxWithBridgeFees = new Sodax({
-  bridge: { partnerFee },
+  chains: { evm },
+  features: { bridge: bridge.with({ partnerFee }) },
 });
 
 // Fees on multiple features
 const sodaxWithFees = new Sodax({
-  swaps: { partnerFee },
-  moneyMarket: { partnerFee },
-  bridge: { partnerFee },
+  chains: { evm },
+  features: {
+    swaps: swaps.with({ partnerFee }),
+    moneyMarket: moneyMarket.with({ partnerFee }),
+    bridge: bridge.with({ partnerFee }),
+  },
 });
 ```
 
@@ -136,7 +163,7 @@ Your API key goes in the `x-api-key` header of backend requests; create one in t
 // Server-side only — a key in a browser bundle is public
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const sodax = new Sodax({ chains, features, apiKey: process.env.SODAX_API_KEY });
 ```
 
 Per request, pass `apiKey` in the trailing `RequestOverrideConfig` of any `sodax.api.*` method, or in `extras` on the high-level swap / bridge actions:
@@ -182,6 +209,8 @@ The SDK can emit **structured, opt-in user-action events** to a tracker you supp
 import { Sodax } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  chains,
+  features,
   analytics: {
     // Required: called once per emitted event; forward it to your analytics backend.
     tracker: (event) => amplitude.track(event.action, event.data),
@@ -207,9 +236,11 @@ Intent-based swaps use the top-level **`solver`** block (not nested under `swaps
 
 ```typescript
 import { Sodax, getSolverConfig, type SolverConfig } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-// Packaged defaults: omit `solver` on `new Sodax()`, or pass `getSolverConfig()` explicitly (same object as `solverConfig`)
-new Sodax({ solver: getSolverConfig() });
+// Packaged defaults: omit `solver`, or pass `getSolverConfig()` explicitly (same object as `solverConfig`)
+new Sodax({ chains: { evm }, features: { swaps }, solver: getSolverConfig() });
 
 const customSolver: SolverConfig = {
   intentsContract: '0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef',
@@ -217,12 +248,12 @@ const customSolver: SolverConfig = {
   protocolIntentsContract: '0xaFf2EDb3057ed6f9C1dA6c930b8ddDf2beE573A5',
 };
 
-const sodax = new Sodax({ solver: customSolver });
+const sodax = new Sodax({ chains: { evm }, features: { swaps }, solver: customSolver });
 ```
 
 `getSolverConfig()` takes no parameters and returns the same object as the exported `solverConfig` constant from `@sodax/sdk`.
 
-Partner fees for swaps belong in **`swaps.partnerFee`**, not inside `solver`.
+Partner fees for swaps belong on the `swaps` entry, `swaps.with({ partnerFee })`, not inside `solver`.
 
 ### Swaps token lists (`swaps.supportedTokens`)
 
@@ -234,23 +265,15 @@ Partner fees for swaps belong in **`swaps.partnerFee`**, not inside `solver`.
 
 ```typescript
 // Default — backend submit-tx ON
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 // Opt out
-const sodaxClientSide = new Sodax({ swaps: { useBackendSubmitTx: false } });
+const sodaxClientSide = new Sodax({ chains, features: { swaps: swaps.with({ useBackendSubmitTx: false }) } });
 ```
 
-The earlier `swapsOptions` / `bridgeOptions` keys (`SwapsClientOptions` / `BridgeClientOptions`) are **deprecated but still honoured** in v2, so an existing explicit opt-out keeps working; they apply only when the matching `swaps` / `bridge` flag is omitted. **v3 removes them**: from v3 the flag lives only in the feature slot, next to `partnerFee`. Move now:
+v3 removed the `swapsOptions` and `bridgeOptions` keys of v2: the flag is a setting of the feature's entry, next to `partnerFee`, as in `swaps.with({ partnerFee, useBackendSubmitTx: false })`. The [v2 to v3 migration guide](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MIGRATION_V2_TO_V3.md) lists every option that moved.
 
-```diff
-- new Sodax({ swaps: { partnerFee }, swapsOptions: { useBackendSubmitTx: false } });
-+ new Sodax({ swaps: { partnerFee, useBackendSubmitTx: false } });
-
-- new Sodax({ bridge: { partnerFee }, bridgeOptions: { useBackendSubmitTx: false } });
-+ new Sodax({ bridge: { partnerFee, useBackendSubmitTx: false } });
-```
-
-Read the effective value back from `sodax.config.swapUseBackendSubmitTx` (or `sodax.swaps.useBackendSubmitTx`), never from the raw `swaps` slot, which stays `undefined` when the flag is omitted. A `SwapService` constructed directly (rather than through `new Sodax`) still accepts the deprecated `useBackendSubmitTx` constructor field in v2, which wins over the configured value; v3 removes it too.
+Read the effective value back from `sodax.config.swapUseBackendSubmitTx` (or `sodax.swaps.useBackendSubmitTx`), never from the raw `swaps` slot, which stays `undefined` when the flag is omitted. A `SwapService` constructed directly (rather than through `new Sodax`) still accepts the deprecated `useBackendSubmitTx` constructor field, which wins over the configured value.
 
 If the backend path does not reach `solved` for **any** reason (submission rejected, terminal `failed`/abandoned status, or poll timeout), `swap()` automatically falls back to the fully client-side relay + post-execution so the swap still completes — **safely**, because re-relaying / re-posting an already-processed swap is idempotent (no double-fill; verified by `e2e-tests/e2e-relay.test.ts`). `timeout` is a **per-attempt** budget: the backend attempt gets it, and the fallback relay then gets a fresh one that starts after on-chain verification, so neither a stalled backend nor a slow source-chain confirmation shortens the client-side wait, and raising `timeout` grows both. It does not bound intent creation, verification (the source chain's `pollingConfig.maxTimeoutMs`) or post-execution. See [SWAPS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#backend-2-step-submit) for the flow and [How `timeout` bounds each attempt](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#how-timeout-bounds-each-attempt) for the full breakdown.
 
@@ -260,10 +283,13 @@ If the backend path does not reach `solved` for **any** reason (submission rejec
 
 ```typescript
 // Default — backend submit-tx ON
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 // Opt out
-const sodaxClientSide = new Sodax({ bridge: { useBackendSubmitTx: false } });
+const sodaxClientSide = new Sodax({
+  chains,
+  features: { bridge: bridge.with({ useBackendSubmitTx: false }) },
+});
 ```
 
 On any non-success (submission rejected, terminal `failed`/abandoned, or poll timeout) `bridge()` falls back to the client-side `relayTxAndWaitPacket` flow so the bridge still completes — safe because re-relaying an already-relayed bridge tx is idempotent. `timeout` is per-attempt on the [same terms as swaps](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#how-timeout-bounds-each-attempt): the backend attempt gets it and the fallback relay gets a fresh one. Bridge has no solver post-execution, so unlike swaps there is no `'posting_execution'` step. See [BRIDGE_API.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE_API.md) for the API client.
@@ -274,10 +300,13 @@ On any non-success (submission rejected, terminal `failed`/abandoned, or poll ti
 
 ```typescript
 // Backend submit-tx is the default
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 // Opt out — fully client-side relay + notify-solver
-const sodaxClientSide = new Sodax({ leverageYield: { useBackendSubmitTx: false } });
+const sodaxClientSide = new Sodax({
+  chains,
+  features: { leverageYield: leverageYield.with({ useBackendSubmitTx: false }) },
+});
 ```
 
 The backend submit needs your API key: configure `apiKey` once, or pass `extras.apiKey` per call. Without a key, each vault swap spends one rejected attempt before the client-side fallback completes it; set `useBackendSubmitTx: false` to skip that attempt. `swaps.useBackendSubmitTx` works the same way.
@@ -290,17 +319,22 @@ On any non-success (submission rejected, a 200 the backend did not accept, termi
 
 ```typescript
 import { Sodax, moneyMarketConfig, type MoneyMarketConfig } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
 
 // Start from defaults and override specific fields
 const sodax = new Sodax({
-  moneyMarket: {
-    ...moneyMarketConfig,
-    lendingPool: '0x553434896D39F867761859D0FE7189d2Af70514E',
-    partnerFee: {
-      address: '0x0000000000000000000000000000000000000000',
-      percentage: 50,
-    },
-  } satisfies MoneyMarketConfig,
+  chains: { evm },
+  features: {
+    moneyMarket: moneyMarket.with({
+      ...moneyMarketConfig,
+      lendingPool: '0x553434896D39F867761859D0FE7189d2Af70514E',
+      partnerFee: {
+        address: '0x0000000000000000000000000000000000000000',
+        percentage: 50,
+      },
+    } satisfies MoneyMarketConfig),
+  },
 });
 ```
 
@@ -312,6 +346,8 @@ The hub is a single **`HubConfig`**: chain metadata, hub contract addresses, and
 import { Sodax } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  chains,
+  features,
   hub: {
     rpcUrl: 'https://rpc.soniclabs.com',
   },
@@ -322,18 +358,22 @@ After construction, the merged hub is **`sodax.instanceConfig.hub`** (and `sodax
 
 ### Per-chain RPC and endpoints (`chains`)
 
-There is no separate `sharedConfig`. Spoke RPC URLs and chain-specific settings live on each entry in **`chains[SpokeChainKey]`**. Partial objects are merged into the defaults for that key:
+There is no separate `sharedConfig`. Spoke RPC URLs and chain-specific settings go on the entry of the chain's type, under the chain's key: `entry.with({ [chainKey]: settings })`. Partial objects are merged into the defaults for that key:
 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { stellar } from '@sodax/sdk/chains/stellar';
 
 const sodax = new Sodax({
   chains: {
-    [ChainKeys.STELLAR_MAINNET]: {
-      horizonRpcUrl: 'https://horizon.stellar.org',
-      sorobanRpcUrl: 'https://rpc.ankr.com/stellar_soroban',
-    },
+    stellar: stellar.with({
+      [ChainKeys.STELLAR_MAINNET]: {
+        horizonRpcUrl: 'https://horizon.stellar.org',
+        sorobanRpcUrl: 'https://rpc.ankr.com/stellar_soroban',
+      },
+    }),
   },
+  features,
 });
 ```
 
@@ -377,6 +417,8 @@ So a `baseURL` must never end in a service segment. If it ends in `/be`, the SDK
 import { Sodax } from '@sodax/sdk';
 
 const sodax = new Sodax({
+  chains: {},
+  features: {},
   api: {
     baseURL: 'https://api.sodax.com/v1',
     timeout: 30_000,
@@ -389,6 +431,8 @@ Only the backend data API's path is deployment-owned, so only it is configurable
 
 ```typescript
 const sodax = new Sodax({
+  chains,
+  features,
   api: { baseApiConfig: { baseURL: 'http://localhost:4000', basePath: '' } },
 });
 // → http://localhost:4000/config/all
@@ -418,13 +462,12 @@ Every client method also takes a per-call `RequestOverrideConfig` (`{ baseURL?, 
 Combine the pieces that matter for your deployment:
 
 ```typescript
-import {
-  Sodax,
-  ChainKeys,
-  getSolverConfig,
-  moneyMarketConfig,
-  type PartnerFee,
-} from '@sodax/sdk';
+import { Sodax, ChainKeys, getSolverConfig, moneyMarketConfig, type PartnerFee } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { stellar } from '@sodax/sdk/chains/stellar';
+import { bridge } from '@sodax/sdk/features/bridge';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const partnerFee = {
   address: '0x0000000000000000000000000000000000000000',
@@ -432,17 +475,22 @@ const partnerFee = {
 } satisfies PartnerFee;
 
 const sodax = new Sodax({
-  solver: getSolverConfig(),
-  swaps: { partnerFee },
-  moneyMarket: { ...moneyMarketConfig, partnerFee },
-  bridge: { partnerFee },
-  hub: { rpcUrl: 'https://rpc.soniclabs.com' },
   chains: {
-    [ChainKeys.STELLAR_MAINNET]: {
-      horizonRpcUrl: 'https://horizon.stellar.org',
-      sorobanRpcUrl: 'https://rpc.ankr.com/stellar_soroban',
-    },
+    evm,
+    stellar: stellar.with({
+      [ChainKeys.STELLAR_MAINNET]: {
+        horizonRpcUrl: 'https://horizon.stellar.org',
+        sorobanRpcUrl: 'https://rpc.ankr.com/stellar_soroban',
+      },
+    }),
   },
+  features: {
+    swaps: swaps.with({ partnerFee }),
+    moneyMarket: moneyMarket.with({ ...moneyMarketConfig, partnerFee }),
+    bridge: bridge.with({ partnerFee }),
+  },
+  solver: getSolverConfig(),
+  hub: { rpcUrl: 'https://rpc.soniclabs.com' },
 });
 
 const initResult = await sodax.initialize();
@@ -453,7 +501,7 @@ if (!initResult.ok) {
 
 ## Service Properties
 
-After construction, the `Sodax` instance exposes the following read-only service properties:
+After construction, the `Sodax` instance exposes the following read-only service properties. The property of a feature is there when the feature is listed:
 
 | Property | Type | Description |
 |----------|------|-------------|

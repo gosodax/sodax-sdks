@@ -1,31 +1,9 @@
 import 'dotenv/config';
 import { type Address, type Hex, encodeFunctionData } from 'viem';
-import {
-  EvmHubProvider,
-  SonicSpokeProvider,
-  getHubChainConfig,
-  SONIC_MAINNET_CHAIN_ID,
-  type HubChainId,
-  getMoneyMarketConfig,
-  type EvmHubProviderConfig,
-  type SodaxConfig,
-  Sodax,
-  spokeChainConfig,
-  SonicSpokeService,
-  type SpokeChainId,
-  erc20Abi,
-  type MoneyMarketSupplyParams,
-  type MoneyMarketBorrowParams,
-  type MoneyMarketWithdrawParams,
-  type MoneyMarketRepayParams,
-  BridgeService,
-  type BridgeParams,
-  type PartnerFee,
-  DEFAULT_RELAYER_API_ENDPOINT,
-  encodeAddress,
-  type UnifiedBnUSDMigrateParams,
-  type CreateBridgeIntentParams,
-} from '@sodax/sdk';
+import { EvmHubProvider, SonicSpokeProvider, getHubChainConfig, SONIC_MAINNET_CHAIN_ID, type HubChainId, getMoneyMarketConfig, type EvmHubProviderConfig, type SodaxConfig, Sodax, spokeChainConfig, SonicSpokeService, type SpokeChainId, type MoneyMarketSupplyParams, type MoneyMarketBorrowParams, type MoneyMarketWithdrawParams, type MoneyMarketRepayParams, type BridgeParams, type PartnerFee, DEFAULT_RELAYER_API_ENDPOINT, encodeAddress, type UnifiedBnUSDMigrateParams, type CreateBridgeIntentParams } from '@sodax/sdk';
+import { erc20Abi } from '@sodax/sdk/chains/evm';
+import { BridgeService } from '@sodax/sdk/features/bridge';
+import { chains, features } from '@sodax/sdk/all';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 
 // load PK from .env
@@ -56,9 +34,10 @@ const hubConfig = {
 const moneyMarketConfig = getMoneyMarketConfig(HUB_CHAIN_ID);
 
 const sodax = new Sodax({
-  moneyMarket: moneyMarketConfig,
-  hubProviderConfig: hubConfig,
-} satisfies SodaxConfig);
+  chains,
+  features: { ...features, moneyMarket: features.moneyMarket.with(moneyMarketConfig) },
+  hub: hubConfig,
+});
 
 const hubProvider = new EvmHubProvider({ config: hubConfig, configService: sodax.config });
 const spokeProvider = new SonicSpokeProvider(spokeEvmWallet, spokeChainConfig[HUB_CHAIN_ID]);

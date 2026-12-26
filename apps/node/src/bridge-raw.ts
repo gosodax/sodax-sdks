@@ -1,6 +1,7 @@
 import 'dotenv/config';
 
 import { Sodax, ChainKeys, type SpokeChainKey, type XToken } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
 // Smoke-test the raw bridge-tx build across every source chain family — the exact path the Bridge API
 // backend uses to create an unsigned source tx. `sodax.bridge.createBridgeIntent({ raw: true })` BUILDS
@@ -26,7 +27,7 @@ import { Sodax, ChainKeys, type SpokeChainKey, type XToken } from '@sodax/sdk';
 // Native-token test: pass SRC_TOKEN = the chain's native sentinel to exercise the native path (EVM/S
 // sends `value` instead of an ERC20 transfer): EVM `0x0000000000000000000000000000000000000000`,
 // Solana `11111111111111111111111111111111`, Injective `inj`, Bitcoin the zero address (BTC — already the default).
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 const asSpokeChainKey = (value: string, label: string): SpokeChainKey => {
   if (!sodax.config.isValidSpokeChainKey(value as SpokeChainKey)) {

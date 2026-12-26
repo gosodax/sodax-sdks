@@ -6,7 +6,8 @@
  */
 import { createPublicClient, http, sha256 } from 'viem';
 import { privateKeyToAccount, sign } from 'viem/accounts';
-import { ChainKeys, Sodax, TronSpokeService } from '@sodax/sdk';
+import { ChainKeys, Sodax } from '@sodax/sdk';
+import { TronSpokeService } from '@sodax/sdk/chains/tron';
 
 // live mainnet infra (matches spokeChainConfig[TRON_MAINNET] + CLAUDE.md)
 const RELAY = 'https://e3e55uxnxd.execute-api.us-east-2.amazonaws.com';
@@ -125,7 +126,10 @@ async function main() {
   const tron = new TronSpokeService(cfg);
   log(`depositing ${AMOUNT_TRX} TRX (data=${DATA}) — mints wTRX to the derived hub wallet`);
 
-  const hubWallet = await new Sodax().hubProvider.getUserHubWalletAddress(sender, ChainKeys.TRON_MAINNET);
+  const hubWallet = await new Sodax({ chains: {}, features: {} }).hubProvider.getUserHubWalletAddress(
+    sender,
+    ChainKeys.TRON_MAINNET,
+  );
   const txHash = await tron.deposit({
     srcChainKey: 'tron',
     srcAddress: sender,

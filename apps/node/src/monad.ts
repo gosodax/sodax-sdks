@@ -10,6 +10,7 @@ import {
   ChainKeys,
 } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
+import { chains, features } from '@sodax/sdk/all';
 
 /**
  * Monad MPC-relay harness — one file, driving the REAL @sodax/sdk against the live mainnet relay.
@@ -60,7 +61,7 @@ const amountUnits = parseUnits(arg('--amount', '0.1') as string, token.decimals)
 // The real raw-key provider — transaction sending and the scheme-0 signature both live there.
 const walletProvider = new EvmWalletProvider({ privateKey: PK as Hex, chainId: MONAD });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const monad = sodax.spoke.monad;
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 

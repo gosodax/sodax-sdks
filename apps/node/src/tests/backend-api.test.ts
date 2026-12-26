@@ -1,6 +1,6 @@
 // import { Sodax } from '@sodax/sdk';
 
-// const sodax = new Sodax();
+// const sodax = new Sodax({ chains, features });
 
 // async function main() {
 //   const orderbook = await sodax.backendApi.getOrderbook({

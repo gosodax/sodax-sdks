@@ -244,7 +244,7 @@ Services do not construct these by hand. `src/errors/wrappers.ts` supplies one w
 Preconditions use a feature-bound invariant rather than a bare throw:
 
 ```ts
-import { bridgeInvariant } from '@sodax/sdk';
+import { bridgeInvariant } from '@sodax/sdk/features/bridge';
 
 bridgeInvariant(params.amount > 0n, 'Amount must be greater than 0', { field: 'amount' });
 ```

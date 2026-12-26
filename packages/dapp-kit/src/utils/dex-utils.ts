@@ -5,12 +5,8 @@ import type {
   UseCreateSupplyLiquidityParamsResult,
   UseCreateWithdrawParamsProps,
 } from '@/hooks/dex/index.js';
-import {
-  ClService,
-  type CreateAssetWithdrawParams,
-  type ClDecreaseLiquidityParams,
-  type CreateAssetDepositParams,
-} from '@sodax/sdk';
+import { ClService } from '@sodax/sdk/features/dex';
+import type { CreateAssetWithdrawParams, ClDecreaseLiquidityParams, CreateAssetDepositParams } from '@sodax/sdk';
 import type { SpokeChainKey } from '@sodax/sdk';
 import { parseUnits } from 'viem';
 

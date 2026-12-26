@@ -26,10 +26,12 @@ import { mockSolanaWalletProvider } from '../../test-utils/walletProviders.js';
 import { expectErr, expectOk } from '../../test-utils/result.js';
 import type { CreateIntentParams, Intent } from './SwapService.js';
 import { stubApproval } from '../../test-utils/approvalAnswers.js';
+import { chains, features } from '../../all.js';
 
 const sodax = new Sodax({
+  chains,
+  features: { ...features, swaps: features.swaps.with({ useBackendSubmitTx: false }) },
   solver: { solverApiEndpoint: 'https://api.example.com/v1/intent' },
-  swaps: { useBackendSubmitTx: false },
 });
 
 const DEADLINE = 1_900_000_000n;

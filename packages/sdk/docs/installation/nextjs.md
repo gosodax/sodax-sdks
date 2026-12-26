@@ -55,9 +55,11 @@ Create a Sodax instance provider. Create `providers/SodaxProvider.tsx`:
 
 import { createContext, useContext, type ReactNode } from 'react';
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 // Create Sodax instance
-const sodaxInstance = new Sodax();
+const sodaxInstance = new Sodax({ chains: { evm }, features: { swaps } });
 
 // Create context
 const SodaxContext = createContext<Sodax | null>(null);

@@ -41,7 +41,9 @@ package or another app, stop and open an issue describing what's missing. Don't 
       new topic gets a new page.
 - [ ] **Outline:** goal, then the steps in order, then pitfalls the reader can't see from the types.
 - [ ] **Write each example** in `apps/docs-examples/src/<page-topic>/`, following
-      `apps/docs-examples/AGENTS.md`. Import public entry points only. Declare values the reader
+      `apps/docs-examples/AGENTS.md`. Import public entry points only: core and types from
+      `@sodax/sdk`, each chain type and feature from its path, and hand `new Sodax` only the
+      `chains` and `features` the example uses. Declare values the reader
       supplies (`declare const userAddress: …`) *outside* the region.
 - [ ] **Wrap the shown part** in `// #region <name>` … `// #endregion <name>`.
 - [ ] **Test what the prose claims.** If the page asserts behaviour and the example can run
@@ -54,7 +56,7 @@ package or another app, stop and open an issue describing what's missing. Don't 
   ```bash
   pnpm --filter docs-examples checkTs && pnpm --filter docs-examples test
   pnpm check:docs-examples
-  pnpm check:docs-nav && pnpm check:docs-pages
+  pnpm check:docs-nav && pnpm check:docs-pages && pnpm check:example-imports
   pnpm docs:validate
   ```
 - [ ] **Self-review** with `.claude/skills/review-docs/` before opening the pull request.

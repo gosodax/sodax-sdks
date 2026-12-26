@@ -8,7 +8,7 @@ Install and wire `@sodax/dapp-kit` into a React project.
 
 ```bash
 # Required
-pnpm add @sodax/dapp-kit @tanstack/react-query
+pnpm add @sodax/dapp-kit @sodax/sdk @tanstack/react-query
 
 # Optional (only if you want built-in wallet connectivity hooks + providers)
 pnpm add @sodax/wallet-sdk-react
@@ -16,24 +16,29 @@ pnpm add @sodax/wallet-sdk-react
 
 ## Wire Providers
 
-RPC URLs are injected via `config.chains` — each chain entry takes `{ rpcUrl: string }`.
+`config` takes the options of `new Sodax`: the chain types and features your dApp uses, each imported from its own path. RPC URLs go on the chain type's entry: `evm.with({ [chainKey]: { rpcUrl } })`. A hook of a feature that is not listed holds the SDK's error in its `error`.
 
 ```tsx
 // providers.tsx
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SodaxProvider, createSodaxQueryClient } from '@sodax/dapp-kit';
-import { ChainKeys, type SodaxOptions } from '@sodax/sdk';
+import { ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const queryClient = createSodaxQueryClient();
 
-const sodaxConfig: SodaxOptions = {
+// List the chain types and features your dApp uses. A chain's settings go on the entry of its type.
+const sodaxConfig = {
   chains: {
-    [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: 'https://arb1.arbitrum.io/rpc' },
-    [ChainKeys.BASE_MAINNET]: { rpcUrl: 'https://mainnet.base.org' },
-    [ChainKeys.BSC_MAINNET]: { rpcUrl: 'https://bsc-dataseed.binance.org' },
-    [ChainKeys.POLYGON_MAINNET]: { rpcUrl: 'https://polygon-rpc.com' },
-    // Add chains your dApp needs
+    evm: evm.with({
+      [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: 'https://arb1.arbitrum.io/rpc' },
+      [ChainKeys.BASE_MAINNET]: { rpcUrl: 'https://mainnet.base.org' },
+      [ChainKeys.BSC_MAINNET]: { rpcUrl: 'https://bsc-dataseed.binance.org' },
+      [ChainKeys.POLYGON_MAINNET]: { rpcUrl: 'https://polygon-rpc.com' },
+    }),
   },
+  features: { swaps },
 };
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -54,19 +59,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
 ```tsx
 // @ai-snippets-skip — illustrative; uses placeholder values + JSX without surrounding imports
 // ✅ Static config — module constant (preferred when nothing depends on runtime state).
-const sodaxConfig: SodaxOptions = {
-  chains: { [ChainKeys.SONIC_MAINNET]: { rpcUrl: '...' } },
-};
+const sodaxConfig = { chains: { evm }, features: { swaps } };
 
 // ✅ Runtime-switchable config — useMemo with explicit deps.
 //    Re-runs only when listed deps change, so the SDK survives unrelated re-renders.
 const sodaxConfig = useMemo(
-  () => ({ solver: solverConfigMap[solverEnv], chains: { ... } }),
+  () => ({ chains, features, solver: solverConfigMap[solverEnv] }),
   [solverEnv], // SDK re-inits when solverEnv switches.
 );
 
 // ❌ Inline — new identity every parent render, SDK churns on every render.
-<SodaxProvider config={{ chains: { ... } }}>
+<SodaxProvider config={{ chains: { evm }, features: { swaps } }}>
 ```
 
 Drive runtime config switches (solver env, feature flags, etc.) through `useMemo` deps - never remount `SodaxProvider` for them.

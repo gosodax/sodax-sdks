@@ -18,7 +18,7 @@ Three transfer directions are supported:
 > **Backend Bridge API.** For the typed HTTP client over the backend `/bridge/*` routes (`sodax.api.bridge`
 > — allowance/approve/create-intent, submit-tx + status, tokens), see [`BRIDGE_API.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE_API.md). The
 > `bridge()` orchestrator routes the spoke-deposit through that API by default (`bridge.useBackendSubmitTx`,
-> default ON) with a client-side fallback; set `new Sodax({ bridge: { useBackendSubmitTx: false } })` to
+> default ON) with a client-side fallback; set `new Sodax({ chains, features: { bridge: bridge.with({ useBackendSubmitTx: false }) } })` to
 > force the client-side relay — see
 > [`CONFIGURE_SDK.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-bridgeusebackendsubmittx).
 
@@ -211,7 +211,7 @@ if (result.ok) {
 
 #### Completion paths and `timeout`
 
-`bridge()` completes through the **backend submit-tx path by default** (`bridge.useBackendSubmitTx`, default `true`): it hands the broadcast deposit to the bridge API (`sodax.api.bridge.submitTx`), which relays server-side, and polls submit-tx status. On **any** non-success — submission rejected, terminal `failed`/abandoned, or the poll running out — it falls back to the client-side `relayTxAndWaitPacket` flow so the bridge still completes, returning the same `TxHashPair` either way. That is safe because re-relaying an already-relayed deposit is idempotent, and it matters in practice: the backend keeps processing at its own pace after the SDK gives up, so the two relays can race. Set `new Sodax({ bridge: { useBackendSubmitTx: false } })` to force the client-side path. A bridge from or to an MPC-relay chain (Tron) skips the backend and settles client-side, since the backend relays only through the intent relay; the SDK drives the hub-to-Tron release itself, and `dstChainTxHash` is the Tron payout tx.
+`bridge()` completes through the **backend submit-tx path by default** (`bridge.useBackendSubmitTx`, default `true`): it hands the broadcast deposit to the bridge API (`sodax.api.bridge.submitTx`), which relays server-side, and polls submit-tx status. On **any** non-success — submission rejected, terminal `failed`/abandoned, or the poll running out — it falls back to the client-side `relayTxAndWaitPacket` flow so the bridge still completes, returning the same `TxHashPair` either way. That is safe because re-relaying an already-relayed deposit is idempotent, and it matters in practice: the backend keeps processing at its own pace after the SDK gives up, so the two relays can race. Set `new Sodax({ chains, features: { bridge: bridge.with({ useBackendSubmitTx: false }) } })` to force the client-side path. A bridge from or to an MPC-relay chain (Tron) skips the backend and settles client-side, since the backend relays only through the intent relay; the SDK drives the hub-to-Tron release itself, and `dstChainTxHash` is the Tron payout tx.
 
 On-chain verification (`verifyTxHash`) runs on the **client-side path only** — the backend runs its own, so verifying before handing the deposit over would delay every backend success by the source chain's confirmation wait and could fail a bridge the backend would have completed. `TX_VERIFICATION_FAILED` therefore never surfaces on a bridge the backend completes.
 
@@ -730,7 +730,7 @@ A bridge with an MPC-relay end skips the backend. After a failure with `context.
 ### Discrimination example
 
 ```typescript
-import { isBridgeOrchestrationError } from '@sodax/sdk';
+import { isBridgeOrchestrationError } from '@sodax/sdk/features/bridge';
 
 const result = await sodax.bridge.bridge({
   params: { /* ... */ },

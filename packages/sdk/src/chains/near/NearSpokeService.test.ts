@@ -15,8 +15,9 @@ import { expectOk } from '../../test-utils/result.js';
 import { serve, type Reply } from '../../test-utils/scriptedFetch.js';
 import { NEAR_DEFAULT_GAS } from './NearSpokeService.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const nearSpoke = sodax.spoke.near;
 
 const NEAR = ChainKeys.NEAR_MAINNET;

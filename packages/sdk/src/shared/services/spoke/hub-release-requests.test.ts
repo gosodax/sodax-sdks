@@ -5,13 +5,14 @@ import { Sodax } from '../../../Sodax.js';
 import type { HubRelease } from '../mpcRelay/MpcRelayApiService.js';
 import { serve, type Reply, type Sent } from '../../../test-utils/scriptedFetch.js';
 import fixture from './hub-release-requests.fixture.json' with { type: 'json' };
+import { chains, features } from '../../../all.js';
 
 /**
  * Replays the hub release of every MPC relay chain against scripted relay replies and compares the requests sent,
  * their timing and the answer with the recording (see `recordedFrom` in the fixture). The relay learns of a release
  * only through these requests, so a changed row is a release that may not be paid.
  */
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const spoke = sodax.spoke;
 
 const HUB_TX = '0xAAAA000000000000000000000000000000000000000000000000000000000001';

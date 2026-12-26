@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { Sodax, ChainKeys, SolverIntentStatusCode, type CreateIntentParams, type Hex } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
+import { chains, features } from '@sodax/sdk/all';
 
 /**
  * Accept a deposit from another chain: the user pays USDT on Arbitrum, your app receives USDC on Base.
@@ -29,7 +30,7 @@ if (!isHex(privateKey) || !isHex(depositRecipient)) {
   throw new Error('Set EVM_PRIVATE_KEY and DEPOSIT_RECIPIENT (both 0x-prefixed)');
 }
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const sodax = new Sodax({ chains, features, apiKey: process.env.SODAX_API_KEY });
 
 // A key here is for a server or a script. In a browser, pass the user's walletClient / publicClient instead.
 const wallet = new EvmWalletProvider({ privateKey, chainId: USER_CHAIN });

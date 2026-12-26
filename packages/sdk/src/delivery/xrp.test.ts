@@ -1,13 +1,14 @@
+import { decodeAccountId, encodeAccountId, xrpIdentityBytes } from './xrp-address.js';
+import { xrpCurrencyCode, xrpTokenRef } from './xrp-destination.js';
 import { describe, expect, it } from 'vitest';
 import { sha256 } from 'viem';
-import { decodeAccountId, xrpCurrencyCode, encodeAccountId, xrpIdentityBytes, xrpTokenRef } from './xrp-utils.js';
 
 /** Live mainnet values from the deployed relay, not hand-computed. */
 const RESERVE = 'rbtWzBnJB84fKuVCg2qbKKX4EUtCWVik7';
 const RLUSD_ISSUER = 'rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De';
 const RLUSD_ISSUER_ACCOUNT_ID = '0xe5e961c6a025c9404aa7b662dd1df975be75d13e';
 
-describe('xrp-utils', () => {
+describe('XRPL addresses', () => {
   it('decodes a classic address to a 20-byte AccountID that round-trips back to the address', () => {
     expect(decodeAccountId(RESERVE)).toHaveLength(20);
     expect(encodeAccountId(decodeAccountId(RESERVE))).toBe(RESERVE);

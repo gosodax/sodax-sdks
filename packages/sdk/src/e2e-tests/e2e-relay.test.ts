@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { type Intent, getChainKeyFromRelayChainId, relayTxAndWaitPacket, Sodax } from '../index.js';
+import { chains, features } from '../all.js';
 
 /**
  * Proves the submit-tx fallback of `swap()` and `bridge()` cannot double-fill: relaying or posting again returns the
  * existing result. The inputs must be real, already-relayed data.
  */
 describe('e2e relay/submit/post solver execution tests', () => {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
 
   it('test post solver execution response for already posted intent', async () => {
     const postExecResult = await sodax.swaps.postExecution({

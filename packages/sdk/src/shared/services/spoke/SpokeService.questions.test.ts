@@ -22,10 +22,11 @@ import {
 } from '../../../test-utils/recordChainQuestions.js';
 import { Sodax } from '../../../Sodax.js';
 import recorded from './SpokeService.questions.fixture.json' with { type: 'json' };
+import { chains, features } from '../../../all.js';
 
 const FIXTURE_PATH = fileURLToPath(new URL('./SpokeService.questions.fixture.json', import.meta.url));
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const spoke = sodax.spoke;
 const { ask } = recordChainQuestions(sodax);
 

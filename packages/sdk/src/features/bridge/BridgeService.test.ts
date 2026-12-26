@@ -47,6 +47,7 @@ import * as xrpDestination from '../../delivery/xrp-destination.js';
 import * as hederaDestination from '../../delivery/hedera.js';
 import * as stellarDestination from '../../delivery/stellar-destination.js';
 import * as nearStorage from '../../delivery/near-storage.js';
+import { chains, features } from '../../all.js';
 
 const mocks = {
   relayTxAndWaitPacket: vi.fn(),
@@ -62,7 +63,10 @@ const stubIntentRelay = (): void => {
   vi.spyOn(IntentRelayApiService, 'waitUntilIntentExecuted').mockImplementation(mocks.waitUntilIntentExecuted);
 };
 
-const sodax = new Sodax({ bridge: { useBackendSubmitTx: false } });
+const sodax = new Sodax({
+  chains,
+  features: { ...features, bridge: features.bridge.with({ useBackendSubmitTx: false }) },
+});
 
 const BSC = '0x38.bsc' satisfies SpokeChainKey;
 const ARBITRUM = '0xa4b1.arbitrum' satisfies SpokeChainKey;
@@ -107,6 +111,8 @@ describe('BridgeService.getFee — global-fee fallback', () => {
   it('falls back to the global fee, charges a per-call partnerFee, and 0n when no fee is configured', () => {
     // Regression: a global `fee` with no `bridge.partnerFee` was silently dropped.
     const sodaxWithGlobalFee = new Sodax({
+      chains,
+      features,
       fee: { address: '0x3333333333333333333333333333333333333333', percentage: 100 },
     });
 
@@ -608,7 +614,7 @@ describe('BridgeService.bridge — integration error-path coverage', () => {
 
 describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () => {
   // Backend submit-tx is ON by default, unlike in the shared instance.
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ chains, features, logger: 'silent' });
 
   // `verifyTxHash` is used only on the fallback path; it is returned so tests can assert whether it ran.
   const stubCreatedAndVerified = () => {
@@ -861,33 +867,21 @@ describe('BridgeService.bridge — backend submit-tx (useBackendSubmitTx)', () =
 // and sodax.api.bridge is reachable.
 
 describe('Sodax bridge.useBackendSubmitTx wiring', () => {
-  it('honours the deprecated swapsOptions / bridgeOptions, with the new keys taking precedence', () => {
-    // Pre-existing callers that explicitly turned the flag OFF must keep the client-side path —
-    // the default flips to ON only for callers that never set it.
-    const legacyOff = new Sodax({
-      swapsOptions: { useBackendSubmitTx: false },
-      bridgeOptions: { useBackendSubmitTx: false },
+  it('reads the flag of each feature from the settings of its entry, and it is on when none is given', () => {
+    const configured = new Sodax({
+      chains,
+      features: {
+        ...features,
+        swaps: features.swaps.with({ useBackendSubmitTx: true }),
+        bridge: features.bridge.with({ useBackendSubmitTx: false }),
+      },
     });
-    expect(legacyOff.config.swapUseBackendSubmitTx).toBe(false);
-    expect(legacyOff.config.bridgeUseBackendSubmitTx).toBe(false);
-    expect(legacyOff.swaps.useBackendSubmitTx).toBe(false);
-    expect(legacyOff.bridge.useBackendSubmitTx).toBe(false);
+    expect(configured.swaps.useBackendSubmitTx).toBe(true);
+    expect(configured.bridge.useBackendSubmitTx).toBe(false);
 
-    const legacyOn = new Sodax({
-      swapsOptions: { useBackendSubmitTx: true },
-      bridgeOptions: { useBackendSubmitTx: true },
-    });
-    expect(legacyOn.swaps.useBackendSubmitTx).toBe(true);
-    expect(legacyOn.bridge.useBackendSubmitTx).toBe(true);
-
-    const s = new Sodax({
-      swaps: { useBackendSubmitTx: true },
-      swapsOptions: { useBackendSubmitTx: false },
-      bridge: { useBackendSubmitTx: false },
-      bridgeOptions: { useBackendSubmitTx: true },
-    });
-    expect(s.swaps.useBackendSubmitTx).toBe(true);
-    expect(s.bridge.useBackendSubmitTx).toBe(false);
+    const plain = new Sodax({ chains, features });
+    expect(plain.config.swapUseBackendSubmitTx).toBe(true);
+    expect(plain.config.bridgeUseBackendSubmitTx).toBe(true);
   });
 });
 
@@ -994,7 +988,7 @@ describe('BridgeService.buildApproveTxs', () => {
 });
 
 describe('BridgeService.getDetailedStatus', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ chains, features, logger: 'silent' });
   const SRC_TX = '0xabc123';
   const DST_TX = '0xdef456';
   const key = { srcChainKey: ARBITRUM, srcTxHash: SRC_TX } as const;
@@ -1405,7 +1399,7 @@ describe('BridgeService.getDetailedStatus', () => {
 });
 
 describe('BridgeService.createBridgeIntent — small payout to an MPC-relay chain', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ chains, features, logger: 'silent' });
   // Any non-vault hub asset: each endpoint translates through the 18-dp vault units.
   const hubAsset = '0x2222222222222222222222222222222222222222' as Address;
   const src = { address: SAMPLE_TOKEN, chainKey: ARBITRUM, symbol: 'USDT', decimals: 18, hubAsset };
@@ -1459,7 +1453,7 @@ describe('BridgeService.createBridgeIntent — small payout to an MPC-relay chai
 
 // An XRPL account can refuse a release outright, after the hub has already burned the funds.
 describe('BridgeService.createBridgeIntent — XRPL recipient', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ chains, features, logger: 'silent' });
   const XRPL_ADDRESS = 'rBTwLga3i2gz3doX6Gva3MgEV8ZCD8jjah';
   const hubAsset = '0x2222222222222222222222222222222222222222' as Address;
   const src = { address: SAMPLE_TOKEN, chainKey: ARBITRUM, symbol: 'USDC', decimals: 6, hubAsset };
@@ -1505,7 +1499,7 @@ describe('BridgeService.createBridgeIntent — XRPL recipient', () => {
 });
 
 describe('BridgeService.createBridgeIntent — Hedera recipient', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ chains, features, logger: 'silent' });
   const hubAsset = '0x2222222222222222222222222222222222222222' as Address;
   const src = { address: SAMPLE_TOKEN, chainKey: ARBITRUM, symbol: 'USDC', decimals: 6, hubAsset };
   const dst = { ...hederaSupportedTokens.USDC, chainKey: ChainKeys.HEDERA_MAINNET, hubAsset };
@@ -1556,7 +1550,7 @@ describe('BridgeService.createBridgeIntent — Hedera recipient', () => {
 });
 
 describe('BridgeService.createBridgeIntent — Stellar and NEAR recipients', () => {
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ chains, features, logger: 'silent' });
   const hubAsset = '0x2222222222222222222222222222222222222222' as Address;
   const src = { address: SAMPLE_TOKEN, chainKey: ARBITRUM, symbol: 'USDC', decimals: 6, hubAsset };
   const STELLAR = ChainKeys.STELLAR_MAINNET;

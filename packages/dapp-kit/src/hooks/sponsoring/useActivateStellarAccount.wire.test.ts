@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 import { Sodax } from '@sodax/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { chains, features } from '@sodax/sdk/all';
 
 const sdkRequire = createRequire(createRequire(import.meta.url).resolve('@sodax/sdk/package.json'));
 const { Keypair, Networks, TransactionBuilder } = sdkRequire('@sodax/stellar-sdk');
@@ -11,7 +12,7 @@ const { Keypair, Networks, TransactionBuilder } = sdkRequire('@sodax/stellar-sdk
 // biome-ignore lint/suspicious/noExplicitAny: the captured mutation options are driven directly.
 let captured: any;
 
-const sodax = new Sodax({ apiKey: 'instance-key', logger: 'silent' });
+const sodax = new Sodax({ chains, features, apiKey: 'instance-key', logger: 'silent' });
 
 vi.mock('../shared/useSodaxContext.js', () => ({ useSodaxContext: () => ({ sodax }) }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));

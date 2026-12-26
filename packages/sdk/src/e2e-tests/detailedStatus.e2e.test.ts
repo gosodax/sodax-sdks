@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ChainKeys } from '@sodax/types';
 import { DETAILED_STATUS_NOT_DELIVERED, isSodaxError, Sodax } from '../index.js';
 import { readIntentJournalOutcome } from '../backendApi/detailedStatusRouting.js';
+import { chains, features } from '../all.js';
 
 /**
  * Has never existed, so the backend must answer 404: `getDetailedStatus` degrades to the relay and solver only on that
@@ -10,7 +11,7 @@ import { readIntentJournalOutcome } from '../backendApi/detailedStatusRouting.js
 const UNKNOWN_TX_HASH = '0x0000000000000000000000000000000000000000000000000000000000000001';
 
 describe('SwapService.getDetailedStatus (e2e, live backend + relay + solver)', () => {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
   const key = { srcChainKey: ChainKeys.ARBITRUM_MAINNET, srcTxHash: UNKNOWN_TX_HASH } as const;
 
   it('answers 404 for a submit-tx record that does not exist', async () => {

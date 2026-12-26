@@ -3,11 +3,12 @@
 
 import { ChainKeys, Sodax, type RequestOverrideConfig } from '@sodax/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { chains, features } from '@sodax/sdk/all';
 
 // biome-ignore lint/suspicious/noExplicitAny: the captured query/mutation options are driven directly.
 let captured: any;
 
-const sodax = new Sodax({ apiKey: 'instance-key', logger: 'silent' });
+const sodax = new Sodax({ chains, features, apiKey: 'instance-key', logger: 'silent' });
 
 vi.mock('./shared/useSodaxContext.js', () => ({ useSodaxContext: () => ({ sodax }) }));
 vi.mock('@tanstack/react-query', () => ({
@@ -826,18 +827,17 @@ describe('a raw x-api-key header override wins in any casing, without duplicatin
     rowFor('useLeverageYieldApiVaults'),
   ];
 
-  it.each(REPRESENTATIVES)('$hook → $method $path carries exactly one x-api-key: raw-key', async ({
-    path,
-    method,
-    run,
-  }) => {
-    await run({ headers: { 'X-Api-Key': 'raw-key' } }).catch(() => {});
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] ?? [];
-    expect(new URL(String(url)).pathname).toBe(`/v1${path}`);
-    expect(init?.method).toBe(method);
-    const headers = init?.headers as Record<string, string>;
-    expect(Object.keys(headers).filter(name => name.toLowerCase() === 'x-api-key')).toHaveLength(1);
-    expect(new Headers(headers).get('x-api-key')).toBe('raw-key');
-  });
+  it.each(REPRESENTATIVES)(
+    '$hook → $method $path carries exactly one x-api-key: raw-key',
+    async ({ path, method, run }) => {
+      await run({ headers: { 'X-Api-Key': 'raw-key' } }).catch(() => {});
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchMock.mock.calls[0] ?? [];
+      expect(new URL(String(url)).pathname).toBe(`/v1${path}`);
+      expect(init?.method).toBe(method);
+      const headers = init?.headers as Record<string, string>;
+      expect(Object.keys(headers).filter(name => name.toLowerCase() === 'x-api-key')).toHaveLength(1);
+      expect(new Headers(headers).get('x-api-key')).toBe('raw-key');
+    },
+  );
 });

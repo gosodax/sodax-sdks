@@ -1,6 +1,7 @@
 import 'dotenv/config';
 
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
 // Injective createIntent in raw mode — same idea as stacks-raw-intent.ts: build the unsigned source tx
 // with the SDK (the path the Swaps API backend uses). NO private key / wallet needed — Injective reads
@@ -11,7 +12,7 @@ import { Sodax, ChainKeys } from '@sodax/sdk';
 // on-chain pubkey lookup in getRawTransaction succeeds. Override with INJ_ADDRESS to use your own.
 const srcAddress = process.env.INJ_ADDRESS ?? 'inj10ch5tlensr62n3fhgz4xecavgjnffu8p5z7f5y';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 async function testInjectiveRawIntent() {
   console.log('srcAddress :', srcAddress);

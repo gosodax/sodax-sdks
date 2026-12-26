@@ -7,7 +7,7 @@ import {
   type HubChainKey,
   type SpokeChainKey,
 } from '@sodax/types';
-import { chains } from './all.js';
+import { chains, features } from './all.js';
 import { delivery } from './delivery/index.js';
 import type { ChainContracts } from './shared/chain/ChainContract.js';
 import type { ChainServices } from './shared/chain/ChainEntry.js';
@@ -15,7 +15,7 @@ import { Sodax } from './Sodax.js';
 
 type SpokeOnlyChainKey = Exclude<SpokeChainKey, HubChainKey>;
 
-const config = new Sodax().config;
+const config = new Sodax({ chains, features }).config;
 const connected = Object.values(chains).map(entry => entry.connect(config));
 const services = connected.reduce<Partial<ChainServices>>((all, { services }) => ({ ...all, ...services }), {});
 const contracts = connected.reduce<Partial<ChainContracts<SpokeOnlyChainKey>>>(
@@ -45,5 +45,17 @@ describe('the entries of every chain type', () => {
     expect(contracts.stellar?.service).toBe(services.stellar);
     expect(contracts.stellar?.operations).toBe(services.stellar);
     expect(services.stellar).toBeDefined();
+  });
+});
+
+describe('the folder of every chain type and feature', () => {
+  it.each(Object.entries(chains))('chains/%s exports its entry under its own name', async (name, entry) => {
+    const index: Record<string, unknown> = await import(`./chains/${name}/index.ts`);
+    expect(index[name]).toBe(entry);
+  });
+
+  it.each(Object.entries(features))('features/%s exports its entry under its own name', async (name, entry) => {
+    const index: Record<string, unknown> = await import(`./features/${name}/index.ts`);
+    expect(index[name]).toBe(entry);
   });
 });

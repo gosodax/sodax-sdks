@@ -2,6 +2,7 @@ import { CHAIN_KEYS, Sodax, getSupportedSolverTokens } from '@sodax/dapp-kit';
 import { describe, expect, it } from 'vitest';
 import { chainKeyExpression, chainName, executableFamilies, isChainKey } from './chains';
 import { EXECUTABLE_CHAIN_TYPES } from './execution';
+import { chains as allChains, features as allFeatures } from '@sodax/sdk/all';
 
 // A chain key reaches this app from the swaps API and from the URL, and both are strings. Anything
 // that gets past this predicate is indexed straight into `baseChainInfo` for a name and a logo.
@@ -50,7 +51,7 @@ describe('executableFamilies', () => {
 // break the form rather than degrade it. The API's list reaches at least as far as this one.
 describe('speed tier over every swappable pair', () => {
   it('classifies every pair the pickers can produce', () => {
-    const sodax = new Sodax();
+    const sodax = new Sodax({ chains: allChains, features: allFeatures });
     const chains = CHAIN_KEYS.filter(key => getSupportedSolverTokens(key).length > 0);
 
     for (const srcChain of chains) {

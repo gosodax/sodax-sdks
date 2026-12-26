@@ -35,15 +35,12 @@ import {
 import {
   ATOMIC_BATCH_UNCONFIRMED,
   DETAILED_STATUS_NOT_DELIVERED,
-  SPEED_TIER_SECONDS,
-  SwapService,
   type IntentResponse,
-  type SodaxOptions,
-  type SwapsClientOptions,
   type SwapServiceConstructorParams,
   type WalletProviderSlot,
 } from '../../index.js';
 import { AtomicityNotSupportedError, keccak256, TransactionExecutionError } from 'viem';
+import { SPEED_TIER_SECONDS, SwapService } from './index.js';
 import { Sodax } from '../../Sodax.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import { isAuthFailure } from '../../errors/guards.js';
@@ -94,6 +91,7 @@ import type { XrpDestinationReadiness } from '../../chains/xrp/XrpSpokeService.j
 import * as xrpDestination from '../../delivery/xrp-destination.js';
 import * as stellarDestination from '../../delivery/stellar-destination.js';
 import { stubApproval } from '../../test-utils/approvalAnswers.js';
+import { chains, features } from '../../all.js';
 
 // Captured before `beforeEach` spies on them, so refundAddress tests can build real intents.
 const realConstructCreateIntentData = EvmSolverService.constructCreateIntentData;
@@ -104,8 +102,9 @@ const realEncodeCreateIntent = EvmSolverService.encodeCreateIntent;
 
 const testSolver = { solverApiEndpoint: 'https://api.example.com/v1/intent' } as const;
 const sodax = new Sodax({
+  chains,
+  features: { ...features, swaps: features.swaps.with({ useBackendSubmitTx: false }) },
   solver: testSolver,
-  swaps: { useBackendSubmitTx: false },
 });
 
 // Wallet provider fakes — the type-level tests use them to prove walletProvider narrowing, and runtime tests
@@ -1164,13 +1163,19 @@ describe('SwapService.getPartnerFee', () => {
     // 100 basis points = 1% → non-zero fee on a non-zero input. Asserting > 0 rather than a
     // specific value because calculateFeeAmount's rounding isn't what this test is about.
     const sodaxWithFee = new Sodax({
-      swaps: { partnerFee: { address: '0x3333333333333333333333333333333333333333', percentage: 100 } },
+      chains,
+      features: {
+        ...features,
+        swaps: features.swaps.with({
+          partnerFee: { address: '0x3333333333333333333333333333333333333333', percentage: 100 },
+        }),
+      },
     });
     expect(sodaxWithFee.swaps.getPartnerFee(1_000_000n)).toBeGreaterThan(0n);
 
     // Regression: the effective swap fee is `swaps.partnerFee ?? fee`, so a global-only fee is charged too.
     const globalFee = { address: '0x5555555555555555555555555555555555555555', percentage: 25 } as const;
-    const sodaxWithGlobalFee = new Sodax({ fee: globalFee });
+    const sodaxWithGlobalFee = new Sodax({ chains, features, fee: globalFee });
     expect(sodaxWithGlobalFee.swaps.partnerFee).toEqual(globalFee);
     expect(sodaxWithGlobalFee.swaps.getPartnerFee(1_000_000n)).toBeGreaterThan(0n);
   });
@@ -1510,7 +1515,10 @@ describe('SwapService.getStatus', () => {
       ['stricter configured timeout', 1_000, 1_000],
       ['default backend timeout', undefined, 5_000],
     ] as const) {
-      const s = configured === undefined ? new Sodax() : new Sodax({ api: { timeout: configured } });
+      const s =
+        configured === undefined
+          ? new Sodax({ chains, features })
+          : new Sodax({ chains, features, api: { timeout: configured } });
       mocks.solverGetStatus.mockResolvedValueOnce({ ok: true, value: { status: SolverIntentStatusCode.NOT_FOUND } });
       const lookup = vi
         .spyOn(s.backendApi, 'getIntentByTxHash')
@@ -1896,7 +1904,10 @@ describe('SwapService.createIntent — extras (partnerFee + srcPublicKey)', () =
 
   // Build a Sodax whose configured swap fee IS CONFIGURED_FEE, with createIntent's deps stubbed.
   const makeConfiguredFeeSwaps = () => {
-    const s = new Sodax({ swaps: { partnerFee: CONFIGURED_FEE } });
+    const s = new Sodax({
+      chains,
+      features: { ...features, swaps: features.swaps.with({ partnerFee: CONFIGURED_FEE }) },
+    });
     vi.spyOn(s.config, 'isValidOriginalAssetAddress').mockReturnValue(true);
     vi.spyOn(s.config, 'isValidSpokeChainKey').mockReturnValue(true);
     vi.spyOn(s.hubProvider, 'getUserHubWalletAddress').mockResolvedValue('0xhubwallet');
@@ -2053,7 +2064,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
   });
 
   const run = async (params: CreateIntentParams<SpokeChainKey>, partnerFee?: PartnerFee) => {
-    const s = new Sodax({ logger: 'silent', solver: testSolver });
+    const s = new Sodax({ chains, features, logger: 'silent', solver: testSolver });
     const pastValidation = vi
       .spyOn(s.hubProvider, 'getUserHubWalletAddress')
       .mockRejectedValue(new Error('past validation'));
@@ -2105,7 +2116,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
     };
 
     it('checks solved payout headroom before signing: refuses a minimum the trustline cannot take, passes one it can', async () => {
-      const s = new Sodax({ logger: 'silent' });
+      const s = new Sodax({ chains, features, logger: 'silent' });
       vi.spyOn(s.swaps, 'getQuote').mockResolvedValue({ ok: true, value: { quoted_amount: 100_000_000n } });
       vi.spyOn(xrpDestination, 'checkXrpDestination').mockImplementation(
         async (_chainConfig, { amount, maxAmount = amount }) =>
@@ -2126,7 +2137,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
     });
 
     it('refuses a minimum one unit below half the current quote before checking the trustline or signing', async () => {
-      const s = new Sodax({ logger: 'silent' });
+      const s = new Sodax({ chains, features, logger: 'silent' });
       const quote = vi
         .spyOn(s.swaps, 'getQuote')
         .mockResolvedValue({ ok: true, value: { quoted_amount: 10_000_001n } });
@@ -2148,7 +2159,7 @@ describe('SwapService.createIntent — payouts through the MPC relay', () => {
     });
 
     const runXrpl = async (params: CreateIntentParams<SpokeChainKey>, readiness: XrpDestinationReadiness) => {
-      const s = new Sodax({ logger: 'silent' });
+      const s = new Sodax({ chains, features, logger: 'silent' });
       vi.spyOn(s.swaps, 'getQuote').mockResolvedValue({ ok: true, value: { quoted_amount: 10_000_000n } });
       const checkSpy = vi.spyOn(xrpDestination, 'checkXrpDestination').mockResolvedValue(readiness);
       const pastValidation = vi
@@ -2661,7 +2672,7 @@ describe('SwapService.cancelIntent — non-hub (relay) path', () => {
 
 describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
   // Backend submit-tx is ON by default, unlike in the shared instance.
-  const sodaxBE = new Sodax({ logger: 'silent' });
+  const sodaxBE = new Sodax({ chains, features, logger: 'silent' });
 
   // createIntent (broadcast) + on-chain verify both succeed, so swap() reaches the submit/fallback branch.
   const stubCreatedAndVerified = (srcChain: SpokeChainKey) => {
@@ -2858,7 +2869,7 @@ describe('SwapService.swap — backend 2-step (useBackendSubmitTx)', () => {
 // Runs the real API transport against a stubbed fetch, so the asserted `x-api-key` is the header actually sent.
 
 describe('SwapService.swap — backend 2-step extras.apiKey on the wire (call-through)', () => {
-  const sodaxKeyed = new Sodax({ apiKey: 'instance-key', logger: 'silent' });
+  const sodaxKeyed = new Sodax({ chains, features, apiKey: 'instance-key', logger: 'silent' });
 
   // The same payloads the spied specs above return — they satisfy the real swaps-api validators.
   const SUBMIT_TX_BODY = { success: true, data: { status: 'inserted', message: 'accepted' } };
@@ -3418,8 +3429,9 @@ describe('SwapService approval strategy and swapWithApproval', () => {
   it('creates the intent directly when no approval is needed, tracked as its own action with the strategy that ran', async () => {
     const events: AnalyticsEvent[] = [];
     const tracked = new Sodax({
+      chains,
+      features: { ...features, swaps: features.swaps.with({ useBackendSubmitTx: false }) },
       logger: 'silent',
-      swaps: { useBackendSubmitTx: false },
       analytics: { tracker: event => void events.push(event) },
     });
     stubApproval(tracked.spoke, 'isGranted').mockResolvedValue({ ok: true, value: true });
@@ -3444,18 +3456,9 @@ describe('SwapService approval strategy and swapWithApproval', () => {
   });
 });
 
-describe('SwapService.useBackendSubmitTx — deprecated forms', () => {
-  it('gives swaps.useBackendSubmitTx precedence over swapsOptions, honours the deprecated constructor flag, and keeps the deprecated types assignable', () => {
-    expect(
-      new Sodax({ swaps: { useBackendSubmitTx: false }, swapsOptions: { useBackendSubmitTx: true } }).swaps
-        .useBackendSubmitTx,
-    ).toBe(false);
-    expect(
-      new Sodax({ swaps: { useBackendSubmitTx: true }, swapsOptions: { useBackendSubmitTx: false } }).swaps
-        .useBackendSubmitTx,
-    ).toBe(true);
-
-    const configured = new Sodax();
+describe('SwapService.useBackendSubmitTx — the constructor flag', () => {
+  it('honours the deprecated constructor flag, which is on when omitted', () => {
+    const configured = new Sodax({ chains, features });
     const deps = {
       config: configured.config,
       spoke: configured.spoke,
@@ -3465,7 +3468,6 @@ describe('SwapService.useBackendSubmitTx — deprecated forms', () => {
     expect(new SwapService({ ...deps, useBackendSubmitTx: false }).useBackendSubmitTx).toBe(false);
     expect(new SwapService(deps).useBackendSubmitTx).toBe(true);
 
-    expectTypeOf<SwapsClientOptions>().toEqualTypeOf<NonNullable<SodaxOptions['swapsOptions']>>();
     expectTypeOf<SwapServiceConstructorParams['useBackendSubmitTx']>().toEqualTypeOf<boolean | undefined>();
   });
 });
@@ -3505,7 +3507,7 @@ describe('Production solver routing', () => {
   });
 
   it('refuses unsupported routes to and from every MPC-relay chain before signing', async () => {
-    const production = new Sodax();
+    const production = new Sodax({ chains, features });
     vi.spyOn(production.config, 'isValidOriginalAssetAddress').mockReturnValue(true);
     const deposit = vi.spyOn(production.spoke, 'deposit');
     const supported = arbitrumSupportedTokens.WBTC.address;
@@ -3546,7 +3548,7 @@ describe('Production solver routing', () => {
   });
 
   it('leaves production routes between non-MPC chains to the solver', async () => {
-    const production = new Sodax({ logger: 'silent' });
+    const production = new Sodax({ chains, features, logger: 'silent' });
     const pastValidation = vi
       .spyOn(production.hubProvider, 'getUserHubWalletAddress')
       .mockRejectedValue(new Error('past validation'));

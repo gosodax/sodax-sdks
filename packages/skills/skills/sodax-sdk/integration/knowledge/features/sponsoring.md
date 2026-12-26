@@ -141,7 +141,7 @@ failure adds `code`, `httpStatus` and `nextAction`. The HTTP status is deliberat
 
 ```ts
 // @ai-snippets-skip
-new Sodax({ api: { sponsoringApiConfig: { baseURL, timeout, headers, apiKey } } });
+new Sodax({ chains, features, api: { sponsoringApiConfig: { baseURL, timeout, headers, apiKey } } });
 ```
 
 `baseURL` defaults to the packaged sponsoring endpoint (`DEFAULT_SPONSORING_API_ENDPOINT`,
@@ -154,7 +154,7 @@ routes at its bare origin is reached with `baseURL: 'http://localhost:3011'`.
 per-key quotas, fleet-wide daily cap, per-IP throttle, and origin gating are the real controls. Proxy
 through your own backend if that is not acceptable: https://docs.sodax.com/developers/how-to/api-key-good-practices.
 
-The instance-wide `new Sodax({ apiKey })` is **gated** here, unlike every other backend service: it is
+The instance-wide `new Sodax({ chains, features, apiKey })` is **gated** here, unlike every other backend service: it is
 inherited only when the call targets a SODAX gateway (the packaged sponsoring default or the resolved
 shared root), and the check runs per request against the effective target, so a per-call `baseURL`
 override cannot carry it off-gateway. A custom sponsoring origin never receives it. The slice `apiKey`

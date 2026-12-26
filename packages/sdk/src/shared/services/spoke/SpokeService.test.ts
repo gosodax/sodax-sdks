@@ -24,8 +24,9 @@ import * as xrpDestination from '../../../delivery/xrp-destination.js';
 import * as hederaDestination from '../../../delivery/hedera.js';
 import * as stellarDestination from '../../../delivery/stellar-destination.js';
 import * as nearStorage from '../../../delivery/near-storage.js';
+import { chains, features } from '../../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const spoke = sodax.spoke;
 
 afterEach(() => {

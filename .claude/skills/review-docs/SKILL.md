@@ -22,7 +22,7 @@ description: 'Use when reviewing a change, diff or PR that adds or edits hand-wr
 ```bash
 pnpm --filter docs-examples checkTs && pnpm --filter docs-examples test
 pnpm check:docs-examples --base origin/main
-pnpm check:docs-nav && pnpm check:docs-pages
+pnpm check:docs-nav && pnpm check:docs-pages && pnpm check:example-imports
 pnpm docs:validate
 ```
 Any red gate is must-fix. If the diff touches `scripts/docs-examples-allowlist.json`, the only

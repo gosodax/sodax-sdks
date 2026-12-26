@@ -10,6 +10,7 @@ import type {
 } from './LeverageYieldService.js';
 import type { TxHashPair } from '../../shared/types/types.js';
 import { expectErr, expectOk } from '../../test-utils/result.js';
+import { chains, features } from '../../all.js';
 
 const SODA_ETH = '0x4effb5813271699683c25c734f4dabc45b363709' as const;
 const SODA_S = '0x62ecc3Eeb80a162c57624B3fF80313FE69f5203e' as const;
@@ -58,7 +59,7 @@ const OPEN_DEBT = {
 const failure = (message: string) => new SodaxError('EXECUTION_FAILED', message, { feature: 'leverageYield' });
 
 function stub(ok = true) {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
   const routed: Result<TxHashPair, SodaxError> = ok
     ? { ok: true, value: HASHES }
     : { ok: false, error: failure('routing failed') };
@@ -128,7 +129,7 @@ describe('runLeveragePositionOperation', () => {
 
 describe('the intent / direct split is enforced by the compiler', () => {
   it('refuses a leverage change on the route-only path', () => {
-    const sodax = new Sodax();
+    const sodax = new Sodax({ chains, features });
     const from = OPERATION.params.srcAddress as `0x${string}`;
     const add = sodax.leverageYield.buildAddLeverage({
       from,

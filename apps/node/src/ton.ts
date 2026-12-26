@@ -1,16 +1,10 @@
 import 'dotenv/config';
 
 import { formatUnits, parseUnits, type Hex } from 'viem';
-import {
-  Sodax,
-  encodeContractCalls,
-  encodeRecipient,
-  spokeChainConfig,
-  ChainKeys,
-  tonWalletAddress,
-  moneyMarketSupportedTokens,
-} from '@sodax/sdk';
+import { Sodax, encodeContractCalls, encodeRecipient, spokeChainConfig, ChainKeys, moneyMarketSupportedTokens } from '@sodax/sdk';
+import { tonWalletAddress } from '@sodax/sdk/chains/ton';
 import { TonWalletProvider } from '@sodax/wallet-sdk-core';
+import { chains, features } from '@sodax/sdk/all';
 
 /**
  * TON MPC-relay harness — one file, driving the REAL @sodax/sdk against the live mainnet relay. TON rides the
@@ -63,7 +57,7 @@ const walletProvider = new TonWalletProvider({
   ...(process.env.TON_SIGN_DATA_DOMAIN ? { signDataDomain: process.env.TON_SIGN_DATA_DOMAIN } : {}),
 });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const ton = sodax.spoke.ton;
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 

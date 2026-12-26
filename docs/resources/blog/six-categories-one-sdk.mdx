@@ -25,8 +25,13 @@ Every category below rides on that same architecture, which is why one SDK can o
 
 ```typescript
 import { Sodax } from '@sodax/sdk';
+import { solana } from '@sodax/sdk/chains/solana';
+import { sui } from '@sodax/sdk/chains/sui';
+import { leverageYield } from '@sodax/sdk/features/leverageYield';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { solana, sui }, features: { leverageYield, moneyMarket, swaps } });
 
 sodax.swaps;         // swaps, tokenized stocks, limit orders
 sodax.moneyMarket;   // supply, borrow, repay, withdraw

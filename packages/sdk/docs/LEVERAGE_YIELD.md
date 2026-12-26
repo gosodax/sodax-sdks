@@ -109,8 +109,10 @@ Set it per feature, or globally:
 
 ```typescript
 const sodax = new Sodax({
-  leverageYield: { partnerFee: { address: '0xYourFeeReceiver...', percentage: 100 } }, // 100 bps = 1%
-  // ...rest of config
+  chains,
+  features: {
+    leverageYield: leverageYield.with({ partnerFee: { address: '0xYourFeeReceiver...', percentage: 100 } }),
+  },
 });
 ```
 
@@ -281,10 +283,13 @@ documents for swaps.
 
 ```typescript
 // Backend 2-step is the default (client-side fallback still applies).
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 // Opt out — fully client-side relay + notify-solver.
-const sodaxClientSide = new Sodax({ leverageYield: { useBackendSubmitTx: false } });
+const sodaxClientSide = new Sodax({
+  chains,
+  features: { leverageYield: leverageYield.with({ useBackendSubmitTx: false }) },
+});
 
 // Key the backend leg for one vault swap, overriding the instance `apiKey`. Server-side only.
 const result = await sodax.leverageYield.vaultSwap({
@@ -389,7 +394,7 @@ It has the same shape as swap's `DetailedSwapStatus`, so swap's pure `summarizeS
 you want one vocabulary instead of switching on `source`:
 
 ```typescript
-import { summarizeSwapStatus } from '@sodax/sdk';
+import { summarizeSwapStatus } from '@sodax/sdk/features/swaps';
 
 if (result.ok) {
   const { state, hubTxHash, fillTxHash } = summarizeSwapStatus(result.value);
@@ -616,12 +621,15 @@ Positions have no static registry — discovery goes through the factory.
 
 ### Configuration
 
-Position methods need the deployed factory, and it ships as a packaged default — `new Sodax()` can drive positions with no configuration at all.
+Position methods need the deployed factory, and it ships as a packaged default — `new Sodax({ chains, features })` can drive positions with no further settings.
 
 Override it only to point somewhere else, such as a fork or a staging deployment:
 
 ```typescript
-const sodax = new Sodax({ leverageYield: { positionFactory: '0x…' } });
+const sodax = new Sodax({
+  chains,
+  features: { leverageYield: leverageYield.with({ positionFactory: '0x…' }) },
+});
 ```
 
 Config merging skips `undefined`, so an absent override cannot blank the default. Blanking it deliberately is honoured, and factory-backed methods then return a `LOOKUP_FAILED` error — they fail closed rather than falling back to a placeholder. Position-only reads (`getPositionInfo`, `getPositionAccount`, `getPositionCollateralBalance`, `getPositionPendingState`) target the position directly and never need the factory.
@@ -729,7 +737,8 @@ Three behaviours worth designing around:
 Use `sizeLeverageBorrow` and `projectLeverageLeg` (exported from `@sodax/sdk`) rather than reimplementing it:
 
 ```ts
-import { sizeLeverageBorrow, projectLeverageLeg, type LeverageLegRequest } from '@sodax/sdk';
+import { type LeverageLegRequest } from '@sodax/sdk';
+import { sizeLeverageBorrow, projectLeverageLeg } from '@sodax/sdk/features/leverageYield';
 
 const request: LeverageLegRequest = {
   side: 'collateral',            // 'debt' when funding with the debt token instead

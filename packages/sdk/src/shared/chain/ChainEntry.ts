@@ -1,5 +1,13 @@
-import type { ChainType, GetChainType, HubChainKey, SpokeChainKey } from '@sodax/types';
+import type {
+  ChainType,
+  DeepPartial,
+  GetChainType,
+  GetSpokeChainConfigType,
+  HubChainKey,
+  SpokeChainKey,
+} from '@sodax/types';
 import type { ConfigService } from '../config/ConfigService.js';
+import { type TakesSettings, configurable } from '../entities/Configurable.js';
 import type { SpokeService } from '../services/spoke/SpokeService.js';
 import type { ChainContracts } from './ChainContract.js';
 
@@ -19,8 +27,12 @@ export type ChainServicesOf<T extends ChainTypeName> = Pick<
 
 export type ChainServices = ChainServicesOf<ChainTypeName>;
 
-/** Everything `Sodax` needs from one chain type: its services, and the contract of each chain key it serves. */
-export type ChainEntry<T extends ChainTypeName> = {
+/** The settings of a chain type: for each of its chains, what v2 took under `chains[chainKey]`. */
+export type ChainSettings<T extends ChainTypeName> = {
+  readonly [K in ChainKeysOf<T>]?: DeepPartial<GetSpokeChainConfigType<K>>;
+};
+
+type ChainParts<T extends ChainTypeName> = {
   /** Found in a bundle exactly when the chain type's code is in it. */
   readonly marker: string;
   readonly connect: (config: ConfigService) => {
@@ -28,6 +40,13 @@ export type ChainEntry<T extends ChainTypeName> = {
     readonly contracts: ChainContracts<ChainKeysOf<T>>;
   };
 };
+
+/** Everything `Sodax` needs from one chain type: its services, and the contract of each chain key it serves. */
+export type ChainEntry<T extends ChainTypeName> = ChainParts<T> & TakesSettings<ChainSettings<T>, ChainEntry<T>>;
+
+// Marked so a bundler drops an entry that nothing uses, when an app imports its path for a helper only.
+/* @__NO_SIDE_EFFECTS__ */
+export const chainEntry = <T extends ChainTypeName>(parts: ChainParts<T>): ChainEntry<T> => configurable(parts);
 
 /** One entry per chain type, each under its own name. */
 export type ChainEntries = { readonly [T in ChainTypeName]: ChainEntry<T> };

@@ -53,17 +53,18 @@ Examples in this guide use TypeScript `declare const` placeholders so the surfac
 
 ```ts
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax();
+// List the chain types where your users sign, send or read, and the features you call.
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 await sodax.config.initialize();   // optional; adds no tokens
 
-// All feature services are wired and ready:
-//   sodax.swaps, sodax.moneyMarket, sodax.bridge, sodax.staking,
-//   sodax.dex, sodax.migration, sodax.partners, sodax.recovery,
-//   sodax.config, sodax.backendApi, sodax.hubProvider, sodax.spoke
+// Core is on every instance: sodax.config, sodax.backendApi, sodax.hubProvider, sodax.spoke.
+// A listed feature adds its service: sodax.swaps here. Reading sodax.moneyMarket is a compile error.
 ```
 
-`new Sodax()` accepts an optional `SodaxOptions` for custom RPC endpoints, solver / backend URLs, etc. — see [`recipes/`](recipes/) § "Initialize Sodax". `initialize()` is idempotent.
+`chains` and `features` are required, and the app's bundle holds what they list and nothing else. Each chain type comes from `@sodax/sdk/chains/<chain type>` and each feature from `@sodax/sdk/features/<feature>`; `evm` covers every EVM chain. `new Sodax` also takes settings for custom RPC endpoints, solver / backend URLs, etc. — see [`recipes/`](recipes/) § "Initialize Sodax". `initialize()` is idempotent.
 
 ## 6. Reads without a wallet
 
@@ -71,8 +72,13 @@ Many SDK calls are pure reads — no wallet provider, no signing. They're the ch
 
 ```ts
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { bridge } from '@sodax/sdk/features/bridge';
+import { dex } from '@sodax/sdk/features/dex';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
+import { staking } from '@sodax/sdk/features/staking';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { bridge, dex, moneyMarket, staking } });
 await sodax.config.initialize();
 
 // Config / token lookups
@@ -123,7 +129,7 @@ Contract worth internalising:
 - **A token that could not be read is logged and reported as `0n`**, so one flaky token never
   discards the balances that did resolve. The flip side: a caller cannot tell a failed read from an
   empty wallet. The direction is deliberately conservative — under-reporting blocks a spend, it
-  never permits one. Wire a `logger` into `new Sodax({ logger })` to surface those failures.
+  never permits one. Wire a `logger` into `new Sodax({ chains, features, logger })` to surface those failures.
 - The `Result` fails when the whole batch is unusable — an unknown chain key, a single shared
   round-trip every token depends on (Injective's portfolio fetch), or a batch
   in which NO token could be read, which would otherwise render as "this wallet is empty on every
@@ -141,8 +147,10 @@ For sign-elsewhere flows (gnosis safe, hardware wallet, custom multi-sig), use `
 
 ```ts
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 await sodax.config.initialize();
 
 const result = await sodax.swaps.createIntent({
@@ -170,12 +178,14 @@ For signed flows, supply an `I*WalletProvider`. The example uses a TypeScript `d
 
 ```ts
 import { Sodax, ChainKeys, type IEvmWalletProvider } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 declare const evmWallet: IEvmWalletProvider;
 //   ↑ At runtime, replace with your application's wallet-provider object.
 //     Any object that satisfies IEvmWalletProvider works.
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 await sodax.config.initialize();
 
 const result = await sodax.swaps.createIntent({

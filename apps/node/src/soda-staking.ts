@@ -2,6 +2,7 @@ import { Sodax, SonicSpokeProvider, spokeChainConfig } from '@sodax/sdk';
 import { type Hex, SONIC_MAINNET_CHAIN_ID } from '@sodax/types';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import 'dotenv/config';
+import { chains, features } from '@sodax/sdk/all';
 
 // load PK from .env
 const privateKey = process.env.EVM_PRIVATE_KEY;
@@ -20,7 +21,7 @@ const spokeEvmWallet = new EvmWalletProvider({
 
 const spokeProvider = new SonicSpokeProvider(spokeEvmWallet, spokeChainConfig[HUB_CHAIN_ID]);
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 async function unstake(amount: bigint) {
   const walletAddress = await spokeProvider.walletProvider.getWalletAddress();

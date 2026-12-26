@@ -2,8 +2,6 @@ import { blake2b } from '@noble/hashes/blake2b';
 import { bytesToHex, concatBytes, hexToBytes, ripemd160, sha256, type Hex } from 'viem';
 import { zcashIdentityBytes } from '../../delivery/zcash.js';
 
-export { ZCASH_MAINNET_P2PKH_PREFIX, zcashHashToAddress, zcashIdentityBytes } from '../../delivery/zcash.js';
-
 /** Outputs below this many zatoshis are dust — unspendable at the standard fee. */
 export const ZCASH_DUST_ZATOSHIS = 54n;
 

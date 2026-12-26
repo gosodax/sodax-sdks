@@ -3,6 +3,7 @@
  * fail silently.
  */
 
+import { tonIdentityBytes } from '../../delivery/ton.js';
 import { describe, expect, it } from 'vitest';
 import { Address, beginCell } from '@sodax/ton-sdk';
 import { sha256 } from 'viem';
@@ -14,7 +15,6 @@ import {
   parseJettonNotificationMemo,
   parseTonComment,
   tonAddressHash,
-  tonIdentityBytes,
   tonSignDataMessage,
   tonWalletAddress,
   tonWithdrawSignText,

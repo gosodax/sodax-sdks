@@ -14,10 +14,11 @@ import type {
   StakeAction,
   UnstakeAction,
 } from './StakingService.js';
+import { chains, features } from '../../all.js';
 
 const mocks = { relayTxAndWaitPacket: vi.fn() };
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 // Local SpokeChainKey fixtures — staking is initiated from a non-hub chain so the
 // relay branch fires. BSC is a well-supported EVM spoke.

@@ -2,6 +2,7 @@
 // `useMemo` is patched to run its factory so the component can be called without a renderer.
 
 import type { Sodax } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -19,7 +20,10 @@ vi.stubGlobal('fetch', fetchMock);
 
 describe('SodaxProvider — config.apiKey on the wire', () => {
   it('provides a Sodax whose backend requests carry x-api-key from the provider config', async () => {
-    const element = SodaxProvider({ config: { apiKey: 'provider-key', logger: 'silent' }, children: null });
+    const element = SodaxProvider({
+      config: { chains, features, apiKey: 'provider-key', logger: 'silent' },
+      children: null,
+    });
 
     const { sodax } = (element as ReactElement<{ value: { sodax: Sodax } }>).props.value;
     const result = await sodax.api.getAllConfig();

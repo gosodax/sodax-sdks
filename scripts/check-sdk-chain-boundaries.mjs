@@ -3,7 +3,7 @@
 // An app that leaves a chain out must be able to drop that chain's folder as a unit, so a file in
 // src/chains/<family>/ may load its own family and shared code, and never another family:
 //   1. no import of another family's folder or of a file that puts every family together, in any form, except
-//      that a test may build the whole instance from src/Sodax.ts;
+//      that a test may build the whole instance from the entries of src/all.ts;
 //   2. no path of run-time imports from a shipped file to another family through shared code.
 // Core delivers to every chain type from src/delivery/, so that folder must hold no chain's code:
 //   3. no import of a chain folder or of a package outside DELIVERY_PACKAGES, in any form;
@@ -11,13 +11,13 @@
 // Shared and feature code asks a chain through its contract, so outside the chain folders and delivery:
 //   5. code that runs names no chain: no guard of a spoke chain type or of a non-EVM wallet, no chain key but
 //      the hub's, no chain type literal and no named chain service, except the places NAMING_LIST records;
-//   6. no shipped file loads a chain folder or a chain type's library at run time, except the files directly in
-//      src and src/chains, which put all chain types together and export them, and a listed place that says
-//      which chain type it loads.
+//   6. no shipped file loads a chain folder or a chain type's library at run time, except src/all.ts and the
+//      index of src/chains, which put all chain types together, and a listed place that says which chain type it
+//      loads. The main entry and src/Sodax.ts are core: they load none.
 // A chain type's library is a package its folder loads and SHARED_PACKAGES does not list, so:
 //   7. no second chain folder loads it.
 // Core is what every app carries, whichever chain types and features it lists, and a feature is listed alone:
-//   8. no shipped file outside src/features loads a feature folder at run time, except the files directly in src;
+//   8. no shipped file outside src/features loads a feature folder at run time, except src/all.ts;
 //   9. no shipped file of a feature folder loads another feature folder at run time;
 //  10. a core file belongs to core: when the shipped files of one chain or feature folder alone use what it
 //      defines at run time, it moves to that folder. A name imported through an index counts for the file that
@@ -39,8 +39,8 @@ const DELIVERY_DIR = path.join(SRC, 'delivery');
 export const DELIVERY_PACKAGES = ['@scure/base', '@sodax/types', 'valibot', 'viem'];
 /** The packages a chain folder may share with core or another chain folder. Any other it loads is its own library. */
 export const SHARED_PACKAGES = ['@noble/hashes', '@scure/base', '@sodax/types', 'buffer', 'viem'];
-/** The instance with every chain type, which a chain's test may build. */
-const WHOLE_INSTANCE = path.join(SRC, 'Sodax.ts');
+/** Every chain type's entry, from which a chain's test may build the whole instance. */
+const WHOLE_INSTANCE = path.join(SRC, 'all.ts');
 const NAMING_LIST = path.join('scripts', 'chain-naming-exceptions.json');
 const CHAIN_KEYS_SOURCE = path.join('..', 'types', 'src', 'chains', 'chain-keys.ts');
 /** `HUB_CHAIN_KEY` in @sodax/types. The hub is core, so its key and its guards may be named. */
@@ -84,8 +84,10 @@ const packageOf = specifier =>
 const libraryOf = specifier =>
   specifier.startsWith('@sodax/libs/') ? specifier.split('/').slice(0, 3).join('/') : packageOf(specifier);
 
-/** True for the files that put every family together: those directly in src and in src/chains. */
-const listsEveryFamily = file => path.dirname(file) === CHAINS_DIR || path.dirname(file) === SRC;
+/** True for the one file that puts every chain type and feature together at run time. The main entry is core. */
+const putsEverythingTogether = file => file === WHOLE_INSTANCE;
+/** True for the files that put every family together: those directly in src/chains, and the ones above. */
+const listsEveryFamily = file => path.dirname(file) === CHAINS_DIR || putsEverythingTogether(file);
 
 /**
  * Module specifiers in `source`: imports, re-exports, `import()`, `require`, type imports and
@@ -421,7 +423,7 @@ export function findNamingAndLoadingViolations(ts, sources, vocabulary, list) {
 export function findFeatureLoadingViolations(ts, sources) {
   const violations = [];
   for (const [file, source] of sources) {
-    if (!isShipped(file) || path.dirname(file) === SRC) continue;
+    if (!isShipped(file) || putsEverythingTogether(file)) continue;
     const feature = featureOf(file);
     for (const { specifier, line, runtime } of moduleSpecifiers(ts, file, source)) {
       const target = runtime && specifier.startsWith('.') ? resolveSpecifier(sources, file, specifier) : undefined;

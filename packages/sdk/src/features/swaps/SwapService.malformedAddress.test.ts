@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, type MockInstance, vi } from 'vitest';
 import { ChainKeys, getChainType, spokeChainConfig, type SpokeChainKey } from '@sodax/types';
+import { chains, features } from '../../all.js';
 import { Sodax } from '../../Sodax.js';
 import { encodeRecipient } from '../../shared/utils/shared-utils.js';
 import { stubApproval } from '../../test-utils/approvalAnswers.js';
@@ -8,8 +9,9 @@ import { SolverApiService } from '../../shared/services/solver/SolverApiService.
 import type { CreateIntentParams } from './SwapService.js';
 
 const sodax = new Sodax({
+  chains,
+  features: { ...features, swaps: features.swaps.with({ useBackendSubmitTx: false }) },
   solver: { solverApiEndpoint: 'https://api.example.com/v1/intent' },
-  swaps: { useBackendSubmitTx: false },
 });
 
 const EVM_ADDRESS = '0x8888888888888888888888888888888888888888';

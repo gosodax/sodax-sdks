@@ -205,11 +205,11 @@ to the root, exactly as for swaps and bridge. See [`SWAPS_API.md`](SWAPS_API.md)
 
 The end-to-end orchestrator routes through this API by default: `leverageYield.useBackendSubmitTx`
 resolves to `true` when omitted, like the swaps and bridge toggles. Opt out with
-`new Sodax({ leverageYield: { useBackendSubmitTx: false } })` to keep the client-side relay. On any
+`new Sodax({ chains, features: { leverageYield: leverageYield.with({ useBackendSubmitTx: false }) } })` to keep the client-side relay. On any
 backend non-success — including a rejected key — `vaultSwap` falls back to that relay on its own, so
 the default costs one wasted attempt at worst. `POST /leverage-yield/submit-tx` declares the
 `swaps:write` scope; whether a deployment checks the key at all is its own setting, so pass one
-(`new Sodax({ apiKey })`, or per action via `extras.apiKey`, both server-side — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices)) rather than
+(`new Sodax({ chains, features, apiKey })`, or per action via `extras.apiKey`, both server-side — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices)) rather than
 assume either. See
 [`CONFIGURE_SDK.md`](CONFIGURE_SDK.md) and [`LEVERAGE_YIELD.md`](LEVERAGE_YIELD.md).
 

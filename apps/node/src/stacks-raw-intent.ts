@@ -1,6 +1,7 @@
 import 'dotenv/config';
 
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
 // NO private key needed. `raw: true` only BUILDS the unsigned source tx — nothing is signed here —
 // so all it needs is the source address + the signer public key as plain strings.
@@ -17,7 +18,7 @@ const srcPublicKey = process.env.SRC_PUBLIC_KEY ?? '025259f813b57dd5c3fcac09776d
 const srcAddress = process.env.SRC_ADDRESS ?? 'SP1D5PA98M0PF9Z4Q4N2CDTMTD7XSZ6GE7QQG5XBX';
 
 // No-arg Sodax uses the packaged static defaults (hub RPC, spoke configs, solver, relay).
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 /**
  * Does `createIntent({ raw: true })` produce the unsigned Stacks tx data when given the full input

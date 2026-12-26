@@ -1,6 +1,7 @@
 import { ChainKeys, Sodax } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 await sodax.initialize();
 
 // #region many-tokens

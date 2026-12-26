@@ -11,11 +11,11 @@ import {
   sodaxConfig,
   type PartnerFee,
   type SodaxConfig,
-  type SodaxOptions,
 } from '@sodax/types';
 import { mergeSodaxConfig } from './mergeSodaxConfig.js';
 import { calculateFeeAmount } from '../utils/shared-utils.js';
 import { resolveBaseApiConfig, resolveSwapsApiConfig } from '../../backendApi/apiConfig.js';
+import type { ConfigOverrides } from './mergeSodaxConfig.js';
 
 const USER_ADDR = '0x1111111111111111111111111111111111111111';
 const INPUT = 1_000_000n;
@@ -27,7 +27,7 @@ function freshConfig(): SodaxConfig {
 type FeeField = {
   name: string;
   get: (cfg: SodaxConfig) => PartnerFee | undefined;
-  override: (fee: PartnerFee) => SodaxOptions;
+  override: (fee: PartnerFee) => ConfigOverrides;
   // Distinct percentage variant per feature so a cross-feature leak would change the charged amount.
   userFee: PartnerFee;
   // A static default sibling that must survive a partnerFee-only override. Bridge has none

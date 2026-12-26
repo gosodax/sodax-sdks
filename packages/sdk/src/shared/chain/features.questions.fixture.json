@@ -152,9 +152,7 @@
       "outcome": "ok \"approve 1000n tx\""
     },
     "leverageYield.approvePositionFunding signed, wallet of another chain type": {
-      "calls": [
-        "hubProvider.getUserHubWalletAddress(\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\", \"sonic\")"
-      ],
+      "calls": ["hubProvider.getUserHubWalletAddress(\"0x1468d3529032106291433B7e9e3026dF1Ff78F31\", \"sonic\")"],
       "outcome": "error Error: Invariant failed: Invalid wallet provider for chain key: sonic, walletProvider.chainType: OTHER [APPROVE_FAILED {\"phase\":\"approve\",\"srcChainKey\":\"sonic\",\"action\":\"approve\"}] <- Invariant failed: Invalid wallet provider for chain key: sonic, walletProvider.chainType: OTHER"
     },
     "swaps.isAllowanceValid": {
@@ -1719,15 +1717,11 @@
       "outcome": "ok \"not-required\""
     },
     "swaps with approval, not granted": {
-      "calls": [
-        "swaps.createIntent(signed)"
-      ],
+      "calls": ["swaps.createIntent(signed)"],
       "outcome": "error Error: the recording ends at the signed deposit"
     },
     "swaps with approval, not granted, reset first": {
-      "calls": [
-        "swaps.createIntent(signed)"
-      ],
+      "calls": ["swaps.createIntent(signed)"],
       "outcome": "error Error: the recording ends at the signed deposit"
     },
     "leverageYield.getApprovalStrategy": {
@@ -2312,15 +2306,11 @@
       "outcome": "ok \"not-required\""
     },
     "bridge with approval, not granted": {
-      "calls": [
-        "bridge.createBridgeIntent(signed)"
-      ],
+      "calls": ["bridge.createBridgeIntent(signed)"],
       "outcome": "error Error: the recording ends at the signed deposit"
     },
     "bridge with approval, not granted, reset first": {
-      "calls": [
-        "bridge.createBridgeIntent(signed)"
-      ],
+      "calls": ["bridge.createBridgeIntent(signed)"],
       "outcome": "error Error: the recording ends at the signed deposit"
     },
     "swaps.getApprovalStrategy": {
@@ -2332,15 +2322,11 @@
       "outcome": "ok \"not-required\""
     },
     "swaps with approval, not granted": {
-      "calls": [
-        "swaps.createIntent(signed)"
-      ],
+      "calls": ["swaps.createIntent(signed)"],
       "outcome": "error Error: the recording ends at the signed deposit"
     },
     "swaps with approval, not granted, reset first": {
-      "calls": [
-        "swaps.createIntent(signed)"
-      ],
+      "calls": ["swaps.createIntent(signed)"],
       "outcome": "error Error: the recording ends at the signed deposit"
     },
     "leverageYield.getApprovalStrategy": {
@@ -2352,15 +2338,11 @@
       "outcome": "ok \"not-required\""
     },
     "leverageYield with approval, not granted": {
-      "calls": [
-        "leverageYield.createVaultIntent(signed)"
-      ],
+      "calls": ["leverageYield.createVaultIntent(signed)"],
       "outcome": "error Error: the recording ends at the signed deposit"
     },
     "leverageYield with approval, not granted, reset first": {
-      "calls": [
-        "leverageYield.createVaultIntent(signed)"
-      ],
+      "calls": ["leverageYield.createVaultIntent(signed)"],
       "outcome": "error Error: the recording ends at the signed deposit"
     },
     "migration.isAllowanceValid migrate": {

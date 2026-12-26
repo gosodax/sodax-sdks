@@ -25,7 +25,7 @@ const EXAMPLE = `import { Sodax } from '@sodax/sdk';
 
 export async function main() {
   // #region create
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
   // #region nested
   await sodax.initialize();
   // #endregion nested
@@ -36,11 +36,11 @@ export async function main() {
 const page = body => `---\ntitle: "Page"\nicon: book\n---\n\n${body}\n`;
 const MARKED = page('{/* example: swap/create.ts#create */}\n```ts\nstale\n```');
 const SYNCED = page(
-  '{/* example: swap/create.ts#create */}\n```ts\nconst sodax = new Sodax();\nawait sodax.initialize();\n```',
+  '{/* example: swap/create.ts#create */}\n```ts\nconst sodax = new Sodax({ chains, features });\nawait sodax.initialize();\n```',
 );
 
 test('extractRegion dedents the region and strips nested markers', () => {
-  assert.deepEqual(extractRegion(EXAMPLE, 'create'), ['const sodax = new Sodax();', 'await sodax.initialize();']);
+  assert.deepEqual(extractRegion(EXAMPLE, 'create'), ['const sodax = new Sodax({ chains, features });', 'await sodax.initialize();']);
   assert.deepEqual(extractRegion(EXAMPLE, 'nested'), ['await sodax.initialize();']);
 });
 
