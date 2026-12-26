@@ -2,7 +2,9 @@
 //   1. the main entry and the files it imports statically hold the entry of no chain type and no feature;
 //   2. each chain and feature path holds its own entry and no other;
 //   3. Node, importing the main entry and then one chain path, loads the files 1 and 2 read and no other: nothing
-//      of the package is loaded on demand behind an import.
+//      of the package is loaded on demand behind an import;
+//   4. a bundler may drop each entry: an app that imports a path for one helper must not carry the entry, which
+//      holds the whole service.
 // An entry is recognised by its marker, the string `new Sodax` checks on each value it is handed.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -40,6 +42,15 @@ export function markersIn(read, files, markers) {
   return markers.filter(holds);
 }
 
+const DROPPABLE = /=\s*(?:\/\* @__PURE__ \*\/ \w+\(\{|\{)$/;
+
+/** The markers in `text` of entries a bundler may drop when nothing uses them: an object literal, or a call marked pure. */
+export function droppableEntries(text) {
+  return [...text.matchAll(/^(.*)\n\s*marker: "(sodax:(?:chain|feature):\w+)"/gm)]
+    .filter(([, opening]) => DROPPABLE.test(opening))
+    .map(([, , marker]) => marker);
+}
+
 function main() {
   const ts = createRequire(import.meta.url)('typescript');
   const texts = new Map();
@@ -55,8 +66,12 @@ function main() {
   const core = reachedFrom(ts, read, 'dist/index.mjs');
   for (const marker of markersIn(read, core, markers)) violations.push(`the main entry holds the entry ${marker}`);
   for (const { file, marker } of paths) {
-    const held = markersIn(read, reachedFrom(ts, read, file), markers);
+    const reached = reachedFrom(ts, read, file);
+    const held = markersIn(read, reached, markers);
     if (!held.includes(marker)) violations.push(`${file} does not hold its entry ${marker}`);
+    else if (![...reached].some(each => droppableEntries(read(each)).includes(marker))) {
+      violations.push(`${file}: a bundler cannot drop the entry ${marker}. Create it with chainEntry or featureEntry, or as an object literal`);
+    }
     for (const other of held.filter(each => each !== marker)) violations.push(`${file} holds the entry ${other}`);
   }
 
@@ -75,7 +90,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    `check-dist-loads: the main entry loads ${core.size} files and no chain type or feature, each of the ${paths.length} paths holds its own entry alone, and Node loads ${loaded.length} files for the main entry with ${chainPath.file}`,
+    `check-dist-loads: the main entry loads ${core.size} files and no chain type or feature, each of the ${paths.length} paths holds its own entry alone and droppable, and Node loads ${loaded.length} files for the main entry with ${chainPath.file}`,
   );
 }
 

@@ -76,6 +76,8 @@ export type FeatureEntry<F extends FeatureName> = FeatureParts<F> &
 
 type ConfigurableFeatureName = keyof FeatureSettings;
 
+// Marked so a bundler drops an entry that nothing uses, when an app imports its path for a helper only.
+/* @__NO_SIDE_EFFECTS__ */
 export const featureEntry = <F extends ConfigurableFeatureName>(parts: FeatureParts<F>) =>
   configurable<FeatureParts<F>, FeatureSettings[F]>(parts);
 

@@ -386,9 +386,40 @@ jobs:
         with:
           key: ${{ steps.setup.outputs.turbo-cache-key }}
 
+  app-bundles:
+    name: App bundles
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          turbo-cache: app-bundles
+
+      - name: Build Packages
+        run: pnpm build:packages
+
+      # Builds small apps with Vite, webpack, Rspack, Next.js and esbuild from the files the SDK publishes, and
+      # opens each in Chrome. Fails on an entry an app did not list, or on a budget of apps/bundle-fixtures/budgets.json.
+      - name: What an app's bundle holds
+        run: pnpm check:app-bundles
+
+      # Saved even on failure so a red run still banks the packages it did build.
+      - name: Save Turborepo cache
+        if: always() && steps.setup.outcome == 'success'
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          key: ${{ steps.setup.outputs.turbo-cache-key }}
+
   build:
     name: Build and Test
-    needs: [changes, packages, typecheck, ai-docs, demo, next-example, wallet-modal-example, test]
+    needs: [changes, packages, typecheck, ai-docs, demo, next-example, wallet-modal-example, app-bundles, test]
     # `always()`, because a job skipped after a failed dependency would report as passing.
     if: always()
     timeout-minutes: 5

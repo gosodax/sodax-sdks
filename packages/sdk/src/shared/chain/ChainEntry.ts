@@ -44,6 +44,8 @@ type ChainParts<T extends ChainTypeName> = {
 /** Everything `Sodax` needs from one chain type: its services, and the contract of each chain key it serves. */
 export type ChainEntry<T extends ChainTypeName> = ChainParts<T> & TakesSettings<ChainSettings<T>, ChainEntry<T>>;
 
+// Marked so a bundler drops an entry that nothing uses, when an app imports its path for a helper only.
+/* @__NO_SIDE_EFFECTS__ */
 export const chainEntry = <T extends ChainTypeName>(parts: ChainParts<T>): ChainEntry<T> => configurable(parts);
 
 /** One entry per chain type, each under its own name. */

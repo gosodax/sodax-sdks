@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
-import { markersIn, reachedFrom, staticImports } from './check-dist-loads.mjs';
+import { droppableEntries, markersIn, reachedFrom, staticImports } from './check-dist-loads.mjs';
 
 const ts = createRequire(import.meta.url)('typescript');
 const FILES = {
@@ -34,4 +34,22 @@ test('finds the entries a set of files holds by their markers', () => {
   assert.deepEqual(markersIn(read, reachedFrom(ts, read, 'dist/chains/evm/index.mjs'), MARKERS), ['sodax:chain:evm']);
   const longer = () => 'export const t = { marker: "sodax:chain:evmos" };\n';
   assert.deepEqual(markersIn(longer, ['dist/entry-4.mjs'], MARKERS), ['sodax:chain:evmos']);
+});
+
+test('counts an entry as droppable when it is an object literal or a call marked pure', () => {
+  const text = [
+    'const evm = /* @__PURE__ */ chainEntry({',
+    '\tmarker: "sodax:chain:evm",',
+    '});',
+    'const staking = {',
+    '\tmarker: "sodax:feature:staking",',
+    '};',
+    'const swaps = featureEntry({',
+    '\tmarker: "sodax:feature:swaps",',
+    '});',
+    'const dex = register({',
+    '\tmarker: "sodax:feature:dex",',
+    '});',
+  ].join('\n');
+  assert.deepEqual(droppableEntries(text), ['sodax:chain:evm', 'sodax:feature:staking']);
 });
