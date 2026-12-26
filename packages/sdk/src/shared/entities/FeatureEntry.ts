@@ -34,7 +34,7 @@ export type FeatureServices<Keys extends SpokeChainKey = SpokeChainKey> = {
   readonly dex: DexService<Keys>;
   readonly migration: MigrationService<Keys>;
   readonly bridge: BridgeService<Keys>;
-  readonly staking: StakingService;
+  readonly staking: StakingService<Keys>;
   readonly partners: PartnerService;
   readonly recovery: RecoveryService;
   readonly leverageYield: LeverageYieldService;
