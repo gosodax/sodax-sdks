@@ -339,6 +339,8 @@ const sodax = new Sodax({
 
 EVM spokes use `rpcUrl` on their spoke config; Stellar uses `horizonRpcUrl` and `sorobanRpcUrl`; Sui uses `grpc_url` because it speaks gRPC-web rather than JSON-RPC (`rpc_url` is still accepted as a deprecated alias and wins when set — the packaged default always supplies `grpc_url`, so precedence rather than an either/or guard is what keeps overrides working — but the endpoint must serve gRPC; the packaged default is Sui's public fullnode, which is rate-limited per IP, so override it for server-side traffic); Bitcoin's `rpcUrl` is an Esplora REST base, `https://blockstream.info/api` by default, which is rate-limited per IP. Mirror the shape of the default `SpokeChainConfig` for the chain you change.
 
+TON deposits pay the reserve address in TON's chain settings, `addresses.reserve`. `sodax.spoke.ton.deposit` refuses a relay answer that names another address before anything is signed, in raw mode too. If the reserve moves, upgrade the SDK or set `addresses.reserve` for `ChainKeys.TON_MAINNET` here. A deposit that timed out is resumed with `sodax.spoke.ton.resumeDeposit` and the recovery details its error carries, on any instance.
+
 ### Backend API (`api`)
 
 [`ApiConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/common/constants.ts) controls `baseURL`, `timeout`, and `headers` for `BackendApiService` (the configuration service currently does not fetch through `initialize()`). It is either a flat `BackendApiConfig` (shown below — shared by `sodax.backendApi`, the swaps client `sodax.api.swaps`, and the bridge client `sodax.api.bridge`) or a nested `CustomApiConfig` (`{ baseApiConfig?, swapsApiConfig?, sponsoringApiConfig? }`) to point an individual client at its own endpoint.
