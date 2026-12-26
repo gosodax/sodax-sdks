@@ -25,8 +25,9 @@ import { mockEvmWalletProvider } from '../../test-utils/walletProviders.js';
 import { getEvmViemChain } from '../../shared/utils/constant-utils.js';
 import { EvmSpokeService } from './EvmSpokeService.js';
 import type { DepositParams } from '../../shared/types/spoke-types.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const evmSpoke = sodax.spoke.evm;
 
 // ARB is the canonical sample chain for chain-independent tests.

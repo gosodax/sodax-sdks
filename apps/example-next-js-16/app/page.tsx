@@ -1,4 +1,5 @@
 import * as SDK from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 import * as Types from '@sodax/types';
 import * as WalletCore from '@sodax/wallet-sdk-core';
 import ClientWalletSection from './_components/ClientWalletSection';
@@ -15,7 +16,7 @@ export default function Page() {
   const serialized = SDK.serializeAddressData('SP1D5PA98M0PF9Z4Q4N2CDTMTD7XSZ6GE7QQG5XBX');
 
   // Full SDK init at SSR — exercises the full module graph on the server.
-  const sdk = new SDK.Sodax();
+  const sdk = new SDK.Sodax({ chains, features });
   const sdkReady = sdk ? 'ok' : 'fail';
 
   return (
@@ -27,7 +28,9 @@ export default function Page() {
       <p data-testid="encoded">encoded: {encoded}</p>
       <p data-testid="encoded-contract">encodedContract: {encodedContract}</p>
       <p data-testid="serialized">serialized: {serialized}</p>
-      <p data-testid="sdk" data-sdk-ready={sdkReady}>sdk: {sdkReady}</p>
+      <p data-testid="sdk" data-sdk-ready={sdkReady}>
+        sdk: {sdkReady}
+      </p>
 
       <hr style={{ margin: '24px 0' }} />
       <ClientWalletSection />

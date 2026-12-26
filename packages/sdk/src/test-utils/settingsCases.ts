@@ -1,6 +1,7 @@
-// One settings value for every chain type, for every feature that has settings and for the hub, written as v2 takes
-// them. An entry's `.with()` takes the same value, so each case is expressed once and built both ways.
-import { ChainKeys, type HttpUrl, type PartnerFee, type SodaxOptions } from '@sodax/types';
+// One settings value for every chain type, for every feature that has settings and for the hub. The chain and
+// feature values are what v2 took under its option keys and what `.with()` of an entry takes now.
+import { ChainKeys, type HttpUrl, type PartnerFee } from '@sodax/types';
+import type { HubSettings } from '../Sodax.js';
 import type { ChainSettings, ChainTypeName } from '../shared/chain/ChainEntry.js';
 import type { FeatureSettings } from '../shared/entities/FeatureEntry.js';
 
@@ -61,28 +62,13 @@ export const FEATURE_SETTINGS: FeatureSettings = {
   dex: { concentratedLiquidityConfig: { defaultTickSpacing: 77 } },
 };
 
-const sonicRpcUrl = endpoint('sonic/rpc');
-const walletRouter = '0x7777777777777777777777777777777777777777';
-
-/** v2 has two places for Sonic: `hub`, and Sonic's entry under `chains`. Here both get one value for what they share. */
-export const HUB_SETTINGS = {
-  hub: {
-    rpcUrl: sonicRpcUrl,
-    pollingConfig,
-    addresses: { walletRouter, assetManager: '0x8888888888888888888888888888888888888888' },
+/** One value for the hub. v2 took its keys in two places: `hub`, and Sonic's entry under `chains`. */
+export const HUB_SETTINGS: HubSettings = {
+  rpcUrl: endpoint('sonic/rpc'),
+  pollingConfig,
+  addresses: {
+    walletRouter: '0x7777777777777777777777777777777777777777',
+    assetManager: '0x8888888888888888888888888888888888888888',
+    wrappedSonic: '0x9999999999999999999999999999999999999999',
   },
-  chains: {
-    [ChainKeys.SONIC_MAINNET]: {
-      rpcUrl: sonicRpcUrl,
-      pollingConfig,
-      addresses: { walletRouter, wrappedSonic: '0x9999999999999999999999999999999999999999' },
-    },
-  },
-} satisfies Pick<SodaxOptions, 'hub' | 'chains'>;
-
-/** Every case as the v2 options that express it, by name. */
-export const V2_SETTINGS: Record<string, SodaxOptions> = {
-  ...Object.fromEntries(Object.entries(CHAIN_SETTINGS).map(([name, settings]) => [name, { chains: settings }])),
-  ...Object.fromEntries(Object.entries(FEATURE_SETTINGS).map(([name, settings]) => [name, { [name]: settings }])),
-  hub: HUB_SETTINGS,
 };

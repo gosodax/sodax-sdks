@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const SRC_DIR = 'src';
-const ASSEMBLE = './shared/entities/assemble.js';
+const SODAX = './Sodax.js';
 const MARKER = /sodax:(chain|feature):([A-Za-z]+)/g;
 const KINDS = { chain: 'chains', feature: 'features' };
 
@@ -31,9 +31,9 @@ export function entrySource({ chains, features }) {
   const record = names => (names.length > 0 ? `{ ${names.join(', ')} }` : '{}');
   const handed = `{ chains: ${record(chains)}, features: ${record(features)} }`;
   return [
-    `import { assemble } from '${ASSEMBLE}';`,
+    `import { Sodax } from '${SODAX}';`,
     ...imports,
-    `export const sodax = assemble(undefined, ${handed});`,
+    `export const sodax = new Sodax(${handed});`,
   ].join('\n');
 }
 

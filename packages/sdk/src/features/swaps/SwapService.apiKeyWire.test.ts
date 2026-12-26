@@ -4,10 +4,11 @@ import { ChainKeys, SolverIntentStatusCode, type Hex } from '@sodax/types';
 import { Sodax } from '../../Sodax.js';
 import { okResponse, stubFetch } from '../../test-utils/fetch.js';
 import { expectOk } from '../../test-utils/result.js';
+import { chains, features } from '../../all.js';
 
 const mockFetch = stubFetch();
 
-const sodax = new Sodax({ apiKey: 'instance-key', logger: 'silent' });
+const sodax = new Sodax({ chains, features, apiKey: 'instance-key', logger: 'silent' });
 
 // Production-listed tokens (ETHB on BSC, WBTC on Arbitrum) so the real ConfigService validation passes.
 const QUOTE_PAYLOAD = {

@@ -13,8 +13,9 @@ import { computeSignedMessageHash } from '../../shared/services/spoke/mpc-messag
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
 import { xrpCurrencyCode, xrpIdentityBytes } from './xrp-utils.js';
 import { abortingFetch } from '../../test-utils/fetch.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const xrp = sodax.spoke.xrp;
 
 const XRP = 'xrp' as const;

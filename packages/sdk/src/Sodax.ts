@@ -1,6 +1,16 @@
-import type { Result, SodaxConfig, SodaxOptions } from '@sodax/types';
-import { chains, features } from './all.js';
-import type { BackendApiService } from './backendApi/BackendApiService.js';
+import {
+  HUB_CHAIN_KEY,
+  sodaxConfig,
+  type DeepPartial,
+  type HubConfig,
+  type Result,
+  type SodaxConfig,
+  type SodaxDefaultConfig,
+  type SodaxOptionalConfig,
+  type SonicSpokeChainConfig,
+  type SpokeChainKey,
+} from '@sodax/types';
+import { BackendApiService } from './backendApi/BackendApiService.js';
 import type { BridgeService } from './features/bridge/BridgeService.js';
 import type { DexService } from './features/dex/DexService.js';
 import type { LeverageYieldService } from './features/leverageYield/LeverageYieldService.js';
@@ -11,50 +21,180 @@ import type { RecoveryService } from './features/recovery/RecoveryService.js';
 import type { SponsoringService } from './features/sponsoring/SponsoringService.js';
 import type { StakingService } from './features/staking/StakingService.js';
 import type { SwapService } from './features/swaps/SwapService.js';
-import type { ConfigService } from './shared/config/ConfigService.js';
-import { assemble } from './shared/entities/assemble.js';
-import type { SpokeService } from './shared/services/spoke/SpokeService.js';
+import { resolveAnalytics } from './shared/analytics.js';
+import type { ChainEntries, ChainServicesOf, ChainTypeName } from './shared/chain/ChainEntry.js';
+import { ConfigService } from './shared/config/index.js';
+import { type ConfigOverrides, mergeSodaxConfig } from './shared/config/mergeSodaxConfig.js';
+import { EvmHubProvider } from './shared/entities/EvmHubProvider.js';
+import type {
+  CoreServices,
+  FeatureEntries,
+  FeatureEntry,
+  FeatureName,
+  FeatureNeeds,
+  FeatureServices,
+} from './shared/entities/FeatureEntry.js';
+import { assertListing, howToList } from './shared/entities/listing.js';
+import { resolveLogger } from './shared/logger.js';
+import { SpokeService } from './shared/services/spoke/SpokeService.js';
 import type { HubProvider } from './shared/types/types.js';
+import { merged } from './shared/utils/merged.js';
+import { throwWhereNotGiven } from './shared/utils/throwWhereNotGiven.js';
 
-/** An instance with every chain type and every feature. It holds no logic of its own: `assemble` builds it. */
-export class Sodax {
+/** The records the two options are checked against: one entry per chain type, and one per feature. */
+export type { ChainEntries, FeatureEntries };
+
+type Chains = Partial<ChainEntries>;
+type Features = Partial<FeatureEntries>;
+
+/** The keys a record certainly has. An optional key may be missing, so it does not count. */
+type Listed<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
+
+/** `T`, with every key that `Shape` does not have refused. */
+type OnlyKeysOf<T, Shape> = T & { readonly [K in Exclude<keyof T, keyof Shape>]: never };
+
+/** `F`, with a feature that needs a chain type accepted only beside it. Its type is otherwise what to add. */
+type WithNeededChains<C, F> = {
+  readonly [N in keyof F]: N extends keyof FeatureNeeds & Listed<F>
+    ? FeatureNeeds[N] extends Listed<C>
+      ? F[N]
+      : `features.${N} needs chains.${FeatureNeeds[N]}`
+    : F[N];
+};
+
+/** Everything v2 let an app set for Sonic, under `hub` and under Sonic's chain settings. A key the two share is set once. */
+export type HubSettings = DeepPartial<HubConfig> & DeepPartial<SonicSpokeChainConfig>;
+
+type OptionsOf<C, F> = {
+  /** The chain types the instance acts on: where it signs, sends and reads. Each entry sits under its own name. */
+  readonly chains: C;
+  /** The features the instance has. Each entry sits under its own name. */
+  readonly features: F;
+  readonly hub?: HubSettings;
+} & DeepPartial<Pick<SodaxDefaultConfig, 'api' | 'solver' | 'relay'>> &
+  Pick<SodaxOptionalConfig, 'logger' | 'analytics' | 'fee' | 'apiKey'>;
+
+/** `new Sodax(...)` options: what the instance is made of, and the settings that belong to no entry. */
+export type SodaxOptions<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = OptionsOf<
+  OnlyKeysOf<C, ChainEntries>,
+  OnlyKeysOf<F, FeatureEntries> & WithNeededChains<C, F>
+>;
+
+const FEATURE_NAMES: { readonly [F in FeatureName]: F } = {
+  swaps: 'swaps',
+  moneyMarket: 'moneyMarket',
+  dex: 'dex',
+  migration: 'migration',
+  bridge: 'bridge',
+  staking: 'staking',
+  partners: 'partners',
+  recovery: 'recovery',
+  leverageYield: 'leverageYield',
+  sponsoring: 'sponsoring',
+};
+
+function assertRequiredChainTypes(chains: Chains, features: Features): void {
+  for (const [name, feature] of Object.entries(features)) {
+    const missing = feature.requires.find(chainType => !(chainType in chains));
+    if (missing) throw new Error(`features.${name} needs chains.${missing}: ${howToList('chains', missing)}`);
+  }
+}
+
+function createFeatures(core: CoreServices, entries: Features): Partial<FeatureServices> {
+  const services: { -readonly [F in FeatureName]?: FeatureServices[F] } = {};
+  const create = <F extends FeatureName>(name: F): void => {
+    const entry: FeatureEntry<F> | undefined = entries[name];
+    if (entry) services[name] = entry.create(core);
+  };
+  Object.values(FEATURE_NAMES).forEach(create);
+  return services;
+}
+
+/** `hub`, written to the two places v2 has for Sonic. Each key goes where the packaged configuration has it. */
+function hubOverrides({ addresses = {}, wrappedNativeToken, ...shared }: HubSettings): ConfigOverrides {
+  const { wrappedSonic, ...hubAddresses } = addresses;
+  return {
+    hub: { ...shared, wrappedNativeToken, addresses: hubAddresses },
+    chains: { [HUB_CHAIN_KEY]: { ...shared, addresses: { walletRouter: addresses.walletRouter, wrappedSonic } } },
+  };
+}
+
+/** What the options and the entries' settings add up to, each in the shape of the packaged configuration. */
+function overridesOf(options: OptionsOf<Chains, Features>): ConfigOverrides[] {
+  const { chains, features, hub, api, solver, relay, logger, analytics, fee } = options;
+  const { swaps, moneyMarket, bridge, leverageYield, dex } = features;
+  const given: ConfigOverrides[] = [
+    { api, solver, relay, logger, analytics, fee },
+    ...(hub ? [hubOverrides(hub)] : []),
+    ...Object.values(chains).map(entry => ({ chains: entry.settings })),
+    { swaps: swaps?.settings },
+    { moneyMarket: moneyMarket?.settings },
+    { bridge: bridge?.settings },
+    { leverageYield: leverageYield?.settings },
+    { dex: dex?.settings },
+  ];
+  return given.filter(overrides => Object.values(overrides).some(value => value !== undefined));
+}
+
+/** An instance: core, the chain types it was given and the features it was given. It holds no logic of its own. */
+class SodaxInstance {
   public readonly instanceConfig: SodaxConfig;
 
-  public readonly swaps: SwapService;
-  public readonly moneyMarket: MoneyMarketService;
-  public readonly migration: MigrationService;
+  declare public readonly swaps: SwapService;
+  declare public readonly moneyMarket: MoneyMarketService;
+  declare public readonly migration: MigrationService;
   public readonly backendApi: BackendApiService;
   public readonly api: BackendApiService; // alias of `backendApi`
-  public readonly bridge: BridgeService;
-  public readonly staking: StakingService;
-  public readonly partners: PartnerService;
-  public readonly recovery: RecoveryService; // withdraws assets stuck in a hub wallet
-  public readonly dex: DexService;
-  public readonly sponsoring: SponsoringService;
-  public readonly leverageYield: LeverageYieldService; // ERC-4626 leverage vaults on the hub
+  declare public readonly bridge: BridgeService;
+  declare public readonly staking: StakingService;
+  declare public readonly partners: PartnerService;
+  declare public readonly recovery: RecoveryService; // withdraws assets stuck in a hub wallet
+  declare public readonly dex: DexService;
+  declare public readonly sponsoring: SponsoringService;
+  declare public readonly leverageYield: LeverageYieldService; // ERC-4626 leverage vaults on the hub
   public readonly config: ConfigService;
 
   public readonly hubProvider: HubProvider;
   public readonly spoke: SpokeService;
 
-  constructor(options?: SodaxOptions) {
-    const instance = assemble(options, { chains, features });
-    this.instanceConfig = instance.instanceConfig;
-    this.backendApi = instance.backendApi;
-    this.api = instance.api;
-    this.config = instance.config;
-    this.hubProvider = instance.hubProvider;
-    this.spoke = instance.spoke;
-    this.swaps = instance.swaps;
-    this.moneyMarket = instance.moneyMarket;
-    this.dex = instance.dex;
-    this.migration = instance.migration;
-    this.bridge = instance.bridge;
-    this.staking = instance.staking;
-    this.partners = instance.partners;
-    this.recovery = instance.recovery;
-    this.leverageYield = instance.leverageYield;
-    this.sponsoring = instance.sponsoring;
+  constructor(options: OptionsOf<Chains, Features>) {
+    assertListing(options);
+    assertRequiredChainTypes(options.chains, options.features);
+    // Client-side options are resolved once and handed to services so they survive the dynamic-config swap
+    // in `config.initialize()`. They never reach the merged configuration.
+    const logger = resolveLogger(options.logger);
+    // No-op emitter unless `options.analytics` is set, so services can emit unconditionally.
+    const analytics = resolveAnalytics(options.analytics);
+    // Never merged, so the credential never lands on the publicly readable `instanceConfig`.
+    const apiKey = options.apiKey || undefined;
+    // Also the `userConfig` a future dynamic-config re-merge would use.
+    const overrides = overridesOf(options).reduce<ConfigOverrides | undefined>(
+      (all, next) => (all ? merged(all, next) : next),
+      undefined,
+    );
+    this.instanceConfig = overrides ? mergeSodaxConfig(sodaxConfig, overrides) : sodaxConfig;
+    this.backendApi = new BackendApiService(this.instanceConfig.api, logger, { apiKey });
+    this.api = this.backendApi;
+    this.config = new ConfigService({
+      api: this.backendApi,
+      config: this.instanceConfig,
+      userConfig: overrides,
+      logger,
+      analytics,
+      fee: options.fee,
+      apiKey,
+    });
+    const hubProvider = new EvmHubProvider({ config: this.config });
+    this.hubProvider = hubProvider;
+    this.spoke = new SpokeService({ config: this.config, hubProvider }, options.chains);
+
+    const core = { config: this.config, hubProvider, spoke: this.spoke, backendApi: this.backendApi };
+    Object.assign(this, createFeatures(core, options.features));
+    throwWhereNotGiven<FeatureServices>(
+      this,
+      FEATURE_NAMES,
+      name => `sodax.${name} was read, and "${name}" is not in \`features\`. Add it: ${howToList('features', name)}`,
+    );
   }
 
   /**
@@ -65,3 +205,23 @@ export class Sodax {
     return this.config.initialize();
   }
 }
+
+type UnlistedChainTypes<C> = Exclude<ChainTypeName, Listed<C>>;
+type ServicesOfUnlisted<C> = { [T in UnlistedChainTypes<C>]: keyof ChainServicesOf<T> }[UnlistedChainTypes<C>];
+/** `sodax.spoke` without the services of the chain types that are not listed. */
+type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never] ? SpokeService : Omit<SpokeService, ServicesOfUnlisted<C>>;
+
+type InstanceOf<C, F> = Omit<SodaxInstance, FeatureName | 'spoke'> & { readonly spoke: SpokeOf<C> } & {
+  readonly [N in Listed<F> & FeatureName]: FeatureServices[N];
+};
+
+type SodaxConstructor = new <C extends Chains, F extends Features>(options: SodaxOptions<C, F>) => InstanceOf<C, F>;
+
+/** Creates an instance from the chain types and the features it is given. Reading one it was not given throws. */
+export const Sodax: SodaxConstructor = SodaxInstance;
+/** The type of an instance. With no arguments it is the one that lists everything, as in v2. */
+export type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = InstanceOf<C, F>;
+
+/** Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. */
+export const isListedChainKey = (sodax: { readonly spoke: Pick<SpokeService, 'isListed'> }, chainKey: SpokeChainKey) =>
+  sodax.spoke.isListed(chainKey);

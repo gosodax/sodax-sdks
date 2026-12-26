@@ -2,6 +2,7 @@ import { ChainKeys, Sodax, SolverIntentStatusCode } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { acceptAnyToken, bySymbol, waitForSettlement } from './accept-any-token.js';
+import { chains, features } from '@sodax/sdk/all';
 
 const HUB_TX = '0x1111111111111111111111111111111111111111111111111111111111111111';
 const APP = '0x2222222222222222222222222222222222222222';
@@ -21,7 +22,7 @@ const RECEIPT = {
 };
 
 function setup(allowanceOk: boolean) {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
   const walletProvider = new EvmWalletProvider({
     privateKey: `0x${'01'.repeat(32)}`, // throwaway key, never funded
     chainId: ChainKeys.ARBITRUM_MAINNET,
@@ -113,13 +114,13 @@ describe('waitForSettlement', () => {
   };
 
   it('returns solved once getStatus reports SOLVED', async () => {
-    const sodax = new Sodax();
+    const sodax = new Sodax({ chains, features });
     statusSequence(sodax, [SolverIntentStatusCode.NOT_STARTED_YET, SolverIntentStatusCode.SOLVED]);
     await expect(waitForSettlement(sodax, HUB_TX, { intervalMs: 0 })).resolves.toBe('solved');
   });
 
   it('stops on FAILED instead of polling on', async () => {
-    const sodax = new Sodax();
+    const sodax = new Sodax({ chains, features });
     const spy = statusSequence(sodax, [SolverIntentStatusCode.FAILED]);
     await expect(waitForSettlement(sodax, HUB_TX, { intervalMs: 0 })).resolves.toBe('failed');
     expect(spy).toHaveBeenCalledOnce();
@@ -127,7 +128,7 @@ describe('waitForSettlement', () => {
 
   it('gives up when the budget runs out', async () => {
     vi.useFakeTimers();
-    const sodax = new Sodax();
+    const sodax = new Sodax({ chains, features });
     vi.spyOn(sodax.swaps, 'getStatus').mockResolvedValue({
       ok: true,
       value: { status: SolverIntentStatusCode.STARTED_NOT_FINISHED },

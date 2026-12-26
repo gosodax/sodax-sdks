@@ -14,11 +14,12 @@ import { silentLogger } from '../shared/logger.js';
 import type { RequestOverrideConfig } from './api-utils.js';
 import { abortingFetch, httpErrorResponse, okResponse, stubFetch } from '../test-utils/fetch.js';
 import { expectErr } from '../test-utils/result.js';
+import { chains, features } from '../all.js';
 
 // Every test routes through `global.fetch`; the mock is reset between tests so each `it` configures its own response.
 const mockFetch = stubFetch();
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 // `api.baseURL` is the gateway ROOT; the backend data API's own `/be` mount is appended by the service.
 // So request URLs are prefixed with DATA_API, while `getBaseURL()` reports ROOT.
 const ROOT = 'https://api.sodax.com/v1';
@@ -620,7 +621,7 @@ const STAGING_ROOT: HttpUrl = 'https://staging-api.sodax.example/v1';
 type ApiCall = (config?: RequestOverrideConfig) => Promise<unknown>;
 
 describe('one key, every service', () => {
-  const keyed = new Sodax({ apiKey: 'instance-key', logger: silentLogger });
+  const keyed = new Sodax({ chains, features, apiKey: 'instance-key', logger: silentLogger });
   const services: Array<[label: string, call: ApiCall]> = [
     ['data', config => keyed.backendApi.getAllConfig(config)],
     ['swaps', config => keyed.api.swaps.getTokens(config)],
@@ -671,6 +672,8 @@ describe('one key, every service', () => {
   it('lets an explicitly configured x-api-key header win over the instance key', async () => {
     // Sponsoring is excluded on purpose: it never inherits the shared headers.
     const configured = new Sodax({
+      chains,
+      features,
       apiKey: 'instance-key',
       api: { headers: { 'x-api-key': 'configured-header' } },
       logger: silentLogger,
@@ -701,6 +704,8 @@ describe('sponsoring inherits the instance key only for an allowed root', () => 
     // The sponsoring slice key wins over the instance key at the default root and at a custom origin.
     for (const baseURL of [undefined, CUSTOM_SPONSORING]) {
       const sodax = new Sodax({
+        chains,
+        features,
         apiKey: 'instance-key',
         api: { sponsoringApiConfig: { ...(baseURL ? { baseURL } : {}), apiKey: 'slice-key' } },
         logger: silentLogger,
@@ -709,10 +714,18 @@ describe('sponsoring inherits the instance key only for an allowed root', () => 
     }
 
     // Only the shared root moved: sponsoring never inherits a base URL, so it is still the origin the key belongs to.
-    const rootMoved = new Sodax({ apiKey: 'instance-key', api: { baseURL: STAGING_ROOT }, logger: silentLogger });
+    const rootMoved = new Sodax({
+      chains,
+      features,
+      apiKey: 'instance-key',
+      api: { baseURL: STAGING_ROOT },
+      logger: silentLogger,
+    });
     expect(await keySentTo(DEFAULT_SPONSORING_API_ENDPOINT, rootMoved)).toBe('instance-key');
 
     const sliceAtRoot = new Sodax({
+      chains,
+      features,
       apiKey: 'instance-key',
       api: { baseURL: STAGING_ROOT, sponsoringApiConfig: { baseURL: STAGING_ROOT } },
       logger: silentLogger,
@@ -721,12 +734,14 @@ describe('sponsoring inherits the instance key only for an allowed root', () => 
 
     // A trailing slash on a configured or per-request baseURL still matches; the wire URL is built from the trimmed base.
     const configured = new Sodax({
+      chains,
+      features,
       apiKey: 'instance-key',
       api: { sponsoringApiConfig: { baseURL: `${DEFAULT_SPONSORING_API_ENDPOINT}/` } },
       logger: silentLogger,
     });
     expect(await keySentTo(DEFAULT_SPONSORING_API_ENDPOINT, configured)).toBe('instance-key');
-    const perRequest = new Sodax({ apiKey: 'instance-key', logger: silentLogger });
+    const perRequest = new Sodax({ chains, features, apiKey: 'instance-key', logger: silentLogger });
     const config: RequestOverrideConfig = { baseURL: `${DEFAULT_SPONSORING_API_ENDPOINT}/` };
     expect(await keySentTo(DEFAULT_SPONSORING_API_ENDPOINT, perRequest, config)).toBe('instance-key');
   });
@@ -734,10 +749,12 @@ describe('sponsoring inherits the instance key only for an allowed root', () => 
   // The gate is re-evaluated per request because a `RequestOverrideConfig.baseURL` retargets the call
   // while keeping the service defaults — a baked-in key would ride along to the new origin.
   it('withholds the instance key from any other origin, re-evaluating the gate per request', async () => {
-    const plain = new Sodax({ apiKey: 'instance-key', logger: silentLogger });
+    const plain = new Sodax({ chains, features, apiKey: 'instance-key', logger: silentLogger });
     expect(await keySentTo(CUSTOM_SPONSORING, plain, { baseURL: CUSTOM_SPONSORING })).toBeNull();
 
     const customOrigin = new Sodax({
+      chains,
+      features,
       apiKey: 'instance-key',
       api: { baseURL: STAGING_ROOT, sponsoringApiConfig: { baseURL: CUSTOM_SPONSORING } },
       logger: silentLogger,

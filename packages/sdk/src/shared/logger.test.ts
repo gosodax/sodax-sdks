@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SodaxLogger } from '@sodax/types';
 import { consoleLogger, resolveLogger, silentLogger } from './logger.js';
 import { Sodax } from '../Sodax.js';
+import { chains, features } from '../all.js';
 
 describe('resolveLogger', () => {
   it("resolves undefined and 'console' to the console logger, 'silent' to the silent logger, and a custom instance unchanged", () => {
@@ -38,7 +39,7 @@ describe('consoleLogger', () => {
 describe('Sodax logger wiring', () => {
   it('uses a custom logger and keeps it across initialize()', async () => {
     const custom: SodaxLogger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const sodax = new Sodax({ logger: custom });
+    const sodax = new Sodax({ chains, features, logger: custom });
     expect(sodax.config.logger).toBe(custom);
 
     // The resolved sink lives outside the swappable SodaxConfig, so initialize() never replaces it.

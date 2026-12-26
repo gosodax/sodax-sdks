@@ -7,8 +7,9 @@ import {
   Sodax,
   spokeChainConfig,
 } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const hedera = sodax.spoke.evm.getPublicClient(ChainKeys.HEDERA_MAINNET);
 const robinhood = sodax.spoke.evm.getPublicClient(ChainKeys.ROBINHOOD_MAINNET);
 

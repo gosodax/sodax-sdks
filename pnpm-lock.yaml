@@ -221,6 +221,9 @@ importers:
       '@sodax/dapp-kit':
         specifier: workspace:*
         version: link:../../packages/dapp-kit
+      '@sodax/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       '@sodax/swaps-api':
         specifier: workspace:*
         version: link:../../packages/swaps-api
@@ -487,6 +490,9 @@ importers:
       '@sodax/dapp-kit':
         specifier: workspace:*
         version: link:../../packages/dapp-kit
+      '@sodax/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       '@sodax/wallet-sdk-react':
         specifier: workspace:*
         version: link:../../packages/wallet-sdk-react
@@ -542,6 +548,9 @@ importers:
       '@sodax/dapp-kit':
         specifier: workspace:*
         version: link:../../packages/dapp-kit
+      '@sodax/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       '@sodax/types':
         specifier: workspace:*
         version: link:../../packages/types

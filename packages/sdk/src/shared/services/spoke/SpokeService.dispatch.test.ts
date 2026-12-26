@@ -11,12 +11,13 @@ import { keccak256 } from 'viem';
 import { Sodax } from '../../../Sodax.js';
 import parity from '../../utils/conversion-parity.fixture.json' with { type: 'json' };
 import recorded from './SpokeService.dispatch.fixture.json' with { type: 'json' };
+import { chains, features } from '../../../all.js';
 
 const FIXTURE_PATH = fileURLToPath(new URL('./SpokeService.dispatch.fixture.json', import.meta.url));
 const UNKNOWN_CHAIN_KEY = 'not-a-chain';
 const HUB_WALLET = '0x1111111111111111111111111111111111111111';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const spoke = sodax.spoke;
 
 const services: Record<string, object> = {

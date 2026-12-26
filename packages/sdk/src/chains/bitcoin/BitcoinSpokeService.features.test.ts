@@ -7,6 +7,7 @@ import { Sodax } from '../../Sodax.js';
 import { expectErr } from '../../test-utils/result.js';
 import { encodeRecipient } from '../../shared/utils/shared-utils.js';
 import type { CreateIntentParams } from '../../features/swaps/SwapService.js';
+import { chains, features } from '../../all.js';
 
 const CHAIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BTC = bitcoinSupportedTokens.BTC;
@@ -16,7 +17,7 @@ const EVM_USER = '0x1111111111111111111111111111111111111111';
 const ARB_USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
 
 describe('bridge', () => {
-  const sodax = new Sodax({ logger: 'silent' });
+  const sodax = new Sodax({ chains, features, logger: 'silent' });
   const params = (amount: bigint) => ({
     srcChainKey: CHAIN,
     srcAddress: OWNER,
@@ -34,7 +35,7 @@ describe('bridge', () => {
 });
 
 describe('money market', () => {
-  const sodax = new Sodax({ logger: 'silent' });
+  const sodax = new Sodax({ chains, features, logger: 'silent' });
   const transferAbi = [
     {
       type: 'function',
@@ -100,7 +101,7 @@ describe('swap', () => {
     params: CreateIntentParams<SpokeChainKey>,
     solverApiEndpoint: HttpUrl = 'https://api.example.com/v1/intent',
   ) => {
-    const sodax = new Sodax({ logger: 'silent', solver: { solverApiEndpoint } });
+    const sodax = new Sodax({ chains, features, logger: 'silent', solver: { solverApiEndpoint } });
     const pastValidation = vi
       .spyOn(sodax.hubProvider, 'getUserHubWalletAddress')
       .mockRejectedValue(new Error('past validation'));

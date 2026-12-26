@@ -90,17 +90,17 @@ test('flags an import of an index that lists every family', () => {
 });
 
 test('lets a chain test build the whole instance, and nothing else in a chain folder', () => {
-  const whole = { ...FAMILIES, 'Sodax.ts': 'export const sodax = 1;\n', 'all.ts': 'export const chains = 1;\n' };
-  const source = "import { sodax } from '../../Sodax.js';";
+  const whole = { ...FAMILIES, 'Sodax.ts': 'export const Sodax = 1;\n', 'all.ts': 'export const chains = 1;\n' };
+  const source = "import { Sodax } from '../../Sodax.js';\nimport { chains } from '../../all.js';";
   assert.deepEqual(check({ ...whole, 'chains/tron/TronSpokeService.test.ts': source }), []);
   const shipped = file('chains', 'tron', 'address.ts');
   assert.deepEqual(check({ ...whole, 'chains/tron/address.ts': source }), [
-    `${shipped}:1 chain family "tron" imports every family through '../../Sodax.js'`,
+    `${shipped}:2 chain family "tron" imports every family through '../../all.js'`,
   ]);
   const test = file('chains', 'tron', 'TronSpokeService.test.ts');
   assert.deepEqual(
-    check({ ...whole, 'chains/tron/TronSpokeService.test.ts': "import { chains } from '../../all.js';" }),
-    [`${test}:1 chain family "tron" imports every family through '../../all.js'`],
+    check({ ...whole, 'chains/tron/TronSpokeService.test.ts': "import { xrp } from '../../index.js';" }),
+    [`${test}:1 chain family "tron" imports every family through '../../index.js'`],
   );
 });
 
@@ -217,7 +217,7 @@ const CHAINS = {
   'index.ts': "export * from './chains/index.js';\n",
   'chains/index.ts': "export * from './tron/index.js';\nexport * from './xrp/index.js';\n",
   'all.ts': "import { tron } from './chains/tron/tron-utils.js';\nexport const chains = { tron };\n",
-  'Sodax.ts': "import { chains } from './all.js';\nexport const sodax = chains;\n",
+  'Sodax.ts': 'export const Sodax = 1;\n',
   'chains/tron/index.ts': "export * from './tron-utils.js';\n",
   'chains/tron/tron-utils.ts':
     "import { TronWeb } from 'tronweb';\nimport { keccak256 } from 'viem';\nexport const tron = 1;\n",
@@ -357,6 +357,13 @@ test('fails on a list entry that matches nothing, and on one without a reason', 
   ]);
 });
 
+test('flags every chain type loaded into the file that creates an instance, which is core', () => {
+  const source = "import { chains } from './all.js';\nexport const Sodax = chains;\n";
+  assert.deepEqual(checkCore({ 'Sodax.ts': source }), [
+    `${file('Sodax.ts')}:1 loads every chain type through './all.js'`,
+  ]);
+});
+
 test('flags a chain folder or a chain library loaded into feature code and shared code', () => {
   const source = [
     "import { tron } from '../chains/tron/tron-utils.js';",
@@ -441,6 +448,14 @@ test('names the feature folder of a file, at any depth', () => {
 
 test('lets a feature load itself and core, and the files directly in src load every feature', () => {
   assert.deepEqual(checkFeatures({}), []);
+});
+
+test('flags a feature loaded into the file that creates an instance, which is core', () => {
+  const source = "import { SwapService } from './features/swaps/SwapService.js';\nexport const Sodax = SwapService;\n";
+  assert.deepEqual(checkFeatures({ 'Sodax.ts': source }), [
+    `${file('Sodax.ts')}:1 core loads the feature "swaps" through './features/swaps/SwapService.js'`,
+  ]);
+  assert.deepEqual(checkFeatures({ 'index.ts': source }), []);
 });
 
 test('flags a feature loaded into core and into a chain folder', () => {

@@ -24,8 +24,9 @@ import { erc20Abi } from './erc20.abi.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { computeSignedMessageHash } from '../../shared/services/spoke/mpc-message.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const monad = sodax.spoke.monad;
 
 const MONAD = 'monad' as const;
@@ -77,7 +78,7 @@ describe('what MonadSpokeService keeps between calls', () => {
     const made = new Set<unknown>();
 
     await expectDroppableCache({
-      make: () => new Sodax().spoke.monad,
+      make: () => new Sodax({ chains, features }).spoke.monad,
       ask: service => {
         const client = service.getPublicClient();
         made.add(client);

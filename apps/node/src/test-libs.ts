@@ -11,6 +11,7 @@
 import { encodeAddress, reverseEncodeAddress, serializeAddressData, Sodax } from '@sodax/sdk';
 import { PostConditionMode, StacksWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys } from '@sodax/types';
+import { chains, features } from '@sodax/sdk/all';
 
 let failed = false;
 const ok = (msg: string) => console.log('OK:', msg);
@@ -38,7 +39,7 @@ console.log('=== 1. sdk → libs/stacks/core (sync encode) ===');
 // the double-`0x` prefix bug fixed in 6ebc71fd.
 console.log('\n=== 2. sdk → libs/stacks/core (raw payload, regression for double-0x) ===');
 {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
   const stacksSpoke = sodax.spoke.getSpokeService(ChainKeys.STACKS_MAINNET);
 
   // Any valid 33-byte compressed secp256k1 public key works — used only

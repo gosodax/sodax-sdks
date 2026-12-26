@@ -12,6 +12,7 @@ import {
 } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import type { Address, Hex } from '@sodax/types';
+import { chains, features } from '@sodax/sdk/all';
 
 /**
  * Swap native S on Sonic into USDC on Ethereum and deposit it into the Flint RWA vault
@@ -52,7 +53,7 @@ const sonicWallet = new EvmWalletProvider({
   rpcUrl: SONIC_RPC_URL,
 });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 await sodax.initialize();
 
 /** Shared by both Ethereum pre-flight checks below — they hit the same RPC, so one client suffices. */

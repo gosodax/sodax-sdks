@@ -17,6 +17,7 @@ import {
 } from '../../test-utils/recordChainQuestions.js';
 import { Sodax } from '../../Sodax.js';
 import recorded from './features.questions.fixture.json' with { type: 'json' };
+import { chains, features } from '../../all.js';
 
 const FIXTURE_PATH = fileURLToPath(new URL('./features.questions.fixture.json', import.meta.url));
 
@@ -30,7 +31,7 @@ const SOURCES: readonly SpokeChainKey[] = [
 const AMOUNT = 1000n;
 const POOL_TOKEN = '0x5555555555555555555555555555555555555555';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const { ask, log } = recordChainQuestions(sodax);
 
 vi.spyOn(sodax.spoke, 'checkReleaseRecipient').mockImplementation(async params => {

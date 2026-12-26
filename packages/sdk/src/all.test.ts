@@ -15,7 +15,7 @@ import { Sodax } from './Sodax.js';
 
 type SpokeOnlyChainKey = Exclude<SpokeChainKey, HubChainKey>;
 
-const config = new Sodax().config;
+const config = new Sodax({ chains, features }).config;
 const connected = Object.values(chains).map(entry => entry.connect(config));
 const services = connected.reduce<Partial<ChainServices>>((all, { services }) => ({ ...all, ...services }), {});
 const contracts = connected.reduce<Partial<ChainContracts<SpokeOnlyChainKey>>>(

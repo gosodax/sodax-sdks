@@ -1,4 +1,5 @@
 import { ChainKeys, SodaxProvider, type SodaxOptions, createSodaxQueryClient } from '@sodax/dapp-kit';
+import { chains, features } from '@sodax/sdk/all';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { solanaRpcUrl, swapsApiKey, walletConnectProjectId } from './config';
@@ -8,7 +9,8 @@ const queryClient = createSodaxQueryClient();
 
 const sodaxConfig: SodaxOptions = {
   ...(swapsApiKey ? { apiKey: swapsApiKey } : {}),
-  chains: { [ChainKeys.SOLANA_MAINNET]: { rpcUrl: solanaRpcUrl } },
+  chains: { ...chains, solana: chains.solana.with({ [ChainKeys.SOLANA_MAINNET]: { rpcUrl: solanaRpcUrl } }) },
+  features,
 };
 
 const walletConfig: SodaxWalletConfig = {

@@ -125,7 +125,10 @@ async function main() {
   const tron = new TronSpokeService(cfg);
   log(`depositing ${AMOUNT_TRX} TRX (data=${DATA}) — mints wTRX to the derived hub wallet`);
 
-  const hubWallet = await new Sodax().hubProvider.getUserHubWalletAddress(sender, ChainKeys.TRON_MAINNET);
+  const hubWallet = await new Sodax({ chains: {}, features: {} }).hubProvider.getUserHubWalletAddress(
+    sender,
+    ChainKeys.TRON_MAINNET,
+  );
   const txHash = await tron.deposit({
     srcChainKey: 'tron',
     srcAddress: sender,

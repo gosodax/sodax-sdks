@@ -13,10 +13,11 @@ import { BridgeApi } from '@sodax/bridge-api';
 import { SwapsApi } from '@sodax/swaps-api';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys, Sodax, encodeAddress, serializeAddressData, spokeChainConfig } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
 console.log('Attempting to load @sodax/sdk in CommonJS...');
 
-const sdk = new Sodax();
+const sdk = new Sodax({ chains, features });
 console.log('SDK loaded:', typeof sdk);
 assert.strictEqual(typeof BridgeApi, 'function');
 assert.strictEqual(typeof SwapsApi, 'function');

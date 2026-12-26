@@ -26,7 +26,6 @@ import {
   type GetSpokeChainConfigType,
   type SodaxLogger,
   type PartnerFee,
-  type SodaxOptions,
   type LeverageYieldConfig,
 } from '@sodax/types';
 import { isAddress } from 'viem';
@@ -34,11 +33,13 @@ import type { BackendApiService } from '../../backendApi/BackendApiService.js';
 import { resolveLogger } from '../logger.js';
 import { noopAnalytics, type ResolvedAnalytics } from '../analytics.js';
 
+import type { ConfigOverrides } from './mergeSodaxConfig.js';
+
 export type ConfigServiceConstructorParams = {
   api: BackendApiService;
   config: SodaxConfig;
   /** Raw user overrides (not the merged config), re-applied over dynamic config so a fetch never clobbers them. */
-  userConfig?: SodaxOptions;
+  userConfig?: ConfigOverrides;
   /** Held outside the swappable `SodaxConfig` so a dynamic config fetch never replaces it. */
   logger?: SodaxLogger;
   /** Held outside the swappable `SodaxConfig`; defaults to the no-op (disabled) emitter. */
@@ -391,14 +392,13 @@ export class ConfigService {
     return this.leverageYield.partnerFee ?? this.fee;
   }
 
-  // Omitted flag resolves to ON here; the deprecated `swapsOptions` / `bridgeOptions` keys are honoured
-  // as a fallback so an existing explicit opt-out keeps the client-side path.
+  // An omitted flag resolves to ON here.
   get swapUseBackendSubmitTx(): boolean {
-    return this.swaps.useBackendSubmitTx ?? this.sodax.swapsOptions?.useBackendSubmitTx ?? true;
+    return this.swaps.useBackendSubmitTx ?? true;
   }
 
   get bridgeUseBackendSubmitTx(): boolean {
-    return this.bridge.useBackendSubmitTx ?? this.sodax.bridgeOptions?.useBackendSubmitTx ?? true;
+    return this.bridge.useBackendSubmitTx ?? true;
   }
 
   // ON by default: a backend non-success falls back to the client-side relay. No deprecated fallback key.

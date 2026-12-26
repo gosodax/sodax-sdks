@@ -29,6 +29,7 @@ import 'dotenv/config';
 import { type Address, type Hex, formatUnits } from 'viem';
 import { ChainKeys, type EvmChainKey, Sodax, type SpokeChainKey } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
+import { chains, features } from '@sodax/sdk/all';
 
 // ─── Env / clients ────────────────────────────────────────────────────────
 
@@ -42,7 +43,7 @@ if (!PRIVATE_KEY.startsWith('0x')) throw new Error('EVM_PRIVATE_KEY must start w
 // RPCs come from the per-chain `rpcUrl` shipped in `@sodax/types` (`spokeChainConfig`).
 // Override via SPOKE_RPC / SONIC_RPC env vars only when you need a custom provider —
 // public defaults rate-limit aggressively but are fine for smoke tests.
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const SPOKE_RPC = (process.env.SPOKE_RPC ?? sodax.config.getChainConfig(SPOKE_CHAIN_KEY as EvmChainKey).rpcUrl) as
   | `http${string}`
   | undefined;

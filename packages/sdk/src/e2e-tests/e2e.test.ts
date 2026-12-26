@@ -5,11 +5,12 @@ import { createPublicClient, http, type Address } from 'viem';
 import { sonic } from 'viem/chains';
 import { vaultTokenAbi } from '../shared/abis/vaultToken.abi.js';
 import { Sodax } from '../index.js';
+import { chains, features } from '../all.js';
 
 describe('e2e', () => {
   /** Hits live Sonic mainnet to check that the static config in `@sodax/types` matches on-chain state. */
 
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
 
   const sonicPublicClient = createPublicClient({
     chain: sonic,

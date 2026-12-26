@@ -3,6 +3,7 @@ import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bySymbol } from './accept-any-token.js';
 import { borrowToNetwork, supplyFromBase } from './lending-spoke.js';
+import { chains, features } from '@sodax/sdk/all';
 
 const USER = '0x3333333333333333333333333333333333333333';
 const RECEIPT = {
@@ -21,7 +22,7 @@ const RECEIPT = {
 };
 
 const setup = () => ({
-  sodax: new Sodax(),
+  sodax: new Sodax({ chains, features }),
   walletProvider: new EvmWalletProvider({
     privateKey: `0x${'01'.repeat(32)}`, // throwaway key, never funded
     chainId: ChainKeys.BASE_MAINNET,

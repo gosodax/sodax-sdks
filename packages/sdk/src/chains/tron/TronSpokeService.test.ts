@@ -26,8 +26,9 @@ import {
 import { abortingFetch } from '../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
 import { nativeTransferRaw, trc20TransferRaw } from './tron-test-fixtures.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const tron = sodax.spoke.tron;
 
 const TRON = 'tron' as const;

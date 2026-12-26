@@ -36,8 +36,9 @@ import { Sodax } from '../../Sodax.js';
 import { expectOk } from '../../test-utils/result.js';
 import { expectDroppableCache } from '../../test-utils/cache.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const stacksSpoke = sodax.spoke.stacks;
 
 const STACKS = ChainKeys.STACKS_MAINNET;
@@ -292,7 +293,7 @@ describe('what StacksSpokeService keeps between calls', () => {
     vi.stubGlobal('fetch', fetchSpy);
 
     await expectDroppableCache({
-      make: () => new Sodax().spoke.stacks,
+      make: () => new Sodax({ chains, features }).spoke.stacks,
       ask: async service => {
         vi.spyOn(service, 'getImplContractAddress').mockResolvedValue(STACKS_ASSET_MGR_IMPL);
         await service.deposit({

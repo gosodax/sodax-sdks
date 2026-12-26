@@ -5,8 +5,9 @@ import { ChainKeys, type IEvmWalletProvider } from '@sodax/types';
 import { isIndeterminateOutcomeError } from '../../errors/IndeterminateOutcomeError.js';
 import { Sodax } from '../../Sodax.js';
 import { HEDERA_DEFAULT_MIRROR_NODE_URL, hederaTokenId } from './HederaSpokeService.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const hedera = sodax.spoke.hedera;
 
 const HBAR = '0x0000000000000000000000000000000000000000';

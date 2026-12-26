@@ -2,8 +2,9 @@ import { spokeChainConfig, type XToken } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
 import { Sodax } from '../../index.js';
 import { resolvePositionFundingAddress } from './positionFunding.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const HUB = sodax.hubProvider.chainConfig.chain.key;
 const CHAINS = Object.keys(spokeChainConfig) as (keyof typeof spokeChainConfig)[];
 

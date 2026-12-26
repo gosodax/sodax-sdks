@@ -7,8 +7,9 @@ import { Sodax } from '../../../Sodax.js';
 import * as IntentRelayApiService from '../intentRelay/IntentRelayApiService.js';
 import type { HubRelease } from '../mpcRelay/MpcRelayApiService.js';
 import * as hubRelease from '../mpcRelay/hubRelease.js';
+import { chains, features } from '../../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const spoke = sodax.spoke;
 
 const ARBITRUM = '0xa4b1.arbitrum' satisfies SpokeChainKey;

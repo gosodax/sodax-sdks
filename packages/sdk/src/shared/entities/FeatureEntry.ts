@@ -21,7 +21,6 @@ import type { RecoveryService } from '../../features/recovery/RecoveryService.js
 import type { SponsoringService } from '../../features/sponsoring/SponsoringService.js';
 import type { StakingService } from '../../features/staking/StakingService.js';
 import type { SwapService } from '../../features/swaps/SwapService.js';
-import type { ChainTypeName } from '../chain/ChainEntry.js';
 import type { ConfigService } from '../config/ConfigService.js';
 import type { SpokeService } from '../services/spoke/SpokeService.js';
 import { type TakesSettings, configurable } from './Configurable.js';
@@ -60,11 +59,14 @@ export type FeatureSettings = {
   readonly dex: DeepPartial<DexDefaultConfig>;
 };
 
+/** The chain type a feature cannot work without. Listing the feature without it is a compile error. */
+export type FeatureNeeds = { readonly sponsoring: 'stellar' };
+
 type FeatureParts<F extends FeatureName> = {
   /** Found in a bundle exactly when the feature's code is in it. */
   readonly marker: string;
-  /** The chain types the feature cannot work without. */
-  readonly requires: readonly ChainTypeName[];
+  /** The chain types the feature cannot work without, as {@link FeatureNeeds} says. */
+  readonly requires: F extends keyof FeatureNeeds ? readonly [FeatureNeeds[F]] : readonly [];
   readonly create: (core: CoreServices) => FeatureServices[F];
 };
 
