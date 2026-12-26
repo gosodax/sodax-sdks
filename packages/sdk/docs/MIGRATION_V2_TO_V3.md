@@ -541,7 +541,9 @@ function quote(sodax: Sodax<typeof chains, typeof features>) {}
 ### What is not listed
 
 - Reading a feature or chain service that is not listed, such as `sodax.moneyMarket` or `sodax.spoke.solana`, is a compile error, and at run time it throws with the import line to add.
-- A call that would act on a chain whose chain type is not listed returns `VALIDATION_FAILED` before any request, with `context.reason` set to `chain-not-listed` and `context.nextAction` giving the fix. `isListedChainKey(sodax, chainKey)` says whether an instance acts on a chain.
+- A parameter that names the chain a call acts on accepts the chains of the listed chain types and the hub, so starting a swap on a Solana chain is a compile error on an instance that lists `evm`. A parameter that names where a call delivers accepts every chain. An instance made from `@sodax/sdk/all`, and `Sodax` written as a type with no arguments, accept every chain key, so v2 code compiles unchanged against them.
+- A chain key typed `SpokeChainKey`, from a route or a selector, is narrowed with `isListedChainKey(sodax, chainKey)` before a call acts on it. `ListedChainKey<typeof sodax>` is the type of the chain keys an instance acts on. See [The chains a call acts on](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#the-chains-a-call-acts-on).
+- A call from JavaScript, or with a chain key the compiler cannot see through, that would act on a chain whose chain type is not listed returns `VALIDATION_FAILED` before any request, with `context.reason` set to `chain-not-listed` and `context.nextAction` giving the fix.
 - `sponsoring` needs `stellar` beside it.
 
 ### Moved names

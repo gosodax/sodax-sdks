@@ -8,7 +8,7 @@ Core SODAX SDK. `Sodax` (`src/Sodax.ts`) is the facade, built from the entries h
 - Request payload chain keys drive both TypeScript narrowing and spoke selection. Route chain-specific work through `this.spoke`; never construct a chain provider in a feature service.
 - Read chain and token config through `ConfigService`; never copy lists. The backend fetch in `initialize()` is disabled under `TODO(config-v2)`, so packaged defaults plus constructor overrides are what runs.
 - Inject shared dependencies through the constructor; do not import singletons.
-- A method that acts on a chain first calls `this.spoke.assertListed(chainKey, …)`: a chain type the instance was not given is refused before any request, a destination never.
+- A method that acts on a chain types it `K extends Keys` and first calls `this.spoke.assertListed(chainKey, …)`: an unlisted chain type is refused before any request, a destination never.
 - An instance holds no state that outlives a call: `scripts/instance-state.json` lists every field written after construction.
 - Backend request/response types stay JSON-safe: amounts are strings.
 - Log through `this.config.logger`.

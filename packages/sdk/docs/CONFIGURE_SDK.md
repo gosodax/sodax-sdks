@@ -31,6 +31,29 @@ const sodax = new Sodax({ chains, features });
 
 Examples on this page that show one setting write `new Sodax({ chains, features, ... })` for the two records your app already holds.
 
+### The chains a call acts on
+
+The compiler follows the list. A parameter that names the chain a call acts on, where it signs, sends or reads, accepts the chains of the listed chain types and the hub. A parameter that names where a call delivers accepts every chain. An instance made from `@sodax/sdk/all`, and `Sodax` written as a type with no arguments, accept every chain in both places.
+
+```typescript
+import { Sodax, isListedChainKey, type ListedChainKey, type SpokeChainKey } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
+
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
+
+// The EVM chains and the hub.
+type AppChainKey = ListedChainKey<typeof sodax>;
+
+// A chain key that arrives at run time, from a route or a selector, is narrowed first.
+function limitOn(chainKey: SpokeChainKey, token: string) {
+  if (!isListedChainKey(sodax, chainKey)) return undefined;
+  return sodax.spoke.getLimit(token, chainKey);
+}
+```
+
+Starting a swap on a Solana chain is a compile error on this instance, and a swap from Base that pays out on Solana compiles. A call from JavaScript, or with a chain key the compiler cannot see through, is refused at run time as before: `VALIDATION_FAILED` with `context.reason` set to `chain-not-listed`. The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
+
 ### Settings
 
 A setting of one chain type or one feature goes on its entry: `evm.with({ [chainKey]: settings })` and `swaps.with(settings)`. The settings that belong to no entry stay on `new Sodax`: the `logger` sink (see [LOGGING.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LOGGING.md)), the opt-in `analytics` tracker (see [Analytics](#analytics)), the global partner `fee`, `apiKey`, `hub`, `api`, `solver` and `relay`. The `logger`, `analytics` and global `fee` are kept off the data contract: they are resolved once and never fetched from or overwritten by the backend config. `useBackendSubmitTx` is a setting of the `swaps`, `bridge` and `leverageYield` entries, alongside `partnerFee`; the effective value is resolved on `ConfigService` — `sodax.config.swapUseBackendSubmitTx` / `sodax.config.bridgeUseBackendSubmitTx` / `sodax.config.leverageYieldUseBackendSubmitTx` (all default `true`). The SDK merges your settings with the packaged static defaults ([`sodaxConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts)) using a recursive `deepMerge`. Omitted keys keep their default values.
