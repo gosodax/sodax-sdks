@@ -488,6 +488,19 @@ test('flags a feature loaded into another feature, and not its types', () => {
   ]);
 });
 
+test('flags a feature loaded on demand outside its folder, by core or by another feature', () => {
+  const lazy = "export const load = () => import('../features/swaps/SwapService.js');\n";
+  const files = { 'shared/assemble.ts': lazy, 'features/dex/DexService.ts': lazy.replace('../features/', '../') };
+  assert.deepEqual(checkFeatures(files), [
+    `${file('shared', 'assemble.ts')}:1 core loads the feature "swaps" through '../features/swaps/SwapService.js'`,
+    `${file('features', 'dex', 'DexService.ts')}:1 the feature "dex" loads the feature "swaps" through '../swaps/SwapService.js'`,
+  ]);
+  assert.deepEqual(
+    checkFeatures({ 'features/swaps/quote.ts': "export const load = () => import('./SwapService.js');\n" }),
+    [],
+  );
+});
+
 test('lets a test load another feature', () => {
   const source = "import { SwapService } from '../swaps/SwapService.js';\n";
   assert.deepEqual(checkFeatures({ 'features/dex/DexService.test.ts': source }), []);
