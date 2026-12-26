@@ -56,7 +56,9 @@ function limitOn(chainKey: SpokeChainKey, token: string) {
 }
 ```
 
-Starting a swap on a Solana chain is a compile error on this instance, and a swap from Base that pays out on Solana compiles. A call from JavaScript, or with a chain key the compiler cannot see through, is refused at run time as before: `VALIDATION_FAILED` with `context.reason` set to `chain-not-listed`. So is a chain type that sits under an optional key of `chains`: the compiler cannot see whether it was given, so the call compiles. On a type that lists every chain type `isListedChainKey` answers and narrows nothing. The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
+Starting a swap on a Solana chain is a compile error on this instance, and a swap from Base that pays out on Solana compiles. A call from JavaScript, or with a chain key the compiler cannot see through, is refused at run time as before: `VALIDATION_FAILED` with `context.reason` set to `chain-not-listed`.
+
+`isListedChainKey` asks the instance and narrows by its type, so narrow with the instance's own type. On a type that lists every chain type it answers and narrows nothing. A chain type under an optional key of `chains` is not typed as listed, like its service. A value can hold an instance that lists more than its type says, because an instance that lists everything is accepted where an app's own type is required, and the answer is then yes for a chain the type does not name. The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
 
 ### Settings
 

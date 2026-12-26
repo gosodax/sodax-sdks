@@ -50,8 +50,6 @@ type Features = Partial<FeatureEntries>;
 
 /** The keys a record certainly has. An optional key may be missing, so it does not count. */
 type Listed<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
-/** The keys of `T` that can hold an entry: those of `Listed`, and the optional ones. */
-type Named<T> = { [K in keyof T]-?: [T[K]] extends [undefined] ? never : K }[keyof T];
 
 /** `T`, with every key that `Shape` does not have refused. */
 type OnlyKeysOf<T, Shape> = T & { readonly [K in Exclude<keyof T, keyof Shape>]: never };
@@ -213,11 +211,8 @@ class SodaxInstance {
 
 type UnlistedChainTypes<C> = Exclude<ChainTypeName, Listed<C>>;
 type ServicesOfUnlisted<C> = { [T in UnlistedChainTypes<C>]: keyof ChainServicesOf<T> }[UnlistedChainTypes<C>];
-/**
- * The chain keys an instance made of the chain types `C` acts on: the hub's, and those of each chain type. A chain
- * type under an optional key counts, because the compiler cannot see it: the instance refuses it when it was not given.
- */
-type KeysOf<C> = HubChainKey | ChainKeysOf<Named<C> & ChainTypeName>;
+/** The chain keys an instance made of the chain types `C` certainly acts on: the hub's, and those of each chain type. */
+type KeysOf<C> = HubChainKey | ChainKeysOf<Listed<C> & ChainTypeName>;
 
 /** `sodax.spoke` without the services of the chain types that are not listed. */
 type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never]
@@ -238,16 +233,20 @@ export type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureE
 /** What the guard needs of an instance: its answer at run time, and a call that takes the chain it acts on. */
 type ListsChains = { readonly spoke: Pick<SpokeService, 'isListed' | 'getLimit'> };
 
-/** The chain keys the instance of type `S` acts on. Read from a call of `S` that takes the chain it acts on. */
-export type ListedChainKey<S extends ListsChains> = S extends {
-  readonly spoke: { getLimit(token: string, chainId: infer Keys): unknown };
-}
+/**
+ * The chain keys an instance of type `S` certainly acts on, read from a call of `S` that takes the chain it acts on.
+ * For a union of instance types they are the keys every member has.
+ */
+export type ListedChainKey<S extends ListsChains> = [S] extends [
+  { readonly spoke: { getLimit(token: string, chainId: infer Keys): unknown } },
+]
   ? Keys
   : never;
 
 /**
- * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key
- * to those of the instance's type. Where that type lists every chain type there is nothing to narrow.
+ * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key to
+ * those of the type of `sodax`, and narrows nothing where that type lists every chain type. A value can hold an
+ * instance that lists more than its type says, and the answer is then yes for a chain the type does not name.
  */
 export function isListedChainKey(sodax: { readonly spoke: SpokeService }, chainKey: SpokeChainKey): boolean;
 export function isListedChainKey<S extends ListsChains>(

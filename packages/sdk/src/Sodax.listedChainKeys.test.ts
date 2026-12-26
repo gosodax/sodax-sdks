@@ -98,19 +98,31 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     expect(keyLength(evmAloneAsV2, ChainKeys.SOLANA_MAINNET)).toBe(ChainKeys.SOLANA_MAINNET.length);
   });
 
-  it('counts a chain type under an optional key, and the instance refuses it when it was not given', async () => {
+  it('does not count a chain type under an optional key, like its service', async () => {
     const mayListSolana = (chains: { evm: typeof evm; solana?: typeof solana }) =>
       new Sodax({ chains, features: { swaps } });
     const without = mayListSolana({ evm });
-    const withSolana = mayListSolana({ evm, solana });
 
+    // @ts-expect-error a chain type that may be missing is not typed as listed
     const limit = await without.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET);
     expect(limit).toMatchObject({ ok: false, error: { message: expect.stringContaining(NOT_LISTED) } });
-    const solanaKey: ListedChainKey<typeof without> = ChainKeys.SOLANA_MAINNET;
-    expect(isListedChainKey(without, solanaKey)).toBe(false);
-    expect(isListedChainKey(withSolana, solanaKey)).toBe(true);
     // @ts-expect-error a service that may be missing is not typed as present
     expect(() => without.spoke.solana).toThrow('solana');
+  });
+
+  it('takes the chain keys every member of a union of instance types has', () => {
+    const either = (sodax: typeof evmAlone | typeof evmAndSolana, key: SpokeChainKey) => {
+      if (!isListedChainKey(sodax, key)) return key.length;
+      // @ts-expect-error solana is not listed by every member
+      const solanaKey: typeof ChainKeys.SOLANA_MAINNET = key;
+      return solanaKey;
+    };
+    expect(either(evmAlone, ChainKeys.SOLANA_MAINNET)).toBe(ChainKeys.SOLANA_MAINNET.length);
+  });
+
+  it('says yes for a chain the type does not name when the value holds an instance that lists more', () => {
+    const asTheApp: typeof evmAlone = everything;
+    expect(isListedChainKey(asTheApp, ChainKeys.SOLANA_MAINNET)).toBe(true);
   });
 
   it('needs an instance whose type carries its chain keys', () => {

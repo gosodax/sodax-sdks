@@ -7614,7 +7614,7 @@ type IntentTxResult<K extends import('@sodax/types').SpokeChainKey, Raw extends 
     tx: SpokeOperationReturnType<K, Raw, Op>;
     relayData: RelayExtraData;
 };
-type KeysOf<C> = import('@sodax/types').HubChainKey | ChainKeysOf<Named<C> & ChainTypeName>;
+type KeysOf<C> = import('@sodax/types').HubChainKey | ChainKeysOf<Listed<C> & ChainTypeName>;
 type LendingPoolServiceConstructorParams = {
     hubProvider: HubProvider;
     config: ConfigService;
@@ -7759,11 +7759,15 @@ type LimitOrderActionParams<K extends import('@sodax/types').SpokeChainKey, Raw 
 type Listed<T> = {
     [K in keyof T]-?: undefined extends T[K] ? never : K;
 }[keyof T];
-type ListedChainKey<S extends ListsChains> = S extends {
-    readonly spoke: {
-        getLimit(token: string, chainId: infer Keys): unknown;
-    };
-} ? Keys : never;
+type ListedChainKey<S extends ListsChains> = [
+    S
+] extends [
+    {
+        readonly spoke: {
+            getLimit(token: string, chainId: infer Keys): unknown;
+        };
+    }
+] ? Keys : never;
 type ListsChains = {
     readonly spoke: Pick<SpokeService, 'isListed' | 'getLimit'>;
 };
@@ -7900,13 +7904,6 @@ type MpcWithdrawalSettlement = {
     trackingId: string;
     dstChainTxHash: string;
 };
-type Named<T> = {
-    [K in keyof T]-?: [
-        T[K]
-    ] extends [
-        undefined
-    ] ? never : K;
-}[keyof T];
 type OnlyKeysOf<T, Shape> = T & {
     readonly [K in Exclude<keyof T, keyof Shape>]: never;
 };
