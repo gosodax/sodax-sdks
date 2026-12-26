@@ -59,6 +59,7 @@ import {
   readHubReleaseRecord,
   waitForPaidHubRelease,
 } from '../../shared/services/mpcRelay/hubRelease.js';
+import { waitWhileNotifying } from '../../shared/services/mpcRelay/waitWhileNotifying.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
@@ -253,23 +254,23 @@ export class MonadSpokeService implements MpcRelaySettlement {
 
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
     // `/notify` accepts a tx before it is confirmed and never re-checks, so re-notify (idempotent).
-    void notify(this.relayApiUrl, this.chainId, txHash);
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, this.chainId, txHash);
-    }, MONAD_RENOTIFY_INTERVAL_MS);
-
-    try {
-      const budgetMs = Math.max(resolveTimeoutMs(timeout, 0), MONAD_SETTLEMENT_FLOOR_MS);
-      const depositId = await this.depositIdFor(txHash, { waitMs: budgetMs });
-      return await waitForDeposit(this.relayApiUrl, depositId, {
-        timeout: budgetMs,
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } catch (error) {
-      return { ok: false, error };
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: this.chainId, txHash },
+      MONAD_RENOTIFY_INTERVAL_MS,
+      async () => {
+        void notify(this.relayApiUrl, this.chainId, txHash);
+        try {
+          const budgetMs = Math.max(resolveTimeoutMs(timeout, 0), MONAD_SETTLEMENT_FLOOR_MS);
+          const depositId = await this.depositIdFor(txHash, { waitMs: budgetMs });
+          return await waitForDeposit(this.relayApiUrl, depositId, {
+            timeout: budgetMs,
+            pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+          });
+        } catch (error) {
+          return { ok: false, error };
+        }
+      },
+    );
   }
 
   public async getDepositRecord(txHash: string): Promise<Result<DepositRecord>> {
