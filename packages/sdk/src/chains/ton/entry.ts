@@ -1,10 +1,10 @@
 import { TON_CHAIN_KEYS } from '@sodax/types';
 import { contractsFor } from '../../shared/chain/ChainContract.js';
-import type { ChainEntry } from '../../shared/chain/ChainEntry.js';
+import { chainEntry } from '../../shared/chain/ChainEntry.js';
 import { tonContract } from './contract.js';
 import { TonSpokeService } from './TonSpokeService.js';
 
-export const ton: ChainEntry<'ton'> = {
+export const ton = chainEntry<'ton'>({
   marker: 'sodax:chain:ton',
   connect: config => {
     const service = new TonSpokeService(config);
@@ -13,4 +13,4 @@ export const ton: ChainEntry<'ton'> = {
       contracts: contractsFor(TON_CHAIN_KEYS, tonContract(service)),
     };
   },
-};
+});

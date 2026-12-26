@@ -694,27 +694,19 @@
       "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
     },
     "verifyTxHash": {
-      "calls": [
-        "sui.waitForTransactionReceipt({\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["sui.waitForTransactionReceipt({\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"],
       "outcome": "ok true"
     },
     "verifyTxHash, transaction failed": {
-      "calls": [
-        "sui.waitForTransactionReceipt({\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["sui.waitForTransactionReceipt({\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"],
       "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
     },
     "verifyTxHash, receipt unreadable": {
-      "calls": [
-        "sui.waitForTransactionReceipt({\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["sui.waitForTransactionReceipt({\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"],
       "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
     },
     "verifyTxHash, service fails": {
-      "calls": [
-        "sui.waitForTransactionReceipt({\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["sui.waitForTransactionReceipt({\"chainKey\":\"sui\",\"txHash\":\"0xabc\"})"],
       "outcome": "throws Error: sui.waitForTransactionReceipt failed"
     },
     "getLimit": {
@@ -1010,27 +1002,19 @@
       "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
     },
     "verifyTxHash": {
-      "calls": [
-        "solana.waitForTransactionReceipt({\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["solana.waitForTransactionReceipt({\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"],
       "outcome": "ok true"
     },
     "verifyTxHash, transaction failed": {
-      "calls": [
-        "solana.waitForTransactionReceipt({\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["solana.waitForTransactionReceipt({\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"],
       "outcome": "ok true"
     },
     "verifyTxHash, receipt unreadable": {
-      "calls": [
-        "solana.waitForTransactionReceipt({\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["solana.waitForTransactionReceipt({\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"],
       "outcome": "ok true"
     },
     "verifyTxHash, service fails": {
-      "calls": [
-        "solana.waitForTransactionReceipt({\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["solana.waitForTransactionReceipt({\"chainKey\":\"solana\",\"txHash\":\"0xabc\"})"],
       "outcome": "error Error: solana.waitForTransactionReceipt failed"
     },
     "getLimit": {
@@ -1122,27 +1106,19 @@
       "outcome": "error Error: stellar.requestTrustline failed"
     },
     "verifyTxHash": {
-      "calls": [
-        "stellar.waitForTransactionReceipt({\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["stellar.waitForTransactionReceipt({\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"],
       "outcome": "ok true"
     },
     "verifyTxHash, transaction failed": {
-      "calls": [
-        "stellar.waitForTransactionReceipt({\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["stellar.waitForTransactionReceipt({\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"],
       "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
     },
     "verifyTxHash, receipt unreadable": {
-      "calls": [
-        "stellar.waitForTransactionReceipt({\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["stellar.waitForTransactionReceipt({\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"],
       "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
     },
     "verifyTxHash, service fails": {
-      "calls": [
-        "stellar.waitForTransactionReceipt({\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["stellar.waitForTransactionReceipt({\"chainKey\":\"stellar\",\"txHash\":\"0xabc\"})"],
       "outcome": "throws Error: stellar.waitForTransactionReceipt failed"
     },
     "getLimit": {
@@ -1438,51 +1414,35 @@
       "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
     },
     "verifyTxHash": {
-      "calls": [
-        "near.waitForTransactionReceipt({\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["near.waitForTransactionReceipt({\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"],
       "outcome": "ok true"
     },
     "verifyTxHash, transaction failed": {
-      "calls": [
-        "near.waitForTransactionReceipt({\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["near.waitForTransactionReceipt({\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"],
       "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
     },
     "verifyTxHash, receipt unreadable": {
-      "calls": [
-        "near.waitForTransactionReceipt({\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["near.waitForTransactionReceipt({\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"],
       "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
     },
     "verifyTxHash, service fails": {
-      "calls": [
-        "near.waitForTransactionReceipt({\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["near.waitForTransactionReceipt({\"chainKey\":\"near\",\"txHash\":\"0xabc\"})"],
       "outcome": "throws Error: near.waitForTransactionReceipt failed"
     },
     "getLimit": {
-      "calls": [
-        "near.getLimit(\"NEAR\", \"near\")"
-      ],
+      "calls": ["near.getLimit(\"NEAR\", \"near\")"],
       "outcome": "ok \"5n\""
     },
     "getLimit, service fails": {
-      "calls": [
-        "near.getLimit(\"NEAR\", \"near\")"
-      ],
+      "calls": ["near.getLimit(\"NEAR\", \"near\")"],
       "outcome": "error Error: near.getLimit failed"
     },
     "getAvailable": {
-      "calls": [
-        "near.getAvailable(\"NEAR\", \"near\")"
-      ],
+      "calls": ["near.getAvailable(\"NEAR\", \"near\")"],
       "outcome": "ok \"6n\""
     },
     "getAvailable, service fails": {
-      "calls": [
-        "near.getAvailable(\"NEAR\", \"near\")"
-      ],
+      "calls": ["near.getAvailable(\"NEAR\", \"near\")"],
       "outcome": "error Error: near.getAvailable failed"
     }
   },
@@ -1875,27 +1835,19 @@
       "outcome": "error Error: [SpokeService.buildApproveTxs] Only hub (Sonic), EVM spokes, and Stellar are supported"
     },
     "verifyTxHash": {
-      "calls": [
-        "stacks.waitForTransactionReceipt({\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["stacks.waitForTransactionReceipt({\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"],
       "outcome": "ok true"
     },
     "verifyTxHash, transaction failed": {
-      "calls": [
-        "stacks.waitForTransactionReceipt({\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["stacks.waitForTransactionReceipt({\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"],
       "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
     },
     "verifyTxHash, receipt unreadable": {
-      "calls": [
-        "stacks.waitForTransactionReceipt({\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["stacks.waitForTransactionReceipt({\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"],
       "outcome": "error Error: TRANSACTION_VERIFICATION_FAILED"
     },
     "verifyTxHash, service fails": {
-      "calls": [
-        "stacks.waitForTransactionReceipt({\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"
-      ],
+      "calls": ["stacks.waitForTransactionReceipt({\"chainKey\":\"stacks\",\"txHash\":\"0xabc\"})"],
       "outcome": "throws Error: stacks.waitForTransactionReceipt failed"
     },
     "getLimit": {

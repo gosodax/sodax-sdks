@@ -1,12 +1,10 @@
 // One settings value for every chain type, for every feature that has settings and for the hub, written as v2 takes
 // them. An entry's `.with()` takes the same value, so each case is expressed once and built both ways.
-import { ChainKeys, type PartnerFee, type SodaxOptions } from '@sodax/types';
-import type { ChainTypeName } from '../shared/chain/ChainEntry.js';
+import { ChainKeys, type HttpUrl, type PartnerFee, type SodaxOptions } from '@sodax/types';
+import type { ChainSettings, ChainTypeName } from '../shared/chain/ChainEntry.js';
+import type { FeatureSettings } from '../shared/entities/FeatureEntry.js';
 
-type ChainSettings = NonNullable<SodaxOptions['chains']>;
-type FeatureSettings = Required<Pick<SodaxOptions, 'swaps' | 'moneyMarket' | 'bridge' | 'leverageYield' | 'dex'>>;
-
-const endpoint = (name: string) => `https://settings.test/${name}`;
+const endpoint = (name: string): HttpUrl => `https://settings.test/${name}`;
 const pollingConfig = { pollingIntervalMs: 1234, maxTimeoutMs: 56789 };
 const partnerFee = (percentage: number): PartnerFee => ({
   address: '0x5555555555555555555555555555555555555555',
@@ -19,7 +17,7 @@ const mpcChain = (name: string) => ({
 });
 
 /** What v2 takes under `chains`, grouped by the chain type whose entry takes it. */
-export const CHAIN_SETTINGS = {
+export const CHAIN_SETTINGS: { readonly [T in ChainTypeName]: ChainSettings<T> } = {
   evm: {
     [ChainKeys.BASE_MAINNET]: { rpcUrl: endpoint('base/rpc'), pollingConfig },
     [ChainKeys.HEDERA_MAINNET]: { rpcUrl: endpoint('hedera/rpc') },
@@ -48,10 +46,10 @@ export const CHAIN_SETTINGS = {
   ton: { [ChainKeys.TON_MAINNET]: mpcChain('ton') },
   zcash: { [ChainKeys.ZCASH_MAINNET]: mpcChain('zcash') },
   cardano: { [ChainKeys.CARDANO_MAINNET]: mpcChain('cardano') },
-} satisfies Record<ChainTypeName, ChainSettings>;
+};
 
 /** What v2 takes under each of its five feature keys. */
-export const FEATURE_SETTINGS = {
+export const FEATURE_SETTINGS: FeatureSettings = {
   swaps: { partnerFee: partnerFee(11), useBackendSubmitTx: false },
   moneyMarket: { partnerFee: partnerFee(12) },
   bridge: { partnerFee: partnerFee(13), useBackendSubmitTx: false },
@@ -61,7 +59,7 @@ export const FEATURE_SETTINGS = {
     useBackendSubmitTx: false,
   },
   dex: { concentratedLiquidityConfig: { defaultTickSpacing: 77 } },
-} satisfies FeatureSettings;
+};
 
 const sonicRpcUrl = endpoint('sonic/rpc');
 const walletRouter = '0x7777777777777777777777777777777777777777';

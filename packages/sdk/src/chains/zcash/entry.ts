@@ -1,10 +1,10 @@
 import { ZCASH_CHAIN_KEYS } from '@sodax/types';
 import { contractsFor } from '../../shared/chain/ChainContract.js';
-import type { ChainEntry } from '../../shared/chain/ChainEntry.js';
+import { chainEntry } from '../../shared/chain/ChainEntry.js';
 import { zcashContract } from './contract.js';
 import { ZcashSpokeService } from './ZcashSpokeService.js';
 
-export const zcash: ChainEntry<'zcash'> = {
+export const zcash = chainEntry<'zcash'>({
   marker: 'sodax:chain:zcash',
   connect: config => {
     const service = new ZcashSpokeService(config);
@@ -13,4 +13,4 @@ export const zcash: ChainEntry<'zcash'> = {
       contracts: contractsFor(ZCASH_CHAIN_KEYS, zcashContract(service)),
     };
   },
-};
+});

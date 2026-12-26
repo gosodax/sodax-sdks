@@ -1,12 +1,12 @@
 import { ChainKeys, EVM_SPOKE_ONLY_CHAIN_KEYS } from '@sodax/types';
 import { contractsFor } from '../../shared/chain/ChainContract.js';
-import type { ChainEntry } from '../../shared/chain/ChainEntry.js';
+import { chainEntry } from '../../shared/chain/ChainEntry.js';
 import { evmContract, monadContract } from './contract.js';
 import { EvmSpokeService } from './EvmSpokeService.js';
 import { HederaSpokeService } from './HederaSpokeService.js';
 import { MonadSpokeService } from './MonadSpokeService.js';
 
-export const evm: ChainEntry<'evm'> = {
+export const evm = chainEntry<'evm'>({
   marker: 'sodax:chain:evm',
   connect: config => {
     const service = new EvmSpokeService(config);
@@ -19,4 +19,4 @@ export const evm: ChainEntry<'evm'> = {
       },
     };
   },
-};
+});

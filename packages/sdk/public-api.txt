@@ -3387,10 +3387,10 @@ const WEI_DECIMALS: 18;
 const ZCASH_DUST_ZATOSHIS: 54n;
 const ZCASH_MAINNET_P2PKH_PREFIX: "1cb8";
 const assetManagerAbi: readonly Data;
-const bitcoin: ChainEntry<'bitcoin'>;
+const bitcoin: ChainEntry<"bitcoin">;
 const bridge: FeatureEntry<'bridge'>;
 const bridgeInvariant: FeatureInvariant;
-const cardano: ChainEntry<'cardano'>;
+const cardano: ChainEntry<"cardano">;
 const chains: ChainEntries;
 const clPoolAbi: readonly Data;
 const clPoolManagerAbi: readonly Data;
@@ -3405,7 +3405,7 @@ const dex: FeatureEntry<'dex'>;
 const dexInvariant: FeatureInvariant;
 const erc20Abi: readonly Data;
 const erc4626Abi: readonly Data;
-const evm: ChainEntry<'evm'>;
+const evm: ChainEntry<"evm">;
 const features: FeatureEntries;
 const hyper: {
     blockExplorers: Data;
@@ -3422,7 +3422,7 @@ const hyper: {
     formatters?: undefined;
     serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
 };
-const injective: ChainEntry<'injective'>;
+const injective: ChainEntry<"injective">;
 const isBridgeAllowanceCheckError: (e: unknown) => e is SodaxError<AllowanceCheckErrorCode>;
 const isBridgeApproveError: (e: unknown) => e is SodaxError<ApproveErrorCode>;
 const isBridgeCreateIntentError: (e: unknown) => e is SodaxError<CreateIntentErrorCode>;
@@ -3493,7 +3493,7 @@ const monad: {
     serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
 };
 const moneyMarket: FeatureEntry<'moneyMarket'>;
-const near: ChainEntry<'near'>;
+const near: ChainEntry<"near">;
 const noopAnalytics: ResolvedAnalytics;
 const pancakeSwapInfinityDefaultHookAbi: readonly Data;
 const pancakeSwapInfinityPoolManagerAbi: readonly Data;
@@ -3532,32 +3532,32 @@ const robinhoodChain: {
     serializers?: import("viem").ChainSerializers<undefined, import("viem").TransactionSerializable> | undefined;
 };
 const silentLogger: import('@sodax/types').SodaxLogger;
-const solana: ChainEntry<'solana'>;
+const solana: ChainEntry<"solana">;
 const sonicWalletFactoryAbi: readonly Data;
 const spokeAssetManagerAbi: readonly Data;
 const sponsoring: FeatureEntry<'sponsoring'>;
 const sponsoringInvariant: FeatureInvariant;
-const stacks: ChainEntry<'stacks'>;
+const stacks: ChainEntry<"stacks">;
 const stakedSodaAbi: readonly Data;
 const staking: FeatureEntry<'staking'>;
 const stakingInvariant: FeatureInvariant;
 const stakingRouterAbi: readonly Data;
 const stataTokenFactoryAbi: readonly Data;
-const stellar: ChainEntry<'stellar'>;
-const sui: ChainEntry<'sui'>;
+const stellar: ChainEntry<"stellar">;
+const sui: ChainEntry<"sui">;
 const swapExactInSingleParamsAbi: readonly Data;
 const swapInvariant: FeatureInvariant;
 const swaps: FeatureEntry<'swaps'>;
-const ton: ChainEntry<'ton'>;
-const tron: ChainEntry<'tron'>;
+const ton: ChainEntry<"ton">;
+const tron: ChainEntry<"tron">;
 const uiPoolDataAbi: readonly Data;
 const universalRouterAbi: readonly Data;
 const variableDebtTokenAbi: readonly Data;
 const vaultTokenAbi: readonly Data;
 const walletFactoryAbi: readonly Data;
 const wrappedSonicAbi: readonly Data;
-const xrp: ChainEntry<'xrp'>;
-const zcash: ChainEntry<'zcash'>;
+const xrp: ChainEntry<"xrp">;
+const zcash: ChainEntry<"zcash">;
 enum IntentDataType {
     ARRAY = 0,
     FEE = 1,
@@ -4512,6 +4512,10 @@ interface SubmitWithdrawResponse {
     nonce?: string;
     hubWallet?: import('viem').Hex;
     error?: string;
+}
+interface TakesSettings<S extends object, Self> {
+    readonly settings?: S;
+    readonly with: (settings: S) => Self;
 }
 interface TokenSpenderPair {
     token: import('viem').Address;
@@ -6358,13 +6362,7 @@ type ChainContracts<K extends import('@sodax/types').SpokeChainKey = import('@so
 type ChainEntries = {
     readonly [T in ChainTypeName]: ChainEntry<T>;
 };
-type ChainEntry<T extends ChainTypeName> = {
-    readonly marker: string;
-    readonly connect: (config: ConfigService) => {
-        readonly services: ChainServicesOf<T>;
-        readonly contracts: ChainContracts<ChainKeysOf<T>>;
-    };
-};
+type ChainEntry<T extends ChainTypeName> = ChainParts<T> & TakesSettings<ChainSettings<T>, ChainEntry<T>>;
 type ChainKeysOf<T extends ChainTypeName> = {
     [K in Exclude<import('@sodax/types').SpokeChainKey, import('@sodax/types').HubChainKey>]: import('@sodax/types').GetChainType<K> extends Uppercase<T> ? K : never;
 }[Exclude<import('@sodax/types').SpokeChainKey, import('@sodax/types').HubChainKey>];
@@ -6377,6 +6375,13 @@ type ChainOperations<K extends import('@sodax/types').SpokeChainKey> = {
     readonly deposit: <Raw extends boolean>(params: DepositParams<K, Raw>) => Promise<import('@sodax/types').DepositReturnType<K, Raw>>;
     readonly sendMessage: <Raw extends boolean>(params: SendMessageParams<K, Raw>) => Promise<import('@sodax/types').SendMessageReturnType<K, Raw>>;
 };
+type ChainParts<T extends ChainTypeName> = {
+    readonly marker: string;
+    readonly connect: (config: ConfigService) => {
+        readonly services: ChainServicesOf<T>;
+        readonly contracts: ChainContracts<ChainKeysOf<T>>;
+    };
+};
 type ChainQuestions<K extends import('@sodax/types').SpokeChainKey> = {
     readonly approval: ChainApproval<K> | null;
     readonly confirmBeforeRelay: ConfirmBeforeRelay<K> | null;
@@ -6385,6 +6390,9 @@ type ChainQuestions<K extends import('@sodax/types').SpokeChainKey> = {
     readonly rawSender: ((srcAddress: string) => string) | null;
 };
 type ChainServicesOf<T extends ChainTypeName> = Pick<SpokeService, T extends 'evm' ? 'evm' | 'hedera' | 'monad' : T>;
+type ChainSettings<T extends ChainTypeName> = {
+    readonly [K in ChainKeysOf<T>]?: import('@sodax/types').DeepPartial<import('@sodax/types').GetSpokeChainConfigType<K>>;
+};
 type ChainSettlement = {
     readonly via: 'hub';
 } | {
@@ -7365,13 +7373,14 @@ type ExpectedDepositTransfer = {
 type FeatureEntries = {
     readonly [F in FeatureName]: FeatureEntry<F>;
 };
-type FeatureEntry<F extends FeatureName> = {
+type FeatureEntry<F extends FeatureName> = FeatureParts<F> & (F extends keyof FeatureSettings ? TakesSettings<FeatureSettings[F], FeatureEntry<F>> : unknown);
+type FeatureInvariant = (cond: unknown, message: string, context?: Partial<SodaxErrorContext>) => asserts cond;
+type FeatureName = keyof FeatureServices;
+type FeatureParts<F extends FeatureName> = {
     readonly marker: string;
     readonly requires: readonly ChainTypeName[];
     readonly create: (core: CoreServices) => FeatureServices[F];
 };
-type FeatureInvariant = (cond: unknown, message: string, context?: Partial<SodaxErrorContext>) => asserts cond;
-type FeatureName = keyof FeatureServices;
 type FeatureServices = {
     readonly swaps: SwapService;
     readonly moneyMarket: MoneyMarketService;
@@ -7383,6 +7392,13 @@ type FeatureServices = {
     readonly recovery: RecoveryService;
     readonly leverageYield: LeverageYieldService;
     readonly sponsoring: SponsoringService;
+};
+type FeatureSettings = {
+    readonly swaps: import('@sodax/types').DeepPartial<import('@sodax/types').SwapsDefaultConfig> & import('@sodax/types').SwapsOptions;
+    readonly moneyMarket: import('@sodax/types').DeepPartial<import('@sodax/types').MoneyMarketDefaultConfig> & import('@sodax/types').MoneyMarketOptions;
+    readonly bridge: import('@sodax/types').DeepPartial<import('@sodax/types').BridgeDefaultConfig> & import('@sodax/types').BridgeOptions;
+    readonly leverageYield: import('@sodax/types').DeepPartial<import('@sodax/types').LeverageYieldDefaultConfig> & import('@sodax/types').LeverageYieldOptions;
+    readonly dex: import('@sodax/types').DeepPartial<import('@sodax/types').DexDefaultConfig>;
 };
 type FeeData = {
     fee: bigint;

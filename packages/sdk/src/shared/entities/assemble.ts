@@ -6,6 +6,7 @@ import { ConfigService } from '../config/index.js';
 import { mergeSodaxConfig } from '../config/mergeSodaxConfig.js';
 import { resolveLogger } from '../logger.js';
 import { SpokeService } from '../services/spoke/SpokeService.js';
+import { merged } from '../utils/merged.js';
 import { throwWhereNotGiven } from '../utils/throwWhereNotGiven.js';
 import { EvmHubProvider } from './EvmHubProvider.js';
 import type { CoreServices, FeatureEntries, FeatureEntry, FeatureName, FeatureServices } from './FeatureEntry.js';
@@ -53,6 +54,20 @@ function createFeatures(core: CoreServices, entries: Partial<FeatureEntries>): P
   return services;
 }
 
+/** What the entries were given with `.with()`, each in the shape of the packaged configuration. */
+function settingsOf({ chains, features }: Entries): SodaxOptions[] {
+  const { swaps, moneyMarket, bridge, leverageYield, dex } = features;
+  const given: SodaxOptions[] = [
+    ...Object.values(chains).map(entry => ({ chains: entry.settings })),
+    { swaps: swaps?.settings },
+    { moneyMarket: moneyMarket?.settings },
+    { bridge: bridge?.settings },
+    { leverageYield: leverageYield?.settings },
+    { dex: dex?.settings },
+  ];
+  return given.filter(settings => Object.values(settings).some(value => value !== undefined));
+}
+
 /** Builds an instance from the chain types and features it is handed, which may be none: the hub always works. */
 export function assemble(options: SodaxOptions | undefined, entries: Entries): Assembled {
   assertRequiredChainTypes(entries);
@@ -65,7 +80,11 @@ export function assemble(options: SodaxOptions | undefined, entries: Entries): A
   // Kept out of the merge below so the credential never lands on the publicly readable `instanceConfig`.
   const apiKey = options?.apiKey || undefined;
   // Also the `userConfig` a future dynamic-config re-merge would use, so the strip survives it.
-  const mergeOptions = options ? { ...options, apiKey: undefined } : undefined;
+  const overrides = [...(options ? [{ ...options, apiKey: undefined }] : []), ...settingsOf(entries)];
+  const mergeOptions = overrides.reduce<SodaxOptions | undefined>(
+    (all, next) => (all ? merged(all, next) : next),
+    undefined,
+  );
   const instanceConfig = mergeOptions ? mergeSodaxConfig(sodaxConfig, mergeOptions) : sodaxConfig;
   const backendApi = new BackendApiService(instanceConfig.api, logger, { apiKey });
   const config = new ConfigService({

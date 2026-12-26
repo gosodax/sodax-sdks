@@ -1,10 +1,10 @@
 import { TRON_CHAIN_KEYS } from '@sodax/types';
 import { contractsFor } from '../../shared/chain/ChainContract.js';
-import type { ChainEntry } from '../../shared/chain/ChainEntry.js';
+import { chainEntry } from '../../shared/chain/ChainEntry.js';
 import { tronContract } from './contract.js';
 import { TronSpokeService } from './TronSpokeService.js';
 
-export const tron: ChainEntry<'tron'> = {
+export const tron = chainEntry<'tron'>({
   marker: 'sodax:chain:tron',
   connect: config => {
     const service = new TronSpokeService(config);
@@ -13,4 +13,4 @@ export const tron: ChainEntry<'tron'> = {
       contracts: contractsFor(TRON_CHAIN_KEYS, tronContract(service)),
     };
   },
-};
+});
