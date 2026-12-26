@@ -643,6 +643,7 @@ console.log(estimatedSeconds); // e.g. 15
 | `srcAddress` | `<chain>-<reason>`, e.g. `stellar-no_trustline` | The refund recipient (`srcAddress`, no `refundAddress` given) cannot receive `inputToken` |
 | `refundAddress` | `<chain>-<reason>`, e.g. `stellar-no_trustline` | The [refund address](#refund-address) cannot receive `inputToken` |
 | `dstAddress` | `<chain>-<reason>`, e.g. `near-storage_unregistered` | The payout recipient cannot receive `outputToken` |
+| `srcAddress`, `refundAddress` or `dstAddress` | not set | The address is malformed for its chain. `isAllowanceValid()` fails with the same error |
 
 A failed read (RPC, Horizon or mirror node) makes it fail with `INTENT_CREATION_FAILED` rather than send a swap it could not check. A raw `createIntent()` skips the source allowance, since the caller signs it after approving and `swapWithApproval()` builds it before the approval lands; it still checks both recipients.
 

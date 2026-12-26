@@ -56,6 +56,7 @@ import {
   readHubReleaseRecord,
   waitForPaidHubRelease,
 } from '../../shared/services/mpcRelay/hubRelease.js';
+import { waitWhileNotifying } from '../../shared/services/mpcRelay/waitWhileNotifying.js';
 import { randomWithdrawNonce, computeSignedMessageHash } from '../../shared/services/spoke/mpc-message.js';
 import {
   createBalanceCollector,
@@ -382,19 +383,16 @@ export class TronSpokeService implements MpcRelaySettlement {
 
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
     // `/notify` accepts a tx before it is confirmed and never re-checks, so re-notify (idempotent).
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, this.chainId, txHash);
-    }, TRON_RENOTIFY_INTERVAL_MS);
-
-    try {
-      return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txHash), {
-        // Never below what the chain physically needs — see TRON_SETTLEMENT_FLOOR_MS.
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), TRON_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: this.chainId, txHash },
+      TRON_RENOTIFY_INTERVAL_MS,
+      () =>
+        waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, txHash), {
+          // Never below what the chain physically needs — see TRON_SETTLEMENT_FLOOR_MS.
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), TRON_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        }),
+    );
   }
 
   public async getDepositRecord(txHash: string): Promise<Result<DepositRecord>> {

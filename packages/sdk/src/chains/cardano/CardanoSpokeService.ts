@@ -53,6 +53,7 @@ import {
   readHubReleaseRecord,
   waitForPaidHubRelease,
 } from '../../shared/services/mpcRelay/hubRelease.js';
+import { waitWhileNotifying } from '../../shared/services/mpcRelay/waitWhileNotifying.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
@@ -292,17 +293,15 @@ export class CardanoSpokeService implements MpcRelaySettlement {
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
     const hash = canonicalTxHash(txHash);
     // The relay waits for confirmations and never re-checks a notification that arrived first.
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, this.chainId, hash);
-    }, CARDANO_RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash, DEPOSIT_OUTPUT_INDEX), {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), CARDANO_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: this.chainId, txHash: hash },
+      CARDANO_RENOTIFY_INTERVAL_MS,
+      () =>
+        waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash, DEPOSIT_OUTPUT_INDEX), {
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), CARDANO_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        }),
+    );
   }
 
   public async getDepositRecord(txHash: string): Promise<Result<DepositRecord>> {

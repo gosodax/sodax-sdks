@@ -51,6 +51,7 @@ import {
   readHubReleaseRecord,
   waitForPaidHubRelease,
 } from '../../shared/services/mpcRelay/hubRelease.js';
+import { waitWhileNotifying } from '../../shared/services/mpcRelay/waitWhileNotifying.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
@@ -299,17 +300,15 @@ export class BitcoinSpokeService implements MpcRelaySettlement {
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
     const hash = canonicalTxHash(txHash);
     // The relay retries an under-confirmed notify for a while; re-notifying covers a confirmation that takes longer.
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, this.chainId, hash);
-    }, BITCOIN_RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash, DEPOSIT_OUTPUT_INDEX), {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: this.chainId, txHash: hash },
+      BITCOIN_RENOTIFY_INTERVAL_MS,
+      () =>
+        waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash, DEPOSIT_OUTPUT_INDEX), {
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        }),
+    );
   }
 
   public async getDepositRecord(txHash: string): Promise<Result<DepositRecord>> {

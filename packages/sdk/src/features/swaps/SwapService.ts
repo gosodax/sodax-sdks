@@ -249,6 +249,45 @@ type SwapReadiness =
 const REFUND_NEEDS_DEADLINE =
   'refundAddress needs a deadline: only the intent owner can cancel, and SODAX refunds the refund address only once the deadline passes (limit orders cannot take one)';
 
+/** {@link encodeRecipient}, refusing an address its chain cannot read with `VALIDATION_FAILED` and the field. */
+function encodeSwapRecipient(
+  chainKey: SpokeChainKey,
+  address: string,
+  field: 'srcAddress' | 'refundAddress' | 'dstAddress',
+  route: Pick<CreateIntentParams, 'srcChainKey' | 'dstChainKey'>,
+): Hex {
+  try {
+    return encodeRecipient(chainKey, address);
+  } catch (error) {
+    throw new SodaxError('VALIDATION_FAILED', `Invalid ${field} for ${chainKey}: ${address}`, {
+      feature: 'swap',
+      cause: error,
+      context: { srcChainKey: route.srcChainKey, dstChainKey: route.dstChainKey, field },
+    });
+  }
+}
+
+/**
+ * The refund and payout recipients, hub-encoded, with the token each receives; a side with an unknown token has none.
+ */
+function encodeSwapRecipients(
+  params: CreateIntentParams,
+  inputToken: XToken | undefined,
+  outputToken: XToken | undefined,
+) {
+  const { srcChainKey, dstChainKey, srcAddress, refundAddress, dstAddress } = params;
+  const source = inputToken && encodeSwapRecipient(srcChainKey, srcAddress, 'srcAddress', params);
+  const refund =
+    refundAddress === undefined
+      ? source
+      : inputToken && encodeSwapRecipient(srcChainKey, refundAddress, 'refundAddress', params);
+  const payout = outputToken && encodeSwapRecipient(dstChainKey, dstAddress, 'dstAddress', params);
+  return {
+    refund: inputToken && refund && { token: inputToken.address, recipient: refund },
+    payout: outputToken && payout && { token: outputToken.address, recipient: payout },
+  };
+}
+
 const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
   if (settled.status === 'rejected') throw settled.reason;
   return settled.value;
@@ -1061,25 +1100,29 @@ export class SwapService {
     const inputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.srcChainKey, params.inputToken);
     const outputToken = this.config.getSpokeTokenFromOriginalAssetAddress(params.dstChainKey, params.outputToken);
     const refundField = params.refundAddress === undefined ? 'srcAddress' : 'refundAddress';
+    const recipients = encodeSwapRecipients(params, inputToken, outputToken);
+    // A refund to the depositor fits the room its deposit frees; a separate refund address needs room for all of it, which
+    // is the input less the partner fee (an XRPL account the refund activates gets only that).
+    const refundAmount =
+      recipients.refund && params.refundAddress !== undefined
+        ? params.inputAmount - calculateFeeAmount(params.inputAmount, partnerFee)
+        : 0n;
+    const maxPayoutAmount = params.minOutputAmount * SOLVED_PAYOUT_HEADROOM_FACTOR;
+    // Everything that can throw is computed above: a throw inside this array would leave a started read unobserved.
     const [allowance, refund, payout] = await Promise.allSettled([
       sourceAllowance ? this.isSourceAllowanceValid(params) : true,
-      inputToken &&
+      recipients.refund &&
         this.spoke.checkReleaseRecipient({
+          ...recipients.refund,
           chainKey: params.srcChainKey,
-          recipient: encodeRecipient(params.srcChainKey, params.refundAddress ?? params.srcAddress),
-          token: inputToken.address,
-          // A refund to the depositor fits the room its deposit frees; a separate refund address needs room for all of
-          // it, which is the input less the partner fee (an XRPL account the refund activates gets only that).
-          amount:
-            refundField === 'srcAddress' ? 0n : params.inputAmount - calculateFeeAmount(params.inputAmount, partnerFee),
+          amount: refundAmount,
         }),
-      outputToken &&
+      recipients.payout &&
         this.spoke.checkReleaseRecipient({
+          ...recipients.payout,
           chainKey: params.dstChainKey,
-          recipient: encodeRecipient(params.dstChainKey, params.dstAddress),
-          token: outputToken.address,
           amount: params.minOutputAmount,
-          maxAmount: params.minOutputAmount * SOLVED_PAYOUT_HEADROOM_FACTOR,
+          maxAmount: maxPayoutAmount,
         }),
     ]);
 
@@ -1238,6 +1281,8 @@ export class SwapService {
             this.config.getChainConfig(params.dstChainKey).nativeToken,
           )
         ) {
+          // Refuse a malformed address before the quote is requested.
+          encodeSwapRecipients(params, inputTokenInfo, outputTokenInfo);
           const quote = await this.getQuote({
             token_src: params.inputToken,
             token_src_blockchain_id: params.srcChainKey,
