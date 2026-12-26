@@ -1,15 +1,23 @@
-const AI_ATTRIBUTION =
-  /^\s*(co-authored-by:.*\b(claude|anthropic|copilot|codex|openai|cursor|gemini)\b|claude-session:|(🤖\s*)?generated (with|by)\b.*\b(claude|copilot|codex|cursor|gemini))/im;
+// Names alone are not enough: a person can be called Claude, so a trailer needs the tool's address or product name.
+const TOOL_TRAILER =
+  /^(co-authored-by:.*(@(anthropic|openai|cursor)\.com\b|copilot|codex|cursor agent|claude (code|opus|sonnet|haiku|fable))|claude-session:)/im;
+const GENERATED_LINE = /^(🤖\s*)?generated (with|by)\b.*\b(claude|copilot|codex|cursor|gemini)/imu;
+
+/** The message as git stores it, without the diff `git commit -v` appends or comment lines. */
+const messageOf = raw => raw.split(/^# -+ >8 -+$/m)[0].replace(/^#.*$/gm, '');
 
 export default {
   extends: ['@commitlint/config-conventional'],
   plugins: [
     {
       rules: {
-        'no-ai-attribution': ({ raw }) => [
-          !AI_ATTRIBUTION.test(raw ?? ''),
-          'remove the AI tool attribution from the commit message',
-        ],
+        'no-ai-attribution': ({ raw }) => {
+          const message = messageOf(raw ?? '');
+          return [
+            !TOOL_TRAILER.test(message) && !GENERATED_LINE.test(message),
+            'remove the AI tool attribution from the commit message',
+          ];
+        },
       },
     },
   ],

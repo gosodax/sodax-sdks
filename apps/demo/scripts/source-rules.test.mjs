@@ -21,7 +21,7 @@ test('chain and token logos come from the SDK, not from local paths', () => {
 
 test('every Radix dialog ignores clicks inside the Privy dialog', () => {
   assert.deepEqual(
-    filesWhere(text => text.includes("'@radix-ui/react-dialog'") && !text.includes('isInPrivyDialog(')),
+    filesWhere(text => /['"]@radix-ui\/react-dialog['"]/.test(text) && !text.includes('isInPrivyDialog(')),
     [],
     'cancel onInteractOutside with isInPrivyDialog, or approving in Privy closes the overlay',
   );

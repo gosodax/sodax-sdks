@@ -15,12 +15,13 @@ test('manifests that match the record pass, and a private app may add third-part
   assert.deepEqual(compareWithRecord(manifests, record), []);
 });
 
-test('a reverse dependency fails, also as a devDependency', () => {
-  const changed = {
-    ...manifests,
-    'packages/sdk': { ...manifests['packages/sdk'], devDependencies: { '@sodax/dapp-kit': '*' } },
-  };
-  assert.deepEqual(compareWithRecord(changed, record), ['packages/sdk may not depend on @sodax/dapp-kit (workspace)']);
+test('a reverse dependency fails in every dependency group', () => {
+  for (const group of ['devDependencies', 'peerDependencies', 'optionalDependencies']) {
+    const sdk = { ...manifests['packages/sdk'], [group]: { '@sodax/dapp-kit': '*' } };
+    assert.deepEqual(compareWithRecord({ ...manifests, 'packages/sdk': sdk }, record), [
+      'packages/sdk may not depend on @sodax/dapp-kit (workspace)',
+    ]);
+  }
 });
 
 test('a new runtime dependency of a published package fails', () => {

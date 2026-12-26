@@ -24,8 +24,9 @@ export const findStrayFiles = (files, publishedSources) => {
     if (IMAGE_FILE.test(file) && !IMAGE_HOME.test(file)) {
       return [`${file}: attach screenshots to the pull request; app and docs images go in their asset folder`];
     }
-    if (!NOTE_FILE.test(file) || published.has(file) || file.startsWith('docs/')) return [];
-    if (NOTE_FOLDER.test(file) || NOTE_NAME.test(file)) {
+    if (!NOTE_FILE.test(file) || published.has(file)) return [];
+    // A docs page may be named after a plan or summary; a folder of them is still working notes.
+    if (NOTE_FOLDER.test(file) || (NOTE_NAME.test(file) && !file.startsWith('docs/'))) {
       return [`${file}: put plans in the issue's plan comment and summaries in the pull request`];
     }
     return [];

@@ -15,7 +15,12 @@ const isSodax = name => name.startsWith('@sodax/');
 
 /** What a manifest depends on: `@sodax/*` in any group, third-party only where a consumer installs it. */
 export const dependenciesOf = manifest => ({
-  workspace: namesIn(manifest.dependencies, manifest.peerDependencies, manifest.devDependencies).filter(isSodax),
+  workspace: namesIn(
+    manifest.dependencies,
+    manifest.peerDependencies,
+    manifest.optionalDependencies,
+    manifest.devDependencies,
+  ).filter(isSodax),
   runtime: namesIn(manifest.dependencies, manifest.peerDependencies, manifest.optionalDependencies).filter(
     name => !isSodax(name),
   ),

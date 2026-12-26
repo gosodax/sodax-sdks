@@ -12,6 +12,8 @@ test('rejects plans, archives, changelog fragments and per-change summaries', ()
     '.changeset/brave-lions.md',
     'packages/SWAP_FEATURE_MIGRATION_SUMMARY.md',
     'config-version-design.md',
+    'docs/plans/swap.md',
+    'docs/tasks/todo.md',
   ];
   assert.deepEqual(strayPaths(notes), notes);
 });

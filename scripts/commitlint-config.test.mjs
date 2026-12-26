@@ -10,5 +10,11 @@ test('rejects AI tool attribution', () => {
 });
 
 test('accepts human co-authors and a subject that names a tool', () => {
+  assert.equal(accepts('fix: a\n\nCo-authored-by: Claude Dupont <claude.dupont@example.fr>'), true);
   assert.equal(accepts('docs: explain the Claude workflow\n\nCo-authored-by: Dana <dana@example.com>'), true);
+});
+
+test('ignores the diff that `git commit -v` appends', () => {
+  const diff = '# ------------------------ >8 ------------------------\nCo-Authored-By: Claude <noreply@anthropic.com>';
+  assert.equal(accepts(`fix: a\n\n${diff}`), true);
 });

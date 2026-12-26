@@ -35,5 +35,5 @@ A local signer lets agents and Playwright run wallet flows with no browser exten
 ## UI and env
 
 - Write the phone class first and restore desktop with `sm:`. In `ui/*`, add only classes no call site overrides or `max-sm:` ones: tailwind-merge keeps a base `sm:` class beside an override.
-- Regenerating `ui/dialog.tsx` or `ui/tooltip.tsx` loses the Privy guard and tap support; a test fails on the first. Any overlay that can open Privy needs `isInPrivyDialog`.
+- Regenerating `ui/dialog.tsx`, `ui/sheet.tsx` or `ui/tooltip.tsx` loses the Privy guard and tap support; a test fails on the first. Any overlay that can open Privy needs `isInPrivyDialog`.
 - A `VITE_` variable, or a name added to `BROWSER_ENV_KEYS`, is public in the bundle. Never put a credential in either.
