@@ -52,7 +52,7 @@ export type RecoveryServiceConstructorParams = {
  * Recovers assets stranded in a user's hub wallet when a cross-chain flow fails mid-flight.
  * @namespace SodaxFeatures
  */
-export class RecoveryService {
+export class RecoveryService<Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;
   private readonly spoke: SpokeService;
@@ -130,7 +130,7 @@ export class RecoveryService {
    * Relays an asset-manager transfer back to `srcAddress`. From an MPC-relay chain (Tron) a signed
    * withdraw returns the relay's `trackingId`, not a tx hash.
    */
-  public async withdrawHubAsset<K extends SpokeChainKey, Raw extends boolean>(
+  public async withdrawHubAsset<K extends Keys, Raw extends boolean>(
     _params: WithdrawHubAssetAction<K, Raw>,
   ): Promise<Result<SendMessageReturnType<K, Raw>>> {
     return this.config.analytics.trackResult(
