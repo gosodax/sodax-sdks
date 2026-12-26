@@ -282,7 +282,8 @@ export class TonSpokeService implements MpcRelaySettlement {
 
   /**
    * Every reserve transaction newer than `recovery.sinceLt` that matches the deposit, oldest first. Pages back with
-   * toncenter's lt/hash cursor: a busy reserve can exceed one page.
+   * toncenter's lt/hash cursor: a busy reserve can exceed one page. A failed page fails the scan, since the deposit's
+   * own transaction may be on it.
    */
   private async scanReserve(recovery: TonDepositRecovery, remainingMs: number): Promise<Hex[]> {
     const deadline = Date.now() + remainingMs;
@@ -350,7 +351,8 @@ export class TonSpokeService implements MpcRelaySettlement {
    * notification is safe to repeat, so no paid deposit is left unnotified and none needs to be told apart.
    */
   private async notifyDiscoveredDeposits([oldest, ...newer]: [Hex, ...Hex[]]): Promise<Hex> {
-    for (const txHash of [oldest, ...newer]) await this.notifyDiscoveredDeposit(txHash);
+    // Together, so the retries of one notification do not add to the wait for the next.
+    await Promise.all([oldest, ...newer].map(txHash => this.notifyDiscoveredDeposit(txHash)));
     return oldest;
   }
 

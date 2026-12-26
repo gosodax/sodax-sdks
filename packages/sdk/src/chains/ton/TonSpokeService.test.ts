@@ -610,6 +610,55 @@ describe('TonSpokeService.resumeDeposit', () => {
     }
   });
 
+  it('does not report a scan that a failed page left incomplete', async () => {
+    vi.useFakeTimers();
+    const alike = `0x${'de'.repeat(32)}`;
+    // The newest page holds an alike deposit; the deposit's own transaction is on the page behind it.
+    stubPagedReserve([
+      nativeTx('1001', MEMO, Buffer.from(alike.slice(2), 'hex').toString('base64')),
+      ...newerUnrelated(16),
+      nativeTx('200', MEMO),
+    ]);
+    const paged = vi.mocked(fetch).getMockImplementation();
+    if (!paged) throw new Error('expected the paged reserve stub');
+    let failed = false;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (!failed && typeof init?.body === 'string' && init.body.includes('"lt"')) {
+        failed = true;
+        throw new Error('toncenter dropped the request');
+      }
+      return paged(url, init);
+    });
+
+    const pending = ton.resumeDeposit(recovery, 60_000);
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(failed).toBe(true);
+    expect(await pending).toBe(hash);
+    expect(vi.mocked(MpcRelayApiService.notify).mock.calls.map(([, , txHash]) => txHash)).toEqual([hash, alike]);
+  });
+
+  it('notifies the matches together, so a slow notification does not hold the next', async () => {
+    const alike = `0x${'de'.repeat(32)}`;
+    stubToncenter({
+      txs: [nativeTx('300', MEMO, Buffer.from(alike.slice(2), 'hex').toString('base64')), nativeTx('200', MEMO)],
+    });
+    let release = (): void => undefined;
+    const slow = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    vi.mocked(MpcRelayApiService.notify).mockImplementationOnce(async () => {
+      await slow;
+      return { ok: true, value: { accepted: true } };
+    });
+
+    const pending = ton.resumeDeposit(recovery, 1_000);
+    await vi.waitFor(() => expect(MpcRelayApiService.notify).toHaveBeenCalledTimes(2));
+    release();
+
+    expect(await pending).toBe(hash);
+  });
+
   it('stops paging once it is past sinceLt', async () => {
     vi.useFakeTimers();
     stubPagedReserve([...newerUnrelated(40), nativeTx('90', MEMO)]);
