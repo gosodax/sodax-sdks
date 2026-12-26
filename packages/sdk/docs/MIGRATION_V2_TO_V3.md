@@ -391,7 +391,7 @@ import { swaps } from '@sodax/sdk/features/swaps';
 const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 ```
 
-List the chain types where your users sign, send or read. `evm` covers every EVM chain, and the hub is part of every instance. A swap, bridge or withdrawal can still pay out on any chain SODAX supports, listed or not. `new Sodax()` without the two options throws and says what to write.
+List the chain types where your users sign, send or read. `evm` covers every EVM chain, and the hub is part of every instance. A swap, bridge or withdrawal can still pay out on any chain SODAX supports, listed or not. `new Sodax()` without the two options throws and says what to write. A key set to `undefined` lists nothing, so an app can list an entry on a condition: `solana: enabled ? solana : undefined`.
 
 The options that belong to no entry do not change: `api`, `solver`, `relay`, `logger`, `analytics`, `fee` and `apiKey` stay beside `chains` and `features`.
 
@@ -462,6 +462,8 @@ new Sodax({
   },
 });
 ```
+
+`.with()` called again on an entry merges the new settings over the ones it has, key by key. A `partnerFee` is one value: a later one replaces the earlier whole.
 
 A v2 option that moved is refused when the instance is created, with the line to write instead.
 

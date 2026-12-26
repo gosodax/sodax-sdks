@@ -111,3 +111,16 @@ describe("the hub and Sonic's chain settings, which `hub` sets as one", () => {
     expect(instanceConfig.hub.addresses).not.toHaveProperty('wrappedSonic');
   });
 });
+
+describe('a feature that is given a partner fee twice', () => {
+  it('charges the later fee alone, also when the two are of different kinds', () => {
+    const address = '0x0000000000000000000000000000000000000001';
+    const swaps = features.swaps
+      .with({ partnerFee: { address, amount: 1000n } })
+      .with({ partnerFee: { address, percentage: 50 } });
+
+    const { config } = new Sodax({ chains: {}, features: { swaps } });
+
+    expect(config.swapPartnerFee).toEqual({ address, percentage: 50 });
+  });
+});

@@ -69,6 +69,21 @@ describe('new Sodax() with a value that is not the entry of its key', () => {
     );
   });
 
+  it('takes a key set to `undefined` as not listed, as its type says', () => {
+    const sodax = new Sodax({
+      chains: { evm: chains.evm, solana: undefined, stellar: undefined },
+      features: { swaps: features.swaps, moneyMarket: undefined },
+    });
+
+    expect(isListedChainKey(sodax, ChainKeys.ARBITRUM_MAINNET)).toBe(true);
+    expect(isListedChainKey(sodax, ChainKeys.SOLANA_MAINNET)).toBe(false);
+    expect(sodax.swaps).toBeDefined();
+    expect(() => Reflect.get(sodax, 'moneyMarket')).toThrow('"moneyMarket" is not in `features`');
+    expect(create({ chains: { stellar: undefined }, features: { sponsoring: features.sponsoring } })).toThrow(
+      'features.sponsoring needs chains.stellar',
+    );
+  });
+
   it('accepts an entry that was given settings', () => {
     const evm = chains.evm.with({ [ChainKeys.BASE_MAINNET]: { rpcUrl: 'https://base.example' } });
     expect(new Sodax({ chains: { evm }, features: {} }).spoke.evm).toBeDefined();

@@ -24,12 +24,22 @@ function whereChainSettingsGo(chainKey: SpokeChainKey): string {
 
 function assertEntries(kind: Kind, record: Record<string, unknown>): void {
   for (const [key, value] of Object.entries(record)) {
+    if (value === undefined) continue;
     if (isRecord(value) && value.marker === `${MARKER_PREFIX[kind]}${key}`) continue;
     if (kind === 'chains' && isChainKey(key)) {
       throw new Error(`chains["${key}"] holds the settings of a chain, as in v2. ${whereChainSettingsGo(key)}.`);
     }
     throw new Error(`${kind}.${key} is not the entry \`${key}\`. If "${key}" is right, ${howToList(kind, key)}`);
   }
+}
+
+/** The record without the keys set to `undefined`: such a key lists nothing, as its type says. */
+export function withoutUnset<T extends object>(record: T): T {
+  const listed = { ...record };
+  for (const key of Object.keys(listed)) {
+    if (Reflect.get(listed, key) === undefined) Reflect.deleteProperty(listed, key);
+  }
+  return listed;
 }
 
 /** Refuses options that do not say what the instance is made of, each with the line to write instead. */

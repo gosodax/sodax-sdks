@@ -34,7 +34,7 @@ import type {
   FeatureNeeds,
   FeatureServices,
 } from './shared/entities/FeatureEntry.js';
-import { assertListing, howToList } from './shared/entities/listing.js';
+import { assertListing, howToList, withoutUnset } from './shared/entities/listing.js';
 import { resolveLogger } from './shared/logger.js';
 import { SpokeService } from './shared/services/spoke/SpokeService.js';
 import type { HubProvider } from './shared/types/types.js';
@@ -159,7 +159,9 @@ class SodaxInstance {
 
   constructor(options: OptionsOf<Chains, Features>) {
     assertListing(options);
-    assertRequiredChainTypes(options.chains, options.features);
+    const chains = withoutUnset(options.chains);
+    const features = withoutUnset(options.features);
+    assertRequiredChainTypes(chains, features);
     // Client-side options are resolved once and handed to services so they survive the dynamic-config swap
     // in `config.initialize()`. They never reach the merged configuration.
     const logger = resolveLogger(options.logger);
@@ -168,7 +170,7 @@ class SodaxInstance {
     // Never merged, so the credential never lands on the publicly readable `instanceConfig`.
     const apiKey = options.apiKey || undefined;
     // Also the `userConfig` a future dynamic-config re-merge would use.
-    const overrides = overridesOf(options).reduce<ConfigOverrides | undefined>(
+    const overrides = overridesOf({ ...options, chains, features }).reduce<ConfigOverrides | undefined>(
       (all, next) => (all ? merged(all, next) : next),
       undefined,
     );
@@ -186,10 +188,10 @@ class SodaxInstance {
     });
     const hubProvider = new EvmHubProvider({ config: this.config });
     this.hubProvider = hubProvider;
-    this.spoke = new SpokeService({ config: this.config, hubProvider }, options.chains);
+    this.spoke = new SpokeService({ config: this.config, hubProvider }, chains);
 
     const core = { config: this.config, hubProvider, spoke: this.spoke, backendApi: this.backendApi };
-    Object.assign(this, createFeatures(core, options.features));
+    Object.assign(this, createFeatures(core, features));
     throwWhereNotGiven<FeatureServices>(
       this,
       FEATURE_NAMES,
