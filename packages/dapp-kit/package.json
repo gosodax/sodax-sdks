@@ -49,11 +49,11 @@
     "lint": "biome lint . --write"
   },
   "dependencies": {
-    "@sodax/sdk": "workspace:*",
     "viem": "catalog:"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
+    "@sodax/sdk": "workspace:*",
     "publint": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@types/react": "catalog:",
@@ -67,6 +67,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@sodax/sdk": "workspace:*",
     "@tanstack/react-query": "5.x",
     "react": ">=18"
   },

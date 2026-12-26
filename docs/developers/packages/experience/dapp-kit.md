@@ -25,7 +25,7 @@ High-level React hooks library for dApp developers. Wraps `@sodax/sdk` with Reac
 ## Installation
 
 ```bash
-pnpm add @sodax/dapp-kit @tanstack/react-query
+pnpm add @sodax/dapp-kit @sodax/sdk @tanstack/react-query
 # Optional: wallet connectivity
 pnpm add @sodax/wallet-sdk-react
 ```

@@ -6,7 +6,7 @@ Get a React app running with dapp-kit in five minutes. For copy-paste recipes pe
 
 ```bash
 # Required
-pnpm add @sodax/dapp-kit @tanstack/react-query
+pnpm add @sodax/dapp-kit @sodax/sdk @tanstack/react-query
 
 # Wallet connectivity (the canonical companion)
 pnpm add @sodax/wallet-sdk-react

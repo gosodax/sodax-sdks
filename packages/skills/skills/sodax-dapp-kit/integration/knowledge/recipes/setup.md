@@ -8,7 +8,7 @@ Install and wire `@sodax/dapp-kit` into a React project.
 
 ```bash
 # Required
-pnpm add @sodax/dapp-kit @tanstack/react-query
+pnpm add @sodax/dapp-kit @sodax/sdk @tanstack/react-query
 
 # Optional (only if you want built-in wallet connectivity hooks + providers)
 pnpm add @sodax/wallet-sdk-react

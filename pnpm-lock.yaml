@@ -825,9 +825,6 @@ importers:
 
   packages/dapp-kit:
     dependencies:
-      '@sodax/sdk':
-        specifier: workspace:*
-        version: link:../sdk
       viem:
         specifier: 'catalog:'
         version: 2.29.2(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6)(zod@3.25.76)
@@ -835,6 +832,9 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.5
+      '@sodax/sdk':
+        specifier: workspace:*
+        version: link:../sdk
       '@tanstack/react-query':
         specifier: 5.87.4
         version: 5.87.4(react@19.1.1)
