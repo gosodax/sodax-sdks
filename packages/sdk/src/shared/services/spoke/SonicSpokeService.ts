@@ -31,9 +31,9 @@ import { getEvmViemChain } from '../../utils/constant-utils.js';
 import { buildEvmRpcTransport } from '../../utils/transport-utils.js';
 import { Erc20Service, type Erc20IsAllowanceParams } from '../erc-20/Erc20Service.js';
 import { wrappedSonicAbi, sonicWalletFactoryAbi } from '../../abis/index.js';
-import { EvmSolverService } from '../../../features/swaps/EvmSolverService.js';
-import { HookService } from '../../../features/swaps/HookService.js';
-import { IntentDataService } from '../../../features/swaps/IntentDataService.js';
+import { EvmSolverService } from '../solver/EvmSolverService.js';
+import { HookService } from '../solver/HookService.js';
+import { IntentDataService } from '../solver/IntentDataService.js';
 import { isSonicChainKeyType } from '../../guards.js';
 import type {
   WaitForTxReceiptParams,

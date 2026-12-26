@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ChainKeys, HookKind, getSpokeHook } from '@sodax/types';
 import { encodeAbiParameters } from 'viem';
 import { HookService } from './HookService.js';
-import type { CreateIntentParams } from '../../shared/types/intent-types.js';
+import type { CreateIntentParams } from '../../types/intent-types.js';
 
 const HC_RECIPIENT = '0x00000000000000000000000000000000000000Ad' as const;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000' as const;

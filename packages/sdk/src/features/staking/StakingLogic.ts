@@ -1,6 +1,6 @@
 import { type Address, type Hex, type PublicClient, encodeFunctionData } from 'viem';
-import { stakedSodaAbi } from '../../shared/abis/stakedSoda.abi.js';
-import { stakingRouterAbi } from '../../shared/abis/stakingRouter.abi.js';
+import { stakedSodaAbi } from './stakedSoda.abi.js';
+import { stakingRouterAbi } from './stakingRouter.abi.js';
 import type { EvmContractCall, UserUnstakeInfo } from '@sodax/types';
 
 export class StakingLogic {

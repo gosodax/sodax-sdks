@@ -5,7 +5,7 @@ import { decodeAbiParameters, encodePacked } from 'viem';
 import { IntentDataService } from './IntentDataService.js';
 import { HookService } from './HookService.js';
 import { EvmSolverService } from './EvmSolverService.js';
-import { IntentDataType } from '../../shared/types/intent-types.js';
+import { IntentDataType } from '../../types/intent-types.js';
 
 const FEE_RECEIVER = '0xfee0fee0fee0fee0fee0fee0fee0fee0fee0fee0' as const;
 

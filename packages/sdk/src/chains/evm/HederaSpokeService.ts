@@ -14,7 +14,7 @@ import { checkHederaDestination, findHederaHtsToken, type HederaDestinationReadi
 import { getEvmViemChain } from '../../shared/utils/constant-utils.js';
 import { pollUntil } from '../../shared/utils/pollUntil.js';
 import type { EvmSpokeService } from './EvmSpokeService.js';
-import { TRANSACTION_REVERTED_MESSAGE } from '../../shared/services/spoke/evm-receipt.js';
+import { TRANSACTION_REVERTED_MESSAGE } from './evm-receipt.js';
 
 export {
   HEDERA_DEFAULT_MIRROR_NODE_URL,

@@ -10,7 +10,8 @@ import {
 } from 'viem';
 import { ChainKeys } from '@sodax/types';
 import type { SpokeChainKey, XToken } from '@sodax/types';
-import { assetManagerAbi, erc20Abi, vaultTokenAbi } from '../../abis/index.js';
+import { erc20Abi } from '../../../chains/evm/erc20.abi.js';
+import { assetManagerAbi, vaultTokenAbi } from '../../abis/index.js';
 import type { ConfigService } from '../../config/ConfigService.js';
 import type { EvmHubProvider } from '../../entities/EvmHubProvider.js';
 import { EvmAssetManagerService } from './EvmAssetManagerService.js';

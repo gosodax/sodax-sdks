@@ -1,6 +1,6 @@
 import { decodeAbiParameters, encodeAbiParameters, encodePacked } from 'viem';
 import type { Hex } from '@sodax/types';
-import { IntentDataType, type IntentData } from '../../shared/types/intent-types.js';
+import { IntentDataType, type IntentData } from '../../types/intent-types.js';
 
 /** Mirrors `IntentDataLib`'s `abi.decode(data, (ArrayData))`, `DataEntry = { uint8 dataType, bytes data }`. */
 const ARRAY_DATA_ABI = [

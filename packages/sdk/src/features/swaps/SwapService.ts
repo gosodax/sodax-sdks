@@ -37,8 +37,8 @@ import {
   encodeAddress,
 } from '../../shared/index.js';
 import { readIntentJournalOutcome, resolveDeliveredHubTxHash } from '../../backendApi/detailedStatusRouting.js';
-import { SolverApiService } from './SolverApiService.js';
-import { EvmSolverService } from './EvmSolverService.js';
+import { SolverApiService } from '../../shared/services/solver/SolverApiService.js';
+import { EvmSolverService } from '../../shared/services/solver/EvmSolverService.js';
 import type { BackendApiService } from '../../backendApi/index.js';
 import { runBackendSubmitTx } from '../../backendApi/runBackendSubmitTx.js';
 import { createSubmitTxAttempt, type SubmitTxAttempt } from '../../backendApi/submitTxAttempt.js';
@@ -55,7 +55,7 @@ import {
 import type { ApprovalTxs } from '../../shared/types/spoke-types.js';
 import { selectSolvedIntentPacket } from './selectSolvedIntentPacket.js';
 import type { HubRelease } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
-import { intentDepositSpender } from './intentDepositSpender.js';
+import { intentDepositSpender } from '../../shared/services/solver/intentDepositSpender.js';
 import { isRefundAddress, payoutNeedsUpperBound } from '../../delivery/destination-rules.js';
 import type { ApprovalRequest } from '../../shared/chain/ChainContract.js';
 import { walletNameOf } from '../../shared/chain/signer.js';

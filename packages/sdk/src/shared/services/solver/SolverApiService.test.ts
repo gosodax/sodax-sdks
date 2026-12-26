@@ -8,10 +8,10 @@ import {
   type SolverIntentStatusRequest,
   type XToken,
 } from '@sodax/types';
-import type { ConfigService } from '../../shared/config/ConfigService.js';
-import { silentLogger } from '../../shared/logger.js';
-import * as sharedUtils from '../../shared/utils/shared-utils.js';
-import { abortingFetch, okResponse, stubFetch } from '../../test-utils/fetch.js';
+import type { ConfigService } from '../../config/ConfigService.js';
+import { silentLogger } from '../../logger.js';
+import * as sharedUtils from '../../utils/shared-utils.js';
+import { abortingFetch, okResponse, stubFetch } from '../../../test-utils/fetch.js';
 import { SolverApiService } from './SolverApiService.js';
 
 const SOLVER_CONFIG: SolverConfig = {

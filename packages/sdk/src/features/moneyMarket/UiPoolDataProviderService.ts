@@ -1,5 +1,5 @@
 import type { Address } from '@sodax/types';
-import { uiPoolDataAbi } from '../../shared/abis/uiPoolData.abi.js';
+import { uiPoolDataAbi } from './uiPoolData.abi.js';
 import type {
   AggregatedReserveData,
   BaseCurrencyInfo,
@@ -12,7 +12,7 @@ import type {
   UserReserveDataHumanized,
   UiPoolDataProviderInterface,
 } from './MoneyMarketTypes.js';
-import { erc20BnusdAbi } from '../../shared/abis/erc20-bnusd.abi.js';
+import { erc20BnusdAbi } from './erc20-bnusd.abi.js';
 import type { HubProvider } from '../../shared/types/types.js';
 import type { ConfigService } from '../../shared/index.js';
 

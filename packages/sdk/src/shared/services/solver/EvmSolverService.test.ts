@@ -25,14 +25,14 @@ import {
   type SolverConfig,
   type XToken,
 } from '@sodax/types';
-import { IntentsAbi } from '../../shared/abis/intents.abi.js';
-import type { ConfigService } from '../../shared/config/ConfigService.js';
-import { IntentDataType, type CreateIntentParams, type Intent } from '../../shared/types/intent-types.js';
-import { calculatePercentageFeeAmount, encodeAddress, encodeRecipient } from '../../shared/utils/shared-utils.js';
+import { IntentsAbi } from '../../abis/intents.abi.js';
+import type { ConfigService } from '../../config/ConfigService.js';
+import { IntentDataType, type CreateIntentParams, type Intent } from '../../types/intent-types.js';
+import { calculatePercentageFeeAmount, encodeAddress, encodeRecipient } from '../../utils/shared-utils.js';
 import { EvmSolverService } from './EvmSolverService.js';
-import { Sodax } from '../../index.js';
-import { expectOk } from '../../test-utils/result.js';
-import { TRON_TEST_ADDRESS } from '../../chains/tron/tron-test-fixtures.js';
+import { Sodax } from '../../../index.js';
+import { expectOk } from '../../../test-utils/result.js';
+import { TRON_TEST_ADDRESS } from '../../../chains/tron/tron-test-fixtures.js';
 
 // `parseEventLogs` returns checksummed addresses, so lowercase fixtures would fail `toEqual`.
 const INTENTS_CONTRACT: Address = getAddress('0x6382D6ccD780758C5e8A6123c33ee8F4472F96ef');

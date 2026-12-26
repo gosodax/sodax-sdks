@@ -22,7 +22,7 @@ import {
   type Result,
   type TxReturnType,
 } from '@sodax/types';
-import { erc20Abi } from '../../shared/abis/index.js';
+import { erc20Abi } from './erc20.abi.js';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
 import { getEvmViemChain } from '../../shared/utils/constant-utils.js';
 import { resolveTimeoutMs } from '../../shared/utils/resolveTimeoutMs.js';

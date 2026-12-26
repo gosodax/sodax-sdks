@@ -14,7 +14,9 @@ import {
   type XToken,
 } from '@sodax/types';
 import { encodeFunctionData } from 'viem';
-import { connectionAbi, erc20Abi, spokeAssetManagerAbi } from '../../shared/abis/index.js';
+import { connectionAbi } from './connection.abi.js';
+import { erc20Abi } from './erc20.abi.js';
+import { spokeAssetManagerAbi } from './spokeAssetManager.abi.js';
 
 import { Sodax } from '../../shared/entities/Sodax.js';
 import { Erc20Service } from '../../shared/services/erc-20/Erc20Service.js';

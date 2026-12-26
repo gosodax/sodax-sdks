@@ -1,7 +1,7 @@
 import { type Address, encodeAbiParameters } from 'viem';
 import { HookKind, getSpokeHook, type Hex, type SpokeChainKey } from '@sodax/types';
-import { invariant } from '../../shared/utils/tiny-invariant.js';
-import type { CreateIntentParams, HookRequest } from '../../shared/types/intent-types.js';
+import { invariant } from '../../utils/tiny-invariant.js';
+import type { CreateIntentParams, HookRequest } from '../../types/intent-types.js';
 
 /** `deliveryData` schema each deployed hook's `hook(token, amount, deliveryData)` decodes, by {@link HookKind}. */
 const HOOK_DELIVERY_ABI = {

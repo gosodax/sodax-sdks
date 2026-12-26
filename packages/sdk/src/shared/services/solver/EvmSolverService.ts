@@ -1,5 +1,5 @@
-import { IntentsAbi } from '../../shared/abis/intents.abi.js';
-import { invariant } from '../../shared/utils/tiny-invariant.js';
+import { IntentsAbi } from '../../abis/intents.abi.js';
+import { invariant } from '../../utils/tiny-invariant.js';
 import {
   type Address,
   type GetLogsReturnType,
@@ -12,16 +12,16 @@ import {
   keccak256,
   parseEventLogs,
 } from 'viem';
-import { Erc20Service } from '../../shared/services/erc-20/Erc20Service.js';
+import { Erc20Service } from '../erc-20/Erc20Service.js';
 import {
   assertMpcSwapRoute,
   assertProductionSwapRoute,
   calculatePercentageFeeAmount,
   encodeRecipient,
   randomUint256,
-} from '../../shared/utils/shared-utils.js';
-import { encodeContractCalls } from '../../shared/utils/evm-utils.js';
-import { isPartnerFeeAmount, isPartnerFeePercentage } from '../../shared/guards.js';
+} from '../../utils/shared-utils.js';
+import { encodeContractCalls } from '../../utils/evm-utils.js';
+import { isPartnerFeeAmount, isPartnerFeePercentage } from '../../guards.js';
 import {
   IntentDataType,
   type CreateIntentParams,
@@ -29,7 +29,7 @@ import {
   type Intent,
   type IntentData,
   type IntentState,
-} from '../../shared/types/intent-types.js';
+} from '../../types/intent-types.js';
 import { HookService } from './HookService.js';
 import { IntentDataService } from './IntentDataService.js';
 import {
@@ -42,7 +42,7 @@ import {
   type PartnerFee,
   FEE_PERCENTAGE_SCALE,
 } from '@sodax/types';
-import type { ConfigService } from '../../shared/config/ConfigService.js';
+import type { ConfigService } from '../../config/ConfigService.js';
 import { CLPositionManagerAbi } from '@sodax/pancakeswap-sdk';
 export const IntentCreatedEventAbi = /* @__PURE__ */ getAbiItem({ abi: IntentsAbi, name: 'IntentCreated' });
 export type IntentCreatedEventLog = GetLogsReturnType<typeof IntentCreatedEventAbi>[number];

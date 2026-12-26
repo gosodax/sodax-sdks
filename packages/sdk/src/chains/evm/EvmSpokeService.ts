@@ -6,7 +6,9 @@ import {
   type HttpTransport,
   type PublicClient,
 } from 'viem';
-import { connectionAbi, erc20Abi, spokeAssetManagerAbi } from '../../shared/abis/index.js';
+import { connectionAbi } from './connection.abi.js';
+import { erc20Abi } from './erc20.abi.js';
+import { spokeAssetManagerAbi } from './spokeAssetManager.abi.js';
 import { getEvmViemChain } from '../../shared/utils/constant-utils.js';
 import type {
   DepositParams,
@@ -34,7 +36,7 @@ import {
   isNativeToken,
   type EvmReturnType,
 } from '@sodax/types';
-import { TRANSACTION_REVERTED_MESSAGE } from '../../shared/services/spoke/evm-receipt.js';
+import { TRANSACTION_REVERTED_MESSAGE } from './evm-receipt.js';
 
 /**
  * HBAR is tracked as 8 decimals but Hedera's EVM layer treats native value as 18, so msg.value is scaled by 10^10

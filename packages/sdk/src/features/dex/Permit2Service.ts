@@ -1,5 +1,5 @@
 import { encodeFunctionData, type Address, type PublicClient } from 'viem';
-import { permit2Abi } from '../abis/permit2.abi.js';
+import { permit2Abi } from './permit2.abi.js';
 import {
   ChainKeys,
   type EvmChainKey,
@@ -8,7 +8,7 @@ import {
   type Result,
   type TxReturnType,
 } from '@sodax/types';
-import { getEvmViemChain } from '../utils/constant-utils.js';
+import { getEvmViemChain } from '../../shared/utils/constant-utils.js';
 
 // Permit2 lives on the hub; refuse to broadcast from a wallet on another EVM network.
 const HUB_CHAIN_ID = getEvmViemChain(ChainKeys.SONIC_MAINNET).id;

@@ -9,13 +9,13 @@
   "src/features/migration/MigrationService.test.ts": 2,
   "src/features/moneyMarket/UiPoolDataProviderService.test.ts": 3,
   "src/features/partners/PartnerFeeClaimService.test.ts": 3,
-  "src/features/swaps/EvmSolverService.test.ts": 2,
-  "src/features/swaps/SolverApiService.test.ts": 1,
   "src/features/swaps/SwapService.test.ts": 1,
   "src/shared/config/ConfigService.test.ts": 1,
   "src/shared/services/erc-20/Erc20Service.test.ts": 1,
   "src/shared/services/hub/EvmAssetManagerService.test.ts": 3,
   "src/shared/services/hub/EvmVaultTokenService.test.ts": 1,
+  "src/shared/services/solver/EvmSolverService.test.ts": 2,
+  "src/shared/services/solver/SolverApiService.test.ts": 1,
   "src/shared/services/spoke/SonicSpokeService.test.ts": 3,
   "src/shared/services/spoke/SpokeService.test.ts": 4
 }

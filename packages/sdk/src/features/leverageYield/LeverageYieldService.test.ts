@@ -46,8 +46,8 @@ import * as IntentRelayApiService from '../../shared/services/intentRelay/Intent
 import { Erc20Service } from '../../shared/services/erc-20/Erc20Service.js';
 import { Erc4626Service } from '../../shared/services/Erc4626Service.js';
 import { SonicSpokeService } from '../../shared/services/spoke/SonicSpokeService.js';
-import { EvmSolverService } from '../swaps/EvmSolverService.js';
-import { SolverApiService } from '../swaps/SolverApiService.js';
+import { EvmSolverService } from '../../shared/services/solver/EvmSolverService.js';
+import { SolverApiService } from '../../shared/services/solver/SolverApiService.js';
 import { Sodax } from '../../shared/entities/Sodax.js';
 import { TRON_TEST_ADDRESS } from '../../chains/tron/tron-test-fixtures.js';
 import { okResponse } from '../../test-utils/fetch.js';

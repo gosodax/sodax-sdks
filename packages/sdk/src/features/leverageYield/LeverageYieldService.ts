@@ -90,15 +90,15 @@ import {
   type ApprovalStrategy,
   type ApprovalStrategyError,
 } from '../../shared/utils/approvalBatch.js';
-import { intentDepositSpender } from '../swaps/intentDepositSpender.js';
+import { intentDepositSpender } from '../../shared/services/solver/intentDepositSpender.js';
 import { payoutNeedsUpperBound } from '../../delivery/destination-rules.js';
 import type { ApprovalRequest } from '../../shared/chain/ChainContract.js';
 import { walletNameOf } from '../../shared/chain/signer.js';
 import { encodeFunctionData, erc20Abi, isAddressEqual, isHex, parseAbi, zeroAddress } from 'viem';
 import type { ConfigService } from '../../shared/config/ConfigService.js';
 import type { CreateIntentParams, Intent } from '../../shared/types/intent-types.js';
-import { EvmSolverService } from '../swaps/EvmSolverService.js';
-import { SolverApiService } from '../swaps/SolverApiService.js';
+import { EvmSolverService } from '../../shared/services/solver/EvmSolverService.js';
+import { SolverApiService } from '../../shared/services/solver/SolverApiService.js';
 import { SodaxError } from '../../errors/SodaxError.js';
 import { mapRelayFailure } from '../../errors/relay-error-mapping.js';
 import {

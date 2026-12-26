@@ -5,8 +5,8 @@ import type { ConfigService } from '../../shared/config/ConfigService.js';
 import type { HubProvider } from '../../shared/types/types.js';
 import { SodaxError, isSodaxError } from '../../errors/SodaxError.js';
 import { lookupFailed, approveFailed } from '../../errors/wrappers.js';
-import { SolverApiService } from '../swaps/SolverApiService.js';
-import { ProtocolIntentsAbi } from '../../shared/abis/protocolIntents.abi.js';
+import { SolverApiService } from '../../shared/services/solver/SolverApiService.js';
+import { ProtocolIntentsAbi } from './protocolIntents.abi.js';
 import {
   ChainKeys,
   type SpokeChainKey,

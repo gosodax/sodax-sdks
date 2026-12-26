@@ -101,7 +101,7 @@
         "!src/shared/utils/constant-utils.ts",
         "!src/shared/utils/retry.ts",
         "!src/chains/stacks/stacks-utils.ts",
-        "!src/features/swaps/IntentDataService.ts"
+        "!src/shared/services/solver/IntentDataService.ts"
       ],
       "linter": {
         "rules": {

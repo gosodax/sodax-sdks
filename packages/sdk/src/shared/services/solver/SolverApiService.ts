@@ -1,8 +1,8 @@
-import { invariant } from '../../shared/utils/tiny-invariant.js';
-import { retry } from '../../shared/utils/shared-utils.js';
-import type { ConfigService } from '../../shared/config/ConfigService.js';
-import { apiKeyHeader, mergeHeaders } from '../../backendApi/api-utils.js';
-import { silentLogger } from '../../shared/logger.js';
+import { invariant } from '../../utils/tiny-invariant.js';
+import { retry } from '../../utils/shared-utils.js';
+import type { ConfigService } from '../../config/ConfigService.js';
+import { apiKeyHeader, mergeHeaders } from '../../../backendApi/api-utils.js';
+import { silentLogger } from '../../logger.js';
 import {
   SolverIntentErrorCode,
   type Result,

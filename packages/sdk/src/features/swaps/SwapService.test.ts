@@ -59,8 +59,8 @@ import { HttpRelayError, RELAY_FALLBACK_FLOOR_MS } from '../../shared/services/i
 
 import * as IntentRelayApiService from '../../shared/services/intentRelay/IntentRelayApiService.js';
 import { SonicSpokeService } from '../../shared/services/spoke/SonicSpokeService.js';
-import { EvmSolverService } from './EvmSolverService.js';
-import { SolverApiService } from './SolverApiService.js';
+import { EvmSolverService } from '../../shared/services/solver/EvmSolverService.js';
+import { SolverApiService } from '../../shared/services/solver/SolverApiService.js';
 
 // Plain stubs that `beforeEach` installs as the implementations of spies on the statics and relay functions
 // SwapService calls, so a test that configures none of them gets `undefined` back, never a network call.

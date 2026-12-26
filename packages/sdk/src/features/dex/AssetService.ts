@@ -46,7 +46,7 @@ import { encodeFunctionData, erc20Abi } from 'viem';
 import { invariant } from '../../shared/utils/tiny-invariant.js';
 import type { ApprovalRequest } from '../../shared/chain/ChainContract.js';
 import { walletNameOf } from '../../shared/chain/signer.js';
-import { stataTokenFactoryAbi } from '../../shared/abis/stataTokenFactory.abi.js';
+import { stataTokenFactoryAbi } from './stataTokenFactory.abi.js';
 import { mapRelayFailure } from '../../errors/relay-error-mapping.js';
 import { approveFailed, intentCreationFailed, lookupFailed } from '../../errors/wrappers.js';
 import { dexInvariant, isDexApproveError, isDexCreateIntentError } from './errors.js';

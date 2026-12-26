@@ -1,6 +1,6 @@
 import { erc20Abi, type Address, type Hex } from 'viem';
 import { StakingLogic } from './StakingLogic.js';
-import { stakedSodaAbi } from '../../shared/abis/index.js';
+import { stakedSodaAbi } from './stakedSoda.abi.js';
 import type { IntentTxResult, TxHashPair } from '../../shared/types/types.js';
 import {
   encodeContractCalls,

@@ -1,9 +1,9 @@
 import type { Hex, PublicClient } from 'viem';
+import { Permit2Service } from './Permit2Service.js';
 import {
   type SpokeService,
   encodeContractCalls,
   relayTxAndWaitPacket,
-  Permit2Service,
   Erc20Service,
   Erc4626Service,
   type ConfigService,
@@ -14,7 +14,7 @@ import {
 import { SodaxError, isSodaxError } from '../../errors/SodaxError.js';
 import { intentCreationFailed, lookupFailed } from '../../errors/wrappers.js';
 import { dexInvariant, isDexCreateIntentError } from './errors.js';
-import type { MintPositionEventLog } from '../swaps/EvmSolverService.js';
+import type { MintPositionEventLog } from '../../shared/services/solver/EvmSolverService.js';
 import type {
   Address,
   CLPositionConfig,
