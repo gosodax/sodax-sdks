@@ -52,6 +52,13 @@ v3 no longer installs `@ton/core`, `@ton/crypto`, `@ton/ton` or `@tonconnect/sdk
 
 - The TON code loads on the first TON balance read. If it cannot be loaded, for example because the network dropped, `getBalance` and `getBalances` reject. A failed RPC read still returns `0n`, as in v2. `useXBalances` turns the rejection into its error state; add a `catch` where you call the service yourself.
 
+## TON deposits keep nothing on the instance
+
+A `Sodax` instance no longer remembers TON deposits. `sodax.spoke.ton.resumeDeposit` and `waitForTransactionReceipt` answer the same on every instance, for example after a page reload or on another server. `TonDepositRecovery` keeps its shape, so details saved by v2 still resume. Two things change:
+
+- **A deposit pays only the configured reserve.** `sodax.spoke.ton.deposit` throws before anything is signed, in raw mode too, when the relay names a reserve address other than `addresses.reserve` of TON's chain settings. v2 logged a warning and paid the address the relay named. If the reserve moves, TON deposits stop until the configuration names the new address: upgrade the SDK, or set `addresses.reserve` for TON yourself (see [CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md)). `waitForTransactionReceipt` reads the configured reserve.
+- **Alike deposits are not told apart.** Every reserve transaction that arrived after the deposit started and has its memo, sender, amount and token matches it. `deposit` and `resumeDeposit` notify the relay of every match, which is safe to repeat, and return the hash of the oldest. v2 handed each call on one instance a different hash, which another instance could not repeat. Two alike deposits made close together can therefore both resolve to the same hash, and both are notified.
+
 ## Solana dependencies replaced
 
 v3 no longer installs `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-*` or `@coral-xyz/anchor`. The Solana code SODAX uses now ships inside `@sodax/sdk`, `@sodax/wallet-sdk-core` and `@sodax/wallet-sdk-react`. Transactions encode byte for byte as before, and swaps, balances, wallet connections and signing need no change.
