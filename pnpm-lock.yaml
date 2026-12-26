@@ -828,9 +828,6 @@ importers:
       '@sodax/sdk':
         specifier: workspace:*
         version: link:../sdk
-      react:
-        specifier: '>=18'
-        version: 19.1.4
       viem:
         specifier: 'catalog:'
         version: 2.29.2(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6)(zod@3.25.76)
@@ -840,16 +837,25 @@ importers:
         version: 0.18.5
       '@tanstack/react-query':
         specifier: 5.87.4
-        version: 5.87.4(react@19.1.4)
+        version: 5.87.4(react@19.1.1)
       '@types/react':
         specifier: 19.0.8
         version: 19.0.8
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.0.3(@types/react@19.0.8)
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.1.2
       publint:
         specifier: 'catalog:'
         version: 0.3.25
+      react:
+        specifier: 'catalog:'
+        version: 19.1.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.1.1(react@19.1.1)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.10(@arethetypeswrong/core@0.18.5)(@typescript/typescript6@6.0.2)(publint@0.3.25)(tsx@4.22.3)

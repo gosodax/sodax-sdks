@@ -427,7 +427,7 @@ import { SwapService } from '@sodax/sdk/features/swaps';
 
 - `SodaxProvider` takes the same options in `config`, which is now required.
 - The entries and the moved names come from `@sodax/sdk`, so an app that uses `@sodax/dapp-kit` lists `@sodax/sdk` in its own `package.json` at the same version.
-- A hook of a feature that is not listed fails with the error above.
+- A hook of a feature that is not listed renders, and holds the error above in its `error` once its query or mutation runs.
 
 ### Type-level changes
 
