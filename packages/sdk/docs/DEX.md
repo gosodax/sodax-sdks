@@ -9,8 +9,10 @@ All DEX features are accessible through the `dex` property of a `Sodax` instance
 ```typescript
 import { Sodax } from "@sodax/sdk";
 import { ChainKeys } from "@sodax/sdk";
+import { evm } from '@sodax/sdk/chains/evm';
+import { dex } from '@sodax/sdk/features/dex';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { dex } });
 await sodax.config.initialize();
 
 // Asset operations (deposit/withdraw/allowance)
@@ -612,7 +614,8 @@ leg still forwards its raw relay error, whose message is `SUBMIT_TX_FAILED`, `RE
 Handle both shapes:
 
 ```typescript
-import { isSodaxError, isDexCreateIntentError } from "@sodax/sdk";
+import { isSodaxError } from "@sodax/sdk";
+import { isDexCreateIntentError } from '@sodax/sdk/features/dex';
 
 const result = await sodax.dex.assetService.deposit(params);
 

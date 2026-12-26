@@ -33,8 +33,9 @@ All public methods return `Promise<Result<T>>` — they never throw. On network 
 
 ```typescript
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: {} });
 const backendApi = sodax.backendApi;
 ```
 
@@ -42,8 +43,11 @@ const backendApi = sodax.backendApi;
 
 ```typescript
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
 
 const sodax = new Sodax({
+  chains: { evm },
+  features: {},
   api: {
     baseURL: 'https://your-custom-api-endpoint.com',
     timeout: 60000, // 60 seconds
@@ -63,7 +67,7 @@ const backendApi = sodax.backendApi;
 `ConfigService.initialize()` does not fetch chain or token config from the backend today: it returns success and keeps the packaged config. To work with tokens the backend lists but your SDK version does not bundle, use the backend API clients; see [Configure SDK](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#where-supported-tokens-come-from).
 
 ```typescript
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const result = await sodax.config.initialize();
 if (!result.ok) {
   console.error('Config initialization failed:', result.error);
@@ -129,7 +133,7 @@ slice, or via `sodax.api.sponsoring.setHeaders(...)`.
 
 ### API key
 
-There is one instance-wide backend key: `new Sodax({ apiKey })`, sent as `x-api-key` on this client,
+There is one instance-wide backend key: `new Sodax({ chains, features, apiKey })`, sent as `x-api-key` on this client,
 `sodax.api.swaps`, `sodax.api.bridge`, and `sodax.api.leverageYield`. Override it for a single call with
 `apiKey` on the trailing `RequestOverrideConfig`. The key follows a per-call `baseURL` override on these
 gateway clients too —
@@ -817,9 +821,12 @@ console.log('Data API mount:', sodax.backendApi.getBasePath()); // '/be'
 
 ```typescript
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
 
 async function example() {
   const sodax = new Sodax({
+    chains: { evm },
+    features: {},
     api: {
       baseURL: 'https://api.sodax.com/v1',
       timeout: 60000,

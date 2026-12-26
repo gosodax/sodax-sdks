@@ -56,11 +56,12 @@ Token addresses and decimals come from the SDK config, so you never hard-code th
 
 ```typescript
 import { Sodax, ChainKeys, type XToken } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const sodax = new Sodax({
-  chains: {
-    [ChainKeys.POLYGON_MAINNET]: { rpcUrl: 'https://polygon.drpc.org' },
-  },
+  chains: { evm: evm.with({ [ChainKeys.POLYGON_MAINNET]: { rpcUrl: 'https://polygon.drpc.org' } }) },
+  features: { swaps },
 });
 
 // find() returns XToken | undefined, so narrow before using the address

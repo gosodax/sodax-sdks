@@ -18,7 +18,8 @@ For a server or script with a SODAX API key: it builds the swap with `sodax.api.
 
 ```ts
 // btc-swap.ts
-import { ChainKeys, readSignedBitcoinTx, type Result, type Sodax } from '@sodax/sdk';
+import { ChainKeys, type Result, type Sodax } from '@sodax/sdk';
+import { readSignedBitcoinTx } from '@sodax/sdk/chains/bitcoin';
 
 const { BITCOIN_MPC_MAINNET: BITCOIN, BASE_MAINNET: BASE } = ChainKeys;
 const BITCOIN_API = 'https://blockstream.info/api';
@@ -83,7 +84,8 @@ import { Sodax } from '@sodax/sdk';
 import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
 import { createSwap, getQuote, sendAndSubmit, toSavedSwap, unwrap } from './btc-swap';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+// The Swaps API client is part of core, so this instance lists nothing.
+const sodax = new Sodax({ chains: {}, features: {}, apiKey: process.env.SODAX_API_KEY });
 const walletProvider = new BitcoinWalletProvider({
   type: 'PRIVATE_KEY',
   privateKey, // `0x` and 64 hex characters, not WIF

@@ -16,8 +16,10 @@ Supplying an ERC-20 needs an allowance first. Native ETH needs none.
 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { moneyMarket } });
 
 // find() returns XToken | undefined, so narrow before using the address
 const optimismTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.OPTIMISM_MAINNET);

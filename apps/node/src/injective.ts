@@ -13,6 +13,7 @@ import {
   spokeChainConfig,
   encodeAddress,
 } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
 import { type Address, type Hash, type Hex, toHex } from 'viem';
 import { SONIC_MAINNET_CHAIN_ID, type SpokeChainId, INJECTIVE_MAINNET_CHAIN_ID } from '@sodax/types';
@@ -55,10 +56,11 @@ const hubConfig = {
 const moneyMarketConfig = getMoneyMarketConfig(HUB_CHAIN_ID);
 
 const sodax = new Sodax({
-  swaps: solverConfig,
-  moneyMarket: moneyMarketConfig,
-  hubProviderConfig: hubConfig,
-} satisfies SodaxConfig);
+  chains,
+  features: { ...features, moneyMarket: features.moneyMarket.with(moneyMarketConfig) },
+  solver: solverConfig,
+  hub: hubConfig,
+});
 
 const evmHubProvider = new EvmHubProvider({
   config: hubConfig,

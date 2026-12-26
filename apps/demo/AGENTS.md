@@ -83,7 +83,7 @@ A low-funds EVM wallet that signs for the local demo with no approval prompt, so
 
 ## Local observability testing (Sentry + Datadog, no DNS)
 
-A self-contained harness for verifying `SodaxLogger` sinks (`new Sodax({ logger })`) **without DNS or a real Sentry/Datadog account**. Everything stays on localhost.
+A self-contained harness for verifying `SodaxLogger` sinks (`new Sodax({ chains, features, logger })`) **without DNS or a real Sentry/Datadog account**. Everything stays on localhost.
 
 **How it routes (the no-DNS trick).** The browser only ever POSTs to the same-origin path `/__intake/*`, which the Vite dev proxy (`vite.config.ts`) forwards to a tiny localhost mock-intake server (`scripts/mock-intake.mjs`). Same-origin → no CORS preflight; localhost → no DNS lookup. Sentry reaches it via its `tunnel` option; the Datadog adapter just `fetch`-POSTs to it.
 
@@ -110,7 +110,7 @@ Requires `@sentry/react` installed (listed in `package.json`). To send to the **
 
 The demo enables the SDK's opt-in user-action analytics so every feature flow it exercises is tracked.
 
-- `src/lib/analytics.ts` — `createDemoAnalytics()`: returns the `analytics` option for `new Sodax({ analytics })` (an `AnalyticsConfig` with `level: 'detailed'` and a `tracker` callback). The `tracker` logs each `AnalyticsEvent` to the console (`[Sodax Analytics] feature.action:phase`) and re-dispatches it as a `sodax:analytics` **window CustomEvent** (`ANALYTICS_EVENT_NAME`) so a UI panel can subscribe and render a live feed. A real integrator forwards `event` to their product-analytics backend instead (e.g. `(event) => amplitude.track(event.action, event.data)`).
+- `src/lib/analytics.ts` — `createDemoAnalytics()`: returns the `analytics` option for `new Sodax({ chains, features, analytics })` (an `AnalyticsConfig` with `level: 'detailed'` and a `tracker` callback). The `tracker` logs each `AnalyticsEvent` to the console (`[Sodax Analytics] feature.action:phase`) and re-dispatches it as a `sodax:analytics` **window CustomEvent** (`ANALYTICS_EVENT_NAME`) so a UI panel can subscribe and render a live feed. A real integrator forwards `event` to their product-analytics backend instead (e.g. `(event) => amplitude.track(event.action, event.data)`).
 - Wired in `providers.tsx` via `sodaxConfig.analytics = createDemoAnalytics() ?? false`. Enabled by default; set `VITE_ENABLE_ANALYTICS=false` to disable (the helper returns `undefined`, so the SDK stays on its disabled default).
 - **Feature scoping.** Edit the `ANALYTICS_FEATURES` constant in `src/lib/analytics.ts` (kept in code, not env, so it's visible to integrators reading the sample). It is passed straight through as the SDK's `features` allowlist: `undefined` → all features/actions; `{ swap: true, moneyMarket: { actions: ['supply'] } }` → only those (a feature omitted from the object is OFF); array shorthand `['swap']` → fully-tracked features. Gated-out features/actions never reach the `tracker` and their `data` builders never run.
 - What flows: every feature's user-action methods emit `start` / `success` / `failure` — exercise any feature page and watch the console / a `sodax:analytics` listener. No demo change is needed as SDK emit-sites are enriched.

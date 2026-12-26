@@ -25,11 +25,16 @@ While you wait for a key, [`apps/stellar-sponsor-example`](https://github.com/go
 ```ts
 // Server-side: Node, a Route Handler or a Server Action
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { stellar } from '@sodax/sdk/chains/stellar';
+import { sponsoring } from '@sodax/sdk/features/sponsoring';
 
 const apiKey = process.env.SODAX_SPONSORING_API_KEY;
 if (!apiKey) throw new Error('SODAX_SPONSORING_API_KEY is required');
 
 const sodax = new Sodax({
+  chains: { evm, stellar },
+  features: { sponsoring },
   api: {
     sponsoringApiConfig: { apiKey }, // sugar for the x-api-key header
   },

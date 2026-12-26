@@ -11,6 +11,7 @@ import {
   SonicSpokeProvider,
   spokeChainConfig,
 } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 import { type Hex, SONIC_MAINNET_CHAIN_ID, type HubChainId } from '@sodax/types';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 
@@ -39,9 +40,10 @@ const spokeEvmWallet = new EvmWalletProvider({
 const spokeProvider = new SonicSpokeProvider(spokeEvmWallet, spokeChainConfig[SONIC_MAINNET_CHAIN_ID]);
 
 const sodax = new Sodax({
-  moneyMarket: moneyMarketConfig,
-  hubProviderConfig: hubConfig,
-} satisfies SodaxConfig);
+  chains,
+  features: { ...features, moneyMarket: features.moneyMarket.with(moneyMarketConfig) },
+  hub: hubConfig,
+});
 
 // Helper functions to format data
 function formatPercentage(value: bigint, decimals = 27): string {

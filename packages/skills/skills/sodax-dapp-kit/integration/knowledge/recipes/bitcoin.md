@@ -12,13 +12,7 @@ Save all of it as `swap-btc.tsx`:
 
 ```tsx
 import { useDetailedStatus, useQuote, useSodaxContext } from '@sodax/dapp-kit';
-import {
-  ChainKeys,
-  DETAILED_STATUS_NOT_DELIVERED,
-  readSignedBitcoinTx,
-  SolverIntentStatusCode,
-  summarizeSwapStatus,
-} from '@sodax/sdk';
+import { ChainKeys, DETAILED_STATUS_NOT_DELIVERED, SolverIntentStatusCode } from '@sodax/sdk';
 import type {
   CreateIntentParams,
   IBitcoinWalletProvider,
@@ -28,6 +22,8 @@ import type {
   SubmitTxRequestV2,
 } from '@sodax/sdk';
 import { useCallback, useEffect, useState } from 'react';
+import { readSignedBitcoinTx } from '@sodax/sdk/chains/bitcoin';
+import { summarizeSwapStatus } from '@sodax/sdk/features/swaps';
 
 const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BASE = ChainKeys.BASE_MAINNET;

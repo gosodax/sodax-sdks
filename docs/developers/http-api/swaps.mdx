@@ -287,8 +287,14 @@ Two packages hit the same HTTP API with **different error contracts**:
 
 ```ts
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY }); // server-side only
+const sodax = new Sodax({
+  chains: { evm },
+  features: { swaps },
+  apiKey: process.env.SODAX_API_KEY,
+}); // server-side only
 // Gateway root — client appends /swaps/*
 // new Sodax({ apiKey, api: { baseApiConfig: { baseURL: 'https://api.sodax.com/v1' } } })
 

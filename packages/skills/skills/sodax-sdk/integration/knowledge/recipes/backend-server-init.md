@@ -4,6 +4,8 @@ Node script / bot / partner backend pattern. The `Sodax` instance holds no walle
 
 ```ts
 import { Sodax, ChainKeys, type IEvmWalletProvider, type SpokeChainKey } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 declare const evmWallet: IEvmWalletProvider;
 //   ↑ Your application's wallet-provider object. Implement IEvmWalletProvider yourself,
@@ -11,11 +13,9 @@ declare const evmWallet: IEvmWalletProvider;
 //     class you can construct with `{ privateKey, rpcUrl }`.
 
 const sodax = new Sodax({
-  chains: {
-    [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: process.env.ARBITRUM_RPC_URL! },
-    [ChainKeys.SONIC_MAINNET]: { rpcUrl: process.env.SONIC_RPC_URL! },
-    // …
-  },
+  chains: { evm: evm.with({ [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: process.env.ARBITRUM_RPC_URL! } }) },
+  features: { swaps },
+  hub: { rpcUrl: process.env.SONIC_RPC_URL! },
 });
 await sodax.config.initialize();
 

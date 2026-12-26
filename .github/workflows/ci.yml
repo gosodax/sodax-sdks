@@ -111,7 +111,7 @@ jobs:
         with:
           node-version: '24.x'
 
-      # These five scripts import only node: builtins, so they need no pnpm install.
+      # These six scripts import only node: builtins, so they need no pnpm install.
       - name: Doc link validation
         run: pnpm check:doc-links
 
@@ -135,6 +135,9 @@ jobs:
 
       - name: AI dev file validation
         run: pnpm check:ai-dev-files
+
+      - name: Examples follow the SDK's import rule
+        run: pnpm check:example-imports
 
       # The hand-written pages' prose has no other check: check:doc-links reads mapped sources,
       # check:docs-nav reads navigation and check:docs-examples reads only code fences. `broken-links` is also the

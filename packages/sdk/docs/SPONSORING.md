@@ -152,7 +152,7 @@ The classification is also available directly via `classifySponsorError(error)` 
 `sodax.api.sponsoring` yourself:
 
 ```ts
-import { classifySponsorError } from '@sodax/sdk';
+import { classifySponsorError } from '@sodax/sdk/features/sponsoring';
 
 const submitted = await sodax.api.sponsoring.createStellarSponsoredAccount({ data: signedXdr });
 if (!submitted.ok) {
@@ -213,6 +213,8 @@ The sponsoring service runs on its own host, so it gets its own `ApiConfig` slic
 
 ```ts
 const sodax = new Sodax({
+  chains,
+  features,
   api: {
     sponsoringApiConfig: {
       baseURL: 'https://api.sodax.com/v1',   // base URL incl. any version prefix — the SDK appends /sponsorships/stellar
@@ -226,7 +228,7 @@ const sodax = new Sodax({
 `headers` wins, so you can proxy through your own backend instead. Keep the key in an env var — never
 inline it — and read it server-side; see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices).
 
-The instance-wide `new Sodax({ apiKey })` is **gated** for this service: it is inherited only when the
+The instance-wide `new Sodax({ chains, features, apiKey })` is **gated** for this service: it is inherited only when the
 call actually targets a SODAX gateway — the packaged sponsoring default or the resolved shared root —
 and that check is made per request against the effective target, so a per-call `baseURL` override
 cannot carry it off-gateway. A custom sponsoring origin never receives it. The slice key above is the

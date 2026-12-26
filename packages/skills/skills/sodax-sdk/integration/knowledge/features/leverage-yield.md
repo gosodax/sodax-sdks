@@ -6,7 +6,7 @@ Access: `sodax.leverageYield`. Service class: `LeverageYieldService`. Feature ta
 
 > **Two products on one service.** Everything above the "Leverage positions" section is the **vault** — one shared ERC-4626 position at a single target LTV, entered and exited as an intent swap. A **leverage position** is the unpooled counterpart: one owner-controlled AAVE account per position, cloned by `LeveragePositionFactory`, with its own eMode category and leverage tier. They share the service and nothing else — vault methods take a `vault` address, position methods take a `position` address or open a new clone.
 
-> **Backend HTTP client:** for the typed `sodax.api.leverageYield` client that calls the backend Leverage Yield API directly (vault reads, deposit/withdraw quotes + intents, submit-tx), see [`leverage-yield-api.md`](leverage-yield-api.md). `vaultSwap` routes through that client's submit-tx flow **by default** (with client-side fallback); opt out with `new Sodax({ leverageYield: { useBackendSubmitTx: false } })`.
+> **Backend HTTP client:** for the typed `sodax.api.leverageYield` client that calls the backend Leverage Yield API directly (vault reads, deposit/withdraw quotes + intents, submit-tx), see [`leverage-yield-api.md`](leverage-yield-api.md). `vaultSwap` routes through that client's submit-tx flow **by default** (with client-side fallback); opt out with `new Sodax({ chains, features: { leverageYield: leverageYield.with({ useBackendSubmitTx: false }) } })`.
 
 ## How it works
 
@@ -281,7 +281,7 @@ Relay/tx-verification codes appear **only** on `vaultSwap` — `createVaultInten
 
 One AAVE account per position, cloned by `LeveragePositionFactory`. AAVE allows one eMode category per address, so a vault forces every depositor into one category and one leverage tier while an owner can hold several positions at different tiers at once. There is **no static registry** — discovery goes through the factory.
 
-The factory ships as a packaged default, so `new Sodax()` drives positions with no configuration. Override only to point at a fork or staging deployment (`new Sodax({ leverageYield: { positionFactory: '0x…' } })`). Blanking it deliberately is honoured and factory-backed methods then fail closed with `LOOKUP_FAILED` rather than guessing an address. Position-only reads (`getPositionInfo`, `getPositionAccount`, `getPositionCollateralBalance`, `getPositionPendingState`) target the position directly and never need the factory.
+The factory ships as a packaged default, so `new Sodax({ chains, features })` drives positions with no further settings. Override only to point at a fork or staging deployment (`new Sodax({ chains, features: { leverageYield: leverageYield.with({ positionFactory: '0x…' }) } })`). Blanking it deliberately is honoured and factory-backed methods then fail closed with `LOOKUP_FAILED` rather than guessing an address. Position-only reads (`getPositionInfo`, `getPositionAccount`, `getPositionCollateralBalance`, `getPositionPendingState`) target the position directly and never need the factory.
 
 > **`@experimental` off the hub.** Proven end to end on Sonic only. From a spoke the inbound half is verified by a fork replay of a real relayed message; the outbound half (an exit or cancel delivering the underlying back to the source chain) has never run on mainnet. **An MPC-relay source, such as Bitcoin or Tron, is refused** with `VALIDATION_FAILED` (`field: 'srcChainKey'`).
 
@@ -373,7 +373,8 @@ sodax.leverageYield.approvePositionFunding({ srcChainKey, srcAddress, token, amo
 `borrowAmount` / `minCollateralOut` are yours to supply and **computing them from oracle prices does not work**. Leverage is bought through the solver and the two legs do not trade at their oracle ratio: `LeverageHook` supplies whatever the solver actually paid and only *then* borrows against it, so the pool sees `deposit + solver output`, never `deposit × leverage`. Parity sizing gets the borrow rejected with Aave `'36'` (COLLATERAL_CANNOT_COVER_NEW_BORROW) *after* the solver has filled, unwinding the whole fill. It happened twice on mainnet — once at 11.03x where parity predicted 84% LTV against a real 92.06% and a 91% cap.
 
 ```ts
-import { sizeLeverageBorrow, projectLeverageLeg, type LeverageLegRequest } from '@sodax/sdk';
+import { type LeverageLegRequest } from '@sodax/sdk';
+import { sizeLeverageBorrow, projectLeverageLeg } from '@sodax/sdk/features/leverageYield';
 
 // LeverageLegRequest = { side, deposit, depositDecimals, collateralPriceUsd, borrowPriceUsd,
 //                        borrowDecimals, leverage, feeBps? }

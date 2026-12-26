@@ -3,6 +3,7 @@ import 'dotenv/config';
 import type { Address, Hex } from 'viem';
 import { EvmAssetManagerService, EvmHubProvider, EvmWalletAbstraction, spokeChainConfig, SpokeService, getHubChainConfig, getMoneyMarketConfig, type EvmHubProviderConfig, Sodax, type SodaxConfig, StacksSpokeProvider, encodeAddress } from '@sodax/sdk';
 import { waitForStacksTransaction, serializeAddressData } from '@sodax/sdk/chains/stacks';
+import { chains, features } from '@sodax/sdk/all';
 
 import { StacksWalletProvider } from '@sodax/wallet-sdk-core';
 import {
@@ -39,10 +40,11 @@ const hubConfig = {
 const moneyMarketConfig = getMoneyMarketConfig(HUB_CHAIN_ID);
 
 const sodax = new Sodax({
-  swaps: solverConfig,
-  moneyMarket: moneyMarketConfig,
-  hubProviderConfig: hubConfig,
-} satisfies SodaxConfig);
+  chains,
+  features: { ...features, moneyMarket: features.moneyMarket.with(moneyMarketConfig) },
+  solver: solverConfig,
+  hub: hubConfig,
+});
 
 const hubProvider = new EvmHubProvider({
   config: hubConfig,

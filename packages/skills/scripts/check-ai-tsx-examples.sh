@@ -54,6 +54,7 @@ write_fixture_tsconfig() {
     "paths": {
       "@sodax/types":              ["../../../../types/src/index.ts"],
       "@sodax/sdk":                ["../../../../sdk/src/index.ts"],
+      "@sodax/sdk/*":              ["../../../../sdk/src/*/index.ts", "../../../../sdk/src/*.ts"],
       "@sodax/wallet-sdk-react":   ["../../../../wallet-sdk-react/src/index.ts"],
       "@sodax/wallet-sdk-react/*": ["../../../../wallet-sdk-react/src/*/index.ts"],
       "@sodax/wallet-sdk-core":    ["../../../../wallet-sdk-core/src/index.ts"]

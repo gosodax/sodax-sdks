@@ -13,10 +13,12 @@ config. It accepts a preset name or a custom implementation:
 ```ts
 import { Sodax } from '@sodax/sdk';
 
-new Sodax();                       // default — same as { logger: 'console' }
-new Sodax({ logger: 'console' });  // mirror console.* output
-new Sodax({ logger: 'silent' });   // drop all SDK logs
+new Sodax({ chains, features });                     // default — same as { logger: 'console' }
+new Sodax({ chains, features, logger: 'console' });  // mirror console.* output
+new Sodax({ chains, features, logger: 'silent' });   // drop all SDK logs
 ```
+
+`chains` and `features` in these examples are the two records your app already hands `new Sodax`.
 
 The logger is resolved **once** at construction and held on `ConfigService` outside the config
 object (read it back as `sodax.config.logger`), so nothing the backend sends can set or overwrite it.
@@ -42,7 +44,7 @@ const sentryLogger: SodaxLogger = {
       : Sentry.captureMessage(message, { level: 'error', extra: data }),
 };
 
-const sodax = new Sodax({ logger: sentryLogger });
+const sodax = new Sodax({ chains, features, logger: sentryLogger });
 ```
 
 ## Interface

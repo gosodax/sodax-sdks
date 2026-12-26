@@ -1,6 +1,7 @@
 import type { Address, Hash, Hex } from 'viem';
 import { EvmAssetManagerService, EvmHubProvider, EvmWalletAbstraction, getHubChainConfig, spokeChainConfig, SpokeService, type SuiSpokeChainConfig, SuiSpokeProvider, getMoneyMarketConfig, type EvmHubProviderConfig, Sodax, type SodaxConfig, type UnifiedBnUSDMigrateParams, type PartnerFee, DEFAULT_RELAYER_API_ENDPOINT, type CreateBridgeIntentParams, encodeAddress } from '@sodax/sdk';
 import { BridgeService } from '@sodax/sdk/features/bridge';
+import { chains, features } from '@sodax/sdk/all';
 import { SONIC_MAINNET_CHAIN_ID, SUI_MAINNET_CHAIN_ID, type SpokeChainId } from '@sodax/types';
 
 import dotenv from 'dotenv';
@@ -24,10 +25,11 @@ const hubConfig = {
 const moneyMarketConfig = getMoneyMarketConfig(HUB_CHAIN_ID);
 
 const sodax = new Sodax({
-  swaps: solverConfig,
-  moneyMarket: moneyMarketConfig,
-  hubProviderConfig: hubConfig,
-} satisfies SodaxConfig);
+  chains,
+  features: { ...features, moneyMarket: features.moneyMarket.with(moneyMarketConfig) },
+  solver: solverConfig,
+  hub: hubConfig,
+});
 
 const hubProvider = new EvmHubProvider({
   config: hubConfig,

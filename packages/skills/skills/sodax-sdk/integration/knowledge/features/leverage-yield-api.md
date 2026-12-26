@@ -228,7 +228,7 @@ leverage-yield slice on `ApiConfig` (unlike swaps, which has `swapsApiConfig`). 
 ```ts
 // The gateway ROOT — the client appends `/leverage-yield/*` itself. A legacy `/be`-suffixed value (the
 // data API's own mount) is trimmed back to the root with a warning, configured or per-call.
-const sodax = new Sodax({ api: { baseURL: 'https://api.example/v1' } });
+const sodax = new Sodax({ chains, features, api: { baseURL: 'https://api.example/v1' } });
 ```
 
 To send a single leverage-yield call elsewhere, use the per-call `RequestOverrideConfig` above. See
@@ -239,7 +239,7 @@ To send a single leverage-yield call elsewhere, use the per-call `RequestOverrid
 `sodax.leverageYield.vaultSwap` routes through this client's `submitTx` + `getSubmitTxStatus` (relay +
 post-execution server-side) **by default**, polling until `'solved'` and falling back to the client-side
 relay on any non-success — the leverage-yield mirror of `swaps.useBackendSubmitTx`, defaulting on the same
-way. Opt out with `new Sodax({ leverageYield: { useBackendSubmitTx: false } })`; read the effective value
+way. Opt out with `new Sodax({ chains, features: { leverageYield: leverageYield.with({ useBackendSubmitTx: false }) } })`; read the effective value
 on `sodax.config.leverageYieldUseBackendSubmitTx`. `timeout` is a per-attempt budget: the backend attempt
 gets it and the fallback relay gets a fresh one.
 

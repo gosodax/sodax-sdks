@@ -16,8 +16,10 @@ Supplying an ERC-20 token needs an allowance first, the same as any EVM network:
 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { moneyMarket } });
 
 // find() returns XToken | undefined, so narrow before using the address
 const redbellyTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.REDBELLY_MAINNET);

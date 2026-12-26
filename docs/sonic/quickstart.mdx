@@ -56,8 +56,10 @@ Token addresses and decimals come from the SDK config, so you never hard-code th
 
 ```typescript
 import { Sodax, ChainKeys, type XToken } from '@sodax/sdk';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax();
+// Sonic is the hub, which is part of every instance, so no chain type is listed.
+const sodax = new Sodax({ chains: {}, features: { swaps } });
 
 // find() returns XToken | undefined, so narrow before using the address
 const bySymbol = (tokens: readonly XToken[], symbol: string) => {

@@ -34,7 +34,7 @@
 //   throw new Error('private keys environment variables are required');
 // }
 
-// const sodax = new Sodax();
+// const sodax = new Sodax({ chains, features });
 
 // const arbWalletProvider = new EvmWalletProvider({
 //   privateKey: evmPrivateKey as Hex,

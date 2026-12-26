@@ -54,11 +54,13 @@ Never hard-code token addresses or asset lists; read them from the SDK config at
 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const sodax = new Sodax({
-  chains: {
-    [ChainKeys.POLYGON_MAINNET]: { rpcUrl: 'https://polygon.drpc.org' }, // not the packaged default
-  },
+  chains: { evm: evm.with({ [ChainKeys.POLYGON_MAINNET]: { rpcUrl: 'https://polygon.drpc.org' } }) },
+  features: { moneyMarket, swaps },
 });
 
 // Swappable assets on Polygon

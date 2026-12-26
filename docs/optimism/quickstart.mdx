@@ -56,8 +56,10 @@ Token addresses and decimals come from the SDK config, so you never hard-code th
 
 ```typescript
 import { Sodax, ChainKeys, type XToken } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 
 // find() returns XToken | undefined, so narrow before using the address
 const bySymbol = (tokens: readonly XToken[], symbol: string) => {

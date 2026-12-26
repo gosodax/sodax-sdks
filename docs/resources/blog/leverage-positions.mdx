@@ -23,7 +23,7 @@ A vault is one shared position. Every depositor sits in the same eMode category 
 
 Under the hood, each position is a clone created by the `LeveragePositionFactory` on the Sonic hub, with its own account in the SODAX money market. The leverage itself comes from an intent: the position borrows, and a solver on SODAX trades the borrowed asset into more collateral. You set the floor on what that trade must return, so a bad fill cannot go through.
 
-Both products live on `sodax.leverageYield`, and `new Sodax()` already knows the factory address. No extra configuration is needed.
+Both products live on `sodax.leverageYield`, and the SDK already knows the factory address. Beyond listing `leverageYield` in `features`, no configuration is needed.
 
 ## 1. Size the leverage from a quote, not from oracle prices
 
@@ -32,10 +32,12 @@ This is the one step not to shortcut. A position's leverage is bought through a 
 The SDK ships two helpers that do this properly: `sizeLeverageBorrow` for the first estimate and `projectLeverageLeg` for the real numbers once you have a quote.
 
 ```ts
-import { Sodax, sizeLeverageBorrow, projectLeverageLeg, type LeverageLegRequest } from '@sodax/sdk';
+import { Sodax, type LeverageLegRequest } from '@sodax/sdk';
 import { parseUnits } from 'viem';
+import { evm } from '@sodax/sdk/chains/evm';
+import { sizeLeverageBorrow, projectLeverageLeg, leverageYield } from '@sodax/sdk/features/leverageYield';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { leverageYield } });
 
 // The partner fee a new position carries is borrowed on top of the trade, so it belongs in the sizing.
 const fee = sodax.leverageYield.getEffectivePositionFee();

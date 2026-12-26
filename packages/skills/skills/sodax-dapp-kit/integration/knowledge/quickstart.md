@@ -22,17 +22,25 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { SodaxProvider, createSodaxQueryClient } from '@sodax/dapp-kit';
 import { SodaxWalletProvider, type SodaxWalletConfig } from '@sodax/wallet-sdk-react';
 import { ChainKeys, type SodaxOptions } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const queryClient = createSodaxQueryClient();
 
-const sodaxConfig: SodaxOptions = {
-  chains: {
-    [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://sonic-rpc.publicnode.com' },
+// List the chain types and features your dApp uses. A chain's settings go on the entry of its type.
+const chains = {
+  evm: evm.with({
     [ChainKeys.BSC_MAINNET]: { rpcUrl: 'https://bsc-dataseed.binance.org' },
     [ChainKeys.BASE_MAINNET]: { rpcUrl: 'https://mainnet.base.org' },
     [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: 'https://arb1.arbitrum.io/rpc' },
-    // Add chains your dApp needs
-  },
+  }),
+};
+const features = { swaps };
+
+const sodaxConfig: SodaxOptions<typeof chains, typeof features> = {
+  chains,
+  features,
+  hub: { rpcUrl: 'https://sonic-rpc.publicnode.com' }, // Sonic
 };
 
 const walletConfig: SodaxWalletConfig = {

@@ -129,7 +129,7 @@ Do not use `sodax.swaps.swap()` from Bitcoin in an app: it waits for Bitcoin in 
 
 ## Bridge or use the money market
 
-Here `sodax` is `useSodaxContext().sodax` in React, or `new Sodax()` in a script. Use `BITCOIN_MPC_MAINNET` as the source or the destination, as on any other chain. For a bridge, `sodax.bridge.getBridgeableTokens` lists the tokens BTC can arrive as. See [BRIDGE.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE.md) and [MONEY_MARKET.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MONEY_MARKET.md).
+Here `sodax` is `useSodaxContext().sodax` in React, or `new Sodax({ chains, features })` in a script. Use `BITCOIN_MPC_MAINNET` as the source or the destination, as on any other chain. For a bridge, `sodax.bridge.getBridgeableTokens` lists the tokens BTC can arrive as. See [BRIDGE.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/BRIDGE.md) and [MONEY_MARKET.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/MONEY_MARKET.md).
 
 * **Bridge, supply and repay** send a Bitcoin transaction and pay a miner fee.
 * **Withdraw and borrow** from a Bitcoin account only ask for a message signature, with no miner fee.

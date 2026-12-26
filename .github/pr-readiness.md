@@ -17,7 +17,7 @@ Run what CI runs, not only what the change seems to touch, and record the outcom
 
 - **No private hosts:** the `git grep` in the `private-hosts` job.
 - **Build and Test** (it passes when the jobs listed in its `needs` pass; these are their commands): `pnpm install --frozen-lockfile`, `pnpm check:circular-deps`, `pnpm check:type-casts`, `pnpm build:packages`, `pnpm check:knip`, `pnpm check:lint`, `pnpm check-exports`, `pnpm check:api`, `pnpm --filter @sodax/sdk size:check` (with the job's baseline env), `pnpm checkTs`, `pnpm check:ai`, the filtered app build, `pnpm --filter node test-libs`, `pnpm --filter example-next-js-16 verify-only`, `pnpm --filter ./apps/demo e2e:boot`, `pnpm test`.
-- **Docs site:** `pnpm check:doc-links`, `pnpm check:docs-nav`, `pnpm check:docs-pages`, `pnpm check:docs-examples`, `pnpm check:ai-dev-files`, and `pnpm docs:validate` (CI runs it on every pull request).
+- **Docs site:** `pnpm check:doc-links`, `pnpm check:docs-nav`, `pnpm check:docs-pages`, `pnpm check:docs-examples`, `pnpm check:ai-dev-files`, `pnpm check:example-imports`, and `pnpm docs:validate` (CI runs it on every pull request).
 - **Docs Drift:** `.github/scripts/check-docs-drift.sh` against the base branch.
 - **Secret scan:** gitleaks at the version `security.yml` pins, with both configs and the same flags: `gitleaks dir . --config .gitleaks.toml --redact --no-banner`, then the same with `.gitleaks-strict.toml`. `dir` mode also scans git-ignored files such as `.env`, so run it on a clean checkout, and never paste a finding into a pull request: report pass, or fix and re-run. Run Semgrep with the `security.yml` rule set when the change adds source code, and OSV-Scanner on `pnpm-lock.yaml` (head against base) when the lockfile changes.
 

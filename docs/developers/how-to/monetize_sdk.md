@@ -12,7 +12,7 @@ When using the SODAX SDK, you can monetize your integration by collecting fees f
 
 | | **Orchestrator** — `sodax.swaps`, `sodax.moneyMarket`, `sodax.bridge`, `sodax.leverageYield` | **Swaps API** — `sodax.api.swaps`, `@sodax/swaps-api`, raw `POST /swaps/*` |
 |---|---|---|
-| Where the fee comes from | `new Sodax({ … })` config, applied client-side | `partnerFee` on each request body |
+| Where the fee comes from | `new Sodax({ chains, features })` config, applied client-side | `partnerFee` on each request body |
 | Fee on the wire | Baked into the intent by the SDK | `partnerFee` field in the payload |
 | Configured fee, no `partnerFee` on the request | Applies automatically | Ignored — config is never read here |
 
@@ -50,35 +50,47 @@ This applies to `sodax.swaps` / `sodax.moneyMarket` / `sodax.bridge` / `sodax.le
 
 ```typescript
 import { Sodax, PartnerFee } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { bridge } from '@sodax/sdk/features/bridge';
+import { leverageYield } from '@sodax/sdk/features/leverageYield';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 // both partnerFeePercentage or partnerFeeAmount can be used
 
 // apply fee to swap feature
 const sodaxWithSwapFees = new Sodax({
-  swaps: { partnerFee: partnerFeePercentage },
+  chains: { evm },
+  features: { swaps: swaps.with({ partnerFee: partnerFeePercentage }) },
 });
 
 // apply fee to money market feature
 const sodaxWithMoneyMarketFees = new Sodax({
-  moneyMarket: { partnerFee: partnerFeePercentage },
+  chains: { evm },
+  features: { moneyMarket: moneyMarket.with({ partnerFee: partnerFeePercentage }) },
 });
 
 // apply fee to bridge feature
 const sodaxWithBridgeFees = new Sodax({
-  bridge: { partnerFee: partnerFeePercentage },
+  chains: { evm },
+  features: { bridge: bridge.with({ partnerFee: partnerFeePercentage }) },
 });
 
 // apply fee to leverage-yield vault deposits and withdrawals
 const sodaxWithLeverageYieldFees = new Sodax({
-  leverageYield: { partnerFee: partnerFeePercentage },
+  chains: { evm },
+  features: { leverageYield: leverageYield.with({ partnerFee: partnerFeePercentage }) },
 });
 
 // apply fee to multiple features
 const sodaxWithFees = new Sodax({
-  swaps: { partnerFee: partnerFeePercentage },
-  moneyMarket: { partnerFee: partnerFeePercentage },
-  bridge: { partnerFee: partnerFeePercentage },
-  leverageYield: { partnerFee: partnerFeePercentage },
+  chains: { evm },
+  features: {
+    swaps: swaps.with({ partnerFee: partnerFeePercentage }),
+    moneyMarket: moneyMarket.with({ partnerFee: partnerFeePercentage }),
+    bridge: bridge.with({ partnerFee: partnerFeePercentage }),
+    leverageYield: leverageYield.with({ partnerFee: partnerFeePercentage }),
+  },
 });
 ```
 
@@ -462,7 +474,8 @@ the unified vocabulary. Discriminate on `error.code` (closed reason-only union) 
 operation/method partition is on `error.context.action` / `error.context.method`.
 
 ```typescript
-import { isPartnerError, type PartnerError } from '@sodax/sdk';
+import { type PartnerError } from '@sodax/sdk';
+import { isPartnerError } from '@sodax/sdk/features/partners';
 
 if (!result.ok) {
   // result.error: PartnerError = SodaxError<PartnerErrorCode>
