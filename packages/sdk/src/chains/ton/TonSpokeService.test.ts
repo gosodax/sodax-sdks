@@ -111,6 +111,13 @@ function stubToncenter(opts: { baselineLt?: string; txs?: unknown[] } = {}) {
   );
 }
 
+/** The `get_wallet_address` request for the jetton wallet that `owner` holds of USDT. */
+const jettonWalletQuery = (owner: string) => ({
+  address: USDT_MASTER,
+  method: 'get_wallet_address',
+  stack: [['tvm.Slice', beginCell().storeAddress(Address.parse(owner)).endCell().toBoc().toString('base64')]],
+});
+
 type SentMessage = { validUntil: number; messages: { address: string; amount: string; payload: string }[] };
 const sendTransaction = vi.fn(async (_tx: SentMessage) => undefined);
 const signMessage = vi.fn(async () => ({
@@ -270,6 +277,70 @@ describe('TonSpokeService.deposit', () => {
       method: 'get_wallet_address',
     });
   });
+
+  // The record of today's requests: a change to how a deposit is matched must leave this case as it is.
+  it.each([
+    [
+      'native',
+      NATIVE_TON,
+      nativeTx('200', MEMO),
+      [
+        { method: 'getTransactions', params: { address: RESERVE, limit: 1 } },
+        { method: 'getTransactions', params: { address: RESERVE, limit: 16 } },
+      ],
+      1,
+    ],
+    [
+      'jetton',
+      USDT_MASTER,
+      jettonTx('200', MEMO),
+      [
+        { method: 'runGetMethod', params: jettonWalletQuery(SENDER_ADDRESS) },
+        { method: 'getTransactions', params: { address: RESERVE, limit: 1 } },
+        { method: 'runGetMethod', params: jettonWalletQuery(RESERVE) },
+        { method: 'getTransactions', params: { address: RESERVE, limit: 16 } },
+      ],
+      2,
+    ],
+  ])(
+    'makes these requests, in this order, for a %s deposit found within its call',
+    async (_kind, token, tx, toncenter, readsBeforeSending) => {
+      stubToncenter({ txs: [tx] });
+      // Each entry carries how many toncenter requests came before it.
+      const others: unknown[][] = [];
+      vi.mocked(MpcRelayApiService.getDepositAddress).mockImplementation(async (_url, ...request) => {
+        others.push(['relay deposit-address', calls.length, ...request]);
+        return {
+          ok: true,
+          value: {
+            depositMethod: 'memo',
+            reserveAddress: RESERVE,
+            memo: MEMO,
+            payloadHash: MEMO,
+            path: 'm/0',
+            hubWallet: HUB_WALLET,
+          },
+        };
+      });
+      vi.mocked(MpcRelayApiService.notify).mockImplementation(async (_url, ...request) => {
+        others.push(['relay notify', calls.length, ...request]);
+        return { ok: true, value: { accepted: true } };
+      });
+      sendTransaction.mockImplementationOnce(async () => {
+        others.push(['wallet send', calls.length]);
+        return undefined;
+      });
+
+      expect(await ton.deposit(depositParams(token))).toBe(hash);
+
+      expect(calls).toEqual(toncenter);
+      expect(others).toEqual([
+        ['relay deposit-address', 0, PUBKEY, '607', '0x'],
+        ['wallet send', readsBeforeSending],
+        ['relay notify', toncenter.length, '607', hash],
+      ]);
+    },
+  );
 
   it('reads the reserve baseline before sending, and ignores an older deposit that reused the memo', async () => {
     vi.useFakeTimers();
