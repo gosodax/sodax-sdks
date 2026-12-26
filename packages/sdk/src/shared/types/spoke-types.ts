@@ -159,9 +159,9 @@ export type WaitForTxReceiptReturnType<C extends SpokeChainKey> =
       status: Exclude<TxStatus, 'success'>;
     };
 
-export type VerifyTxHashParams = {
+export type VerifyTxHashParams<ChainKey extends SpokeChainKey = SpokeChainKey> = {
   txHash: string;
-  chainKey: SpokeChainKey;
+  chainKey: ChainKey;
 };
 
 // Variants are generic over their `srcChainKey` range so a caller that narrowed `K` gets the matching one without casts.

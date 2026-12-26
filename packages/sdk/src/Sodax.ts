@@ -2,6 +2,7 @@ import {
   HUB_CHAIN_KEY,
   sodaxConfig,
   type DeepPartial,
+  type HubChainKey,
   type HubConfig,
   type Result,
   type SodaxConfig,
@@ -22,7 +23,7 @@ import type { SponsoringService } from './features/sponsoring/SponsoringService.
 import type { StakingService } from './features/staking/StakingService.js';
 import type { SwapService } from './features/swaps/SwapService.js';
 import { resolveAnalytics } from './shared/analytics.js';
-import type { ChainEntries, ChainServicesOf, ChainTypeName } from './shared/chain/ChainEntry.js';
+import type { ChainEntries, ChainKeysOf, ChainServicesOf, ChainTypeName } from './shared/chain/ChainEntry.js';
 import { ConfigService } from './shared/config/index.js';
 import { type ConfigOverrides, mergeSodaxConfig } from './shared/config/mergeSodaxConfig.js';
 import { EvmHubProvider } from './shared/entities/EvmHubProvider.js';
@@ -211,10 +212,15 @@ class SodaxInstance {
 type UnlistedChainTypes<C> = Exclude<ChainTypeName, Listed<C>>;
 type ServicesOfUnlisted<C> = { [T in UnlistedChainTypes<C>]: keyof ChainServicesOf<T> }[UnlistedChainTypes<C>];
 /** `sodax.spoke` without the services of the chain types that are not listed. */
-type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never] ? SpokeService : Omit<SpokeService, ServicesOfUnlisted<C>>;
+/** The chain keys an instance made of the chain types `C` acts on: the hub's, and those of each chain type. */
+type KeysOf<C> = HubChainKey | ChainKeysOf<Listed<C> & ChainTypeName>;
+
+type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never]
+  ? SpokeService
+  : Omit<SpokeService<KeysOf<C>>, ServicesOfUnlisted<C>>;
 
 type InstanceOf<C, F> = Omit<SodaxInstance, FeatureName | 'spoke'> & { readonly spoke: SpokeOf<C> } & {
-  readonly [N in Listed<F> & FeatureName]: FeatureServices[N];
+  readonly [N in Listed<F> & FeatureName]: FeatureServices<KeysOf<C>>[N];
 };
 
 type SodaxConstructor = new <C extends Chains, F extends Features>(options: SodaxOptions<C, F>) => InstanceOf<C, F>;
@@ -224,6 +230,13 @@ export const Sodax: SodaxConstructor = SodaxInstance;
 /** The type of an instance. With no arguments it is the one that lists everything, as in v2. */
 export type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = InstanceOf<C, F>;
 
+/** The chain keys the instance of type `S` acts on. Read from a call of `S` that takes the chain it acts on. */
+export type ListedChainKey<S> = S extends { readonly spoke: { getLimit(token: string, chainId: infer Keys): unknown } }
+  ? Keys
+  : never;
+
 /** Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. */
-export const isListedChainKey = (sodax: { readonly spoke: Pick<SpokeService, 'isListed'> }, chainKey: SpokeChainKey) =>
-  sodax.spoke.isListed(chainKey);
+export const isListedChainKey = <S extends { readonly spoke: Pick<SpokeService, 'isListed'> }>(
+  sodax: S,
+  chainKey: SpokeChainKey,
+): chainKey is ListedChainKey<S> & SpokeChainKey => sodax.spoke.isListed(chainKey);

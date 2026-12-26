@@ -262,7 +262,7 @@ function missingFarSideHash(detail: string): { ok: false; error: SettlementFailu
 
 export type { ReleaseRecipientReadiness } from '../../../delivery/Delivery.js';
 
-export class SpokeService {
+export class SpokeService<Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly hubProvider: EvmHubProvider;
   private readonly config: ConfigService;
   private readonly contracts: { readonly [K in SpokeChainKey]?: ChainContract<K> };
@@ -364,7 +364,7 @@ export class SpokeService {
     return NO_ANSWERS;
   }
 
-  public getSpokeService<C extends SpokeChainKey>(chainKey: C): GetSpokeServiceType<C> {
+  public getSpokeService<C extends Keys>(chainKey: C): GetSpokeServiceType<C> {
     return this.chain(chainKey).service;
   }
 
@@ -382,7 +382,7 @@ export class SpokeService {
   }
 
   /** Check ERC-20 allowance (EVM / hub) or Stellar trustline sufficiency. */
-  public async isAllowanceValid(params: SpokeIsAllowanceValidParams): Promise<Result<boolean>> {
+  public async isAllowanceValid(params: SpokeIsAllowanceValidParams<Keys>): Promise<Result<boolean>> {
     try {
       const { approval, request } = this.approvalOf(params);
       if (!approval) return { ok: true, value: true };
@@ -396,7 +396,7 @@ export class SpokeService {
    * Approve ERC-20 (hub / EVM spoke) or request a Stellar trustline. A TetherToken-lineage stale allowance is
    * zeroed first (two signatures, last hash returned); unsigned callers needing the full plan use {@link buildApproveTxs}.
    */
-  public async approve<K extends SpokeChainKey, Raw extends boolean>(
+  public async approve<K extends Keys, Raw extends boolean>(
     params: SpokeApproveParams<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>>> {
     try {
@@ -419,7 +419,7 @@ export class SpokeService {
    * Unsigned approval txs. `resetTx` is present only when a stale allowance must be cleared, and must be
    * mined before `approveTx` is valid.
    */
-  public async buildApproveTxs<K extends SpokeChainKey>(
+  public async buildApproveTxs<K extends Keys>(
     params: SpokeApproveParams<K, true>,
   ): Promise<Result<ApprovalTxs<K>>> {
     try {
@@ -436,7 +436,7 @@ export class SpokeService {
     }
   }
 
-  public async estimateGas<C extends SpokeChainKey>(
+  public async estimateGas<C extends Keys>(
     params: EstimateGasParams<C>,
   ): Promise<Result<GetEstimateGasReturnType<C>>> {
     try {
@@ -454,7 +454,7 @@ export class SpokeService {
     // RLP writes an integer as its shortest big-endian bytes, so zero is the empty string.
     return toRlp([token, from, to, amount === 0n ? '0x' : toHex(amount), data]);
   }
-  public async simulateDeposit(params: DepositParams<SpokeChainKey, boolean>): Promise<Result<boolean>> {
+  public async simulateDeposit(params: DepositParams<Keys, boolean>): Promise<Result<boolean>> {
     try {
       if (isHubChainKeyType(params.srcChainKey)) {
         return { ok: false, error: new Error('Hub chain id is not supported for deposit simulation') };
@@ -562,7 +562,7 @@ export class SpokeService {
     }
   }
 
-  public async deposit<K extends SpokeChainKey, R extends boolean>(
+  public async deposit<K extends Keys, R extends boolean>(
     params: DepositParams<K, R>,
   ): Promise<Result<DepositReturnType<K, R>>> {
     try {
@@ -579,7 +579,7 @@ export class SpokeService {
     }
   }
 
-  public async verifyDepositSimulation<C extends SpokeChainKey, R extends boolean>(
+  public async verifyDepositSimulation<C extends Keys, R extends boolean>(
     params: DepositParams<C, R>,
   ): Promise<Result<void>> {
     try {
@@ -600,7 +600,7 @@ export class SpokeService {
    * Balance of the token in the spoke chain asset manager. Tron and XRPL have no asset-manager read:
    * their spokes return the balance `srcAddress` holds.
    */
-  public async getDeposit<C extends SpokeChainKey>(params: GetDepositParams<C>): Promise<Result<bigint>> {
+  public async getDeposit<C extends Keys>(params: GetDepositParams<C>): Promise<Result<bigint>> {
     try {
       const value = await this.chain(params.srcChainKey).operations.getDeposit(params);
       return { ok: true, value };
@@ -610,7 +610,7 @@ export class SpokeService {
   }
 
   /** `srcAddress`'s own wallet balance of a token in smallest units (unlike {@link getDeposit}, not the asset manager). */
-  public async getWalletBalance<C extends SpokeChainKey>(params: GetBalanceParams<C>): Promise<Result<bigint>> {
+  public async getWalletBalance<C extends Keys>(params: GetBalanceParams<C>): Promise<Result<bigint>> {
     try {
       const value = await this.chain(params.srcChainKey).operations.getWalletBalance(params);
       return { ok: true, value };
@@ -623,7 +623,7 @@ export class SpokeService {
    * Multi-token {@link getWalletBalance}. An unreadable token is logged and reported as `0n`; fails only when the
    * whole batch is unusable (invalid chain, a shared round-trip failed, or no token could be read).
    */
-  public async getWalletBalances<C extends SpokeChainKey>(
+  public async getWalletBalances<C extends Keys>(
     params: GetBalancesParams<C>,
   ): Promise<Result<WalletBalanceMap>> {
     try {
@@ -635,7 +635,7 @@ export class SpokeService {
   }
 
   /** Sends a message via the spoke connection contract to the user's hub wallet, which executes its payload. */
-  public async sendMessage<K extends SpokeChainKey, Raw extends boolean>(
+  public async sendMessage<K extends Keys, Raw extends boolean>(
     params: SendMessageParams<K, Raw>,
   ): Promise<Result<SendMessageReturnType<K, Raw>>> {
     try {
@@ -671,7 +671,7 @@ export class SpokeService {
     }
   }
 
-  public async verifySimulation<K extends SpokeChainKey, Raw extends boolean>(
+  public async verifySimulation<K extends Keys, Raw extends boolean>(
     params: VerifySimulationParams<K, Raw>,
   ): Promise<Result<void>> {
     try {
@@ -696,7 +696,7 @@ export class SpokeService {
   }
 
   /** Max withdrawable limit for a token. */
-  public async getLimit(token: string, chainId: SpokeChainKey): Promise<Result<bigint>> {
+  public async getLimit(token: string, chainId: Keys): Promise<Result<bigint>> {
     try {
       const { withdrawalLimits } = this.ask(chainId);
       if (!withdrawalLimits) return { ok: false, error: new Error(`getLimit not supported for ${chainId} chain`) };
@@ -707,7 +707,7 @@ export class SpokeService {
   }
 
   /** Currently available withdrawable amount for a token. */
-  public async getAvailable(token: string, chainId: SpokeChainKey): Promise<Result<bigint>> {
+  public async getAvailable(token: string, chainId: Keys): Promise<Result<bigint>> {
     try {
       const { withdrawalLimits } = this.ask(chainId);
       if (!withdrawalLimits) return { ok: false, error: new Error(`getAvailable not supported for ${chainId} chain`) };
@@ -718,7 +718,7 @@ export class SpokeService {
   }
 
   /** Confirms the tx on its own chain where the chain asks for that before a relay; others are assumed to exist. */
-  public async verifyTxHash(params: VerifyTxHashParams): Promise<Result<boolean>> {
+  public async verifyTxHash(params: VerifyTxHashParams<Keys>): Promise<Result<boolean>> {
     try {
       const { confirmBeforeRelay } = this.ask(params.chainKey);
       if (!confirmBeforeRelay) return { ok: true, value: true };
@@ -1014,7 +1014,7 @@ export class SpokeService {
   }
 
   /** One read of an inbound MPC-relay deposit's record, or `undefined` when the chain rides the intent relay. */
-  public async getMpcRelayDeposit(chainKey: SpokeChainKey, tx: string): Promise<Result<DepositRecord> | undefined> {
+  public async getMpcRelayDeposit(chainKey: Keys, tx: string): Promise<Result<DepositRecord> | undefined> {
     return this.getMpcRelayService(chainKey)?.getDepositRecord(tx);
   }
 
@@ -1023,7 +1023,7 @@ export class SpokeService {
     chainKey,
     txHash,
   }: {
-    chainKey: MpcRelayChainKey;
+    chainKey: Keys & MpcRelayChainKey;
     txHash: string;
   }): Promise<Result<void>> {
     try {
@@ -1038,7 +1038,7 @@ export class SpokeService {
     chainKey,
     trackingId,
   }: {
-    chainKey: MpcRelayChainKey;
+    chainKey: Keys & MpcRelayChainKey;
     trackingId: string;
   }): Promise<Result<WithdrawalRecord>> {
     try {
@@ -1052,7 +1052,7 @@ export class SpokeService {
    * Wait for a spoke action to settle: the source leg to the hub, then (with `dstChainKey`) the hub tx out to it, each
    * via the MPC relay for MPC chains, else the intent relay. Returns the far-side hash beside the source tx or trackingId.
    */
-  public async settle<K extends SpokeChainKey, D extends SettlementDirection>(
+  public async settle<K extends Keys, D extends SettlementDirection>(
     params: SettleParams<K, D>,
   ): Promise<Result<Settlement<K, D>, SettlementFailure>> {
     // The outcome's shape follows chainKey and direction, which the union below cannot carry.
@@ -1063,7 +1063,7 @@ export class SpokeService {
   }
 
   private async settleAny(
-    params: SettleParams,
+    params: SettleParams<Keys>,
   ): Promise<Result<TxHashPair | MpcWithdrawalSettlement, SettlementFailure>> {
     const { chainKey, tx, direction, relayData, timeout } = params;
     const hubChainKey = this.hubProvider.chainConfig.chain.key;
@@ -1153,7 +1153,7 @@ export class SpokeService {
     return { ok: true, value: packet.value.dst_tx_hash };
   }
 
-  public async waitForTxReceipt<C extends SpokeChainKey = SpokeChainKey>(
+  public async waitForTxReceipt<C extends Keys = Keys>(
     params: WaitForTxReceiptParams<C>,
   ): Promise<Result<WaitForTxReceiptReturnType<C>>> {
     try {

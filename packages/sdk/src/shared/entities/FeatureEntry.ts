@@ -8,6 +8,7 @@ import type {
   MoneyMarketDefaultConfig,
   MoneyMarketOptions,
   SwapsDefaultConfig,
+  SpokeChainKey,
   SwapsOptions,
 } from '@sodax/types';
 import type { BackendApiService } from '../../backendApi/BackendApiService.js';
@@ -27,7 +28,7 @@ import { type TakesSettings, configurable } from './Configurable.js';
 import type { EvmHubProvider } from './EvmHubProvider.js';
 
 /** Each feature's service, under the name it has on `sodax`. */
-export type FeatureServices = {
+export type FeatureServices<Keys extends SpokeChainKey = SpokeChainKey> = {
   readonly swaps: SwapService;
   readonly moneyMarket: MoneyMarketService;
   readonly dex: DexService;
