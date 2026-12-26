@@ -3,6 +3,7 @@ import type { ChainKeys, SpokeChainKey } from '@sodax/types';
 import { expect, it } from 'vitest';
 import { Sodax } from '../../Sodax.js';
 import { chains, features } from '../../all.js';
+import type { ActingChain, Same } from '../../test-utils/typeTests.js';
 
 const service = new Sodax({ chains: { evm: chains.evm }, features: { recovery: features.recovery } }).recovery;
 const everything = new Sodax({ chains, features }).recovery;
@@ -28,4 +29,11 @@ it('refuses a chain whose chain type is not listed', () => {
     service.withdrawHubAsset<Unlisted, false>,
   ];
   expect(refused).toHaveLength(1);
+});
+
+it('types the chain field of the parameter by that chain, so a call with an unlisted chain does not compile', () => {
+  const chainOfTheCall: true[] = [
+    true satisfies Same<ActingChain<Parameters<typeof service.withdrawHubAsset<Listed, false>>[0]>, Listed>,
+  ];
+  expect(chainOfTheCall).toHaveLength(1);
 });

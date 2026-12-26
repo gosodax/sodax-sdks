@@ -3,6 +3,7 @@ import { ChainKeys, type SpokeChainKey } from '@sodax/types';
 import { expect, it } from 'vitest';
 import { Sodax } from '../../Sodax.js';
 import { chains, features } from '../../all.js';
+import type { ActingChain, Same } from '../../test-utils/typeTests.js';
 
 const service = new Sodax({ chains: { evm: chains.evm }, features: { bridge: features.bridge } }).bridge;
 const everything = new Sodax({ chains, features }).bridge;
@@ -54,6 +55,19 @@ it('refuses a chain whose chain type is not listed', () => {
     service.createBridgeIntent<Unlisted, false>,
   ];
   expect(refused).toHaveLength(7);
+});
+
+it('types the chain field of the parameter by that chain, so a call with an unlisted chain does not compile', () => {
+  const chainOfTheCall: true[] = [
+    true satisfies Same<ActingChain<Parameters<typeof service.isAllowanceValid<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.approve<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.buildApproveTxs<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.bridge<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.getApprovalStrategy<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.bridgeWithApproval<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createBridgeIntent<Listed, false>>[0]>, Listed>,
+  ];
+  expect(chainOfTheCall).toHaveLength(7);
 });
 
 it('delivers to a chain whose chain type is not listed', () => {

@@ -3,6 +3,7 @@ import { ChainKeys, type SpokeChainKey } from '@sodax/types';
 import { expect, it } from 'vitest';
 import { Sodax } from '../../Sodax.js';
 import { chains, features } from '../../all.js';
+import type { ActingChain, Same } from '../../test-utils/typeTests.js';
 
 const service = new Sodax({ chains: { evm: chains.evm }, features: { dex: features.dex } }).dex.assetService;
 const everything = new Sodax({ chains, features }).dex.assetService;
@@ -51,6 +52,18 @@ it('refuses a chain whose chain type is not listed', () => {
     service.withdraw<Unlisted>,
   ];
   expect(refused).toHaveLength(6);
+});
+
+it('types the chain field of the parameter by that chain, so a call with an unlisted chain does not compile', () => {
+  const chainOfTheCall: true[] = [
+    true satisfies Same<ActingChain<Parameters<typeof service.isAllowanceValid<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.approve<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.executeDeposit<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.executeWithdraw<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.deposit<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.withdraw<Listed>>[0]>, Listed>,
+  ];
+  expect(chainOfTheCall).toHaveLength(6);
 });
 
 it('delivers to a chain whose chain type is not listed', () => {

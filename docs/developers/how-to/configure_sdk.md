@@ -40,14 +40,21 @@ Examples on this page that show one setting write `new Sodax({ chains, features,
 The compiler follows the list. A parameter that names the chain a call acts on, where it signs, sends or reads, accepts the chains of the listed chain types and the hub. A parameter that names where a call delivers accepts every chain. An instance made from `@sodax/sdk/all`, and `Sodax` written as a type with no arguments, accept every chain in both places.
 
 ```typescript
-import { Sodax, isListedChainKey, type ListedChainKey, type SpokeChainKey } from '@sodax/sdk';
+import {
+  Sodax,
+  isListedChainKey,
+  type ListedChainKey,
+  type SpokeChainKey,
+  type SwapActionParams,
+} from '@sodax/sdk';
 import { evm } from '@sodax/sdk/chains/evm';
 import { swaps } from '@sodax/sdk/features/swaps';
 
 const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 
-// The EVM chains and the hub.
+// The EVM chains and the hub. Type what the app holds by them.
 type AppChainKey = ListedChainKey<typeof sodax>;
+const swap = (vars: SwapActionParams<AppChainKey>) => sodax.swaps.swap(vars);
 
 // A chain key that arrives at run time, from a route or a selector, is narrowed first.
 function limitOn(chainKey: SpokeChainKey, token: string) {
@@ -58,7 +65,7 @@ function limitOn(chainKey: SpokeChainKey, token: string) {
 
 Starting a swap on a Solana chain is a compile error on this instance, and a swap from Base that pays out on Solana compiles. A call from JavaScript, or with a chain key the compiler cannot see through, is refused at run time as before: `VALIDATION_FAILED` with `context.reason` set to `chain-not-listed`.
 
-`isListedChainKey` asks the instance and narrows by its type, so narrow with the instance's own type. On a type that lists every chain type it answers and narrows nothing. A chain type under an optional key of `chains` is not typed as listed, like its service. A value can hold an instance that lists more than its type says, because an instance that lists everything is accepted where an app's own type is required, and the answer is then yes for a chain the type does not name. The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
+`isListedChainKey` narrows a chain key, not an object built with one: params typed for any chain key, such as `SwapActionParams<SpokeChainKey>`, stay wide, so narrow the key first and build the params from it. It asks the instance and narrows by its type, so narrow with the instance's own type. On a type that lists every chain type it answers and narrows nothing. A chain type under an optional key of `chains` is not typed as listed, like its service. A value can hold an instance that lists more than its type says, because an instance that lists everything is accepted where an app's own type is required, and the answer is then yes for a chain the type does not name. The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
 
 ### Settings
 

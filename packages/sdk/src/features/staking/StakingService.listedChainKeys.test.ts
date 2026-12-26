@@ -3,6 +3,7 @@ import type { ChainKeys, SpokeChainKey } from '@sodax/types';
 import { expect, it } from 'vitest';
 import { Sodax } from '../../Sodax.js';
 import { chains, features } from '../../all.js';
+import type { ActingChain, Same } from '../../test-utils/typeTests.js';
 
 const service = new Sodax({ chains: { evm: chains.evm }, features: { staking: features.staking } }).staking;
 const everything = new Sodax({ chains, features }).staking;
@@ -81,4 +82,22 @@ it('refuses a chain whose chain type is not listed', () => {
     service.createCancelUnstakeIntent<Unlisted, false>,
   ];
   expect(refused).toHaveLength(12);
+});
+
+it('types the chain field of the parameter by that chain, so a call with an unlisted chain does not compile', () => {
+  const chainOfTheCall: true[] = [
+    true satisfies Same<ActingChain<Parameters<typeof service.isAllowanceValid<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.approve<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.stake<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createStakeIntent<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.unstake<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createUnstakeIntent<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.instantUnstake<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createInstantUnstakeIntent<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.claim<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createClaimIntent<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.cancelUnstake<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createCancelUnstakeIntent<Listed, false>>[0]>, Listed>,
+  ];
+  expect(chainOfTheCall).toHaveLength(12);
 });

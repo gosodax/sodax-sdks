@@ -7,6 +7,7 @@ import {
   type ListedChainKey,
   type SodaxOptions,
   type SpokeChainKey,
+  type SwapActionParams,
   type SwapService,
 } from '@sodax/sdk';
 import { chains, features } from '@sodax/sdk/all';
@@ -36,6 +37,7 @@ const fromARoute = (chainKey: SpokeChainKey) =>
   isListedChainKey(listed, chainKey) ? listed.spoke.getLimit(TOKEN, chainKey) : undefined;
 const onAnyChain = (chainKey: SpokeChainKey) => everything.spoke.getLimit(TOKEN, chainKey);
 const needsEvm = (sodax: typeof listed) => sodax.swaps;
+const swapOnOwnChain = (vars: SwapActionParams<ListedChainKey<typeof listed>>) => listed.swaps.swap(vars);
 const notNarrowed = (chainKey: SpokeChainKey) => (isListedChainKey(everything, chainKey) ? 0 : chainKey.length);
 
 const hubOnly = new Sodax({ chains: {}, features: {} });
@@ -52,6 +54,7 @@ export const accepted = [
   fromARoute,
   onAnyChain,
   notNarrowed,
+  swapOnOwnChain,
   needsEvm(everything),
   listed.swaps.swap<typeof ChainKeys.BASE_MAINNET>,
   listed.swaps.swap<typeof ChainKeys.SONIC_MAINNET>,

@@ -347,10 +347,10 @@ export type LeverageYieldEffectiveApr = LeverageYieldApr & {
 };
 
 /** Swap any solver token on `srcChainKey` into lsoda* shares in the hub wallet; spread into `swaps.swap()`. */
-export type LeverageYieldSwapDepositParams = {
+export type LeverageYieldSwapDepositParams<K extends SpokeChainKey = SpokeChainKey> = {
   /** Its address doubles as the lsoda* token. */
   vault: Address;
-  srcChainKey: SpokeChainKey;
+  srcChainKey: K;
   srcAddress: string;
   inputToken: string;
   /** Input-token decimals. */
@@ -366,11 +366,11 @@ export type LeverageYieldSwapDepositParams = {
 };
 
 /** Swap lsoda* shares from the hub wallet back to any token; carries `hubWalletSwap: true` for `swaps.swap()`. */
-export type LeverageYieldSwapWithdrawParams = {
+export type LeverageYieldSwapWithdrawParams<K extends SpokeChainKey = SpokeChainKey> = {
   /** Its address doubles as the lsoda* token. */
   vault: Address;
   /** Chain the `sendMessage` is signed from (drives hub-wallet derivation). */
-  srcChainKey: SpokeChainKey;
+  srcChainKey: K;
   srcAddress: string;
   dstChainKey: SpokeChainKey;
   outputToken: string;
@@ -394,9 +394,9 @@ export type LeverageYieldQuoteParams = SolverIntentQuoteRequest & {
 };
 
 /** Built by `deposit` / `withdraw`; spread into `vaultSwap` with a wallet provider. */
-export type LeverageYieldSwapPayload = {
+export type LeverageYieldSwapPayload<K extends SpokeChainKey = SpokeChainKey> = {
   /** No `refundAddress`: a vault swap refunds to `srcAddress`. */
-  params: Omit<CreateIntentParams, 'refundAddress'>;
+  params: Omit<CreateIntentParams<K>, 'refundAddress'>;
   hubWalletSwap?: true;
   /** Override only; when absent the configured leverage-yield fee still applies in both directions. */
   partnerFee?: PartnerFee;
@@ -569,9 +569,9 @@ export class LeverageYieldService<Keys extends SpokeChainKey = SpokeChainKey> {
   }
 
   /** Payload for a deposit (any token -> lsoda*), delivered to the user's hub wallet so `withdraw` can spend it. */
-  public async deposit(
-    params: LeverageYieldSwapDepositParams,
-  ): Promise<Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
+  public async deposit<K extends SpokeChainKey>(
+    params: LeverageYieldSwapDepositParams<K>,
+  ): Promise<Result<LeverageYieldSwapPayload<K>, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'deposit' satisfies LeverageYieldAction };
     try {
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
@@ -624,9 +624,9 @@ export class LeverageYieldService<Keys extends SpokeChainKey = SpokeChainKey> {
    * Payload for a withdraw (lsoda* -> any token) with `hubWalletSwap: true`. Charged too: the fee comes out of
    * `inputAmount`, so the receiver accrues lsoda* shares rather than the output token.
    */
-  public async withdraw(
-    params: LeverageYieldSwapWithdrawParams,
-  ): Promise<Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
+  public async withdraw<K extends SpokeChainKey>(
+    params: LeverageYieldSwapWithdrawParams<K>,
+  ): Promise<Result<LeverageYieldSwapPayload<K>, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'withdraw' satisfies LeverageYieldAction };
     try {
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {

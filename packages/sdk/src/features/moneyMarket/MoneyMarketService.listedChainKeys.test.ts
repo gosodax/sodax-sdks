@@ -3,6 +3,7 @@ import { ChainKeys, type SpokeChainKey } from '@sodax/types';
 import { expect, it } from 'vitest';
 import { Sodax } from '../../Sodax.js';
 import { chains, features } from '../../all.js';
+import type { ActingChain, Same } from '../../test-utils/typeTests.js';
 
 const service = new Sodax({ chains: { evm: chains.evm }, features: { moneyMarket: features.moneyMarket } }).moneyMarket;
 const everything = new Sodax({ chains, features }).moneyMarket;
@@ -70,6 +71,23 @@ it('refuses a chain whose chain type is not listed', () => {
     service.createRepayIntent<Unlisted, false>,
   ];
   expect(refused).toHaveLength(11);
+});
+
+it('types the chain field of the parameter by that chain, so a call with an unlisted chain does not compile', () => {
+  const chainOfTheCall: true[] = [
+    true satisfies Same<ActingChain<Parameters<typeof service.estimateGas<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.isAllowanceValid<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.approve<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.supply<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createSupplyIntent<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.borrow<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createBorrowIntent<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.withdraw<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createWithdrawIntent<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.repay<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.createRepayIntent<Listed, false>>[0]>, Listed>,
+  ];
+  expect(chainOfTheCall).toHaveLength(11);
 });
 
 it('delivers to a chain whose chain type is not listed', () => {

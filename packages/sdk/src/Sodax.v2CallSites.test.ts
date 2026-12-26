@@ -19,11 +19,9 @@ import type { WithdrawHubAssetAction } from './features/recovery/RecoveryService
 import type { StakeAction } from './features/staking/StakingService.js';
 import type { CancelIntentParams, LimitOrderActionParams, SwapActionParams } from './features/swaps/SwapService.js';
 import type { GetBalancesParams } from './shared/types/spoke-types.js';
+import type { Same } from './test-utils/typeTests.js';
 
 const fromAll = new Sodax({ chains, features });
-
-/** True when `A` and `B` are one type, not only assignable to each other. */
-type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 /** What a v2 hook or script holds for a call, for any chain key `K`. */
 type V2Vars<K extends SpokeChainKey> = {

@@ -2275,8 +2275,8 @@ class LeverageYieldService<Keys extends import('@sodax/types').SpokeChainKey = i
     getVault(name: string): import('@sodax/types').LeverageYieldVault | undefined;
     getVaultByAddress(address: import('@sodax/types').Address): import('@sodax/types').LeverageYieldVault | undefined;
     getQuote(payload: LeverageYieldQuoteParams): Promise<import('@sodax/types').Result<import('@sodax/types').SolverIntentQuoteResponse, import('@sodax/types').SolverErrorResponse | LeverageYieldLookupError>>;
-    deposit(params: LeverageYieldSwapDepositParams): Promise<import('@sodax/types').Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>>;
-    withdraw(params: LeverageYieldSwapWithdrawParams): Promise<import('@sodax/types').Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>>;
+    deposit<K extends import('@sodax/types').SpokeChainKey>(params: LeverageYieldSwapDepositParams<K>): Promise<import('@sodax/types').Result<LeverageYieldSwapPayload<K>, LeverageYieldCreateIntentError | LeverageYieldLookupError>>;
+    withdraw<K extends import('@sodax/types').SpokeChainKey>(params: LeverageYieldSwapWithdrawParams<K>): Promise<import('@sodax/types').Result<LeverageYieldSwapPayload<K>, LeverageYieldCreateIntentError | LeverageYieldLookupError>>;
     createVaultIntent<K extends Keys, Raw extends boolean>(_params: VaultSwapActionParams<K, Raw>): Promise<import('@sodax/types').Result<CreateVaultIntentResult<K, Raw>, LeverageYieldCreateIntentError>>;
     vaultSwap<K extends Keys>(_params: VaultSwapActionParams<K, false>): Promise<import('@sodax/types').Result<VaultSwapResponse, LeverageYieldSwapError>>;
     getApprovalStrategy<K extends Keys>(_params: VaultSwapWithApprovalParams<K>): Promise<import('@sodax/types').Result<ApprovalStrategy, ApprovalStrategyError>>;
@@ -7724,9 +7724,9 @@ type LeverageYieldServiceConstructorParams = {
     spoke: SpokeService;
     backendApi: BackendApiService;
 };
-type LeverageYieldSwapDepositParams = {
+type LeverageYieldSwapDepositParams<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     vault: import('@sodax/types').Address;
-    srcChainKey: import('@sodax/types').SpokeChainKey;
+    srcChainKey: K;
     srcAddress: string;
     inputToken: string;
     inputAmount: bigint;
@@ -7737,14 +7737,14 @@ type LeverageYieldSwapDepositParams = {
 };
 type LeverageYieldSwapError = SodaxError<LeverageYieldSwapErrorCode>;
 type LeverageYieldSwapErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'EXECUTION_FAILED' | 'EXTERNAL_API_ERROR' | 'UNKNOWN'>;
-type LeverageYieldSwapPayload = {
-    params: Omit<CreateIntentParams, 'refundAddress'>;
+type LeverageYieldSwapPayload<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
+    params: Omit<CreateIntentParams<K>, 'refundAddress'>;
     hubWalletSwap?: true;
     partnerFee?: import('@sodax/types').PartnerFee;
 };
-type LeverageYieldSwapWithdrawParams = {
+type LeverageYieldSwapWithdrawParams<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     vault: import('@sodax/types').Address;
-    srcChainKey: import('@sodax/types').SpokeChainKey;
+    srcChainKey: K;
     srcAddress: string;
     dstChainKey: import('@sodax/types').SpokeChainKey;
     outputToken: string;

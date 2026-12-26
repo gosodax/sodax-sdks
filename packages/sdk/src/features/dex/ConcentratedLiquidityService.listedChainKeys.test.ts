@@ -3,6 +3,7 @@ import type { ChainKeys, SpokeChainKey } from '@sodax/types';
 import { expect, it } from 'vitest';
 import { Sodax } from '../../Sodax.js';
 import { chains, features } from '../../all.js';
+import type { ActingChain, Same } from '../../test-utils/typeTests.js';
 
 const service = new Sodax({ chains: { evm: chains.evm }, features: { dex: features.dex } }).dex.clService;
 const everything = new Sodax({ chains, features }).dex.clService;
@@ -61,4 +62,18 @@ it('refuses a chain whose chain type is not listed', () => {
     service.claimRewards<Unlisted>,
   ];
   expect(refused).toHaveLength(8);
+});
+
+it('types the chain field of the parameter by that chain, so a call with an unlisted chain does not compile', () => {
+  const chainOfTheCall: true[] = [
+    true satisfies Same<ActingChain<Parameters<typeof service.executeSupplyLiquidity<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.executeIncreaseLiquidity<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.executeDecreaseLiquidity<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.supplyLiquidity<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.increaseLiquidity<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.decreaseLiquidity<Listed>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.executeClaimRewards<Listed, false>>[0]>, Listed>,
+    true satisfies Same<ActingChain<Parameters<typeof service.claimRewards<Listed>>[0]>, Listed>,
+  ];
+  expect(chainOfTheCall).toHaveLength(8);
 });
