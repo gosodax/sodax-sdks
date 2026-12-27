@@ -48,14 +48,6 @@
     "kind": "call",
     "why": "The asset manager lookup that is running for a chain, shared with callers that arrive meanwhile and removed when it ends."
   },
-  "TonSpokeService.claimedHashes": {
-    "kind": "exception",
-    "why": "Which reserve transaction was given to which deposit, kept between deposit, resumeDeposit and waitForTransactionReceipt. A new instance does not have it, and removing it changes what TON does: #866."
-  },
-  "TonSpokeService.depositReserves": {
-    "kind": "exception",
-    "why": "Which reserve address a deposit paid, kept between deposit and waitForTransactionReceipt. A new instance does not have it, and removing it changes what TON does: #866."
-  },
   "TonSpokeService.memoLocks": {
     "kind": "call",
     "why": "The lock that makes deposits with one memo run one after another, removed when the last of them ends."
