@@ -63,7 +63,7 @@ export const accepted = [
   notNarrowedByItsCalls,
   onOwnSpoke,
   swapOnOwnChain,
-  needsEvm(everything),
+  needsEvm(listed),
   listed.swaps.swap<typeof ChainKeys.BASE_MAINNET>,
   listed.swaps.swap<typeof ChainKeys.SONIC_MAINNET>,
   hubOnly.hubProvider,

@@ -542,6 +542,7 @@ const options: SodaxOptions<typeof chains, typeof features> = {
 function quote(sodax: Sodax<typeof chains, typeof features>) {}
 ```
 
+- An instance type is exact. `Sodax<typeof chains, typeof features>` takes an instance made from those two records, and refuses one that lists more chain types, such as `Sodax` with no arguments. Code shared between apps takes the feature service it needs, such as `SwapService`.
 - `SodaxOptions` is defined by `@sodax/sdk` and re-exported by `@sodax/dapp-kit`. `@sodax/types` no longer exports it, nor `SwapsClientOptions` and `BridgeClientOptions`.
 - Chain settings are typed for their chain. A key that belongs to another chain, or a plain `string` where the chain wants an `http://` or `https://` URL, compiled in v2 and is an error now.
 

@@ -214,10 +214,17 @@ type ServicesOfUnlisted<C> = { [T in UnlistedChainTypes<C>]: keyof ChainServices
 /** The chain keys an instance made of the chain types `C` certainly acts on: the hub's, and those of each chain type. */
 type KeysOf<C> = HubChainKey | ChainKeysOf<Listed<C> & ChainTypeName>;
 
+/** The chain keys an instance made of the chain types `C` may act on: `KeysOf`, and those of each optional entry. */
+type MayKeysOf<C> = HubChainKey | ChainKeysOf<keyof C & ChainTypeName>;
+
+/** Makes an instance type exact: one that may act on more chains is refused. Only typed, never set at run time. */
+type ActsOnAtMost<Keys> = { readonly '~listedChainKeys'?: Keys };
+
 /** `sodax.spoke` without the services of the chain types that are not listed. */
-type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never]
+type SpokeOf<C> = ([UnlistedChainTypes<C>] extends [never]
   ? SpokeService
-  : Omit<SpokeService<KeysOf<C>>, ServicesOfUnlisted<C>>;
+  : Omit<SpokeService<KeysOf<C>>, ServicesOfUnlisted<C>>) &
+  ActsOnAtMost<MayKeysOf<C>>;
 
 type InstanceOf<C, F> = Omit<SodaxInstance, FeatureName | 'spoke'> & { readonly spoke: SpokeOf<C> } & {
   readonly [N in Listed<F> & FeatureName]: FeatureServices<KeysOf<C>>[N];
@@ -245,11 +252,11 @@ type TakesKeysOf<Spoke> = Spoke extends { getLimit(token: string, chainId: infer
 export type ListedChainKey<S extends ListsChains> =
   TakesKeysOf<S['spoke']> extends (chainKey: infer Keys) => void ? Keys : never;
 
-/** The chain keys an instance of type `S` may act on: for a union of instance types, the keys any member has. */
-type MayBeListedChainKey<S extends ListsChains> = Parameters<TakesKeysOf<S['spoke']>>[0];
+/** The chain keys a spoke may act on, as an instance type states them. `unknown` where the type does not say. */
+type MayActOn<Spoke> = Spoke extends ActsOnAtMost<infer Keys> ? Keys : unknown;
 
 /** `S` where a yes and a no prove the same list: the keys it may act on are those it certainly does, and not all. */
-type NamesOneList<S extends ListsChains> = [MayBeListedChainKey<S>] extends [ListedChainKey<S>]
+type NamesOneList<S extends ListsChains> = [MayActOn<S['spoke']>] extends [ListedChainKey<S>]
   ? [SpokeChainKey] extends [ListedChainKey<S>]
     ? never
     : S
@@ -257,9 +264,8 @@ type NamesOneList<S extends ListsChains> = [MayBeListedChainKey<S>] extends [Lis
 
 /**
  * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key
- * where the type of `sodax` names one list, and not where it lists every chain type or is a union of instance types
- * that list different chains. A value can hold an instance that lists more than its type says, and the answer is
- * then yes for a chain the type does not name.
+ * where the type of `sodax` names one list. It answers without narrowing where the type lists every chain type, has
+ * an optional chain entry, is a union of instance types that list different chains, or is not an instance type.
  */
 export function isListedChainKey<S extends ListsChains>(
   sodax: S & NamesOneList<S>,

@@ -111,16 +111,37 @@ describe('isListedChainKey as a type guard', () => {
   });
 });
 
-describe('an instance that lists more', () => {
-  it('is accepted where an instance type that lists less is required', () => {
-    const takesApp = (sodax: typeof evmAlone) => sodax;
-    const v2 = (sodax: Sodax) => takesApp(sodax);
+describe('an instance type is exact', () => {
+  const takesApp = (sodax: typeof evmAlone) => sodax;
+
+  it('refuses an instance that may act on more chains, and one that acts on fewer', () => {
+    expect(takesApp(evmAlone)).toBe(evmAlone);
+    // @ts-expect-error an instance that lists everything acts on more chains
     expect(takesApp(everything)).toBe(everything);
+    // @ts-expect-error an instance that lists solana too acts on more chains
     expect(takesApp(evmAndSolana)).toBe(evmAndSolana);
+    // @ts-expect-error the v2 type lists everything
+    const v2 = (sodax: Sodax) => takesApp(sodax);
     expect(v2).toBeTypeOf('function');
     // @ts-expect-error an instance that lists less has no solana
     const needsSolana: typeof evmAndSolana = evmAlone;
     expect(needsSolana).toBe(evmAlone);
+  });
+
+  it('refuses an instance built from an optional chain entry, which may act on more', () => {
+    const mayListSolana = (chains: { evm: typeof evm; solana?: typeof solana }) =>
+      new Sodax({ chains, features: { swaps } });
+    const without = mayListSolana({ evm });
+    // @ts-expect-error the instance may list solana
+    expect(takesApp(without)).toBe(without);
+    const takesEither = (sodax: typeof without) => sodax;
+    expect(takesEither(evmAlone)).toBe(evmAlone);
+  });
+
+  it('takes a feature of an instance that lists more where one typed for fewer chains is required', () => {
+    const takesSwaps = (swapService: typeof evmAlone.swaps) => swapService;
+    expect(takesSwaps(evmAndSolana.swaps)).toBe(evmAndSolana.swaps);
+    expect(takesSwaps(everything.swaps)).toBe(everything.swaps);
   });
 });
 
@@ -176,10 +197,24 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     expect([hubAlone, theSmaller, solanaAlone.spoke.isListed(ChainKeys.SOLANA_MAINNET)]).toEqual([true, true, true]);
   });
 
-  it('says yes for a chain the type does not name when the value holds an instance that lists more', () => {
-    const asTheApp: typeof evmAlone = everything;
-    expect(isListedChainKey(asTheApp, ChainKeys.SOLANA_MAINNET)).toBe(true);
-    expect(isListedChainKey(mayListSolana({ evm, solana }), ChainKeys.SOLANA_MAINNET)).toBe(true);
+  it('narrows nothing on an instance built from an optional chain entry, which may list it', () => {
+    const withSolana = mayListSolana({ evm, solana });
+    const answer = (key: SpokeChainKey) => {
+      if (!isListedChainKey(withSolana, key)) return false;
+      const afterYes: Same<typeof key, SpokeChainKey> = true;
+      return afterYes;
+    };
+    expect(answer(ChainKeys.SOLANA_MAINNET)).toBe(true);
+    expect(answer(ChainKeys.STELLAR_MAINNET)).toBe(false);
+  });
+
+  it('narrows nothing on a type that is not an instance type, whatever chains its calls take', () => {
+    const answer = (sodax: { spoke: Pick<typeof evmAlone.spoke, 'isListed' | 'getLimit'> }, key: SpokeChainKey) => {
+      if (!isListedChainKey(sodax, key)) return false;
+      const afterYes: Same<typeof key, SpokeChainKey> = true;
+      return afterYes;
+    };
+    expect(answer(everything, ChainKeys.SOLANA_MAINNET)).toBe(true);
   });
 
   it('keeps the chain key after a no on a type whose calls take every chain', () => {

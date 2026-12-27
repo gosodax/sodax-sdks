@@ -4920,6 +4920,9 @@ type ActivateStellarAccountResult = {
     hash: null;
     attempts: 0 | 1 | 2;
 };
+type ActsOnAtMost<Keys> = {
+    readonly '~listedChainKeys'?: Keys;
+};
 type AggregatedReserveData = {
     underlyingAsset: import('@sodax/types').Address;
     name: string;
@@ -7772,7 +7775,8 @@ type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | '
     srcTxHash?: string;
     phase?: Extract<SodaxPhase, 'relay' | 'destinationExecution'>;
 };
-type MayBeListedChainKey<S extends ListsChains> = Parameters<TakesKeysOf<S['spoke']>>[0];
+type MayActOn<Spoke> = Spoke extends ActsOnAtMost<infer Keys> ? Keys : unknown;
+type MayKeysOf<C> = import('@sodax/types').HubChainKey | ChainKeysOf<keyof C & ChainTypeName>;
 type MigrateOrchestrationError = SodaxError<MigrateOrchestrationErrorCode>;
 type MigrateOrchestrationErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'EXECUTION_FAILED' | 'UNKNOWN'>;
 type MigrationAction = 'migrate' | 'revert';
@@ -7898,7 +7902,7 @@ type MpcWithdrawalSettlement = {
     dstChainTxHash: string;
 };
 type NamesOneList<S extends ListsChains> = [
-    MayBeListedChainKey<S>
+    MayActOn<S['spoke']>
 ] extends [
     ListedChainKey<S>
 ] ? [
@@ -8328,11 +8332,11 @@ type SpokeIsAllowanceValidParamsOther<K extends OtherSpokeChainKey = OtherSpokeC
 type SpokeIsAllowanceValidParamsStellar<K extends import('@sodax/types').StellarChainKey = import('@sodax/types').StellarChainKey> = SpokeIsAllowanceValidParamsCommon & {
     srcChainKey: K;
 };
-type SpokeOf<C> = [
+type SpokeOf<C> = ([
     UnlistedChainTypes<C>
 ] extends [
     never
-] ? SpokeService : Omit<SpokeService<KeysOf<C>>, ServicesOfUnlisted<C>>;
+] ? SpokeService : Omit<SpokeService<KeysOf<C>>, ServicesOfUnlisted<C>>) & ActsOnAtMost<MayKeysOf<C>>;
 type SpokeOperation = 'deposit' | 'sendMessage';
 type SpokeOperationReturnType<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean, Op extends SpokeOperation> = Op extends 'deposit' ? import('@sodax/types').DepositReturnType<K, Raw> : import('@sodax/types').SendMessageReturnType<K, Raw>;
 type SpokeServiceConstructorParams = {
