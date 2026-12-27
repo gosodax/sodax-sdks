@@ -45,6 +45,8 @@ const notNarrowedByItsCalls = (
   chainKey: SpokeChainKey,
 ) => (isListedChainKey(sodax, chainKey) ? 0 : chainKey.length);
 const onOwnSpoke = listed.swaps.spoke.getLimit(TOKEN, ChainKeys.BASE_MAINNET);
+type ListsMore = Sodax<{ evm: typeof evm; solana: typeof solana }, { swaps: typeof swaps }>;
+const sharedSwaps = (sodax: typeof listed | ListsMore): SwapService<ListedChainKey<typeof listed>> => sodax.swaps;
 
 const hubOnly = new Sodax({ chains: {}, features: {} });
 const sponsored = new Sodax({ chains: { stellar }, features: { sponsoring } });
@@ -62,6 +64,7 @@ export const accepted = [
   notNarrowed,
   notNarrowedByItsCalls,
   onOwnSpoke,
+  sharedSwaps,
   swapOnOwnChain,
   needsEvm(listed),
   listed.swaps.swap<typeof ChainKeys.BASE_MAINNET>,

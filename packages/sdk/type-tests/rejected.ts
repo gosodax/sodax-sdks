@@ -37,6 +37,9 @@ listed.spoke.getLimit(TOKEN, fromARoute);
 declare const oneOfTwo: typeof listed | Sodax<{ solana: typeof solana }, { swaps: typeof swaps }>;
 // @ts-expect-error a union of instance types that list different chains narrows nothing
 if (isListedChainKey(oneOfTwo, fromARoute)) listed.spoke.getLimit(TOKEN, fromARoute);
+declare const onBase: SwapActionParams<typeof ChainKeys.BASE_MAINNET>;
+// @ts-expect-error a union of instance types that list different chains has no single `swap` to call
+oneOfTwo.swaps.swap(onBase);
 const needsEvm = (sodax: typeof listed) => sodax.swaps;
 // @ts-expect-error an instance type is exact: one that lists more is refused where an app's own type is required
 needsEvm(new Sodax({ chains: { evm, solana }, features: { swaps } }));

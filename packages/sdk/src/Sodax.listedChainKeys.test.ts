@@ -3,6 +3,7 @@ import { ChainKeys, type SpokeChainKey } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
 import { Sodax, isListedChainKey, type ListedChainKey } from './Sodax.js';
 import { chains, features } from './all.js';
+import type { SwapService } from './features/swaps/SwapService.js';
 import type { SpokeService } from './shared/services/spoke/SpokeService.js';
 import { untypedInstance } from './test-utils/instance.js';
 import type { Same } from './test-utils/typeTests.js';
@@ -234,6 +235,19 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     const hubAlone: Same<Apart, typeof ChainKeys.SONIC_MAINNET> = true;
     const theSmaller: Same<Within, ListedChainKey<typeof evmAlone>> = true;
     expect([hubAlone, theSmaller, solanaAlone.spoke.isListed(ChainKeys.SOLANA_MAINNET)]).toEqual([true, true, true]);
+  });
+
+  it('gives a union of instance types that list different chains no single method to call', () => {
+    type OnBase = Parameters<typeof evmAlone.swaps.swap<typeof ChainKeys.BASE_MAINNET>>[0];
+    const swapOnEither = (sodax: typeof evmAlone | typeof evmAndSolana, params: OnBase) =>
+      // @ts-expect-error each member types `swap` by its own chains, and the compiler cannot join the two
+      sodax.swaps.swap(params);
+    const sharedSwaps = (sodax: typeof evmAlone | typeof evmAndSolana): SwapService<ListedChainKey<typeof evmAlone>> =>
+      sodax.swaps;
+    const swapOnShared = (sodax: typeof evmAlone | typeof evmAndSolana, params: OnBase) =>
+      sharedSwaps(sodax).swap(params);
+    expect([typeof swapOnEither, typeof swapOnShared]).toEqual(['function', 'function']);
+    expect(sharedSwaps(evmAndSolana)).toBe(evmAndSolana.swaps);
   });
 
   it('narrows nothing on an instance built from an optional chain entry, which may list it', () => {
