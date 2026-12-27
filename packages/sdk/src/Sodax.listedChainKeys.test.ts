@@ -145,6 +145,45 @@ describe('an instance type is exact', () => {
   });
 });
 
+describe('a record whose type is a union', () => {
+  it('types the instance by the chain types every member lists, and narrows nothing', async () => {
+    const either = (solanaAlone: boolean) =>
+      new Sodax({ chains: solanaAlone ? { solana } : { evm }, features: { swaps } });
+    const declared = (chains: { evm: typeof evm } | { solana: typeof solana }) =>
+      new Sodax({ chains, features: { swaps } });
+    const sodax = either(false);
+
+    // @ts-expect-error solana is listed by one member only
+    const limit = await sodax.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET);
+    expect(limit).toMatchObject({ ok: false, error: { message: expect.stringContaining(NOT_LISTED) } });
+    // @ts-expect-error evm is listed by one member only
+    expect(() => declared({ solana }).spoke.evm).toThrow('evm');
+
+    const hubAlone: Same<ListedChainKey<typeof sodax>, typeof ChainKeys.SONIC_MAINNET> = true;
+    const sameDeclared: Same<ListedChainKey<ReturnType<typeof declared>>, typeof ChainKeys.SONIC_MAINNET> = true;
+    const answer = (key: SpokeChainKey) => {
+      if (isListedChainKey(sodax, key)) {
+        const afterYes: Same<typeof key, SpokeChainKey> = true;
+        return afterYes;
+      }
+      const afterNo: Same<typeof key, SpokeChainKey> = true;
+      return !afterNo;
+    };
+    expect([hubAlone, sameDeclared, answer(ChainKeys.BASE_MAINNET), answer(ChainKeys.SOLANA_MAINNET)]).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('types a feature as listed only where every member lists it', () => {
+    const mayHaveSwaps = (withSwaps: boolean) => new Sodax({ chains: { evm }, features: withSwaps ? { swaps } : {} });
+    // @ts-expect-error swaps is listed by one member only
+    expect(() => mayHaveSwaps(false).swaps).toThrow('swaps');
+  });
+});
+
 describe('isListedChainKey where the type cannot tell what is listed', () => {
   it('narrows nothing on a type that lists every chain type, which may hold an instance that lists less', () => {
     const keyLength = (sodax: Sodax, key: SpokeChainKey) => (isListedChainKey(sodax, key) ? 0 : key.length);
@@ -206,6 +245,13 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     };
     expect(answer(ChainKeys.SOLANA_MAINNET)).toBe(true);
     expect(answer(ChainKeys.STELLAR_MAINNET)).toBe(false);
+  });
+
+  it('follows the type of `chains`: a record that holds more entries than its type names lists more', () => {
+    const both = { evm, solana };
+    const evmByType: { evm: typeof evm } = both;
+    const sodax = new Sodax({ chains: evmByType, features: { swaps } });
+    expect(isListedChainKey(sodax, ChainKeys.SOLANA_MAINNET)).toBe(true);
   });
 
   it('narrows nothing on a type that is not an instance type, whatever chains its calls take', () => {

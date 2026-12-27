@@ -48,8 +48,11 @@ export type { ChainEntries, FeatureEntries };
 type Chains = Partial<ChainEntries>;
 type Features = Partial<FeatureEntries>;
 
-/** The keys a record certainly has. An optional key may be missing, so it does not count. */
-type Listed<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
+/** The keys a record may have: for a union of records, those of any member. */
+type KeysOfAny<T> = T extends unknown ? keyof T : never;
+
+/** The keys a record certainly has. One that is optional, or missing in a member of a union, does not count. */
+type Listed<T> = { [K in KeysOfAny<T>]: [T] extends [{ readonly [P in K]: object }] ? K : never }[KeysOfAny<T>];
 
 /** `T`, with every key that `Shape` does not have refused. */
 type OnlyKeysOf<T, Shape> = T & { readonly [K in Exclude<keyof T, keyof Shape>]: never };
@@ -215,7 +218,7 @@ type ServicesOfUnlisted<C> = { [T in UnlistedChainTypes<C>]: keyof ChainServices
 type KeysOf<C> = HubChainKey | ChainKeysOf<Listed<C> & ChainTypeName>;
 
 /** The chain keys an instance made of the chain types `C` may act on: `KeysOf`, and those of each optional entry. */
-type MayKeysOf<C> = HubChainKey | ChainKeysOf<keyof C & ChainTypeName>;
+type MayKeysOf<C> = HubChainKey | ChainKeysOf<KeysOfAny<C> & ChainTypeName>;
 
 /** Makes an instance type exact: one that may act on more chains is refused. Only typed, never set at run time. */
 type ActsOnAtMost<Keys> = { readonly '~listedChainKeys'?: Keys };
@@ -266,6 +269,8 @@ type NamesOneList<S extends ListsChains> = [MayActOn<S['spoke']>] extends [Liste
  * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key
  * where the type of `sodax` names one list. It answers without narrowing where the type lists every chain type, has
  * an optional chain entry, is a union of instance types that list different chains, or is not an instance type.
+ * The type of an instance follows the type of its `chains` record: one that holds more entries than its type names
+ * builds an instance that lists more than its type says, and the answer is then yes for a chain the type leaves out.
  */
 export function isListedChainKey<S extends ListsChains>(
   sodax: S & NamesOneList<S>,

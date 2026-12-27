@@ -7618,6 +7618,7 @@ type IntentTxResult<K extends import('@sodax/types').SpokeChainKey, Raw extends 
     relayData: RelayExtraData;
 };
 type KeysOf<C> = import('@sodax/types').HubChainKey | ChainKeysOf<Listed<C> & ChainTypeName>;
+type KeysOfAny<T> = T extends unknown ? keyof T : never;
 type LendingPoolServiceConstructorParams = {
     hubProvider: HubProvider;
     config: ConfigService;
@@ -7760,8 +7761,14 @@ type LeverageYieldSwapWithdrawParams<K extends import('@sodax/types').SpokeChain
 };
 type LimitOrderActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, CreateLimitOrderParams<K>, SwapExtras<K>>;
 type Listed<T> = {
-    [K in keyof T]-?: undefined extends T[K] ? never : K;
-}[keyof T];
+    [K in KeysOfAny<T>]: [
+        T
+    ] extends [
+        {
+            readonly [P in K]: object;
+        }
+    ] ? K : never;
+}[KeysOfAny<T>];
 type ListedChainKey<S extends ListsChains> = TakesKeysOf<S['spoke']> extends ((chainKey: infer Keys) => void) ? Keys : never;
 type ListsChains = {
     readonly spoke: Pick<SpokeService, 'isListed' | 'getLimit'>;
@@ -7776,7 +7783,7 @@ type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | '
     phase?: Extract<SodaxPhase, 'relay' | 'destinationExecution'>;
 };
 type MayActOn<Spoke> = Spoke extends ActsOnAtMost<infer Keys> ? Keys : unknown;
-type MayKeysOf<C> = import('@sodax/types').HubChainKey | ChainKeysOf<keyof C & ChainTypeName>;
+type MayKeysOf<C> = import('@sodax/types').HubChainKey | ChainKeysOf<KeysOfAny<C> & ChainTypeName>;
 type MigrateOrchestrationError = SodaxError<MigrateOrchestrationErrorCode>;
 type MigrateOrchestrationErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'EXECUTION_FAILED' | 'UNKNOWN'>;
 type MigrationAction = 'migrate' | 'revert';

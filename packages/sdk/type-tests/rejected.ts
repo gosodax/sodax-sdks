@@ -40,6 +40,10 @@ if (isListedChainKey(oneOfTwo, fromARoute)) listed.spoke.getLimit(TOKEN, fromARo
 const needsEvm = (sodax: typeof listed) => sodax.swaps;
 // @ts-expect-error an instance type is exact: one that lists more is refused where an app's own type is required
 needsEvm(new Sodax({ chains: { evm, solana }, features: { swaps } }));
+declare const oneOfTwoRecords: { evm: typeof evm } | { solana: typeof solana };
+const fromEither = new Sodax({ chains: oneOfTwoRecords, features: { swaps } });
+// @ts-expect-error a chain type that only one member of a union of records lists is not typed as listed
+fromEither.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET);
 declare const forAnyChain: SwapActionParams<SpokeChainKey>;
 // @ts-expect-error params typed for any chain key stay wide; an app types them by its own chain keys
 listed.swaps.swap(forAnyChain);
