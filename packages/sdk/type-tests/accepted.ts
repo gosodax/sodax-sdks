@@ -7,6 +7,7 @@ import {
   type ListedChainKey,
   type SodaxOptions,
   type SpokeChainKey,
+  type SpokeService,
   type SwapActionParams,
   type SwapService,
 } from '@sodax/sdk';
@@ -39,6 +40,11 @@ const onAnyChain = (chainKey: SpokeChainKey) => everything.spoke.getLimit(TOKEN,
 const needsEvm = (sodax: typeof listed) => sodax.swaps;
 const swapOnOwnChain = (vars: SwapActionParams<ListedChainKey<typeof listed>>) => listed.swaps.swap(vars);
 const notNarrowed = (chainKey: SpokeChainKey) => (isListedChainKey(everything, chainKey) ? 0 : chainKey.length);
+const notNarrowedByItsCalls = (
+  sodax: { spoke: Pick<SpokeService, 'isListed' | 'getLimit'> },
+  chainKey: SpokeChainKey,
+) => (isListedChainKey(sodax, chainKey) ? 0 : chainKey.length);
+const onOwnSpoke = listed.swaps.spoke.getLimit(TOKEN, ChainKeys.BASE_MAINNET);
 
 const hubOnly = new Sodax({ chains: {}, features: {} });
 const sponsored = new Sodax({ chains: { stellar }, features: { sponsoring } });
@@ -54,6 +60,8 @@ export const accepted = [
   fromARoute,
   onAnyChain,
   notNarrowed,
+  notNarrowedByItsCalls,
+  onOwnSpoke,
   swapOnOwnChain,
   needsEvm(everything),
   listed.swaps.swap<typeof ChainKeys.BASE_MAINNET>,

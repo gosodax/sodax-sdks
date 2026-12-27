@@ -3,7 +3,9 @@ import { ChainKeys, type SpokeChainKey } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
 import { Sodax, isListedChainKey, type ListedChainKey } from './Sodax.js';
 import { chains, features } from './all.js';
+import type { SpokeService } from './shared/services/spoke/SpokeService.js';
 import { untypedInstance } from './test-utils/instance.js';
+import type { Same } from './test-utils/typeTests.js';
 
 const { evm, solana } = chains;
 const { swaps } = features;
@@ -26,6 +28,37 @@ describe('a chain the call acts on, on an instance that lists one chain type', (
 
     // @ts-expect-error solana is not listed
     expect(() => evmAlone.spoke.getSpokeService(ChainKeys.SOLANA_MAINNET)).toThrow(NOT_LISTED);
+  });
+
+  it("is refused on a feature's own `spoke` as on the instance's, which it is", async () => {
+    const { moneyMarket: lending, migration: migrating, bridge: bridging, dex: trading } = features;
+    const sodax = new Sodax({
+      chains: { evm },
+      features: { swaps, moneyMarket: lending, migration: migrating, bridge: bridging, dex: trading },
+    });
+    for (const feature of [sodax.swaps, sodax.moneyMarket, sodax.migration, sodax.bridge, sodax.dex.assetService]) {
+      expect(feature.spoke).toBe(sodax.spoke);
+    }
+
+    // @ts-expect-error solana is not listed
+    const limit = await sodax.swaps.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET);
+    expect(limit).toMatchObject({ ok: false, error: { message: expect.stringContaining(NOT_LISTED) } });
+    const refused = () => [
+      // @ts-expect-error solana is not listed
+      sodax.moneyMarket.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET),
+      // @ts-expect-error solana is not listed
+      sodax.migration.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET),
+      // @ts-expect-error solana is not listed
+      sodax.bridge.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET),
+      // @ts-expect-error solana is not listed
+      sodax.dex.assetService.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET),
+    ];
+    const accepted = (anyKey: SpokeChainKey) => [
+      sodax.swaps.spoke.getLimit(TOKEN, ChainKeys.BASE_MAINNET),
+      sodax.swaps.spoke.getLimit(TOKEN, ChainKeys.SONIC_MAINNET),
+      everything.swaps.spoke.getLimit(TOKEN, anyKey),
+    ];
+    expect([refused, accepted]).toHaveLength(2);
   });
 
   it('compiles for a listed chain, for the hub and for any chain where everything is listed', () => {
@@ -98,9 +131,10 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     expect(keyLength(evmAloneAsV2, ChainKeys.SOLANA_MAINNET)).toBe(ChainKeys.SOLANA_MAINNET.length);
   });
 
+  const mayListSolana = (chains: { evm: typeof evm; solana?: typeof solana }) =>
+    new Sodax({ chains, features: { swaps } });
+
   it('does not count a chain type under an optional key, like its service', async () => {
-    const mayListSolana = (chains: { evm: typeof evm; solana?: typeof solana }) =>
-      new Sodax({ chains, features: { swaps } });
     const without = mayListSolana({ evm });
 
     // @ts-expect-error a chain type that may be missing is not typed as listed
@@ -110,24 +144,54 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     expect(() => without.spoke.solana).toThrow('solana');
   });
 
-  it('takes the chain keys every member of a union of instance types has', () => {
-    const either = (sodax: typeof evmAlone | typeof evmAndSolana, key: SpokeChainKey) => {
-      if (!isListedChainKey(sodax, key)) return key.length;
-      // @ts-expect-error solana is not listed by every member
-      const solanaKey: typeof ChainKeys.SOLANA_MAINNET = key;
-      return solanaKey;
+  it('narrows nothing on a union of instance types that list different chains', () => {
+    const solanaAlone = new Sodax({ chains: { solana }, features: { swaps } });
+    const answer = (sodax: typeof evmAlone | typeof solanaAlone | typeof evmAndSolana, key: SpokeChainKey) => {
+      if (isListedChainKey(sodax, key)) {
+        const afterYes: Same<typeof key, SpokeChainKey> = true;
+        return afterYes;
+      }
+      const afterNo: Same<typeof key, SpokeChainKey> = true;
+      return !afterNo;
     };
-    expect(either(evmAlone, ChainKeys.SOLANA_MAINNET)).toBe(ChainKeys.SOLANA_MAINNET.length);
+    expect(answer(evmAndSolana, ChainKeys.SOLANA_MAINNET)).toBe(true);
+    expect(answer(evmAlone, ChainKeys.SOLANA_MAINNET)).toBe(false);
+  });
+
+  it('narrows on a union of instance types that list the same chains', () => {
+    const answer = (sodax: typeof evmAlone | Sodax<{ evm: typeof evm }, Record<never, never>>, key: SpokeChainKey) => {
+      if (!isListedChainKey(sodax, key)) return false;
+      const afterYes: Same<typeof key, ListedChainKey<typeof evmAlone>> = true;
+      return afterYes;
+    };
+    expect(answer(evmAlone, ChainKeys.BASE_MAINNET)).toBe(true);
+  });
+
+  it('gives a union of instance types the chain keys every member has', () => {
+    const solanaAlone = new Sodax({ chains: { solana }, features: { swaps } });
+    type Apart = ListedChainKey<typeof evmAlone | typeof solanaAlone>;
+    type Within = ListedChainKey<typeof evmAlone | typeof evmAndSolana>;
+    const hubAlone: Same<Apart, typeof ChainKeys.SONIC_MAINNET> = true;
+    const theSmaller: Same<Within, ListedChainKey<typeof evmAlone>> = true;
+    expect([hubAlone, theSmaller, solanaAlone.spoke.isListed(ChainKeys.SOLANA_MAINNET)]).toEqual([true, true, true]);
   });
 
   it('says yes for a chain the type does not name when the value holds an instance that lists more', () => {
     const asTheApp: typeof evmAlone = everything;
     expect(isListedChainKey(asTheApp, ChainKeys.SOLANA_MAINNET)).toBe(true);
+    expect(isListedChainKey(mayListSolana({ evm, solana }), ChainKeys.SOLANA_MAINNET)).toBe(true);
   });
 
-  it('needs an instance whose type carries its chain keys', () => {
+  it('keeps the chain key after a no on a type whose calls take every chain', () => {
+    const keyLength = (sodax: { spoke: Pick<SpokeService, 'isListed' | 'getLimit'> }, key: SpokeChainKey) =>
+      isListedChainKey(sodax, key) ? 0 : key.length;
+    expect(keyLength(evmAlone, ChainKeys.SOLANA_MAINNET)).toBe(ChainKeys.SOLANA_MAINNET.length);
+  });
+
+  it('answers without narrowing where the type says nothing of chain keys', () => {
     const answerAlone = { spoke: { isListed: (key: SpokeChainKey) => evmAlone.spoke.isListed(key) } };
-    // @ts-expect-error the answer alone says nothing about the chain keys to narrow to
-    expect(isListedChainKey(answerAlone, ChainKeys.BASE_MAINNET)).toBe(true);
+    const keyLength = (key: SpokeChainKey) => (isListedChainKey(answerAlone, key) ? 0 : key.length);
+    expect(keyLength(ChainKeys.BASE_MAINNET)).toBe(0);
+    expect(keyLength(ChainKeys.SOLANA_MAINNET)).toBe(ChainKeys.SOLANA_MAINNET.length);
   });
 });

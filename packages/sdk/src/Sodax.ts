@@ -230,29 +230,48 @@ export const Sodax: SodaxConstructor = SodaxInstance;
 /** The type of an instance. With no arguments it is the one that lists everything, as in v2. */
 export type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = InstanceOf<C, F>;
 
-/** What the guard needs of an instance: its answer at run time, and a call that takes the chain it acts on. */
+/** An instance, as far as its type says which chains it acts on: its answer at run time, and a call that takes one. */
 type ListsChains = { readonly spoke: Pick<SpokeService, 'isListed' | 'getLimit'> };
+
+/** A function that takes the chain keys a call of `Spoke` acts on. Over a union of spokes it is one function each. */
+type TakesKeysOf<Spoke> = Spoke extends { getLimit(token: string, chainId: infer Keys): unknown }
+  ? (chainKey: Keys) => void
+  : never;
 
 /**
  * The chain keys an instance of type `S` certainly acts on, read from a call of `S` that takes the chain it acts on.
  * For a union of instance types they are the keys every member has.
  */
-export type ListedChainKey<S extends ListsChains> = [S] extends [
-  { readonly spoke: { getLimit(token: string, chainId: infer Keys): unknown } },
-]
-  ? Keys
+export type ListedChainKey<S extends ListsChains> =
+  TakesKeysOf<S['spoke']> extends (chainKey: infer Keys) => void ? Keys : never;
+
+/** The chain keys an instance of type `S` may act on: for a union of instance types, the keys any member has. */
+type MayBeListedChainKey<S extends ListsChains> = Parameters<TakesKeysOf<S['spoke']>>[0];
+
+/** `S` where a yes and a no prove the same list: the keys it may act on are those it certainly does, and not all. */
+type NamesOneList<S extends ListsChains> = [MayBeListedChainKey<S>] extends [ListedChainKey<S>]
+  ? [SpokeChainKey] extends [ListedChainKey<S>]
+    ? never
+    : S
   : never;
 
 /**
- * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key to
- * those of the type of `sodax`, and narrows nothing where that type lists every chain type. A value can hold an
- * instance that lists more than its type says, and the answer is then yes for a chain the type does not name.
+ * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key
+ * where the type of `sodax` names one list, and not where it lists every chain type or is a union of instance types
+ * that list different chains. A value can hold an instance that lists more than its type says, and the answer is
+ * then yes for a chain the type does not name.
  */
-export function isListedChainKey(sodax: { readonly spoke: SpokeService }, chainKey: SpokeChainKey): boolean;
 export function isListedChainKey<S extends ListsChains>(
-  sodax: S,
+  sodax: S & NamesOneList<S>,
   chainKey: SpokeChainKey,
 ): chainKey is ListedChainKey<S> & SpokeChainKey;
-export function isListedChainKey(sodax: ListsChains, chainKey: SpokeChainKey): boolean {
+export function isListedChainKey(
+  sodax: { readonly spoke: Pick<SpokeService, 'isListed'> },
+  chainKey: SpokeChainKey,
+): boolean;
+export function isListedChainKey(
+  sodax: { readonly spoke: Pick<SpokeService, 'isListed'> },
+  chainKey: SpokeChainKey,
+): boolean {
   return sodax.spoke.isListed(chainKey);
 }

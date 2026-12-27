@@ -110,6 +110,7 @@ import type {
 } from '../../shared/types/intent-types.js';
 import {
   type SpokeChainKey,
+  type HubChainKey,
   type Hex,
   type Hash,
   type HttpUrl,
@@ -325,7 +326,8 @@ function invalidCancelSender(
 export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
   readonly hubProvider: HubProvider;
   readonly config: ConfigService;
-  readonly spoke: SpokeService;
+  /** Typed for the listed chains and the hub, which every instance acts on. */
+  readonly spoke: SpokeService<Keys | HubChainKey>;
 
   readonly solver: SolverConfig;
   readonly relayerApiEndpoint: HttpUrl;
@@ -888,7 +890,7 @@ export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
     return this.createIntent(_params);
   }
 
-  private async completeSwap<K extends SpokeChainKey>(
+  private async completeSwap<K extends Keys>(
     _params: SwapActionParams<K, false>,
     created: CreateIntentResult<K, false>,
   ): Promise<Result<SwapResponse, SwapError>> {
@@ -909,7 +911,7 @@ export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
   }
 
   /** Client-side completion. Verification lives only here: the backend verifies itself, and pre-verifying would delay it. */
-  private async fallbackSwapSteps<K extends SpokeChainKey>(
+  private async fallbackSwapSteps<K extends Keys>(
     _params: SwapActionParams<K, false>,
     created: CreateIntentResult<K, false>,
     timeoutMs: number,
@@ -1778,7 +1780,7 @@ export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
     timeout?: number;
     recipient?: Hex;
   }): Promise<Result<IntentDelivery>> {
-    if (isHubChainKey(chainId)) {
+    if (isHubChainKeyType(chainId)) {
       const receipt = await this.spoke.waitForTxReceipt({
         chainKey: chainId,
         txHash: fillTxHash,

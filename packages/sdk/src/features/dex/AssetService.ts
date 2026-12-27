@@ -94,7 +94,7 @@ export type AssetServiceConstructorParams = {
 export class AssetService<Keys extends SpokeChainKey = SpokeChainKey> {
   public readonly relayerApiEndpoint: HttpUrl;
   public readonly hubProvider: HubProvider;
-  public readonly spoke: SpokeService;
+  public readonly spoke: SpokeService<Keys>;
   public readonly config: ConfigService;
   public readonly concentratedLiquidityConfig: ConcentratedLiquidityConfig;
 
@@ -467,7 +467,7 @@ export class AssetService<Keys extends SpokeChainKey = SpokeChainKey> {
   }
 
   /** An MPC-relay source has no intent-relay packet, so it settles on its own relay (hub mint / release). */
-  private async settleOnMpcRelay<K extends SpokeChainKey, D extends SettlementDirection>(
+  private async settleOnMpcRelay<K extends Keys, D extends SettlementDirection>(
     params: SettleParams<K, D>,
   ): Promise<Result<Settlement<K, D>>> {
     const settled = await this.spoke.settle(params);

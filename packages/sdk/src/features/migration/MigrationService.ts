@@ -80,7 +80,7 @@ export class MigrationService<Keys extends SpokeChainKey = SpokeChainKey> {
   readonly hubProvider: HubProvider;
   readonly relayerApiEndpoint: HttpUrl;
   readonly config: ConfigService;
-  readonly spoke: SpokeService;
+  readonly spoke: SpokeService<Keys>;
 
   constructor({ hubProvider, config, spoke }: MigrationServiceConstructorParams) {
     this.hubProvider = hubProvider;

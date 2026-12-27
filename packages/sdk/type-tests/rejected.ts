@@ -4,6 +4,7 @@ import {
   ChainKeys,
   EvmSpokeService,
   Sodax,
+  isListedChainKey,
   type SodaxOptions,
   type SpokeChainKey,
   type SwapActionParams,
@@ -26,11 +27,16 @@ listed.spoke.solana;
 const TOKEN = '0x0000000000000000000000000000000000000000';
 // @ts-expect-error a call does not act on a chain whose chain type is not listed
 listed.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET);
+// @ts-expect-error a feature's own `spoke` is the instance's, typed for the same chains
+listed.swaps.spoke.getLimit(TOKEN, ChainKeys.SOLANA_MAINNET);
 // @ts-expect-error a swap does not start on a chain whose chain type is not listed
 listed.swaps.swap<typeof ChainKeys.SOLANA_MAINNET>;
 declare const fromARoute: SpokeChainKey;
 // @ts-expect-error a chain key that arrives at run time is narrowed with `isListedChainKey` first
 listed.spoke.getLimit(TOKEN, fromARoute);
+declare const oneOfTwo: typeof listed | Sodax<{ solana: typeof solana }, { swaps: typeof swaps }>;
+// @ts-expect-error a union of instance types that list different chains narrows nothing
+if (isListedChainKey(oneOfTwo, fromARoute)) listed.spoke.getLimit(TOKEN, fromARoute);
 declare const forAnyChain: SwapActionParams<SpokeChainKey>;
 // @ts-expect-error params typed for any chain key stay wide; an app types them by its own chain keys
 listed.swaps.swap(forAnyChain);

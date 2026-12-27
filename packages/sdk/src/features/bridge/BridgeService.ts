@@ -149,7 +149,7 @@ function backendRelaysBridge(srcChainKey: SpokeChainKey, dstChainKey: SpokeChain
 export class BridgeService<Keys extends SpokeChainKey = SpokeChainKey> {
   public readonly hubProvider: HubProvider;
   public readonly config: ConfigService;
-  public readonly spoke: SpokeService;
+  public readonly spoke: SpokeService<Keys>;
 
   public readonly backendApi: BackendApiService;
 
@@ -577,7 +577,7 @@ export class BridgeService<Keys extends SpokeChainKey = SpokeChainKey> {
   }
 
   /** Backend submit-tx attempt when enabled, falling back to {@link fallbackBridgeSteps} on any non-success. */
-  private async completeBridge<K extends SpokeChainKey>(
+  private async completeBridge<K extends Keys>(
     _params: BridgeParams<K, false>,
     created: IntentTxResult<K, false>,
   ): Promise<Result<TxHashPair, BridgeOrchestrationError>> {
@@ -601,7 +601,7 @@ export class BridgeService<Keys extends SpokeChainKey = SpokeChainKey> {
    * Client-side completion: verify the deposit, relay it, wait for the packet. Verification lives only here —
    * the backend verifies itself, and pre-verifying would delay every backend success. No hub-source short-circuit.
    */
-  private async fallbackBridgeSteps<K extends SpokeChainKey>(
+  private async fallbackBridgeSteps<K extends Keys>(
     _params: BridgeParams<K, false>,
     created: IntentTxResult<K, false>,
     timeoutMs: number,

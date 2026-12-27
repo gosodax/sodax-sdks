@@ -208,7 +208,7 @@ const isReserveBorrowable = (configuration: bigint): boolean =>
 export class MoneyMarketService<Keys extends SpokeChainKey = SpokeChainKey> {
   readonly hubProvider: HubProvider;
   readonly config: ConfigService;
-  readonly spoke: SpokeService;
+  readonly spoke: SpokeService<Keys>;
 
   readonly relayerApiEndpoint: HttpUrl;
   readonly data: MoneyMarketDataService;

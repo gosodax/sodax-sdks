@@ -1642,7 +1642,7 @@ class Asset {
 class AssetService<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly relayerApiEndpoint: import('@sodax/types').HttpUrl;
     readonly hubProvider: HubProvider;
-    readonly spoke: SpokeService;
+    readonly spoke: SpokeService<Keys>;
     readonly config: ConfigService;
     readonly concentratedLiquidityConfig: import('@sodax/types').ConcentratedLiquidityConfig;
     constructor({ config, hubProvider, spoke }: AssetServiceConstructorParams);
@@ -1790,7 +1790,7 @@ class BridgeApiService implements ResultifiedBridgeApiV2 {
 class BridgeService<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly hubProvider: HubProvider;
     readonly config: ConfigService;
-    readonly spoke: SpokeService;
+    readonly spoke: SpokeService<Keys>;
     readonly backendApi: BackendApiService;
     get useBackendSubmitTx(): boolean;
     constructor({ hubProvider, config, spoke, backendApi }: BridgeServiceConstructorParams);
@@ -2422,7 +2422,7 @@ class MigrationService<Keys extends import('@sodax/types').SpokeChainKey = impor
     readonly hubProvider: HubProvider;
     readonly relayerApiEndpoint: import('@sodax/types').HttpUrl;
     readonly config: ConfigService;
-    readonly spoke: SpokeService;
+    readonly spoke: SpokeService<Keys>;
     constructor({ hubProvider, config, spoke }: MigrationServiceConstructorParams);
     isAllowanceValid<K extends Keys>(params: MigrationParams<K> | MigrationRevertParams<K>, action: MigrationAction): Promise<import('@sodax/types').Result<boolean, MigrationAllowanceCheckError>>;
     approve<K extends Keys, Raw extends boolean>(_params: UnifiedBnUSDMigrateAction<K, Raw>, action: MigrationAction): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>, MigrationApproveError>>;
@@ -2488,7 +2488,7 @@ class MoneyMarketDataService {
 class MoneyMarketService<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly hubProvider: HubProvider;
     readonly config: ConfigService;
-    readonly spoke: SpokeService;
+    readonly spoke: SpokeService<Keys>;
     readonly relayerApiEndpoint: import('@sodax/types').HttpUrl;
     readonly data: MoneyMarketDataService;
     get partnerFee(): import('@sodax/types').PartnerFee | undefined;
@@ -2952,7 +2952,7 @@ class SuiSpokeService {
 class SwapService<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly hubProvider: HubProvider;
     readonly config: ConfigService;
-    readonly spoke: SpokeService;
+    readonly spoke: SpokeService<Keys | import('@sodax/types').HubChainKey>;
     readonly solver: import('@sodax/types').SolverConfig;
     readonly relayerApiEndpoint: import('@sodax/types').HttpUrl;
     readonly backendApi: BackendApiService;
@@ -3687,10 +3687,10 @@ function isFeatureError<F extends import('@sodax/types').SodaxFeature>(feature: 
 };
 function isHubChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').HubChainKey;
 function isInjectiveChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').InjectiveChainKey;
+function isListedChainKey<S extends ListsChains>(sodax: S & NamesOneList<S>, chainKey: import('@sodax/types').SpokeChainKey): chainKey is ListedChainKey<S> & import('@sodax/types').SpokeChainKey;
 function isListedChainKey(sodax: {
-    readonly spoke: SpokeService;
+    readonly spoke: Pick<SpokeService, 'isListed'>;
 }, chainKey: import('@sodax/types').SpokeChainKey): boolean;
-function isListedChainKey<S extends ListsChains>(sodax: S, chainKey: import('@sodax/types').SpokeChainKey): chainKey is ListedChainKey<S> & import('@sodax/types').SpokeChainKey;
 function isMonadChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').MonadChainKey;
 function isMpcRelayChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').MpcRelayChainKey;
 function isNearChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').NearChainKey;
@@ -7759,15 +7759,7 @@ type LimitOrderActionParams<K extends import('@sodax/types').SpokeChainKey, Raw 
 type Listed<T> = {
     [K in keyof T]-?: undefined extends T[K] ? never : K;
 }[keyof T];
-type ListedChainKey<S extends ListsChains> = [
-    S
-] extends [
-    {
-        readonly spoke: {
-            getLimit(token: string, chainId: infer Keys): unknown;
-        };
-    }
-] ? Keys : never;
+type ListedChainKey<S extends ListsChains> = TakesKeysOf<S['spoke']> extends ((chainKey: infer Keys) => void) ? Keys : never;
 type ListsChains = {
     readonly spoke: Pick<SpokeService, 'isListed' | 'getLimit'>;
 };
@@ -7780,6 +7772,7 @@ type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | '
     srcTxHash?: string;
     phase?: Extract<SodaxPhase, 'relay' | 'destinationExecution'>;
 };
+type MayBeListedChainKey<S extends ListsChains> = Parameters<TakesKeysOf<S['spoke']>>[0];
 type MigrateOrchestrationError = SodaxError<MigrateOrchestrationErrorCode>;
 type MigrateOrchestrationErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'EXECUTION_FAILED' | 'UNKNOWN'>;
 type MigrationAction = 'migrate' | 'revert';
@@ -7904,6 +7897,15 @@ type MpcWithdrawalSettlement = {
     trackingId: string;
     dstChainTxHash: string;
 };
+type NamesOneList<S extends ListsChains> = [
+    MayBeListedChainKey<S>
+] extends [
+    ListedChainKey<S>
+] ? [
+    import('@sodax/types').SpokeChainKey
+] extends [
+    ListedChainKey<S>
+] ? never : S : never;
 type OnlyKeysOf<T, Shape> = T & {
     readonly [K in Exclude<keyof T, keyof Shape>]: never;
 };
@@ -8480,6 +8482,9 @@ type SwapWithApprovalResponse = SwapResponse & {
 type SwapsApiServiceOptions = {
     trimLegacyOverrides?: boolean;
 };
+type TakesKeysOf<Spoke> = Spoke extends {
+    getLimit(token: string, chainId: infer Keys): unknown;
+} ? (chainKey: Keys) => void : never;
 type TokenWithConversion = Token & {
     isStatAToken: boolean;
     conversionRate?: bigint;
