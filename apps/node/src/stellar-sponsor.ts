@@ -3,6 +3,7 @@
 import 'dotenv/config';
 import { DEFAULT_SPONSORING_API_ENDPOINT, Sodax, type HttpUrl } from '@sodax/sdk';
 import { StellarWalletProvider } from '@sodax/wallet-sdk-core';
+import { chains, features } from '@sodax/sdk/all';
 
 function isHttpUrl(value: string): value is HttpUrl {
   return value.startsWith('http://') || value.startsWith('https://');
@@ -21,6 +22,8 @@ if (SPONSORING_API_URL_OVERRIDE !== undefined && !isHttpUrl(SPONSORING_API_URL_O
 const SPONSORING_API_URL: HttpUrl = SPONSORING_API_URL_OVERRIDE ?? DEFAULT_SPONSORING_API_ENDPOINT;
 
 const sodax = new Sodax({
+  chains,
+  features,
   api: {
     sponsoringApiConfig: {
       baseURL: SPONSORING_API_URL,

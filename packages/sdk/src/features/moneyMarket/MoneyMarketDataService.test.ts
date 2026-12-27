@@ -2,10 +2,11 @@ import type { SodaxLogger } from '@sodax/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Sodax } from '../../Sodax.js';
 import type { PoolBaseCurrencyHumanized, ReserveDataHumanized } from './MoneyMarketTypes.js';
+import { chains, features } from '../../all.js';
 
 const warn = vi.fn();
 const logger: SodaxLogger = { debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() };
-const sodax = new Sodax({ logger });
+const sodax = new Sodax({ chains, features, logger });
 
 // Full, type-safe reserve fixture. Only `lastUpdateTimestamp` matters for the skew check; the rest
 // are dummy values so the object satisfies `ReserveDataHumanized` without an unsafe cast.

@@ -18,8 +18,9 @@ import { TRON_TEST_ADDRESS, TRON_TEST_RECIPIENT_WORD } from '../../chains/tron/t
 import { expectErr, expectOk } from '../../test-utils/result.js';
 import * as xrpDestination from '../../delivery/xrp-destination.js';
 import * as hubRelease from '../../shared/services/mpcRelay/hubRelease.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const asset = sodax.dex.assetService;
 
 const SRC_ADDRESS: Address = '0x1111111111111111111111111111111111111111';

@@ -5,6 +5,7 @@ const destinationCheck = vi.fn();
 const reserveCheck = vi.fn();
 const establish = vi.fn();
 const requiresTrustline = vi.fn(() => true);
+const isListed = vi.fn(() => true);
 
 // Stubbing the child hooks keeps this a DOM-free assertion on the params the gate builds.
 vi.mock('./useXrpDestinationCheck.js', () => ({
@@ -17,7 +18,7 @@ vi.mock('./useEstablishXrpTrustline.js', () => ({
   useEstablishXrpTrustline: () => ({ mutateAsyncSafe: establish, isPending: false }),
 }));
 vi.mock('./useSodaxContext.js', () => ({
-  useSodaxContext: () => ({ sodax: { spoke: { xrp: { requiresTrustline } } } }),
+  useSodaxContext: () => ({ sodax: { spoke: { isListed, xrp: { requiresTrustline } } } }),
 }));
 
 const { useXrpGate } = await import('./useXrpGate.js');
@@ -52,9 +53,31 @@ beforeEach(() => {
   reserveCheck.mockReset();
   establish.mockReset();
   requiresTrustline.mockReset().mockReturnValue(true);
+  isListed.mockReset().mockReturnValue(true);
 });
 
 describe('useXrpGate', () => {
+  it('runs the check, which holds the error, when the chain type is not listed', () => {
+    isListed.mockReturnValue(false);
+    requiresTrustline.mockImplementation(() => {
+      throw new Error('the chain service of a chain type that is not listed was read');
+    });
+    destinationCheck.mockReturnValue({ ...idle, isError: true, error: new Error('not in `chains`') });
+    reserveCheck.mockReturnValue({ ...idle, data: true });
+
+    const gate = useXrpGate({
+      dstChainKey: ChainKeys.XRP_MAINNET,
+      token: TOKEN,
+      address: ADDRESS,
+      amount: 1n,
+      walletProvider: undefined,
+    });
+
+    expect(isListed).toHaveBeenCalledWith(ChainKeys.XRP_MAINNET);
+    expect(destinationCheck.mock.calls[0]?.[0]?.params.chainId).toBe(ChainKeys.XRP_MAINNET);
+    expect(gate).toMatchObject({ checkFailed: true, blocksAction: true, error: new Error('not in `chains`') });
+  });
+
   it('checks the destination with the amount and the most that can arrive', () => {
     const { destinationParams } = run({ ready: true });
 

@@ -1,3 +1,4 @@
+export { evm } from './entry.js';
 export * from './EvmSpokeService.js';
 export * from './HederaSpokeService.js';
 export * from './MonadSpokeService.js';

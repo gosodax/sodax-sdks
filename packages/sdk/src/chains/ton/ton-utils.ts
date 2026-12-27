@@ -5,8 +5,6 @@ import { Address, beginCell, type Cell } from '@sodax/ton-sdk';
 import type { Hex } from 'viem';
 import { tonWalletHash } from '../../delivery/ton.js';
 
-export { tonIdentityBytes } from '../../delivery/ton.js';
-
 export const JETTON_TRANSFER_OP = 0x0f8a7ea5;
 
 /** TEP-74 jetton `transfer_notification` op code — what the reserve receives for a jetton deposit. */

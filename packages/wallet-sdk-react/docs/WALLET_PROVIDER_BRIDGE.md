@@ -193,10 +193,12 @@ Skip the bridge in two cases:
 import { Sodax } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys, type Hex } from '@sodax/types';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const privateKey = process.env.PRIVATE_KEY as Hex; // `0x…`
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 const walletProvider = new EvmWalletProvider({
   privateKey,
   chainId: ChainKeys.BSC_MAINNET,

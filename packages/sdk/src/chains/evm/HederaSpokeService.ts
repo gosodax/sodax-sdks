@@ -16,11 +16,7 @@ import { pollUntil } from '../../shared/utils/pollUntil.js';
 import type { EvmSpokeService } from './EvmSpokeService.js';
 import { TRANSACTION_REVERTED_MESSAGE } from './evm-receipt.js';
 
-export {
-  HEDERA_DEFAULT_MIRROR_NODE_URL,
-  hederaTokenId,
-  type HederaDestinationReadiness,
-} from '../../delivery/hedera.js';
+export type { HederaDestinationReadiness } from '../../delivery/hedera.js';
 
 /** How long `requestAssociation` waits for the mirror node to show an association that landed on-chain. */
 const MIRROR_SYNC_TIMEOUT_MS = 30_000;

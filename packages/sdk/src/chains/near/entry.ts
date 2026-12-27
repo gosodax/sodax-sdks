@@ -1,10 +1,10 @@
 import { NEAR_CHAIN_KEYS } from '@sodax/types';
 import { contractsFor } from '../../shared/chain/ChainContract.js';
-import type { ChainEntry } from '../../shared/chain/ChainEntry.js';
+import { chainEntry } from '../../shared/chain/ChainEntry.js';
 import { nearContract } from './contract.js';
 import { NearSpokeService } from './NearSpokeService.js';
 
-export const near: ChainEntry<'near'> = {
+export const near = chainEntry<'near'>({
   marker: 'sodax:chain:near',
   connect: config => {
     const service = new NearSpokeService(config);
@@ -13,4 +13,4 @@ export const near: ChainEntry<'near'> = {
       contracts: contractsFor(NEAR_CHAIN_KEYS, nearContract(service)),
     };
   },
-};
+});

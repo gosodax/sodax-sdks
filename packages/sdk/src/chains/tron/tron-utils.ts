@@ -4,8 +4,6 @@ import { Buffer } from 'buffer';
 import { numberToHex } from 'viem';
 import { tronBase58ToHex, tronHashToBase58 } from '../../delivery/tron.js';
 
-export { tronBase58ToHex, tronHashToBase58, tronIdentityBytes } from '../../delivery/tron.js';
-
 /** Insert a 32-byte memo as protobuf field 10 (tag 0x52, len 0x20) before the first field numbered ≥ 10. */
 export function spliceMemo(rawHex: string, memoHex: string): string {
   const clean = memoHex.replace(/^0x/, '');
@@ -210,5 +208,4 @@ export function encodeTrc20TransferParams(to: string, amount: bigint): string {
   return `${tronAddressToWord(to)}${numberToHex(amount, { size: 32 }).slice(2)}`;
 }
 
-/** Re-exported so existing Tron imports keep working. */
-export { computeSignedMessageHash, type SignedWalletMessage } from '../../shared/services/spoke/mpc-message.js';
+export type { SignedWalletMessage } from '../../shared/services/spoke/mpc-message.js';

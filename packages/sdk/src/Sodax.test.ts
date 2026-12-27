@@ -94,6 +94,7 @@ vi.mock('./features/recovery/RecoveryService.js', () => ({
 }));
 
 import { Sodax } from './Sodax.js';
+import { chains, features } from './all.js';
 
 // Truncated in place, because the hoisted mock factories already hold these array references.
 
@@ -122,17 +123,16 @@ beforeEach(() => {
 type FakeInstance = { readonly __type: string; readonly __args: unknown };
 
 describe('Sodax constructor — instanceConfig', () => {
-  it('uses the imported sodaxConfig reference as-is for no argument or explicit undefined', () => {
+  it('uses the imported sodaxConfig reference as-is when no option and no entry sets anything', () => {
     // Referential identity — the falsy branch of the ternary returns the imported default
     // directly, no clone. Mutation `config ? deepMerge(...) : deepMerge(...)` would break this.
-    expect(new Sodax().instanceConfig).toBe(sodaxConfig);
-    expect(new Sodax(undefined).instanceConfig).toBe(sodaxConfig);
+    expect(new Sodax({ chains, features }).instanceConfig).toBe(sodaxConfig);
   });
 });
 
 describe('Sodax constructor — dependency wiring', () => {
   it('wires BackendApiService, ConfigService, EvmHubProvider and SpokeService to the Sodax-owned instances', () => {
-    const sodax = new Sodax();
+    const sodax = new Sodax({ chains, features });
     // Sodax passes the post-merge `instanceConfig.api` (referentially `sodaxConfig.api` without overrides).
     expect(helpers.captured.backendApi).toHaveLength(1);
     expect(helpers.captured.backendApi[0]).toBe(sodax.instanceConfig.api);
@@ -167,7 +167,7 @@ describe('Sodax constructor — dependency wiring', () => {
   ] as const;
 
   it('every feature service receives the ONE shared { config, hubProvider, spoke } and lands on its own field', () => {
-    const sodax = new Sodax();
+    const sodax = new Sodax({ chains, features });
     for (const [sinkKey, fieldName] of TRIPLE_SERVICES) {
       const sink = helpers.captured[sinkKey];
       expect(sink, sinkKey).toHaveLength(1);
@@ -184,7 +184,7 @@ describe('Sodax constructor — dependency wiring', () => {
 describe('Sodax constructor — config override propagates downstream', () => {
   it('a partial { api: { timeout } } override reaches BackendApiService and the ConfigService-stored config', () => {
     const customTimeout = 12_345;
-    const sodax = new Sodax({ api: { timeout: customTimeout } });
+    const sodax = new Sodax({ chains, features, api: { timeout: customTimeout } });
     const backendApiArg = helpers.captured.backendApi[0] as { timeout: number };
     expect(backendApiArg.timeout).toBe(customTimeout);
     // The arg passed to BackendApiService must be `instanceConfig.api`, not `sodaxConfig.api`.
@@ -202,7 +202,7 @@ describe('Sodax constructor — config override propagates downstream', () => {
 
   it('forwards the global fee option to ConfigService as a separate held option', () => {
     const fee = { address: '0x4444444444444444444444444444444444444444' as const, percentage: 75 };
-    new Sodax({ fee });
+    new Sodax({ chains, features, fee });
     // `fee` is a client-side option (like `logger`): handed to ConfigService as its own constructor
     // arg, never read off the merged data config.
     const configArg = helpers.captured.config[0] as { config: SodaxConfig; fee?: unknown };
@@ -212,9 +212,9 @@ describe('Sodax constructor — config override propagates downstream', () => {
   it('the unmerged override (apiKey stripped, not the merged result) is forwarded to ConfigService as userConfig', () => {
     // `initialize()` re-layers this copy on the dynamic config, so the credential is stripped from it too.
     const override = { api: { timeout: 5 }, apiKey: 'secret-key' };
-    new Sodax(override);
+    new Sodax({ chains, features, ...override });
     const configArg = helpers.captured.config[0] as { config: SodaxConfig; userConfig: unknown };
-    expect(configArg.userConfig).toEqual({ api: { timeout: 5 }, apiKey: undefined });
+    expect(configArg.userConfig).toEqual({ api: { timeout: 5 } });
     // And it is distinct from the merged config the service also receives.
     expect(configArg.userConfig).not.toBe(configArg.config);
   });
@@ -224,7 +224,7 @@ describe('Sodax.initialize', () => {
   it('delegates to config.initialize once per call with no args and returns its ok:true result unchanged', async () => {
     const expected: Result<void> = { ok: true, value: undefined };
     helpers.captured.configInitialize.mockResolvedValue(expected);
-    const sodax = new Sodax();
+    const sodax = new Sodax({ chains, features });
 
     // Identity (`toBe`) — the facade returns the awaited promise's value as-is, no re-wrapping.
     expect(await sodax.initialize()).toBe(expected);

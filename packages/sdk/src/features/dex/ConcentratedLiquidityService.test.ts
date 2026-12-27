@@ -19,6 +19,7 @@ import type {
 import { ClService } from './ConcentratedLiquidityService.js';
 import { expectErr, expectOk } from '../../test-utils/result.js';
 import { mockEvmWalletProvider } from '../../test-utils/walletProviders.js';
+import { chains, features } from '../../all.js';
 
 const mocks = vi.hoisted(() => ({
   relayTxAndWaitPacket: vi.fn(),
@@ -61,7 +62,7 @@ vi.mock('viem', async () => {
   return { ...actual, parseEventLogs: mocks.parseEventLogs };
 });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const cl = sodax.dex.clService;
 
 const sqrtPriceAtTick = (tick: number): bigint => BigInt(getSqrtRatioAtTick(tick).toString());

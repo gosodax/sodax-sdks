@@ -111,7 +111,7 @@ jobs:
         with:
           node-version: '24.x'
 
-      # These five scripts import only node: builtins, so they need no pnpm install.
+      # These six scripts import only node: builtins, so they need no pnpm install.
       - name: Doc link validation
         run: pnpm check:doc-links
 
@@ -135,6 +135,9 @@ jobs:
 
       - name: AI dev file validation
         run: pnpm check:ai-dev-files
+
+      - name: Examples follow the SDK's import rule
+        run: pnpm check:example-imports
 
       # The hand-written pages' prose has no other check: check:doc-links reads mapped sources,
       # check:docs-nav reads navigation and check:docs-examples reads only code fences. `broken-links` is also the
@@ -193,7 +196,7 @@ jobs:
         # Refresh the baseline from a known-good build (`pnpm --filter @sodax/sdk size:check`)
         # whenever a deliberate size increase lands; the tolerance is noise, not a growth budget.
         env:
-          SODAX_SDK_TARBALL_BASELINE_BYTES: '715000' # ES modules only; includes the bundled private slim packages (Injective, Stellar, TON, PancakeSwap, and Solana with its load-on-demand web3.js and Anchor)
+          SODAX_SDK_TARBALL_BASELINE_BYTES: '786000' # ES modules only; includes the bundled private slim packages (Injective, Stellar, TON, PancakeSwap, and Solana with its load-on-demand web3.js and Anchor). One import path per chain type and feature splits the build into chunks, whose import and export lists add about 71 KB
           SODAX_SDK_TARBALL_TOLERANCE_PCT: '5'
         run: pnpm --filter @sodax/sdk size:check
 
@@ -386,9 +389,40 @@ jobs:
         with:
           key: ${{ steps.setup.outputs.turbo-cache-key }}
 
+  app-bundles:
+    name: App bundles
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          turbo-cache: app-bundles
+
+      - name: Build Packages
+        run: pnpm build:packages
+
+      # Builds small apps with Vite, webpack, Rspack, Next.js and esbuild from the files the SDK publishes, and
+      # opens each in Chrome. Fails on an entry an app did not list, or on a budget of apps/bundle-fixtures/budgets.json.
+      - name: What an app's bundle holds
+        run: pnpm check:app-bundles
+
+      # Saved even on failure so a red run still banks the packages it did build.
+      - name: Save Turborepo cache
+        if: always() && steps.setup.outcome == 'success'
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          key: ${{ steps.setup.outputs.turbo-cache-key }}
+
   build:
     name: Build and Test
-    needs: [changes, packages, typecheck, ai-docs, demo, next-example, wallet-modal-example, test]
+    needs: [changes, packages, typecheck, ai-docs, demo, next-example, wallet-modal-example, app-bundles, test]
     # `always()`, because a job skipped after a failed dependency would report as passing.
     if: always()
     timeout-minutes: 5

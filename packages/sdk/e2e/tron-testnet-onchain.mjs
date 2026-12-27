@@ -6,7 +6,8 @@
  */
 import { createPublicClient, http, encodeAbiParameters, keccak256, sha256 } from 'viem';
 import { privateKeyToAccount, sign } from 'viem/accounts';
-import { assembleBroadcastHex, spliceMemo, tronBase58ToHex } from '@sodax/sdk';
+import { tronBase58ToHex } from '@sodax/sdk';
+import { assembleBroadcastHex, spliceMemo } from '@sodax/sdk/chains/tron';
 
 // fixed testnet infra (from the dashboard's baked env / state.json)
 const NILE_RPC = 'https://nile.trongrid.io';

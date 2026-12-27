@@ -102,6 +102,7 @@ import { invariant } from '../../utils/tiny-invariant.js';
 import type { ApprovalRequest, ChainApproval, ChainContract, ChainQuestions } from '../../chain/ChainContract.js';
 import type { ChainEntries, ChainServices, ChainTypeName } from '../../chain/ChainEntry.js';
 import { CHAIN_NOT_LISTED } from '../../chain/listed.js';
+import { howToList } from '../../entities/listing.js';
 import { throwWhereNotGiven } from '../../utils/throwWhereNotGiven.js';
 import { assertSignerFor } from '../../chain/signer.js';
 import { hubContract } from './hub-contract.js';
@@ -195,6 +196,10 @@ const CHAIN_TYPE_OF_SERVICE: { readonly [Service in keyof ChainServices]: ChainT
   zcash: 'zcash',
   cardano: 'cardano',
 };
+
+/** The message of every refusal to act on a chain whose chain type the instance was not given, with the fix. */
+const notListed = (chainType: string, chainKey: SpokeChainKey): string =>
+  `The chain type "${chainType}" is not in \`chains\`, and a call that acts on ${chainKey} needs it. Add it: ${howToList('chains', chainType)}`;
 
 /** `BridgeRequest(uint256 indexed dstChainId, bytes dstAddress, bytes payload)`, emitted by the hub AssetManager. */
 const BRIDGE_REQUEST_TOPIC = toEventSelector('BridgeRequest(uint256,bytes,bytes)');
@@ -299,17 +304,21 @@ export class SpokeService {
       this,
       CHAIN_TYPE_OF_SERVICE,
       (name, chainType) =>
-        `sodax.spoke.${name} was read, and this instance was not given the chain type "${chainType}".`,
+        `sodax.spoke.${name} was read, and the chain type "${chainType}" is not in \`chains\`. Add it: ${howToList('chains', chainType)}`,
     );
     this.contracts = { ...contracts, [HUB_CHAIN_KEY]: hubContract(this.sonic, hubProvider, config) };
   }
 
-  /** Why a call cannot act on `chainKey`: this instance was not given its chain type. A key that is no chain has none. */
-  private whyNotListed(chainKey: SpokeChainKey): string | undefined {
+  /** Whether this instance acts on `chainKey`: the hub, and every chain of a chain type it was given. */
+  public isListed(chainKey: SpokeChainKey): boolean {
+    return this.contracts[chainKey] !== undefined;
+  }
+
+  /** The chain type a call that acts on `chainKey` lacks. A listed chain lacks none, and so does a key that is no chain. */
+  private missingChainType(chainKey: SpokeChainKey): string | undefined {
     const { chains } = this.config.sodaxConfig;
-    if (this.contracts[chainKey] || !Object.hasOwn(chains, chainKey)) return undefined;
-    const chainType = chains[chainKey].chain.type.toLowerCase();
-    return `This instance was not given the chain type "${chainType}", which a call that acts on ${chainKey} needs.`;
+    if (this.isListed(chainKey) || !Object.hasOwn(chains, chainKey)) return undefined;
+    return chains[chainKey].chain.type.toLowerCase();
   }
 
   /**
@@ -321,8 +330,13 @@ export class SpokeService {
     refuse: FeatureInvariant,
     context: Partial<SodaxErrorContext> & { field: string },
   ): void {
-    const why = this.whyNotListed(chainKey);
-    if (why) refuse(false, why, { ...context, reason: CHAIN_NOT_LISTED });
+    const missing = this.missingChainType(chainKey);
+    if (!missing) return;
+    refuse(false, notListed(missing, chainKey), {
+      ...context,
+      reason: CHAIN_NOT_LISTED,
+      nextAction: howToList('chains', missing),
+    });
   }
 
   /** The contract that serves `chainKey`, which types every call on it by that key. */
@@ -330,9 +344,11 @@ export class SpokeService {
     const contract = this.contracts[chainKey];
     if (contract) return contract;
     // Only an untyped caller gets past this: `getChainType` throws for a key that is not a chain, as it always did.
+    const missing = this.missingChainType(chainKey);
     throw new Error(
-      this.whyNotListed(chainKey) ??
-        `[SpokeService] No chain contract for ${chainKey} of type ${getChainType(chainKey)}`,
+      missing
+        ? notListed(missing, chainKey)
+        : `[SpokeService] No chain contract for ${chainKey} of type ${getChainType(chainKey)}`,
     );
   }
 
@@ -343,8 +359,8 @@ export class SpokeService {
   public ask<K extends SpokeChainKey>(chainKey: K): ChainQuestions<K> {
     const contract = this.contracts[chainKey];
     if (contract) return contract;
-    const why = this.whyNotListed(chainKey);
-    if (why) throw new Error(why);
+    const missing = this.missingChainType(chainKey);
+    if (missing) throw new Error(notListed(missing, chainKey));
     return NO_ANSWERS;
   }
 

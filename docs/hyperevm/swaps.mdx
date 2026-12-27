@@ -72,8 +72,10 @@ Set `outputToken` to USDC on HyperEVM, `dstChainKey` to `ChainKeys.HYPEREVM_MAIN
 
 ```typescript
 import { Sodax, ChainKeys, HookKind, type XToken } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 
 const bySymbol = (tokens: readonly XToken[], symbol: string) => {
   const token = tokens.find(t => t.symbol === symbol);

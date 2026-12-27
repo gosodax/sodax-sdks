@@ -1,10 +1,10 @@
 import {
-  classifySponsorError,
   useActivateStellarAccount,
   useSodaxContext,
   type IStellarWalletProvider,
   type SodaxError,
 } from '@sodax/dapp-kit';
+import { classifySponsorError } from '@sodax/sdk/features/sponsoring';
 import { useState } from 'react';
 import Button from '../../components/Button';
 import Card from '../../components/Card';

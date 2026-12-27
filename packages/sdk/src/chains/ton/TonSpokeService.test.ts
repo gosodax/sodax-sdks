@@ -12,6 +12,7 @@ import { computePayloadHash } from '../../shared/services/mpcRelay/MpcRelayApiSe
 import { abortingFetch } from '../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
 import { buildTonCommentBody, tonWalletAddress } from './ton-utils.js';
+import { chains, features } from '../../all.js';
 
 /** Shaped like `@tonconnect/sdk`'s `UserRejectsError`, whose class name a bundler may mangle. */
 class TonConnectUserRejectsError extends Error {
@@ -20,7 +21,7 @@ class TonConnectUserRejectsError extends Error {
   }
 }
 
-let sodax = new Sodax();
+let sodax = new Sodax({ chains, features });
 let ton = sodax.spoke.ton;
 
 const TON = 'ton' as const;
@@ -151,7 +152,7 @@ const sentMessage = (): SentMessage => {
 };
 
 beforeEach(() => {
-  sodax = new Sodax();
+  sodax = new Sodax({ chains, features });
   ton = sodax.spoke.ton;
   calls = [];
   vi.spyOn(MpcRelayApiService, 'getDepositAddress').mockResolvedValue({

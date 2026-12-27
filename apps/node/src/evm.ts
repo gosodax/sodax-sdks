@@ -33,6 +33,7 @@ import {
   type SpokeChainKey,
 } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
+import { chains, features } from '@sodax/sdk/all';
 
 const PRIVATE_KEY = process.env.EVM_PRIVATE_KEY;
 if (!PRIVATE_KEY) {
@@ -60,7 +61,7 @@ const walletProvider = new EvmWalletProvider({
   rpcUrl: RPC_URL,
 });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 const supportedTokens = spokeCfg.supportedTokens;
 type ChainSymbol = keyof typeof supportedTokens;

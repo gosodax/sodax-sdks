@@ -174,7 +174,7 @@ async function fallback(): Promise<Result<SwapResponse>> {
 - **Falling back is safe.** Re-relaying and re-posting an already-processed swap is idempotent: the relay deduplicates and returns the existing `executed` packet, and the solver re-affirms the intent rather than filling twice. It is also load-bearing — the backend keeps processing after the poll gives up, so the two relays can race.
 - **Solana / Bitcoin need the exact `relayData` bytes** — those deposits commit only a hash of the payload on-chain. If the runtime value is gone, recover it with `sodax.swaps.getIntentSubmitTxExtraData({ txHash })`, where `txHash` is the **hub-chain** tx hash (it reads the intent off the hub) — not the source-chain `spokeTxHash` used elsewhere here. From an `Intent` you already hold, `sodax.swaps.reconstructRelayData(intent)` derives the same bytes offline.
 - **Read status with `getDetailedStatus`**, which routes between the backend record and the solver — do not hand-roll that fallback too.
-- Opting out entirely is a config flag, not hand-written code: `new Sodax({ swaps: { useBackendSubmitTx: false } })` makes `swap()` take the client-side path only.
+- Opting out entirely is a config flag, not hand-written code: `new Sodax({ chains, features: { swaps: swaps.with({ useBackendSubmitTx: false }) } })` makes `swap()` take the client-side path only.
 
 ---
 

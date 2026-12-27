@@ -13,7 +13,7 @@ Keep this in proportion. A SODAX API key is [not a wallet key](/developers/how-t
 
 The key is safe wherever the code that holds it never reaches a user's device.
 
-| Where `new Sodax({ apiKey })` runs | Is the key private? |
+| Where `new Sodax({ chains, features, apiKey })` runs | Is the key private? |
 | --- | --- |
 | A Node service, bot, worker or script | **Yes** — read it from `process.env` or a secret manager. |
 | A Next.js Route Handler, Server Action or React Server Component | **Yes** — server-only code, as long as the value is not `NEXT_PUBLIC_*`. |
@@ -24,7 +24,7 @@ The key is safe wherever the code that holds it never reaches a user's device.
 
 ### Public env prefixes publish, they don't protect
 
-A server-side snippet like `new Sodax({ apiKey: process.env.SODAX_API_KEY })` reads `undefined` in a client component. The tempting fix is to rename the variable so the framework exposes it:
+A server-side snippet like `new Sodax({ chains, features, apiKey: process.env.SODAX_API_KEY })` reads `undefined` in a client component. The tempting fix is to rename the variable so the framework exposes it:
 
 | Prefix | Framework | What it does |
 | --- | --- | --- |
@@ -46,8 +46,10 @@ If your app already renders on a server, the simplest fix is to make the SODAX c
 
 import 'server-only';
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const sodax = new Sodax({ chains: { evm }, features: { swaps }, apiKey: process.env.SODAX_API_KEY });
 
 export async function getSwapTokens() {
   const result = await sodax.api.swaps.getTokens();
@@ -112,6 +114,8 @@ The handler builds its outgoing headers from scratch, so any `x-api-key` the bro
 ```typescript
 // providers/sodax-config.ts — browser: holds no key
 import type { HttpUrl, SodaxOptions } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const isHttpUrl = (value: string): value is HttpUrl =>
   value.startsWith('https://') || value.startsWith('http://');
@@ -120,7 +124,13 @@ const isHttpUrl = (value: string): value is HttpUrl =>
 const origin = process.env.NEXT_PUBLIC_APP_ORIGIN ?? 'http://localhost:3000';
 if (!isHttpUrl(origin)) throw new Error(`NEXT_PUBLIC_APP_ORIGIN must be an http(s) URL, got ${origin}`);
 
-export const sodaxConfig: SodaxOptions = {
+// The chain types and features your app uses.
+const chains = { evm };
+const features = { swaps };
+
+export const sodaxConfig: SodaxOptions<typeof chains, typeof features> = {
+  chains,
+  features,
   api: { baseURL: `${origin}/api/sodax` },
   solver: { solverApiEndpoint: `${origin}/api/sodax/intent` },
 };

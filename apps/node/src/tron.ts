@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { createPublicClient, http, type Hex } from 'viem';
 import { Sodax, encodeContractCalls, encodeRecipient } from '@sodax/sdk';
 import { TronWalletProvider } from '@sodax/wallet-sdk-core';
+import { chains, features } from '@sodax/sdk/all';
 
 /**
  * Tron MPC-relay harness — one file, five endpoints, driving the REAL @sodax/sdk against the live
@@ -48,7 +49,7 @@ const amountUnits = BigInt(Math.round(AMOUNT_TRX * 1e6)); // TRX/USDT are 6 deci
 // the bare message hash, which NEAR rejected with "Recovered address does not match sender".
 const walletProvider = new TronWalletProvider({ privateKey: PK });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const tron = sodax.spoke.tron; // TronSpokeService, already constructed with the mainnet config
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 

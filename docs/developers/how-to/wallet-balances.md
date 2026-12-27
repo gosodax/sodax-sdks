@@ -14,8 +14,9 @@ Use this guide to show a user what they hold before they swap, bridge or deposit
 {/* example: wallet-balances/one-token.ts#one-token */}
 ```typescript
 import { ChainKeys, Sodax } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 await sodax.initialize();
 
 const tokens = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.ARBITRUM_MAINNET);

@@ -6,11 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sodax } from '../Sodax.js';
 import { silentLogger } from '../shared/logger.js';
 import { okResponse, stubFetch } from '../test-utils/fetch.js';
+import { chains, features } from '../all.js';
 
 const mockFetch = stubFetch();
 
 /** No `api` config whatsoever — the packaged defaults are the whole point. */
-const sodax = new Sodax({ logger: silentLogger });
+const sodax = new Sodax({ chains, features, logger: silentLogger });
 
 const requestedUrl = (): string => String(mockFetch.mock.calls.at(-1)?.[0]);
 
@@ -47,6 +48,8 @@ describe('a legacy /be-suffixed baseURL still resolves every service', () => {
   // its URLs; the siblings are corrected rather than nested one level deeper.
   it('leaves the data API URLs untouched and no longer nests swaps, bridge and leverage-yield under /be', async () => {
     const legacy = new Sodax({
+      chains,
+      features,
       api: { baseApiConfig: { baseURL: 'https://api.sodax.com/v1/be' } },
       logger: silentLogger,
     });
@@ -80,6 +83,8 @@ describe('a legacy /be-suffixed per-call baseURL override', () => {
     // An explicit `basePath` turns the trim off; the per-call path must agree, or a real `/be` segment is removed from
     // the override.
     const gw = new Sodax({
+      chains,
+      features,
       api: { baseApiConfig: { baseURL: 'https://gw.example/be', basePath: '' } },
       logger: silentLogger,
     });
@@ -113,7 +118,7 @@ describe('a bare-origin baseURL on the packaged host', () => {
   // service path. Diagnosed at construction, since only the data API could be rescued with `basePath`.
   it('still resolves one segment short — and says so', () => {
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    new Sodax({ api: { baseURL: 'https://api.sodax.com' }, logger });
+    new Sodax({ chains, features, api: { baseURL: 'https://api.sodax.com' }, logger });
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('missing the gateway'));
   });
@@ -127,7 +132,7 @@ describe('a bare-origin baseURL on the packaged host', () => {
     ] as const;
     for (const [service, api] of slices) {
       const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-      new Sodax({ api, logger });
+      new Sodax({ chains, features, api, logger });
       expect(logger.warn, service).toHaveBeenCalledTimes(1);
       expect(logger.warn, service).toHaveBeenCalledWith(expect.stringContaining('missing the gateway'));
       expect(logger.warn, service).toHaveBeenCalledWith(expect.stringContaining(service));
@@ -136,8 +141,8 @@ describe('a bare-origin baseURL on the packaged host', () => {
 
   it('stays quiet for a per-service slice that carries the prefix, and for a local service at its bare origin', () => {
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    new Sodax({ api: { swapsApiConfig: { baseURL: 'https://canary-api.sodax.com/v1' } }, logger });
-    new Sodax({ api: { baseApiConfig: { baseURL: 'http://localhost:4000', basePath: '' } }, logger });
+    new Sodax({ chains, features, api: { swapsApiConfig: { baseURL: 'https://canary-api.sodax.com/v1' } }, logger });
+    new Sodax({ chains, features, api: { baseApiConfig: { baseURL: 'http://localhost:4000', basePath: '' } }, logger });
     expect(logger.warn).not.toHaveBeenCalled();
   });
 });
@@ -146,6 +151,8 @@ describe('basePath retargets a directly addressed backend', () => {
   // A local or non-gateway deployment serves `/config/*` at its origin, with no `/be` mount.
   it('drops the mount entirely when basePath is empty', async () => {
     const local = new Sodax({
+      chains,
+      features,
       api: { baseApiConfig: { baseURL: 'http://localhost:4000', basePath: '' } },
       logger: silentLogger,
     });

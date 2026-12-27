@@ -1,10 +1,5 @@
-import {
-  SodaxError,
-  STELLAR_TRUSTLINE_MIN_XLM_STROOPS,
-  type Result,
-  type SponsoringLookupError,
-  type StellarAccountStatus,
-} from '@sodax/sdk';
+import { STELLAR_TRUSTLINE_MIN_XLM_STROOPS } from '@sodax/sdk/features/sponsoring';
+import { SodaxError, type Result, type SponsoringLookupError, type StellarAccountStatus } from '@sodax/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { getStellarAccountStatusQueryOptions } from './useStellarAccountStatus.js';
 

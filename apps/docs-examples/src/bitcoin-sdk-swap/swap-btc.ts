@@ -1,12 +1,8 @@
 // #region swap
 // #region quote
-import {
-  ChainKeys,
-  DETAILED_STATUS_NOT_DELIVERED,
-  readSignedBitcoinTx,
-  SolverIntentStatusCode,
-  summarizeSwapStatus,
-} from '@sodax/sdk';
+import { ChainKeys, DETAILED_STATUS_NOT_DELIVERED, SolverIntentStatusCode } from '@sodax/sdk';
+import { readSignedBitcoinTx } from '@sodax/sdk/chains/bitcoin';
+import { summarizeSwapStatus } from '@sodax/sdk/features/swaps';
 import type {
   CreateIntentParams,
   IBitcoinWalletProvider,

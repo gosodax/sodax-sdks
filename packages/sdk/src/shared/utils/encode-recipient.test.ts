@@ -1,8 +1,8 @@
+import { tronBase58ToHex } from '../../delivery/tron.js';
 import { getAddress } from 'viem';
 import { describe, expect, it } from 'vitest';
 import { ChainKeys } from '@sodax/types';
 import { encodeAddress, encodeRecipient, reverseEncodeAddress } from './shared-utils.js';
-import { tronBase58ToHex } from '../../chains/tron/tron-utils.js';
 import { CARDANO_ADDRESSES, CARDANO_PAYMENT_HASH } from '../../chains/cardano/cardano-test-vectors.js';
 
 /** A Tron release reads a left-padded 32-byte word, not the bare identity that authorizes the withdrawal. */

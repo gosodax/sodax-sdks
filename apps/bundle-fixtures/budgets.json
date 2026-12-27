@@ -1,0 +1,8 @@
+{
+  "vite": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 },
+  "webpack": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 },
+  "rspack": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 },
+  "next": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 140000 },
+  "esbuild, split": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 },
+  "esbuild, one file": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 }
+}

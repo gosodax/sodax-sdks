@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { ChainKeys, type IBitcoinWalletProvider, Sodax, SodaxError } from '@sodax/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ActionStore, finishSupply, sendSupply } from './supply-btc.js';
+import { chains, features } from '@sodax/sdk/all';
 
 const BTC_TX = '11'.repeat(32);
 const HUB_TX = `0x${'22'.repeat(32)}`;
@@ -18,7 +19,7 @@ const walletProvider = {
 } satisfies IBitcoinWalletProvider;
 
 function setup(saved?: { id?: string }) {
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
   let entry = saved;
   const store: ActionStore = {
     load: () => entry,

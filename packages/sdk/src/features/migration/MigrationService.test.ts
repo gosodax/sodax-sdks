@@ -14,8 +14,9 @@ import {
 } from '../../test-utils/walletProviders.js';
 import type { UnifiedBnUSDMigrateParams } from './BnUSDMigrationService.js';
 import { stubApproval } from '../../test-utils/approvalAnswers.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 const mockEvmProvider = mockEvmWalletProvider();
 const mockStellarProvider = mockStellarWalletProvider();

@@ -60,10 +60,11 @@ import { mockSolanaWalletProvider } from '../../test-utils/walletProviders.js';
 import { SolanaSpokeService } from './SolanaSpokeService.js';
 import { AssetManagerPDA, ConnectionConfigPDA } from './pda/pda.js';
 import type { DepositParams, SendMessageParams } from '../../shared/types/spoke-types.js';
+import { chains, features } from '../../all.js';
 
 // --- fixtures -------------------------------------------------------------
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const solanaSpoke = sodax.spoke.solana;
 
 const SOL = ChainKeys.SOLANA_MAINNET;
@@ -222,7 +223,7 @@ describe('SolanaSpokeService.deposit', () => {
     });
     const methods = () => fetchSpy.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).method);
     // Uses its own instance so `fetch` is read after the spy is in place.
-    const { spoke } = new Sodax();
+    const { spoke } = new Sodax({ chains, features });
 
     await spoke.solana.deposit(depositParams<true>({ token: SOL_NATIVE, raw: true }));
     expect(methods()).toEqual(['getLatestBlockhash']);

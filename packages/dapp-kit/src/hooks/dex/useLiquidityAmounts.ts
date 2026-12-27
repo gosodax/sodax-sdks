@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { ClService, type PoolData } from '@sodax/sdk';
+import type { PoolData } from '@sodax/sdk';
+import { ClService } from '@sodax/sdk/features/dex';
 
 export type UseLiquidityAmountsResult = {
   liquidityToken0Amount: string;

@@ -119,7 +119,7 @@ handler runs.
 ## Partner fees
 
 `partnerFee` has no default — this client forwards the body as given and does not read
-`new Sodax({ fee })` / `new Sodax({ swaps: { partnerFee } })`. Send the same value on
+`new Sodax({ chains, features, fee })` / `new Sodax({ chains, features: { swaps: swaps.with({ partnerFee }) } })`. Send the same value on
 quote and create-intent:
 
 ```ts

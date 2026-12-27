@@ -45,14 +45,19 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
-import { TRON_RENOTIFY_INTERVAL_MS, TRON_SETTLEMENT_FLOOR_MS } from '../../delivery/tron.js';
+import {
+  TRON_RENOTIFY_INTERVAL_MS,
+  TRON_SETTLEMENT_FLOOR_MS,
+  tronBase58ToHex,
+  tronIdentityBytes,
+} from '../../delivery/tron.js';
 import {
   notifyRelayOfHubRelease,
   readHubReleaseRecord,
   waitForPaidHubRelease,
 } from '../../shared/services/mpcRelay/hubRelease.js';
 import { waitWhileNotifying } from '../../shared/services/mpcRelay/waitWhileNotifying.js';
-import { randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
+import { randomWithdrawNonce, computeSignedMessageHash } from '../../shared/services/spoke/mpc-message.js';
 import {
   createBalanceCollector,
   settleWalletBalances,
@@ -61,14 +66,11 @@ import {
 import {
   assembleBroadcastHex,
   assertDepositTransfer,
-  computeSignedMessageHash,
   encodeTrc20TransferParams,
   readTrc20TransferCall,
   setExpiration,
   spliceMemo,
   tronAddressToWord,
-  tronBase58ToHex,
-  tronIdentityBytes,
   type Trc20TransferCall,
 } from './tron-utils.js';
 

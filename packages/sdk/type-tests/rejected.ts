@@ -1,0 +1,58 @@
+// What the compiler must refuse. Each line under `@ts-expect-error` fails to compile, or this file does.
+// Compiled against the built package, as an app compiles: `pnpm check:type-tests`, on TypeScript 5.0 and this repository's.
+import { ChainKeys, EvmSpokeService, Sodax, type SodaxOptions, SwapService } from '@sodax/sdk';
+import type { chains, features } from '@sodax/sdk/all';
+import { evm } from '@sodax/sdk/chains/evm';
+import { solana } from '@sodax/sdk/chains/solana';
+import { sponsoring } from '@sodax/sdk/features/sponsoring';
+import { swaps } from '@sodax/sdk/features/swaps';
+
+const RPC_URL = 'https://rpc.example';
+const listed = new Sodax({ chains: { evm }, features: { swaps } });
+
+// @ts-expect-error a feature that is not listed is not on the instance
+listed.moneyMarket;
+// @ts-expect-error a chain service that is not listed is not on `spoke`
+listed.spoke.solana;
+
+// @ts-expect-error an entry sits under its own name
+new Sodax({ chains: { evm: solana }, features: {} });
+// @ts-expect-error `cosmos` is no chain type
+new Sodax({ chains: { evm, cosmos: evm }, features: {} });
+// @ts-expect-error `lending` is no feature
+new Sodax({ chains: {}, features: { swaps, lending: swaps } });
+// @ts-expect-error a chain type is not a feature
+new Sodax({ chains: {}, features: { evm } });
+// @ts-expect-error a feature is not a chain type
+new Sodax({ chains: { swaps }, features: {} });
+// @ts-expect-error sponsoring needs the chain type stellar beside it
+new Sodax({ chains: { evm }, features: { sponsoring } });
+
+// @ts-expect-error `chains` is required
+new Sodax({ features: { swaps } });
+// @ts-expect-error `features` is required
+new Sodax({ chains: { evm } });
+// @ts-expect-error `chains` and `features` are required
+new Sodax();
+
+// @ts-expect-error the v2 settings of a chain go on the entry of its chain type
+new Sodax({ chains: { [ChainKeys.BASE_MAINNET]: { rpcUrl: RPC_URL } }, features: {} });
+// @ts-expect-error the v2 key `swaps` moved onto the swaps entry
+new Sodax({ chains: {}, features: {}, swaps: { useBackendSubmitTx: false } });
+// @ts-expect-error a Solana chain is no setting of the EVM entry
+evm.with({ [ChainKeys.SOLANA_MAINNET]: { rpcUrl: RPC_URL } });
+// @ts-expect-error `positionFactory` is a setting of leverageYield, not of swaps
+swaps.with({ positionFactory: '0x0000000000000000000000000000000000000000' });
+
+const needsEverything = (sodax: Sodax): Sodax => sodax;
+// @ts-expect-error an instance that lists less is not the instance that lists everything
+needsEverything(listed);
+
+declare const unseen: SodaxOptions<Partial<typeof chains>, Partial<typeof features>>;
+// @ts-expect-error nothing that might be missing is typed as present
+new Sodax(unseen).swaps;
+
+// @ts-expect-error a feature's class is a type here; its value comes from '@sodax/sdk/features/swaps'
+SwapService.name;
+// @ts-expect-error a chain type's class is a type here; its value comes from '@sodax/sdk/chains/evm'
+EvmSpokeService.name;
