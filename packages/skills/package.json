@@ -43,7 +43,7 @@
     "check:ai-keys": "bash ./scripts/check-ai-keys.sh",
     "check:ai-consistency": "bash ./scripts/check-ai-consistency.sh",
     "check:ai-safety": "bash ./scripts/check-ai-safety.sh",
-    "check:ai": "pnpm run check:ai-structural && pnpm run check:ai-imports && pnpm run check:ai-snippets && pnpm run check:ai-tsx-examples && pnpm run check:ai-keys && pnpm run check:ai-consistency && pnpm run check:ai-safety",
+    "check:ai": "pnpm run \"/^check:ai-/\"",
     "ci": "pnpm run pretty && pnpm run check:ai",
     "prepublishOnly": "pnpm run ci",
     "clean": "rm -rf node_modules && rm -rf .turbo"

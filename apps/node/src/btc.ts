@@ -195,7 +195,6 @@ async function getRadfiAccessToken(walletAddress: string) {
     }
   );
   // On frontend, we can save accesstoken/refreshToken to local storage 
-  //@ts-ignore
   return response.accessToken;
 }
 
@@ -406,12 +405,10 @@ async function createIntent(amount: bigint, inputToken: Address, outputChainId: 
 
   console.log('[createIntent] res', res);
 
-  //@ts-ignore
   //   const res = await submitData(txHash.value[0], hubWallet, txHash.value[2]);
 
   //    const packet = await waitUntilIntentExecuted({
   //           intentRelayChainId:getIntentRelayChainId(spokeCfg.chain.id).toString(),
-  //           // @ts-ignore
   //           spokeTxHash: txHash.value[0],
   //           timeout:120000,
   //           apiUrl: relayerBackendUrl,

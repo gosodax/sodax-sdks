@@ -167,7 +167,14 @@ for pkg in "${TARGET_PKGS[@]}"; do
     continue
   fi
 
-  tsc_out=$(npx --no-install tsc --noEmit -p "$pkg_dir" 2>&1 || true)
+  tsc_status=0
+  tsc_out=$(npx --no-install tsc --noEmit -p "$pkg_dir" 2>&1) || tsc_status=$?
+  # A crashed compiler (out of memory, killed) reports no diagnostics, which must not read as a pass.
+  if (( tsc_status != 0 )) && ! grep -q 'error TS' <<< "$tsc_out"; then
+    echo "FATAL[$pkg]: tsc exited $tsc_status without reporting a type error." >&2
+    echo "$tsc_out" >&2
+    exit 1
+  fi
   fixture_errors=$(echo "$tsc_out" | grep -E "$pkg_dir/imp-[0-9]+\.ts" || true)
 
   if [[ -n "$fixture_errors" ]]; then

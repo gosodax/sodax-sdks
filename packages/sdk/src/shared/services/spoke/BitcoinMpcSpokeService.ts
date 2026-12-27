@@ -47,6 +47,7 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../mpcRelay/MpcRelayApiService.js';
+import { waitWhileNotifying } from '../mpcRelay/waitWhileNotifying.js';
 import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from './balance-utils.js';
 import { BitcoinBroadcastRejectedError, createEsploraClient, MAX_FEE_RATE_SAT_VB } from './bitcoin-mpc-esplora.js';
 import {
@@ -307,17 +308,15 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
   public async waitForDeposit(txHash: string, timeout?: number): Promise<Result<DepositRecord>> {
     const hash = canonicalTxHash(txHash);
     // The relay retries an under-confirmed notify for a while; re-notifying covers a confirmation that takes longer.
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, this.chainId, hash);
-    }, RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash, DEPOSIT_OUTPUT_INDEX), {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: this.chainId, txHash: hash },
+      RENOTIFY_INTERVAL_MS,
+      () =>
+        waitForDeposit(this.relayApiUrl, toDepositId(this.chainId, hash, DEPOSIT_OUTPUT_INDEX), {
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        }),
+    );
   }
 
   public async getDepositRecord(txHash: string): Promise<Result<DepositRecord>> {
@@ -434,17 +433,15 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
   /** Wait until a notified release is paid, re-notifying: the verifier waits on hub confirmations and may drop an early notify. */
   public async waitForHubRelease(release: HubRelease, timeout?: number): Promise<Result<DepositRecord>> {
     const { hubChainId, hubTxHash } = release;
-    const renotify = setInterval(() => {
-      void notify(this.relayApiUrl, hubChainId, hubTxHash, 'withdrawal');
-    }, RENOTIFY_INTERVAL_MS);
-    try {
-      return await waitForHubRelease(this.relayApiUrl, release, {
-        timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
-        pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
-      });
-    } finally {
-      clearInterval(renotify);
-    }
+    return waitWhileNotifying(
+      { apiUrl: this.relayApiUrl, chainId: hubChainId, txHash: hubTxHash, type: 'withdrawal' },
+      RENOTIFY_INTERVAL_MS,
+      () =>
+        waitForHubRelease(this.relayApiUrl, release, {
+          timeout: Math.max(resolveTimeoutMs(timeout, 0), BITCOIN_SETTLEMENT_FLOOR_MS),
+          pollIntervalMs: this.chainConfig.pollingConfig.pollingIntervalMs,
+        }),
+    );
   }
 
   public async getHubReleaseRecord(release: HubRelease): Promise<Result<DepositRecord>> {

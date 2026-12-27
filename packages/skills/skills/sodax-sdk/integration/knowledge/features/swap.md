@@ -469,6 +469,8 @@ approval can take two transactions" in [`architecture.md`](../architecture.md).
 | `approve` | `VALIDATION_FAILED`, `APPROVE_FAILED`, `UNKNOWN` |
 | `isAllowanceValid` | `VALIDATION_FAILED`, `ALLOWANCE_CHECK_FAILED`, `UNKNOWN` |
 
+A malformed address fails `createIntent` and `isAllowanceValid` with `VALIDATION_FAILED`; `error.context.field` is `srcAddress`, `refundAddress` or `dstAddress`.
+
 Solver-specific context on `EXTERNAL_API_ERROR`:
 
 - `error.context.api === 'solver'`
