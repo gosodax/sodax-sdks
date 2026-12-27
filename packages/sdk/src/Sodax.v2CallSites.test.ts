@@ -1,13 +1,17 @@
 // Call sites as v2 code writes them: the chain a call acts on is any chain key. They are the calls the hooks of
 // `@sodax/dapp-kit` and the node scripts make. `pnpm checkTs` is the check: nothing here is called.
-import type { SpokeChainKey } from '@sodax/types';
+import type { ChainKeys, GetWalletProviderType, SpokeChainKey } from '@sodax/types';
 import { expect, it } from 'vitest';
 import { Sodax } from './Sodax.js';
 import { chains, features } from './all.js';
 import type { BridgeParams } from './features/bridge/BridgeService.js';
 import type { AssetDepositAction, AssetWithdrawAction } from './features/dex/AssetService.js';
 import type { ClSupplyAction } from './features/dex/ConcentratedLiquidityService.js';
-import type { VaultSwapActionParams } from './features/leverageYield/LeverageYieldService.js';
+import type {
+  LeverageYieldSwapDepositParams,
+  LeverageYieldSwapWithdrawParams,
+  VaultSwapActionParams,
+} from './features/leverageYield/LeverageYieldService.js';
 import type { UnifiedBnUSDMigrateAction } from './features/migration/BnUSDMigrationService.js';
 import type {
   MoneyMarketApproveActionParams,
@@ -80,4 +84,28 @@ it('compiles the v2 call sites against that type, and takes the instance made fr
   const onTheInstance = <K extends SpokeChainKey>(vars: V2Vars<K>, chainKey: SpokeChainKey) =>
     v2CallSites(fromAll, vars, chainKey);
   expect(onTheInstance).toBeTypeOf('function');
+});
+
+type Base = typeof ChainKeys.BASE_MAINNET;
+
+it('signs a leverage yield payload with the wallet provider of the chain it was built for', () => {
+  const buildThenSwap = async (
+    sodax: Sodax,
+    onAnyChain: { deposit: LeverageYieldSwapDepositParams; withdraw: LeverageYieldSwapWithdrawParams },
+    onBase: { deposit: LeverageYieldSwapDepositParams<Base>; withdraw: LeverageYieldSwapWithdrawParams<Base> },
+    providers: { ofAnyChain: GetWalletProviderType<SpokeChainKey>; ofBase: GetWalletProviderType<Base> },
+  ) => {
+    const anyChain = await sodax.leverageYield.deposit(onAnyChain.deposit);
+    const base = await sodax.leverageYield.deposit(onBase.deposit);
+    const out = await sodax.leverageYield.withdraw(onBase.withdraw);
+    if (!anyChain.ok || !base.ok || !out.ok) return [];
+    return [
+      sodax.leverageYield.vaultSwap({ ...anyChain.value, walletProvider: providers.ofAnyChain }),
+      sodax.leverageYield.vaultSwap({ ...base.value, walletProvider: providers.ofBase }),
+      sodax.leverageYield.vaultSwap({ ...out.value, walletProvider: providers.ofBase }),
+      // @ts-expect-error v2 took any wallet provider here: a payload built for Base needs an EVM one
+      sodax.leverageYield.vaultSwap({ ...base.value, walletProvider: providers.ofAnyChain }),
+    ];
+  };
+  expect(buildThenSwap).toBeTypeOf('function');
 });

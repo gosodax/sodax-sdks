@@ -548,10 +548,23 @@ function quote(sodax: Sodax<typeof chains, typeof features>) {}
 ### What is not listed
 
 - Reading a feature or chain service that is not listed, such as `sodax.moneyMarket` or `sodax.spoke.solana`, is a compile error, and at run time it throws with the import line to add.
-- A parameter that names the chain a call acts on accepts the chains of the listed chain types and the hub, so starting a swap on a Solana chain is a compile error on an instance that lists `evm`. A parameter that names where a call delivers accepts every chain. An instance made from `@sodax/sdk/all`, and `Sodax` written as a type with no arguments, accept every chain key, so v2 code compiles unchanged against them.
+- A parameter that names the chain a call acts on accepts the chains of the listed chain types and the hub, so starting a swap on a Solana chain is a compile error on an instance that lists `evm`. A parameter that names where a call delivers accepts every chain. An instance made from `@sodax/sdk/all`, and `Sodax` written as a type with no arguments, accept every chain key, so v2 code compiles unchanged against them, with the one exception under [A leverage yield payload carries its chain](#a-leverage-yield-payload-carries-its-chain).
 - A chain key typed `SpokeChainKey`, from a route or a selector, is narrowed with `isListedChainKey(sodax, chainKey)` before a call acts on it. `ListedChainKey<typeof sodax>` is the type of the chain keys an instance acts on: params typed for any chain key, such as `SwapActionParams<SpokeChainKey>`, are refused, so type what the app holds by it, as in `SwapActionParams<ListedChainKey<typeof sodax>>`. See [The chains a call acts on](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#the-chains-a-call-acts-on).
 - A call from JavaScript, or with a chain key the compiler cannot see through, that would act on a chain whose chain type is not listed returns `VALIDATION_FAILED` before any request, with `context.reason` set to `chain-not-listed` and `context.nextAction` giving the fix.
 - `sponsoring` needs `stellar` beside it.
+
+### A leverage yield payload carries its chain
+
+`sodax.leverageYield.deposit` and `withdraw` return a payload typed for the chain key they were given, where v2 typed it for every chain key. `vaultSwap` and `vaultSwapWithApproval` then ask for the wallet provider of that chain, as every other feature does. One call shape stops compiling, on every instance: the chain key is a literal and the wallet provider is typed for every chain.
+
+```typescript
+const built = await sodax.leverageYield.deposit({ srcChainKey: ChainKeys.BASE_MAINNET, ...rest });
+if (built.ok) await sodax.leverageYield.vaultSwap({ ...built.value, walletProvider });
+// v2: `walletProvider` could be typed for any chain.
+// v3: type it for the chain, as `IEvmWalletProvider` or `GetWalletProviderType<typeof ChainKeys.BASE_MAINNET>`.
+```
+
+Code that holds the chain key as `SpokeChainKey` gets the v2 payload and compiles unchanged.
 
 ### Moved names
 
