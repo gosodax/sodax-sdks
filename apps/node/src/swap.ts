@@ -9,6 +9,7 @@ import {
 } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import type { Hex } from '@sodax/types';
+import { chains, features } from '@sodax/sdk/all';
 
 // Load configuration from environment
 const privateKey: string | undefined = process.env.EVM_PRIVATE_KEY;
@@ -25,7 +26,7 @@ const arbWalletProvider: EvmWalletProvider = new EvmWalletProvider({
 });
 
 // Initialize Sodax (defaults to mainnet configuration)
-const sodax: Sodax = new Sodax();
+const sodax: Sodax = new Sodax({ chains, features });
 
 await sodax.initialize();
 

@@ -100,8 +100,14 @@ above lives in the package rather than in every integration.
 
 ```typescript
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { bridge } from '@sodax/sdk/features/bridge';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY }); // server-side only
+const sodax = new Sodax({
+  chains: { evm },
+  features: { bridge },
+  apiKey: process.env.SODAX_API_KEY,
+}); // server-side only
 
 const body = {
   srcChainKey, dstChainKey, inputToken, outputToken,
@@ -159,7 +165,7 @@ variant of `SodaxConfig.api` (see [`SWAPS_API.md`](SWAPS_API.md) § Configuratio
 [`BACKEND_API.md`](BACKEND_API.md)).
 
 The end-to-end orchestrator routes through this API by default via `bridge.useBackendSubmitTx`
-(default ON); set `new Sodax({ bridge: { useBackendSubmitTx: false } })` to force the client-side
+(default ON); set `new Sodax({ chains, features: { bridge: bridge.with({ useBackendSubmitTx: false }) } })` to force the client-side
 relay — see [`CONFIGURE_SDK.md`](CONFIGURE_SDK.md) and [`BRIDGE.md`](BRIDGE.md).
 
 ## Result\<T\> and Error Handling

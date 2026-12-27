@@ -19,16 +19,20 @@ name or a custom implementation:
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-new Sodax();                       // default — same as { logger: 'console' }
-new Sodax({ logger: 'console' });  // mirror the SDK's historical console.* behavior
-new Sodax({ logger: 'silent' });   // drop all SodaxLogger output
-new Sodax({ logger: myLogger });   // forward to your own sink
+new Sodax({ chains, features });                     // default — same as { logger: 'console' }
+new Sodax({ chains, features, logger: 'console' });  // mirror the SDK's historical console.* behavior
+new Sodax({ chains, features, logger: 'silent' });   // drop all SodaxLogger output
+new Sodax({ chains, features, logger: myLogger });   // forward to your own sink
 ```
+
+`chains` and `features` in these examples are the two records your app already hands `new Sodax`.
 
 Pass it alongside any other constructor option:
 
 ```typescript
 const sodax = new Sodax({
+  chains,
+  features,
   logger: myLogger,
   api: { baseApiConfig: { baseURL: 'https://api.sodax.com/v1' } },
 });
@@ -133,7 +137,7 @@ const sentryLogger: SodaxLogger = {
       : Sentry.captureMessage(message, { level: 'error', extra: data }),
 };
 
-const sodax = new Sodax({ logger: sentryLogger });
+const sodax = new Sodax({ chains, features, logger: sentryLogger });
 ```
 
 ## Example: structured JSON on a backend
@@ -163,7 +167,7 @@ const ndjsonLogger: SodaxLogger = {
   error: (message, error, data) => write('error', message, data, error),
 };
 
-const sodax = new Sodax({ logger: ndjsonLogger });
+const sodax = new Sodax({ chains, features, logger: ndjsonLogger });
 ```
 
 A runnable version lives at

@@ -53,6 +53,8 @@ Construct the wallet provider once, instantiate the `Sodax` facade, and pass the
 import { Sodax } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys } from '@sodax/types';
+import { evm } from '@sodax/sdk/chains/evm';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
 
 const walletProvider = new EvmWalletProvider({
   privateKey: process.env.EVM_PK as `0x${string}`,
@@ -60,7 +62,7 @@ const walletProvider = new EvmWalletProvider({
   rpcUrl: process.env.EVM_RPC,
 });
 
-const sodax = new Sodax(/* optional SodaxConfig — see @sodax/sdk docs */);
+const sodax = new Sodax({ chains: { evm }, features: { moneyMarket } });
 
 // Example: supply to the money market on BSC. The wallet provider goes in
 // at the feature-method call, not at facade construction.

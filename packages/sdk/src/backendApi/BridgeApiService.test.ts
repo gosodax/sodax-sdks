@@ -7,10 +7,11 @@ import { isAuthFailure } from '../errors/guards.js';
 import { BridgeApiError } from '@sodax/bridge-api';
 import { abortingFetch, httpErrorResponse, okResponse, stubFetch } from '../test-utils/fetch.js';
 import { expectErr } from '../test-utils/result.js';
+import { chains, features } from '../all.js';
 
 const mockFetch = stubFetch();
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const BASE = DEFAULT_API_BASE_URL;
 const TX_HASH = '0x46b053464f50836328b6158e1e33e5cf66c0e3ebe5004d30459b23acae5047a0';
 

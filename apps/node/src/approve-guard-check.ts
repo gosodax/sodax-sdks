@@ -38,6 +38,7 @@ import {
   type PublicClient,
   type StateOverride,
 } from 'viem';
+import { chains, features } from '@sodax/sdk/all';
 
 // Addresses with no on-chain meaning: the synthetic probe never touches real state.
 const SYNTHETIC_OWNER = '0x1111111111111111111111111111111111111111' as Address;
@@ -164,7 +165,7 @@ async function main(): Promise<void> {
   const token = requireArg('token') as Address;
   const owner = arg('owner') as Address | undefined;
 
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
 
   if (!isHubChainKeyType(chainKey) && !isEvmSpokeOnlyChainKeyType(chainKey)) {
     console.error(`${chainKey} is not an EVM chain — the approve guard is an ERC-20 concern.`);

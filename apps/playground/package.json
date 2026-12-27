@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@sodax/dapp-kit": "workspace:*",
+    "@sodax/sdk": "workspace:*",
     "@sodax/wallet-sdk-react": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@types/node": "catalog:",

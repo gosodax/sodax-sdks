@@ -112,7 +112,7 @@
 // }
 
 // async function printBridgeableAmounts(from: XToken, to: XToken): Promise<void> {
-//   const tmpSodax = new Sodax();
+//   const tmpSodax = new Sodax({ chains, features });
 
 //   const fromHubAsset = tmpSodax.config.getHubAssetInfo(from.xChainId, from.address);
 //   const toHubAsset = tmpSodax.config.getHubAssetInfo(to.xChainId, to.address);
@@ -180,7 +180,7 @@
 //  * Live test to retrieve bridgeable amounts for USDC and bnUSD tokens
 //  * across all supported chains using BridgeService.getBridgeableAmount
 //  */
-// const sodax = new Sodax();
+// const sodax = new Sodax({ chains, features });
 
 // // Collect USDC and bnUSD tokens from all supported chains (only bridgeable ones)
 // const usdcTokens = collectTokens(sodax, 'USDC');

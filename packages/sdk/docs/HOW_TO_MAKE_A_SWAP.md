@@ -25,13 +25,15 @@ Before you begin, ensure you have:
 
 ## Step 1: Initialize Sodax Instance
 
-First, create and initialize a Sodax instance. The Sodax constructor defaults to mainnet configuration, so no configuration is required for basic usage.
+First, create and initialize a Sodax instance. Hand it the chain types your users sign on and the `swaps` feature. It defaults to mainnet configuration, so no other setting is required for basic usage.
 
 ```typescript
 import { Sodax } from "@sodax/sdk";
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 // Create Sodax instance (defaults to mainnet configs)
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 
 // The current SDK keeps the constructor configuration when initialized.
 const initResult = await sodax.initialize();
@@ -43,7 +45,7 @@ if (!initResult.ok) {
 
 **Note**:
 
-- The `new Sodax()` constructor defaults to mainnet configuration automatically. No configuration is required for basic usage.
+- `new Sodax` defaults to mainnet configuration. Beyond `chains` and `features`, no settings are required for basic usage.
 - Read effective configuration from `sodax.config` to include constructor overrides. For initialization behavior and configuration options, see [Configure SDK](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#default-configuration).
 - `sodax.swaps` accepts only the tokens bundled with your `@sodax/sdk` version. For a token listed after your release, see [Where supported tokens come from](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#where-supported-tokens-come-from).
 
@@ -53,9 +55,13 @@ If you need to use custom solver configuration or hub provider settings, you can
 
 ```typescript
 import { Sodax, getSolverConfig } from "@sodax/sdk";
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 const sodax = new Sodax({
-  solver: getSolverConfig(), // Custom solver config (takes no args; returns the packaged default object)
+  chains: { evm },
+  features: { swaps },
+  solver: getSolverConfig(),
   hub: {
     rpcUrl: 'https://rpc.soniclabs.com', // override only what you need; the rest merges with the packaged HubConfig
   },

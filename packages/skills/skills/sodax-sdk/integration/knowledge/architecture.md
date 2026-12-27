@@ -113,13 +113,19 @@ so a token added or upgraded later is handled without a code change. Consumer im
 
 ## 3. `Sodax` facade and service graph
 
-The `Sodax` class is the public entry point. It constructs and wires every service once at construction time, then reuses them across calls:
+The `Sodax` class is the public entry point. It is handed the chain types and features the app uses, constructs and wires their services once at construction time, then reuses them across calls:
 
 ```ts
-const sodax = new Sodax(/* optional SodaxOptions */);
+import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { bridge } from '@sodax/sdk/features/bridge';
+import { moneyMarket } from '@sodax/sdk/features/moneyMarket';
+import { swaps } from '@sodax/sdk/features/swaps';
+
+const sodax = new Sodax({ chains: { evm }, features: { swaps, moneyMarket, bridge } });
 await sodax.config.initialize();   // optional; adds no tokens
 
-// All feature services accessed off the instance:
+// The listed feature services are accessed off the instance:
 await sodax.swaps.createIntent({ params, raw: false, walletProvider });
 await sodax.moneyMarket.supply({ params, raw: false, walletProvider });
 await sodax.bridge.bridge({ params, raw: false, walletProvider });
@@ -144,17 +150,17 @@ Sodax
  └── spoke           — SpokeService           (per-chain-family router; see § 2)
 ```
 
-All feature services receive `{ hubProvider, config, spoke }` via constructor injection. You don't instantiate them directly — accessing `sodax.<feature>` is the public API.
+All feature services receive `{ hubProvider, config, spoke }` via constructor injection. You don't instantiate them directly — accessing `sodax.<feature>` is the public API. A feature's property exists when the feature is listed in `features`; reading one that is not listed is a compile error, and at run time it throws with the import line to add.
 
 ### Constructor
 
 ```ts
 import { Sodax, type SodaxOptions } from '@sodax/sdk';
 
-new Sodax(config?: SodaxOptions): Sodax;
+new Sodax(options: SodaxOptions<typeof chains, typeof features>): Sodax<typeof chains, typeof features>;
 ```
 
-`SodaxOptions` is `DeepPartial<SodaxDefaultConfig> & { logger?: SodaxLoggerOption; fee?: PartnerFee }` — a deep-partial override of the `SodaxDefaultConfig` data contract, plus the client-side options (`logger` sink + global partner `fee`) kept off `SodaxDefaultConfig` itself: the integrator sets them, they are resolved once, and the backend never fetches or overwrites them. Read the resolved global fee back via `sodax.config.fee`. The global `fee` is the **default applied to any feature whose own `partnerFee` is unset** — the effective fee is `featureFee ?? fee`, resolved via `sodax.config.swapPartnerFee` / `moneyMarketPartnerFee` / `bridgePartnerFee` / `leverageYieldPartnerFee`. (See [`recipes/logging.md`](recipes/logging.md) for the `logger` precedent.)
+`SodaxOptions` is the two required records, `chains` and `features`, plus the settings that belong to no entry: `hub`, a deep-partial override of `api`, `solver` and `relay`, and the client-side options `logger`, `analytics`, the global partner `fee` and `apiKey`. A setting of one chain type or one feature goes on its entry: `evm.with({ [chainKey]: settings })`, `swaps.with({ partnerFee })`. The client-side options are kept off `SodaxDefaultConfig`: the integrator sets them, they are resolved once, and the backend never fetches or overwrites them. Read the resolved global fee back via `sodax.config.fee`. The global `fee` is the **default applied to any feature whose own `partnerFee` is unset** — the effective fee is `featureFee ?? fee`, resolved via `sodax.config.swapPartnerFee` / `moneyMarketPartnerFee` / `bridgePartnerFee` / `leverageYieldPartnerFee`. (See [`recipes/logging.md`](recipes/logging.md) for the `logger` precedent.)
 
 `SodaxDefaultConfig` has exactly **10 fields** (all required at the type level, but `DeepPartial` makes every leaf optional):
 
@@ -182,7 +188,7 @@ Replaces every static lookup table that v1 exported as a global (`hubAssets`, `m
 ### Lifecycle
 
 ```ts
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 await sodax.config.initialize();   // optional; adds no tokens
 
 // After init:
@@ -209,6 +215,8 @@ mount is appended below it, so a sandbox serving `/config/*` at its bare origin 
 
 ```ts
 const sodax = new Sodax({
+  chains,
+  features,
   api: { baseApiConfig: { baseURL: 'https://sandbox-api.example.com', basePath: '' } },
 });
 ```

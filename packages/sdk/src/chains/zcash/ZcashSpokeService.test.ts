@@ -3,6 +3,7 @@
  * the t-address hash160.
  */
 
+import { zcashIdentityBytes } from '../../delivery/zcash.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { concat, keccak256, toHex, type Hex } from 'viem';
 import { ChainKeys, isIndeterminateOutcomeError, type Result, type ZcashUnsignedTransaction } from '@sodax/types';
@@ -13,9 +14,10 @@ import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiS
 import { abortingFetch } from '../../test-utils/fetch.js';
 import { expectDroppableCache } from '../../test-utils/cache.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
-import { inspectZcashV5Deposit, zcashIdentityBytes, zcashP2pkhScript, zcashZip317Fee } from './zcash-utils.js';
+import { inspectZcashV5Deposit, zcashP2pkhScript, zcashZip317Fee } from './zcash-utils.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const zcash = sodax.spoke.zcash;
 
 const ZCASH = ChainKeys.ZCASH_MAINNET;
@@ -533,7 +535,8 @@ describe('what ZcashSpokeService keeps between calls', () => {
     const wait = vi.spyOn(MpcRelayApiService, 'waitForDeposit').mockResolvedValue(settledDeposit);
 
     await expectDroppableCache({
-      make: () => new Sodax({ chains: { [ZCASH]: { rpcUrl: RPC_URL } } }).spoke.zcash,
+      make: () =>
+        new Sodax({ chains: { zcash: chains.zcash.with({ [ZCASH]: { rpcUrl: RPC_URL } }) }, features: {} }).spoke.zcash,
       ask: service => service.waitForDeposit(txid),
       cost: () => rpcCalls.length + read.mock.calls.length + wait.mock.calls.length,
     });

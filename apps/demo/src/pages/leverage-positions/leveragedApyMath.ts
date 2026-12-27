@@ -7,7 +7,8 @@
  * a reader as `0.0274`.
  */
 
-export { leveragedNetApyPct, timeToBreakevenYears, type BreakevenInput } from '@sodax/dapp-kit';
+export type { BreakevenInput } from '@sodax/dapp-kit';
+export { leveragedNetApyPct, timeToBreakevenYears } from '@sodax/sdk/features/leverageYield';
 
 /** A reserve's APY as a percentage. The SDK reports these as decimal fractions. */
 export function apyPctFromReserve(apy: string | number | undefined): number {

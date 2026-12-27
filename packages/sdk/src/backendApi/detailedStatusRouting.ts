@@ -13,9 +13,6 @@ import type { IntentResponse } from './BackendApiService.js';
 import { isFillEvent } from './guards.js';
 import type { BackendSubmitTxStatusEnvelope } from './pollBackendSubmitTx.js';
 
-// Not exported from `./index.js`: the swap barrel already exports `DETAILED_STATUS_NOT_DELIVERED`, and a second
-// path through the root `export *` would be ambiguous.
-
 /**
  * Relay has no packet for this source tx (404 or no matching delivered packet): the only budgetable `LOOKUP_FAILED`,
  * set only when the backend also answered; other failures are outages and should retry unbounded.

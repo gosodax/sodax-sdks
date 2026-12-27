@@ -1,6 +1,18 @@
 # Public API surface
 
-Import everything from `@sodax/sdk`. The barrel re-exports the entire `@sodax/types` surface — you don't need a separate `@sodax/types` dependency.
+Import core from `@sodax/sdk`: `Sodax`, the errors, the types and everything of `@sodax/types`, so you don't need a separate `@sodax/types` dependency. Import each chain type you list from `@sodax/sdk/chains/<chain type>` and each feature from `@sodax/sdk/features/<feature>`. A run-time name that belongs to one chain type or one feature is exported from that path, beside its entry; every type stays on `@sodax/sdk`.
+
+```ts
+import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { stellar } from '@sodax/sdk/chains/stellar';
+import { sponsoring, classifySponsorError } from '@sodax/sdk/features/sponsoring';
+import { swaps, swapInvariant } from '@sodax/sdk/features/swaps';
+
+const sodax = new Sodax({ chains: { evm, stellar }, features: { swaps, sponsoring } });
+```
+
+`@sodax/sdk/all` exports `chains` and `features`, which hold every chain type and every feature, for an app that uses all of them.
 
 `sodax.api` is an alias for `sodax.backendApi`; `sodax.api.swaps` is the typed Swaps API client (`SwapsApiService`) — see [`../features/swaps-api.md`](../features/swaps-api.md).
 
@@ -73,15 +85,6 @@ import {
   isFeatureError,
   isCodeMember,
   sodaxInvariant,
-  swapInvariant,
-  mmInvariant,
-  bridgeInvariant,
-  stakingInvariant,
-  migrationInvariant,
-  dexInvariant,
-  partnerInvariant,
-  recoveryInvariant,
-  leverageYieldInvariant,
   mapRelayFailure,
 
   // Tokens
@@ -210,12 +213,8 @@ import {
   type RequestOverrideConfig,   // per-call override on any backendApi / sodax.api.swaps method
 
   // Sponsoring — sodax.sponsoring (Stellar account activation) + sodax.api.sponsoring (wire client)
-  SponsoringService,
   SponsoringApiService,
-  SPONSOR_CONFIG_TTL_MS,        // 60s; mirrors the server's Cache-Control on GET /config
-  STELLAR_TRUSTLINE_MIN_XLM_STROOPS, // fallback minimum; prefer status.trustlineMinXlmStroops
   type StellarAccountStatus,    // { exists, nativeBalanceStroops, availableBalanceStroops, canAffordTrustline, trustlineMinXlmStroops }
-  classifySponsorError,         // SodaxError -> { action, retryable, requiresNewSignature, ... }
   type ActivateStellarAccountParams,
   type ActivateStellarAccountResult, // discriminated on status: 'submitted' | 'alreadyActive'
   type SponsorFailureAction,    // 'fixIntegration' | 'checkApiKey' | 'rebuildAndResign' | ...
@@ -257,13 +256,13 @@ import {
 } from '@sodax/sdk';
 ```
 
-This is a partial list — see `src/index.ts` of the published tarball for the authoritative barrel.
+This is a partial list of the main entry. The `exports` map of the published `package.json` is the authoritative list of paths.
 
 ### Rules
 
-- **Import only from `@sodax/sdk` root.** No deep imports from `dist/...`.
+- **Import only from `@sodax/sdk`, `@sodax/sdk/chains/<chain type>`, `@sodax/sdk/features/<feature>` and `@sodax/sdk/all`.** No deep imports from `dist/...`.
 - **Do not depend on `@sodax/types` separately.** It's a dependency of `@sodax/sdk`, which re-exports it; declaring it as a direct dependency invites version skew.
-- **Stable contract:** every export above is part of the public API. Anything not exported from the root barrel is internal — don't reach for it via `dist` paths.
+- **Stable contract:** every export above is part of the public API. Anything not exported from one of those paths is internal — don't reach for it via `dist` paths.
 - **Tarball contents:** `dist/` (compiled JS + types). Nothing else ships. Consumer-facing AI docs (this tree) are shipped separately via [`@sodax/skills`](https://github.com/gosodax/sodax-sdks/tree/main/packages/skills).
 
 ---

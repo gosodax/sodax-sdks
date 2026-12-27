@@ -10,6 +10,7 @@ import {
   ChainKeys,
   type RpcConfig,
 } from '@sodax/dapp-kit';
+import { chains, features } from '@sodax/sdk/all';
 import { BITCOIN_RPC_URL, defaultUseBackendSubmitTx, productionSolverConfig, stagingSolverConfig } from './constants';
 import { SolverEnv, useAppStore } from './zustand/useAppStore';
 import { effectiveSodaxApiKey, effectiveSwapsApiBaseUrl, isHttpUrl, nonEmptyEnv } from './lib/sodaxSettings';
@@ -183,13 +184,18 @@ export default function Providers({ children, privy }: { children: ReactNode; pr
         solverApiEndpoint,
         protocolIntentsContract: s.protocolIntentsContract ?? solverBase.protocolIntentsContract,
       },
-      swaps: { useBackendSubmitTx: s.swapUseBackendSubmitTx ?? defaultUseBackendSubmitTx(solverApiEndpoint) },
-      bridge: { useBackendSubmitTx: s.bridgeUseBackendSubmitTx ?? true },
-      // Auto follows swap's rule, not bridge's: a vault swap is a solver intent, and
-      // `/leverage-yield/submit-tx` runs the same pipeline the production swaps API serves — so
-      // pointing the demo at the staging solver must keep the backend route off (gh-401).
-      leverageYield: {
-        useBackendSubmitTx: s.leverageYieldUseBackendSubmitTx ?? defaultUseBackendSubmitTx(solverApiEndpoint),
+      features: {
+        ...features,
+        swaps: features.swaps.with({
+          useBackendSubmitTx: s.swapUseBackendSubmitTx ?? defaultUseBackendSubmitTx(solverApiEndpoint),
+        }),
+        bridge: features.bridge.with({ useBackendSubmitTx: s.bridgeUseBackendSubmitTx ?? true }),
+        // Auto follows swap's rule, not bridge's: a vault swap is a solver intent, and
+        // `/leverage-yield/submit-tx` runs the same pipeline the production swaps API serves — so
+        // pointing the demo at the staging solver must keep the backend route off (gh-401).
+        leverageYield: features.leverageYield.with({
+          useBackendSubmitTx: s.leverageYieldUseBackendSubmitTx ?? defaultUseBackendSubmitTx(solverApiEndpoint),
+        }),
       },
 
       // No `leverageYield.positionFactory` override: the deployed factory now ships in
@@ -205,25 +211,34 @@ export default function Providers({ children, privy }: { children: ReactNode; pr
         ? { fee: { address: s.partnerFeeAddress, percentage: s.partnerFeeBps } }
         : {}),
       ...(s.relayerApiEndpoint ? { relay: { relayerApiEndpoint: s.relayerApiEndpoint } } : {}),
+      hub: { rpcUrl: rpcConfig[ChainKeys.SONIC_MAINNET] },
       chains: {
-        [ChainKeys.SONIC_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.SONIC_MAINNET] },
-        [ChainKeys.AVALANCHE_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.AVALANCHE_MAINNET] },
-        [ChainKeys.BASE_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.BASE_MAINNET] },
-        [ChainKeys.BSC_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.BSC_MAINNET] },
-        [ChainKeys.OPTIMISM_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.OPTIMISM_MAINNET] },
-        [ChainKeys.POLYGON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.POLYGON_MAINNET] },
-        [ChainKeys.ETHEREUM_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.ETHEREUM_MAINNET] },
-        [ChainKeys.HYPEREVM_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.HYPEREVM_MAINNET] },
-        [ChainKeys.SOLANA_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.SOLANA_MAINNET] },
-        [ChainKeys.SUI_MAINNET]: { grpc_url: rpcConfig[ChainKeys.SUI_MAINNET] },
-        [ChainKeys.NEAR_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.NEAR_MAINNET] },
-        [ChainKeys.STELLAR_MAINNET]: rpcConfig[ChainKeys.STELLAR_MAINNET],
-        [ChainKeys.TRON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.TRON_MAINNET] },
-        [ChainKeys.XRP_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.XRP_MAINNET] },
-        [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.BITCOIN_MPC_MAINNET] },
-        [ChainKeys.TON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.TON_MAINNET] },
-        [ChainKeys.CARDANO_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.CARDANO_MAINNET] },
-        ...zcashChains,
+        ...chains,
+        evm: chains.evm.with({
+          [ChainKeys.AVALANCHE_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.AVALANCHE_MAINNET] },
+          [ChainKeys.BASE_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.BASE_MAINNET] },
+          [ChainKeys.BSC_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.BSC_MAINNET] },
+          [ChainKeys.OPTIMISM_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.OPTIMISM_MAINNET] },
+          [ChainKeys.POLYGON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.POLYGON_MAINNET] },
+          [ChainKeys.ETHEREUM_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.ETHEREUM_MAINNET] },
+          [ChainKeys.HYPEREVM_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.HYPEREVM_MAINNET] },
+        }),
+        solana: chains.solana.with({
+          [ChainKeys.SOLANA_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.SOLANA_MAINNET] },
+        }),
+        sui: chains.sui.with({ [ChainKeys.SUI_MAINNET]: { grpc_url: rpcConfig[ChainKeys.SUI_MAINNET] } }),
+        near: chains.near.with({ [ChainKeys.NEAR_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.NEAR_MAINNET] } }),
+        stellar: chains.stellar.with({ [ChainKeys.STELLAR_MAINNET]: rpcConfig[ChainKeys.STELLAR_MAINNET] }),
+        tron: chains.tron.with({ [ChainKeys.TRON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.TRON_MAINNET] } }),
+        xrp: chains.xrp.with({ [ChainKeys.XRP_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.XRP_MAINNET] } }),
+        bitcoin: chains.bitcoin.with({
+          [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.BITCOIN_MPC_MAINNET] },
+        }),
+        ton: chains.ton.with({ [ChainKeys.TON_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.TON_MAINNET] } }),
+        cardano: chains.cardano.with({
+          [ChainKeys.CARDANO_MAINNET]: { rpcUrl: rpcConfig[ChainKeys.CARDANO_MAINNET] },
+        }),
+        ...(zcashChains ? { zcash: chains.zcash.with(zcashChains) } : {}),
       },
     };
   }, [solverEnvironment, sodaxSettings]);

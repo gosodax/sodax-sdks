@@ -1,10 +1,10 @@
 import { INJECTIVE_CHAIN_KEYS } from '@sodax/types';
 import { contractsFor } from '../../shared/chain/ChainContract.js';
-import type { ChainEntry } from '../../shared/chain/ChainEntry.js';
+import { chainEntry } from '../../shared/chain/ChainEntry.js';
 import { injectiveContract } from './contract.js';
 import { InjectiveSpokeService } from './InjectiveSpokeService.js';
 
-export const injective: ChainEntry<'injective'> = {
+export const injective = chainEntry<'injective'>({
   marker: 'sodax:chain:injective',
   connect: config => {
     const service = new InjectiveSpokeService(config);
@@ -13,4 +13,4 @@ export const injective: ChainEntry<'injective'> = {
       contracts: contractsFor(INJECTIVE_CHAIN_KEYS, injectiveContract(service)),
     };
   },
-};
+});

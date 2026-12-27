@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 
 export default defineConfig({
   base: '/',
-  // Polyfills first: `new Sodax()` pulls bitcoinjs-lib, which needs Buffer in both dev and build.
+  // Polyfills first: the Bitcoin chain type pulls bitcoinjs-lib, which needs Buffer in both dev and build.
   plugins: [nodePolyfills({ protocolImports: true }), viteTsconfigPaths(), react()],
   resolve: {
     alias: {

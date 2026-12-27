@@ -32,7 +32,7 @@
 // };
 
 // async function suiToSonicTwoWayMigration() {
-//   const sodax = new Sodax();
+//   const sodax = new Sodax({ chains, features });
 
 //   const suiConfig = spokeChainConfig[SUI_MAINNET_CHAIN_ID];
 //   const suiWalletMnemonics = process.env.SUI_MNEMONICS;
@@ -122,7 +122,7 @@
 // }
 
 // async function stellarToSonicTwoWayMigration() {
-//   const sodax = new Sodax();
+//   const sodax = new Sodax({ chains, features });
 
 //   const stellarConfig = spokeChainConfig[STELLAR_MAINNET_CHAIN_ID] as StellarSpokeChainConfig;
 //   const STELLAR_PRIVATE_KEY = process.env.STELLAR_PRIVATE_KEY ?? '';

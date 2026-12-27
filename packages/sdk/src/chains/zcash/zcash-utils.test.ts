@@ -1,14 +1,8 @@
+import { zcashHashToAddress, zcashIdentityBytes } from '../../delivery/zcash.js';
 import { describe, expect, it } from 'vitest';
 import { ChainKeys } from '@sodax/types';
 import { encodeAddress, encodeRecipient, reverseEncodeAddress } from '../../shared/utils/shared-utils.js';
-import {
-  inspectZcashV5Deposit,
-  parseZcashV5Outputs,
-  zcashHashToAddress,
-  zcashIdentityBytes,
-  zcashP2pkhScript,
-  zcashZip317Fee,
-} from './zcash-utils.js';
+import { inspectZcashV5Deposit, parseZcashV5Outputs, zcashP2pkhScript, zcashZip317Fee } from './zcash-utils.js';
 
 const RESERVE = 't1TFab5a31gE6bxzatfs1KSqiportHDCE3X';
 const RESERVE_HASH = '0x66e1196f4711a0cb8bdb9b952cd001888295715c';

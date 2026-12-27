@@ -13,6 +13,7 @@ import { encodeContractCalls } from '../../shared/utils/evm-utils.js';
 import { abortingFetch } from '../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
 import { buildTonCommentBody, tonWalletAddress } from './ton-utils.js';
+import { chains, features } from '../../all.js';
 import { TonDepositNotFoundError, type TonDepositRecovery } from './TonSpokeService.js';
 
 /** Shaped like `@tonconnect/sdk`'s `UserRejectsError`, whose class name a bundler may mangle. */
@@ -22,7 +23,7 @@ class TonConnectUserRejectsError extends Error {
   }
 }
 
-let sodax = new Sodax();
+let sodax = new Sodax({ chains, features });
 let ton = sodax.spoke.ton;
 
 const TON = 'ton' as const;
@@ -160,7 +161,7 @@ const sentMessage = (): SentMessage => {
 };
 
 beforeEach(() => {
-  sodax = new Sodax();
+  sodax = new Sodax({ chains, features });
   ton = sodax.spoke.ton;
   calls = [];
   vi.spyOn(MpcRelayApiService, 'getDepositAddress').mockResolvedValue({
@@ -563,7 +564,7 @@ describe('TonSpokeService.resumeDeposit', () => {
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '607', hash);
 
     expect(await ton.resumeDeposit(recovery, 1_000)).toBe(hash);
-    expect(await new Sodax().spoke.ton.resumeDeposit(recovery, 1_000)).toBe(hash);
+    expect(await new Sodax({ chains, features }).spoke.ton.resumeDeposit(recovery, 1_000)).toBe(hash);
     expect(MpcRelayApiService.notify).toHaveBeenCalledTimes(3);
   });
 
@@ -596,11 +597,11 @@ describe('TonSpokeService.resumeDeposit', () => {
     stubToncenter({
       txs: [nativeTx('400', MEMO, base64(firstLanded)), nativeTx('300', MEMO, base64(second)), ...others],
     });
-    expect(await new Sodax().spoke.ton.resumeDeposit(error.recovery, 1_000)).toBe(second);
+    expect(await new Sodax({ chains, features }).spoke.ton.resumeDeposit(error.recovery, 1_000)).toBe(second);
     expect(notified()).toEqual([second, second, firstLanded]);
 
     // Resuming it again, on another new instance, notifies the same two.
-    expect(await new Sodax().spoke.ton.resumeDeposit(error.recovery, 1_000)).toBe(second);
+    expect(await new Sodax({ chains, features }).spoke.ton.resumeDeposit(error.recovery, 1_000)).toBe(second);
     expect(notified()).toEqual([second, second, firstLanded, second, firstLanded]);
     expect(sendTransaction).toHaveBeenCalledTimes(2);
   });
@@ -619,7 +620,7 @@ describe('TonSpokeService.resumeDeposit', () => {
     };
     stubToncenter({ txs: [nativeTx('200', MEMO)] });
 
-    expect(await new Sodax().spoke.ton.resumeDeposit(saved, 1_000)).toBe(hash);
+    expect(await new Sodax({ chains, features }).spoke.ton.resumeDeposit(saved, 1_000)).toBe(hash);
 
     expect(calls.map(call => call.params.address)).toEqual([reserveThen]);
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '607', hash);
@@ -701,7 +702,7 @@ describe('TonSpokeService.waitForTransactionReceipt', () => {
     await ton.deposit(depositParams(NATIVE_TON));
     calls = [];
 
-    const result = await new Sodax().spoke.ton.waitForTransactionReceipt({
+    const result = await new Sodax({ chains, features }).spoke.ton.waitForTransactionReceipt({
       chainKey: TON,
       txHash: hash,
       maxTimeoutMs: Number.NaN,

@@ -1,7 +1,7 @@
+import { summarizeSwapStatus } from '@sodax/sdk/features/swaps';
 import {
   SOLVED_PAYOUT_HEADROOM_FACTOR,
   isAuthFailure,
-  summarizeSwapStatus,
   type CreateIntentParams,
   type GetWalletProviderType,
   type Result,

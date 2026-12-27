@@ -1,12 +1,7 @@
 import { readFileSync } from 'node:fs';
-import {
-  ChainKeys,
-  DETAILED_STATUS_NOT_DELIVERED,
-  readSignedBitcoinTx,
-  Sodax,
-  SodaxError,
-  SolverIntentStatusCode,
-} from '@sodax/sdk';
+import { ChainKeys, DETAILED_STATUS_NOT_DELIVERED, Sodax, SodaxError, SolverIntentStatusCode } from '@sodax/sdk';
+import { readSignedBitcoinTx } from '@sodax/sdk/chains/bitcoin';
+import { chains, features } from '@sodax/sdk/all';
 import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getSwapState, type SavedSwap, sendBtc, signBtc, submitSwap } from './swap-btc.js';
@@ -48,7 +43,8 @@ const intent = {
 const ESPLORA = 'https://esplora.example/api';
 
 function setup() {
-  const sodax = new Sodax({ chains: { [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: ESPLORA } } });
+  const bitcoin = chains.bitcoin.with({ [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: ESPLORA } });
+  const sodax = new Sodax({ chains: { ...chains, bitcoin }, features });
   const walletProvider = new BitcoinWalletProvider({
     type: 'PRIVATE_KEY',
     privateKey: `0x${'01'.repeat(32)}`, // throwaway key, never funded

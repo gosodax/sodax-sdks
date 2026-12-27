@@ -122,7 +122,8 @@ one vocabulary:
 
 ```tsx
 import { useDetailedStatus } from '@sodax/dapp-kit';
-import { summarizeSwapStatus, type SpokeChainKey } from '@sodax/sdk';
+import { type SpokeChainKey } from '@sodax/sdk';
+import { summarizeSwapStatus } from '@sodax/sdk/features/swaps';
 
 function SwapStatus({ srcChainKey, srcTxHash }: { srcChainKey: SpokeChainKey; srcTxHash: string }) {
   const { data } = useDetailedStatus({ params: { srcChainKey, srcTxHash } });

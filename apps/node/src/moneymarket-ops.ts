@@ -10,6 +10,7 @@ import {
   Sodax,
   type SodaxConfig,
 } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import type { Address, Hash, Hex, SpokeChainId } from '@sodax/types';
 import { ARBITRUM_MAINNET_CHAIN_ID, SONIC_MAINNET_CHAIN_ID } from '@sodax/types';
@@ -46,9 +47,10 @@ const hubConfig: EvmHubProviderConfig = {
 const moneyMarketConfig = getMoneyMarketConfig(HUB_CHAIN_ID);
 
 const sodax: Sodax = new Sodax({
-  moneyMarket: moneyMarketConfig,
-  hubProviderConfig: hubConfig,
-} satisfies SodaxConfig);
+  chains,
+  features: { ...features, moneyMarket: features.moneyMarket.with(moneyMarketConfig) },
+  hub: hubConfig,
+});
 
 await sodax.initialize();
 

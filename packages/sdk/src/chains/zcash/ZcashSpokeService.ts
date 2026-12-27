@@ -44,7 +44,7 @@ import {
   type WithdrawalRecord,
   type WithdrawalSettledOn,
 } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
-import { ZCASH_RENOTIFY_INTERVAL_MS, ZCASH_SETTLEMENT_FLOOR_MS } from '../../delivery/zcash.js';
+import { ZCASH_RENOTIFY_INTERVAL_MS, ZCASH_SETTLEMENT_FLOOR_MS, zcashIdentityBytes } from '../../delivery/zcash.js';
 import {
   notifyRelayOfHubRelease,
   readHubReleaseRecord,
@@ -57,13 +57,7 @@ import {
   type WalletBalanceMap,
 } from '../../shared/services/spoke/balance-utils.js';
 import { computeSignedMessageHash, randomWithdrawNonce } from '../../shared/services/spoke/mpc-message.js';
-import {
-  ZCASH_DUST_ZATOSHIS,
-  inspectZcashV5Deposit,
-  zcashIdentityBytes,
-  zcashP2pkhScript,
-  zcashZip317Fee,
-} from './zcash-utils.js';
+import { ZCASH_DUST_ZATOSHIS, inspectZcashV5Deposit, zcashP2pkhScript, zcashZip317Fee } from './zcash-utils.js';
 
 const ZCASH_RPC_TIMEOUT_MS = 20_000;
 

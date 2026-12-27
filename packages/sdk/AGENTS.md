@@ -1,6 +1,6 @@
 # packages/sdk
 
-Core SODAX SDK. `Sodax` (`src/Sodax.ts`) is the facade: `assemble` builds it from one config object and the chain and feature entries of `src/all.ts`. Must work without React or a wallet package, since backends and bots use it directly.
+Core SODAX SDK. `Sodax` (`src/Sodax.ts`) is the facade, built from the entries handed to it in `chains` and `features`. Must work without React or a wallet package, since backends and bots use it directly.
 
 ## Rules
 
@@ -18,7 +18,7 @@ Core SODAX SDK. `Sodax` (`src/Sodax.ts`) is the facade: `assemble` builds it fro
 
 What one chain family owns sits in `src/chains/<family>/`, what one feature owns in `src/features/<name>/`. The rest is core, which every app loads. `pnpm checkTs` enforces the rules below.
 
-- Each folder gives an `entry.ts`, listed in `src/all.ts`. Core loads no chain or feature folder, a feature no other feature. A core file one folder alone uses moves into it.
+- Each folder gives an `entry.ts`, listed in `src/all.ts`; its `index.ts` is its import path. Core loads no chain or feature folder, a feature no other feature. A core file one folder alone uses moves into it.
 - A family folder imports its own files and core, never another family or its library, also not through shared code: take `sleep` and `retry` from their own modules, not `shared-utils.ts`.
 - `contract.ts` gives the family's `ChainContract` (`src/shared/chain/ChainContract.ts`): its service, operations, settlement and an answer to every question core asks a chain, `null` where it has none. The entry maps each chain key to it; a key or an answer left out does not compile.
 - Outside the chain folders and `src/delivery/`, code names no chain, chain type or chain service and loads no chain library: a feature asks `this.spoke.ask(chainKey)` and `SpokeService` asks `this.chain(chainKey)`. `scripts/chain-naming-exceptions.json` lists the places no question fits yet; it only shrinks.

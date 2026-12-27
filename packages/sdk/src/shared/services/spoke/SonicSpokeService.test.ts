@@ -26,8 +26,9 @@ import { mockEvmWalletProvider } from '../../../test-utils/walletProviders.js';
 import type { CreateIntentParams } from '../../types/intent-types.js';
 import type { DepositParams, SendMessageParams } from '../../types/spoke-types.js';
 import { TRON_TEST_ADDRESS } from '../../../chains/tron/tron-test-fixtures.js';
+import { chains, features } from '../../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const sonicSpoke = sodax.spoke.sonic;
 
 // SonicSpokeService.deposit and .sendMessage both decode `data` as a calls tuple; an empty one

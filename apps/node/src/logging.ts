@@ -6,6 +6,7 @@
  */
 
 import { Sodax, type SodaxLogger } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
 // `data` records carry `bigint` amounts, which `JSON.stringify` rejects; a log call must never throw.
 const bigintReplacer = (_key: string, value: unknown): unknown =>
@@ -49,6 +50,8 @@ function createNdjsonLogger(): SodaxLogger {
 const logger = createNdjsonLogger();
 
 const sodax = new Sodax({
+  chains,
+  features,
   logger,
   api: {
     // A closed port, so the request fails locally with no network round trip.

@@ -86,7 +86,8 @@ You rarely build this DTO yourself: `sodax.swaps.createIntent` does it. See [`sw
 
    ```ts
    const sodax = new Sodax({
-     // `basePath: ''` because a local mock serves `/config/*` at its origin, with no `/be` mount.
+     chains,
+     features,
      api: { baseApiConfig: { baseURL: 'http://localhost:4000', basePath: '' } },
    });
    await sodax.backendApi.getAllConfig();

@@ -12,10 +12,11 @@ import { SwapsApiService } from './SwapsApiService.js';
 import { SwapsApiError } from '@sodax/swaps-api';
 import { abortingFetch, httpErrorResponse, okResponse, stubFetch } from '../test-utils/fetch.js';
 import { expectErr, expectOk } from '../test-utils/result.js';
+import { chains, features } from '../all.js';
 
 const mockFetch = stubFetch();
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const BASE = DEFAULT_API_BASE_URL;
 const TX_HASH = '0x46b053464f50836328b6158e1e33e5cf66c0e3ebe5004d30459b23acae5047a0';
 
@@ -300,7 +301,7 @@ describe('SwapsApiService error propagation', () => {
 
 describe('Sodax → swaps API key wiring', () => {
   it('keeps the credential off the public instanceConfig', () => {
-    const keyed = new Sodax({ apiKey: 'global-key', logger: 'silent' });
+    const keyed = new Sodax({ chains, features, apiKey: 'global-key', logger: 'silent' });
     expect(keyed.instanceConfig.apiKey).toBeUndefined();
     expect(keyed.config.apiKey).toBe('global-key');
   });

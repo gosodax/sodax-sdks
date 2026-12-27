@@ -9,8 +9,9 @@ import { Sodax } from '../../Sodax.js';
 import { encodeAddress } from '../../shared/utils/shared-utils.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const service = sodax.spoke.bitcoin;
 const CHAIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const NATIVE = '0x0000000000000000000000000000000000000000';

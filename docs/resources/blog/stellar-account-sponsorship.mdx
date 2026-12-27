@@ -72,8 +72,12 @@ Configure the key once on the SDK:
 
 ```ts
 import { Sodax } from '@sodax/sdk';
+import { stellar } from '@sodax/sdk/chains/stellar';
+import { sponsoring } from '@sodax/sdk/features/sponsoring';
 
 const sodax = new Sodax({
+  chains: { stellar },
+  features: { sponsoring },
   api: {
     sponsoringApiConfig: { apiKey: process.env.SODAX_SPONSORING_API_KEY },
   },

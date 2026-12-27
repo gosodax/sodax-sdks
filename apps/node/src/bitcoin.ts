@@ -11,6 +11,7 @@ import {
 } from '@sodax/sdk';
 import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
 import { erc20Abi, type Hex } from 'viem';
+import { chains, features } from '@sodax/sdk/all';
 
 const CHAIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BTC = bitcoinSupportedTokens.BTC;
@@ -40,7 +41,7 @@ async function main() {
     addressType,
   });
   const srcAddress = await walletProvider.getWalletAddress();
-  const sodax = new Sodax();
+  const sodax = new Sodax({ chains, features });
   const spoke = sodax.spoke.bitcoin;
   const hubWallet = await sodax.hubProvider.getUserHubWalletAddress(srcAddress, CHAIN);
   const wrapped = await sodax.hubProvider.publicClient.readContract({

@@ -3,7 +3,7 @@ import { ChainKeys, type Result, Sodax } from '@sodax/sdk';
 
 const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BASE = ChainKeys.BASE_MAINNET;
-const swaps = new Sodax({ apiKey: process.env.SODAX_API_KEY }).api.swaps;
+const swaps = new Sodax({ chains: {}, features: {}, apiKey: process.env.SODAX_API_KEY }).api.swaps;
 
 function unwrap<T>(result: Result<T>): T {
   if (!result.ok) throw result.error;
@@ -62,7 +62,7 @@ export async function createSwap({ from, publicKey, recipient, sats }: SwapInput
 // #endregion create
 
 // #region send
-import { readSignedBitcoinTx } from '@sodax/sdk';
+import { readSignedBitcoinTx } from '@sodax/sdk/chains/bitcoin';
 
 const BITCOIN_API = 'https://blockstream.info/api';
 

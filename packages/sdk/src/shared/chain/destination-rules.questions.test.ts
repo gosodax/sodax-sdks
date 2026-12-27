@@ -18,13 +18,14 @@ import { Sodax } from '../../Sodax.js';
 import parity from '../utils/conversion-parity.fixture.json' with { type: 'json' };
 import { assertProductionSwapRoute } from '../utils/shared-utils.js';
 import recorded from './destination-rules.questions.fixture.json' with { type: 'json' };
+import { chains, features } from '../../all.js';
 
 const FIXTURE_PATH = fileURLToPath(new URL('./destination-rules.questions.fixture.json', import.meta.url));
 const PRODUCTION_SOLVER = 'https://api.sodax.com/v1/intent';
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const EVM_ADDRESS = sampleAddress(ChainKeys.ARBITRUM_MAINNET);
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const { ask, log } = recordChainQuestions(sodax);
 
 let quote: unknown;
