@@ -158,8 +158,8 @@ above lives in the package rather than in every integration.
 - **`srcPublicKey`** (hex) is required on `createIntent` from Stacks and from a Bitcoin `bc1p…`
   address, because the address does not reveal the key. A wallet provider returns it from `getPublicKey()`.
 - **Bitcoin (`bitcoin-mpc`):** `tx.psbt` is the unsigned payment. Sign it with
-  `walletProvider.signTransaction(tx.psbt, true)`, then `readSignedBitcoinTx(signed)` from `@sodax/sdk` gives
-  the `{ txHash, rawTx }` to submit and broadcast.
+  `walletProvider.signTransaction(tx.psbt, true)`, then `readSignedBitcoinTx(signed, tx.psbt)` from `@sodax/sdk`
+  gives the `{ txHash, rawTx }` to submit and broadcast. It throws if the wallet returned a different payment.
 - **Deadline from Bitcoin:** ask for 2 hours, `getDeadline({ offsetSeconds: 7200 })`. The default 5 minutes passes
   before the payment confirms.
 

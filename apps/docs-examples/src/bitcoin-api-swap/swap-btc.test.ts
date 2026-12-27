@@ -75,7 +75,7 @@ function mockServers(overrides: Record<string, Handler> = {}) {
     'POST /intents': () => json(createdSwap()),
     'GET /tx': () => new Response('', { status: 404 }),
     'POST /tx': body => {
-      const { txHash } = readSignedBitcoinTx(body);
+      const { txHash } = readSignedBitcoinTx(body, PSBT);
       chain.add(txHash);
       return new Response(txHash);
     },

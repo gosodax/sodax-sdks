@@ -86,8 +86,9 @@ export async function signBtc(input: SwapInput, store: SwapStore) {
   });
   if (!created.ok) throw created.error;
 
-  const signed = await walletProvider.signTransaction(created.value.tx.psbt, true);
-  const { txHash, rawTx } = readSignedBitcoinTx(signed);
+  const { psbt } = created.value.tx;
+  const signed = await walletProvider.signTransaction(psbt, true);
+  const { txHash, rawTx } = readSignedBitcoinTx(signed, psbt); // throws if the wallet changed the payment
   if (store.load()) throw new Error('Finish the saved swap first'); // another tab saved one meanwhile
   store.save({ rawTx, submission: toSubmission(params, txHash, created.value) });
 }

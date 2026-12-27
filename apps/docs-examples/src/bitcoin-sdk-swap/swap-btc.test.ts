@@ -96,7 +96,7 @@ function mockServers({ lookup = 404, send = (): number => 200, submit = { succes
     if (path !== '/tx' || init?.method !== 'POST') throw new Error(`Unexpected request to ${url}`);
     sent.push(body);
     const status = send();
-    if (status === 200) chain.add(readSignedBitcoinTx(body).txHash);
+    if (status === 200) chain.add(readSignedBitcoinTx(body, PSBT).txHash);
     return new Response('', { status });
   });
   return { sent, submitted };
@@ -119,8 +119,18 @@ describe('signBtc', () => {
     });
     const saved = store.load();
     expect(saved?.rawTx).toContain(OUTPUTS); // signed without a change
-    expect(saved?.submission.txHash).toBe(readSignedBitcoinTx(saved?.rawTx ?? '').txHash);
+    expect(saved?.submission.txHash).toBe(readSignedBitcoinTx(saved?.rawTx ?? '', PSBT).txHash);
     expect(sent).toEqual([]);
+  });
+
+  it('saves nothing when the wallet signs another payment', async () => {
+    const { input, store } = setup();
+    const sign = input.walletProvider.signTransaction.bind(input.walletProvider);
+    const otherMemo = Buffer.from(PSBT, 'base64').toString('hex').replace('ab'.repeat(32), 'cd'.repeat(32));
+    const other = Buffer.from(otherMemo, 'hex').toString('base64');
+    vi.spyOn(input.walletProvider, 'signTransaction').mockImplementation(() => sign(other, true));
+    await expect(signBtc(input, store)).rejects.toThrow('different payment');
+    expect(store.load()).toBeUndefined();
   });
 
   it('saves nothing when the user refuses', async () => {

@@ -22,7 +22,7 @@ export async function swapBtc(
   // #endregion sign
 
   // #region call-send
-  const swap = toSavedSwap(order, signed);
+  const swap = toSavedSwap({ psbt, order }, signed);
   await saveSwap(swap); // your own function: store it in your database
   await sendAndSubmit(swap);
   // #endregion call-send

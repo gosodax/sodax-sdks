@@ -189,15 +189,30 @@ export function toSignedBitcoinTransaction(walletResult: string): Transaction {
   return psbt.extractTransaction();
 }
 
+/** The transaction with every signature removed, as a PSBT stores it. */
+function withoutSignatures(tx: Transaction): string {
+  const bare = tx.clone();
+  for (const input of bare.ins) {
+    input.script = Buffer.alloc(0);
+    input.witness = [];
+  }
+  return bare.toHex();
+}
+
 /**
  * Reads what a Bitcoin wallet returned for the `psbt` of a raw deposit: a raw transaction in hex, or a signed PSBT in hex
- * or Base64. Save both fields before broadcasting `rawTx`, so a retry sends the same transaction. Throws when an input is
- * unsigned or uses an uncompressed key.
+ * or Base64. `unsignedPsbt` is that same `psbt`, as you received it. Save both fields before broadcasting `rawTx`, so a
+ * retry sends the same transaction. Throws when the wallet returned a different payment, or when an input is unsigned or
+ * uses an uncompressed key.
  */
-export function readSignedBitcoinTx(signed: string): { txHash: string; rawTx: string } {
+export function readSignedBitcoinTx(signed: string, unsignedPsbt: string): { txHash: string; rawTx: string } {
   const tx = toSignedBitcoinTransaction(signed.trim().replace(/^0x/i, ''));
   if (tx.ins.length === 0 || tx.ins.some(input => input.script.length === 0 && input.witness.length === 0)) {
     throw new Error('The Bitcoin transaction is not fully signed');
+  }
+  const requested = Psbt.fromBase64(normalizePsbtToBase64(unsignedPsbt)).data.getTransaction().toString('hex');
+  if (withoutSignatures(tx) !== requested) {
+    throw new Error('The wallet returned a different payment than the one it was asked to sign. Do not send it');
   }
   for (const input of tx.ins) {
     // Legacy inputs only: a node refuses an uncompressed key in a SegWit one.

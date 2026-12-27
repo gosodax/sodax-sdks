@@ -136,7 +136,7 @@ const { psbt, quotedAmount, order } = await createSwap({
 console.log(`About ${Number(quotedAmount) / 1e6} USDC`);
 ```
 
-Show the user the quote before they sign. Keep `order` on your server. The wallet only needs `psbt`.
+Show the user the quote before they sign. Keep `order` and `psbt` on your server, to check the signed payment in step 5. The wallet only needs `psbt`.
 
 ## 4. Sign
 
@@ -157,12 +157,12 @@ import { readSignedBitcoinTx } from '@sodax/sdk';
 
 const BITCOIN_API = 'https://blockstream.info/api';
 
-type Order = Awaited<ReturnType<typeof createSwap>>['order'];
+type CreatedSwap = Pick<Awaited<ReturnType<typeof createSwap>>, 'psbt' | 'order'>;
 export type SavedSwap = ReturnType<typeof toSavedSwap>;
 
 /** What to save: the signed payment, and what SODAX needs to finish the swap. Safe for JSON. */
-export function toSavedSwap(order: Order, signed: string) {
-  const { txHash, rawTx } = readSignedBitcoinTx(signed);
+export function toSavedSwap({ psbt, order }: CreatedSwap, signed: string) {
+  const { txHash, rawTx } = readSignedBitcoinTx(signed, psbt); // throws if the wallet changed the payment
   return { rawTx, submission: { ...order, txHash } };
 }
 
@@ -188,7 +188,7 @@ Then call it. `saveSwap` is yours to write:
 
 {/* example: bitcoin-api-swap/flow.ts#call-send */}
 ```typescript
-const swap = toSavedSwap(order, signed);
+const swap = toSavedSwap({ psbt, order }, signed);
 await saveSwap(swap); // your own function: store it in your database
 await sendAndSubmit(swap);
 ```

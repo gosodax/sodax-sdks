@@ -66,12 +66,12 @@ import { readSignedBitcoinTx } from '@sodax/sdk';
 
 const BITCOIN_API = 'https://blockstream.info/api';
 
-type Order = Awaited<ReturnType<typeof createSwap>>['order'];
+type CreatedSwap = Pick<Awaited<ReturnType<typeof createSwap>>, 'psbt' | 'order'>;
 export type SavedSwap = ReturnType<typeof toSavedSwap>;
 
 /** What to save: the signed payment, and what SODAX needs to finish the swap. Safe for JSON. */
-export function toSavedSwap(order: Order, signed: string) {
-  const { txHash, rawTx } = readSignedBitcoinTx(signed);
+export function toSavedSwap({ psbt, order }: CreatedSwap, signed: string) {
+  const { txHash, rawTx } = readSignedBitcoinTx(signed, psbt); // throws if the wallet changed the payment
   return { rawTx, submission: { ...order, txHash } };
 }
 

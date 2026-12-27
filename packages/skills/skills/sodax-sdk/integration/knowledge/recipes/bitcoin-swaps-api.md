@@ -56,9 +56,10 @@ export async function createSwap(sodax: Sodax, quote: Quote, payer: Payer, recip
   return { psbt: tx.psbt, order }; // both are safe for JSON
 }
 
+type CreatedSwap = Awaited<ReturnType<typeof createSwap>>;
 /** What to save. `signed` is what the wallet returned: a raw transaction in hex, or a signed PSBT. */
-export function toSavedSwap(order: Awaited<ReturnType<typeof createSwap>>['order'], signed: string) {
-  const { txHash, rawTx } = readSignedBitcoinTx(signed);
+export function toSavedSwap({ psbt, order }: CreatedSwap, signed: string) {
+  const { txHash, rawTx } = readSignedBitcoinTx(signed, psbt); // throws if the wallet changed the payment
   return { rawTx, submission: { ...order, txHash } };
 }
 export type SavedSwap = ReturnType<typeof toSavedSwap>;
@@ -93,7 +94,7 @@ const walletProvider = new BitcoinWalletProvider({
 
 const payer = { address: await walletProvider.getWalletAddress(), publicKey: await walletProvider.getPublicKey() };
 const { psbt, order } = await createSwap(sodax, await getQuote(sodax, 100_000), payer, recipient); // sats
-const swap = toSavedSwap(order, await walletProvider.signTransaction(psbt, true));
+const swap = toSavedSwap({ psbt, order }, await walletProvider.signTransaction(psbt, true));
 await saveSwap(swap); // the app's own storage (a database row); the swap is safe for JSON
 await sendAndSubmit(sodax, swap); // after any error, call this again with the saved swap
 
@@ -107,9 +108,9 @@ Write `saveSwap` with the storage the app already has. Use a file only in a one-
 ## The user signs in a browser wallet
 
 1. **Browser:** send the server `await walletProvider.getWalletAddress()` and `await walletProvider.getPublicKey?.()`. In React it comes from `useWalletProvider({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET })`: load the `sodax-wallet-sdk-react` skill. To choose the Xverse address, call `setAddressPurpose('taproot')` (`bc1p…`) or `setAddressPurpose('segwit')` (`bc1q…`) before connecting.
-2. **Server:** call `getQuote`, and once the user accepts it, `createSwap`. Store `order` under an ID, and return the ID and `psbt`.
+2. **Server:** call `getQuote`, and once the user accepts it, `createSwap`. Store `order` and `psbt` under an ID, and return the ID and `psbt`.
 3. **Browser:** call `signTransaction(psbt, true)` right away and send the result to the server. Do not broadcast it.
-4. **Server:** pass its own stored `order` and the result to `toSavedSwap`, save that in the database, then call `sendAndSubmit`. The user can close the page.
+4. **Server:** pass its own stored `{ psbt, order }` and the result to `toSavedSwap`, save that in the database, then call `sendAndSubmit`. The user can close the page.
 
 ## Result
 

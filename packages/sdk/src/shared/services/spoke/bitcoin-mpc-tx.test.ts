@@ -282,23 +282,43 @@ describe('readSignedBitcoinTx', () => {
     ['a signed PSBT in base64', (_tx: Transaction, p: Psbt) => p.toBase64()],
   ])('reads %s', (_label, encode) => {
     const { built } = build('p2wpkh', [50_000n], 20_000n);
+    const unsigned = built.psbt.toBase64();
     const tx = sign(built.psbt, 'p2wpkh');
-    expect(readSignedBitcoinTx(encode(tx, built.psbt))).toEqual({ txHash: tx.getId(), rawTx: tx.toHex() });
+    expect(readSignedBitcoinTx(encode(tx, built.psbt), unsigned)).toEqual({ txHash: tx.getId(), rawTx: tx.toHex() });
   });
 
   it.each(['p2pkh', 'p2tr'] as const)('reads a signed %s deposit', kind => {
     const { built } = build(kind, [50_000n], 20_000n);
+    const unsigned = built.psbt.toBase64();
     const tx = sign(built.psbt, kind);
-    expect(readSignedBitcoinTx(tx.toHex()).txHash).toBe(tx.getId());
+    expect(readSignedBitcoinTx(tx.toHex(), unsigned).txHash).toBe(tx.getId());
+  });
+
+  it.each<[string, (tx: Transaction) => void]>([
+    ['another amount', tx => Object.assign(tx.outs[0] ?? {}, { value: 19_999 })],
+    ['another recipient', tx => Object.assign(tx.outs[0] ?? {}, { script: tx.outs[2]?.script })],
+    ['another memo', tx => tx.outs[1]?.script.fill(0xcd, 2)],
+    ['an extra output', tx => tx.addOutput(Buffer.from(RESERVE), 1_000)],
+    ['its outputs in another order', tx => tx.outs.reverse()],
+    ['another coin', tx => Object.assign(tx.ins[0] ?? {}, { index: 7 })],
+    ['a missing coin', tx => tx.ins.pop()],
+  ])('refuses a signed payment with %s', (_label, change) => {
+    const { built } = build('p2wpkh', [30_000n, 30_000n], 40_000n);
+    const unsigned = built.psbt.toBase64();
+    const tx = sign(built.psbt, 'p2wpkh');
+    expect(readSignedBitcoinTx(tx.toHex(), unsigned).txHash).toBe(tx.getId());
+    change(tx);
+    expect(() => readSignedBitcoinTx(tx.toHex(), unsigned)).toThrow(/different payment/);
   });
 
   it('refuses anything not fully signed', () => {
     const { built } = build('p2wpkh', [30_000n, 30_000n], 40_000n);
-    expect(() => readSignedBitcoinTx(built.psbt.toBase64())).toThrow();
+    const psbt = built.psbt.toBase64();
+    expect(() => readSignedBitcoinTx(psbt, psbt)).toThrow();
     const unsigned = sign(built.psbt.clone(), 'p2wpkh');
     unsigned.ins[1]?.witness.splice(0);
-    expect(() => readSignedBitcoinTx(unsigned.toHex())).toThrow(/not fully signed/);
-    expect(() => readSignedBitcoinTx('not a transaction')).toThrow();
+    expect(() => readSignedBitcoinTx(unsigned.toHex(), psbt)).toThrow(/not fully signed/);
+    expect(() => readSignedBitcoinTx('not a transaction', psbt)).toThrow();
   });
 });
 
@@ -331,7 +351,7 @@ describe('assertBitcoinMpcDeposit — inputs', () => {
     expect(() =>
       assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
     ).toThrow(/uncompressed public key/);
-    expect(() => readSignedBitcoinTx(tx.toHex())).toThrow(/uncompressed public key/);
+    expect(() => readSignedBitcoinTx(tx.toHex(), built.psbt.toBase64())).toThrow(/uncompressed public key/);
   });
 });
 
