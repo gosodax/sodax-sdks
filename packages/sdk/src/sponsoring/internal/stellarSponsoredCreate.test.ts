@@ -202,7 +202,7 @@ describe('buildSponsoredCreate', () => {
 
 describe('assertSignedByAccount', () => {
   type Tx = Exclude<ReturnType<typeof TransactionBuilder.fromXDR>, FeeBumpTransaction>;
-  const signWith = (keypair: Keypair, networkPassphrase: string, xdr = build().toXDR()): string => {
+  const signWith = (keypair: Keypair, networkPassphrase: string, xdr: string): string => {
     const tx = TransactionBuilder.fromXDR(xdr, networkPassphrase) as Tx;
     tx.sign(keypair);
     return tx.toXDR();
@@ -226,8 +226,8 @@ describe('assertSignedByAccount', () => {
     const bumped = TransactionBuilder.buildFeeBumpTransaction(SPONSOR, '20000', inner, Networks.PUBLIC).toXDR();
     const cases: [string, string, RegExp?][] = [
       // Network-mismatched signatures remain well-formed XDR — the silent failure this check exists for.
-      ['wrong network', signWith(NEW_ACCOUNT, Networks.TESTNET), /different Stellar network/],
-      ['other account', signWith(OTHER, Networks.PUBLIC)],
+      ['wrong network', signWith(NEW_ACCOUNT, Networks.TESTNET, tx.toXDR()), /different Stellar network/],
+      ['other account', signWith(OTHER, Networks.PUBLIC, tx.toXDR()), /not signed by the account/],
       ['unsigned', tx.toXDR()],
       ['unparseable', 'not-xdr'],
       ['altered before signing', signWith(NEW_ACCOUNT, Networks.PUBLIC, tampered), /altered the transaction/],
