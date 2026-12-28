@@ -52,7 +52,7 @@ import {
   type ApprovalStrategy,
   type ApprovalStrategyError,
 } from '../../shared/utils/approvalBatch.js';
-import type { ApprovalTxs } from '../../shared/types/spoke-types.js';
+import type { ApprovalTxs, WithHub } from '../../shared/types/spoke-types.js';
 import { selectSolvedIntentPacket } from './selectSolvedIntentPacket.js';
 import type { HubRelease } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { intentDepositSpender } from '../../shared/services/solver/intentDepositSpender.js';
@@ -110,7 +110,6 @@ import type {
 } from '../../shared/types/intent-types.js';
 import {
   type SpokeChainKey,
-  type HubChainKey,
   type Hex,
   type Hash,
   type HttpUrl,
@@ -224,8 +223,7 @@ export type GetQuoteParams = SolverIntentQuoteRequest & {
 
 export type SwapServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   config: ConfigService;
-  /** Acts on the chains of `Keys` and on the hub. Written as two, so that `Keys` is inferred from the spoke as it is. */
-  spoke: SpokeService<Keys> & SpokeService<HubChainKey>;
+  spoke: SpokeService<WithHub<Keys>>;
   hubProvider: HubProvider;
   backendApi: BackendApiService;
   /** @deprecated Use `swaps.with({ useBackendSubmitTx })` on the entry handed to `new Sodax`. When set, it wins over config. */
@@ -328,7 +326,7 @@ export class SwapService<in Keys extends SpokeChainKey = SpokeChainKey> {
   readonly hubProvider: HubProvider;
   readonly config: ConfigService;
   /** Typed for the listed chains and the hub, which every instance acts on. */
-  readonly spoke: SpokeService<Keys | HubChainKey>;
+  readonly spoke: SpokeService<WithHub<Keys>>;
 
   readonly solver: SolverConfig;
   readonly relayerApiEndpoint: HttpUrl;

@@ -791,6 +791,7 @@ export { WaitForTxReceiptReturnType };
 export { WaitUntilIntentExecutedPayload };
 export { WalletBalanceMap };
 export { WalletSimulationParams };
+export { WithHub };
 export { WithdrawHubAssetAction };
 export { WithdrawHubAssetParams };
 export { WithdrawInfo };
@@ -2960,7 +2961,7 @@ class SuiSpokeService {
 class SwapService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly hubProvider: HubProvider;
     readonly config: ConfigService;
-    readonly spoke: SpokeService<Keys | import('@sodax/types').HubChainKey>;
+    readonly spoke: SpokeService<WithHub<Keys>>;
     readonly solver: import('@sodax/types').SolverConfig;
     readonly relayerApiEndpoint: import('@sodax/types').HttpUrl;
     readonly backendApi: BackendApiService;
@@ -7721,7 +7722,7 @@ type LeverageYieldQuoteParams = import('@sodax/types').SolverIntentQuoteRequest 
 type LeverageYieldServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     hubProvider: HubProvider;
     config: ConfigService;
-    spoke: SpokeService<Keys> & SpokeService<import('@sodax/types').HubChainKey>;
+    spoke: SpokeService<WithHub<Keys>>;
     backendApi: BackendApiService;
 };
 type LeverageYieldSwapDepositParams<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
@@ -8474,7 +8475,7 @@ type SwapResponse = {
 };
 type SwapServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
-    spoke: SpokeService<Keys> & SpokeService<import('@sodax/types').HubChainKey>;
+    spoke: SpokeService<WithHub<Keys>>;
     hubProvider: HubProvider;
     backendApi: BackendApiService;
     useBackendSubmitTx?: boolean;
@@ -8633,6 +8634,11 @@ type WalletSimulationParams = {
     srcAddress: import('@sodax/types').Hex;
     payload: import('@sodax/types').Hex;
 };
+type WithHub<Keys extends import('@sodax/types').SpokeChainKey> = Keys | ([
+    Keys
+] extends [
+    unknown
+] ? import('@sodax/types').HubChainKey : never);
 type WithNeededChains<C, F> = {
     readonly [N in keyof F]: N extends keyof FeatureNeeds & Listed<F> ? FeatureNeeds[N] extends Listed<C> ? F[N] : `features.${N} needs chains.${FeatureNeeds[N]}` : F[N];
 };

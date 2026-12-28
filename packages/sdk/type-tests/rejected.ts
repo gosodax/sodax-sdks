@@ -5,10 +5,12 @@ import {
   EvmSpokeService,
   Sodax,
   isListedChainKey,
+  type ListedChainKey,
   type SodaxOptions,
   type SpokeChainKey,
   type SwapActionParams,
   SwapService,
+  type SwapServiceConstructorParams,
 } from '@sodax/sdk';
 import type { chains, features } from '@sodax/sdk/all';
 import { evm } from '@sodax/sdk/chains/evm';
@@ -44,6 +46,13 @@ oneOfTwo.swaps.swap(onBase);
 const needsEverySwap = (service: SwapService) => service;
 // @ts-expect-error a service typed for the listed chains is not the service of an instance that lists everything
 needsEverySwap(listed.swaps);
+const listedSwapParams: SwapServiceConstructorParams<ListedChainKey<typeof listed>> = listed.swaps;
+// @ts-expect-error params that hold a spoke for the listed chains build no service for every chain
+needsEverySwap(new SwapService<SpokeChainKey>(listedSwapParams));
+const needsSolanaSpoke = (spoke: Sodax<{ evm: typeof evm; solana: typeof solana }, { swaps: typeof swaps }>['spoke']) =>
+  spoke;
+// @ts-expect-error a spoke that lists fewer chain types is refused
+needsSolanaSpoke(listed.spoke);
 // @ts-expect-error the record of an MPC-relay source is read through its chain type, which is not listed
 listed.swaps.getDetailedStatus({ srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash: '' });
 const stakesOnEvm = new Sodax({ chains: { evm }, features: { staking } });

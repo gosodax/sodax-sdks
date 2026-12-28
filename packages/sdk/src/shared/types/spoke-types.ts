@@ -190,6 +190,9 @@ export type SpokeIsAllowanceValidParamsStellar<K extends StellarChainKey = Stell
 
 type OtherSpokeChainKey = Exclude<SpokeChainKey, HubChainKey | EvmSpokeOnlyChainKey | StellarChainKey>;
 
+/** `Keys` and the hub, which every instance acts on. The hub sits behind a condition, so `Keys` is inferred from a spoke as it is. */
+export type WithHub<Keys extends SpokeChainKey> = Keys | ([Keys] extends [unknown] ? HubChainKey : never);
+
 /** Where a status read may start: any intent-relay chain, and each MPC-relay chain of `Keys`, read through its chain type. */
 export type StatusSourceChainKey<Keys extends SpokeChainKey = SpokeChainKey> =
   | Keys

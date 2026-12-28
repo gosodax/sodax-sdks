@@ -3,7 +3,11 @@ import { ChainKeys, type SpokeChainKey } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
 import { Sodax, isListedChainKey, type ListedChainKey } from './Sodax.js';
 import { chains, features } from './all.js';
-import { SwapService } from './features/swaps/SwapService.js';
+import {
+  LeverageYieldService,
+  type LeverageYieldServiceConstructorParams,
+} from './features/leverageYield/LeverageYieldService.js';
+import { SwapService, type SwapServiceConstructorParams } from './features/swaps/SwapService.js';
 import type { SpokeService } from './shared/services/spoke/SpokeService.js';
 import { untypedInstance } from './test-utils/instance.js';
 import type { Same } from './test-utils/typeTests.js';
@@ -191,6 +195,44 @@ describe('an instance type is exact', () => {
     // @ts-expect-error a spoke that acts on fewer chains cannot serve every chain
     const tooWide: SwapService = new SwapService<SpokeChainKey>(evmAlone.swaps);
     expect([asListed.spoke, v2.spoke, tooWide.spoke]).toEqual([evmAlone.spoke, everything.spoke, evmAlone.spoke]);
+  });
+
+  it('refuses the constructor params of a service typed for fewer chains where more are required', () => {
+    const fewer = new Sodax({ chains: { evm }, features: actingFeatures });
+    const swapParams: SwapServiceConstructorParams<ListedChainKey<typeof fewer>> = fewer.swaps;
+    const yieldParams: LeverageYieldServiceConstructorParams<ListedChainKey<typeof fewer>> = {
+      hubProvider: fewer.hubProvider,
+      config: fewer.config,
+      spoke: fewer.swaps.spoke,
+      backendApi: fewer.backendApi,
+    };
+    // @ts-expect-error params that hold a spoke for fewer chains are not the params of a service for every chain
+    const wideSwapParams: SwapServiceConstructorParams = swapParams;
+    // @ts-expect-error
+    const wideYieldParams: LeverageYieldServiceConstructorParams = yieldParams;
+    // @ts-expect-error the spoke they hold acts on fewer chains
+    const wideSpoke: SpokeService = swapParams.spoke;
+    // @ts-expect-error so they build no service for every chain
+    const wideSwaps = new SwapService<SpokeChainKey>(swapParams);
+    // @ts-expect-error
+    const wideYield = new LeverageYieldService<SpokeChainKey>(yieldParams);
+    const rebuilt: typeof fewer.leverageYield = new LeverageYieldService(yieldParams);
+    expect([wideSwapParams.spoke, wideYieldParams.spoke, wideSpoke, wideSwaps.spoke]).toEqual(
+      Array.from({ length: 4 }, () => fewer.spoke),
+    );
+    expect([wideYield, rebuilt].every(service => service instanceof LeverageYieldService)).toBe(true);
+  });
+
+  it('takes the spoke of an instance as the type of that spoke', () => {
+    const listsBase = (spoke: typeof evmAlone.spoke) => spoke.isListed(ChainKeys.BASE_MAINNET);
+    const listsSolana = (spoke: typeof evmAndSolana.spoke) => spoke.isListed(ChainKeys.SOLANA_MAINNET);
+    expect([listsBase(evmAlone.spoke), listsBase(evmAlone.swaps.spoke), listsBase(evmAndSolana.spoke)]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    // @ts-expect-error a spoke that lists fewer chain types is refused
+    expect(listsSolana(evmAlone.spoke)).toBe(false);
   });
 
   it('keeps one chain key in an allowance check of a service typed for one chain', () => {

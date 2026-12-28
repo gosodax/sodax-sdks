@@ -29,6 +29,12 @@ const withSettings: Sodax = new Sodax({
 const listed = new Sodax({ chains: { evm }, features: { swaps } });
 const swapService: SwapService<ListedChainKey<typeof listed>> = listed.swaps;
 const v2SwapService: SwapService = everything.swaps;
+const takesListedSpoke = (spoke: typeof listed.spoke) => spoke;
+const listedSpokes = [
+  takesListedSpoke(listed.spoke),
+  takesListedSpoke(listed.swaps.spoke),
+  takesListedSpoke(everything.spoke),
+];
 const evmService: EvmSpokeService = listed.spoke.evm;
 const sameType: Sodax<{ evm: typeof evm }, { swaps: typeof swaps }> = listed;
 
@@ -63,6 +69,7 @@ export const accepted = [
   withSettings,
   swapService,
   v2SwapService,
+  listedSpokes,
   evmService,
   sameType,
   ownChainKey,

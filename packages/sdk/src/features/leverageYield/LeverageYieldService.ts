@@ -23,6 +23,7 @@ import {
   type IntentDeliveryInfo,
   assertMpcPayoutAboveMinimum,
 } from '../../shared/index.js';
+import type { WithHub } from '../../shared/types/spoke-types.js';
 import type { HubProvider, TxHashPair } from '../../shared/types/types.js';
 import {
   DEFAULT_RELAY_TX_TIMEOUT,
@@ -460,8 +461,7 @@ export type LeverageYieldAllowanceParams = {
 export type LeverageYieldServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: HubProvider;
   config: ConfigService;
-  /** Acts on the chains of `Keys` and on the hub. Written as two, so that `Keys` is inferred from the spoke as it is. */
-  spoke: SpokeService<Keys> & SpokeService<HubChainKey>;
+  spoke: SpokeService<WithHub<Keys>>;
   backendApi: BackendApiService;
 };
 
@@ -473,7 +473,7 @@ export class LeverageYieldService<in Keys extends SpokeChainKey = SpokeChainKey>
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;
   /** Typed for the listed chains and the hub, which every instance acts on. */
-  private readonly spoke: SpokeService<Keys | HubChainKey>;
+  private readonly spoke: SpokeService<WithHub<Keys>>;
   private readonly backendApi: BackendApiService;
 
   /** Read live off `ConfigService` so config and behavior can never disagree. Default ON. */
