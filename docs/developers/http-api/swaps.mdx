@@ -46,6 +46,7 @@ All amounts on the wire are **decimal strings**. Write endpoints such as `submit
 | Method | Path | Purpose |
 |--------|------|---------|
 | `POST` | `/quote` | Firm quote for a pair + amount |
+| `GET` | `/speed-tier` | Estimated swap time for a token pair: `tier` (`fast`, `normal` or `slow`) and `estimatedSeconds`. An estimate, not a guarantee, so don't use it as a timeout |
 | `GET` | `/deadline` | Suggested intent deadline (hub time + offset) |
 
 ### Allowance · approve · create intent
