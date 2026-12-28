@@ -3,7 +3,7 @@ import { ChainKeys, type SpokeChainKey } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
 import { Sodax, isListedChainKey, type ListedChainKey } from './Sodax.js';
 import { chains, features } from './all.js';
-import type { SwapService } from './features/swaps/SwapService.js';
+import { SwapService } from './features/swaps/SwapService.js';
 import type { SpokeService } from './shared/services/spoke/SpokeService.js';
 import { untypedInstance } from './test-utils/instance.js';
 import type { Same } from './test-utils/typeTests.js';
@@ -167,31 +167,69 @@ describe('an instance type is exact', () => {
     expect([wide, more, wideSpoke]).toEqual([evmAlone.swaps, evmAlone.swaps, evmAlone.spoke]);
   });
 
-  it('refuses the service of an instance that lists other chains, for every feature that acts on a chain', () => {
-    const onSolana = new Sodax({ chains: { solana }, features: actingFeatures });
-    const sodax = new Sodax({ chains: { evm }, features: actingFeatures });
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const swapService: typeof sodax.swaps = onSolana.swaps;
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const moneyMarket: typeof sodax.moneyMarket = onSolana.moneyMarket;
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const dex: typeof sodax.dex = onSolana.dex;
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const assets: typeof sodax.dex.assetService = onSolana.dex.assetService;
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const liquidity: typeof sodax.dex.clService = onSolana.dex.clService;
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const migration: typeof sodax.migration = onSolana.migration;
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const bridge: typeof sodax.bridge = onSolana.bridge;
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const staking: typeof sodax.staking = onSolana.staking;
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const recovery: typeof sodax.recovery = onSolana.recovery;
-    // @ts-expect-error an instance that lists solana alone acts on other chains
-    const leverageYield: typeof sodax.leverageYield = onSolana.leverageYield;
-    const refused = [swapService, moneyMarket, dex, assets, liquidity, migration, bridge, staking, recovery];
-    expect([...refused, leverageYield].every(service => typeof service === 'object')).toBe(true);
+  it('types every service that acts on a chain by the chains of its instance, in one direction', () => {
+    const fewer = new Sodax({ chains: { evm }, features: actingFeatures });
+    const more = new Sodax({ chains: { evm, solana }, features: actingFeatures });
+    type ServicesOf<S extends typeof fewer | typeof more> = Pick<S, keyof typeof actingFeatures> &
+      Pick<S['dex'], 'assetService' | 'clService'>;
+    type Fewer = ServicesOf<typeof fewer>;
+    type More = ServicesOf<typeof more>;
+    type TakenForMore = { [N in keyof Fewer]: Fewer[N] extends More[N] ? N : never }[keyof Fewer];
+    const noneIsTakenForMore: Same<TakenForMore, never> = true;
+    const eachIsTakenForFewer: More extends Fewer ? true : false = true;
+    expect([noneIsTakenForMore, eachIsTakenForFewer, more.spoke.isListed(ChainKeys.SOLANA_MAINNET)]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('builds a service from the parts of an instance, typed for the chains of that instance', () => {
+    const rebuilt = new SwapService<ListedChainKey<typeof evmAlone>>(evmAlone.swaps);
+    const asListed: typeof evmAlone.swaps = rebuilt;
+    const v2: SwapService = new SwapService(everything.swaps);
+    // @ts-expect-error a spoke that acts on fewer chains cannot serve every chain
+    const tooWide: SwapService = new SwapService<SpokeChainKey>(evmAlone.swaps);
+    expect([asListed.spoke, v2.spoke, tooWide.spoke]).toEqual([evmAlone.spoke, everything.spoke, evmAlone.spoke]);
+  });
+
+  it('keeps one chain key in an allowance check of a service typed for one chain', () => {
+    const onBase = (service: SwapService<typeof ChainKeys.BASE_MAINNET>, token: `0x${string}`) => [
+      service.spoke.isAllowanceValid({
+        srcChainKey: ChainKeys.BASE_MAINNET,
+        token,
+        amount: 1n,
+        owner: token,
+        spender: token,
+      }),
+      service.spoke.isAllowanceValid({
+        // @ts-expect-error the service is typed for Base alone
+        srcChainKey: ChainKeys.ARBITRUM_MAINNET,
+        token,
+        amount: 1n,
+        owner: token,
+        spender: token,
+      }),
+    ];
+    expect(onBase).toBeTypeOf('function');
+  });
+
+  it('refuses a type that dropped its statement of chain keys where an instance type is required', () => {
+    type Stateless = Omit<typeof evmAndSolana, '~listedChainKeys'>;
+    const stateless: Stateless = evmAndSolana;
+    // @ts-expect-error a type that does not state its chain keys is not an instance type
+    expect(takesApp(stateless)).toBe(evmAndSolana);
+    const answer = (key: SpokeChainKey) => {
+      if (!isListedChainKey(stateless, key)) return false;
+      const afterYes: Same<typeof key, SpokeChainKey> = true;
+      return afterYes;
+    };
+    expect(answer(ChainKeys.SOLANA_MAINNET)).toBe(true);
+  });
+
+  it('follows the spoke it is given: an object put together from an instance and the spoke of another lists what that spoke lists', () => {
+    const assembled: typeof evmAlone = { ...evmAlone, spoke: evmAndSolana.spoke };
+    expect(isListedChainKey(assembled, ChainKeys.SOLANA_MAINNET)).toBe(true);
   });
 
   it('leaves out a chain entry that is only ever unset, as the instance does', () => {

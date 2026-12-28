@@ -105,7 +105,7 @@ export async function resolveMintedMpcDeposit<Keys extends SpokeChainKey>(params
   srcChainKey: StatusSourceChainKey<Keys>;
   srcTxHash: string;
   backendAnswered: boolean;
-  spoke: Pick<SpokeService<Keys>, 'getMpcRelayDeposit'>;
+  spoke: SpokeService<Keys>;
 }): Promise<MintedDepositResult | undefined> {
   const deposit = await params.spoke.getMpcRelayDeposit(params.srcChainKey, params.srcTxHash);
   if (!deposit) return undefined;
@@ -153,7 +153,7 @@ export async function resolveDeliveredHubTxHash<Keys extends SpokeChainKey>(para
   srcTxHash: string;
   relayerApiEndpoint: HttpUrl;
   backendAnswered: boolean;
-  spoke: Pick<SpokeService<Keys>, 'getMpcRelayDeposit'>;
+  spoke: SpokeService<Keys>;
 }): Promise<DeliveredHubTxResult> {
   const minted = await resolveMintedMpcDeposit(params);
   if (minted) return minted.ok ? { ok: true, hubTxHash: minted.hubTxHash } : minted;

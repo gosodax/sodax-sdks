@@ -39,7 +39,7 @@ const fromARoute = (chainKey: SpokeChainKey) =>
   isListedChainKey(listed, chainKey) ? listed.spoke.getLimit(TOKEN, chainKey) : undefined;
 const onAnyChain = (chainKey: SpokeChainKey) => everything.spoke.getLimit(TOKEN, chainKey);
 const needsEvm = (sodax: typeof listed) => sodax.swaps;
-const swapOnOwnChain = (vars: SwapActionParams<ListedChainKey<typeof listed>>) => listed.swaps.swap(vars);
+const swapOnOwnChain = (vars: SwapActionParams<ListedChainKey<typeof listed>>) => swapWith(listed.swaps, vars);
 const notNarrowed = (chainKey: SpokeChainKey) => (isListedChainKey(everything, chainKey) ? 0 : chainKey.length);
 const notNarrowedByItsCalls = (
   sodax: { spoke: Pick<SpokeService, 'isListed' | 'getLimit'> },
@@ -47,7 +47,11 @@ const notNarrowedByItsCalls = (
 ) => (isListedChainKey(sodax, chainKey) ? 0 : chainKey.length);
 const onOwnSpoke = listed.swaps.spoke.getLimit(TOKEN, ChainKeys.BASE_MAINNET);
 const statusFromSolana = () => listed.swaps.getDetailedStatus({ srcChainKey: ChainKeys.SOLANA_MAINNET, srcTxHash: '' });
-const swapWith = (service: SwapService<ListedChainKey<typeof listed>>) => service.swap<typeof ChainKeys.BASE_MAINNET>;
+const swapWith = (
+  service: SwapService<ListedChainKey<typeof listed>>,
+  vars: SwapActionParams<ListedChainKey<typeof listed>>,
+) => service.swap(vars);
+const swapOnEverything = (vars: SwapActionParams<ListedChainKey<typeof listed>>) => swapWith(everything.swaps, vars);
 type ListsMore = Sodax<{ evm: typeof evm; solana: typeof solana }, { swaps: typeof swaps }>;
 const sharedSwaps = (sodax: typeof listed | ListsMore): SwapService<ListedChainKey<typeof listed>> => sodax.swaps;
 
@@ -69,8 +73,7 @@ export const accepted = [
   notNarrowedByItsCalls,
   onOwnSpoke,
   statusFromSolana,
-  swapWith(listed.swaps),
-  swapWith(everything.swaps),
+  swapOnEverything,
   sharedSwaps,
   swapOnOwnChain,
   needsEvm(listed),

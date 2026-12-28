@@ -81,9 +81,9 @@ export type AssetDepositAction<K extends SpokeChainKey, Raw extends boolean> = S
   CreateAssetDepositParams<K>
 >;
 
-export type AssetServiceConstructorParams = {
+export type AssetServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: HubProvider;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
   config: ConfigService;
 };
 
@@ -98,7 +98,7 @@ export class AssetService<in Keys extends SpokeChainKey = SpokeChainKey> {
   public readonly config: ConfigService;
   public readonly concentratedLiquidityConfig: ConcentratedLiquidityConfig;
 
-  constructor({ config, hubProvider, spoke }: AssetServiceConstructorParams) {
+  constructor({ config, hubProvider, spoke }: AssetServiceConstructorParams<Keys>) {
     this.config = config;
     this.spoke = spoke;
     this.relayerApiEndpoint = config.relay.relayerApiEndpoint;

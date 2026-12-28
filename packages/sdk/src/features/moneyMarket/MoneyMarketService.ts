@@ -183,9 +183,9 @@ export type MoneyMarketApproveActionParams<
   Raw extends boolean = false,
 > = SpokeExecActionParams<K, Raw, MoneyMarketParams<K>>;
 
-export type MoneyMarketServiceConstructorParams = {
+export type MoneyMarketServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   config: ConfigService;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
   hubProvider: HubProvider;
 };
 
@@ -221,7 +221,7 @@ export class MoneyMarketService<in Keys extends SpokeChainKey = SpokeChainKey> {
     return this.config.moneyMarketPartnerFee;
   }
 
-  public constructor({ config, hubProvider, spoke }: MoneyMarketServiceConstructorParams) {
+  public constructor({ config, hubProvider, spoke }: MoneyMarketServiceConstructorParams<Keys>) {
     this.config = config;
     this.hubProvider = hubProvider;
     this.spoke = spoke;

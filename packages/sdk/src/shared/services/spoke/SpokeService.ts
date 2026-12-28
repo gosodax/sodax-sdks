@@ -383,7 +383,9 @@ export class SpokeService<in Keys extends SpokeChainKey = SpokeChainKey> {
   }
 
   /** Check ERC-20 allowance (EVM / hub) or Stellar trustline sufficiency. */
-  public async isAllowanceValid(params: SpokeIsAllowanceValidParams<Keys>): Promise<Result<boolean>> {
+  public async isAllowanceValid(
+    params: SpokeIsAllowanceValidParams<Keys> & { srcChainKey: Keys },
+  ): Promise<Result<boolean>> {
     try {
       const { approval, request } = this.approvalOf(params);
       if (!approval) return { ok: true, value: true };

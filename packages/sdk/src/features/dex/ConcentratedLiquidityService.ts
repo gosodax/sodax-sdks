@@ -258,10 +258,10 @@ export interface PoolData {
 
 export type PoolSpokeAssets = { token0: XToken; token1: XToken };
 
-export type ClServiceConstructorParams = {
+export type ClServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: HubProvider;
   config: ConfigService;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
 };
 
 /**
@@ -275,7 +275,7 @@ export class ClService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly config: ConfigService;
   private readonly spoke: SpokeService<Keys>;
 
-  constructor({ hubProvider, config, spoke }: ClServiceConstructorParams) {
+  constructor({ hubProvider, config, spoke }: ClServiceConstructorParams<Keys>) {
     this.config = config;
     this.spoke = spoke;
     this.hubProvider = hubProvider;

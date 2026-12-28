@@ -457,10 +457,11 @@ export type LeverageYieldAllowanceParams = {
   owner: Address;
 };
 
-export type LeverageYieldServiceConstructorParams = {
+export type LeverageYieldServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: HubProvider;
   config: ConfigService;
-  spoke: SpokeService;
+  /** Acts on the chains of `Keys` and on the hub. Written as two, so that `Keys` is inferred from the spoke as it is. */
+  spoke: SpokeService<Keys> & SpokeService<HubChainKey>;
   backendApi: BackendApiService;
 };
 
@@ -480,7 +481,7 @@ export class LeverageYieldService<in Keys extends SpokeChainKey = SpokeChainKey>
     return this.config.leverageYieldUseBackendSubmitTx;
   }
 
-  constructor({ hubProvider, config, spoke, backendApi }: LeverageYieldServiceConstructorParams) {
+  constructor({ hubProvider, config, spoke, backendApi }: LeverageYieldServiceConstructorParams<Keys>) {
     this.hubProvider = hubProvider;
     this.config = config;
     this.spoke = spoke;

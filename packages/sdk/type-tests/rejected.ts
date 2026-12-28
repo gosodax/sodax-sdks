@@ -14,6 +14,7 @@ import type { chains, features } from '@sodax/sdk/all';
 import { evm } from '@sodax/sdk/chains/evm';
 import { solana } from '@sodax/sdk/chains/solana';
 import { sponsoring } from '@sodax/sdk/features/sponsoring';
+import { staking } from '@sodax/sdk/features/staking';
 import { swaps } from '@sodax/sdk/features/swaps';
 
 const RPC_URL = 'https://rpc.example';
@@ -45,7 +46,16 @@ const needsEverySwap = (service: SwapService) => service;
 needsEverySwap(listed.swaps);
 // @ts-expect-error the record of an MPC-relay source is read through its chain type, which is not listed
 listed.swaps.getDetailedStatus({ srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash: '' });
+const stakesOnEvm = new Sodax({ chains: { evm }, features: { staking } });
+const needsSolanaStaking = (
+  service: Sodax<{ evm: typeof evm; solana: typeof solana }, { staking: typeof staking }>['staking'],
+) => service;
+// @ts-expect-error a service typed for fewer chains is refused where one typed for more is required
+needsSolanaStaking(stakesOnEvm.staking);
+declare const stateless: Omit<typeof listed, '~listedChainKeys'>;
 const needsEvm = (sodax: typeof listed) => sodax.swaps;
+// @ts-expect-error a type that does not state its chain keys is not an instance type
+needsEvm(stateless);
 // @ts-expect-error an instance type is exact: one that lists more is refused where an app's own type is required
 needsEvm(new Sodax({ chains: { evm, solana }, features: { swaps } }));
 declare const oneOfTwoRecords: { evm: typeof evm } | { solana: typeof solana };

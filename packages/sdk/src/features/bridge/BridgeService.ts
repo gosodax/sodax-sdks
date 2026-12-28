@@ -134,10 +134,10 @@ export type BridgeWithApprovalParams<K extends SpokeChainKey> = BridgeParams<K, 
 
 export type BridgeWithApprovalResponse = TxHashPair & { approvalStrategy: ApprovalStrategy };
 
-export type BridgeServiceConstructorParams = {
+export type BridgeServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: HubProvider;
   config: ConfigService;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
   backendApi: BackendApiService;
 };
 
@@ -158,7 +158,7 @@ export class BridgeService<in Keys extends SpokeChainKey = SpokeChainKey> {
     return this.config.bridgeUseBackendSubmitTx;
   }
 
-  constructor({ hubProvider, config, spoke, backendApi }: BridgeServiceConstructorParams) {
+  constructor({ hubProvider, config, spoke, backendApi }: BridgeServiceConstructorParams<Keys>) {
     this.config = config;
     this.hubProvider = hubProvider;
     this.spoke = spoke;

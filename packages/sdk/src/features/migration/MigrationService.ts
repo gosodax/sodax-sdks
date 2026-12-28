@@ -64,10 +64,10 @@ export type MigrationRevertParams<K extends SpokeChainKey> = UnifiedBnUSDMigrate
 export const SupportedMigrationTokens = ['bnUSD'] as const;
 export type MigrationTokens = (typeof SupportedMigrationTokens)[number];
 
-export type MigrationServiceConstructorParams = {
+export type MigrationServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: HubProvider;
   config: ConfigService;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
 };
 
 /**
@@ -82,7 +82,7 @@ export class MigrationService<in Keys extends SpokeChainKey = SpokeChainKey> {
   readonly config: ConfigService;
   readonly spoke: SpokeService<Keys>;
 
-  constructor({ hubProvider, config, spoke }: MigrationServiceConstructorParams) {
+  constructor({ hubProvider, config, spoke }: MigrationServiceConstructorParams<Keys>) {
     this.hubProvider = hubProvider;
     this.bnUSDMigrationService = new BnUSDMigrationService({ hubProvider, config });
     this.relayerApiEndpoint = config.relay.relayerApiEndpoint;

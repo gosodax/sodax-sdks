@@ -222,9 +222,10 @@ export type GetQuoteParams = SolverIntentQuoteRequest & {
   partnerFee?: PartnerFee;
 };
 
-export type SwapServiceConstructorParams = {
+export type SwapServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   config: ConfigService;
-  spoke: SpokeService;
+  /** Acts on the chains of `Keys` and on the hub. Written as two, so that `Keys` is inferred from the spoke as it is. */
+  spoke: SpokeService<Keys> & SpokeService<HubChainKey>;
   hubProvider: HubProvider;
   backendApi: BackendApiService;
   /** @deprecated Use `swaps.with({ useBackendSubmitTx })` on the entry handed to `new Sodax`. When set, it wins over config. */
@@ -346,7 +347,13 @@ export class SwapService<in Keys extends SpokeChainKey = SpokeChainKey> {
     return this.config.swapPartnerFee;
   }
 
-  public constructor({ config, hubProvider, spoke, backendApi, useBackendSubmitTx }: SwapServiceConstructorParams) {
+  public constructor({
+    config,
+    hubProvider,
+    spoke,
+    backendApi,
+    useBackendSubmitTx,
+  }: SwapServiceConstructorParams<Keys>) {
     this.solver = config.solver;
     this.relayerApiEndpoint = config.relay.relayerApiEndpoint;
     this.config = config;
@@ -1340,7 +1347,7 @@ export class SwapService<in Keys extends SpokeChainKey = SpokeChainKey> {
           ok: true,
           value: {
             tx: txResult satisfies TxReturnType<SonicChainKey, boolean> as DepositReturnType<K, Raw>,
-            intent: { ...intent, feeAmount } as Intent & FeeAmount,
+            intent: { ...intent, feeAmount },
             relayData: { address: intent.creator, payload: data },
           },
         };
@@ -1395,7 +1402,7 @@ export class SwapService<in Keys extends SpokeChainKey = SpokeChainKey> {
         ok: true,
         value: {
           tx: txResult.value,
-          intent: { ...intent, feeAmount } as Intent & FeeAmount,
+          intent: { ...intent, feeAmount },
           relayData: { address: intent.creator, payload: data },
         },
       };

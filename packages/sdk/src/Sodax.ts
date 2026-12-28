@@ -166,6 +166,8 @@ class SodaxInstance {
 
   public readonly hubProvider: HubProvider;
   public readonly spoke: SpokeService;
+  /** Where the type of an instance states its chain keys. Only typed: it is never set. */
+  declare public readonly '~listedChainKeys': undefined;
 
   constructor(options: OptionsOf<Chains, Features>) {
     assertListing(options);
@@ -228,21 +230,23 @@ type ChainKeysMaybeListedIn<C> = HubChainKey | ChainKeysOf<MaybeListed<C> & Chai
 
 /**
  * What the type of an instance states about its chain keys: those it certainly acts on, and those it may.
- * Only typed, never set at run time. It makes the type exact: an instance that may act on more chains is refused.
+ * It makes the type exact: an instance that may act on more chains is refused, and so is a type that does not say.
  */
-type StatesChainKeys<Certain, Maybe> = { readonly '~listedChainKeys'?: (certain: Certain) => Maybe };
+type StatesChainKeys<Certain, Maybe> = {
+  readonly '~listedChainKeys': ((certain: Certain) => Maybe) | undefined;
+};
 
 /** `sodax.spoke` without the services of the chain types that are not listed. */
-type SpokeOf<C> = ([UnlistedChainTypes<C>] extends [never]
+type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never]
   ? SpokeService
-  : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<UnlistedChainTypes<C>>>) &
-  StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>>;
+  : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<UnlistedChainTypes<C>>>;
 
 /** The type of an instance. With no arguments it is the one that lists everything, as in v2. */
 export type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = Omit<
   SodaxInstance,
-  FeatureName | 'spoke'
-> & { readonly spoke: SpokeOf<C> } & Pick<FeatureServices<ChainKeysListedIn<C>>, Listed<F> & FeatureName>;
+  FeatureName | 'spoke' | '~listedChainKeys'
+> & { readonly spoke: SpokeOf<C> } & StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>> &
+  Pick<FeatureServices<ChainKeysListedIn<C>>, Listed<F> & FeatureName>;
 
 type SodaxConstructor = new <C extends Chains, F extends Features>(options: SodaxOptions<C, F>) => Sodax<C, F>;
 
@@ -256,18 +260,20 @@ type ListsChains = { readonly spoke: Pick<SpokeService, 'isListed'> };
  * The chain keys an instance of type `S` certainly acts on, as its type states them.
  * For a union of instance types they are the keys every member has.
  */
-export type ListedChainKey<S extends ListsChains> =
-  S['spoke'] extends StatesChainKeys<infer Certain extends SpokeChainKey, unknown> ? Certain : never;
+export type ListedChainKey<S extends ListsChains> = [S] extends [
+  StatesChainKeys<infer Certain extends SpokeChainKey, unknown>,
+]
+  ? Certain
+  : never;
 
 /** `S` where a yes and a no prove the same list: the keys it may act on are those it certainly does, and not all. */
-type NamesOneList<S extends ListsChains> =
-  S['spoke'] extends StatesChainKeys<infer Certain, infer Maybe>
-    ? [Maybe] extends [Certain]
-      ? [SpokeChainKey] extends [Certain]
-        ? never
-        : S
-      : never
-    : never;
+type NamesOneList<S extends ListsChains> = [S] extends [StatesChainKeys<infer Certain, infer Maybe>]
+  ? [Maybe] extends [Certain]
+    ? [SpokeChainKey] extends [Certain]
+      ? never
+      : S
+    : never
+  : never;
 
 /**
  * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key

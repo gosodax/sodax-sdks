@@ -42,10 +42,10 @@ export type WithdrawHubAssetAction<K extends SpokeChainKey, Raw extends boolean>
   WithdrawHubAssetParams<K>
 >;
 
-export type RecoveryServiceConstructorParams = {
+export type RecoveryServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   config: ConfigService;
   hubProvider: HubProvider;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
 };
 
 /**
@@ -57,7 +57,7 @@ export class RecoveryService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly config: ConfigService;
   private readonly spoke: SpokeService<Keys>;
 
-  public constructor({ config, hubProvider, spoke }: RecoveryServiceConstructorParams) {
+  public constructor({ config, hubProvider, spoke }: RecoveryServiceConstructorParams<Keys>) {
     this.config = config;
     this.hubProvider = hubProvider;
     this.spoke = spoke;

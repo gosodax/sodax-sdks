@@ -172,10 +172,10 @@ export type StakingConfig = {
   maxPenalty: bigint; // percentage (1-100)
 };
 
-export type StakingServiceConstructorParams = {
+export type StakingServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: EvmHubProvider;
   config: ConfigService;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
 };
 
 /**
@@ -188,7 +188,7 @@ export class StakingService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly config: ConfigService;
   private readonly spoke: SpokeService<Keys>;
 
-  constructor({ hubProvider, config, spoke }: StakingServiceConstructorParams) {
+  constructor({ hubProvider, config, spoke }: StakingServiceConstructorParams<Keys>) {
     this.hubProvider = hubProvider;
     this.relayerApiEndpoint = config.relay.relayerApiEndpoint;
     this.config = config;
