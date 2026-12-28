@@ -46,6 +46,7 @@ import {
   type ListedChainKey,
   type SpokeChainKey,
   type SwapActionParams,
+  type SwapService,
 } from '@sodax/sdk';
 import { evm } from '@sodax/sdk/chains/evm';
 import { swaps } from '@sodax/sdk/features/swaps';
@@ -61,11 +62,28 @@ function limitOn(chainKey: SpokeChainKey, token: string) {
   if (!isListedChainKey(sodax, chainKey)) return undefined;
   return sodax.spoke.getLimit(token, chainKey);
 }
+
+// Code shared between apps takes the feature service, typed for the chains it calls.
+const swapWith = (service: SwapService<AppChainKey>, vars: SwapActionParams<AppChainKey>) => service.swap(vars);
+swapWith(sodax.swaps, vars);
 ```
 
-Starting a swap on a Solana chain is a compile error on this instance, and a swap from Base that pays out on Solana compiles. A call from JavaScript, or with a chain key the compiler cannot see through, is refused at run time as before: `VALIDATION_FAILED` with `context.reason` set to `chain-not-listed`.
+Starting a swap on a Solana chain is a compile error on this instance, and a swap from Base that pays out on Solana compiles.
 
-`isListedChainKey` narrows a chain key, not an object built with one: params typed for any chain key, such as `SwapActionParams<SpokeChainKey>`, stay wide, so narrow the key first and build the params from it. It asks the instance and narrows by its type, and the two agree because an instance type is exact: an instance that lists more, such as one made from `@sodax/sdk/all`, is refused where an app's own type is required. Code shared between apps takes the feature service it needs, such as `SwapService`, which is accepted from an instance that lists more. A value typed as a union of instance types that list different chains has no single `swap` to call, as each member types it by its own chains: build one instance from one `chains` value, or take the feature service typed for the chains both list, such as `SwapService<ListedChainKey<typeof sodax>>`. A chain type under an optional key of `chains`, or one that only some members of a union type of `chains` have, is not typed as listed, like its service. Where the type does not name one list the guard answers and narrows nothing, because a yes or a no proves less there: a type that lists every chain type, an instance built from an optional chain entry, a union of instance types that list different chains, and a type that is not an instance type. The type of an instance follows the type of its `chains` record, so keep that record's own type: a record annotated with fewer entries than it holds builds an instance that lists more than its type says, and the guard then says yes for a chain the type leaves out. The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
+A status read, `getDetailedStatus` on swaps, bridge and leverage yield, takes a source on any chain that settles through the intent relay. It takes a source on an MPC-relay chain only when that chain type is listed, because the record is read through the chain type.
+
+A call from JavaScript, or with a chain key the compiler cannot see through, is refused at run time before any request. A feature method fails with `VALIDATION_FAILED` and `context.reason` set to `chain-not-listed`, on its own or as the `cause` of the method's own error code. A `sodax.spoke` method fails with an `Error` that names the chain type to add. A status read fails with `LOOKUP_FAILED`.
+
+Four rules keep the compiler and the instance in step:
+
+- **Narrow the key, then build the params.** `isListedChainKey` narrows a chain key, not an object built with one: params typed for any chain key, such as `SwapActionParams<SpokeChainKey>`, stay wide.
+- **Build one instance from one `chains` value, and keep that value's own type.** A chain type under an optional key, or one that only some members of a union type of `chains` have, is not typed as listed, like its service: to call from it, build the instance where it is known to be listed. A record annotated with fewer entries than it holds builds an instance that lists more than its type says, and the guard then says yes for a chain the type leaves out.
+- **Pass an instance as `typeof sodax`.** An instance type is exact: an instance that lists more, such as one made from `@sodax/sdk/all`, is refused where an app's own type is required.
+- **Shared code takes a feature service typed for its chains**, such as `SwapService<AppChainKey>`. It accepts the service of any instance that lists at least those chains and refuses one that lists fewer. `SwapService` with no argument is the service of an instance that lists everything. A value typed as a union of instance types that list different chains has no single `swap` to call, so take its service as `SwapService<ListedChainKey<typeof sodax>>`, which is typed for the chains every member lists.
+
+The guard answers and narrows nothing where the type does not name one list, because a yes or a no proves less there: `Sodax` with no arguments or an instance made from `@sodax/sdk/all`, an instance built from an optional chain entry, a union of instance types that list different chains, and a type that is not an instance type.
+
+The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
 
 ### Settings
 
