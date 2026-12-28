@@ -312,7 +312,12 @@ export class SpokeService<in Keys extends SpokeChainKey = SpokeChainKey> {
 
   /** Whether this instance acts on `chainKey`: the hub, and every chain of a chain type it was given. */
   public isListed(chainKey: SpokeChainKey): boolean {
-    return this.contracts[chainKey] !== undefined;
+    return this.contractOf(chainKey) !== undefined;
+  }
+
+  /** The contract of a listed chain. Only a key of its own counts: `constructor` is no chain. */
+  private contractOf<K extends SpokeChainKey>(chainKey: K) {
+    return Object.hasOwn(this.contracts, chainKey) ? this.contracts[chainKey] : undefined;
   }
 
   /** The chain type a call that acts on `chainKey` lacks. A listed chain lacks none, and so does a key that is no chain. */
@@ -342,7 +347,7 @@ export class SpokeService<in Keys extends SpokeChainKey = SpokeChainKey> {
 
   /** The contract that serves `chainKey`, which types every call on it by that key. */
   private chain<K extends SpokeChainKey>(chainKey: K): ChainContract<K> {
-    const contract = this.contracts[chainKey];
+    const contract = this.contractOf(chainKey);
     if (contract) return contract;
     // Only an untyped caller gets past this: `getChainType` throws for a key that is not a chain, as it always did.
     const missing = this.missingChainType(chainKey);
@@ -358,7 +363,7 @@ export class SpokeService<in Keys extends SpokeChainKey = SpokeChainKey> {
    * A key that is no chain answers none of them, as a chain with nothing to do.
    */
   public ask<K extends SpokeChainKey>(chainKey: K): ChainQuestions<K> {
-    const contract = this.contracts[chainKey];
+    const contract = this.contractOf(chainKey);
     if (contract) return contract;
     const missing = this.missingChainType(chainKey);
     if (missing) throw new Error(notListed(missing, chainKey));
