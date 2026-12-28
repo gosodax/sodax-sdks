@@ -43,6 +43,7 @@ import {
   type SpokeChainKey,
   type XToken,
   isBitcoinChainKey,
+  isBitcoinMpcChainKey,
 } from '@sodax/dapp-kit';
 import {
   getXChainType,
@@ -56,6 +57,7 @@ import { formatUnits, parseUnits } from 'viem';
 import { PartnerFeeFields, usePartnerFeeDraft } from '@/components/shared/PartnerFeeFields';
 import { useAppStore } from '@/zustand/useAppStore';
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
+import { signAndSendBitcoin, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
 import { formatMutationFailureMessage, formatTokenAmount, rescaleTokenAmount } from '@/lib/utils';
 import type { BridgeApiOrder } from '@/components/bridge-api/OrderStatus';
 import { BRIDGE_API_MAX_PARTNER_FEE_BPS, effectiveBridgeApiBaseUrl } from '@/lib/sodaxSettings';
@@ -357,7 +359,8 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
   const fromBalance = sideBalance(fromChainKey, fromToken, sourceBitcoin.tradingBalance, fromBalances);
   const toBalance = sideBalance(toChainKey, toToken, destBitcoin.tradingBalance, toBalances);
 
-  const isSourceSignable = isSignableBridgeApiChain(fromChainKey) || isBitcoinChainKey(fromChainKey);
+  const isSourceSignable =
+    isSignableBridgeApiChain(fromChainKey) || isBitcoinChainKey(fromChainKey) || isBitcoinMpcChainKey(fromChainKey);
 
   const handleOpenDialog = () => {
     setApproveError(null);
@@ -405,7 +408,8 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
     setIsBridging(true);
     try {
       // 1. The API builds the unsigned spoke-deposit tx + relay envelope.
-      const created = await createBridgeIntent({ body: bridgeBody, apiConfig: bridgeApiConfig });
+      const body = await withBitcoinPublicKey(bridgeBody, sourceWalletProvider);
+      const created = await createBridgeIntent({ body, apiConfig: bridgeApiConfig });
       if (!created.ok) {
         setBridgeError(formatMutationFailureMessage(created.error, 'Create bridge intent failed'));
         return;
@@ -429,6 +433,9 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
           relayData: { address: relayData.address as Hex, payload: relayData.payload as Hex },
           accessToken: session.accessToken,
         });
+      } else if (isBitcoinMpcChainKey(fromChainKey)) {
+        const { rpcUrl } = sodax.config.getChainConfig(ChainKeys.BITCOIN_MPC_MAINNET);
+        spokeTxHash = await signAndSendBitcoin({ tx, walletProvider: sourceWalletProvider, rpcUrl });
       } else {
         spokeTxHash = await signAndBroadcastBridgeApiTx({
           chainKey: fromChainKey,
@@ -448,7 +455,8 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
       };
       const submitted = await submitTx({ request, apiConfig: bridgeApiConfig });
       if (!submitted.ok) {
-        setBridgeError(formatMutationFailureMessage(submitted.error, 'Submit tx failed'));
+        const message = formatMutationFailureMessage(submitted.error, 'Submit tx failed');
+        setBridgeError(`Sent as ${spokeTxHash}, but not submitted. Do not pay again. ${message}`);
         return;
       }
 

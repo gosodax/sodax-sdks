@@ -40,6 +40,7 @@ import {
   runApprovalPlan,
   ChainKeys,
   isBitcoinChainKey,
+  isBitcoinMpcChainKey,
   isStacksChainKey,
 } from '@sodax/dapp-kit';
 import { useQuery } from '@tanstack/react-query';
@@ -53,6 +54,7 @@ import {
 } from '@sodax/wallet-sdk-react';
 import { buildOrderSummary, type Order } from '@/components/swaps/OrderStatus';
 import { appendOrder } from '@/lib/orderHistory';
+import { signAndSendBitcoin, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
 import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { loadSwapsApiSelection, saveSwapsApiSelection } from '@/components/swaps-api/lib/lastSelection';
 import { toIntentRequest, toXToken } from '@/components/swaps-api/lib/mappers';
@@ -386,9 +388,10 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
   // Whether the dispatcher can sign+broadcast on the selected source chain (see
   // lib/signAndBroadcast.ts for the chains the wallet-provider interfaces can't serve yet).
-  // Bitcoin source isn't handled by the wallet-only dispatcher — it routes through the Bound
-  // trading-wallet path in handleSwap — but it is still a signable source for the demo.
-  const isSourceSignable = isSignableSwapsApiChain(srcChainKey) || isBitcoinChainKey(srcChainKey);
+  // Bitcoin sources aren't handled by the wallet-only dispatcher — handleSwap signs them on their
+  // own paths — but they are still signable sources for the demo.
+  const isSourceSignable =
+    isSignableSwapsApiChain(srcChainKey) || isBitcoinChainKey(srcChainKey) || isBitcoinMpcChainKey(srcChainKey);
 
   const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: srcChainKey });
 
@@ -462,9 +465,12 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
     setSwapError(null);
     setIsSwapping(true);
+    let sentTxHash: string | undefined;
     try {
       // 1. The API builds the unsigned create-intent tx + intent + relay data.
-      const { tx, intent, relayData } = await swapsApi.createIntent(intentParams);
+      const { tx, intent, relayData } = await swapsApi.createIntent(
+        await withBitcoinPublicKey(intentParams, sourceWalletProvider),
+      );
 
       // 2. Sign + broadcast on the source chain.
       let spokeTxHash: string;
@@ -484,6 +490,9 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           relayData: { address: relayData.address as Hex, payload: relayData.payload as Hex },
           accessToken: session.accessToken,
         });
+      } else if (isBitcoinMpcChainKey(snapshotChainKey)) {
+        const { rpcUrl } = sodax.config.getChainConfig(ChainKeys.BITCOIN_MPC_MAINNET);
+        spokeTxHash = await signAndSendBitcoin({ tx, walletProvider: sourceWalletProvider, rpcUrl });
       } else {
         spokeTxHash = await signAndBroadcastSwapsApiTx({
           chainKey: snapshotChainKey,
@@ -491,6 +500,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           walletProvider: sourceWalletProvider,
         });
       }
+
+      sentTxHash = spokeTxHash;
 
       // 3. Hand the tx back to the API for relay + solver post-execution.
       const request: SubmitTxRequestV2 = {
@@ -522,7 +533,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       );
       setOpen(false);
     } catch (error) {
-      setSwapError(formatSwapsApiError(error, 'Swap failed'));
+      const message = formatSwapsApiError(error, 'Swap failed');
+      setSwapError(sentTxHash ? `Sent as ${sentTxHash}, but not submitted. Do not pay again. ${message}` : message);
     } finally {
       setIsSwapping(false);
     }

@@ -3,7 +3,7 @@
 // neither @sodax/dapp-kit nor @sodax/sdk ship a utility for this step. Ported from the swaps-api
 // demo dispatcher (feature-agnostic over `RawTxReturnType`); only the symbol names differ.
 //
-// Bitcoin is the one chain not handled here: its 2-of-2 Bound Exchange trading wallet needs the
+// Bitcoin is not handled here: `bitcoin-mpc` pays through `lib/bitcoinMpc.ts`, and `bitcoin` (Bound) needs the
 // SDK's BitcoinSpokeService.signAndSubmitRawTransaction (sign → Bound co-sign + broadcast), which
 // BridgeCard calls directly with the client's Bound session.
 //
