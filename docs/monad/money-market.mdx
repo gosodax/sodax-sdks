@@ -1,0 +1,85 @@
+---
+title: "Money Market on Monad"
+description: "Cross-network lending and borrowing from Monad: supply, borrow, repay, and withdraw against collateral sourced on any SODAX network."
+icon: sack-dollar
+---
+
+Fragmented money markets mean lower capital efficiency and worse rates. The SODAX money market pools lending liquidity on the hub while letting users act from any supported network, including Monad. A user can supply tokens from Monad and borrow on another network, or borrow into their Monad account against collateral held elsewhere, without your product running its own lending infrastructure.
+
+Four actions, all through `sodax.moneyMarket`: `supply`, `borrow`, `withdraw`, `repay`. Each has a complete one-call form (handles settlement end to end) and a `create*Intent` form when you want the transaction only. On Monad the two directions look different to your user:
+
+- **Supply and repay** send a plain transfer to a deposit address the MPC relay derives, like a [swap deposit](/monad/swaps#approvals). No approval.
+- **Borrow and withdraw** ask the user to sign a message with their EVM wallet. Nothing is sent on Monad for that step; the relay acts on the signed authorization.
+
+Native MON is not a money market asset ([Mainnet Deployments](/developers/deployments/mainnet#monad)). Read the Monad money market list at runtime, as below, or see [Networks & Assets](/monad/networks-and-assets).
+
+## Supply from Monad
+
+{/* example: monad/money-market.ts#supply */}
+```typescript
+import { ChainKeys, Sodax } from '@sodax/sdk';
+
+const sodax = new Sodax();
+
+// find() returns XToken | undefined, so narrow before using the address
+const monadTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.MONAD_MAINNET);
+const usdc = monadTokens.find(t => t.symbol === 'USDC');
+if (!usdc) throw new Error('USDC is not a supported money-market token on Monad');
+
+const userMonadAddress = await walletProvider.getWalletAddress();
+
+// A plain ERC-20 transfer to a relay deposit address: no approval step
+const supplyResult = await sodax.moneyMarket.supply({
+  params: {
+    srcChainKey: ChainKeys.MONAD_MAINNET,
+    srcAddress: userMonadAddress,
+    token: usdc.address,
+    amount: 100n * 10n ** BigInt(usdc.decimals), // 100 USDC
+    action: 'supply',
+  },
+  walletProvider, // IEvmWalletProvider, narrowed by srcChainKey
+});
+```
+
+## Borrow to Monad
+
+`dstChainKey` and `dstAddress` default to the source, but any supported network can be the destination. That is the cross-network story in one parameter: collateral supplied from one network, borrowed liquidity delivered to another.
+
+{/* example: monad/money-market.ts#borrow */}
+```typescript
+// The user signs a message; nothing is sent on Monad for this step
+const borrowResult = await sodax.moneyMarket.borrow({
+  params: {
+    srcChainKey: ChainKeys.MONAD_MAINNET, // where the caller acts from
+    srcAddress: userMonadAddress,
+    token: usdc.address, // token on the destination network
+    amount: 50n * 10n ** BigInt(usdc.decimals), // 50 USDC
+    action: 'borrow',
+    dstChainKey: ChainKeys.MONAD_MAINNET, // deliver on Monad
+    dstAddress: userMonadAddress,
+  },
+  walletProvider,
+});
+
+if (borrowResult.ok) {
+  // From Monad there is no source tx: keep the relay's trackingId instead
+  const { trackingId, dstChainTxHash } = borrowResult.value;
+  console.log('Borrowed. Tracking id:', trackingId, 'payout tx:', dstChainTxHash);
+}
+```
+
+A borrow or withdraw from Monad has no source-chain transaction, so it resolves to the relay's `trackingId` and the payout transaction instead of a transaction pair. Keep the `trackingId`: it is the handle for following or resuming that withdrawal.
+
+`withdraw` and `repay` follow the same shape. Repay is a transfer like supply; withdraw is a signed message like borrow.
+
+## Building a lending UI
+
+`sodax.moneyMarket.data` exposes what you need for rates, positions, and health factors without extra indexing. See [Data Retrieval and Formatting](/developers/packages/foundation/sdk/functional-modules/money_market#data-retrieval-and-formatting).
+
+## Error handling
+
+The module returns typed results. Discriminate on `result.error.code` (`'RELAY_TIMEOUT'`, `'EXECUTION_FAILED'`, …) with structured context on `result.error.context`. When a supply or repay from Monad fails after the transfer was sent, the error carries `context.srcTxHash`; when a borrow or withdraw fails after the relay accepted the signed message, it carries `context.trackingId`. Resume from those rather than repeating the original call. The steps are in [Lend / Borrow (Money Market)](/developers/packages/foundation/sdk/functional-modules/money_market).
+
+---
+
+Full reference, including intent-only methods, gas estimation, and the per-method error-code table: [Lend / Borrow (Money Market)](/developers/packages/foundation/sdk/functional-modules/money_market).

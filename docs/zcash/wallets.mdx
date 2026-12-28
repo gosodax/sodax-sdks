@@ -1,0 +1,59 @@
+---
+title: "Zcash Wallets"
+description: "Noir Wallet in React, a private key in Node.js, and every other network's wallets through one interface, with @sodax/wallet-sdk-react or a direct provider."
+icon: wallet
+---
+
+import HttpApiWalletsNote from '/snippets/http-api-wallets-note.mdx';
+
+Welcoming cross-network users means supporting the wallets they already use. On Zcash, the React package connects Noir Wallet; on the networks your users arrive from, it is MetaMask, Phantom, Lobstr, and more. SODAX gives you both through one interface, so wallet plumbing never becomes the integration.
+
+<HttpApiWalletsNote />
+
+Every Zcash wallet provider works with a transparent `t1…` address. Deposits are paid from the account's transparent funds, and withdrawals are authorized with a `signmessage` signature from the same address key.
+
+## React apps: `@sodax/wallet-sdk-react`
+
+The React package wraps each chain family's wallet behind a uniform connector interface with a single persisted store. For Zcash its connector is Noir Wallet, read from the extension the user has installed.
+
+```bash
+pnpm add @sodax/wallet-sdk-react
+```
+
+Mount `SodaxWalletProvider` with a `ZCASH` entry next to the chains you already serve. Chains are opt-in. An `rpcUrl` under `ZCASH.chains[ChainKeys.ZCASH_MAINNET]` makes balances read an address-indexed node; without one, the package reads the connected Noir account's transparent balance. Deposits still need the SDK's own Zcash RPC (see the [Quickstart](/zcash/quickstart#2-point-the-sdk-at-a-zcash-node)).
+
+Connect and read accounts with the same three hooks as every other chain family, passing `xChainType: 'ZCASH'`: `useXConnectors` lists the Noir Wallet connector, `useXConnect` connects it, and `useXAccount` returns the transparent address. The [@sodax/wallet-sdk-react quick start](/developers/packages/connection/wallet-sdk-react#quick-start) has the full provider and hook setup.
+
+### Bridging to SDK calls
+
+`useWalletProvider` returns a browser-mode `ZcashWalletProvider` ready to pass into any `@sodax/sdk` method. The [swap](/zcash/swaps) and [money market](/zcash/money-market) calls take it directly. Noir Wallet cannot sign a transaction the SDK builds, so in this mode the wallet builds, signs, and broadcasts the ZEC payment itself, and the SDK checks which output paid the deposit address.
+
+## Scripts and backends: `ZcashWalletProvider`
+
+Outside React, construct the provider from `@sodax/wallet-sdk-core` directly. With a private key, the SDK builds the Zcash transaction from the address's unspent outputs and the provider signs it locally:
+
+{/* example: zcash/wallet-provider.ts#private-key */}
+```typescript
+import { ZcashWalletProvider } from '@sodax/wallet-sdk-core';
+
+// A 32-byte secp256k1 key as hex. Node.js only; never ship a private key to a browser.
+const walletProvider = new ZcashWalletProvider({ privateKey: zcashPrivateKey });
+
+const srcAddress = await walletProvider.getWalletAddress(); // the mainnet t1… address
+```
+
+To use another browser wallet, adapt its API to the `ZcashWalletLike` shape (`getAddress`, `sendTransfer`, `signMessage`) and pass it as `wallet`:
+
+{/* example: zcash/wallet-provider.ts#browser */}
+```typescript
+// `wallet` adapts your wallet's API to getAddress, sendTransfer and signMessage.
+const browserWalletProvider = new ZcashWalletProvider({ wallet: zcashWallet });
+```
+
+The SDK refuses a deposit when the wallet's active account is not the `srcAddress` it was asked to pay from, before any ZEC moves. The full contract for both modes is in [`zcash/types.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-core/src/wallet-providers/zcash/types.ts).
+
+---
+
+- Full React reference: [@sodax/wallet-sdk-react](/developers/packages/connection/wallet-sdk-react)
+- Zcash provider modes: [@sodax/wallet-sdk-core, Zcash](/developers/packages/connection/wallet-sdk-core#zcash)
+- Every chain family's providers: [Setup Wallet Providers](/developers/how-to/wallet_providers)

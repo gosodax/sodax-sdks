@@ -85,21 +85,26 @@ fillable yet. Reading the API means a network or token shows up when the backend
 version bumps, and not before.
 
 A page opts in with a `data-sodax-config` element. Whatever you put inside it is the
-fallback and survives a failed request, so make it a pointer to the endpoint — never a copy
-of the table, which is the drift this replaces.
+fallback and survives a failed request, so make it a pointer to the live list — never a copy
+of it, which is the drift this replaces. A count falls back to a floor (`20+`), never the exact
+number, so listing a token or network changes no page.
 
 ```mdx
 <div data-sodax-config="swap-tokens" />          {/* add data-chain="solana" for one network */}
 <div data-sodax-config="money-market-tokens" />
 <div data-sodax-config="chains" />
-<span data-sodax-config="chain-names" data-type="EVM" data-exclude="sonic">Ethereum, …</span>
-<span data-sodax-config="count" data-metric="networks">22</span>
+<span data-sodax-config="chain-names" data-type="EVM" data-exclude="sonic">see the live network list</span>
+<span data-sodax-config="count" data-metric="networks">20+</span>
 <span data-sodax-config="version">—</span>
 ```
 
-`data-metric` takes `networks`, `reserve-assets`, `swap-tokens`, `money-market-tokens`, and
-the per-network `chain-swap-tokens` / `chain-money-market-tokens` with `data-chain`. The
+`data-metric` takes `networks`, `reserve-assets`, `swap-tokens` and `money-market-tokens`. The
 chain views also accept `data-type` (`EVM` / `non-EVM`) and a comma-separated `data-exclude`.
+`HIDDEN_CHAINS` in `config-tables.js` drops a network from the chain and token views and their
+counts on every page; reserve assets and the hub's own vault tokens are not filtered.
+
+Show a count once, where the number is the point. A guide links the live table instead of
+repeating its size.
 
 Two consequences worth knowing: live values are not in the search index or `llms.txt`, so
 keep the surrounding prose meaningful on its own; and agents should be sent to the config

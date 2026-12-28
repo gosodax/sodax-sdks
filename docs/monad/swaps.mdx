@@ -1,0 +1,180 @@
+---
+title: "Swaps on Monad"
+description: "Intent-based cross-network swaps from a Monad perspective: one transfer to a relay deposit address, solver-filled, settled across networks."
+icon: rotate
+---
+
+SODAX swaps are intents, not bridges. Your user sends one transfer on Monad that funds the intent, and the intent declares what they want on the destination network. Solvers fill it; the SODAX MPC relay carries the deposit from Monad to the hub (Sonic), and the solver delivers on the destination. If nothing fills, the intent expires and you settle its refund; see [Refund after expiry](#refund-after-expiry).
+
+From your side it is one SDK call. From your user's side it is one wallet prompt.
+
+## What this looks like on Monad
+
+- **Source**: the deposit is an ordinary EVM transfer on Monad mainnet (chain ID 143): native MON, or an ERC-20 `transfer`, sent to a deposit address the MPC relay derives for that one deposit. `ChainKeys.MONAD_MAINNET` (`'monad'`) identifies the network everywhere in the SDK.
+- **Reach**: any solver-compatible asset on any SODAX network is a valid destination. The [on-Monad asset list](/monad/networks-and-assets) only bounds what users hold on Monad itself, not what they can swap into.
+- **Tokens**: MON is the native gas token and uses the zero address in the SDK config; every other Monad asset is an ERC-20 token. Read addresses and decimals from the SDK config; never hard-code them.
+- **Settlement**: output lands on the destination network at `dstAddress`, whichever network that is. A payout to Monad is a release from the MPC relay to that address, which must be an EIP-55 checksummed or all-lowercase address.
+
+## Deposits and approvals {#approvals}
+
+There is no approval step on Monad. SODAX has no contract on Monad to grant an allowance to: the deposit is a direct transfer to the relay's deposit address, for MON and ERC-20 tokens alike. There is no source allowance on Monad, so `isAllowanceValid` never asks for an approval. It can still return `false` when a recipient cannot receive the token, for example a missing Stellar or XRP Ledger trustline.
+
+The recipient in your user's wallet prompt is that deposit address. It is derived for each deposit, so it differs from swap to swap; that is expected.
+
+## Quoting
+
+The solver API quotes both directions:
+
+{/* example: monad/swap.ts#quote */}
+```typescript
+// 10 MON, built from the token's own decimals
+const inputAmount = 10n * 10n ** BigInt(mon.decimals);
+
+// Quote: 10 MON -> USDC on Base
+const quoteResult = await sodax.swaps.getQuote({
+  token_src: mon.address,
+  token_dst: usdcBase.address,
+  token_src_blockchain_id: ChainKeys.MONAD_MAINNET,
+  token_dst_blockchain_id: ChainKeys.BASE_MAINNET,
+  amount: inputAmount,
+  quote_type: 'exact_input',
+} satisfies SolverIntentQuoteRequest);
+
+if (!quoteResult.ok) throw new Error('Quote failed');
+const { quoted_amount } = quoteResult.value;
+```
+
+`getQuote` deducts any configured partner fee before quoting, so `quoted_amount` is the net output the user actually receives.
+
+## Fees
+
+Using SODAX is free to integrate. Two fees can apply to a trade:
+
+- **Protocol fee**: 0.01% to 0.1% of the input, depending on the route the solver takes. It is already included in the quote, along with the gas cost of delivering the tokens. `getSolverFee(inputAmount)` returns the maximum (0.1%).
+- **Your fee**: optional platform fee on top, set by you and paid to you. It is the only fee you control. Configure it at SDK setup and check it with `getPartnerFee(inputAmount)`. See [Monetize SDK](/developers/how-to/monetize_sdk). A fee auto-swap cannot pay out to Monad, so collect it on another network.
+
+The user also pays Monad gas, in MON, for the deposit transfer.
+
+## Executing
+
+Prefer `swap()`. It sends the deposit on Monad, waits for the MPC relay to settle it on the hub, and notifies the solver. The [Quickstart](/monad/quickstart#4-quote-and-swap) has the complete call. `swap()` from Monad skips the backend submit-tx path and settles the deposit itself; see [Backend 2-step submit](/developers/packages/foundation/sdk/functional-modules/swaps#backend-2-step-submit).
+
+Three rules apply to every intent from Monad:
+
+- **A deadline is required.** It is what makes an unfilled intent refundable, and `createIntent` refuses an intent from Monad without one before anything is sent.
+- **No cancellation.** `cancelIntent` refuses an intent from Monad, so a refund is only possible after the deadline; see [Refund after expiry](#refund-after-expiry). Limit orders, which have no deadline, are refused from Monad too.
+- **No partial fills.** `createIntent` refuses `allowPartialFill: true` on a swap to or from Monad.
+
+Track progress with `getDetailedStatus` and the source transaction hash. Orchestrating manually with `createIntent`? Settle the deposit with `sodax.spoke.settle` instead of the intent relay; see the [Intent Relay API](/developers/packages/foundation/sdk/tooling-modules/intent_relay_api) page.
+
+## Delivery into Monad
+
+On a swap into Monad, `solved` means the solver filled the intent on the hub. The tokens reach the user in a separate release on Monad, and `waitForIntentDelivery` waits for it. Pass the intent's `dstAddress` as `recipient`:
+
+{/* example: monad/delivery.ts#delivery */}
+```typescript
+import { ChainKeys, summarizeSwapStatus } from '@sodax/sdk';
+
+// srcTxHash and srcChainKey: intentDeliveryInfo from swap(); recipientOnMonad: the intent's dstAddress
+const status = await sodax.swaps.getDetailedStatus({ srcChainKey, srcTxHash });
+const summary = status.ok ? summarizeSwapStatus(status.value) : undefined;
+
+if (summary?.state === 'solved' && summary.fillTxHash) {
+  // On a Monad destination the fill is a hub tx; the payout is a separate release on Monad
+  const delivery = await sodax.swaps.waitForIntentDelivery({
+    chainId: ChainKeys.MONAD_MAINNET,
+    fillTxHash: summary.fillTxHash,
+    recipient: recipientOnMonad,
+  });
+  if (delivery.ok) console.log('Paid out on Monad:', delivery.value.dstTxHash);
+}
+```
+
+Over the HTTP API, a payout to Monad is a relay release, not a packet: read `result.releaseTxHash` from `GET /swaps/submit-tx/status` instead of calling `POST /swaps/intents/packet`. Both are defined in the [Swaps API OpenAPI reference](https://api.sodax.com/v1/swaps/docs).
+
+## Recovering a stalled swap
+
+If `swap()` from Monad fails after the transfer was sent, the error carries `context.srcTxHash`. The deposit is already on its way; finish it instead of starting a new swap. Wait for its hub mint with `sodax.spoke.monad.waitForDeposit`, then send the hub mint hash to `postExecution`:
+
+{/* example: mpc-relay/recover.ts#recover */}
+```typescript
+import type { Hex, Sodax } from '@sodax/sdk';
+
+const isHubHash = (hash: string | undefined): hash is Hex => hash !== undefined && /^0x[0-9a-fA-F]{64}$/.test(hash);
+
+/** Resumes a swap from the original deposit's transaction hash. Never sends a second deposit. */
+export async function resumeSwap(sodax: Sodax, source: 'monad' | 'zcash', srcTxHash: string): Promise<Hex> {
+  // Re-notifies the relay and waits for the hub mint of the deposit that was already sent.
+  const deposit = await sodax.spoke[source].waitForDeposit(srcTxHash);
+  if (!deposit.ok) {
+    throw new Error('Deposit not settled yet: back off and call again with the same hash', { cause: deposit.error });
+  }
+
+  const hubMintHash = deposit.value.txs.hubMint?.hash;
+  if (!isHubHash(hubMintHash)) throw new Error('Deposit record has no hub mint hash yet');
+
+  // Tells the solver the intent is live on the hub. Then poll getDetailedStatus with the original srcTxHash.
+  const notified = await sodax.swaps.postExecution({ intent_tx_hash: hubMintHash });
+  if (!notified.ok) {
+    throw new Error('Solver notification failed: retry with the same hub hash', { cause: notified.error });
+  }
+  return hubMintHash;
+}
+```
+
+After the solver is notified, poll `getDetailedStatus` with the original source hash. Never send a second deposit for the same swap. The full recovery steps, with the error codes that lead here, are in [Swaps: error handling](/developers/packages/foundation/sdk/functional-modules/swaps).
+
+## Refund after expiry
+
+SODAX cancels an unfilled intent on the hub once its deadline has passed. The refund then reaches your user as a separate payout on Monad, which the MPC relay makes once it is notified of that cancel. Do not count on the notification having happened: settle the refund yourself with `sodax.spoke.settleHubRelease`, passing the `txHash` of the intent record's `intent-cancelled` event:
+
+{/* example: mpc-relay/refund.ts#refund */}
+```typescript
+import type { Sodax } from '@sodax/sdk';
+
+// The record types its events as unknown, so narrow the cancel before reading its hash.
+const isCancelEvent = (event: unknown): event is { txHash: string } =>
+  typeof event === 'object' &&
+  event !== null &&
+  'eventType' in event &&
+  event.eventType === 'intent-cancelled' &&
+  'txHash' in event &&
+  typeof event.txHash === 'string';
+
+/** Settles the refund of an expired swap and returns its payout hash, or undefined while no cancel is recorded. */
+export async function settleRefund(
+  sodax: Sodax,
+  source: 'monad' | 'zcash',
+  srcTxHash: string,
+): Promise<string | undefined> {
+  // The hub mint of the original deposit is the transaction the intent record is keyed by.
+  const deposit = await sodax.spoke[source].waitForDeposit(srcTxHash);
+  if (!deposit.ok) throw new Error('Deposit not settled: check the cause', { cause: deposit.error });
+
+  const hubMintHash = deposit.value.txs.hubMint?.hash;
+  if (!hubMintHash) throw new Error('Deposit record has no hub mint hash yet');
+
+  const record = await sodax.api.getIntentByTxHash(hubMintHash);
+  if (!record.ok) throw new Error('Intent record unavailable: retry', { cause: record.error });
+
+  // SODAX cancels an expired intent on the hub. Until that is recorded, there is no refund to settle.
+  const cancel = record.value.events.find(isCancelEvent);
+  if (!cancel) return undefined;
+
+  // Notifies the relay of the cancel and waits for the payout on the source network.
+  const refund = await sodax.spoke.settleHubRelease(cancel.txHash, source);
+  if (!refund.ok)
+    throw new Error('Refund not settled: check the cause, then call again', { cause: refund.error.cause });
+  return refund.value.dstChainTxHash;
+}
+```
+
+`undefined` means no cancel is recorded, so check that the swap was not filled and try again later. How a cancelled intent reads in `getDetailedStatus` is in [The solver answer is reconciled](/developers/packages/foundation/sdk/functional-modules/swaps#the-solver-answer-is-reconciled).
+
+## Error handling
+
+Operations return `Result<T>` instead of throwing. The core methods (`swap`, `createIntent`, `postExecution`) return a typed `SodaxError` union you can `switch` on by `error.code`.
+
+---
+
+Full reference, including raw mode, limit orders, cancellation, and the complete error-code table: [Swaps](/developers/packages/foundation/sdk/functional-modules/swaps).

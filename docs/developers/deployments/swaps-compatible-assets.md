@@ -4,7 +4,7 @@ description: Assets (tokens) supported for swaps by solvers on mainnet.
 icon: coins
 ---
 
-The tables on this page are read live from the backend config API — `GET https://api.sodax.com/v2/be/config/all` — the same configuration solvers and the app resolve against.
+The tables on this page are read live from the backend config API — `GET https://api.sodax.com/v2/be/config/all` — the same configuration solvers and the app resolve against. Some networks are left out of these docs; the API response has the full list.
 
 That endpoint, not an SDK release, is what makes a token swappable: an SDK version can list a token before the backend serves it, so a token appears here at the moment it is actually fillable, when the backend config version bumps.
 

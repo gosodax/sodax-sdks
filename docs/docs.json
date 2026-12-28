@@ -206,6 +206,19 @@
                 ]
               },
               {
+                "group": "Zcash",
+                "icon": "z",
+                "pages": [
+                  "zcash/index",
+                  "zcash/quickstart",
+                  "zcash/swaps",
+                  "zcash/money-market",
+                  "zcash/wallets",
+                  "zcash/networks-and-assets",
+                  "zcash/faq"
+                ]
+              },
+              {
                 "group": "EVM networks",
                 "icon": "layer-group",
                 "pages": [
@@ -398,6 +411,19 @@
                       "robinhood-chain/wallets",
                       "robinhood-chain/networks-and-assets",
                       "robinhood-chain/faq"
+                    ]
+                  },
+                  {
+                    "group": "Monad",
+                    "icon": "m",
+                    "pages": [
+                      "monad/index",
+                      "monad/quickstart",
+                      "monad/swaps",
+                      "monad/money-market",
+                      "monad/wallets",
+                      "monad/networks-and-assets",
+                      "monad/faq"
                     ]
                   }
                 ]
