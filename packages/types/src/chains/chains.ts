@@ -399,7 +399,7 @@ export const baseChainInfo = {
     },
   },
   [ChainKeys.BITCOIN_MAINNET]: {
-    name: 'Bitcoin',
+    name: 'Bitcoin (Bound)',
     key: ChainKeys.BITCOIN_MAINNET,
     type: 'BITCOIN',
     chainId: 'bitcoin',
@@ -571,7 +571,7 @@ export const baseChainInfo = {
     },
   },
   [ChainKeys.BITCOIN_MPC_MAINNET]: {
-    name: 'Bitcoin (MPC)',
+    name: 'Bitcoin',
     key: ChainKeys.BITCOIN_MPC_MAINNET,
     type: 'BITCOIN_MPC',
     // The relay's internal routing id for Bitcoin; RadFi Bitcoin keeps its own key and id.

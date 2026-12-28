@@ -24,7 +24,7 @@ wallet connections — the list is `EXECUTABLE_CHAIN_TYPES` in `src/lib/executio
 route must be executable to use the in-widget signing flow. The destination is the connected account
 for its chain family; same-family swaps use that family's connected account.
 
-**Bitcoin** is deliberately excluded: it settles through a funded Bound trading wallet rather than a
+**Bitcoin (Bound)** is deliberately excluded: it settles through a funded Bound trading wallet rather than a
 signed swaps-API payload, so it is a separate flow rather than another connector.
 
 The swaps API supplies the wider network/token list. Other routes remain available for quotes, with
