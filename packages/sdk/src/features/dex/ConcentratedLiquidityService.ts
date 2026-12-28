@@ -269,11 +269,11 @@ export type ClServiceConstructorParams = {
  * relay; the unprefixed variants also wait for the hub packet.
  * @namespace SodaxFeatures
  */
-export class ClService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class ClService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly relayerApiEndpoint: HttpUrl;
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  private readonly spoke: SpokeService<Keys>;
 
   constructor({ hubProvider, config, spoke }: ClServiceConstructorParams) {
     this.config = config;

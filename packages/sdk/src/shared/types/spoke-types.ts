@@ -5,6 +5,7 @@ import type {
   Hex,
   HubAddress,
   HubChainKey,
+  MpcRelayChainKey,
   SpokeChainKey,
   TxReturnType,
   GetChainType,
@@ -188,6 +189,11 @@ export type SpokeIsAllowanceValidParamsStellar<K extends StellarChainKey = Stell
   };
 
 type OtherSpokeChainKey = Exclude<SpokeChainKey, HubChainKey | EvmSpokeOnlyChainKey | StellarChainKey>;
+
+/** Where a status read may start: any intent-relay chain, and each MPC-relay chain of `Keys`, read through its chain type. */
+export type StatusSourceChainKey<Keys extends SpokeChainKey = SpokeChainKey> =
+  | Keys
+  | Exclude<SpokeChainKey, MpcRelayChainKey>;
 
 export type SpokeIsAllowanceValidParamsOther<K extends OtherSpokeChainKey = OtherSpokeChainKey> =
   SpokeIsAllowanceValidParamsCommon & {

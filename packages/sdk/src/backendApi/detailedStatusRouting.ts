@@ -8,6 +8,7 @@ import {
 import type { DepositRecord } from '../shared/services/mpcRelay/MpcRelayApiService.js';
 import type { SpokeService } from '../shared/services/spoke/SpokeService.js';
 import type { PacketData } from '../shared/types/relay-types.js';
+import type { StatusSourceChainKey } from '../shared/types/spoke-types.js';
 import { IntentEventTypeSchema } from './backendApiSchemas.js';
 import type { IntentResponse } from './BackendApiService.js';
 import { isFillEvent } from './guards.js';
@@ -100,11 +101,11 @@ export type MintedDepositResult =
   | { ok: false; cause: unknown; budgetable: boolean };
 
 /** `undefined` for intent-relay chains; an unminted deposit is budgetable since the relay reports unknown ones as `pending`. */
-export async function resolveMintedMpcDeposit(params: {
-  srcChainKey: SpokeChainKey;
+export async function resolveMintedMpcDeposit<Keys extends SpokeChainKey>(params: {
+  srcChainKey: StatusSourceChainKey<Keys>;
   srcTxHash: string;
   backendAnswered: boolean;
-  spoke: SpokeService;
+  spoke: Pick<SpokeService<Keys>, 'getMpcRelayDeposit'>;
 }): Promise<MintedDepositResult | undefined> {
   const deposit = await params.spoke.getMpcRelayDeposit(params.srcChainKey, params.srcTxHash);
   if (!deposit) return undefined;
@@ -133,7 +134,7 @@ export type PaidHubReleaseResult =
 export async function resolvePaidHubRelease(params: {
   hubTxHash: string;
   backendAnswered: boolean;
-  spoke: SpokeService;
+  spoke: Pick<SpokeService, 'getHubRelease'>;
 }): Promise<PaidHubReleaseResult | undefined> {
   const release = await params.spoke.getHubRelease(params.hubTxHash);
   if (!release) return undefined;
@@ -147,12 +148,12 @@ export async function resolvePaidHubRelease(params: {
 }
 
 /** Minted deposit on an MPC-relay chain, delivered packet on any other. */
-export async function resolveDeliveredHubTxHash(params: {
-  srcChainKey: SpokeChainKey;
+export async function resolveDeliveredHubTxHash<Keys extends SpokeChainKey>(params: {
+  srcChainKey: StatusSourceChainKey<Keys>;
   srcTxHash: string;
   relayerApiEndpoint: HttpUrl;
   backendAnswered: boolean;
-  spoke: SpokeService;
+  spoke: Pick<SpokeService<Keys>, 'getMpcRelayDeposit'>;
 }): Promise<DeliveredHubTxResult> {
   const minted = await resolveMintedMpcDeposit(params);
   if (minted) return minted.ok ? { ok: true, hubTxHash: minted.hubTxHash } : minted;

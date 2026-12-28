@@ -146,7 +146,7 @@ function backendRelaysBridge(srcChainKey: SpokeChainKey, dstChainKey: SpokeChain
   return !isMpcRelayChainKey(srcChainKey) && !(dstChainKey !== undefined && isMpcRelayChainKey(dstChainKey));
 }
 
-export class BridgeService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class BridgeService<in Keys extends SpokeChainKey = SpokeChainKey> {
   public readonly hubProvider: HubProvider;
   public readonly config: ConfigService;
   public readonly spoke: SpokeService<Keys>;
@@ -915,7 +915,7 @@ export class BridgeService<Keys extends SpokeChainKey = SpokeChainKey> {
    * A rejected API key surfaces as-is; `DETAILED_STATUS_NOT_DELIVERED` is the miss to bound with a retry budget.
    */
   public async getDetailedStatus(
-    params: DetailedBridgeStatusKey,
+    params: DetailedBridgeStatusKey<Keys>,
     config?: RequestOverrideConfig,
   ): Promise<Result<DetailedBridgeStatus, BridgeDetailedStatusError>> {
     try {

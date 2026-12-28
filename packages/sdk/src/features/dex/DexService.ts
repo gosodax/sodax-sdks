@@ -15,7 +15,7 @@ export type DexServiceConstructorParams = {
  * DEX facade: `assetService` (pool-token wrap/unwrap) and `clService` (concentrated liquidity); pools live on the hub.
  * @namespace SodaxFeatures
  */
-export class DexService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class DexService<in Keys extends SpokeChainKey = SpokeChainKey> {
   public readonly assetService: AssetService<Keys>;
   public readonly clService: ClService<Keys>;
 

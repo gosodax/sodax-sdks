@@ -40,6 +40,11 @@ if (isListedChainKey(oneOfTwo, fromARoute)) listed.spoke.getLimit(TOKEN, fromARo
 declare const onBase: SwapActionParams<typeof ChainKeys.BASE_MAINNET>;
 // @ts-expect-error a union of instance types that list different chains has no single `swap` to call
 oneOfTwo.swaps.swap(onBase);
+const needsEverySwap = (service: SwapService) => service;
+// @ts-expect-error a service typed for the listed chains is not the service of an instance that lists everything
+needsEverySwap(listed.swaps);
+// @ts-expect-error the record of an MPC-relay source is read through its chain type, which is not listed
+listed.swaps.getDetailedStatus({ srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash: '' });
 const needsEvm = (sodax: typeof listed) => sodax.swaps;
 // @ts-expect-error an instance type is exact: one that lists more is refused where an app's own type is required
 needsEvm(new Sodax({ chains: { evm, solana }, features: { swaps } }));

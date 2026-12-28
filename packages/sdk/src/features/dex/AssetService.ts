@@ -91,7 +91,7 @@ export type AssetServiceConstructorParams = {
  * Wraps spoke tokens into the pools' StatATokens (spoke token → hub vault token → ERC-4626 StatAToken) and back.
  * @namespace SodaxFeatures
  */
-export class AssetService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class AssetService<in Keys extends SpokeChainKey = SpokeChainKey> {
   public readonly relayerApiEndpoint: HttpUrl;
   public readonly hubProvider: HubProvider;
   public readonly spoke: SpokeService<Keys>;

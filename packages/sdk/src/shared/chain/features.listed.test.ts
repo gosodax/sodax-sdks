@@ -110,7 +110,7 @@ const from = (chainKey: SpokeChainKey): never => untyped({ params: { srcChainKey
 
 const HUB_ONLY = 'Acts on the hub alone, and refuses any other source as it always did.';
 const STATUS =
-  'Reads the status of a transaction, and fails with LOOKUP_FAILED alone. The record of an MPC-relay source is read through its chain type, where the door refuses.';
+  'Reads the status of a transaction, and fails with LOOKUP_FAILED alone. Its source is typed by `StatusSourceChainKey`: the record of an MPC-relay source is read through its chain type, where the door refuses.';
 const DESTINATION = 'Its chain is a destination: delivering to a chain needs no entry.';
 
 const ROWS: Record<string, Row | string> = {

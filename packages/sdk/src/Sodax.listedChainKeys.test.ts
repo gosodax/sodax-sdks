@@ -13,6 +13,20 @@ const { swaps } = features;
 const evmAlone = new Sodax({ chains: { evm }, features: { swaps } });
 const evmAndSolana = new Sodax({ chains: { evm, solana }, features: { swaps } });
 const everything = new Sodax({ chains, features });
+const solanaAlone = new Sodax({ chains: { solana }, features: { swaps } });
+const mayListSolana = (chains: { evm: typeof evm; solana?: typeof solana }) =>
+  new Sodax({ chains, features: { swaps } });
+/** Every feature whose service takes the chain a call acts on. `sponsoring` needs stellar, and `partners` acts on the hub. */
+const actingFeatures = {
+  swaps,
+  moneyMarket: features.moneyMarket,
+  dex: features.dex,
+  migration: features.migration,
+  bridge: features.bridge,
+  staking: features.staking,
+  recovery: features.recovery,
+  leverageYield: features.leverageYield,
+};
 
 const TOKEN = '0x0000000000000000000000000000000000000000';
 const NOT_LISTED = 'is not in `chains`';
@@ -130,8 +144,6 @@ describe('an instance type is exact', () => {
   });
 
   it('refuses an instance built from an optional chain entry, which may act on more', () => {
-    const mayListSolana = (chains: { evm: typeof evm; solana?: typeof solana }) =>
-      new Sodax({ chains, features: { swaps } });
     const without = mayListSolana({ evm });
     // @ts-expect-error the instance may list solana
     expect(takesApp(without)).toBe(without);
@@ -143,6 +155,68 @@ describe('an instance type is exact', () => {
     const takesSwaps = (swapService: typeof evmAlone.swaps) => swapService;
     expect(takesSwaps(evmAndSolana.swaps)).toBe(evmAndSolana.swaps);
     expect(takesSwaps(everything.swaps)).toBe(everything.swaps);
+  });
+
+  it('refuses a service typed for fewer chains where one typed for more is required', () => {
+    // @ts-expect-error the service acts on fewer chains than every chain
+    const wide: SwapService = evmAlone.swaps;
+    // @ts-expect-error the service has no solana
+    const more: typeof evmAndSolana.swaps = evmAlone.swaps;
+    // @ts-expect-error the spoke acts on fewer chains than every chain
+    const wideSpoke: SpokeService = evmAlone.swaps.spoke;
+    expect([wide, more, wideSpoke]).toEqual([evmAlone.swaps, evmAlone.swaps, evmAlone.spoke]);
+  });
+
+  it('refuses the service of an instance that lists other chains, for every feature that acts on a chain', () => {
+    const onSolana = new Sodax({ chains: { solana }, features: actingFeatures });
+    const sodax = new Sodax({ chains: { evm }, features: actingFeatures });
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const swapService: typeof sodax.swaps = onSolana.swaps;
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const moneyMarket: typeof sodax.moneyMarket = onSolana.moneyMarket;
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const dex: typeof sodax.dex = onSolana.dex;
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const assets: typeof sodax.dex.assetService = onSolana.dex.assetService;
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const liquidity: typeof sodax.dex.clService = onSolana.dex.clService;
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const migration: typeof sodax.migration = onSolana.migration;
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const bridge: typeof sodax.bridge = onSolana.bridge;
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const staking: typeof sodax.staking = onSolana.staking;
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const recovery: typeof sodax.recovery = onSolana.recovery;
+    // @ts-expect-error an instance that lists solana alone acts on other chains
+    const leverageYield: typeof sodax.leverageYield = onSolana.leverageYield;
+    const refused = [swapService, moneyMarket, dex, assets, liquidity, migration, bridge, staking, recovery];
+    expect([...refused, leverageYield].every(service => typeof service === 'object')).toBe(true);
+  });
+
+  it('leaves out a chain entry that is only ever unset, as the instance does', () => {
+    const unset = new Sodax({ chains: { evm, solana: undefined }, features: { swaps } });
+    expect(takesApp(unset)).toBe(unset);
+    const sameKeys: Same<ListedChainKey<typeof unset>, ListedChainKey<typeof evmAlone>> = true;
+    expect([sameKeys, unset.spoke.isListed(ChainKeys.SOLANA_MAINNET)]).toEqual([true, false]);
+  });
+});
+
+describe('the source of a status read', () => {
+  const { bridge } = features;
+  const sodax = new Sodax({ chains: { evm }, features: { swaps, bridge } });
+  const srcTxHash = '0x';
+
+  it('is any chain on the intent relay, and an MPC-relay chain only where its chain type is listed', () => {
+    const onSolana = () => sodax.bridge.getDetailedStatus({ srcChainKey: ChainKeys.SOLANA_MAINNET, srcTxHash });
+    const onTron = () =>
+      // @ts-expect-error the record of an MPC-relay source is read through its chain type, which is not listed
+      sodax.bridge.getDetailedStatus({ srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash });
+    const swapOnTron = () =>
+      // @ts-expect-error the record of an MPC-relay source is read through its chain type, which is not listed
+      sodax.swaps.getDetailedStatus({ srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash });
+    const onEverything = () => everything.bridge.getDetailedStatus({ srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash });
+    expect([onSolana, onTron, swapOnTron, onEverything].every(read => typeof read === 'function')).toBe(true);
   });
 });
 
@@ -192,9 +266,6 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     expect(keyLength(evmAloneAsV2, ChainKeys.SOLANA_MAINNET)).toBe(ChainKeys.SOLANA_MAINNET.length);
   });
 
-  const mayListSolana = (chains: { evm: typeof evm; solana?: typeof solana }) =>
-    new Sodax({ chains, features: { swaps } });
-
   it('does not count a chain type under an optional key, like its service', async () => {
     const without = mayListSolana({ evm });
 
@@ -206,7 +277,6 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
   });
 
   it('narrows nothing on a union of instance types that list different chains', () => {
-    const solanaAlone = new Sodax({ chains: { solana }, features: { swaps } });
     const answer = (sodax: typeof evmAlone | typeof solanaAlone | typeof evmAndSolana, key: SpokeChainKey) => {
       if (isListedChainKey(sodax, key)) {
         const afterYes: Same<typeof key, SpokeChainKey> = true;
@@ -229,7 +299,6 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
   });
 
   it('gives a union of instance types the chain keys every member has', () => {
-    const solanaAlone = new Sodax({ chains: { solana }, features: { swaps } });
     type Apart = ListedChainKey<typeof evmAlone | typeof solanaAlone>;
     type Within = ListedChainKey<typeof evmAlone | typeof evmAndSolana>;
     const hubAlone: Same<Apart, typeof ChainKeys.SONIC_MAINNET> = true;

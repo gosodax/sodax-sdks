@@ -182,11 +182,11 @@ export type StakingServiceConstructorParams = {
  * SODA staking into the hub xSoda ERC-4626 vault; unstake carries a linear penalty until the period elapses.
  * `create*Intent` methods submit the spoke tx only; the top-level methods also relay to the hub and wait for the packet.
  */
-export class StakingService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class StakingService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly hubProvider: EvmHubProvider;
   private readonly relayerApiEndpoint: HttpUrl;
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  private readonly spoke: SpokeService<Keys>;
 
   constructor({ hubProvider, config, spoke }: StakingServiceConstructorParams) {
     this.hubProvider = hubProvider;

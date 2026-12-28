@@ -27,7 +27,8 @@ const withSettings: Sodax = new Sodax({
 });
 
 const listed = new Sodax({ chains: { evm }, features: { swaps } });
-const swapService: SwapService = listed.swaps;
+const swapService: SwapService<ListedChainKey<typeof listed>> = listed.swaps;
+const v2SwapService: SwapService = everything.swaps;
 const evmService: EvmSpokeService = listed.spoke.evm;
 const sameType: Sodax<{ evm: typeof evm }, { swaps: typeof swaps }> = listed;
 
@@ -45,6 +46,8 @@ const notNarrowedByItsCalls = (
   chainKey: SpokeChainKey,
 ) => (isListedChainKey(sodax, chainKey) ? 0 : chainKey.length);
 const onOwnSpoke = listed.swaps.spoke.getLimit(TOKEN, ChainKeys.BASE_MAINNET);
+const statusFromSolana = () => listed.swaps.getDetailedStatus({ srcChainKey: ChainKeys.SOLANA_MAINNET, srcTxHash: '' });
+const swapWith = (service: SwapService<ListedChainKey<typeof listed>>) => service.swap<typeof ChainKeys.BASE_MAINNET>;
 type ListsMore = Sodax<{ evm: typeof evm; solana: typeof solana }, { swaps: typeof swaps }>;
 const sharedSwaps = (sodax: typeof listed | ListsMore): SwapService<ListedChainKey<typeof listed>> => sodax.swaps;
 
@@ -55,6 +58,7 @@ export const accepted = [
   everything,
   withSettings,
   swapService,
+  v2SwapService,
   evmService,
   sameType,
   ownChainKey,
@@ -64,6 +68,9 @@ export const accepted = [
   notNarrowed,
   notNarrowedByItsCalls,
   onOwnSpoke,
+  statusFromSolana,
+  swapWith(listed.swaps),
+  swapWith(everything.swaps),
   sharedSwaps,
   swapOnOwnChain,
   needsEvm(listed),

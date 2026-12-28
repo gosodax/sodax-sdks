@@ -205,7 +205,7 @@ const isReserveBorrowable = (configuration: bigint): boolean =>
  * Money market supply/borrow/withdraw/repay, relayed from any spoke to the Aave-style pool on the hub.
  * @namespace SodaxFeatures
  */
-export class MoneyMarketService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class MoneyMarketService<in Keys extends SpokeChainKey = SpokeChainKey> {
   readonly hubProvider: HubProvider;
   readonly config: ConfigService;
   readonly spoke: SpokeService<Keys>;
@@ -234,7 +234,7 @@ export class MoneyMarketService<Keys extends SpokeChainKey = SpokeChainKey> {
   ): Promise<Result<GetEstimateGasReturnType<K>, MoneyMarketGasEstimationError>> {
     try {
       this.spoke.assertListed(params.chainKey, mmInvariant, { field: 'chainKey' });
-      const result = (await this.spoke.estimateGas(params)) as Result<GetEstimateGasReturnType<K>>;
+      const result = await this.spoke.estimateGas(params);
       if (result.ok) return result;
       return {
         ok: false,

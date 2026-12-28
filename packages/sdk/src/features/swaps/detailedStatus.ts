@@ -6,9 +6,10 @@ import {
   type SubmitTxStatusDataV2,
 } from '@sodax/types';
 import { isHex } from 'viem';
+import type { StatusSourceChainKey } from '../../shared/types/spoke-types.js';
 
-export type DetailedSwapStatusKey = {
-  srcChainKey: SpokeChainKey;
+export type DetailedSwapStatusKey<Keys extends SpokeChainKey = SpokeChainKey> = {
+  srcChainKey: StatusSourceChainKey<Keys>;
   srcTxHash: string;
 };
 

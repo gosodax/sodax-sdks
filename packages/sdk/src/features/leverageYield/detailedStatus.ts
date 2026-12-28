@@ -1,8 +1,9 @@
 import type { Hex, SolverIntentStatusResponse, SpokeChainKey, SubmitTxStatusDataV2 } from '@sodax/types';
+import type { StatusSourceChainKey } from '../../shared/types/spoke-types.js';
 
 /** The backend submit-tx record's key. */
-export type DetailedLeverageYieldStatusKey = {
-  srcChainKey: SpokeChainKey;
+export type DetailedLeverageYieldStatusKey<Keys extends SpokeChainKey = SpokeChainKey> = {
+  srcChainKey: StatusSourceChainKey<Keys>;
   srcTxHash: string;
 };
 

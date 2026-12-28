@@ -75,7 +75,7 @@ export type MigrationServiceConstructorParams = {
  * `migrate*` methods relay to the hub and wait; `createMigrate*Intent` only submit the spoke deposit.
  * @namespace SodaxFeatures
  */
-export class MigrationService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class MigrationService<in Keys extends SpokeChainKey = SpokeChainKey> {
   readonly bnUSDMigrationService: BnUSDMigrationService;
   readonly hubProvider: HubProvider;
   readonly relayerApiEndpoint: HttpUrl;

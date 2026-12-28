@@ -323,7 +323,7 @@ function invalidCancelSender(
 }
 
 /** Intent-based swaps: spoke intent relayed to the Sonic hub, filled by the solver on the destination chain. */
-export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class SwapService<in Keys extends SpokeChainKey = SpokeChainKey> {
   readonly hubProvider: HubProvider;
   readonly config: ConfigService;
   /** Typed for the listed chains and the hub, which every instance acts on. */
@@ -359,7 +359,7 @@ export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
   public async estimateGas<C extends Keys>(params: EstimateGasParams<C>): Promise<Result<GetEstimateGasReturnType<C>>> {
     try {
       this.spoke.assertListed(params.chainKey, swapInvariant, { field: 'chainKey' });
-      return await (this.spoke.estimateGas(params) as Promise<Result<GetEstimateGasReturnType<C>>>);
+      return await this.spoke.estimateGas(params);
     } catch (error) {
       return { ok: false, error };
     }
@@ -458,7 +458,7 @@ export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
    * A reconciled cancel reads `FAILED`; don't offer a cancel for it. See `docs/SWAPS.md` § Get Detailed Status.
    */
   public async getDetailedStatus(
-    params: DetailedSwapStatusKey,
+    params: DetailedSwapStatusKey<Keys>,
   ): Promise<Result<DetailedSwapStatus, DetailedStatusError>> {
     try {
       const record = await this.backendApi.swaps.getSubmitTxStatus({
@@ -504,7 +504,7 @@ export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
 
   /** Hub tx hash the solver is keyed on: the source tx on the hub, else from the delivered packet / MPC deposit record. */
   private async resolveHubTxHash(
-    key: DetailedSwapStatusKey,
+    key: DetailedSwapStatusKey<Keys>,
     backendAnswered: boolean,
   ): Promise<Result<Hex, DetailedStatusError>> {
     let hubTxHash = key.srcTxHash;
@@ -1394,7 +1394,7 @@ export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
       return {
         ok: true,
         value: {
-          tx: txResult.value satisfies DepositReturnType<K, Raw> as DepositReturnType<K, Raw>,
+          tx: txResult.value,
           intent: { ...intent, feeAmount } as Intent & FeeAmount,
           relayData: { address: intent.creator, payload: data },
         },
@@ -1413,10 +1413,7 @@ export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
     _params: LimitOrderActionParams<K, false>,
   ): Promise<Result<SwapResponse, SwapError>> {
     const { timeout, skipSimulation } = _params;
-    const params: CreateIntentParams<K> = {
-      ..._params.params,
-      deadline: 0n,
-    } as CreateIntentParams<K>;
+    const params: CreateIntentParams<K> = { ..._params.params, deadline: 0n };
 
     return this.swap<K>({
       ..._params,
@@ -1429,15 +1426,9 @@ export class SwapService<Keys extends SpokeChainKey = SpokeChainKey> {
   public async createLimitOrderIntent<K extends Keys, Raw extends boolean>(
     _params: LimitOrderActionParams<K, Raw>,
   ): Promise<Result<CreateIntentResult<K, Raw>, SwapCreateIntentError>> {
-    const limitOrderParams: CreateIntentParams<K> = {
-      ..._params.params,
-      deadline: 0n,
-    } as const as CreateIntentParams<K>;
+    const limitOrderParams: CreateIntentParams<K> = { ..._params.params, deadline: 0n };
 
-    return this.createIntent({
-      ..._params,
-      params: limitOrderParams,
-    } as SwapActionParams<K, Raw>);
+    return this.createIntent({ ..._params, params: limitOrderParams });
   }
 
   public async cancelLimitOrder<K extends Keys>(

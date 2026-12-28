@@ -88,6 +88,7 @@ import type {
   SettleParams,
   SettlementDirection,
   SettlementFailure,
+  StatusSourceChainKey,
 } from '../../types/spoke-types.js';
 import type { MpcWithdrawalSettlement, Settlement, TxHashPair } from '../../types/types.js';
 import { relayTxAndWaitPacket, submitTransaction } from '../intentRelay/IntentRelayApiService.js';
@@ -262,7 +263,7 @@ function missingFarSideHash(detail: string): { ok: false; error: SettlementFailu
 
 export type { ReleaseRecipientReadiness } from '../../../delivery/Delivery.js';
 
-export class SpokeService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class SpokeService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly hubProvider: EvmHubProvider;
   private readonly config: ConfigService;
   private readonly contracts: { readonly [K in SpokeChainKey]?: ChainContract<K> };
@@ -419,9 +420,7 @@ export class SpokeService<Keys extends SpokeChainKey = SpokeChainKey> {
    * Unsigned approval txs. `resetTx` is present only when a stale allowance must be cleared, and must be
    * mined before `approveTx` is valid.
    */
-  public async buildApproveTxs<K extends Keys>(
-    params: SpokeApproveParams<K, true>,
-  ): Promise<Result<ApprovalTxs<K>>> {
+  public async buildApproveTxs<K extends Keys>(params: SpokeApproveParams<K, true>): Promise<Result<ApprovalTxs<K>>> {
     try {
       const { approval, request } = this.approvalOf<K>(params);
       if (!approval) {
@@ -436,9 +435,7 @@ export class SpokeService<Keys extends SpokeChainKey = SpokeChainKey> {
     }
   }
 
-  public async estimateGas<C extends Keys>(
-    params: EstimateGasParams<C>,
-  ): Promise<Result<GetEstimateGasReturnType<C>>> {
+  public async estimateGas<C extends Keys>(params: EstimateGasParams<C>): Promise<Result<GetEstimateGasReturnType<C>>> {
     try {
       const value = await this.chain(params.chainKey).operations.estimateGas(params);
       return { ok: true, value };
@@ -623,9 +620,7 @@ export class SpokeService<Keys extends SpokeChainKey = SpokeChainKey> {
    * Multi-token {@link getWalletBalance}. An unreadable token is logged and reported as `0n`; fails only when the
    * whole batch is unusable (invalid chain, a shared round-trip failed, or no token could be read).
    */
-  public async getWalletBalances<C extends Keys>(
-    params: GetBalancesParams<C>,
-  ): Promise<Result<WalletBalanceMap>> {
+  public async getWalletBalances<C extends Keys>(params: GetBalancesParams<C>): Promise<Result<WalletBalanceMap>> {
     try {
       const value = await this.chain(params.srcChainKey).operations.getWalletBalances(params);
       return { ok: true, value };
@@ -1014,7 +1009,10 @@ export class SpokeService<Keys extends SpokeChainKey = SpokeChainKey> {
   }
 
   /** One read of an inbound MPC-relay deposit's record, or `undefined` when the chain rides the intent relay. */
-  public async getMpcRelayDeposit(chainKey: Keys, tx: string): Promise<Result<DepositRecord> | undefined> {
+  public async getMpcRelayDeposit(
+    chainKey: StatusSourceChainKey<Keys>,
+    tx: string,
+  ): Promise<Result<DepositRecord> | undefined> {
     return this.getMpcRelayService(chainKey)?.getDepositRecord(tx);
   }
 

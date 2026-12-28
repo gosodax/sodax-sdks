@@ -52,10 +52,10 @@ export type RecoveryServiceConstructorParams = {
  * Recovers assets stranded in a user's hub wallet when a cross-chain flow fails mid-flight.
  * @namespace SodaxFeatures
  */
-export class RecoveryService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class RecoveryService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  private readonly spoke: SpokeService<Keys>;
 
   public constructor({ config, hubProvider, spoke }: RecoveryServiceConstructorParams) {
     this.config = config;

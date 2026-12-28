@@ -468,10 +468,11 @@ export type LeverageYieldServiceConstructorParams = {
  * Treats lsoda* vault shares as solver-tradeable tokens: deposits and withdrawals are intents run by `vaultSwap`,
  * keeping vault concerns off the generic swap surface. `getEffectiveApr` is LSD-aware; `getApr` is AAVE-only.
  */
-export class LeverageYieldService<Keys extends SpokeChainKey = SpokeChainKey> {
+export class LeverageYieldService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  /** Typed for the listed chains and the hub, which every instance acts on. */
+  private readonly spoke: SpokeService<Keys | HubChainKey>;
   private readonly backendApi: BackendApiService;
 
   /** Read live off `ConfigService` so config and behavior can never disagree. Default ON. */
@@ -1268,7 +1269,7 @@ export class LeverageYieldService<Keys extends SpokeChainKey = SpokeChainKey> {
   }
 
   /** Backend submit-tx when enabled, falling back to {@link fallbackVaultSwapSteps} on any non-success. */
-  private async completeVaultSwap<K extends SpokeChainKey>(
+  private async completeVaultSwap<K extends Keys>(
     _params: VaultSwapActionParams<K, false>,
     created: CreateVaultIntentResult<K, false>,
   ): Promise<Result<VaultSwapResponse, LeverageYieldSwapError>> {
@@ -1290,7 +1291,7 @@ export class LeverageYieldService<Keys extends SpokeChainKey = SpokeChainKey> {
   }
 
   /** Client-side completion: verify, relay to the hub (unless the source is the hub), notify the solver. */
-  private async fallbackVaultSwapSteps<K extends SpokeChainKey>(
+  private async fallbackVaultSwapSteps<K extends Keys>(
     _params: VaultSwapActionParams<K, false>,
     created: CreateVaultIntentResult<K, false>,
     timeoutMs: number,
@@ -1557,7 +1558,7 @@ export class LeverageYieldService<Keys extends SpokeChainKey = SpokeChainKey> {
    * solver answer via the relayed hub tx. A rejected API key is surfaced, not routed. `config.apiKey` keys every leg.
    */
   public async getDetailedStatus(
-    params: DetailedLeverageYieldStatusKey,
+    params: DetailedLeverageYieldStatusKey<Keys>,
     config?: RequestOverrideConfig,
   ): Promise<Result<DetailedLeverageYieldStatus, LeverageYieldDetailedStatusError>> {
     try {
@@ -1605,7 +1606,7 @@ export class LeverageYieldService<Keys extends SpokeChainKey = SpokeChainKey> {
 
   /** Hub tx the solver is keyed on: the source tx on the hub, else from the delivered relay packet / MPC record. */
   private async resolveHubTxHash(
-    key: DetailedLeverageYieldStatusKey,
+    key: DetailedLeverageYieldStatusKey<Keys>,
     backendAnswered: boolean,
   ): Promise<Result<Hex, LeverageYieldDetailedStatusError>> {
     let hubTxHash: string = key.srcTxHash;
@@ -3022,7 +3023,7 @@ export class LeverageYieldService<Keys extends SpokeChainKey = SpokeChainKey> {
   }
 
   /** Verifies the source tx and, off the hub, relays it and waits for the hub side. */
-  private async settleHubWalletMessage<K extends SpokeChainKey>(
+  private async settleHubWalletMessage<K extends Keys>(
     srcTxHash: string,
     relayData: RelayExtraData,
     baseCtx: { srcChainKey: K; action: LeverageYieldAction },
