@@ -112,6 +112,7 @@ All money market exec methods use a single `SpokeExecActionParams`-shaped object
   - `dstAddress?: string` — optional destination address (defaults to `srcAddress`)
 - **`walletProvider`**: The wallet provider for the source chain. Required when `raw` is `false` (or omitted); forbidden when `raw: true`. The type is automatically narrowed to the correct interface for the given `srcChainKey` (e.g. `IEvmWalletProvider` for EVM chains).
 - **`raw`**: (Optional, default `false`) When `true`, returns unsigned transaction data instead of executing. When `true`, `walletProvider` must not be passed. Used in `create*Intent` and `approve` methods.
+- **`extras.srcPublicKey`**: (Supply and repay only) The signer public key in hex. **Required** with `raw: true` from Stacks, and from MPC Bitcoin when paying from a `bc1p…` address, because the address does not reveal the key the unsigned tx is built from. Omitting it fails with `VALIDATION_FAILED` (`context.field: 'srcPublicKey'`).
 - **`skipSimulation`**: (Optional, default `false`) Skip transaction simulation before broadcast. Used in `create*Intent` methods.
 - **`timeout`**: (Optional, default: `DEFAULT_RELAY_TX_TIMEOUT` = 120 seconds) Timeout in milliseconds for relay operations. Used in `supply`, `borrow`, `withdraw`, and `repay` methods.
 

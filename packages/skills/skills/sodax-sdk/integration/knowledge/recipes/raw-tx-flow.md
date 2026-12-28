@@ -22,8 +22,8 @@ const { tx, intent, relayData } = result.value;
 
 Some chains need a per-action input on the **raw** path, supplied via the chain-key-gated `extras` slot:
 
-- **Stacks** (`raw: true`): `extras.srcPublicKey` is **required** — the unsigned source tx is built from the signer public key (a `SP…` address can't yield it). Omitting it fails fast with a `VALIDATION_FAILED` `SodaxError` before any network call.
-- **MPC Bitcoin** (`raw: true`): `extras.srcPublicKey` is **required** for a `bc1p…` sender and ignored for the others. Sign, save and send `tx.psbt` as in [`bitcoin-swaps-api.md`](bitcoin-swaps-api.md). Raw withdraw and borrow are refused.
+- **Stacks** (`raw: true`, including money-market supply and repay): `extras.srcPublicKey` is **required** — the unsigned source tx is built from the signer public key (a `SP…` address can't yield it). Omitting it fails fast with a `VALIDATION_FAILED` `SodaxError` before any network call.
+- **MPC Bitcoin** (`raw: true`): `extras.srcPublicKey` is **required** for a `bc1p…` sender and ignored for the others. This covers swaps, bridges, and money-market supply and repay. Sign, save and send `tx.psbt` as in [`bitcoin-swaps-api.md`](bitcoin-swaps-api.md). Raw withdraw and borrow are refused.
 
 ```ts
 // Stacks raw intent — srcPublicKey is mandatory:

@@ -9,7 +9,7 @@ Docs: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integ
 ## Rules
 
 - **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. It does not today: the Swaps API does not support Bitcoin yet, and the SDK refuses the swap before signing. You can write the code now; tell the user it is not live.
-- **DO** give a swap from BTC a 2-hour deadline: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
+- **DO** give a swap from BTC a 2-hour deadline: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first. The SDK refuses a deadline less than an hour ahead (`VALIDATION_FAILED`, `field: 'deadline'`) before any BTC moves.
 - **DO** show the user a quote before they can swap.
 - **DO** save the signed payment before you send it. Where the wallet or the SDK signs and sends in one step (a swap from another chain, a bridge, the money market), save that an attempt started before the wallet opens, and save the ID right after.
 - **DO** hand a sent swap to SODAX with `sodax.api.swaps.submitTx`. SODAX finishes it, so the user can close the page. Submitting is safe to repeat.

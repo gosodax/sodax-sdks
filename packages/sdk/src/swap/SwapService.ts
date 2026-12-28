@@ -270,6 +270,17 @@ type SwapReadiness =
 const REFUND_NEEDS_DEADLINE =
   'refundAddress needs a deadline: only the intent owner can cancel, and SODAX refunds the refund address only once the deadline passes (limit orders cannot take one)';
 
+/** Shortest deadline a swap from MPC Bitcoin may have: its deposit waits for a block before the intent exists. */
+const BITCOIN_MPC_MIN_DEADLINE_SECONDS = 3_600n;
+/** Slack for a hub block timestamp (what `getSwapDeadline` counts from) trailing the local clock. */
+const DEADLINE_CLOCK_SKEW_SECONDS = 300n;
+
+/** A zero deadline is refused for every MPC-relay source by `assertMpcSwapRoute`; this is Bitcoin's floor above it. */
+function isBitcoinMpcDeadlineTooSoon(deadline: bigint): boolean {
+  const nowSeconds = BigInt(Math.floor(Date.now() / 1000));
+  return deadline < nowSeconds + BITCOIN_MPC_MIN_DEADLINE_SECONDS - DEADLINE_CLOCK_SKEW_SECONDS;
+}
+
 /** Encodes as a source-chain recipient; EVM is checked here because `encodeAddress` passes it through unchecked. */
 function isValidRefundAddress(chainKey: SpokeChainKey, address: string): boolean {
   if (getChainType(chainKey) === 'EVM' && (!isAddress(address) || /^0x0{40}$/i.test(address))) return false;
@@ -1406,6 +1417,13 @@ export class SwapService {
       }
       assertProductionSwapRoute(this.solver.solverApiEndpoint, params);
       assertMpcSwapRoute({ ...params, outputToken: outputTokenInfo });
+      if (getChainType(params.srcChainKey) === 'BITCOIN_MPC') {
+        swapInvariant(
+          !isBitcoinMpcDeadlineTooSoon(params.deadline),
+          `A swap from MPC Bitcoin needs a deadline at least ${BITCOIN_MPC_MIN_DEADLINE_SECONDS} seconds ahead (2 hours is recommended): the deposit waits for a Bitcoin block, and the intent would expire first`,
+          { ...baseCtx, field: 'deadline' },
+        );
+      }
       const refundAmount = params.inputAmount - calculateFeeAmount(params.inputAmount, partnerFee);
       if (inputTokenInfo) {
         assertMpcPayoutAboveMinimum({

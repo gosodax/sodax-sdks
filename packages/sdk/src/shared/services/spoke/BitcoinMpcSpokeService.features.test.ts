@@ -20,6 +20,8 @@ const OWNER = 'bc1p2yt8xuv22yy2jhtlg957eyucfsf5wdegtq0gy6khz57hmkv2jrps2xhc5e';
 const HUB_WALLET = '0x56eb72740a4dCcC39ab7b1Ca8DDA1A9C0c786468' as Address;
 const EVM_USER = '0x1111111111111111111111111111111111111111';
 const ARB_USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
+const TAPROOT_KEY = '02ab';
+const secondsFromNow = (seconds: number): bigint => BigInt(Math.floor(Date.now() / 1000) + seconds);
 
 describe('bridge', () => {
   const sodax = new Sodax({ logger: 'silent' });
@@ -88,6 +90,55 @@ describe('money market', () => {
       .find(decoded => decoded !== undefined);
     expect(transfer?.args[1]).toBe(recipient);
   });
+  describe('raw deposits from a Taproot address', () => {
+    const rawDeposit = {
+      from: OWNER,
+      to: 'bc1qreserve',
+      value: 10_000n,
+      data: '00',
+      token: BTC.address,
+      psbt: 'cHNidP8=',
+    };
+    const actions = [
+      {
+        action: 'supply',
+        create: (sodax: Sodax, srcPublicKey?: string) =>
+          sodax.moneyMarket.createSupplyIntent<typeof CHAIN, true>({
+            raw: true,
+            params: { srcChainKey: CHAIN, srcAddress: OWNER, token: BTC.address, amount: 10_000n, action: 'supply' },
+            extras: srcPublicKey === undefined ? undefined : { srcPublicKey },
+          }),
+      },
+      {
+        action: 'repay',
+        create: (sodax: Sodax, srcPublicKey?: string) =>
+          sodax.moneyMarket.createRepayIntent<typeof CHAIN, true>({
+            raw: true,
+            params: { srcChainKey: CHAIN, srcAddress: OWNER, token: BTC.address, amount: 10_000n, action: 'repay' },
+            extras: srcPublicKey === undefined ? undefined : { srcPublicKey },
+          }),
+      },
+    ] as const;
+
+    for (const { action, create } of actions) {
+      it(`${action}: refuses a raw deposit without srcPublicKey before reading the hub`, async () => {
+        const sodax = new Sodax({ logger: 'silent' });
+        const hubLookup = vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress');
+        const result = await create(sodax);
+        expectErr(result, 'VALIDATION_FAILED', { field: 'srcPublicKey' });
+        expect(hubLookup).not.toHaveBeenCalled();
+      });
+
+      it(`${action}: passes srcPublicKey to the spoke deposit`, async () => {
+        const sodax = new Sodax({ logger: 'silent' });
+        vi.spyOn(sodax.hubProvider, 'getUserHubWalletAddress').mockResolvedValue(HUB_WALLET);
+        const deposit = vi.spyOn(sodax.spoke, 'deposit').mockResolvedValue({ ok: true, value: rawDeposit });
+        const result = await create(sodax, TAPROOT_KEY);
+        expect(result.ok).toBe(true);
+        expect(deposit.mock.calls[0]?.[0]).toMatchObject({ srcAddress: OWNER, srcPublicKey: TAPROOT_KEY, raw: true });
+      });
+    }
+  });
 });
 
 describe('swap', () => {
@@ -96,7 +147,7 @@ describe('swap', () => {
     outputToken: ARB_USDC,
     inputAmount: 10_000n,
     minOutputAmount: 1_000_000n,
-    deadline: 1_700_000_000n,
+    deadline: secondsFromNow(7_200),
     allowPartialFill: false,
     srcChainKey: CHAIN,
     dstChainKey: ChainKeys.ARBITRUM_MAINNET,
@@ -118,7 +169,7 @@ describe('swap', () => {
     const result = await sodax.swaps.createIntent<typeof CHAIN, true>({
       params: params as CreateIntentParams<typeof CHAIN>,
       raw: true,
-      extras: { srcPublicKey: '02ab' }, // OWNER is a Taproot address
+      extras: { srcPublicKey: TAPROOT_KEY }, // OWNER is a Taproot address
     });
     return { result, pastValidation };
   };
@@ -146,6 +197,35 @@ describe('swap', () => {
     const low = await run(toBtc(2_000n));
     expectErr(low.result, 'VALIDATION_FAILED', { field: 'minOutputAmount' });
     expect(low.pastValidation).not.toHaveBeenCalled();
+  });
+
+  it('refuses a swap from MPC BTC without a deadline (a limit order) before signing', async () => {
+    const { result, pastValidation } = await run(intent({ deadline: 0n }));
+    expectErr(result, 'VALIDATION_FAILED', { field: 'deadline' });
+    expect(pastValidation).not.toHaveBeenCalled();
+  });
+
+  it('refuses a swap from MPC BTC whose deadline would pass before the deposit confirms', async () => {
+    const { result, pastValidation } = await run(intent({ deadline: secondsFromNow(300) }));
+    expectErr(result, 'VALIDATION_FAILED', { field: 'deadline' });
+    expect(pastValidation).not.toHaveBeenCalled();
+    // An hour from a hub block that trails the local clock by a few seconds still passes.
+    expect((await run(intent({ deadline: secondsFromNow(3_590) }))).pastValidation).toHaveBeenCalled();
+  });
+
+  it('does not apply the Bitcoin deadline floor to a swap into MPC BTC', async () => {
+    const toBtc = intent({
+      srcChainKey: ChainKeys.ARBITRUM_MAINNET,
+      srcAddress: EVM_USER,
+      inputToken: ARB_USDC,
+      inputAmount: 1_000_000n,
+      dstChainKey: CHAIN,
+      dstAddress: OWNER,
+      outputToken: BTC.address,
+      minOutputAmount: 10_000n,
+      deadline: 0n,
+    });
+    expect((await run(toBtc)).pastValidation).toHaveBeenCalled();
   });
 
   it('refuses MPC BTC on the production solver, which does not route relay chain 322 yet', async () => {

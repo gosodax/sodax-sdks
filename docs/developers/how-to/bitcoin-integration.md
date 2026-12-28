@@ -120,7 +120,7 @@ Do not use `useXBalances` as a deposit limit: it counts every UTXO.
 
 ## Rules for swaps from Bitcoin
 
-* **Deadline.** Set it 2 hours ahead. The default 5 minutes passes before the deposit confirms, and one hour can be too short. A deadline of `0n`, which limit orders use, is refused.
+* **Deadline.** Set it 2 hours ahead. The default 5 minutes passes before the deposit confirms, and one hour can be too short. The SDK refuses a deadline less than an hour ahead, and a deadline of `0n`, which limit orders use, with `VALIDATION_FAILED` (`context.field: 'deadline'`) before any BTC moves.
 * **Price.** It can move while the deposit confirms, so allow for that in `minOutputAmount`.
 * **No cancel.** Users cannot cancel a swap from Bitcoin.
 * **Refund.** If a swap expires, SODAX cancels it and sends the BTC back to the paying address, or to `refundAddress` if you set one. The 2,000 sat relay fee and your partner fee are not returned.

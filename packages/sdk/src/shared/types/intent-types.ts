@@ -40,7 +40,7 @@ export type CreateLimitOrderParams<K extends SpokeChainKey = SpokeChainKey> = Om
 > & { deadline?: bigint };
 
 // For addresses that do not reveal the key a raw tx is built from: Stacks, and MPC Bitcoin `bc1p…`.
-type SrcPublicKeySlot<K extends SpokeChainKey> =
+export type SrcPublicKeySlot<K extends SpokeChainKey> =
   GetChainType<K> extends 'STACKS' | 'BITCOIN_MPC' ? { srcPublicKey?: string } : { srcPublicKey?: never };
 
 /** Bound Exchange (Radfi) inputs for raw Bitcoin TRADING-mode swap intents. */
