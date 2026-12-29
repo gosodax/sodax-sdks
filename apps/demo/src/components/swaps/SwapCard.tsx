@@ -331,6 +331,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     // Drop the previous order first: the dialog is already open, and a slow or failed build must not leave it confirmable.
     const buildId = ++buildIdRef.current;
     setIntentOrderPayload(undefined);
+    setActionError(null);
 
     if (!quote) {
       console.error('Quote undefined');
@@ -386,6 +387,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     const deadline = await sodax.swaps.getSwapDeadline(BigInt(swapDeadlineSeconds(src.chain)));
     if (!deadline.ok) {
       console.error('could not read the hub clock for the deadline', deadline.error);
+      if (buildId === buildIdRef.current)
+        setActionError('Could not read the time from Sonic. Close this and try again.');
       return;
     }
 

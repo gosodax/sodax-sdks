@@ -37,14 +37,23 @@ function matchStandardScript(s: Uint8Array): StandardScript | undefined {
   return undefined;
 }
 
-/** Parses a mainnet sender address; throws for P2SH, P2WSH, other networks and malformed input. */
-export function parseBitcoinMpcAddress(address: string): ParsedBitcoinMpcAddress {
-  let outputScript: Uint8Array;
+function mainnetOutputScript(address: string): Uint8Array {
   try {
-    outputScript = btcAddress.toOutputScript(address, NETWORK);
+    return btcAddress.toOutputScript(address, NETWORK);
   } catch (error) {
     throw new Error(`[bitcoin-mpc] ${address} is not a Bitcoin mainnet address`, { cause: error });
   }
+}
+
+/** True for a mainnet address that can receive but never pay (`3…`, P2WSH). Throws when it is not a mainnet address. */
+export function isReceiveOnlyBitcoinMpcAddress(address: string): boolean {
+  const kind = matchStandardScript(mainnetOutputScript(address))?.kind;
+  return kind === 'p2sh' || kind === 'p2wsh';
+}
+
+/** Parses a mainnet sender address; throws for P2SH, P2WSH, other networks and malformed input. */
+export function parseBitcoinMpcAddress(address: string): ParsedBitcoinMpcAddress {
+  const outputScript = mainnetOutputScript(address);
   const standard = matchStandardScript(outputScript);
   if (!standard || standard.kind === 'p2sh' || standard.kind === 'p2wsh') {
     throw new Error(

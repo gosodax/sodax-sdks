@@ -28,6 +28,10 @@ export async function withBitcoinPublicKey<T extends { srcChainKey: string; srcP
   return { ...body, srcPublicKey: await (walletProvider as IBitcoinWalletProvider).getPublicKey?.() };
 }
 
+const SEND_ATTEMPTS = 4;
+const RETRY_DELAY_MS = 2_000;
+const REQUEST_TIMEOUT_MS = 10_000;
+
 /** Signs the Bitcoin payment the API built and sends it through the Esplora API at `rpcUrl`. Resolves to the txid. */
 export async function signAndSendBitcoin(args: {
   tx: RawTxReturnType;
@@ -40,12 +44,19 @@ export async function signAndSendBitcoin(args: {
   const signed = await (args.walletProvider as IBitcoinWalletProvider).signTransaction(tx.psbt, true);
   const { txHash, rawTx } = readSignedBitcoinTx(signed, tx.psbt);
 
-  const sent = await fetch(`${rpcUrl}/tx`, { method: 'POST', body: rawTx }).catch(() => undefined);
-  if (sent?.ok) return txHash;
+  const request = (path: string, init?: RequestInit) =>
+    fetch(`${rpcUrl}${path}`, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }).catch(() => undefined);
 
-  // The node can hold the payment even when its answer is an error or never arrives.
-  const seen = await fetch(`${rpcUrl}/tx/${txHash}`).catch(() => undefined);
-  if (seen?.ok) return txHash;
-  const reason = sent ? await sent.text() : 'no answer from the Bitcoin node';
+  // The node can hold the payment even when its answer is an error or never arrives. Sending the same signed payment
+  // again cannot pay twice.
+  let reason = 'no answer from the Bitcoin node';
+  for (let attempt = 1; attempt <= SEND_ATTEMPTS; attempt++) {
+    const sent = await request('/tx', { method: 'POST', body: rawTx });
+    if (sent?.ok) return txHash;
+    const seen = await request(`/tx/${txHash}`);
+    if (seen?.ok) return txHash;
+    if (sent) reason = await sent.text().catch(() => `HTTP ${sent.status}`);
+    if (attempt < SEND_ATTEMPTS) await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
+  }
   throw new Error(`Could not send ${txHash}: ${reason}. Look it up in a block explorer before you pay again.`);
 }

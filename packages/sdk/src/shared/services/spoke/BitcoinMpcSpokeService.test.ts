@@ -352,6 +352,21 @@ describe('BitcoinMpcSpokeService.deposit', () => {
     expect(await service.getDeposit({ srcChainKey: CHAIN, srcAddress: P2WPKH, token: NATIVE })).toBe(70_000n);
   });
 
+  it.each([
+    ['P2SH', '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy'],
+    ['P2WSH', 'bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3'],
+  ])('a %s address has nothing to deposit, whatever it holds', async (_label, srcAddress) => {
+    esplora.utxos = [utxo(1, 1_000_000)];
+    expect(await service.getDeposit({ srcChainKey: CHAIN, srcAddress, token: NATIVE })).toBe(0n);
+    expect(await service.getMaxDepositAmount(srcAddress)).toBe(0n);
+  });
+
+  it('still refuses to read a balance for a malformed address', async () => {
+    const params = { srcChainKey: CHAIN, srcAddress: 'not-an-address', token: NATIVE };
+    await expect(service.getDeposit(params)).rejects.toThrow('is not a Bitcoin mainnet address');
+    await expect(service.getMaxDepositAmount(params.srcAddress)).rejects.toThrow('is not a Bitcoin mainnet address');
+  });
+
   it('reads the balance without the fee service when no coin is small enough to depend on the rate', async () => {
     // Over the ceiling, so asking for the rate would throw. At 500 sat/vB a bc1q input costs 34,000 sat to spend.
     esplora = { utxos: [utxo(1, 1_000), utxo(2, 34_001)], feeRate: 501 };

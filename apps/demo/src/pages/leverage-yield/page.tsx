@@ -36,6 +36,7 @@ import {
   ACCOUNT_UPGRADE_DECLINED,
   ChainKeys,
   isBitcoinChainKey,
+  isMpcRelayChainKey,
   isSodaxError,
   type ApprovalStrategy,
   getSupportedSolverTokens,
@@ -152,9 +153,9 @@ export default function LeverageYieldPage() {
   // deterministically from (userChain, userAddress).
 
   const supportedSpokeChains = useMemo(() => sodax.config.getSupportedSpokeChains(), [sodax]);
-  // Vault swaps refuse Bitcoin on either side, so it is not offered as the user's chain.
+  // Vault swaps refuse Bitcoin on either side and MPC-relay chains as the source, so the user's chain is never one.
   const vaultSwapChains = useMemo(
-    () => supportedSpokeChains.filter(chainKey => !isBitcoinChainKey(chainKey)),
+    () => supportedSpokeChains.filter(chainKey => !isBitcoinChainKey(chainKey) && !isMpcRelayChainKey(chainKey)),
     [supportedSpokeChains],
   );
   const [userChain, setUserChain] = useState<SpokeChainKey>(ChainKeys.ARBITRUM_MAINNET);

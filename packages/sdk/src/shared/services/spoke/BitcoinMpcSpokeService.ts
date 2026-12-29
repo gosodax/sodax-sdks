@@ -64,6 +64,7 @@ import {
 import {
   bitcoinMpcIdentityBytes,
   bitcoinMpcSignText,
+  isReceiveOnlyBitcoinMpcAddress,
   normalizeBitcoinMpcSignature,
   parseBitcoinMpcAddress,
   verifyBitcoinMpcSignature,
@@ -326,9 +327,11 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
 
   /**
    * In sats; MPC Bitcoin is BTC only, so `token` does not choose anything. Sums the confirmed UTXOs a single deposit could
-   * select. The deposit's miner fee comes out of this too: use {@link getMaxDepositAmount} for a "max" amount.
+   * select, so `0n` for an address that can only receive (`3…`, P2WSH). The deposit's miner fee comes out of this too: use
+   * {@link getMaxDepositAmount} for a "max" amount.
    */
   public async getDeposit(params: GetDepositParams<BitcoinMpcChainKey>): Promise<bigint> {
+    if (isReceiveOnlyBitcoinMpcAddress(params.srcAddress)) return 0n;
     const { kind } = parseBitcoinMpcAddress(params.srcAddress);
     const esplora = this.esplora;
     const confirmed = (await esplora.getUtxos(params.srcAddress)).filter(u => u.confirmed);
@@ -344,6 +347,7 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
    * cannot fund one. Priced 20% over the live fee rate, so it still fits if the rate rises a little before signing.
    */
   public async getMaxDepositAmount(srcAddress: string): Promise<bigint> {
+    if (isReceiveOnlyBitcoinMpcAddress(srcAddress)) return 0n;
     const { kind } = parseBitcoinMpcAddress(srcAddress);
     const [utxos, feeRate] = await Promise.all([this.esplora.getUtxos(srcAddress), this.esplora.getFeeRate()]);
     const confirmed = utxos.filter(u => u.confirmed);
