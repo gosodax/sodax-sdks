@@ -54,6 +54,7 @@ import {
   assertBitcoinMpcDeposit,
   bitcoinMpcDepositFee,
   buildBitcoinMpcDepositPsbt,
+  maxBitcoinMpcDepositAmount,
   selectBitcoinMpcInputs,
   spendableBitcoinMpcBalance,
   toSignedBitcoinTransaction,
@@ -325,7 +326,7 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
 
   /**
    * In sats; MPC Bitcoin is BTC only, so `token` does not choose anything. Sums the confirmed UTXOs a single deposit could
-   * select, so a "max" amount driven by it cannot exceed what a deposit will spend.
+   * select. The deposit's miner fee comes out of this too: use {@link getMaxDepositAmount} for a "max" amount.
    */
   public async getDeposit(params: GetDepositParams<BitcoinMpcChainKey>): Promise<bigint> {
     const { kind } = parseBitcoinMpcAddress(params.srcAddress);
@@ -336,6 +337,17 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
     const balance = spendableAt(1);
     if (balance === spendableAt(MAX_FEE_RATE_SAT_VB)) return balance;
     return spendableAt(await esplora.getFeeRate());
+  }
+
+  /**
+   * The amount for a "Max" button, in sats: the most one deposit can send after its miner fee, or `0n` when the address
+   * cannot fund one. Priced 20% over the live fee rate, so it still fits if the rate rises a little before signing.
+   */
+  public async getMaxDepositAmount(srcAddress: string): Promise<bigint> {
+    const { kind } = parseBitcoinMpcAddress(srcAddress);
+    const [utxos, feeRate] = await Promise.all([this.esplora.getUtxos(srcAddress), this.esplora.getFeeRate()]);
+    const confirmed = utxos.filter(u => u.confirmed);
+    return maxBitcoinMpcDepositAmount(confirmed, kind, Math.min(Math.ceil(feeRate * 1.2), MAX_FEE_RATE_SAT_VB));
   }
 
   public async getWalletBalance(params: GetBalanceParams<BitcoinMpcChainKey>): Promise<bigint> {

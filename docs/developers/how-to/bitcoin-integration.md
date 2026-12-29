@@ -118,6 +118,12 @@ It can be lower than the wallet's own balance, because it leaves out:
 
 Do not use `useXBalances` as a deposit limit: it counts every UTXO.
 
+For a **Max** button, ask for the amount with the miner fee already taken off. It is `0n` when the address cannot fund a deposit:
+
+```ts
+const max = await sodax.spoke.bitcoinMpc.getMaxDepositAmount(address); // sats
+```
+
 ## Rules for swaps from Bitcoin
 
 * **Deadline.** Set it 2 hours ahead. The default 5 minutes passes before the deposit confirms, and one hour can be too short. The SDK refuses a deadline less than an hour ahead, and a deadline of `0n`, which limit orders use, with `VALIDATION_FAILED` (`context.field: 'deadline'`) before any BTC moves.

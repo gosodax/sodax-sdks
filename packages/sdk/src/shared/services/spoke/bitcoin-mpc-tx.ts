@@ -61,8 +61,8 @@ export function bitcoinMpcMemoScript(memo: Hex): Uint8Array {
 
 /**
  * The UTXOs a deposit may spend, largest first: confirmed coins over the inscription floor that are also worth more than
- * their own input fee, capped at {@link MAX_DEPOSIT_INPUTS}. Selection and the spendable-balance read share this so a
- * "max" amount can never exceed what a deposit will actually spend.
+ * their own input fee, capped at {@link MAX_DEPOSIT_INPUTS}. Selection and the balance reads share this, so a balance
+ * never counts a coin a deposit would leave out.
  */
 export function selectableBitcoinMpcUtxos(
   utxos: readonly BitcoinMpcUtxo[],
@@ -83,6 +83,17 @@ export function spendableBitcoinMpcBalance(
   feeRate: number,
 ): bigint {
   return selectableBitcoinMpcUtxos(utxos, kind, feeRate).reduce((sum, u) => sum + u.value, 0n);
+}
+
+/** Most a single deposit could send from these UTXOs after its fee; `0n` when that is under the dust floor. */
+export function maxBitcoinMpcDepositAmount(
+  utxos: readonly BitcoinMpcUtxo[],
+  kind: BitcoinMpcAddressKind,
+  feeRate: number,
+): bigint {
+  const inputs = selectableBitcoinMpcUtxos(utxos, kind, feeRate).length;
+  const amount = spendableBitcoinMpcBalance(utxos, kind, feeRate) - bitcoinMpcDepositFee(kind, inputs, false, feeRate);
+  return amount < BITCOIN_DUST_SATS ? 0n : amount;
 }
 
 export type SelectedBitcoinMpcInputs = {

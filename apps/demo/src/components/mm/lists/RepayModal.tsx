@@ -20,6 +20,7 @@ import {
   type XToken,
 } from '@sodax/dapp-kit';
 import { useAppStore } from '@/zustand/useAppStore';
+import { useBitcoinMpcMaxDeposit } from '@/hooks/useBitcoinMpcMaxDeposit';
 import { useBtcTradingBalance } from '@/hooks/useBtcTradingBalance';
 import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
 import { canPayFrom } from '@/lib/bitcoinMpc';
@@ -97,6 +98,7 @@ export function RepayModal({
   // On Bitcoin the repay deposit is pulled from the Bound Exchange trading wallet, so the spendable
   // balance is the trading-wallet balance, not the personal wallet's UTXO balance.
   const { isBitcoin, tradingBalanceSats, notReady: btcNotReady } = useBtcTradingBalance({ chainId: srcChainKey });
+  const { isBitcoinMpc, maxDeposit } = useBitcoinMpcMaxDeposit(srcChainKey, srcAddress);
 
   const isSameChain = srcChainKey === dstChainKey;
 
@@ -112,11 +114,12 @@ export function RepayModal({
       return Number.isFinite(num) && num >= 0 ? num : undefined;
     }
     if (!sourceToken || !sourceBalances) return undefined;
-    const raw = sourceBalances[sourceToken.address] ?? 0n;
+    const raw = isBitcoinMpc ? maxDeposit : (sourceBalances[sourceToken.address] ?? 0n);
+    if (raw === undefined) return undefined;
     const num = Number(formatUnits(raw, sourceToken.decimals));
     if (!Number.isFinite(num) || num < 0) return undefined;
     return num;
-  }, [isBitcoin, tradingBalanceSats, sourceBalances, sourceToken]);
+  }, [isBitcoin, tradingBalanceSats, isBitcoinMpc, maxDeposit, sourceBalances, sourceToken]);
 
   const parsedMaxDebt: number | undefined = useMemo(() => {
     if (!maxDebt) return undefined;

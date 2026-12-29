@@ -10,6 +10,7 @@ import {
   MAX_DEPOSIT_INPUTS,
   MIN_SPENDABLE_UTXO_SAT,
   selectBitcoinMpcInputs,
+  maxBitcoinMpcDepositAmount,
   selectableBitcoinMpcUtxos,
   spendableBitcoinMpcBalance,
   readSignedBitcoinTx,
@@ -218,6 +219,27 @@ describe('buildBitcoinMpcDeposit — selection', () => {
       value,
     }));
     expect(spendableBitcoinMpcBalance(utxos, 'p2wpkh', 2)).toBe(70_000n);
+  });
+
+  it.each([
+    'p2pkh',
+    'p2wpkh',
+    'p2tr',
+  ] as const)('maxBitcoinMpcDepositAmount is the last amount %s coins pay for', kind => {
+    const values = [60_000n, 30_000n, MIN_SPENDABLE_UTXO_SAT[kind]];
+    const max = maxBitcoinMpcDepositAmount(fundingUtxos(kind, values), kind, FEE_RATE);
+    const { built } = build(kind, values, max);
+    expect(built.inputs.map(u => u.value)).toEqual([60_000n, 30_000n]);
+    expect(built.change).toBe(0n);
+    expect(() => build(kind, values, max + 1n)).toThrow(/not enough spendable BTC/);
+  });
+
+  it('maxBitcoinMpcDepositAmount is 0 when the fee leaves less than dust, or there are no coins', () => {
+    // One bc1q input without change is 153 vB, so 1,530 sat at 10 sat/vB.
+    const max = (value: bigint) => maxBitcoinMpcDepositAmount(fundingUtxos('p2wpkh', [value]), 'p2wpkh', 10);
+    expect(max(1_530n + BITCOIN_DUST_SATS)).toBe(BITCOIN_DUST_SATS);
+    expect(max(1_529n + BITCOIN_DUST_SATS)).toBe(0n);
+    expect(maxBitcoinMpcDepositAmount([], 'p2wpkh', FEE_RATE)).toBe(0n);
   });
 
   it('refuses a deposit under dust', () => {

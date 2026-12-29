@@ -370,6 +370,19 @@ describe('BitcoinMpcSpokeService.deposit', () => {
     await expect(balance()).rejects.toThrow('fee rate 501 sat/vB is over 500');
   });
 
+  it('getMaxDepositAmount can still be deposited after the fee rate rises, unlike the full balance', async () => {
+    esplora = { utxos: [utxo(1, 30_000), utxo(2, 40_000), utxo(3, 60_000, false)], feeRate: 10 };
+    const max = await service.getMaxDepositAmount(P2WPKH);
+    // Two bc1q inputs without change are 221 vB, priced at 12 sat/vB.
+    expect(max).toBe(70_000n - 2_652n);
+    esplora.feeRate = 12;
+    await service.deposit(depositParams(P2WPKH, walletFor(P2WPKH), { amount: max }));
+    expect(broadcasts).toHaveLength(1);
+    await expect(service.deposit(depositParams(P2WPKH, walletFor(P2WPKH), { amount: 70_000n }))).rejects.toThrow(
+      'not enough spendable BTC',
+    );
+  });
+
   it('refuses a deposit without a fee rate, even when the balance needs none', async () => {
     esplora = { utxos: [utxo(1, 1_000_000)], feeRate: 501 };
     const wallet = walletFor(P2WPKH);
