@@ -414,6 +414,7 @@ const accepted = submitted.ok && submitted.value.success;
 | --- | --- |
 | Smallest deposit | 546 sat, plus the miner fee |
 | Most one address can deposit, for a **Max** button | `await sodax.spoke.bitcoinMpc.getMaxDepositAmount(address)`, in sats, with the miner fee already taken off. `0n` when the address cannot fund a deposit. It leaves out unconfirmed BTC, UTXOs of 1,000 sat or less (10,000 at a `bc1p…` address) and anything beyond the 50 largest UTXOs |
+| Balance from `sodax.spoke.getWalletBalances` | What one deposit can spend, miner fee included, not all the BTC held. It is `0n` for a `3…` or P2WSH address, so label it "Spendable", not "Balance" |
 | Largest bridge, supply or repay | Set by the hub's BTC vault, which all users share. Read it with `sodax.bridge.getBridgeableAmount(btc, to)`, in the `decimals` it returns. `to` is the destination token, or `SodaTokens.sodaBTC` for a supply or repay. The SDK refuses more before signing |
 | Smallest payout to Bitcoin | 2,546 sat before the 2,000 sat relay fee |
 | Smallest swap from Bitcoin, after the partner fee | 2,546 sat, because a refund is a payout too |

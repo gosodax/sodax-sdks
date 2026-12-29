@@ -685,13 +685,15 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         <div className="mix-blend-multiply text-black text-(length:--body-comfortable) font-medium flex gap-1">
           <span>Balance:</span>
           <span className="inline">
-            {formatTokenAmount(
-              dst.chain === ChainKeys.BITCOIN_MAINNET && destBitcoin.tradingBalance
-                ? destBitcoin.tradingBalance.btcSatoshi
-                : destTokenBalance,
-              dst.token?.decimals ?? 0,
-              4,
-            )}
+            {canPayFrom(dst.chain, destAccount.address)
+              ? formatTokenAmount(
+                  dst.chain === ChainKeys.BITCOIN_MAINNET && destBitcoin.tradingBalance
+                    ? destBitcoin.tradingBalance.btcSatoshi
+                    : destTokenBalance,
+                  dst.token?.decimals ?? 0,
+                  4,
+                )
+              : '—'}
           </span>
         </div>
         <div className="grow">

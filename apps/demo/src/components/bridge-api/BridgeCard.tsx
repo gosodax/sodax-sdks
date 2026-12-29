@@ -603,7 +603,11 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
 
           <div className="text-sm text-muted-foreground flex gap-1">
             <span>Balance:</span>
-            <span>{toBalance === undefined ? '—' : formatTokenAmount(toBalance, toToken?.decimals ?? 0, 5)}</span>
+            <span>
+              {toBalance === undefined || !canPayFrom(toChainKey, toAccount.address)
+                ? '—'
+                : formatTokenAmount(toBalance, toToken?.decimals ?? 0, 5)}
+            </span>
           </div>
 
           <div className="grow">

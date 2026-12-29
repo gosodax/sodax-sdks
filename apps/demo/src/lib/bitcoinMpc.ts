@@ -8,7 +8,10 @@ import {
   type SpokeChainKey,
 } from '@sodax/dapp-kit';
 
-/** False for an address MPC Bitcoin can only pay out to, such as `3…`. The SDK holds the rule: it throws for these. */
+/**
+ * False for an address MPC Bitcoin can only pay out to, such as `3…`. The SDK holds the rule: it throws for these.
+ * Its balance reads 0 there even when it holds BTC, so show no balance.
+ */
 export function canPayFrom(chainKey: string, address: string | undefined): boolean {
   if (!address || !isBitcoinMpcChainKey(chainKey as SpokeChainKey)) return true;
   try {

@@ -248,7 +248,11 @@ export function BridgeManager() {
 
           <div className="text-sm text-muted-foreground flex gap-1">
             <span>Balance:</span>
-            <span>{formatTokenAmount(toBalance, toToken?.decimals ?? 0, 5)}</span>
+            <span>
+              {canPayFrom(toChainKey, toAccount.address)
+                ? formatTokenAmount(toBalance, toToken?.decimals ?? 0, 5)
+                : '—'}
+            </span>
           </div>
 
           <div className="grow">

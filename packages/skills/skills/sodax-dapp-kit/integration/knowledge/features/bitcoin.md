@@ -79,7 +79,7 @@ const { data: balances } = useBalances({
 const spendable = balances?.[btc.address] ?? 0n;
 ```
 
-This is the most one deposit can spend, miner fee included. It leaves out unconfirmed BTC, UTXOs of 1,000 sat or less (10,000 at a `bc1p…` address) and anything beyond the 50 largest UTXOs. Do not use `useXBalances` as a deposit limit: it counts every UTXO.
+This is the most one deposit can spend, miner fee included. It leaves out unconfirmed BTC, UTXOs of 1,000 sat or less (10,000 at a `bc1p…` address) and anything beyond the 50 largest UTXOs, and it is `0n` for a `3…` or P2WSH address, which can only receive. So label it "Spendable", not "Balance". Do not use `useXBalances` as a deposit limit: it counts every UTXO.
 
 For a **Max** button, ask for the amount with the miner fee already taken off. It is `0n` when the address cannot fund a deposit:
 

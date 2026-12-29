@@ -107,7 +107,10 @@ It can be lower than the wallet's own balance, because it leaves out:
 
 * unconfirmed BTC, including the change from a deposit just made;
 * anything beyond the 50 largest UTXOs;
-* UTXOs of 1,000 sat or less (10,000 at a `bc1p…` address), which may carry an inscription.
+* UTXOs of 1,000 sat or less (10,000 at a `bc1p…` address), which may carry an inscription;
+* everything at a `3…` or P2WSH address, which can only receive: it reads `0`.
+
+So label it "Spendable", not "Balance".
 
 **Inscriptions in larger UTXOs are not protected.** Ask users to pay from an address that holds none.
 
