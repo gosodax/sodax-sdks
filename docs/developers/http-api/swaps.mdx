@@ -125,7 +125,7 @@ A swap from XRP Ledger that is not filled by its `deadline` is refunded automati
 |------|---------|
 | The payment was credited and the swap was not filled by its deadline | Automatic, to `refundAddress` if you set one, otherwise to `srcAddress`. The user signs nothing |
 | The payment has no memo, or a changed one | None: the payment is not credited |
-| The payment went to an address other than the `Destination` in `tx.transaction` | None: the payment may not be credited |
+| The payment went to an address other than the `Destination` in `tx.transaction` | Not guaranteed: the payment may not be credited |
 | The payment came from an account other than `srcAddress`, or delivered less than the built amount | Not automatic: the funds stay in the user's hub wallet, and only an ed25519 account can withdraw them |
 
 To stay eligible for the automatic refund:
@@ -135,7 +135,7 @@ To stay eligible for the automatic refund:
 3. Call `/submit-tx` as soon as you broadcast. It reports the payment to the relay.
 4. Make sure the refund address can still receive the input token. An issued token needs a [trustline](#trustlines).
 
-If `/submit-tx/status` is `failed` and `failureReason` says the deadline expired before the MPC deposit minted, the payment was not credited in time and no refund has started. Check the memo first, then [look the deposit up on the MPC relay](/developers/deployments/relayer-api-endpoints#chains-on-the-mpc-relay).
+If `/submit-tx/status` is `failed` and `failureReason` says the deadline expired before the MPC deposit minted, the payment was not credited in time and no refund has started. Check the memo first, then [look the deposit up on the MPC relay](/developers/deployments/relayer-api-endpoints#chains-on-the-mpc-relay). If the payment has no valid memo, the API cannot recover it: contact the SODAX team with the transaction hash.
 
 ---
 
@@ -243,7 +243,7 @@ Optional wire field: the backend **may** also return `result.fillTxHash` (solver
 
 On failure, inspect `failedAtStep`, `failureReason`, `userMessage`, `intentCancelled`, `abandonedAt`.
 
-**Open intent after failed fill:** if status is `failed` and the intent is still open on-chain (`intentCancelled` not true), surface `userMessage` and cancel to recover funds. Timed intents can also expire via deadline; **limit orders** (`deadline = 0`) never expire — cancel explicitly.
+**Open intent after failed fill:** if status is `failed` and the intent is still open on-chain (`intentCancelled` not true), surface `userMessage` and cancel to recover funds. Timed intents can also expire via deadline; **limit orders** (`deadline = 0`) never expire — cancel explicitly. A swap from XRP Ledger cannot be cancelled; see [Refunds for swaps from XRP Ledger](#refunds-for-swaps-from-xrp-ledger).
 
 > Transient relay blips are **retried internally** and stay on intermediate statuses — they do **not** appear as `failed`. Treat `failed` as real.
 
