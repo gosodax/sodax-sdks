@@ -6,7 +6,7 @@ generatedFrom: packages/sdk/docs/RELAYER_API_ENDPOINTS.md
 
 > **Error handling conventions:** Relay-layer failures emit one of these stable strings on `error.message`: `'SUBMIT_TX_FAILED'`, `'RELAY_TIMEOUT'`, or `'RELAY_POLLING_FAILED'`, also exported as `RELAY_ERROR_CODES` from `@sodax/sdk`. `dex` propagates these intent-relay errors raw; every other feature module (moneyMarket, bridge, staking, migration, leverageYield, swap) routes them through `mapRelayFailure` into a typed `SodaxError` with `context.relayCode`. The **swap module** wraps them into `SodaxError<SwapErrorCode>` with `context.relayCode` (see [SWAPS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md) Error Handling).
 
-The intent relay service bridges spoke-chain transactions to the SODAX hub (Sonic). All cross-chain operations — swaps, bridges, money market deposits/withdrawals, staking — submit a spoke-chain transaction hash to the relay, then poll until the hub confirms execution.
+The intent relay service bridges spoke-chain transactions to the SODAX hub (Sonic). Cross-chain operations on the chains it serves — swaps, bridges, money market deposits/withdrawals, staking — submit a spoke-chain transaction hash to the relay, then poll until the hub confirms execution.
 
 ## Mainnet
 
@@ -75,6 +75,18 @@ Full mapping (`RelayChainIdMap` in `@sodax/sdk`):
 | `HEDERA_MAINNET` | `18501n` |
 | `ROBINHOOD_MAINNET` | `21071n` |
 | `STACKS_MAINNET` | `60n` |
+
+### Chains on the MPC relay
+
+Chains in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts), such as XRP Ledger, don't use this relay. Their deposits go through the MPC relay, a separate service whose base URL is `mpcRelayApiEndpoint` in the same file. Here, `get_transaction_packets` answers `unsupported chain_id` for XRP Ledger.
+
+To look up a deposit there, send a `GET` with the chain ID from that map, the source transaction hash and the index `0`. For XRP Ledger, write the hash in lowercase with a `0x` prefix:
+
+```
+curl "$MPC_RELAY_URL/deposit/66-0x<lowercase tx hash>-0"
+```
+
+`txs.hubMint.hash` is the hub transaction and appears once the deposit is minted. There is no failed status: a deposit the relay could not match stays `pending`, and so does a hash it doesn't know, so check the hash format first. The fields are typed as `DepositRecord` in [`MpcRelayApiService.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/mpcRelay/MpcRelayApiService.ts).
 
 ---
 

@@ -148,6 +148,13 @@ Use either:
 - `POST /intents` (HTTP build) and sign/broadcast `tx` yourself, or  
 - `@sodax/sdk` `sodax.swaps.createIntent({ … })` then continue with HTTP submit-tx.
 
+**From XRP Ledger**, check two things before you sign:
+
+- **Keep the memo.** Sign the payment in `tx.transaction` with its `Memos` field unchanged. The relay matches the payment to your swap by that memo, so without it the deposit is never credited and the swap can't complete. If you build the payment yourself or your wallet rewrites it, check that the memo is still there.
+- **Use an ed25519 account, signed with its own master key.** An account that signs with a secp256k1 key or a regular key can deposit but never withdraw. The SDK [refuses such a signer](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/spoke/XrpSpokeService.ts) when it signs for you; when you sign yourself, that check is yours.
+
+To check whether the deposit arrived, [look it up on the MPC relay](/developers/deployments/relayer-api-endpoints#chains-on-the-mpc-relay).
+
 Submit as soon as the source-chain transaction is broadcast; don't wait for its receipt. The backend verifies the transaction itself, and a reverted one ends as `failed` on `/submit-tx/status` ([Migrate to submit-tx](/developers/how-to/migrate_swap_to_submit_tx)).
 
 ### 3. Submit
