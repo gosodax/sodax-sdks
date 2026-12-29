@@ -127,7 +127,7 @@ Driving these steps yourself instead of calling `swap`? See [Migrate a manual sw
 
 #### Backend 2-step submit
 
-By default `swap()` uses a backend-driven 2-step flow (`swaps.useBackendSubmitTx`, default `true`): after `createIntent` broadcasts the intent tx, `swap()` hands the tx hash to the backend (`sodax.api.swaps.submitTx`), which relays + post-executes server-side; the SDK polls submit-tx status and returns the same `SwapResponse`. The SDK does **not** verify the tx on-chain first — the backend runs its own verification, so waiting for a client-side confirmation would delay every backend success by the source chain's confirmation wait and could fail a swap the backend would have completed. `verifyTxHash` therefore runs only on the client-side path. Set `new Sodax({ swaps: { useBackendSubmitTx: false } })` to force the fully client-side relay path. An MPC-relay source (one of the chains in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts): Tron, XRP Ledger, Monad, TON, Zcash and Cardano) skips the backend and settles client-side, since the backend relays only through the intent relay.
+By default `swap()` uses a backend-driven 2-step flow (`swaps.useBackendSubmitTx`, default `true`): after `createIntent` broadcasts the intent tx, `swap()` hands the tx hash to the backend (`sodax.api.swaps.submitTx`), which relays + post-executes server-side; the SDK polls submit-tx status and returns the same `SwapResponse`. The SDK does **not** verify the tx on-chain first — the backend runs its own verification, so waiting for a client-side confirmation would delay every backend success by the source chain's confirmation wait and could fail a swap the backend would have completed. `verifyTxHash` therefore runs only on the client-side path. Set `new Sodax({ swaps: { useBackendSubmitTx: false } })` to force the fully client-side relay path. For an MPC-relay source (any chain in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts)), `swap()` skips the backend and settles client-side. The backend endpoint accepts those sources when you call it directly.
 
 On **any** non-success (submission rejected, terminal `failed`/abandoned, or poll timeout) `swap()` **falls back** to the client-side relay so the swap still completes — identical `SwapResponse` either way. This is **safe**: re-relaying / re-posting an already-processed swap is idempotent — the relay dedups and returns the existing `executed` packet, and the solver re-affirms the intent (no double-fill), verified live by `e2e-tests/e2e-relay.test.ts`. It also matters in practice: the backend keeps processing at its own pace after the SDK gives up, so the two relays can race. Each attempt gets its own `timeout` — see [How `timeout` bounds each attempt](#how-timeout-bounds-each-attempt). `useBackendSubmitTx` lives on `swaps` alongside `partnerFee` (not part of the backend `SodaxDefaultConfig`). See [CONFIGURE_SDK.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#backend-submit-tx-2-step-swapsusebackendsubmittx).
 
@@ -324,7 +324,7 @@ function isSodaxError(e: unknown): e is SodaxError;
 
 On intent-relay sources, if backend submit-tx accepted the deposit, it may keep processing after `swap()` returns an error. Keep polling `getDetailedStatus` with `error.context.srcTxHash` and `srcChainKey`.
 
-On an MPC-relay source, the backend submit-tx path is skipped. If `INTENT_CREATION_FAILED`, `RELAY_TIMEOUT` or another settlement failure carries `context.srcTxHash`, use the source spoke's deposit wait (`sodax.spoke.<chain>.waitForDeposit(srcTxHash)`, where `<chain>` is `tron`, `xrp`, `monad`, `ton`, `zcash` or `cardano`) to notify the relay and wait for the hub mint. On timeout, back off and repeat the wait with the same source hash. Once the result is successful and `value.txs?.hubMint?.hash` is a hex hash (check with viem's `isHex`), call `sodax.swaps.postExecution({ intent_tx_hash: hubMintHash })`. Check the returned Result and retry a failed notification with the same hub hash. After notification succeeds, poll `getDetailedStatus` using the original source hash. Do not create another swap or deposit.
+On an MPC-relay source, `swap()` skips the backend submit-tx path. If `INTENT_CREATION_FAILED`, `RELAY_TIMEOUT` or another settlement failure carries `context.srcTxHash`, use the source spoke's deposit wait (`sodax.spoke.<chain>.waitForDeposit(srcTxHash)`, where `<chain>` is `tron`, `xrp`, `monad`, `ton`, `zcash` or `cardano`) to notify the relay and wait for the hub mint. On timeout, back off and repeat the wait with the same source hash. Once the result is successful and `value.txs?.hubMint?.hash` is a hex hash (check with viem's `isHex`), call `sodax.swaps.postExecution({ intent_tx_hash: hubMintHash })`. Check the returned Result and retry a failed notification with the same hub hash. After notification succeeds, poll `getDetailedStatus` using the original source hash. Do not create another swap or deposit.
 
 GemWallet can return an `xrp-payment` recovery handle without a hash. Use XRP Ledger `account_tx` to find the original validated, successful Payment. Match the sending account, reserve destination, memo, and amount, using the attempt time to locate the relevant ledger range. For an initial search, inspect validated ledgers closed from one minute before to five minutes after `attemptedAtMs`. This limits the search only and cannot prove the Payment failed. If the range yields no unique match, stop automatic recovery and keep the attempt pending for operator reconciliation. Once you identify the original hash, follow the inbound settlement and solver notification steps above.
 
@@ -364,9 +364,13 @@ if (!result.ok) {
       break;
 
     case 'TX_SUBMIT_FAILED':
-      // CRITICAL: spoke tx landed but relay submission failed. Persist the spoke tx hash
-      // and retry submission — funds may otherwise be inaccessible.
-      console.error('Relay submit failed; retry needed:', err.context?.relayCode);
+      // CRITICAL: the spoke tx landed but the relay submission failed.
+      // Do not call swap() again: that is a second deposit.
+      // Keep err.context.srcTxHash and poll getDetailedStatus: the backend may still finish the swap.
+      // If it does not, resubmit that same tx (see "Submit Intent to Relay API" below).
+      // Then call postExecution with the hub tx hash.
+      // Solana and Bitcoin also need the original relayData, which this error does not carry.
+      console.error('Relay submit failed. Resume the original tx:', err.context?.srcTxHash);
       break;
 
     case 'RELAY_TIMEOUT':
@@ -1475,9 +1479,9 @@ if (!swapResult.ok) {
       break;
 
     case 'TX_SUBMIT_FAILED':
-      // CRITICAL: spoke tx landed but relay submission failed.
-      // Store spokeTxHash + submitPayload in local storage and retry promptly.
-      console.error('Underlying cause:', error.cause);
+      // CRITICAL: the spoke tx landed but the relay submission failed.
+      // Do not call swap() again. Resume the original tx as described in Error Handling above.
+      console.error('Relay submit failed. Resume the original tx:', error.context?.srcTxHash);
       break;
 
     case 'RELAY_FAILED':

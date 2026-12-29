@@ -191,7 +191,7 @@ pnpm dev:demo   # → http://localhost:3000/recovery
 ### Resume an uncertain MPC withdrawal
 
 If `withdrawHubAsset` reports `INTENT_CREATION_FAILED` with `context.trackingId`,
-keep the original authorization. Call `sodax.spoke.settle` with the original
-`srcChainKey`, the tracking ID as `tx`, `direction: 'outbound'` and the original
+keep the original authorization. Call `sodax.spoke.settle` with
+`chainKey: context.srcChainKey`, the tracking ID as `tx`, `direction: 'outbound'` and the original
 `dstChainKey` and `relayData` from context. Do not call `withdrawHubAsset` again
 while that authorization is unresolved.
