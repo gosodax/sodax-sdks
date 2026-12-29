@@ -56,8 +56,9 @@ import { ArrowDownUp, ArrowLeftRight, Loader2 } from 'lucide-react';
 import { formatUnits, parseUnits } from 'viem';
 import { PartnerFeeFields, usePartnerFeeDraft } from '@/components/shared/PartnerFeeFields';
 import { useAppStore } from '@/zustand/useAppStore';
+import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
-import { signAndSendBitcoin, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
+import { canPayFrom, signAndSendBitcoin, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
 import { formatMutationFailureMessage, formatTokenAmount, rescaleTokenAmount } from '@/lib/utils';
 import type { BridgeApiOrder } from '@/components/bridge-api/OrderStatus';
 import { BRIDGE_API_MAX_PARTNER_FEE_BPS, effectiveBridgeApiBaseUrl } from '@/lib/sodaxSettings';
@@ -359,6 +360,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
   const fromBalance = sideBalance(fromChainKey, fromToken, sourceBitcoin.tradingBalance, fromBalances);
   const toBalance = sideBalance(toChainKey, toToken, destBitcoin.tradingBalance, toBalances);
 
+  const canPay = canPayFrom(fromChainKey, fromAccount.address);
   const isSourceSignable =
     isSignableBridgeApiChain(fromChainKey) || isBitcoinChainKey(fromChainKey) || isBitcoinMpcChainKey(fromChainKey);
 
@@ -560,6 +562,8 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
             </div>
           </div>
 
+          {!canPay && <BitcoinCannotPayNotice />}
+
           {/* A Bitcoin source spends from the Bound trading wallet, so funding it is a precondition for
               bridging at all — not a confirmation step. Each panel sits with the side it belongs to. */}
           {sourceBitcoin.wallet && (
@@ -655,7 +659,9 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
           <Button
             className="w-full"
             onClick={handleOpenDialog}
-            disabled={!bridgeBody || !isBridgeable || !isSourceSignable || !!feeDraft.error || isBelowDestinationUnit}
+            disabled={
+              !bridgeBody || !isBridgeable || !isSourceSignable || !canPay || !!feeDraft.error || isBelowDestinationUnit
+            }
           >
             Bridge
           </Button>

@@ -48,7 +48,9 @@ import {
 } from '@sodax/wallet-sdk-react';
 import type { Order, OrderSummary } from '@/components/swaps/OrderStatus';
 import { DEFAULT_SELECTED_CHAIN, SolverEnv, useAppStore } from '@/zustand/useAppStore';
+import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
+import { canPayFrom } from '@/lib/bitcoinMpc';
 import { loadLastSelection, saveLastSelection } from '@/lib/lastSelection';
 import { appendOrder } from '@/lib/orderHistory';
 import { swapDeadlineSeconds } from '@/lib/swapDeadline';
@@ -138,6 +140,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     }
   }, [src, dst]);
   const sourceAccount = useXAccount({ xChainId: src.chain });
+  const canPay = canPayFrom(src.chain, sourceAccount.address);
   const sourceWalletProvider = useWalletProvider({ xChainId: src.chain });
   const destAccount = useXAccount({ xChainId: dst.chain });
   const destWalletProvider = useWalletProvider({ xChainId: dst.chain });
@@ -542,6 +545,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           </div>
         </div>
 
+        {!canPay && <BitcoinCannotPayNotice />}
+
         {sourceBitcoinWallet && (
           <BitcoinSetupPanel
             walletProvider={sourceBitcoinWallet}
@@ -717,7 +722,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           <DialogTrigger asChild>
             <Button
               variant="outline"
-              disabled={isZeroMinOutput && !holdsSentSwap}
+              disabled={(isZeroMinOutput || !canPay) && !holdsSentSwap}
               onClick={() => {
                 if (!holdsSentSwap) void createIntentOrderPayload();
               }}

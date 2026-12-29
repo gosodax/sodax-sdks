@@ -21,6 +21,8 @@ import {
 } from '@sodax/dapp-kit';
 import { useAppStore } from '@/zustand/useAppStore';
 import { useBtcTradingBalance } from '@/hooks/useBtcTradingBalance';
+import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
+import { canPayFrom } from '@/lib/bitcoinMpc';
 import {
   formatDecimalForDisplay,
   getChainsWithThisToken,
@@ -72,6 +74,7 @@ export function SupplyModal({ open, onOpenChange, token, onSuccess, inlineSucces
   const sourceToken = sourceTokenOnChain ?? token;
 
   const { address: srcAddress } = useXAccount({ xChainId: srcChainKey });
+  const canPay = canPayFrom(srcChainKey, srcAddress);
   const { address: dstAddress } = useXAccount({ xChainId: dstChainKey });
 
   const sourceWalletProvider = useWalletProvider({ xChainId: srcChainKey });
@@ -298,6 +301,8 @@ export function SupplyModal({ open, onOpenChange, token, onSuccess, inlineSucces
         {error && <ErrorAlert text={getMmErrorText(error)} />}
         {approveError && <ErrorAlert text={getMmErrorText(approveError)} />}
 
+        {!canPay && <BitcoinCannotPayNotice />}
+
         {btcNotReady && (
           <p className="text-xs text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg border border-amber-200 dark:border-amber-800">
             Sign in and top up the <strong>Bitcoin Trading Wallet</strong> section on the Money Market page before
@@ -349,7 +354,7 @@ export function SupplyModal({ open, onOpenChange, token, onSuccess, inlineSucces
               type="button"
               variant="default"
               onClick={handleSupply}
-              disabled={!params || !sourceWalletProvider || !amount || btcNotReady}
+              disabled={!params || !sourceWalletProvider || !amount || btcNotReady || !canPay}
             >
               Supply {token.symbol}
             </Button>

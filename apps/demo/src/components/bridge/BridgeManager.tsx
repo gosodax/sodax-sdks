@@ -23,6 +23,8 @@ import { formatUnits, parseUnits } from 'viem';
 import { useAppStore } from '@/zustand/useAppStore';
 import { formatTokenAmount } from '@/lib/utils';
 import { loadBridgeSelection, saveBridgeSelection } from '@/lib/bridgeLastSelection';
+import { canPayFrom } from '@/lib/bitcoinMpc';
+import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
 import { BridgeDialog, type HeldBridgeBatch } from './BridgeDialog';
 
 export function BridgeManager() {
@@ -50,6 +52,7 @@ export function BridgeManager() {
   const [fromAmount, setFromAmount] = useState('');
 
   const fromAccount = useXAccount({ xChainId: fromChainKey });
+  const canPay = canPayFrom(fromChainKey, fromAccount.address);
   const toAccount = useXAccount({ xChainId: toChainKey });
   const disconnect = useXDisconnect();
 
@@ -210,6 +213,8 @@ export function BridgeManager() {
             </div>
           </div>
 
+          {!canPay && <BitcoinCannotPayNotice />}
+
           <div className="flex justify-center">
             <Button variant="outline" size="icon" onClick={handleSwitch}>
               <ArrowDownUp className="h-4 w-4" />
@@ -294,7 +299,7 @@ export function BridgeManager() {
           <Button
             className="w-full"
             onClick={handleOpenDialog}
-            disabled={!fromToken || !toToken || !fromAccount.address || !toAccount.address || !fromAmount}
+            disabled={!fromToken || !toToken || !fromAccount.address || !toAccount.address || !fromAmount || !canPay}
           >
             Bridge
           </Button>

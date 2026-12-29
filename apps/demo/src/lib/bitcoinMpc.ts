@@ -1,4 +1,5 @@
 import {
+  encodeAddress,
   isBitcoinMpcChainKey,
   readSignedBitcoinTx,
   type IBitcoinWalletProvider,
@@ -6,6 +7,17 @@ import {
   type RawTxReturnType,
   type SpokeChainKey,
 } from '@sodax/dapp-kit';
+
+/** False for an address MPC Bitcoin can only pay out to, such as `3…`. The SDK holds the rule: it throws for these. */
+export function canPayFrom(chainKey: string, address: string | undefined): boolean {
+  if (!address || !isBitcoinMpcChainKey(chainKey as SpokeChainKey)) return true;
+  try {
+    encodeAddress(chainKey as SpokeChainKey, address);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Adds the wallet's public key, which the API needs to build a payment from a Taproot (`bc1p…`) address. */
 export async function withBitcoinPublicKey<T extends { srcChainKey: string; srcPublicKey?: string }>(

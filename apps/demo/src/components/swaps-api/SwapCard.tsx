@@ -54,7 +54,7 @@ import {
 } from '@sodax/wallet-sdk-react';
 import { buildOrderSummary, type Order } from '@/components/swaps/OrderStatus';
 import { appendOrder } from '@/lib/orderHistory';
-import { signAndSendBitcoin, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
+import { canPayFrom, signAndSendBitcoin, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
 import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { loadSwapsApiSelection, saveSwapsApiSelection } from '@/components/swaps-api/lib/lastSelection';
 import { toIntentRequest, toXToken } from '@/components/swaps-api/lib/mappers';
@@ -66,6 +66,7 @@ import {
 import { isSignableSwapsApiChain, signAndBroadcastSwapsApiTx } from '@/components/swaps-api/lib/signAndBroadcast';
 import { useDebouncedValue } from '@/components/swaps-api/lib/useDebouncedValue';
 import { useAppStore } from '@/zustand/useAppStore';
+import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
 
 export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAction<Order[]>) => void }) {
@@ -94,6 +95,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   );
 
   const sourceAccount = useXAccount({ xChainId: srcChainKey });
+  const canPay = canPayFrom(srcChainKey, sourceAccount.address);
   const sourceWalletProvider = useWalletProvider({ xChainId: srcChainKey });
   const destAccount = useXAccount({ xChainId: dstChainKey });
   const destWalletProvider = useWalletProvider({ xChainId: dstChainKey });
@@ -632,6 +634,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           </div>
         </div>
 
+        {!canPay && <BitcoinCannotPayNotice />}
+
         {sourceBitcoin.wallet && (
           <BitcoinSetupPanel
             walletProvider={sourceBitcoin.wallet}
@@ -808,7 +812,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           }}
         >
           <DialogTrigger asChild>
-            <Button variant="outline" onClick={() => buildIntentParams()} disabled={!!feeDraft.error}>
+            <Button variant="outline" onClick={() => buildIntentParams()} disabled={!!feeDraft.error || !canPay}>
               Swap
             </Button>
           </DialogTrigger>
