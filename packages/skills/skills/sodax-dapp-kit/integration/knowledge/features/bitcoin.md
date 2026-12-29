@@ -11,6 +11,7 @@ Docs: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integ
 - **DO** show the user a quote before they can swap.
 - **DO** save the signed payment before you send it. Where the wallet or the SDK signs and sends in one step (a swap from another chain, a bridge, the money market), save that an attempt started before the wallet opens, and save the ID right after.
 - **DO** hand a sent swap to SODAX with `sodax.api.swaps.submitTx`. SODAX finishes it, so the user can close the page. Submitting is safe to repeat.
+- **DO** hand a sent bridge to SODAX with [`sodax.api.bridge.submitTx`](#hand-a-bridge-to-sodax), and settle it in the app if that is refused.
 - **DO** set up a SODAX API key before any BTC is sent. Without one submitting fails with a 401. Keep it on your server and point `SodaxProvider` at [your own proxy](https://docs.sodax.com/developers/how-to/api-key-good-practices).
 - **DO** set `allowPartialFill: false`. Limit orders and `cancelIntent` are refused from Bitcoin.
 - **DO** tell users not to pay from an address that holds inscriptions. The SDK cannot recognise all of them.
@@ -27,7 +28,8 @@ Docs: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integ
 | Swap from BTC, built and submitted by your server; the browser only signs | The `sodax-sdk` skill (integration mode), `recipes/bitcoin-swaps-api.md` |
 | Swap to BTC | The [recipe](../recipes/bitcoin.md#swap-to-btc) |
 | A `stopped` swap, or one that keeps failing to submit | The [recipe's](../recipes/bitcoin.md#finish-a-swap-yourself) `finishSwap` |
-| Bridge, supply, repay, withdraw, borrow from BTC | [Send, save, settle](#bridge-and-money-market-from-btc) |
+| Bridge from BTC | Send, save, then [hand it to SODAX](#hand-a-bridge-to-sodax) |
+| Supply, repay, withdraw, borrow from BTC | [Send, save, settle](#bridge-and-money-market-from-btc) |
 | Balance | `useBalances` |
 
 ## Connect a wallet
@@ -114,6 +116,26 @@ If it settled but nothing changed, or a bridge never settles, the hub may have r
 `mpc-relay: withdrawal … failed` is final, so repeating does not help: contact SODAX with the ID. Check the money market's tokens with `sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)`. Staking, concentrated liquidity and leverage yield do not support MPC Bitcoin as a source yet.
 
 Payouts **to** Bitcoin use the ordinary hooks with `BITCOIN_MPC_MAINNET` as the destination.
+
+### Hand a bridge to SODAX
+
+A bridge can finish without the app. Save `value.relayData` together with the ID, then submit both. It needs the SODAX API key:
+
+```ts
+// @ai-snippets-skip
+const submitted = await sodax.api.bridge.submitTx({
+  txHash: id,
+  srcChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+  dstChainKey, // required from Bitcoin
+  walletAddress: srcAddress,
+  relayData, // the whole object from `createBridgeIntent`
+});
+const accepted = submitted.ok && submitted.value.success;
+```
+
+- **Accepted:** SODAX waits for Bitcoin and finishes the bridge, so the user can close the page. Check it with `sodax.api.bridge.getSubmitTxStatus({ txHash: id, srcChainKey })`: `executed` means the funds arrived.
+- **Not accepted:** the BTC is already sent, so never bridge again. Submit again, or keep the app open and call `settle` as above. Always build this fallback: the Bridge API can refuse Bitcoin.
+- **Status `failed`, or `abandonedAt` is set, or `createBridgeIntent` returned an error with an ID** (it has no `relayData`): call `settle` as above.
 
 ## Limits
 

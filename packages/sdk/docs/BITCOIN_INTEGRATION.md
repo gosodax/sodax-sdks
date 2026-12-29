@@ -195,6 +195,24 @@ Call `sendSupply`, then `finishSupply`, which can take an hour. If the page clos
 
 The other actions start with their own first call: `sodax.bridge.createBridgeIntent`, or `createRepayIntent`, `createWithdrawIntent` and `createBorrowIntent` on `sodax.moneyMarket`. The table below shows where each one keeps its ID on an error, and what to pass to `settle`.
 
+### Hand a bridge to SODAX
+
+Like a swap, a bridge can finish without your app. Save `created.value.relayData` together with the ID, then submit both. This needs a [SODAX API key](https://docs.sodax.com/developers/how-to/api-key-good-practices).
+
+```ts
+const submitted = await sodax.api.bridge.submitTx({
+  txHash: id,
+  srcChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+  dstChainKey, // required from Bitcoin
+  walletAddress: srcAddress,
+  relayData, // the whole object from `createBridgeIntent`
+});
+const accepted = submitted.ok && submitted.value.success;
+```
+
+* **Accepted?** SODAX waits for Bitcoin and finishes the bridge, so the user can close the page. Check it with `sodax.api.bridge.getSubmitTxStatus({ txHash: id, srcChainKey })`: `executed` means the funds arrived.
+* **Not accepted?** The BTC is already sent, so do not bridge again. Submit again, or keep the page open and call `settle` as shown [below](#resume-if-it-fails). Call `settle` too when the status is `failed` or has an `abandonedAt`, or when `createBridgeIntent` returned an error with an ID, because that error has no `relayData`.
+
 ## Resume if it fails
 
 This is for bridges and money market actions **from** `BITCOIN_MPC_MAINNET`. For a swap, send and submit the saved one again, or [finish it yourself](https://docs.sodax.com/bitcoin/swap-with-sdk#finish-a-swap-yourself). For another source chain, follow its feature guide.

@@ -13,6 +13,7 @@ Docs: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integ
 - **DO** show the user a quote before they can swap.
 - **DO** save the signed payment before you send it. Where the wallet or the SDK signs and sends in one step (a swap from another chain, a bridge, the money market), save that an attempt started before the wallet opens, and save the ID right after.
 - **DO** hand a sent swap to SODAX with `sodax.api.swaps.submitTx`. SODAX finishes it, so the user can close the page. Submitting is safe to repeat.
+- **DO** hand a sent bridge to SODAX with [`sodax.api.bridge.submitTx`](#hand-a-bridge-to-sodax), and settle it in the app if that is refused.
 - **DO** set a SODAX API key before any BTC is sent. Without one submitting fails with a 401. Keep it on a server: a browser app sends its calls through [its own proxy](https://docs.sodax.com/developers/how-to/api-key-good-practices).
 - **DO** set `allowPartialFill: false`. Limit orders and `cancelIntent` are refused from Bitcoin.
 - **DO** tell users not to pay from an address that holds inscriptions. The SDK cannot recognise all of them.
@@ -364,7 +365,7 @@ export async function finishSwap(
 
 ## Bridge and money market from BTC
 
-Send, save the ID, then settle.
+Send, save the ID, then settle. A bridge can be [handed to SODAX](#hand-a-bridge-to-sodax) instead of settled in the app.
 
 | Action | Send with | ID | `direction` | `dstChainKey` |
 | --- | --- | --- | --- | --- |
@@ -388,11 +389,31 @@ If it settled but nothing changed, or a bridge never settles, the hub may have r
 
 `mpc-relay: withdrawal … failed` is final, so repeating does not help: contact SODAX with the ID. Check the money market's tokens with `sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)`. Staking, concentrated liquidity and leverage yield do not support MPC Bitcoin as a source yet.
 
+### Hand a bridge to SODAX
+
+A bridge can finish without the app. Save `value.relayData` together with the ID, then submit both. It needs the SODAX API key:
+
+```ts
+const submitted = await sodax.api.bridge.submitTx({
+  txHash: id,
+  srcChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
+  dstChainKey, // required from Bitcoin
+  walletAddress: srcAddress,
+  relayData, // the whole object from `createBridgeIntent`
+});
+const accepted = submitted.ok && submitted.value.success;
+```
+
+- **Accepted:** SODAX waits for Bitcoin and finishes the bridge, so the user can close the page. Check it with `sodax.api.bridge.getSubmitTxStatus({ txHash: id, srcChainKey })`: `executed` means the funds arrived.
+- **Not accepted:** the BTC is already sent, so never bridge again. Submit again, or keep the app open and call `settle` as above. Always build this fallback: the Bridge API can refuse Bitcoin.
+- **Status `failed`, or `abandonedAt` is set, or `createBridgeIntent` returned an error with an ID** (it has no `relayData`): call `settle` as above.
+
 ## Limits
 
 | | |
 | --- | --- |
 | Smallest deposit | 546 sat, plus the miner fee |
+| Most one address can deposit, for a **Max** button | `await sodax.spoke.bitcoinMpc.getMaxDepositAmount(address)`, in sats, with the miner fee already taken off. `0n` when the address cannot fund a deposit. It leaves out unconfirmed BTC, UTXOs of 1,000 sat or less (10,000 at a `bc1p…` address) and anything beyond the 50 largest UTXOs |
 | Largest bridge, supply or repay | Set by the hub's BTC vault, which all users share. Read it with `sodax.bridge.getBridgeableAmount(btc, to)`, in the `decimals` it returns. `to` is the destination token, or `SodaTokens.sodaBTC` for a supply or repay. The SDK refuses more before signing |
 | Smallest payout to Bitcoin | 2,546 sat before the 2,000 sat relay fee |
 | Smallest swap from Bitcoin, after the partner fee | 2,546 sat, because a refund is a payout too |
