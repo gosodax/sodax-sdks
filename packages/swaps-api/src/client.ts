@@ -13,7 +13,7 @@ import type {
   QuoteRequestV2,
   StatusRequestV2,
   SubmitIntentRequestV2,
-  SubmitTxRequestV2,
+  SubmitTxInputV2,
   SubmitTxStatusQueryV2,
 } from '@sodax/types';
 import * as v from 'valibot';
@@ -288,7 +288,7 @@ export class SwapsApi implements ISwapsApiV2 {
     });
   }
 
-  submitTx(body: SubmitTxRequestV2) {
+  submitTx(body: SubmitTxInputV2) {
     return request(this.ctx, {
       method: 'POST',
       path: PATHS.submitTx,

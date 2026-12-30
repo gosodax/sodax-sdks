@@ -30,12 +30,13 @@ export function isBridgeMpcRelayRead(data: DetailedBridgeStatusRead): boolean {
 export function getBridgeDetailedStatusRefetchInterval(
   data: DetailedBridgeStatusRead,
   consecutiveNotFound: number,
+  pollMs: number = STATUS_POLL_MS,
 ): number | false {
   if (data?.ok) {
     if (data.value.source !== 'backend') return false;
     // `abandonedAt` marks a record the backend gave up on while still non-terminal.
     const { status, abandonedAt } = data.value.data;
-    return status === 'executed' || status === 'failed' || abandonedAt ? false : STATUS_POLL_MS;
+    return status === 'executed' || status === 'failed' || abandonedAt ? false : pollMs;
   }
   if (data && !data.ok) {
     // Only a corrected key changes the answer, so stop asking.
@@ -43,5 +44,5 @@ export function getBridgeDetailedStatusRefetchInterval(
     const budget = isBridgeMpcRelayRead(data) ? MAX_MPC_RELAY_NOT_FOUND_POLLS : MAX_NOT_FOUND_POLLS;
     if (isBridgeNotDelivered(data) && consecutiveNotFound >= budget) return false;
   }
-  return STATUS_POLL_MS;
+  return pollMs;
 }

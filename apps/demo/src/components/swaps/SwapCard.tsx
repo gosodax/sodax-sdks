@@ -28,6 +28,7 @@ import {
   getSupportedSolverTokens,
   getStagingSolverTokens,
   isSodaxError,
+  canPayFrom,
   ACCOUNT_UPGRADE_DECLINED,
   type CreateIntentParams,
   type SolverIntentQuoteRequest,
@@ -48,9 +49,11 @@ import {
 } from '@sodax/wallet-sdk-react';
 import type { Order, OrderSummary } from '@/components/swaps/OrderStatus';
 import { DEFAULT_SELECTED_CHAIN, SolverEnv, useAppStore } from '@/zustand/useAppStore';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
 import { loadLastSelection, saveLastSelection } from '@/lib/lastSelection';
 import { appendOrder } from '@/lib/orderHistory';
+import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { buildOrderSummary, toStoredIntent } from '@/components/swaps/OrderStatus';
 import { HOOK_LABELS, resolveAvailableHookKind, toHookRequest } from '@/lib/deliveryHooks';
 import { getChainName } from '@/constants';
@@ -137,6 +140,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     }
   }, [src, dst]);
   const sourceAccount = useXAccount({ xChainId: src.chain });
+  const canPay = !sourceAccount.address || canPayFrom(src.chain, sourceAccount.address);
   const sourceWalletProvider = useWalletProvider({ xChainId: src.chain });
   const destAccount = useXAccount({ xChainId: dst.chain });
   const destWalletProvider = useWalletProvider({ xChainId: dst.chain });
@@ -149,6 +153,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   );
   const [sourceAmount, setSourceAmount] = useState<string>('');
   const [intentOrderPayload, setIntentOrderPayload] = useState<CreateIntentParams | undefined>(undefined);
+  // The dialog can reopen while an earlier order is still being built; only the latest build may land.
+  const buildIdRef = useRef(0);
   const supportedSpokeChains = sodax.config.getSupportedSpokeChains();
   // Only chains the selected environment can actually swap. A chain listed in one environment but
   // not the other (Tron is staging-only) otherwise resolves to an undefined token.
@@ -322,6 +328,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   };
 
   const createIntentOrderPayload = async () => {
+    // Drop the previous order first: the dialog is already open, and a slow or failed build must not leave it confirmable.
+    const buildId = ++buildIdRef.current;
+    setIntentOrderPayload(undefined);
+    setActionError(null);
+
     if (!quote) {
       console.error('Quote undefined');
       return;
@@ -373,13 +384,21 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     // the destination chain). The SDK resolves the hook's deployed address and encodes the payload.
     const hookRequest = deliveryHookEnabled && availableHookKind ? toHookRequest(availableHookKind) : undefined;
 
+    const deadline = await sodax.swaps.getSwapDeadline(BigInt(swapDeadlineSeconds(src.chain)));
+    if (!deadline.ok) {
+      console.error('could not read the hub clock for the deadline', deadline.error);
+      if (buildId === buildIdRef.current)
+        setActionError('Could not read the time from Sonic. Close this and try again.');
+      return;
+    }
+
     const createIntentParams = {
       inputToken: src.token.address, // The address of the input token on hub chain
       outputToken: dst.token.address, // The address of the output token on hub chain
       inputAmount: parseUnits(sourceAmount, src.token.decimals), // The amount of input tokens
       // The minimum amount of output tokens to accept
       minOutputAmount: forceNoFill ? quote.quoted_amount * 2n : BigInt(minOutputAmount.toFixed(0)),
-      deadline: BigInt(Math.floor(Date.now() / 1000) + 60 * 5), // Optional timestamp after which intent expires (0 = no deadline)
+      deadline: deadline.value, // Optional timestamp after which intent expires (0 = no deadline)
       allowPartialFill: false, // Whether the intent can be partially filled
       srcChainKey: src.chain, // Chain ID where input tokens originate
       dstChainKey: dst.chain, // Chain ID where output tokens should be delivered
@@ -393,6 +412,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
       ...(refundAddress.trim() ? { refundAddress: refundAddress.trim() } : {}),
     } satisfies CreateIntentParams;
 
+    if (buildId !== buildIdRef.current) return;
     setIntentOrderPayload(createIntentParams);
     return createIntentParams;
   };
@@ -528,6 +548,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           </div>
         </div>
 
+        <BitcoinPayerNotice chainKey={src.chain} address={sourceAccount.address} />
+
         {sourceBitcoinWallet && (
           <BitcoinSetupPanel
             walletProvider={sourceBitcoinWallet}
@@ -571,11 +593,15 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         <div className="mix-blend-multiply text-black text-(length:--body-comfortable) font-medium flex gap-1">
           <span>Balance:</span>
           <span className="inline">
-            {formatTokenAmount(
-              dst.chain === ChainKeys.BITCOIN_MAINNET && destTradingBal ? destTradingBal.btcSatoshi : destTokenBalance,
-              dst.token?.decimals ?? 0,
-              4,
-            )}
+            {!destAccount.address || canPayFrom(dst.chain, destAccount.address)
+              ? formatTokenAmount(
+                  dst.chain === ChainKeys.BITCOIN_MAINNET && destTradingBal
+                    ? destTradingBal.btcSatoshi
+                    : destTokenBalance,
+                  dst.token?.decimals ?? 0,
+                  4,
+                )
+              : '—'}
           </span>
         </div>
         <div className="grow">
@@ -703,7 +729,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           <DialogTrigger asChild>
             <Button
               variant="outline"
-              disabled={isZeroMinOutput && !holdsSentSwap}
+              disabled={(isZeroMinOutput || !canPay) && !holdsSentSwap}
               onClick={() => {
                 if (!holdsSentSwap) void createIntentOrderPayload();
               }}
@@ -808,7 +834,13 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           state.kind === 'settled' ||
           state.kind === 'failed') && (
           <div className="w-full text-sm space-y-1" role="status">
-            {state.kind === 'submitting' && <div>Swap in progress…</div>}
+            {state.kind === 'submitting' && (
+              <div>
+                Swap in progress…
+                {intentOrderPayload?.srcChainKey === ChainKeys.BITCOIN_MPC_MAINNET &&
+                  ' Bitcoin takes 10 to 60 minutes. Keep this page open.'}
+              </div>
+            )}
             {state.kind === 'pending' && (
               <>
                 <div>

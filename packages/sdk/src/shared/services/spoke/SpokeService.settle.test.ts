@@ -243,6 +243,7 @@ describe('SpokeService.settle — Tron MPC relay', () => {
       ton: spoke.ton,
       zcash: spoke.zcash,
       cardano: spoke.cardano,
+      'bitcoin-mpc': spoke.bitcoinMpc,
     };
     const relay = stubRelay();
     const spies = Object.values(services).map(service =>
@@ -746,6 +747,7 @@ describe('MPC-relay waits without a transaction hash', () => {
     ton: spoke.ton,
     zcash: spoke.zcash,
     cardano: spoke.cardano,
+    'bitcoin-mpc': spoke.bitcoinMpc,
   };
   const waits = Object.entries(services).flatMap(([chainKey, service]) => [
     { chainKey, wait: 'waitForDeposit', run: () => service.waitForDeposit('') },

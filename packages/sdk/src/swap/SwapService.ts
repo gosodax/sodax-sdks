@@ -40,6 +40,7 @@ import {
   isXrpChainKeyType,
   isNativeBitcoinTransfer,
   assertMpcPayoutAboveMinimum,
+  assertDepositSender,
   encodeRecipient,
   assertMpcSwapRoute,
   assertProductionSwapRoute,
@@ -47,6 +48,10 @@ import {
   RELAY_FALLBACK_FLOOR_MS,
   encodeAddress,
 } from '../shared/index.js';
+import {
+  BITCOIN_MPC_MIN_DEADLINE_SECONDS,
+  isTooLateToSendBitcoin,
+} from '../shared/services/spoke/bitcoin-mpc-utils.js';
 import { RadfiApiError } from '../shared/entities/btc/RadfiProvider.js';
 import { readIntentJournalOutcome, resolveDeliveredHubTxHash } from '../backendApi/detailedStatusRouting.js';
 import { SolverApiService } from './SolverApiService.js';
@@ -1405,6 +1410,13 @@ export class SwapService {
       }
       assertProductionSwapRoute(this.solver.solverApiEndpoint, params);
       assertMpcSwapRoute({ ...params, outputToken: outputTokenInfo });
+      if (getChainType(params.srcChainKey) === 'BITCOIN_MPC') {
+        swapInvariant(
+          !isTooLateToSendBitcoin(params.deadline),
+          `A swap from MPC Bitcoin needs a deadline at least ${BITCOIN_MPC_MIN_DEADLINE_SECONDS} seconds ahead (2 hours is recommended): the deposit waits for a Bitcoin block, and the intent would expire first`,
+          { ...baseCtx, field: 'deadline' },
+        );
+      }
       const refundAmount = params.inputAmount - calculateFeeAmount(params.inputAmount, partnerFee);
       if (inputTokenInfo) {
         assertMpcPayoutAboveMinimum({
@@ -1447,13 +1459,14 @@ export class SwapService {
       if (!readiness.ready) {
         swapInvariant(false, readiness.message, { ...baseCtx, field: readiness.field, reason: readiness.reason });
       }
-      if (isStacksChainKeyType(params.srcChainKey) && _params.raw === true) {
-        swapInvariant(
-          extras?.srcPublicKey !== undefined,
-          'srcPublicKey is required for Stacks createIntent (raw) — the source tx is built unsigned and needs the signer public key',
-          { ...baseCtx, field: 'srcPublicKey' },
-        );
-      }
+      assertDepositSender({
+        feature: 'swap',
+        chainKey: params.srcChainKey,
+        srcAddress: params.srcAddress,
+        raw: _params.raw,
+        srcPublicKey: extras?.srcPublicKey,
+        context: baseCtx,
+      });
 
       const personalAddress = params.srcAddress;
 
@@ -1527,6 +1540,7 @@ export class SwapService {
         token: params.inputToken as GetTokenAddressType<K>,
         amount: params.inputAmount,
         data: data,
+        deadline: params.deadline,
         skipSimulation,
       } as const;
 

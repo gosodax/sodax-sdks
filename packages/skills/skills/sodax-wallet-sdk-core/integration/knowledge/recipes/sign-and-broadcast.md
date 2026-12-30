@@ -63,17 +63,17 @@ const digest = await provider.signAndExecuteTxn(tx);
 
 ## Bitcoin
 
+For a SODAX payment, do not write this step yourself: load the `sodax-sdk` skill (integration mode) and copy `recipes/bitcoin-swaps-api.md`. For any other payment:
+
 ```ts
-// 1. Build a PSBT externally (or via your wallet kit) and serialise to base64.
-const psbtBase64 = '/* … */';
+declare const psbtBase64: string; // the unsigned PSBT, in Base64
 
-// 2. Sign (finalize defaults to defaults.defaultFinalize, default true).
-const signedTxOrPsbt = await provider.signTransaction(psbtBase64);
-
-// 3. Broadcast — either via the wallet kit (browser mode) or your own broadcaster.
-//    PK mode does not implement a broadcaster in this provider — you submit the
-//    finalised tx to your own node or a public API.
+const rawTx = await provider.signTransaction(psbtBase64, true); // private-key mode returns raw transaction hex
+// Save rawTx first, then broadcast it: POST it as the body to https://blockstream.info/api/tx.
+// After an error send the same rawTx again. Do not build a second payment.
 ```
+
+`signTransaction` never broadcasts.
 
 For message signing:
 

@@ -26,6 +26,7 @@ import {
   type IBitcoinWalletProvider,
   type CreateBridgeIntentParams,
   getUnmetMpcPayoutMinimum,
+  isBitcoinMpcChainKey,
   isMpcRelayChainKey,
   isHubChainKey,
 } from '@sodax/dapp-kit';
@@ -248,8 +249,9 @@ export function BridgeDialog({
 
           {mustKeepPageOpen && (
             <WarningNotice>
-              Please keep this page open for a few minutes until your transfer is complete. If closed early, your funds
-              stay safe on the SODAX hub until you finish the transfer.
+              Please keep this page open for{' '}
+              {isBitcoinMpcChainKey(activeOrder.srcChainKey) ? '10 to 60 minutes' : 'a few minutes'} until your transfer
+              is complete. If closed early, your funds stay safe on the SODAX hub until you finish the transfer.
             </WarningNotice>
           )}
 

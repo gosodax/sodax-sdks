@@ -11,6 +11,7 @@ import {
   useGetBridgeableAmount,
   useSodaxContext,
   useBalances,
+  canPayFrom,
   loadRadfiSession,
   ChainKeys,
   type SpokeChainKey,
@@ -23,6 +24,7 @@ import { formatUnits, parseUnits } from 'viem';
 import { useAppStore } from '@/zustand/useAppStore';
 import { formatTokenAmount } from '@/lib/utils';
 import { loadBridgeSelection, saveBridgeSelection } from '@/lib/bridgeLastSelection';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
 import { BridgeDialog, type HeldBridgeBatch } from './BridgeDialog';
 
 export function BridgeManager() {
@@ -50,6 +52,7 @@ export function BridgeManager() {
   const [fromAmount, setFromAmount] = useState('');
 
   const fromAccount = useXAccount({ xChainId: fromChainKey });
+  const canPay = !fromAccount.address || canPayFrom(fromChainKey, fromAccount.address);
   const toAccount = useXAccount({ xChainId: toChainKey });
   const disconnect = useXDisconnect();
 
@@ -210,6 +213,8 @@ export function BridgeManager() {
             </div>
           </div>
 
+          <BitcoinPayerNotice chainKey={fromChainKey} address={fromAccount.address} />
+
           <div className="flex justify-center">
             <Button variant="outline" size="icon" onClick={handleSwitch}>
               <ArrowDownUp className="h-4 w-4" />
@@ -243,7 +248,11 @@ export function BridgeManager() {
 
           <div className="text-sm text-muted-foreground flex gap-1">
             <span>Balance:</span>
-            <span>{formatTokenAmount(toBalance, toToken?.decimals ?? 0, 5)}</span>
+            <span>
+              {!toAccount.address || canPayFrom(toChainKey, toAccount.address)
+                ? formatTokenAmount(toBalance, toToken?.decimals ?? 0, 5)
+                : '—'}
+            </span>
           </div>
 
           <div className="grow">
@@ -294,7 +303,7 @@ export function BridgeManager() {
           <Button
             className="w-full"
             onClick={handleOpenDialog}
-            disabled={!fromToken || !toToken || !fromAccount.address || !toAccount.address || !fromAmount}
+            disabled={!fromToken || !toToken || !fromAccount.address || !toAccount.address || !fromAmount || !canPay}
           >
             Bridge
           </Button>

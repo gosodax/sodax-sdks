@@ -4,7 +4,7 @@
 // has to hand-roll the per-chain dispatch below. Remaining gaps this file works around:
 //
 // a. No shared sign+broadcast hook/utility — every consumer hand-rolls the per-chain dispatch below.
-//    Bitcoin is the one chain not handled here: its 2-of-2 Bound Exchange trading wallet needs the
+//    Bitcoin is not handled here: `bitcoin-mpc` pays through `lib/bitcoinMpc.ts`, and `bitcoin` (Bound) needs the
 //    SDK's BitcoinSpokeService.signAndSubmitRawTransaction (sign → Bound co-sign + broadcast), which
 //    SwapCard calls directly with the client's Bound session.
 // b. No `IntentResponseV2` → `IntentRequestV2` converter (see ./mappers.ts).

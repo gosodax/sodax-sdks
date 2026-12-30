@@ -11,7 +11,8 @@ High-level React hooks library for dApp developers. Wraps `@sodax/sdk` with Reac
 - **DEX** — `useDexDeposit`, `useDexWithdraw`, `useSupplyLiquidity`, `useDecreaseLiquidity`, `useClaimRewards`, pool/position queries, param builders
 - **Leverage Yield** — `useLeverageYieldDeposit`, `useLeverageYieldWithdraw`, `useLeverageYieldVaultSwap`, `useLeverageYieldVaultSwapWithApproval`, `useLeverageYieldApprovalStrategy`, `useLeverageYieldDetailedStatus`, `useLeverageYieldNotifySolver`, plus vault position/APR/TVL/share queries
 - **Migration** — `useMigrateIcxToSoda`, `useRevertMigrateSodaToIcx`, `useMigratebnUSD`, `useMigrateBaln`, `useMigrationApprove`, `useMigrationAllowance`
-- **Bitcoin (Bound Exchange)** — `useRadfiAuth`, `useEnsureRadfiAccessToken`, `useRadfiSession`, `useTradingWallet`, `useTradingWalletBalance`, `useBitcoinBalance`, `useBitcoinTradingSetup`, `useFundTradingWallet`, `useRadfiWithdraw`, `useExpiredUtxos`, `useRenewUtxos`
+- **Bitcoin** — `useBitcoinPayment`, `useBitcoinMaxDeposit`
+- **Bitcoin (Bound Exchange, deprecated)** — `useRadfiAuth`, `useEnsureRadfiAccessToken`, `useRadfiSession`, `useTradingWallet`, `useTradingWalletBalance`, `useBitcoinBalance`, `useBitcoinTradingSetup`, `useFundTradingWallet`, `useRadfiWithdraw`, `useExpiredUtxos`, `useRenewUtxos`
 - **Partner** — `useFetchAssetsBalances`, `useGetAutoSwapPreferences`, `useIsTokenApproved`, `useApproveToken`, `useSetSwapPreference`, `useFeeClaimSwap`, `useFeeClaimWithdraw`, `usePartnerCancelIntent`, `useGetUserIntent`, `useGetIntentDetails`
 - **Recovery** — `useHubAssetBalances`, `useWithdrawHubAsset`
 - **Backend Queries** — Intent tracking, swap-tx submission + status, orderbook, money market position queries
@@ -84,7 +85,7 @@ import { useWalletProvider } from '@sodax/wallet-sdk-react';
 import { ChainKeys } from '@sodax/sdk';
 
 function MyFeature() {
-  const walletProvider = useWalletProvider(ChainKeys.BSC_MAINNET);
+  const walletProvider = useWalletProvider({ xChainId: ChainKeys.BSC_MAINNET });
   // undefined until wallet is connected
 }
 ```
@@ -100,7 +101,7 @@ import { ChainKeys } from '@sodax/sdk';
 import type { CreateIntentParams } from '@sodax/sdk';
 
 function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
-  const walletProvider = useWalletProvider(ChainKeys.BSC_MAINNET);
+  const walletProvider = useWalletProvider({ xChainId: ChainKeys.BSC_MAINNET });
   const { mutateAsyncSafe: swap, isPending } = useSwap();
 
   const handleSwap = async () => {
@@ -266,7 +267,16 @@ expires unfilled, so those go through `useSubmitLeveragePositionIntent()`, which
 - [`useMigrationApprove()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/migrate/useMigrationApprove.ts) — Approve token spending before migration
 - [`useMigrationAllowance()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/migrate/useMigrationAllowance.ts) — Check if approval is needed
 
+### Bitcoin Hooks
+
+For `ChainKeys.BITCOIN_MPC_MAINNET`. Guide: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration).
+
+- [`useBitcoinPayment()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/bitcoin/useBitcoinPayment.ts) — Sign, save, send and submit a BTC payment, and resume it after a reload without paying twice
+- [`useBitcoinMaxDeposit()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/bitcoin/useBitcoinMaxDeposit.ts) — The most BTC one payment can send after its miner fee
+
 ### Bitcoin (Bound Exchange) Hooks
+
+Deprecated path, for `ChainKeys.BITCOIN_MAINNET` only. [MPC Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration) needs none of these hooks.
 
 - [`useRadfiSession()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/bitcoin/useRadfiSession.ts) — Manage Bound Exchange session (login, auto-refresh)
 - [`useRadfiAuth()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/dapp-kit/src/hooks/bitcoin/useRadfiAuth.ts) — Authenticate with Bound Exchange via BIP322 signing

@@ -34,7 +34,7 @@ Chain families and spoke chain keys this package can sign for. Keys live in `@so
 |---|---|---|
 | Solana    | `SolanaWalletProvider`    | `ChainKeys.SOLANA_MAINNET` |
 | Sui       | `SuiWalletProvider`       | `ChainKeys.SUI_MAINNET` |
-| Bitcoin   | `BitcoinWalletProvider`   | `ChainKeys.BITCOIN_MAINNET` |
+| Bitcoin   | `BitcoinWalletProvider`   | `ChainKeys.BITCOIN_MPC_MAINNET` (`BITCOIN_MAINNET` is deprecated) |
 | Stellar   | `StellarWalletProvider`   | `ChainKeys.STELLAR_MAINNET` |
 | ICON      | `IconWalletProvider`      | `ChainKeys.ICON_MAINNET` |
 | Injective | `InjectiveWalletProvider` | `ChainKeys.INJECTIVE_MAINNET` |

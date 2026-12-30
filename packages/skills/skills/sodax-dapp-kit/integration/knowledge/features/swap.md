@@ -13,7 +13,8 @@ Pair: [`features/swap.md`](../../../migration-v1-to-v2/knowledge/features/swap.m
 useQuote({ params: { payload }, queryOptions });                                  // Real-time quote (3s)
 useSwapAllowance({ params: { payload, srcChainKey, walletProvider }, queryOptions }); // readiness (2s until true)
 useStatus({ params: { intentTxHash }, queryOptions });                            // Intent execution status (3s)
-// Polls 3s; stops on a terminal source, a rejected API key, or 40 consecutive ambiguous reads.
+// Polls 3s; stops on a terminal source, a rejected API key, or 40 consecutive ambiguous reads. An MPC-relay deposit
+// that is not minted yet gets 120, read at that chain's own pace when slower: every 30s on Bitcoin, so about an hour.
 useDetailedStatus({ params: { srcChainKey, srcTxHash }, queryOptions });          // Swap status by source tx (3s)
 useSwapApprovalStrategy({ params: { payload, walletProvider }, queryOptions });    // 'not-required' | 'atomic-batch' | 'sequential' (no polling)
 
@@ -116,7 +117,7 @@ type UseDetailedStatusParams = ReadHookParams<
 | `useQuote` | `UseQueryResult<Result<SolverIntentQuoteResponse, SolverErrorResponse> \| undefined, Error>` — `data?.ok` branching required; polls 3 s |
 | `useSwapAllowance` | `UseQueryResult<boolean, Error>` — `data` is already-unwrapped `boolean \| undefined`; truthy when the source is approved **and** the refund (`params.payload.refundAddress`, else `srcAddress`) and payout recipients can receive (so `false` with the allowance in place means a destination setup step, not another approve); polls 2 s until `true`; a `VALIDATION_FAILED` result (e.g. an invalid `refundAddress`) becomes the query `error` and stops polling |
 | `useStatus` | `UseQueryResult<Result<SolverIntentStatusResponse, SolverErrorResponse> \| undefined, Error>` — Result-wrapped like `useQuote`; `data?.ok` branching required; polls 3 s; stops on status `3`/`4`, and after 40 consecutive NOT_FOUND fetches |
-| `useDetailedStatus` | `UseQueryResult<Result<DetailedSwapStatus, DetailedStatusError> \| undefined, Error>` — Result-wrapped tagged union; polls 3 s; stops when the answering source is terminal (backend `'solved'`, or solver `SOLVED`/`FAILED`), when the backend rejects the API key, and — like `useStatus` — after 40 consecutive ambiguous reads (solver `NOT_FOUND`, or a relay with no packet for the tx); a dependency outage keeps polling |
+| `useDetailedStatus` | `UseQueryResult<Result<DetailedSwapStatus, DetailedStatusError> \| undefined, Error>` — Result-wrapped tagged union; polls 3 s; stops when the answering source is terminal (backend `'solved'`, or solver `SOLVED`/`FAILED`), when the backend rejects the API key, and — like `useStatus` — after 40 consecutive ambiguous reads (solver `NOT_FOUND`, or a relay with no packet for the tx), 120 for an MPC-relay deposit that is not minted yet, read at that chain's pace; a dependency outage keeps polling |
 
 ### `useStatus` vs `useDetailedStatus`
 

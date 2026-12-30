@@ -26,10 +26,12 @@ export const SPEED_TIER_SECONDS = {
   ethereumPenalty: 10,
 } as const;
 
-/** Seconds added to the base for the source chain; a chain not listed adds nothing. Bitcoin is not measured yet. */
+/** Seconds added to the base for the source chain; a chain not listed adds nothing. */
 export const SPEED_TIER_SOURCE_ADJUSTMENT_SECONDS: Readonly<Partial<Record<ChainKey, number>>> = {
   [ChainKeys.ETHEREUM_MAINNET]: 35,
   [ChainKeys.XRP_MAINNET]: 15,
+  // Not measured yet: a typical wait for the one Bitcoin block the relay needs.
+  [ChainKeys.BITCOIN_MPC_MAINNET]: 600,
   // Sonic is the hub, so there is no relay step to wait for.
   [ChainKeys.SONIC_MAINNET]: -10,
 };

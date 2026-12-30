@@ -119,6 +119,14 @@ describe('SubmitTxStatusResponseSchema', () => {
     expect(v.parse(SubmitTxStatusResponseSchema, envelope('solved')).data.status).toBe('solved');
   });
 
+  it('keeps the payout tx of an MPC-relay destination', () => {
+    const solved = envelope('solved');
+    const result = { dstIntentTxHash: '0xhub', releaseTxHash: 'ab'.repeat(32) };
+    expect(v.parse(SubmitTxStatusResponseSchema, { ...solved, data: { ...solved.data, result } }).data.result).toEqual(
+      result,
+    );
+  });
+
   it('parses the non-terminal status "posted_execution"', () => {
     expect(v.parse(SubmitTxStatusResponseSchema, envelope('posted_execution')).data.status).toBe('posted_execution');
   });

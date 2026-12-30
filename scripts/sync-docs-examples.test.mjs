@@ -154,6 +154,22 @@ test('unsourced TypeScript on a new page fails; generated and mintignored pages 
   assert.deepEqual(violations, ['docs/new.md: 1 TypeScript block(s) not sourced from apps/docs-examples/src']);
 });
 
+test('a skill is filled from the same examples, keeps its snippet opt-out, and may show other TypeScript', t => {
+  const path = 'packages/skills/skills/sodax-sdk/recipe.md';
+  const skill = body =>
+    `# Recipe\n\n<!-- example: swap/create.ts#create -->\n\`\`\`ts\n// @ai-snippets-skip\n${body}\n\`\`\`\n\n\`\`\`ts\nown();\n\`\`\`\n`;
+  const { root, read } = createWorkspace(t, {
+    files: { 'apps/docs-examples/src/swap/create.ts': EXAMPLE, [path]: skill('stale') },
+  });
+
+  const checked = syncDocsExamples({ root, check: true });
+  assert.deepEqual(checked.drifted, [path]);
+  assert.deepEqual(checked.violations, []);
+
+  syncDocsExamples({ root, check: false });
+  assert.equal(read(path), skill('const sodax = new Sodax();\nawait sodax.initialize();'));
+});
+
 test('sync lowers a stale allowance and never raises one', t => {
   const { root, read } = createWorkspace(t, {
     allowlist: { 'docs/a.md': 3, 'docs/b.md': 1 },

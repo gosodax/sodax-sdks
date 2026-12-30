@@ -89,6 +89,12 @@ import {
   type XToken,
   type BtcAddressType,
 
+  // Payments from BITCOIN_MPC_MAINNET (see recipes/bitcoin-mpc.md)
+  canPayFrom,                    // false for an address that can only receive (3…, P2WSH)
+  readSignedBitcoinTx,           // { txHash, rawTx } of a signed payment; throws if the wallet changed it
+  type SavedBitcoinPayment,
+  type BitcoinPaymentStore,      // load / save / clear, for signPayment and resumePayment
+
   // Service classes (constructed by Sodax — usually you don't import these directly)
   // …
 

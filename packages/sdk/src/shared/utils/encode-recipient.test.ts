@@ -109,6 +109,38 @@ describe('encodeAddress / encodeRecipient / reverseEncodeAddress — Cardano', (
   });
 });
 
+describe('encodeAddress / encodeRecipient / reverseEncodeAddress — MPC Bitcoin', () => {
+  const TAPROOT = 'bc1p2yt8xuv22yy2jhtlg957eyucfsf5wdegtq0gy6khz57hmkv2jrps2xhc5e';
+  const SEGWIT = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+  const LEGACY = '1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH';
+
+  it('identifies a Taproot owner by its output key and a key hash owner by hash160, shared by its 1… and bc1q…', () => {
+    expect(encodeAddress(ChainKeys.BITCOIN_MPC_MAINNET, TAPROOT)).toBe(
+      '0x511673718a5108a95d7f4169ec93984c13473728581e826ad7153d7dd98a90c3',
+    );
+    expect(encodeAddress(ChainKeys.BITCOIN_MPC_MAINNET, SEGWIT)).toBe('0x751e76e8199196d454941c45d1b3a323f1433bd6');
+    expect(encodeAddress(ChainKeys.BITCOIN_MPC_MAINNET, LEGACY)).toBe('0x751e76e8199196d454941c45d1b3a323f1433bd6');
+  });
+
+  it('pays a release to the output script and decodes it back', () => {
+    const recipient = encodeRecipient(ChainKeys.BITCOIN_MPC_MAINNET, TAPROOT);
+    expect(recipient).toBe('0x5120511673718a5108a95d7f4169ec93984c13473728581e826ad7153d7dd98a90c3');
+    expect(reverseEncodeAddress(ChainKeys.BITCOIN_MPC_MAINNET, recipient)).toBe(TAPROOT);
+  });
+
+  it('leaves RadFi Bitcoin encoding unchanged', () => {
+    expect(encodeAddress(ChainKeys.BITCOIN_MAINNET, SEGWIT)).not.toBe(
+      encodeAddress(ChainKeys.BITCOIN_MPC_MAINNET, SEGWIT),
+    );
+  });
+
+  it('refuses a testnet recipient', () => {
+    expect(() => encodeRecipient(ChainKeys.BITCOIN_MPC_MAINNET, 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx')).toThrow(
+      /mainnet/,
+    );
+  });
+});
+
 const ZCASH_ADDRESS = 't1UYsZVJkLPeMjxEtACvSxfWuNmddpWfxzs';
 
 describe('reverseEncodeAddress — Zcash', () => {

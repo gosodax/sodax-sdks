@@ -20,6 +20,17 @@ export * from './ton-utils.js';
 export * from './ZcashSpokeService.js';
 export * from './zcash-utils.js';
 export * from './CardanoSpokeService.js';
+export * from './BitcoinMpcSpokeService.js';
+export { readSignedBitcoinTx } from './bitcoin-mpc-tx.js';
+export { canPayFrom } from './bitcoin-mpc-utils.js';
+export type {
+  BitcoinPaymentRequest,
+  BitcoinPaymentStore,
+  JsonSafe,
+  ResumeBitcoinPaymentParams,
+  SavedBitcoinPayment,
+  SignBitcoinPaymentParams,
+} from './bitcoin-mpc-payment.js';
 export * from './cardano-utils.js';
 export * from './xrp-utils.js';
 export * from './mpc-message.js';

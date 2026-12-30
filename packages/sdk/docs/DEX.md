@@ -626,7 +626,7 @@ if (!result.ok) {
       case "RELAY_TIMEOUT":
       case "RELAY_FAILED":
         // Resume the original deposit using context.srcTxHash, e.g. with
-        // sodax.spoke.tron.waitForDeposit(srcTxHash). Do not call deposit again.
+        // sodax.spoke.settle({ chainKey, tx: srcTxHash, ... }). Do not call deposit again.
         break;
       default:                      /* UNKNOWN */ break;
     }
@@ -726,7 +726,7 @@ DEX feature errors carry the failing phase. Typed MPC settlement errors carry `r
 7. **Manage position** using `increaseLiquidity` / `decreaseLiquidity` / `claimRewards`
 8. **Withdraw** using `assetService.withdraw()` to unwrap StatATokens back to the original asset
 
-When an MPC-relay deposit's settlement fails, the SDK returns a structured error with `context.srcTxHash`. Resume the existing deposit using the spoke's `waitForDeposit(srcTxHash)` until the hub mint is available. Do not call deposit again for that transfer.
+When an MPC-relay deposit's settlement fails, the SDK returns a structured error with `context.srcTxHash`. Resume the existing deposit with `sodax.spoke.settle({ chainKey: srcChainKey, tx: srcTxHash, direction: 'inbound', relayData: { address: '0x', payload: '0x' } })`, repeated until the hub mint is available. Do not call deposit again for that transfer.
 
 ## Runnable example
 

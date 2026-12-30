@@ -33,6 +33,9 @@ describe('estimateSwapSpeedTier', () => {
     { src: ChainKeys.XRP_MAINNET, sodaAsset: false, estimatedSeconds: 55, tier: 'slow' },
     { src: ChainKeys.SONIC_MAINNET, sodaAsset: true, estimatedSeconds: 10, tier: 'fast' },
     { src: ChainKeys.SONIC_MAINNET, sodaAsset: false, estimatedSeconds: 30, tier: 'normal' },
+    { src: ChainKeys.BITCOIN_MPC_MAINNET, sodaAsset: true, estimatedSeconds: 620, tier: 'slow' },
+    { src: ChainKeys.BITCOIN_MPC_MAINNET, sodaAsset: false, estimatedSeconds: 640, tier: 'slow' },
+    { src: ChainKeys.BITCOIN_MAINNET, sodaAsset: true, estimatedSeconds: 20, tier: 'fast' },
   ])('from $src, sodaAsset=$sodaAsset → $estimatedSeconds s / $tier', row => {
     const vault = row.sodaAsset ? SODA_VAULT : PLAIN_VAULT;
 
@@ -65,6 +68,7 @@ describe('estimateSwapSpeedTier', () => {
     ChainKeys.ETHEREUM_MAINNET,
     ChainKeys.XRP_MAINNET,
     ChainKeys.SONIC_MAINNET,
+    ChainKeys.BITCOIN_MPC_MAINNET,
   ])('ignores the destination chain: to %s equals the plain base', dst => {
     const srcToken = token(ChainKeys.BSC_MAINNET, PLAIN_VAULT);
 

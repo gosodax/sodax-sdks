@@ -28,6 +28,11 @@ import type {
 import type { TonGasEstimate, TonRawTransaction, TonReturnType } from '../ton/ton.js';
 import type { ZcashGasEstimate, ZcashRawTransaction, ZcashReturnType } from '../zcash/zcash.js';
 import type { CardanoGasEstimate, CardanoRawTransaction, CardanoReturnType } from '../cardano/cardano.js';
+import type {
+  BitcoinMpcGasEstimate,
+  BitcoinMpcRawTransaction,
+  BitcoinMpcReturnType,
+} from '../bitcoin-mpc/bitcoin-mpc.js';
 import type { GetWalletProviderType } from '../wallet/providers.js';
 
 export type Default = {
@@ -206,7 +211,8 @@ export type RawTxReturnType =
   | XrpRawWithdraw
   | TonRawTransaction
   | ZcashRawTransaction
-  | CardanoRawTransaction;
+  | CardanoRawTransaction
+  | BitcoinMpcRawTransaction;
 
 export type GetDefaultTxReturnType<Raw extends boolean> = Raw extends true ? RawTxReturnType : HashTxReturnType;
 
@@ -239,7 +245,9 @@ export type TxReturnType<C extends SpokeChainKey | ChainType, Raw extends boolea
                             ? ZcashReturnType<Raw>
                             : GetChainType<C> extends 'CARDANO'
                               ? CardanoReturnType<Raw>
-                              : GetDefaultTxReturnType<Raw>;
+                              : GetChainType<C> extends 'BITCOIN_MPC'
+                                ? BitcoinMpcReturnType<Raw>
+                                : GetDefaultTxReturnType<Raw>;
 
 /** What a deposit returns on `C`: {@link TxReturnType}, except that an MPC-relay deposit is only ever a transfer. */
 export type DepositReturnType<C extends SpokeChainKey | ChainType, Raw extends boolean> =
@@ -326,7 +334,8 @@ export type GasEstimateType =
   | XrpGasEstimate
   | TonGasEstimate
   | ZcashGasEstimate
-  | CardanoGasEstimate;
+  | CardanoGasEstimate
+  | BitcoinMpcGasEstimate;
 
 export type GetEstimateGasReturnTypeForSpokeChainId<C extends SpokeChainKey | ChainType> =
   GetChainType<C> extends 'EVM'
@@ -357,7 +366,9 @@ export type GetEstimateGasReturnTypeForSpokeChainId<C extends SpokeChainKey | Ch
                             ? ZcashGasEstimate
                             : GetChainType<C> extends 'CARDANO'
                               ? CardanoGasEstimate
-                              : GasEstimateType;
+                              : GetChainType<C> extends 'BITCOIN_MPC'
+                                ? BitcoinMpcGasEstimate
+                                : GasEstimateType;
 
 export type GetEstimateGasReturnTypeForChainType<C extends ChainType> = C extends 'EVM'
   ? EvmGasEstimate
@@ -387,7 +398,9 @@ export type GetEstimateGasReturnTypeForChainType<C extends ChainType> = C extend
                           ? ZcashGasEstimate
                           : C extends 'CARDANO'
                             ? CardanoGasEstimate
-                            : GasEstimateType;
+                            : C extends 'BITCOIN_MPC'
+                              ? BitcoinMpcGasEstimate
+                              : GasEstimateType;
 
 export type GetEstimateGasReturnType<C extends SpokeChainKey | ChainType> = C extends SpokeChainKey
   ? GetEstimateGasReturnTypeForSpokeChainId<C>

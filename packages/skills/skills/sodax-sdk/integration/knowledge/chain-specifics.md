@@ -12,7 +12,7 @@ EVM:
 Non-EVM:
 
 1. [Stellar trustline](#1-stellar-trustline) — `STELLAR_MAINNET`. Required before receiving any non-XLM asset.
-2. [Bitcoin PSBT and Bound Exchange](#2-bitcoin-psbt-and-radfi) — `BITCOIN_MAINNET`. PSBT signing; trading wallet; Bound Exchange auth/session.
+2. [Bitcoin (MPC)](#2-bitcoin-mpc) — `BITCOIN_MPC_MAINNET`. Native BTC from the user's own address. Complete code: [`recipes/bitcoin-mpc.md`](recipes/bitcoin-mpc.md).
 3. [Solana PDA derivation](#3-solana-pda-derivation) — `SOLANA_MAINNET`. Deterministic addresses; one-time setup utilities.
 4. [ICON Hana wallet](#4-icon-hana-wallet) — `ICON_MAINNET`. Low-level Hana-extension helpers; chain key string vs numeric ID.
 5. [NEAR connector discovery](#5-near-connector-discovery) — `NEAR_MAINNET`. Account-id semantics; multiple wallet variants.
@@ -87,74 +87,31 @@ Stellar accounts that have never held the asset have **no** trustline. The SDK r
 
 ---
 
-## 2. Bitcoin PSBT and Bound Exchange
+## 2. Bitcoin (MPC)
 
-Bitcoin support uses Partially Signed Bitcoin Transactions (PSBT) — a different model than EVM tx signing. The wallet provider (`BTCWalletProvider`) handles PSBT construction and signing internally.
+`BITCOIN_MPC_MAINNET`, native BTC only. **Start from [`recipes/bitcoin-mpc.md`](recipes/bitcoin-mpc.md)**: complete code, rules and limits. This section adds what a custom wallet provider or a low-level caller needs.
 
-### Address types
+`ChainKeys.BITCOIN_MAINNET` (Bound Exchange, formerly Radfi) is a separate, deprecated chain with its own token addresses. Do not build on it. Existing apps: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
 
-```ts
-type BtcAddressType = 'P2PKH' | 'P2SH' | 'P2WPKH' | 'P2TR';
-```
+### Deposits
 
-`BTCWalletProvider` config takes an `addressType`. `'P2WPKH'` (native SegWit) is the modern default; `'P2TR'` (Taproot) is supported but may have lower compatibility with some on-chain logic.
+- Settle through the MPC relay. The SDK builds a PSBT from the sender's confirmed UTXOs, paying the relay's reserve at output 0 with the payload hash in one `OP_RETURN`. The wallet only signs.
+- The SDK refuses to broadcast a signed transaction whose outputs, memo, fee or sighash differ from what it built.
+- An unclear broadcast fails with `context.srcTxHash`: settle that hash. No hash means nothing was sent. Do not decide from words such as "dust" in the message.
+- UTXOs of 1,000 sat or less (10,000 at a `bc1p…` address) are never spent, because they may hold an inscription. Larger inscription UTXOs are not protected.
 
-### Bound Exchange (auth + trading wallet)
+### Payouts
 
-SODAX uses the Bound Exchange infrastructure for Bitcoin. Each user gets a derived "trading wallet" funded from their main BTC address. Operations consume UTXOs from the trading wallet rather than directly from the user's main address.
+- A payout is released only once the relay is notified of its hub transaction. `bridge`, `withdraw` and `borrow` do this. For a swap the solver normally does it, and `sodax.swaps.waitForIntentDelivery` also requests it. For a refund, call `sodax.spoke.settleHubRelease`.
+- Encode a recipient with `encodeRecipient`, not `encodeAddress`.
 
-The Bound Exchange provider is owned by `BitcoinSpokeService`. Reach it via the spoke router:
+### Custom `IBitcoinWalletProvider`
 
-```ts
-import { ChainKeys, type BitcoinSpokeService } from '@sodax/sdk';
+- `signTransaction(psbt, true)`: Base64 PSBT in; raw transaction hex, or a signed PSBT in hex or Base64, out. Do not change or broadcast it.
+- `getPublicKey()`: for a `bc1p…` address, its internal public key in hex (32 or 33 bytes).
+- `signBip322Message(text)`: used by withdraw and borrow. Base64: BIP-137 for `1…`, BIP-322 for `bc1p…`, either for `bc1q…`.
 
-const btcSpoke = sodax.spoke.getSpokeService(ChainKeys.BITCOIN_MAINNET) as BitcoinSpokeService;
-const radfi = btcSpoke.radfi;   // RadfiProvider instance
-```
-
-Most consumer flows don't need to touch `radfi` directly — `sodax.bridge.bridge(...)`, `sodax.swaps.createIntent(...)`, etc. handle the Bound Exchange auth + trading-wallet routing internally on the Bitcoin path. For explicit lifecycle management:
-
-```ts
-// Authenticate against Bound Exchange (the wallet signs an auth message):
-await radfi.authenticateWithWallet(/* args per RadfiProvider source */);
-
-// Fetch the trading wallet for an address (creating it if needed):
-const tradingWallet = await radfi.getTradingWallet(personalAddress);
-
-// Read the trading wallet's BTC + token balances:
-const balance = await radfi.getBalance(tradingWallet.address);
-
-// Check whether a trading wallet exists without provisioning one:
-const exists = await radfi.checkIfTradingWalletExists(personalAddress);
-```
-
-**Bound hosts.** Bound serves its API from three hosts and the SDK routes per path family: `/sodax/*` on `svc.bound.exchange`, `/auth/*` + `/wallets/*` on `auth.bound.exchange`, `/transactions/*` on `api.radfi.co`, and `/wallets/balance` + `/utxos` on `api.ums.bound.exchange`. The packaged defaults are correct, so no configuration is needed. `api.bound.exchange` is retired and **refused**: a `radfi.apiUrl`/`authUrl`/`transactionsUrl` still naming it throws at construction, naming the replacement for that field. Two things to know: `api.radfi.co` is a **different registrable domain**, so a Content-Security-Policy `connect-src` or egress allowlist written as `https://*.bound.exchange` will block BTC withdrawal and UTXO renewal; and setting `radfi.apiUrl` yourself sends the **three routed** families to that host (deliberate — it keeps a single-host or proxy setup working and makes a half-migration impossible). To keep the split while moving one family, set `radfi.authUrl` or `radfi.transactionsUrl` explicitly. UMS is not routed by `apiUrl`: `/wallets/balance` and `/utxos` always use `radfi.umsUrl`, so a proxy that must capture all Bound traffic has to override that too.
-
-**Server-side / raw flows (no interactive sign-in).** A backend that builds raw Bitcoin intents can't run the BIP322 login, so seed a pre-provisioned Bound token instead of authenticating. `RadfiProvider` honors three injection points: `new Sodax({ ... })` with `radfi.accessToken` (and optional `refreshToken`) in the Bitcoin chain config (the constructor seeds them), `radfi.setRadfiAccessToken(token)` at runtime, or a per-action `extras.bound.accessToken` on `createIntent` (the Bitcoin-gated `bound` slot groups Bound/Radfi inputs). If an authenticated Bound call has neither a token nor a configured `apiKey`, `RadfiProvider` throws a legible `RadfiApiError` (the message names the fix: inject via `setRadfiAccessToken` or `new Sodax({ ... })` with `radfi.accessToken`) instead of sending an empty bearer and getting an opaque 403.
-
-**Backend request signing.** Separate from the per-user token above: if Bound authenticates your service itself, pass `radfi.signRequest` to `new Sodax({ ... })`. The SDK calls it once per outbound Bound request and merges the returned headers onto it, so the credential stays in your closure and never on the SDK config:
-
-```ts
-import { createHmac } from 'node:crypto';
-
-new Sodax({
-  radfi: {
-    signRequest: () => {
-      const ts = `${Date.now()}`;
-      const signature = createHmac('sha256', secretKey).update(`${secretWord}_${ts}`).digest('hex');
-      return { 'x-api-signature': `${signature}_${ts}` };
-    },
-  },
-});
-```
-
-It receives `{ method, path, baseUrl }` — `baseUrl` is the resolved Bound host for that call, so a signer holding a per-origin credential can branch on it. It may be async, and runs on every routed request (a timestamped signature must not be cached); UMS calls (`/wallets/balance`, `/utxos`) bypass it and go out unsigned. Its headers merge last, so do not return `Authorization` — that is the per-user token. Server-side only: never ship a credential in a browser bundle.
-
-Other public methods on `RadfiProvider` you may need: `setRadfiAccessToken`, `refreshAccessToken`, `createTradingWallet`, `createWithdrawTransaction`, `requestRadfiSignature`, `getExpiredUtxos`, `buildRenewUtxoTransaction`, `signAndBroadcastRenewUtxo`, `withdrawToUser`, `signAndBroadcastWithdraw`, `getMaxWithdrawable`. Read `RadfiProvider` source for argument shapes — the API surface is broader than typical chain providers.
-
-### Pitfall
-
-`BitcoinSpokeService.radfi` is what feature services use under the hood. Bypassing the feature services and driving Bound Exchange yourself works but is rarely needed — and you have to wire token balances + UTXO state manually. Prefer the standard feature flows unless you specifically need lifecycle control.
+A `1…` and a `bc1q…` address of the same key share one hub wallet. A `bc1p…` address has its own. A `1…` address made from an uncompressed key (old wallets) is refused before any BTC moves: it could deposit but never withdraw.
 
 ---
 

@@ -135,6 +135,12 @@ describe('BridgeSubmitTxStatusResponseSchema', () => {
     expect(v.parse(BridgeSubmitTxStatusResponseSchema, envelope('failed')).data.status).toBe('failed');
   });
 
+  it('keeps the destination and the hub tx of the first leg', () => {
+    const relayed = envelope('relayed');
+    const data = { ...relayed.data, dstChainKey: 'bitcoin-mpc', hubTxHash: '0xhub' };
+    expect(v.parse(BridgeSubmitTxStatusResponseSchema, { ...relayed, data }).data).toEqual(data);
+  });
+
   it('tolerates an unknown future lifecycle status instead of failing the parse', () => {
     // Deliberate: `status` is tolerant (`v.string()`), so a backend lifecycle addition never breaks parse.
     expect(v.parse(BridgeSubmitTxStatusResponseSchema, envelope('quantum_relaying')).data.status).toBe(

@@ -101,7 +101,7 @@ pnpm injective  pnpm btc        pnpm bitcoin-radfi
 ```
 
 `bitcoin-radfi` drives the RadFi trading-wallet provider and reads its secrets from the environment;
-see [Bitcoin Integration](https://docs.sodax.com/developers/how-to/bitcoin-integration).
+see [Bitcoin through Bound](https://docs.sodax.com/developers/how-to/bitcoin-bound).
 `stellar` additionally needs a funded account with the right trustline — see
 [Handle Stellar Trustline](https://docs.sodax.com/developers/how-to/stellar_trustline).
 

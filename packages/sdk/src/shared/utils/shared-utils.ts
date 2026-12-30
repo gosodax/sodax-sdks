@@ -6,10 +6,12 @@ import {
   isPartnerFeePercentage,
   isValidInjectiveAddress,
   isValidNearAccountId,
+  rawTxNeedsPublicKey,
 } from '../guards.js';
 import { canonicalizeBitcoinAddress, isValidBitcoinAddress } from '../entities/btc/btc-utils.js';
 import type { ConfigService } from '../config/ConfigService.js';
 import { SodaxError } from '../../errors/SodaxError.js';
+import { sodaxInvariant } from '../../errors/invariant.js';
 import type { SodaxErrorContext } from '../../errors/codes.js';
 import {
   type SpokeChainKey,
@@ -38,6 +40,12 @@ import {
   cardanoIdentityBytes,
   cardanoRecipientBytes,
 } from '../services/spoke/cardano-utils.js';
+import {
+  bitcoinMpcAddressFromRecipientBytes,
+  bitcoinMpcIdentityBytes,
+  bitcoinMpcRecipientBytes,
+  canPayFrom,
+} from '../services/spoke/bitcoin-mpc-utils.js';
 import { bcs } from '@mysten/sui/bcs';
 import { PublicKey } from '@solana/web3.js';
 import { Address as StellarAddress, xdr } from '@stellar/stellar-sdk';
@@ -187,12 +195,45 @@ export function assertMpcPayoutAboveMinimum({
 }
 
 /**
+ * Fails early, not deep in the deposit, when the sender's address can only receive, or when a raw tx needs the public
+ * key that address does not reveal.
+ */
+export function assertDepositSender({
+  feature,
+  chainKey,
+  srcAddress,
+  raw,
+  srcPublicKey,
+  context,
+}: {
+  feature: SodaxFeature;
+  chainKey: SpokeChainKey;
+  srcAddress: string;
+  raw: boolean | undefined;
+  srcPublicKey: string | undefined;
+  context?: Partial<SodaxErrorContext>;
+}): void {
+  sodaxInvariant(
+    canPayFrom(chainKey, srcAddress),
+    `${srcAddress} cannot pay with Bitcoin: use a legacy 1…, native SegWit bc1q… or Taproot bc1p… address`,
+    { feature, context: { ...context, field: 'srcAddress' } },
+  );
+  sodaxInvariant(
+    !raw || srcPublicKey !== undefined || !rawTxNeedsPublicKey(chainKey, srcAddress),
+    `srcPublicKey is required for a raw tx from ${srcAddress}: it is built unsigned and needs the signer public key`,
+    { feature, context: { ...context, field: 'srcPublicKey' } },
+  );
+}
+
+/**
  * Recipient bytes for a hub release (`AssetManager.transfer` `to`), NOT the {@link encodeAddress} identity. Non-EVM
- * MPC chains get a left-padded 20-byte hash, EVM MPC a plain address; TON pays its wallet hash, Cardano the raw address.
+ * MPC chains get a left-padded 20-byte hash, EVM MPC a plain address; TON pays its wallet hash, Cardano the raw address,
+ * MPC Bitcoin the output scriptPubKey.
  */
 export function encodeRecipient(spokeChainId: SpokeChainKey, address: string): Hex {
   if (getChainType(spokeChainId) === 'TON') return tonAddressHash(tonWalletAddress(address));
   if (getChainType(spokeChainId) === 'CARDANO') return cardanoRecipientBytes(address);
+  if (getChainType(spokeChainId) === 'BITCOIN_MPC') return bitcoinMpcRecipientBytes(address);
   if (!isMpcRelayChainKey(spokeChainId)) return encodeAddress(spokeChainId, address);
   if (getChainType(spokeChainId) === 'EVM') {
     // `encodeAddress` passes EVM input through unchecked and a malformed recipient is released as-is.
@@ -344,6 +385,9 @@ export function encodeAddress(spokeChainId: SpokeChainKey, address: string): Hex
     case 'CARDANO':
       // The 28-byte payment key hash — the identity scheme 7 proves with `signData`.
       return cardanoIdentityBytes(address);
+    case 'BITCOIN_MPC':
+      // hash160 for P2PKH/P2WPKH (one identity for a key's `1…` and `bc1q…`), the output key for Taproot.
+      return bitcoinMpcIdentityBytes(address);
     default: {
       const exhaustiveCheck: never = chainType;
       throw new Error(`Invalid spoke chain id: ${exhaustiveCheck}`);
@@ -416,6 +460,9 @@ export function reverseEncodeAddress(spokeChainId: SpokeChainKey, encoded: Hex):
     case 'CARDANO':
       // Only the raw recipient bytes decode: the 28-byte identity does not say which stake part its address had.
       return cardanoAddressFromRecipientBytes(encoded);
+    case 'BITCOIN_MPC':
+      // Only the recipient script decodes: a 20-byte identity does not say whether it was a `1…` or `bc1q…` address.
+      return bitcoinMpcAddressFromRecipientBytes(encoded);
     default: {
       const exhaustiveCheck: never = chainType;
       throw new Error(`Invalid spoke chain id: ${exhaustiveCheck}`);

@@ -22,6 +22,7 @@ import type {
   CreateIntentParamsV2,
   Hex,
   IBitcoinWalletProvider,
+  IntentResponseV2,
   QuoteRequestV2,
   SpokeChainKey,
   SubmitTxRequestV2,
@@ -37,9 +38,12 @@ import {
   useStellarGate,
   useBitcoinTradingSetup,
   useBalances,
+  useBitcoinPayment,
+  canPayFrom,
   runApprovalPlan,
   ChainKeys,
   isBitcoinChainKey,
+  isBitcoinMpcChainKey,
   isStacksChainKey,
 } from '@sodax/dapp-kit';
 import { useQuery } from '@tanstack/react-query';
@@ -51,8 +55,10 @@ import {
   useXAccount,
   useXDisconnect,
 } from '@sodax/wallet-sdk-react';
-import { buildOrderSummary, type Order } from '@/components/swaps/OrderStatus';
+import { buildOrderSummary, orderId, type Order, type OrderSummary } from '@/components/swaps/OrderStatus';
 import { appendOrder } from '@/lib/orderHistory';
+import { readPsbt, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
+import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { loadSwapsApiSelection, saveSwapsApiSelection } from '@/components/swaps-api/lib/lastSelection';
 import { toIntentRequest, toXToken } from '@/components/swaps-api/lib/mappers';
 import {
@@ -63,7 +69,18 @@ import {
 import { isSignableSwapsApiChain, signAndBroadcastSwapsApiTx } from '@/components/swaps-api/lib/signAndBroadcast';
 import { useDebouncedValue } from '@/components/swaps-api/lib/useDebouncedValue';
 import { useAppStore } from '@/zustand/useAppStore';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
+import { SavedBitcoinPayment } from '@/components/bitcoin/SavedBitcoinPayment';
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
+
+/** What a Bitcoin payment needs to be submitted and listed, also after a reload. */
+type BitcoinSwapOrder = {
+  srcChainKey: string;
+  walletAddress: string;
+  intent: IntentResponseV2;
+  relayData: string;
+  summary: OrderSummary;
+};
 
 export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAction<Order[]>) => void }) {
   // Chain + token state. Chains and tokens come from the Swaps API token map, so chain keys
@@ -91,6 +108,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   );
 
   const sourceAccount = useXAccount({ xChainId: srcChainKey });
+  const canPay = !sourceAccount.address || canPayFrom(srcChainKey, sourceAccount.address);
   const sourceWalletProvider = useWalletProvider({ xChainId: srcChainKey });
   const destAccount = useXAccount({ xChainId: dstChainKey });
   const destWalletProvider = useWalletProvider({ xChainId: dstChainKey });
@@ -126,6 +144,35 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   useEffect(() => {
     setDeliveryHookEnabled(false);
   }, [availableHookKind]);
+
+  const bitcoin = useBitcoinPayment<BitcoinSwapOrder>({
+    params: {
+      storageKey: 'sodax-demo:swaps-api:bitcoin-payment',
+      submit: async ({ summary, ...order }, txHash) => {
+        const submitted = await swapsApi.submitTx({ ...order, txHash });
+        if (!submitted.success) throw new Error(submitted.data.message);
+        const { srcChainKey, walletAddress: owner, intent } = order;
+        setOrders(prev =>
+          prev.some(listed => orderId(listed) === txHash)
+            ? prev
+            : appendOrder(prev, {
+                mode: 'submit-tx',
+                txHash,
+                srcChainKey,
+                createdAt: Date.now(),
+                intent,
+                owner,
+                summary,
+              }),
+        );
+      },
+    },
+  });
+  // Once the user has signed, the saved payment on the card takes over from the dialog.
+  const savedTxHash = bitcoin.payment?.txHash;
+  useEffect(() => {
+    if (savedTxHash) setOpen(false);
+  }, [savedTxHash]);
 
   // Supported chains + tokens straight from the Swaps API.
   const { data: tokensByChain } = useQuery({
@@ -318,7 +365,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     }
 
     // A refund test gets an hour, so a slow relay still leaves time to cancel.
-    const offsetSeconds = refundAddress.trim() || forceNoFill ? 3600 : 300;
+    const offsetSeconds = Math.max(swapDeadlineSeconds(src.chain), refundAddress.trim() || forceNoFill ? 3600 : 0);
     // Deadline anchored to the hub clock, fetched fresh as the intent is built. The client already
     // retries this idempotent call within its own timeout budget, so a failure here is terminal.
     const deadline = await swapsApi
@@ -385,9 +432,10 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
   // Whether the dispatcher can sign+broadcast on the selected source chain (see
   // lib/signAndBroadcast.ts for the chains the wallet-provider interfaces can't serve yet).
-  // Bitcoin source isn't handled by the wallet-only dispatcher — it routes through the Bound
-  // trading-wallet path in handleSwap — but it is still a signable source for the demo.
-  const isSourceSignable = isSignableSwapsApiChain(srcChainKey) || getXChainType(srcChainKey) === 'BITCOIN';
+  // Bitcoin sources aren't handled by the wallet-only dispatcher — handleSwap signs them on their
+  // own paths — but they are still signable sources for the demo.
+  const isSourceSignable =
+    isSignableSwapsApiChain(srcChainKey) || isBitcoinChainKey(srcChainKey) || isBitcoinMpcChainKey(srcChainKey);
 
   const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: srcChainKey });
 
@@ -461,13 +509,42 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
 
     setSwapError(null);
     setIsSwapping(true);
+    let sentTxHash: string | undefined;
     try {
       // 1. The API builds the unsigned create-intent tx + intent + relay data.
-      const { tx, intent, relayData } = await swapsApi.createIntent(intentParams);
+      const { tx, intent, relayData } = await swapsApi.createIntent(
+        await withBitcoinPublicKey(intentParams, sourceWalletProvider),
+      );
+
+      const summary = buildOrderSummary(
+        src,
+        dst,
+        debouncedAmount,
+        quote?.quotedAmount ? BigInt(quote.quotedAmount) : undefined,
+      );
+
+      if (isBitcoinMpcChainKey(snapshotChainKey)) {
+        // Bitcoin can take long to answer, so the payment is saved before it is sent, and can be resumed.
+        await bitcoin.pay.mutateAsync({
+          psbt: readPsbt(tx),
+          srcAddress: snapshotAddress,
+          amount: BigInt(intentParams.inputAmount),
+          walletProvider: sourceWalletProvider as IBitcoinWalletProvider,
+          deadline: intent.deadline,
+          order: {
+            srcChainKey: snapshotChainKey,
+            walletAddress: snapshotAddress,
+            intent,
+            relayData: relayData.payload,
+            summary,
+          },
+        });
+        return;
+      }
 
       // 2. Sign + broadcast on the source chain.
       let spokeTxHash: string;
-      if (getXChainType(snapshotChainKey) === 'BITCOIN') {
+      if (isBitcoinChainKey(snapshotChainKey)) {
         // Bitcoin uses a 2-of-2 Bound Exchange trading wallet: the user signs the Bound-built PSBT,
         // then Bound co-signs + broadcasts. This needs the client's Bound session + the relay
         // identity — context the wallet-only dispatcher doesn't have — so route it through the SDK.
@@ -491,6 +568,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         });
       }
 
+      sentTxHash = spokeTxHash;
+
       // 3. Hand the tx back to the API for relay + solver post-execution.
       const request: SubmitTxRequestV2 = {
         txHash: spokeTxHash,
@@ -511,17 +590,13 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           intent,
           // The API wants the signer public key, not the address, as a Stacks cancel's owner.
           owner: isStacksChainKey(snapshotChainKey) ? intentParams.srcPublicKey : snapshotAddress,
-          summary: buildOrderSummary(
-            src,
-            dst,
-            debouncedAmount,
-            quote?.quotedAmount ? BigInt(quote.quotedAmount) : undefined,
-          ),
+          summary,
         }),
       );
       setOpen(false);
     } catch (error) {
-      setSwapError(formatSwapsApiError(error, 'Swap failed'));
+      const message = formatSwapsApiError(error, 'Swap failed');
+      setSwapError(sentTxHash ? `Sent as ${sentTxHash}, but not submitted. Do not pay again. ${message}` : message);
     } finally {
       setIsSwapping(false);
     }
@@ -619,6 +694,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           </div>
         </div>
 
+        <BitcoinPayerNotice chainKey={srcChainKey} address={sourceAccount.address} />
+
         {sourceBitcoin.wallet && (
           <BitcoinSetupPanel
             walletProvider={sourceBitcoin.wallet}
@@ -668,13 +745,15 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         <div className="mix-blend-multiply text-black text-(length:--body-comfortable) font-medium flex gap-1">
           <span>Balance:</span>
           <span className="inline">
-            {formatTokenAmount(
-              dst.chain === ChainKeys.BITCOIN_MAINNET && destBitcoin.tradingBalance
-                ? destBitcoin.tradingBalance.btcSatoshi
-                : destTokenBalance,
-              dst.token?.decimals ?? 0,
-              4,
-            )}
+            {!destAccount.address || canPayFrom(dstChainKey, destAccount.address)
+              ? formatTokenAmount(
+                  dst.chain === ChainKeys.BITCOIN_MAINNET && destBitcoin.tradingBalance
+                    ? destBitcoin.tradingBalance.btcSatoshi
+                    : destTokenBalance,
+                  dst.token?.decimals ?? 0,
+                  4,
+                )
+              : '—'}
           </span>
         </div>
         <div className="grow">
@@ -784,6 +863,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           )}
         </div>
 
+        <SavedBitcoinPayment bitcoin={bitcoin} />
+
         <Dialog
           open={open}
           onOpenChange={(nextOpen): void => {
@@ -795,7 +876,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           }}
         >
           <DialogTrigger asChild>
-            <Button variant="outline" onClick={() => buildIntentParams()} disabled={!!feeDraft.error}>
+            <Button
+              variant="outline"
+              onClick={() => buildIntentParams()}
+              disabled={!!feeDraft.error || !canPay || (!!bitcoin.payment && isBitcoinMpcChainKey(srcChainKey))}
+            >
               Swap
             </Button>
           </DialogTrigger>

@@ -298,13 +298,13 @@ This is the first step of a bridge operation. For routes without an MPC leg, use
 
 When `raw` is `true`, returns the encoded transaction without broadcasting (useful for simulation or batching). When `raw` is `false`, signs and submits the deposit transaction via the provided wallet provider.
 
-**Bitcoin note:** Bitcoin is only supported with `raw: false` because it requires the Bound Exchange trading wallet derivation flow.
+**Bitcoin note:** from `BITCOIN_MAINNET`, pass `raw: false` explicitly so the SDK refreshes the Bound session. `raw: true` works in `TRADING` wallet mode only, and needs a valid Bound access token (see [`bound`](#bridgeextras)).
 
 **Chain-specific preconditions** (each fails as `VALIDATION_FAILED` with the offending `context.field`):
 
 - **Native BTC and the dust limit.** Native BTC is denominated in satoshis and must clear the Bitcoin dust limit of `BITCOIN_DUST_SATS` (546) — outputs below it are economically unspendable and nodes reject transactions that create them. With Bitcoin as the **source**, `amount` must be at least 546. With Bitcoin as the **destination**, the *post-fee delivered* amount must clear 546: the partner fee is deducted on the hub in 18-dp vault units, so a percentage fee — or a fixed wei-denominated `PartnerFee.amount` — can push a nominally valid `amount` under the limit (`Post-fee BTC delivery (…) is below the Bitcoin dust limit`).
-- **Stacks with `raw: true`** requires `extras.srcPublicKey` — see [BridgeExtras](#bridgeextras).
-- **A payout to an MPC-relay chain (Tron)** must stay above `MpcRelayPayoutMinimums` after the partner fee, or it fails before anything is signed with `context.reason: 'mpc-payout-below-minimum'`: the relay's release fee comes out of the payout, and nothing is released once that fee reaches the amount. A UI can check first with `getUnmetMpcPayoutMinimum`.
+- **Stacks, and MPC Bitcoin from a `bc1p…` address, with `raw: true`** require `extras.srcPublicKey` — see [BridgeExtras](#bridgeextras).
+- **A payout to an MPC-relay chain** must stay above `MpcRelayPayoutMinimums`, and not be under `MpcRelayPayoutFloors`, after the partner fee, or it fails before anything is signed with `context.reason: 'mpc-payout-below-minimum'`: the relay's release fee comes out of the payout, and nothing is released once that fee reaches the amount. A UI can check first with `getUnmetMpcPayoutMinimum`.
 
 **Parameters:**
 - `_params`: `BridgeParams<K, Raw>` — bridge parameters including source/destination chain keys, token addresses, amount, recipient, wallet provider, `raw` flag, optional `extras` (see [BridgeExtras](#bridgeextras)), and optional `skipSimulation`
@@ -557,7 +557,7 @@ Every payload is already documented — the submit-tx record in [BRIDGE_API.md](
 
 `LOOKUP_FAILED`, and only that. It means no source could answer — most often the relay has not delivered the packet yet.
 
-If you poll this yourself, branch on `error.context.reason`. It equals `DETAILED_STATUS_NOT_DELIVERED` when the backend answered (a record, or a definitive 404) **and** the relay has no packet for the source tx — whether it answers 404 for a tx it has not indexed, or returns no matching delivered packet. You cannot tell that apart from "still in flight", so bound it with a retry budget. Any other `LOOKUP_FAILED` is a dependency failing right now — relay 5xx or unreachable, malformed response, or a backend outage that left the relay miss unprovable. Keep retrying those, since retrying is how the read recovers. A failure for a bridge with an MPC-relay end named by `srcChainKey` or `dstChainKey`, and an unpaid release found on the hub tx, also carry `context.mpcRelay: true`: that relay settles in minutes rather than seconds, so give it a longer budget. A rejected key is the exception: `isAuthFailure(error)` is true and no budget applies, because only a corrected key changes the answer. `useBridgeDetailedStatus` applies exactly this split.
+If you poll this yourself, branch on `error.context.reason`. It equals `DETAILED_STATUS_NOT_DELIVERED` when the backend answered (a record, or a definitive 404) **and** the relay has no packet for the source tx — whether it answers 404 for a tx it has not indexed, or returns no matching delivered packet. You cannot tell that apart from "still in flight", so bound it with a retry budget. Any other `LOOKUP_FAILED` is a dependency failing right now — relay 5xx or unreachable, malformed response, or a backend outage that left the relay miss unprovable. Keep retrying those, since retrying is how the read recovers. A failure for a bridge with an MPC-relay end named by `srcChainKey` or `dstChainKey`, and an unpaid release found on the hub tx, also carry `context.mpcRelay: true`: that relay settles in minutes rather than seconds, so give it a longer budget: about an hour for Bitcoin. A rejected key is the exception: `isAuthFailure(error)` is true and no budget applies, because only a corrected key changes the answer. `useBridgeDetailedStatus` applies exactly this split.
 
 Because it is meant to be polled, the relay read carries the relay module's own per-request budget and gives up rather than hanging. An expiry lands in the retryable group: it is a dependency failing right now, so it does not consume a not-delivered budget.
 
@@ -598,10 +598,10 @@ The `WalletProviderSlot<K, Raw>` discriminant enforces at compile time:
 
 ### BridgeExtras
 
-Per-action extras passed via the `extras` slot of `bridge()` / `createBridgeIntent()`. The chain-specific slots are keyed off `K`, so a non-Stacks action cannot set `srcPublicKey` and a non-Bitcoin action cannot set `bound`:
+Per-action extras passed via the `extras` slot of `bridge()` / `createBridgeIntent()`. The chain-specific slots are keyed off `K`, so only Stacks and MPC Bitcoin actions can set `srcPublicKey` and a non-Bitcoin action cannot set `bound`:
 
 ```typescript
-export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = (GetChainType<K> extends 'STACKS'
+export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = (GetChainType<K> extends 'STACKS' | 'BITCOIN_MPC'
   ? { srcPublicKey?: string }
   : { srcPublicKey?: never }) &
   (GetChainType<K> extends 'BITCOIN' ? { bound?: BitcoinBoundExtras } : { bound?: never }) & {
@@ -612,7 +612,7 @@ export type BridgeExtras<K extends SpokeChainKey = SpokeChainKey> = (GetChainTyp
 
 - `partnerFee` — chain-agnostic per-action fee override. When present it takes precedence over the config-level `bridge.partnerFee` for that call, letting an integrator charge and route its own fee per bridge. Omit to use the configured fee. Preview the amount with `getFee(inputAmount, partnerFee)`.
 - `apiKey` — chain-agnostic per-action override of the configured backend API key (`x-api-key`) for this action's backend submit-tx leg. Omit to use the configured key — see [CONFIGURE_SDK.md § API key](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#api-key). Pass it only from server-side code — see [API key good practices](https://docs.sodax.com/developers/how-to/api-key-good-practices).
-- `srcPublicKey` — **required** for Stacks sources with `raw: true`. A Stacks address cannot yield the signer public key at raw-tx build time, so the unsigned tx needs it up front; omitting it fails with `VALIDATION_FAILED` (`context.field: 'srcPublicKey'`).
+- `srcPublicKey` — **required** with `raw: true` for Stacks sources, and for MPC Bitcoin sources that pay from a `bc1p…` address. The address does not reveal the signer public key, so the unsigned tx needs it up front; omitting it fails with `VALIDATION_FAILED` (`context.field: 'srcPublicKey'`).
 - `bound` — Bound Exchange (Radfi) inputs for raw Bitcoin TRADING-mode sources: `{ accessToken?: string }`, falling back to the `RadfiProvider` instance token when omitted.
 
 ```typescript
@@ -725,7 +725,7 @@ The exported narrow types are `BridgeOrchestrationError` (for `bridge`), `Bridge
 
 If backend submit-tx accepted a bridge between intent-relay chains, it may keep processing after `bridge()` returns an error. Poll `getDetailedStatus` with the original source hash.
 
-A bridge with an MPC-relay end skips the backend. After a failure with `context.srcTxHash`, keep the original hash and destination. For an MPC source, use the source spoke's deposit wait, for example `sodax.spoke.tron.waitForDeposit(srcTxHash)`, and read `value.txs?.hubMint?.hash` as `hubTxHash`. If the source is Sonic, `hubTxHash` is the original source hash. For an intent-relay spoke source, resume the original inbound transfer with `relayTxAndWaitPacket` and use the delivered packet's `dst_tx_hash` as `hubTxHash`. If a Solana deposit never reached the intent relay, pass the original `relayData` (retained in the post-broadcast settlement error context or from the original `createBridgeIntent`) as `data`, with the original `srcTxHash`. Never create another deposit to reconstruct it. For an MPC destination, notify the hub release with `sodax.spoke.submitHubRelease({ hubTxHash, dstChainKey })` before polling. For delivery from an MPC source to an intent-relay destination, submit the existing hub delivery with `sodax.spoke.submitHubDelivery(hubTxHash)`. A hub-only bridge needs no destination submission. Poll `getDetailedStatus` with the original hash and `dstChainKey` (Sonic for a hub-only bridge). Do not call `bridge()` again.
+A bridge with an MPC-relay end skips the backend. After a failure with `context.srcTxHash`, keep the original hash and destination. For an MPC source, call `sodax.spoke.settle({ chainKey: srcChainKey, tx: srcTxHash, direction: 'inbound', relayData, dstChainKey })`: it waits for the hub mint and delivers to the destination, and repeating it with the same hash is safe. From an MPC-relay source `relayData` is unused, so `{ address: '0x', payload: '0x' }` works. For any other source, find `hubTxHash` first. If the source is Sonic, `hubTxHash` is the original source hash. For an intent-relay spoke source, resume the original inbound transfer with `relayTxAndWaitPacket` and use the delivered packet's `dst_tx_hash` as `hubTxHash`. If a Solana deposit never reached the intent relay, pass the original `relayData` (retained in the post-broadcast settlement error context or from the original `createBridgeIntent`) as `data`, with the original `srcTxHash`. Never create another deposit to reconstruct it. Then, for an MPC destination, notify the hub release with `sodax.spoke.submitHubRelease({ hubTxHash, dstChainKey })` before polling. A hub-only bridge needs no destination submission. Poll `getDetailedStatus` with the original hash and `dstChainKey` (Sonic for a hub-only bridge). Do not call `bridge()` again.
 
 ### Discrimination example
 

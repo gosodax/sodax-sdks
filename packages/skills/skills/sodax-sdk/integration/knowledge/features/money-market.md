@@ -177,7 +177,7 @@ approval can take two transactions" in [`architecture.md`](../architecture.md).
 
 If an MPC borrow or withdrawal fails during settlement, resume with its original `context.trackingId`, `dstChainKey` and `relayData`. Do not repeat the feature call.
 
-After an MPC-relay supply or repay settlement failure with `context.srcTxHash`, wait for the existing deposit's hub mint with the spoke's `waitForDeposit(srcTxHash)`. On timeout, repeat that wait with the same hash after backing off. Do not call supply or repay again for that deposit.
+After an MPC-relay supply or repay settlement failure with `context.srcTxHash`, wait for the existing deposit's hub mint with `sodax.spoke.settle({ chainKey: srcChainKey, tx: srcTxHash, direction: 'inbound', relayData })` (`relayData` is unused here: pass `{ address: '0x', payload: '0x' }`). On timeout, repeat that call with the same hash after backing off. Do not call supply or repay again for that deposit.
 
 ## Error codes
 

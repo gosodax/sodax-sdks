@@ -46,8 +46,10 @@ import {
   isUndefinedOrValidWalletProviderForChainKey,
   isBitcoinChainKeyType,
   isBitcoinWalletProviderType,
+  assertDepositSender,
 } from '../shared/index.js';
 import type { HubProvider, IntentTxResult, OutboundSettlement, TxHashPair } from '../shared/types/types.js';
+import type { SrcPublicKeySlot } from '../shared/types/intent-types.js';
 import type { SettlementFailure } from '../shared/types/spoke-types.js';
 import {
   type SpokeChainKey,
@@ -157,10 +159,14 @@ export type MoneyMarketParams<K extends SpokeChainKey = SpokeChainKey> =
   | MoneyMarketWithdrawParams<K>
   | MoneyMarketRepayParams<K>;
 
+/** Extras for the actions that deposit on the spoke. `srcPublicKey` is for raw Stacks and MPC Bitcoin `bc1p…` sources. */
+export type MoneyMarketDepositExtras<K extends SpokeChainKey = SpokeChainKey> = SrcPublicKeySlot<K>;
+
 export type MoneyMarketSupplyActionParams<K extends SpokeChainKey, Raw extends boolean = false> = SpokeExecActionParams<
   K,
   Raw,
-  MoneyMarketSupplyParams<K>
+  MoneyMarketSupplyParams<K>,
+  MoneyMarketDepositExtras<K>
 >;
 
 export type MoneyMarketBorrowActionParams<K extends SpokeChainKey, Raw extends boolean = false> = SpokeExecActionParams<
@@ -177,7 +183,8 @@ export type MoneyMarketWithdrawActionParams<
 export type MoneyMarketRepayActionParams<K extends SpokeChainKey, Raw extends boolean = false> = SpokeExecActionParams<
   K,
   Raw,
-  MoneyMarketRepayParams<K>
+  MoneyMarketRepayParams<K>,
+  MoneyMarketDepositExtras<K>
 >;
 
 export type MoneyMarketAllowanceParams<K extends SpokeChainKey> = {
@@ -532,7 +539,7 @@ export class MoneyMarketService {
   public async createSupplyIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: MoneyMarketSupplyActionParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>> {
-    const { params, walletProvider } = _params;
+    const { params, walletProvider, extras } = _params;
     const srcChainKey = params.srcChainKey;
     const skipSimulation = _params.skipSimulation ?? false;
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'supply' as const };
@@ -554,6 +561,15 @@ export class MoneyMarketService {
 
       const dstChainKey = params.dstChainKey ?? srcChainKey;
       const dstAddress = params.dstAddress ?? params.srcAddress;
+
+      assertDepositSender({
+        feature: 'moneyMarket',
+        chainKey: srcChainKey,
+        srcAddress: params.srcAddress,
+        raw: _params.raw,
+        srcPublicKey: extras?.srcPublicKey,
+        context: baseCtx,
+      });
 
       // Bitcoin TRADING mode deposits from the Bound Exchange trading wallet, so the hub wallet derives from it.
       const isBitcoinSrc = isBitcoinChainKeyType(srcChainKey);
@@ -586,6 +602,7 @@ export class MoneyMarketService {
       const coreParams = {
         srcChainKey,
         srcAddress: srcEffectiveAddress as GetAddressType<K>,
+        srcPublicKey: extras?.srcPublicKey,
         to: fromHubWallet,
         token: params.token as GetTokenAddressType<K>,
         amount: params.amount,
@@ -1094,7 +1111,7 @@ export class MoneyMarketService {
   public async createRepayIntent<K extends SpokeChainKey, Raw extends boolean>(
     _params: MoneyMarketRepayActionParams<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>> {
-    const { params, walletProvider } = _params;
+    const { params, walletProvider, extras } = _params;
     const srcChainKey = params.srcChainKey;
     const skipSimulation = _params.skipSimulation ?? false;
     const baseCtx = { srcChainKey, dstChainKey: params.dstChainKey, action: 'repay' as const };
@@ -1116,6 +1133,15 @@ export class MoneyMarketService {
 
       const dstChainKey = params.dstChainKey ?? srcChainKey;
       const dstAddress = params.dstAddress ?? params.srcAddress;
+
+      assertDepositSender({
+        feature: 'moneyMarket',
+        chainKey: srcChainKey,
+        srcAddress: params.srcAddress,
+        raw: _params.raw,
+        srcPublicKey: extras?.srcPublicKey,
+        context: baseCtx,
+      });
 
       // Bitcoin TRADING mode deposits from the Bound Exchange trading wallet, so the hub wallet derives from it.
       const isBitcoinSrc = isBitcoinChainKeyType(srcChainKey);
@@ -1148,6 +1174,7 @@ export class MoneyMarketService {
       const coreParams = {
         srcChainKey,
         srcAddress: srcEffectiveAddress as GetAddressType<K>,
+        srcPublicKey: extras?.srcPublicKey,
         to: fromHubWallet,
         token: params.token as GetTokenAddressType<K>,
         amount: params.amount,

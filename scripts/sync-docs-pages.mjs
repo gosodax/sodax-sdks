@@ -47,6 +47,7 @@ const render = (entry, root, destBySource) => {
   const frontmatter = [
     '---',
     `title: ${JSON.stringify(title)}`,
+    ...(entry.sidebarTitle ? [`sidebarTitle: ${JSON.stringify(entry.sidebarTitle)}`] : []),
     `icon: ${entry.icon}`,
     `generatedFrom: ${entry.src}`,
     '---',

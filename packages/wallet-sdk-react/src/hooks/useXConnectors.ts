@@ -1,4 +1,5 @@
 import type { ChainType } from '@sodax/types';
+import { toWalletChainType } from '@/actions/index.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 import type { IXConnector } from '@/types/interfaces.js';
 import { shouldWarnChainDisabled } from './warnChainDisabled.js';
@@ -28,13 +29,15 @@ const warnedChains = new Set<ChainType>();
  * @see {@link https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONNECT_FLOW.md#discover-connectors | Connect Flow — Discover}
  */
 export function useXConnectors({ xChainType }: UseXConnectorsOptions = {}): IXConnector[] {
+  const target = xChainType && toWalletChainType(xChainType);
+
   return useXWalletStore(state => {
-    if (!xChainType) return [];
-    if (shouldWarnChainDisabled(xChainType, state, warnedChains)) {
+    if (!target) return [];
+    if (shouldWarnChainDisabled(target, state, warnedChains)) {
       console.warn(
-        `[useXConnectors] chain "${xChainType}" is not enabled in SodaxWalletProvider config.chains — returning empty list`,
+        `[useXConnectors] chain "${target}" is not enabled in SodaxWalletProvider config.chains — returning empty list`,
       );
     }
-    return state.xConnectorsByChain[xChainType] ?? [];
+    return state.xConnectorsByChain[target] ?? [];
   });
 }

@@ -2095,6 +2095,41 @@ describe('SwapService.createIntent — extras (partnerFee + srcPublicKey)', () =
     expect(deposit.mock.calls.at(-1)?.[0]).toMatchObject({ srcPublicKey });
   });
 
+  it.each([
+    [
+      'requires srcPublicKey from a Taproot sender',
+      'bc1p2yt8xuv22yy2jhtlg957eyucfsf5wdegtq0gy6khz57hmkv2jrps2xhc5e',
+      true,
+    ],
+    ['needs none from a native SegWit sender', 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4', false],
+  ])('MPC Bitcoin raw intent: %s', async (_label, srcAddress, needsKey) => {
+    const params = { ...intentInput(ChainKeys.BITCOIN_MPC_MAINNET), srcAddress, deadline: 9_999_999_999n };
+    const result = await sodax.swaps.createIntent({ params, raw: true });
+    expect(!result.ok && result.error.message.includes('srcPublicKey')).toBe(needsKey);
+
+    mocks.getUserHubWalletAddress.mockResolvedValueOnce('0xhub');
+    mocks.constructCreateIntentData.mockReturnValueOnce(['0xintentdata', makeIntent(), 0n]);
+    const deposit = vi
+      .spyOn(sodax.swaps.spoke, 'deposit')
+      .mockResolvedValueOnce({ ok: true, value: { payload: '0x' } });
+    expectOk(await sodax.swaps.createIntent({ params, extras: { srcPublicKey: '02ab' }, raw: true }));
+    expect(deposit.mock.calls.at(-1)?.[0]).toMatchObject({ srcPublicKey: '02ab' });
+  });
+
+  it.each([true, false])('names srcAddress when an MPC Bitcoin sender can only receive (raw: %s)', async raw => {
+    const params = {
+      ...intentInput(ChainKeys.BITCOIN_MPC_MAINNET),
+      srcAddress: '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy',
+      deadline: 9_999_999_999n,
+    };
+    const deposit = vi.spyOn(sodax.swaps.spoke, 'deposit');
+    const result = raw
+      ? await sodax.swaps.createIntent({ params, raw: true })
+      : await sodax.swaps.createIntent({ params, raw: false, walletProvider: mockBitcoinProvider });
+    expect(expectErr(result, 'VALIDATION_FAILED').context?.field).toBe('srcAddress');
+    expect(deposit).not.toHaveBeenCalled();
+  });
+
   it('carries a known deposit hash through an intent failure for recovery', async () => {
     const svc = sodax.swaps;
     const chainKey = ChainKeys.BITCOIN_MAINNET;

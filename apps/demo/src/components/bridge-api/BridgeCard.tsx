@@ -20,6 +20,7 @@ import {
   loadRadfiSession,
   useBalances,
   useBitcoinBalance,
+  useBitcoinPayment,
   useBitcoinTradingSetup,
   useBridgeApiAllowance,
   useBridgeApiApproveAndBroadcast,
@@ -32,6 +33,7 @@ import {
   useSodaxContext,
   useStellarGate,
   ChainKeys,
+  canPayFrom,
   isNativeToken,
   type BitcoinRawTransaction,
   type BridgeSubmitTxRequestV2,
@@ -42,6 +44,8 @@ import {
   type RequestOverrideConfig,
   type SpokeChainKey,
   type XToken,
+  isBitcoinChainKey,
+  isBitcoinMpcChainKey,
 } from '@sodax/dapp-kit';
 import {
   getXChainType,
@@ -54,7 +58,10 @@ import { ArrowDownUp, ArrowLeftRight, Loader2 } from 'lucide-react';
 import { formatUnits, parseUnits } from 'viem';
 import { PartnerFeeFields, usePartnerFeeDraft } from '@/components/shared/PartnerFeeFields';
 import { useAppStore } from '@/zustand/useAppStore';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
+import { SavedBitcoinPayment } from '@/components/bitcoin/SavedBitcoinPayment';
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
+import { readPsbt, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
 import { formatMutationFailureMessage, formatTokenAmount, rescaleTokenAmount } from '@/lib/utils';
 import type { BridgeApiOrder } from '@/components/bridge-api/OrderStatus';
 import { BRIDGE_API_MAX_PARTNER_FEE_BPS, effectiveBridgeApiBaseUrl } from '@/lib/sodaxSettings';
@@ -232,7 +239,7 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
       dstAddress: recipient,
     };
     // Bitcoin source via Bound TRADING: thread the access token so the backend can build the PSBT.
-    if (fromChainType === 'BITCOIN') {
+    if (isBitcoinChainKey(fromChainKey)) {
       const accessToken = loadRadfiSession(fromAccount.address)?.accessToken;
       if (accessToken) body.bound = { accessToken };
     }
@@ -285,6 +292,27 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
   const { mutateAsyncSafe: approve } = useBridgeApiApproveAndBroadcast();
   const { mutateAsyncSafe: createBridgeIntent } = useBridgeApiCreateBridgeIntent();
   const { mutateAsyncSafe: submitTx } = useBridgeApiSubmitTx();
+
+  const bitcoin = useBitcoinPayment<Omit<BridgeSubmitTxRequestV2, 'txHash'>>({
+    params: {
+      storageKey: 'sodax-demo:bridge-api:bitcoin-payment',
+      submit: async (order, txHash) => {
+        const submitted = await submitTx({ request: { ...order, txHash }, apiConfig: bridgeApiConfig });
+        if (!submitted.ok) throw submitted.error;
+        if (!submitted.value.success) throw new Error(submitted.value.data.message);
+        setOrders(prev =>
+          prev.some(listed => listed.txHash === txHash)
+            ? prev
+            : [...prev, { txHash, srcChainKey: order.srcChainKey, apiBaseURL: bridgeApiBaseURL }],
+        );
+      },
+    },
+  });
+  // Once the user has signed, the saved payment on the card takes over from the dialog.
+  const savedTxHash = bitcoin.payment?.txHash;
+  useEffect(() => {
+    if (savedTxHash) setDialogOpen(false);
+  }, [savedTxHash]);
 
   const { isWrongChain, handleSwitchChain } = useEvmSwitchChain({ xChainId: fromChainKey });
 
@@ -356,7 +384,9 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
   const fromBalance = sideBalance(fromChainKey, fromToken, sourceBitcoin.tradingBalance, fromBalances);
   const toBalance = sideBalance(toChainKey, toToken, destBitcoin.tradingBalance, toBalances);
 
-  const isSourceSignable = isSignableBridgeApiChain(fromChainKey) || fromChainType === 'BITCOIN';
+  const canPay = !fromAccount.address || canPayFrom(fromChainKey, fromAccount.address);
+  const isSourceSignable =
+    isSignableBridgeApiChain(fromChainKey) || isBitcoinChainKey(fromChainKey) || isBitcoinMpcChainKey(fromChainKey);
 
   const handleOpenDialog = () => {
     setApproveError(null);
@@ -404,16 +434,34 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
     setIsBridging(true);
     try {
       // 1. The API builds the unsigned spoke-deposit tx + relay envelope.
-      const created = await createBridgeIntent({ body: bridgeBody, apiConfig: bridgeApiConfig });
+      const body = await withBitcoinPublicKey(bridgeBody, sourceWalletProvider);
+      const created = await createBridgeIntent({ body, apiConfig: bridgeApiConfig });
       if (!created.ok) {
         setBridgeError(formatMutationFailureMessage(created.error, 'Create bridge intent failed'));
         return;
       }
       const { tx, relayData } = created.value;
 
+      if (isBitcoinMpcChainKey(fromChainKey)) {
+        // Bitcoin can take long to answer, so the payment is saved before it is sent, and can be resumed.
+        await bitcoin.pay.mutateAsync({
+          psbt: readPsbt(tx),
+          srcAddress: fromAccount.address,
+          amount: BigInt(body.inputAmount),
+          walletProvider: sourceWalletProvider as IBitcoinWalletProvider,
+          order: {
+            srcChainKey: fromChainKey,
+            dstChainKey: toChainKey,
+            walletAddress: fromAccount.address,
+            relayData,
+          },
+        });
+        return;
+      }
+
       // 2. Sign + broadcast on the source chain.
       let spokeTxHash: string;
-      if (getXChainType(fromChainKey) === 'BITCOIN') {
+      if (isBitcoinChainKey(fromChainKey)) {
         // Bitcoin uses a 2-of-2 Bound Exchange trading wallet: the user signs the Bound-built PSBT,
         // then Bound co-signs + broadcasts — routed through the SDK with the client's Bound session.
         const session = loadRadfiSession(fromAccount.address);
@@ -441,12 +489,14 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
       const request: BridgeSubmitTxRequestV2 = {
         txHash: spokeTxHash,
         srcChainKey: fromChainKey,
+        dstChainKey: toChainKey,
         walletAddress: fromAccount.address,
         relayData,
       };
       const submitted = await submitTx({ request, apiConfig: bridgeApiConfig });
       if (!submitted.ok) {
-        setBridgeError(formatMutationFailureMessage(submitted.error, 'Submit tx failed'));
+        const message = formatMutationFailureMessage(submitted.error, 'Submit tx failed');
+        setBridgeError(`Sent as ${spokeTxHash}, but not submitted. Do not pay again. ${message}`);
         return;
       }
 
@@ -550,6 +600,8 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
             </div>
           </div>
 
+          <BitcoinPayerNotice chainKey={fromChainKey} address={fromAccount.address} />
+
           {/* A Bitcoin source spends from the Bound trading wallet, so funding it is a precondition for
               bridging at all — not a confirmation step. Each panel sits with the side it belongs to. */}
           {sourceBitcoin.wallet && (
@@ -589,7 +641,11 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
 
           <div className="text-sm text-muted-foreground flex gap-1">
             <span>Balance:</span>
-            <span>{toBalance === undefined ? '—' : formatTokenAmount(toBalance, toToken?.decimals ?? 0, 5)}</span>
+            <span>
+              {toBalance === undefined || (toAccount.address && !canPayFrom(toChainKey, toAccount.address))
+                ? '—'
+                : formatTokenAmount(toBalance, toToken?.decimals ?? 0, 5)}
+            </span>
           </div>
 
           <div className="grow">
@@ -642,10 +698,19 @@ export default function BridgeCard({ setOrders }: { setOrders: (value: SetStateA
           ) : (
             <div className="text-sm text-muted-foreground">Route not available</div>
           )}
+          <SavedBitcoinPayment bitcoin={bitcoin} />
           <Button
             className="w-full"
             onClick={handleOpenDialog}
-            disabled={!bridgeBody || !isBridgeable || !isSourceSignable || !!feeDraft.error || isBelowDestinationUnit}
+            disabled={
+              (!!bitcoin.payment && isBitcoinMpcChainKey(fromChainKey)) ||
+              !bridgeBody ||
+              !isBridgeable ||
+              !isSourceSignable ||
+              !canPay ||
+              !!feeDraft.error ||
+              isBelowDestinationUnit
+            }
           >
             Bridge
           </Button>

@@ -31,6 +31,7 @@ Granular skill for the swap hooks of `@sodax/dapp-kit` v2. React-only — backen
 
 ### Swap-specific anti-patterns (dapp-kit)
 
+- **Treating BTC like any other source.** A swap from Bitcoin needs a 2-hour deadline, a saved hash and a refund step. A swap to Bitcoin needs a saved hash and a wait for the payout: use the [`bitcoin`](../bitcoin/SKILL.md) skill.
 - **Treating `useSwap` `data` as `Result<T>`.** The hook's `mutationFn` unwraps before resolving — `data` is the success value (`SwapResponse = { intent, intentDeliveryInfo, solverExecutionResponse }`). For SDK `!ok` read `mutation.error` or use `mutateAsyncSafe` for the `Result<T>` shape.
 - **Passing the SDK request directly under `params` on `useQuote`.** It nests under `params.payload` (a `SolverIntentQuoteRequest`). `useSwapAllowance` nests `payload` + `srcChainKey` + `walletProvider` under `params`.
 - **Reading `data.status` on `useQuote` / `useStatus` without `data?.ok`.** Both return a `Result<…>` as their `data` — branch on `.ok` first. (`useSwapAllowance` is the opposite — already-unwrapped `boolean`.)

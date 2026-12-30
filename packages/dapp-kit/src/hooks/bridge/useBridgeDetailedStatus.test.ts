@@ -1,3 +1,4 @@
+import { spokeChainConfig, type SpokeChainKey } from '@sodax/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_MPC_RELAY_NOT_FOUND_POLLS, MAX_NOT_FOUND_POLLS, STATUS_POLL_MS } from '../shared/notFoundStreak.js';
 
@@ -21,7 +22,12 @@ vi.mock('react', () => ({
 
 const getDetailedStatus = vi.fn();
 vi.mock('../shared/useSodaxContext.js', () => ({
-  useSodaxContext: () => ({ sodax: { bridge: { getDetailedStatus } } }),
+  useSodaxContext: () => ({
+    sodax: {
+      bridge: { getDetailedStatus },
+      config: { getChainConfig: (key: SpokeChainKey) => spokeChainConfig[key] },
+    },
+  }),
 }));
 vi.mock('@tanstack/react-query', () => ({
   useQuery: (options: any) => {
@@ -118,6 +124,31 @@ describe('useBridgeDetailedStatus wiring', () => {
     }
     const last = { state: { data: mpcRelayMiss, dataUpdateCount: MAX_MPC_RELAY_NOT_FOUND_POLLS } };
     expect(captured.refetchInterval(last)).toBe(false);
+  });
+
+  it.each<[string, SpokeChainKey, SpokeChainKey, number, number]>([
+    ['a Bitcoin deposit', 'bitcoin-mpc', '0xa4b1.arbitrum', 30, 59.5],
+    ['a spoke payout to Bitcoin', '0xa4b1.arbitrum', 'bitcoin-mpc', 30, 59.5],
+    ['a hub payout to Bitcoin', 'sonic', 'bitcoin-mpc', 30, 59.5],
+    ['a Zcash deposit', 'zcash', 'sonic', 15, 29.75],
+    ['a Tron deposit', 'tron', 'sonic', 3, 5.95],
+    ['a Monad deposit', 'monad', 'sonic', 3, 5.95],
+  ])('reads %s (%s to %s) every %is, and gives up on one that never lands after %d min', (_, src, dst, everyS, min) => {
+    refSlots.length = 0;
+    refCursor = 0;
+    useBridgeDetailedStatus({ params: { srcChainKey: src, srcTxHash: SRC_TX, dstChainKey: dst } });
+    const mpcRelayMiss = {
+      ok: false,
+      error: { code: 'LOOKUP_FAILED', context: { reason: 'relay_not_delivered', mpcRelay: true } },
+    };
+    let waitedMs = 0;
+    for (let update = 1; update <= 1_000; update++) {
+      const wait = captured.refetchInterval({ state: { data: mpcRelayMiss, dataUpdateCount: update } });
+      if (wait === false) break;
+      expect(wait).toBe(everyS * 1_000);
+      waitedMs += wait;
+    }
+    expect(waitedMs / 60_000).toBe(min);
   });
 
   it('does not let one untagged miss cut an MPC-relay streak to the short budget', () => {

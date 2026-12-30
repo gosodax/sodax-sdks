@@ -1,6 +1,6 @@
 import type { ChainType, GetChainType, GetWalletProviderType, IWalletProvider, SpokeChainKey } from '@sodax/types';
 import { assert } from '@/shared/guards.js';
-import { getXChainType } from '@/actions/index.js';
+import { getXChainType, toWalletChainType } from '@/actions/index.js';
 import { useXWalletStore, type GetWalletProviderReturnType } from '@/useXWalletStore.js';
 import { shouldWarnChainDisabled } from './warnChainDisabled.js';
 
@@ -42,7 +42,7 @@ export function useWalletProvider({
   xChainType,
 }: UseWalletProviderOptions = {}): IWalletProvider | undefined {
   assert(!(xChainId && xChainType), '[useWalletProvider] pass either xChainId or xChainType, not both');
-  const target = xChainType ?? (xChainId ? getXChainType(xChainId) : undefined);
+  const target = xChainType ? toWalletChainType(xChainType) : getXChainType(xChainId);
 
   return useXWalletStore(state => {
     if (!target) return undefined;

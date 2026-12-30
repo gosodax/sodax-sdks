@@ -57,6 +57,9 @@ Bridge is **vault-backed, not solver-based**, so the surface is smaller and a fe
 - **`submitTx.relayData` is the FULL `{ address, payload }` object** (not the `.payload` string the swaps
   client takes). Bridge has no `intent.creator` for the backend to rebuild the relay address, so the client
   must send the whole envelope — dropping the address breaks split-tx-chain relay (Stellar/Solana/Sui/Stacks).
+- **Always send `submitTx.dstChainKey`**, the bridge's original destination. From an MPC-relay chain (Bitcoin, Tron,
+  XRP, …; `isMpcRelayChainKey`) the API refuses the call without it. To one, the call is accepted, but nothing starts
+  the payout, even though the status can reach `'executed'`.
 - **Status lifecycle is 5-state** (`'pending'` → `'relaying'` → `'relayed'` → `'executed'` | `'failed'`) —
   no swaps `'posting_execution'`. Terminal success is `status === 'executed' && result.dstIntentTxHash`
   (no solver `intent_hash`). The status schema is tolerant of unknown states.
@@ -67,9 +70,10 @@ Bridge is **vault-backed, not solver-based**, so the surface is smaller and a fe
 - **Discovery quotes (`getFee` / `getBridgeableAmount` / `isBridgeable`) also exist client-side** as
   `sodax.bridge.getFee(...)` / `getBridgeableAmount(...)` / `isBridgeable({ from, to })`. The last two read the
   config bundled with the installed SDK, so they fail or return `false` for tokens newer than that release; use
-  this client's versions for such tokens. `getFee` takes no token and works for any. Gate the action on `getBridgeableAmount`'s `limit.amount` being above
-  zero: the backend `isBridgeable` checks config only, and a zero-limit pair fails `createBridgeIntent` with
-  422. The token *list* is backend-served via `getTokens` / `getTokensByChain`.
+  this client's versions for such tokens. `getFee` takes no token and works for any. Check the amount against
+  `getBridgeableAmount`'s `limit` before the user signs: the backend `isBridgeable` checks config only, a zero-limit
+  pair fails `createBridgeIntent` with 422, and from some chains, such as XRP Ledger, a payment above the limit is
+  still built, so the funds end up in the user's hub wallet. The token *list* is backend-served via `getTokens` / `getTokensByChain`.
 
 ## `approve` can return two transactions
 
@@ -106,7 +110,7 @@ When `checkAllowance` reports the allowance short, an EVM spoke source with an E
 prompt instead of two or three. This works because `/bridge/intents` builds the deposit without reading the
 allowance, and `/bridge/approve` targets the spender that deposit pulls from. Finish with `submitTx`
 (see [Submit tx + poll status](#submit-tx--poll-status)), passing the deposit `txHash`, `srcChainKey`,
-`walletAddress` and the full `relayData`. Persist that body before the call: once the deposit is out, a
+`walletAddress`, `dstChainKey` and the full `relayData`. Persist that body before the call: once the deposit is out, a
 failed `submitTx` is retried on its own, never by running the flow again.
 
 The batch, refusal and unconfirmed-batch rules are the ones in
@@ -164,6 +168,7 @@ const { tx, relayData } = created.value;                   // no `intent`
 // tx hash back with the FULL relayData envelope.
 const submit = await sodax.api.bridge.submitTx({
   txHash, srcChainKey, walletAddress,
+  dstChainKey,                     // always send it: a bridge from or to an MPC-relay chain can't finish without it
   relayData,                       // the whole { address, payload } object, NOT relayData.payload
 });
 if (!submit.ok) return;
@@ -172,6 +177,8 @@ if (!submit.ok) return;
 const status = await sodax.api.bridge.getSubmitTxStatus({ txHash, srcChainKey });
 if (status.ok && status.value.data.status === 'executed') {
   status.value.data.result?.dstIntentTxHash;   // destination tx hash (no intent_hash)
+  status.value.data.hubTxHash;                 // hub tx of the first leg, set from 'relayed' on
+  status.value.data.dstChainKey;               // as you submitted it
 }
 // Lifecycle: 'pending' → 'relaying' → 'relayed' → 'executed' | 'failed'.
 // Stop polling on 'executed', 'failed', or a set `data.abandonedAt` (processing budget exhausted).

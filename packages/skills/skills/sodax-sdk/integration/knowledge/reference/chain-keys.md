@@ -21,6 +21,7 @@ The `ChainKey` type is the union of every `ChainKeys.*` value — the table belo
 | `TON_MAINNET` | `'ton'` | TON | spoke (MPC relay) | 32-byte ed25519 public key `0x${string}` (not a TON address) |
 | `ZCASH_MAINNET` | `'zcash'` | ZCASH | spoke (MPC relay) | transparent `t1…` address (string) |
 | `CARDANO_MAINNET` | `'cardano'` | CARDANO | spoke (MPC relay) | mainnet `addr1…` key-hash payment address (string) |
+| `BITCOIN_MPC_MAINNET` | `'bitcoin-mpc'` | BITCOIN_MPC | spoke (MPC relay) | mainnet `1…`, `bc1q…` or `bc1p…` address (string) |
 | `ROBINHOOD_MAINNET` | `'robinhood'` | EVM | spoke | `0x${string}` |
 | `SOLANA_MAINNET` | `'solana'` | SOLANA | spoke | base58 PublicKey string |
 | `SUI_MAINNET` | `'sui'` | SUI | spoke | `0x${string}` (32-byte) |
@@ -29,7 +30,7 @@ The `ChainKey` type is the union of every `ChainKeys.*` value — the table belo
 | `INJECTIVE_MAINNET` | `'injective-1'` | INJECTIVE | spoke | `inj1…` |
 | `NEAR_MAINNET` | `'near'` | NEAR | spoke | `<account>.near` / `<hex>` |
 | `STACKS_MAINNET` | `'stacks'` | STACKS | spoke | `SP…` / `ST…` |
-| `BITCOIN_MAINNET` | `'bitcoin'` | BITCOIN | spoke | `bc1…` / `1…` / `3…` |
+| `BITCOIN_MAINNET` (deprecated) | `'bitcoin'` | BITCOIN | spoke | `bc1…` / `1…` / `3…` |
 | `TRON_MAINNET` | `'tron'` | TRON | spoke | `T…` (base58check) |
 | `XRP_MAINNET` | `'xrp'` | XRP | spoke | classic `r…` (base58check) |
 

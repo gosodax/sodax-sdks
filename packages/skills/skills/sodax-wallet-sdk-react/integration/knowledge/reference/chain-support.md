@@ -58,7 +58,7 @@ import { ChainKeys } from '@sodax/types';
 ChainKeys.SONIC_MAINNET;       // EVM
 ChainKeys.ETHEREUM_MAINNET;    // EVM
 ChainKeys.SOLANA_MAINNET;      // SOLANA
-ChainKeys.BITCOIN_MAINNET;     // BITCOIN
+ChainKeys.BITCOIN_MPC_MAINNET; // BITCOIN
 // …etc
 ```
 

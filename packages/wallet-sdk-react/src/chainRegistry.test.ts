@@ -221,6 +221,13 @@ describe('createChainServices', () => {
     expect(chainActions.ICON?.signMessage).toBeUndefined();
   });
 
+  it('serves MPC Bitcoin from the Bitcoin slot without a second service or connector set', () => {
+    const result = createChainServices({ BITCOIN: {} }, makeStore());
+    expect(result.enabledChains).toEqual(['BITCOIN']);
+    expect(Object.keys(result.xServices)).toEqual(['BITCOIN']);
+    expect(chainRegistry.BITCOIN_MPC).toBeUndefined();
+  });
+
   it('returns empty result for empty config', () => {
     const result = createChainServices({}, makeStore());
 

@@ -76,10 +76,8 @@ overrides" below).
 
 ## Wire shapes — `bigint` vs decimal strings
 
-The intent-bearing request bodies (`cancelIntent`, `getIntentHash`, `getIntentSubmitTxExtraData`,
-`submitTx`) take `IntentRequestV2`, whose numeric fields (`intentId`, `inputAmount`, `minOutputAmount`,
-`deadline`, `srcChain`, `dstChain`) are **`bigint`**; the client serializes them to decimal strings on the
-wire. Server-returned intents (`IntentResponseV2`) and every vault read (`getPosition`, `getApr`,
+Intents follow [the Swaps API](swaps-api.md#wire-shapes--bigint-vs-decimal-strings): `submitTx` takes the
+returned `intent` unchanged. Server-returned intents (`IntentResponseV2`) and every vault read (`getPosition`, `getApr`,
 `getTotalAssets`, previews, `getShareBalance`, …) come back with numeric fields as decimal **`string`**
 (outbound JSON can't carry bigint). APR rates are RAY (`1e27` = 100%) as decimal strings; the vault-share
 (`lsoda*`) is always 18 decimals. The `amount` / `inputAmount` fields on the quote / create-intent request
@@ -155,7 +153,7 @@ When `checkAllowance` reports the allowance short, an EVM spoke source with an E
 prompt instead of two or three. This works because `createDepositIntent` builds the deposit without reading
 the allowance, and `approve` targets the spender that deposit pulls from. Finish with `submitTx` (see
 [Submit tx + poll status](#submit-tx--poll-status)), `operation: 'deposit'`, passing the deposit `txHash`,
-`srcChainKey`, `walletAddress`, the `intent` converted with `toIntentRequest`, and `relayData.payload`.
+`srcChainKey`, `walletAddress`, the `intent` unchanged, and `relayData.payload`.
 Persist that body before the call, with the wire `intent` (decimal strings, so it survives
 `JSON.stringify`): once the deposit is out, a failed `submitTx` is retried on its own, never by running the
 flow again.
@@ -182,11 +180,10 @@ Sign and broadcast `tx` on `srcChainKey` first, as in [`swaps-api.md`](swaps-api
 `tx`"; the returned hash is the `txHash` below.
 
 ```ts
-// Convert the create-intent `intent` (decimal strings) with `toIntentRequest`, as in swaps-api.md § "Submit tx + poll status".
 // `LeverageYieldSubmitTxRequestV2` is the swaps body PLUS a required `operation` discriminator, which the
 // backend needs to record the queued row as a vault deposit or withdrawal.
 const submit = await sodax.api.leverageYield.submitTx({
-  txHash, srcChainKey, walletAddress, intent: toIntentRequest(intent),
+  txHash, srcChainKey, walletAddress, intent, // as returned, unchanged
   relayData: relayData.payload,   // string — the payload, not the RelayExtraData object
   operation: 'deposit',           // required: 'deposit' | 'withdraw'
 });

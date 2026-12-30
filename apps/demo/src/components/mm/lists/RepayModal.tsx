@@ -15,12 +15,17 @@ import {
   useRepay,
   useSodaxContext,
   useBalances,
+  useBitcoinMaxDeposit,
+  canPayFrom,
+  isBitcoinMpcChainKey,
   type MoneyMarketRepayParams,
   type SpokeChainKey,
   type XToken,
 } from '@sodax/dapp-kit';
 import { useAppStore } from '@/zustand/useAppStore';
 import { useBtcTradingBalance } from '@/hooks/useBtcTradingBalance';
+import { useLastMmPayment } from '@/hooks/useLastMmPayment';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
 import {
   formatDecimalForDisplay,
   getChainsWithThisToken,
@@ -81,6 +86,7 @@ export function RepayModal({
   const sourceToken = sourceTokenOnChain ?? token;
 
   const { address: srcAddress } = useXAccount({ xChainId: srcChainKey });
+  const canPay = !srcAddress || canPayFrom(srcChainKey, srcAddress);
   const { address: dstAddress } = useXAccount({ xChainId: dstChainKey });
 
   const sourceWalletProvider = useWalletProvider({ xChainId: srcChainKey });
@@ -89,11 +95,20 @@ export function RepayModal({
     params: { chainKey: srcChainKey, tokens: sourceTokenOnChain ? [sourceTokenOnChain] : [], address: srcAddress },
   });
 
-  const { mutateAsync: repay, isPending, error, reset: resetRepay } = useRepay();
+  const { mutateAsync: repay } = useRepay();
+  const { isPending, error, clearErrors } = useLastMmPayment({
+    action: 'repay',
+    srcChainKey,
+    srcAddress,
+    token: sourceToken.address,
+  });
 
   // On Bitcoin the repay deposit is pulled from the Bound Exchange trading wallet, so the spendable
   // balance is the trading-wallet balance, not the personal wallet's UTXO balance.
   const { isBitcoin, tradingBalanceSats, notReady: btcNotReady } = useBtcTradingBalance({ chainId: srcChainKey });
+  // A payment's miner fee comes out of the same BTC, so the wallet balance is not the most it can send.
+  const isBitcoinMpc = isBitcoinMpcChainKey(srcChainKey);
+  const { data: maxDeposit } = useBitcoinMaxDeposit({ params: { chainKey: srcChainKey, address: srcAddress } });
 
   const isSameChain = srcChainKey === dstChainKey;
 
@@ -109,11 +124,12 @@ export function RepayModal({
       return Number.isFinite(num) && num >= 0 ? num : undefined;
     }
     if (!sourceToken || !sourceBalances) return undefined;
-    const raw = sourceBalances[sourceToken.address] ?? 0n;
+    const raw = isBitcoinMpc ? maxDeposit : (sourceBalances[sourceToken.address] ?? 0n);
+    if (raw === undefined) return undefined;
     const num = Number(formatUnits(raw, sourceToken.decimals));
     if (!Number.isFinite(num) || num < 0) return undefined;
     return num;
-  }, [isBitcoin, tradingBalanceSats, sourceBalances, sourceToken]);
+  }, [isBitcoin, tradingBalanceSats, isBitcoinMpc, maxDeposit, sourceBalances, sourceToken]);
 
   const parsedMaxDebt: number | undefined = useMemo(() => {
     if (!maxDebt) return undefined;
@@ -218,8 +234,8 @@ export function RepayModal({
       setStep('form');
       setSuccessData(null);
       setSrcChainKey(dstChainKey);
-      resetRepay?.();
       resetApproveError?.();
+      clearErrors();
     }
   };
 
@@ -349,6 +365,8 @@ export function RepayModal({
         {error && <ErrorAlert text={getMmErrorText(error)} />}
         {approveError && <ErrorAlert text={getMmErrorText(approveError)} />}
 
+        <BitcoinPayerNotice chainKey={srcChainKey} address={srcAddress} />
+
         {btcNotReady && (
           <p className="text-xs text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg border border-amber-200 dark:border-amber-800">
             Sign in and top up the <strong>Bitcoin Trading Wallet</strong> section on the Money Market page before
@@ -376,7 +394,7 @@ export function RepayModal({
             // Always show "Repaying..." when repay transaction is pending (prevents flickering)
             <Button className="w-full" disabled>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Repaying...
+              Repaying...{isBitcoinMpc && ' Bitcoin takes 10 to 60 minutes'}
             </Button>
           ) : isApproving ? (
             // Show "Approving..." when approval transaction is pending
@@ -404,7 +422,7 @@ export function RepayModal({
               type="button"
               variant="default"
               onClick={handleRepay}
-              disabled={!params || !sourceWalletProvider || !amount || btcNotReady}
+              disabled={!params || !sourceWalletProvider || !amount || btcNotReady || !canPay}
             >
               Repay {token.symbol}
             </Button>

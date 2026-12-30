@@ -51,6 +51,14 @@ Bridge is vault-backed (not solver-based), so the surface is smaller and a few s
 - **Status lifecycle is 5-state** (`'pending'` → `'relaying'` → `'relayed'` → `'executed'` | `'failed'`) —
   no `'posting_execution'`. Terminal success is `status === 'executed' && result.dstIntentTxHash` (no
   solver `intent_hash`). The status schema is tolerant of unknown states.
+- **Always send `submitTx.dstChainKey`.** It matters when either end settles through the MPC relay: Bitcoin
+  (`bitcoin-mpc`), Tron, XRP, Monad, TON, Zcash and Cardano (`isMpcRelayChainKey`). From one of these chains the API
+  refuses the call without it. To one of them the call is accepted, but nothing starts the payout, even though the
+  status can reach `'executed'`.
+- **Check `getBridgeableAmount` before the user signs.** From some chains, such as XRP Ledger, `createBridgeIntent`
+  also builds a payment above that limit. The bridge then fails and the funds stay in the user's hub wallet.
+- **`srcPublicKey` and Bitcoin's `tx.psbt`** work as in
+  [the Swaps API](SWAPS_API.md#stacks-and-bitcoin-sources). A bridge has no deadline.
 - **Param naming follows the swaps wire convention** (`inputToken`/`outputToken`/`inputAmount`/`srcAddress`/
   `dstAddress`). The exported mapper `toCreateBridgeIntentParamsV2(params, extras?)` converts SDK-domain
   params (`srcToken`/`dstToken`/`amount`/`recipient`, serializing the `bigint` amount) to this wire DTO.
@@ -97,7 +105,7 @@ above lives in the package rather than in every integration.
 ```typescript
 import { Sodax } from '@sodax/sdk';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY }); // server-side only
 
 const body = {
   srcChainKey, dstChainKey, inputToken, outputToken,
@@ -122,7 +130,7 @@ if (!created.ok) return;
 const { tx, relayData } = created.value; // no `intent`
 
 const submit = await sodax.api.bridge.submitTx({
-  txHash, srcChainKey, walletAddress,
+  txHash, srcChainKey, dstChainKey, walletAddress,
   relayData, // the full { address, payload } object, NOT relayData.payload
 });
 if (!submit.ok) return;
@@ -141,6 +149,9 @@ if (status.ok && status.value.data.status === 'executed') {
 |---|---|---|---|
 | `submitTx` | `BridgeSubmitTxResponseV2.data.status` | string | `'inserted'` (new) or `'duplicate'` (already submitted — idempotent on `(txHash, srcChainKey)`). |
 | `getSubmitTxStatus` | `BridgeSubmitTxStatusResponseV2.data.status` | string | `'pending'` / `'relaying'` / `'relayed'` / `'executed'` / `'failed'` (last two terminal). |
+
+The status `data` also has `dstChainKey`, as submitted, and `hubTxHash`, the transaction that brought the deposit to
+the hub, set from `'relayed'` on.
 
 ## Configuration
 

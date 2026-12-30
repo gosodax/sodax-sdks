@@ -22,6 +22,7 @@ const VALID: Record<ReturnType<typeof getChainType>, string> = {
   INJECTIVE: 'inj1cml96vmptgw99syqrrz8az79xer2pcgp0a885r',
   NEAR: 'alice.near',
   BITCOIN: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
+  BITCOIN_MPC: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
   XRP: 'rBTwLga3i2gz3doX6Gva3MgEV8ZCD8jjah',
   TRON: 'TYQvjFWzc2Cnt91LXnk7UJVii3JVfSm69d',
   ZCASH: 't1TFab5a31gE6bxzatfs1KSqiportHDCE3X',

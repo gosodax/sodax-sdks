@@ -20,3 +20,10 @@ describe('baseChainInfo chain logos', () => {
     expect(new Set(logos).size).toBe(logos.length);
   });
 });
+
+describe('baseChainInfo chain names', () => {
+  it('names are unique per chain, so a chain picker never shows two of the same', () => {
+    const names = CHAIN_KEYS.map(key => baseChainInfo[key].name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});

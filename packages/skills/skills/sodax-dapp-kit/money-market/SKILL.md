@@ -29,6 +29,7 @@ Granular skill for the lending/borrowing hooks of `@sodax/dapp-kit` v2. queryKey
 
 ### Money-market-specific anti-patterns (dapp-kit)
 
+- **Treating BTC like any other source.** `useSupply` from Bitcoin returns its hash only after the confirmation, up to an hour later. Send, save the ID, then settle: use the [`bitcoin`](../bitcoin/SKILL.md) skill.
 - **Using `srcChainKey`/`srcAddress` on read hooks.** Those are mutation-side names. Position reads (`useATokensBalances`, `useUserFormattedSummary`, `useUserReservesData`) key on `spokeChainKey` + `userAddress`; the hub wallet is derived automatically. Don't grep-replace one for the other.
 - **Passing the MM params directly under `params` on `useMMAllowance`.** They nest under `params.payload`.
 - **Treating mutation `data` as `Result<T>`.** `data` is the unwrapped `TxHashPair = { srcChainTxHash, dstChainTxHash }` (`OutboundSettlement<K>` for `useBorrow` / `useWithdraw`).

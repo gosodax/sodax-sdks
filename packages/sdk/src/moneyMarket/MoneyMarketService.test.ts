@@ -1343,6 +1343,27 @@ describe('MoneyMarketService.withdraw', () => {
   });
 });
 
+it.each([
+  'supply',
+  'repay',
+] as const)('%s names srcAddress when an MPC Bitcoin sender can only receive', async action => {
+  const deposit = vi.spyOn(sodax.spoke, 'deposit');
+  const token = spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].nativeToken;
+  const sender = { srcAddress: '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy', token };
+  const result =
+    action === 'supply'
+      ? await sodax.moneyMarket.createSupplyIntent({
+          raw: true,
+          params: { ...supplyParams(ChainKeys.BITCOIN_MPC_MAINNET), ...sender },
+        })
+      : await sodax.moneyMarket.createRepayIntent({
+          raw: true,
+          params: { ...repayParams(ChainKeys.BITCOIN_MPC_MAINNET), ...sender },
+        });
+  expect(expectErr(result, 'VALIDATION_FAILED').context?.field).toBe('srcAddress');
+  expect(deposit).not.toHaveBeenCalled();
+});
+
 // =========================================================================
 // repay / createRepayIntent
 // =========================================================================

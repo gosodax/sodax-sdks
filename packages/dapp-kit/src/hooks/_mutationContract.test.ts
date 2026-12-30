@@ -5,8 +5,12 @@ import { describe, expect, it } from 'vitest';
 
 const HOOKS_DIR = resolve(fileURLToPath(import.meta.url), '..');
 
-/** `nativeThrow` marks hooks whose SDK methods throw natively, so they need no `unwrapResult`. */
-const HOOKS: Array<{ path: string; nativeThrow?: true }> = [
+/**
+ * `nativeThrow` marks hooks whose SDK methods throw natively, so they need no `unwrapResult`. `noOptions` marks hooks that
+ * combine several mutations, so they take no `mutationOptions`.
+ */
+const HOOKS: Array<{ path: string; nativeThrow?: true; noOptions?: true }> = [
+  { path: 'bitcoin/useBitcoinPayment.ts', noOptions: true },
   { path: 'bitcoin/useEnsureRadfiAccessToken.ts', nativeThrow: true },
   { path: 'bitcoin/useFundTradingWallet.ts', nativeThrow: true },
   { path: 'bitcoin/useRadfiAuth.ts', nativeThrow: true },
@@ -87,7 +91,7 @@ const HOOKS: Array<{ path: string; nativeThrow?: true }> = [
   { path: 'bridgeApi/useBridgeApiSubmitTx.ts' },
 ];
 
-describe.each(HOOKS)('mutation hook contract: $path', ({ path, nativeThrow }) => {
+describe.each(HOOKS)('mutation hook contract: $path', ({ path, nativeThrow, noOptions }) => {
   const src = readFileSync(resolve(HOOKS_DIR, path), 'utf8');
 
   it('uses useSafeMutation (not useMutation)', () => {
@@ -100,25 +104,27 @@ describe.each(HOOKS)('mutation hook contract: $path', ({ path, nativeThrow }) =>
     expect(src).toMatch(/SafeUseMutationResult</);
   });
 
-  it('sets a default mutationKey before the mutationOptions spread', () => {
-    const keyIdx = src.search(/mutationKey:\s*\[/);
-    const spreadIdx = src.indexOf('...mutationOptions');
-    expect(keyIdx).toBeGreaterThan(-1);
-    expect(spreadIdx).toBeGreaterThan(-1);
-    expect(keyIdx).toBeLessThan(spreadIdx);
-  });
+  if (!noOptions) {
+    it('sets a default mutationKey before the mutationOptions spread', () => {
+      const keyIdx = src.search(/mutationKey:\s*\[/);
+      const spreadIdx = src.indexOf('...mutationOptions');
+      expect(keyIdx).toBeGreaterThan(-1);
+      expect(spreadIdx).toBeGreaterThan(-1);
+      expect(keyIdx).toBeLessThan(spreadIdx);
+    });
+
+    it('defines mutationFn after the mutationOptions spread', () => {
+      const spreadIdx = src.indexOf('...mutationOptions');
+      const fnIdx = src.search(/\bmutationFn:/);
+      expect(fnIdx).toBeGreaterThan(spreadIdx);
+    });
+  }
 
   it('mutationKey first segment matches feature directory', () => {
     const featureDir = path.split('/')[0];
     const match = src.match(/mutationKey:\s*\[\s*'([^']+)'/);
     expect(match).not.toBeNull();
     expect(match?.[1]).toBe(featureDir);
-  });
-
-  it('defines mutationFn after the mutationOptions spread', () => {
-    const spreadIdx = src.indexOf('...mutationOptions');
-    const fnIdx = src.search(/\bmutationFn:/);
-    expect(fnIdx).toBeGreaterThan(spreadIdx);
   });
 
   it('routes balance invalidation through invalidateBalances', () => {

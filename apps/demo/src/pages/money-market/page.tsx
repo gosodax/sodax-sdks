@@ -4,6 +4,8 @@ import { useParams, useNavigate } from 'react-router';
 import { ChainSelector } from '@/components/shared/ChainSelector';
 import { SupplyAssetsList } from '@/components/mm/lists/SupplyAssetsList';
 import { BitcoinTradingSection } from '@/components/mm/BitcoinTradingSection';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
+import { canPayFrom } from '@sodax/dapp-kit';
 import { Button } from '@/components/ui/button';
 import { useXAccount } from '@sodax/wallet-sdk-react';
 import { useAppStore } from '@/zustand/useAppStore';
@@ -94,7 +96,9 @@ export default function MoneyMarketPage() {
         {/* Bitcoin trading wallet setup — only on the Bitcoin market (and when a BTC wallet is connected) */}
         {chainId === ChainKeys.BITCOIN_MAINNET && <BitcoinTradingSection />}
         {/* Main Content */}
-        {xAccount?.address ? (
+        {xAccount?.address && !canPayFrom(chainId, xAccount.address) ? (
+          <BitcoinPayerNotice chainKey={chainId} address={xAccount.address} />
+        ) : xAccount?.address ? (
           <div className="animate-in fade-in duration-500">
             <SupplyAssetsList />
             <BorrowAssetsList initialChainId={chainId} />
