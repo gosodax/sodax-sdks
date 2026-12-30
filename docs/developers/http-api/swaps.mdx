@@ -117,6 +117,26 @@ The quote deducts the `partnerFee` you send, so send the same object on `/quote`
 
 Optional `refundAddress` on `/quote` (with `includeTxData=true`), `/intents`, `/allowance/check` and `/approve` sends the refund of a cancelled or expired intent to another source-chain address. It needs a non-zero `deadline` (`/quote` sets one), and `/limit-orders` refuses it. The intent stores it as `intent.srcAddress`, so `/intents/cancel` needs the depositor as `owner`: the address on EVM and most chains, the personal wallet on Bitcoin, and the signer public key (not the address) on Stacks. A Bitcoin TRADING-mode cancel needs `owner` too, refund address or not: its `intent.srcAddress` is the trading wallet.
 
+## Refunds for swaps from XRP Ledger
+
+A swap from XRP Ledger that is not filled by its `deadline` is refunded automatically, but only if its payment was credited first. It cannot be cancelled, and `/intents` refuses a `deadline` of `"0"`.
+
+| What happened | Refund |
+|------|---------|
+| The payment was credited and the swap was not filled by its deadline | Automatic, to `refundAddress` if you set one, otherwise to `srcAddress`. The user signs nothing |
+| The payment has no memo, or a changed one | None: the payment is not credited |
+| The payment went to an address other than the `Destination` in `tx.transaction` | Not guaranteed: the payment may not be credited |
+| The payment came from an account other than `srcAddress`, or delivered less than the built amount | Not automatic: the funds stay in the user's hub wallet, and only an ed25519 account can withdraw them |
+
+To stay eligible for the automatic refund:
+
+1. Sign `tx.transaction` as `/intents` returned it, from `srcAddress`. Let the wallet add only the signature fields, `Fee`, `Sequence` and `LastLedgerSequence`.
+2. Before you broadcast, check that the signed transaction still has its `Memos`.
+3. Call `/submit-tx` as soon as you broadcast. It reports the payment to the relay.
+4. Make sure the refund address can still receive the input token. An issued token needs a [trustline](#trustlines).
+
+If `/submit-tx/status` is `failed` and `failureReason` says the deadline expired before the MPC deposit minted, the payment was not credited in time and no refund has started. Check the memo first, then [look the deposit up on the MPC relay](/developers/deployments/relayer-api-endpoints#chains-on-the-mpc-relay). If the payment has no valid memo, the API cannot recover it: contact the SODAX team with the transaction hash.
+
 ---
 
 ## Bot flow: create, submit-tx, poll
@@ -153,7 +173,7 @@ Use either:
 - **Keep the memo.** Sign the payment in `tx.transaction` with its `Memos` field unchanged. The relay matches the payment to your swap by that memo, so without it the deposit is never credited and the swap can't complete. If you build the payment yourself or your wallet rewrites it, check that the memo is still there.
 - **Use an ed25519 account, signed with its own master key.** An account that signs with a secp256k1 key or a regular key can deposit but never withdraw. The SDK [refuses such a signer](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/spoke/XrpSpokeService.ts) when it signs for you; when you sign yourself, that check is yours.
 
-To check whether the deposit arrived, [look it up on the MPC relay](/developers/deployments/relayer-api-endpoints#chains-on-the-mpc-relay).
+To check whether the deposit arrived, [look it up on the MPC relay](/developers/deployments/relayer-api-endpoints#chains-on-the-mpc-relay). For what happens when the swap is not filled, see [Refunds for swaps from XRP Ledger](#refunds-for-swaps-from-xrp-ledger).
 
 Submit as soon as the source-chain transaction is broadcast; don't wait for its receipt. The backend verifies the transaction itself, and a reverted one ends as `failed` on `/submit-tx/status` ([Migrate to submit-tx](/developers/how-to/migrate_swap_to_submit_tx)).
 
@@ -223,7 +243,7 @@ Optional wire field: the backend **may** also return `result.fillTxHash` (solver
 
 On failure, inspect `failedAtStep`, `failureReason`, `userMessage`, `intentCancelled`, `abandonedAt`.
 
-**Open intent after failed fill:** if status is `failed` and the intent is still open on-chain (`intentCancelled` not true), surface `userMessage` and cancel to recover funds. Timed intents can also expire via deadline; **limit orders** (`deadline = 0`) never expire — cancel explicitly.
+**Open intent after failed fill:** if status is `failed` and the intent is still open on-chain (`intentCancelled` not true), surface `userMessage` and cancel to recover funds. Timed intents can also expire via deadline; **limit orders** (`deadline = 0`) never expire — cancel explicitly. A swap from XRP Ledger cannot be cancelled; see [Refunds for swaps from XRP Ledger](#refunds-for-swaps-from-xrp-ledger).
 
 > Transient relay blips are **retried internally** and stay on intermediate statuses — they do **not** appear as `failed`. Treat `failed` as real.
 
