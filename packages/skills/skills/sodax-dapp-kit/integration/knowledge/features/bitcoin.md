@@ -1,36 +1,39 @@
 # Bitcoin (MPC) — `@sodax/dapp-kit`
 
-Native BTC from the user's own address, with `ChainKeys.BITCOIN_MPC_MAINNET`. No sign-in, no trading wallet, no approval, and no Bitcoin-specific hooks.
+Native BTC from the user's own address, with `ChainKeys.BITCOIN_MPC_MAINNET`. No sign-in, no trading wallet and no approval. Two hooks are for Bitcoin only: `useBitcoinPayment` pays for a swap or bridge that SODAX finishes, and `useBitcoinMaxDeposit` fills a **Max** button.
 
 Docs: [SODAX for Bitcoin](https://docs.sodax.com/developers/how-to/bitcoin-integration), [Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api) (a server or another language), [Swap BTC with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk). An app that already uses Bound: [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound).
 
 ## Rules
 
+- **Prefer the SODAX API over waiting in the app.** A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour. `useSwap`, `useBridge`, `useSupply` and `useRepay` wait for it in the browser and stop if the user closes the page, with the BTC already sent. For a swap or a bridge, send the BTC, then submit it to the API: SODAX does the waiting. Supply and repay have no such API, so [send, save, settle](#bridge-and-money-market-from-btc).
 - **DO** offer BTC swaps only when `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` lists BTC. It does not today: the Swaps API does not support Bitcoin yet, and the SDK refuses the swap before signing. You can write the code now; tell the user it is not live.
-- **DO** give a swap from BTC a 2-hour deadline: `getSwapDeadline(7_200n)`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
+- **DO** give a swap from BTC a 2-hour deadline: `sodax.api.swaps.getDeadline({ offsetSeconds: 7_200 })`. A deposit waits for one Bitcoin confirmation, about 10 minutes and sometimes an hour, so the usual 5 minutes expires first.
 - **DO** show the user a quote before they can swap.
-- **DO** save the signed payment before you send it. Where the wallet or the SDK signs and sends in one step (a swap from another chain, a bridge, the money market), save that an attempt started before the wallet opens, and save the ID right after.
+- **DO** pay for a swap with `useBitcoinPayment`: it checks the payment, saves it before sending it, and resumes it after a reload. Where the wallet or the SDK signs and sends in one step (a swap from another chain, a bridge, the money market), save that an attempt started before the wallet opens, and save the ID right after.
 - **DO** hand a sent swap to SODAX with `sodax.api.swaps.submitTx`. SODAX finishes it, so the user can close the page. Submitting is safe to repeat.
 - **DO** hand a sent bridge to SODAX with [`sodax.api.bridge.submitTx`](#hand-a-bridge-to-sodax), and settle it in the app if that is refused.
-- **DO** set up a SODAX API key before any BTC is sent. Without one submitting fails with a 401. Keep it on your server and point `SodaxProvider` at [your own proxy](https://docs.sodax.com/developers/how-to/api-key-good-practices).
+- **DO** set up a SODAX API key before any BTC is sent, and get the deadline from the API as above: without a valid key that call fails with a 401 before the user signs, not after they have paid. Keep it on your server and point `SodaxProvider` at [your own proxy](https://docs.sodax.com/developers/how-to/api-key-good-practices).
 - **DO** set `allowPartialFill: false`. Limit orders and `cancelIntent` are refused from Bitcoin.
 - **DO** tell users not to pay from an address that holds inscriptions. The SDK cannot recognise all of them.
-- **DO NOT** ask for a second payment after an error or a timeout. For a swap, send and submit the saved one again. For other actions, resume with the same ID.
+- **DO NOT** ask for a second payment after an error or a timeout. For a swap, call `resume`. For other actions, resume with the same ID.
 - **DO NOT** subtract the 2,000 sat payout fee from a swap quote: the quote already has it taken off. It does come off a bridge, withdraw, borrow or refund.
 - **DO NOT** use `ChainKeys.BITCOIN_MAINNET`, a sign-in or a trading wallet in new code. That is the deprecated Bound path.
-- **DO NOT** use `useSwap`, `useBridge`, `useSupply` or `useRepay` from BTC when the user can close the tab. They wait for Bitcoin in the browser and stop if the page closes. Use the [recipe](../recipes/bitcoin.md) for swaps, and [send, save, settle](#bridge-and-money-market-from-btc) for the rest.
+- **DO NOT** use `useSwap`, `useBridge`, `useSupply` or `useRepay` from BTC.
 
 ## What to use
 
 | Task | Use |
 | --- | --- |
-| Swap from BTC | The [recipe](../recipes/bitcoin.md#swap-from-btc) |
-| Swap from BTC, built and submitted by your server; the browser only signs | The `sodax-sdk` skill (integration mode), `recipes/bitcoin-swaps-api.md` |
+| Swap from BTC, and the app has a server (preferred): it builds, sends and submits, the browser only signs | The `sodax-sdk` skill (integration mode), `recipes/bitcoin-swaps-api.md` |
+| Swap from BTC in a browser-only app | `useBitcoinPayment`, as in the [recipe](../recipes/bitcoin.md#swap-from-btc) |
 | Swap to BTC | The [recipe](../recipes/bitcoin.md#swap-to-btc) |
 | A `stopped` swap, or one that keeps failing to submit | The [recipe's](../recipes/bitcoin.md#finish-a-swap-yourself) `finishSwap` |
 | Bridge from BTC | Send, save, then [hand it to SODAX](#hand-a-bridge-to-sodax) |
 | Supply, repay, withdraw, borrow from BTC | [Send, save, settle](#bridge-and-money-market-from-btc) |
 | Balance | `useBalances` |
+| **Max** button | `useBitcoinMaxDeposit` |
+| Can this address pay? | `canPayFrom(chainKey, address)` |
 
 ## Connect a wallet
 
@@ -63,7 +66,7 @@ const { address } = useXAccount({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
 const walletProvider = useWalletProvider({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
 ```
 
-`address` and `walletProvider` are `undefined` until a wallet is connected: keep the action button disabled until then.
+`address` and `walletProvider` are `undefined` until a wallet is connected: keep the action button disabled until then, and while `canPayFrom(ChainKeys.BITCOIN_MPC_MAINNET, address)` is `false`.
 
 ## Show the spendable balance
 
@@ -85,7 +88,7 @@ For a **Max** button, ask for the amount with the miner fee already taken off. I
 
 ```ts
 // @ai-snippets-skip
-const max = await sodax.spoke.bitcoinMpc.getMaxDepositAmount(address); // sats
+const { data: max } = useBitcoinMaxDeposit({ params: { chainKey: ChainKeys.BITCOIN_MPC_MAINNET, address } }); // sats
 ```
 
 ## Bridge and money market from BTC
@@ -119,7 +122,7 @@ Payouts **to** Bitcoin use the ordinary hooks with `BITCOIN_MPC_MAINNET` as the 
 
 ### Hand a bridge to SODAX
 
-A bridge can finish without the app. Save `value.relayData` together with the ID, then submit both. It needs the SODAX API key:
+A bridge can finish without the app. Save `value.relayData` together with the ID, then submit both. It needs the SODAX API key, so call `sodax.api.bridge.getTokens()` before the user signs: without a valid key it fails with a 401, while no BTC has moved:
 
 ```ts
 // @ai-snippets-skip
@@ -145,7 +148,7 @@ const accepted = submitted.ok && submitted.value.success;
 | Largest bridge, supply or repay | Set by the hub's BTC vault, which all users share. Read it with `useGetBridgeableAmount({ params: { from: btc, to } })`, in the `decimals` it returns. `to` is the destination token, or `SodaTokens.sodaBTC` for a supply or repay. The SDK refuses more before signing |
 | Smallest payout to Bitcoin | 2,546 sat before the 2,000 sat relay fee |
 | Smallest swap from Bitcoin, after the partner fee | 2,546 sat, because a refund is a payout too |
-| Can pay from | `1…`, `bc1q…` (native SegWit), `bc1p…`. `3…` and P2WSH are refused |
+| Can pay from | `1…`, `bc1q…` (native SegWit), `bc1p…`. `3…` and P2WSH are refused with `VALIDATION_FAILED`, `field: 'srcAddress'` |
 
 Pre-check a payout with `getUnmetMpcPayoutMinimum({ token, amount })`. A smaller one is refused with `VALIDATION_FAILED` and `context.reason: 'mpc-payout-below-minimum'`.
 

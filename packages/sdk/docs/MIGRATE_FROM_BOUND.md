@@ -66,18 +66,3 @@ Do them in this order: repaying spends the trading wallet's UTXOs, and refunds a
 ## Step 4: Remove Bound
 
 When no user has an open Bound limit order, position or trading-wallet balance left, delete that screen and the remaining `BITCOIN_MAINNET` code. Until then, the [Bound guide](https://docs.sodax.com/developers/how-to/bitcoin-bound) covers the old flow.
-
-# Agent Instructions: Querying This Documentation
-
-If you need additional information that is not directly available in this page, you can query the documentation dynamically by asking a question.
-
-Perform an HTTP GET request on the current page URL with the `ask` query parameter:
-
-```
-GET https://docs.sodax.com/developers/how-to/migrate-from-bound?ask=<question>
-```
-
-The question should be specific, self-contained, and written in natural language.
-The response will contain a direct answer to the question and relevant excerpts and sources from the documentation.
-
-Use this mechanism when the answer is not explicitly present in the current page, you need clarification or additional context, or you want to retrieve related documentation sections.

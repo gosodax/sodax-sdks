@@ -5,9 +5,21 @@ Use native BTC in swaps, bridges and the money market. Users pay straight from t
 | You want to | Go to |
 | --- | --- |
 | Swap BTC and you have a server | [Swap BTC with the API](https://docs.sodax.com/bitcoin/swap-with-api): SODAX prepares the payment |
-| Swap BTC in a browser app | [Swap BTC with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk): the SDK builds the payment |
+| Swap BTC in a browser app without a server | [Swap BTC with the SDK](https://docs.sodax.com/bitcoin/swap-with-sdk): the SDK builds the payment, the API finishes the swap |
 | Bridge BTC, or use it in the money market | [Bridge or use the money market](#bridge-or-use-the-money-market) |
 | Move an app off Bound (`ChainKeys.BITCOIN_MAINNET`, deprecated) | [Migrate from Bound](https://docs.sodax.com/developers/how-to/migrate-from-bound) |
+
+## Do not make users wait on the page
+
+A Bitcoin payment needs one confirmation: about 10 minutes, sometimes an hour. The one-call methods (`swap()`, `bridge()`, `supply()`, `repay()`) and their React hooks wait for it inside your app. If the user closes the page, the wait stops. The BTC is already sent, but a swap or bridge stays unfinished until your app picks it up again.
+
+**Prefer the SODAX API for swaps and bridges.** Submit right after the BTC is sent, and SODAX waits for Bitcoin and finishes the rest.
+
+| From Bitcoin | Use | Can the user close the page? |
+| --- | --- | --- |
+| Swap | The Swaps API, [from your server](https://docs.sodax.com/bitcoin/swap-with-api) or [from the browser](https://docs.sodax.com/bitcoin/swap-with-sdk) | Yes, once the swap is submitted |
+| Bridge | The Bridge API: [hand a bridge to SODAX](#hand-a-bridge-to-sodax) | Yes, once the bridge is accepted |
+| Supply, repay | [Send, then settle](#bridge-or-use-the-money-market). The API has no call for these | Only if you saved the ID. Call `settle` when they come back |
 
 ## At a glance
 
@@ -17,7 +29,7 @@ Use native BTC in swaps, bridges and the money market. Users pay straight from t
 | Token | Native BTC only, amounts in sats |
 | Time per deposit | One Bitcoin confirmation: about 10 minutes, sometimes an hour |
 | Approval | None from Bitcoin |
-| Paying address | `1…`, `bc1q…` (native SegWit) or `bc1p…`. `3…` and P2WSH are refused before any BTC moves |
+| Paying address | `1…`, `bc1q…` (native SegWit) or `bc1p…`. `3…` and P2WSH are refused with `VALIDATION_FAILED` (`context.field: 'srcAddress'`) before any BTC moves |
 | Not supported as a source | Staking, concentrated liquidity, leverage yield |
 | Bitcoin endpoint | The public `https://blockstream.info/api`, which is rate limited per IP. In production, set your own Esplora endpoint as this chain's [`rpcUrl`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#per-chain-rpc-and-endpoints-chains) |
 
@@ -86,7 +98,7 @@ const { address } = useXAccount({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
 const walletProvider = useWalletProvider({ xChainId: ChainKeys.BITCOIN_MPC_MAINNET });
 ```
 
-`address` and `walletProvider` are `undefined` until a wallet is connected. Keep your action button disabled until then. If the address starts with `3`, ask the user to switch address type.
+`address` and `walletProvider` are `undefined` until a wallet is connected. Keep your action button disabled until then. Keep it disabled too when `canPayFrom(ChainKeys.BITCOIN_MPC_MAINNET, address)` from `@sodax/sdk` is `false`, and ask the user to switch address type: a `3…` address can only receive.
 
 ## Show the spendable balance
 
@@ -118,9 +130,13 @@ Do not use `useXBalances` as a deposit limit: it counts every UTXO.
 
 For a **Max** button, ask for the amount with the miner fee already taken off. It is `0n` when the address cannot fund a deposit:
 
-```ts
-const max = await sodax.spoke.bitcoinMpc.getMaxDepositAmount(address); // sats
+```tsx
+import { useBitcoinMaxDeposit } from '@sodax/dapp-kit';
+
+const { data: max } = useBitcoinMaxDeposit({ params: { chainKey: ChainKeys.BITCOIN_MPC_MAINNET, address } }); // sats
 ```
+
+Without React, call `sodax.spoke.bitcoinMpc.getMaxDepositAmount(address)`.
 
 ## Rules for swaps from Bitcoin
 
@@ -130,6 +146,22 @@ const max = await sodax.spoke.bitcoinMpc.getMaxDepositAmount(address); // sats
 * **Refund.** If a swap expires, SODAX cancels it and sends the BTC back to the paying address, or to `refundAddress` if you set one. The 2,000 sat relay fee and your partner fee are not returned.
 
 Do not use `sodax.swaps.swap()` from Bitcoin in an app: it waits for Bitcoin in the browser, and stops if the page closes. The two swap pages above hand the swap to SODAX instead.
+
+## Pay for an order the API created
+
+When the Swaps API or the Bridge API builds the payment (`tx.psbt`), these calls sign and send it without a risk of paying twice:
+
+| Call | What it does |
+| --- | --- |
+| `sodax.spoke.bitcoinMpc.checkPayment({ psbt, srcAddress, amount })` | Throws unless the payment only pays SODAX that amount from that address, with a fair miner fee |
+| `sodax.spoke.bitcoinMpc.signPayment({ psbt, srcAddress, amount, walletProvider, deadline, order, store })` | Checks the payment, asks the user to sign and saves it in `store`. Sends nothing |
+| `sodax.spoke.bitcoinMpc.resumePayment({ store, submit })` | Sends the saved payment unless Bitcoin has it, then calls `submit(order, txHash)`. Safe to repeat |
+
+`order` is whatever your `submit` needs. `deadline` is the swap's, so that a late payment is not sent; leave it out for a bridge. `store` holds one payment, with `load`, `save` and `clear(txHash)`.
+
+`resumePayment` clears the payment only when nothing was paid and nothing can be: Bitcoin refused it at the first try, it was too late to send, or another transaction spent its coins. In every other case it stays saved, because Bitcoin may still confirm it. Clear it yourself once SODAX has finished with it, or, for a swap, when no block explorer shows it after the deadline.
+
+In React, `useBitcoinPayment({ params: { storageKey, submit } })` from `@sodax/dapp-kit` does all of this over `localStorage`. It returns `payment` (the saved one, also after a reload), `pay`, `resume` and `clear`. The [swap guide](https://docs.sodax.com/bitcoin/swap-with-sdk) has a complete component.
 
 ## Bridge or use the money market
 
@@ -200,7 +232,7 @@ The other actions start with their own first call: `sodax.bridge.createBridgeInt
 
 ### Hand a bridge to SODAX
 
-Like a swap, a bridge can finish without your app. Save `created.value.relayData` together with the ID, then submit both. This needs a [SODAX API key](https://docs.sodax.com/developers/how-to/api-key-good-practices).
+Like a swap, a bridge can finish without your app. Save `created.value.relayData` together with the ID, then submit both. This needs a [SODAX API key](https://docs.sodax.com/developers/how-to/api-key-good-practices). Before the user signs, call `sodax.api.bridge.getTokens()`: without a valid key it fails with a `401`, while no BTC has moved.
 
 ```ts
 const submitted = await sodax.api.bridge.submitTx({
@@ -218,7 +250,7 @@ const accepted = submitted.ok && submitted.value.success;
 
 ## Resume if it fails
 
-This is for bridges and money market actions **from** `BITCOIN_MPC_MAINNET`. For a swap, send and submit the saved one again, or [finish it yourself](https://docs.sodax.com/bitcoin/swap-with-sdk#finish-a-swap-yourself). For another source chain, follow its feature guide.
+This is for bridges and money market actions **from** `BITCOIN_MPC_MAINNET`. For a swap, call `resume` or `resumePayment` again, or [finish it yourself](https://docs.sodax.com/bitcoin/swap-with-sdk#finish-a-swap-yourself). For another source chain, follow its feature guide.
 
 A failed or timed-out call may already have moved funds. **Do not start the action again.** Take the ID you saved, or read it from `error.context`, and pass it to `settle`:
 
@@ -252,18 +284,3 @@ Skip this if you use the built-in connectors. Your own `IBitcoinWalletProvider` 
 * **`signBip322Message(text)`**: used by withdraw and borrow. Return Base64: BIP-137 for `1…`, BIP-322 for `bc1p…`, either for `bc1q…`.
 
 A `1…` and a `bc1q…` address of the same key share one hub wallet. A `bc1p…` address has its own. A `1…` address made from an uncompressed key (old wallets) is refused before any BTC moves: it could deposit but never withdraw.
-
-# Agent Instructions: Querying This Documentation
-
-If you need additional information that is not directly available in this page, you can query the documentation dynamically by asking a question.
-
-Perform an HTTP GET request on the current page URL with the `ask` query parameter:
-
-```
-GET https://docs.sodax.com/developers/how-to/bitcoin-integration?ask=<question>
-```
-
-The question should be specific, self-contained, and written in natural language.
-The response will contain a direct answer to the question and relevant excerpts and sources from the documentation.
-
-Use this mechanism when the answer is not explicitly present in the current page, you need clarification or additional context, or you want to retrieve related documentation sections.

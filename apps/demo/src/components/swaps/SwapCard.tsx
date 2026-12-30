@@ -28,6 +28,7 @@ import {
   getSupportedSolverTokens,
   getStagingSolverTokens,
   isSodaxError,
+  canPayFrom,
   ACCOUNT_UPGRADE_DECLINED,
   type CreateIntentParams,
   type SolverIntentQuoteRequest,
@@ -48,9 +49,8 @@ import {
 } from '@sodax/wallet-sdk-react';
 import type { Order, OrderSummary } from '@/components/swaps/OrderStatus';
 import { DEFAULT_SELECTED_CHAIN, SolverEnv, useAppStore } from '@/zustand/useAppStore';
-import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
-import { canPayFrom } from '@/lib/bitcoinMpc';
 import { loadLastSelection, saveLastSelection } from '@/lib/lastSelection';
 import { appendOrder } from '@/lib/orderHistory';
 import { swapDeadlineSeconds } from '@/lib/swapDeadline';
@@ -140,7 +140,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
     }
   }, [src, dst]);
   const sourceAccount = useXAccount({ xChainId: src.chain });
-  const canPay = canPayFrom(src.chain, sourceAccount.address);
+  const canPay = !sourceAccount.address || canPayFrom(src.chain, sourceAccount.address);
   const sourceWalletProvider = useWalletProvider({ xChainId: src.chain });
   const destAccount = useXAccount({ xChainId: dst.chain });
   const destWalletProvider = useWalletProvider({ xChainId: dst.chain });
@@ -548,7 +548,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           </div>
         </div>
 
-        {!canPay && <BitcoinCannotPayNotice />}
+        <BitcoinPayerNotice chainKey={src.chain} address={sourceAccount.address} />
 
         {sourceBitcoinWallet && (
           <BitcoinSetupPanel
@@ -593,7 +593,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         <div className="mix-blend-multiply text-black text-(length:--body-comfortable) font-medium flex gap-1">
           <span>Balance:</span>
           <span className="inline">
-            {canPayFrom(dst.chain, destAccount.address)
+            {!destAccount.address || canPayFrom(dst.chain, destAccount.address)
               ? formatTokenAmount(
                   dst.chain === ChainKeys.BITCOIN_MAINNET && destTradingBal
                     ? destTradingBal.btcSatoshi
@@ -834,7 +834,13 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           state.kind === 'settled' ||
           state.kind === 'failed') && (
           <div className="w-full text-sm space-y-1" role="status">
-            {state.kind === 'submitting' && <div>Swap in progress…</div>}
+            {state.kind === 'submitting' && (
+              <div>
+                Swap in progress…
+                {intentOrderPayload?.srcChainKey === ChainKeys.BITCOIN_MPC_MAINNET &&
+                  ' Bitcoin takes 10 to 60 minutes. Keep this page open.'}
+              </div>
+            )}
             {state.kind === 'pending' && (
               <>
                 <div>

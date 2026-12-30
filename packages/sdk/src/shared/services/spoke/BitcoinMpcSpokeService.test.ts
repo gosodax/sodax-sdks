@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sodax } from '../../entities/Sodax.js';
 import { encodeAddress } from '../../utils/shared-utils.js';
 import * as MpcRelayApiService from '../mpcRelay/MpcRelayApiService.js';
+import type { BitcoinPaymentStore, SavedBitcoinPayment } from './bitcoin-mpc-payment.js';
 import { HUB_WALLET, depositParamsFor } from './spoke-test-fixtures.js';
 
 const sodax = new Sodax();
@@ -32,7 +33,16 @@ const TWEAKED = (() => {
 })();
 const OUTPUT_KEY = Buffer.from(ecc.xOnlyPointFromScalar(TWEAKED));
 
-type Esplora = { utxos: unknown[]; feeRate: number; broadcastFails?: boolean; broadcastReject?: string };
+type Esplora = {
+  utxos: unknown[];
+  feeRate: number;
+  broadcastFails?: boolean;
+  broadcastReject?: string;
+  /** The node does not show a transaction it was not sent. */
+  unknownTx?: boolean;
+  /** The confirmed transaction that spent every coin asked about. */
+  spender?: string;
+};
 let esplora: Esplora;
 let broadcasts: string[];
 
@@ -52,7 +62,20 @@ function stubEsplora(): void {
         if (esplora.broadcastFails) return new Response('connection reset', { status: 502 });
         return new Response(Transaction.fromHex(raw).getId());
       }
-      if (path.endsWith('/status')) return answer({ confirmed: true, block_height: 900_000 });
+      // As Esplora does: `/status` answers 200 for an unknown transaction too, only `/tx/<txid>` answers 404.
+      if (path.endsWith('/status')) {
+        return answer(esplora.unknownTx ? { confirmed: false } : { confirmed: true, block_height: 900_000 });
+      }
+      if (path.includes('/outspend/')) {
+        const { spender } = esplora;
+        return answer(spender ? { spent: true, txid: spender, vin: 0, status: { confirmed: true } } : { spent: false });
+      }
+      if (/^\/tx\/[0-9a-f]{64}$/.test(path)) {
+        const txid = path.slice('/tx/'.length);
+        const accepted = !esplora.broadcastReject && !esplora.broadcastFails;
+        const isBroadcast = accepted && broadcasts.some(raw => Transaction.fromHex(raw).getId() === txid);
+        if (!esplora.unknownTx || isBroadcast) return answer({ txid });
+      }
       return new Response('unexpected', { status: 404 });
     }),
   );
@@ -248,7 +271,7 @@ describe('BitcoinMpcSpokeService.deposit', () => {
         value: psbt.txOutputs[2]?.value ?? 0,
       };
     });
-    await expect(service.deposit(depositParams(P2WPKH, wallet))).rejects.toThrow(/does not match what was built/);
+    await expect(service.deposit(depositParams(P2WPKH, wallet))).rejects.toThrow(/different payment/);
     expect(broadcasts).toHaveLength(0);
   });
 
@@ -281,6 +304,16 @@ describe('BitcoinMpcSpokeService.deposit', () => {
     expect(outcome instanceof IndeterminateOutcomeError ? outcome.txHash : outcome).toBe(txid);
     expect(outcome instanceof IndeterminateOutcomeError).toBe(broadcastFails);
     expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it('sends nothing when the wallet approves too close to the deadline', async () => {
+    const wallet = walletFor(P2WPKH);
+    const deadline = BigInt(Math.floor(Date.now() / 1_000)) + 3_000n; // under an hour left once the user approved
+    await expect(service.deposit(depositParams(P2WPKH, wallet, { deadline }))).rejects.toThrow(/no BTC was sent/);
+    expect(wallet.signTransaction).toHaveBeenCalledOnce();
+    expect(broadcasts).toHaveLength(0);
+    await service.deposit(depositParams(P2WPKH, walletFor(P2WPKH), { deadline: deadline + 4_200n }));
+    expect(broadcasts).toHaveLength(1);
   });
 
   it('refuses a deposit the confirmed UTXOs cannot cover', async () => {
@@ -403,6 +436,140 @@ describe('BitcoinMpcSpokeService.deposit', () => {
     const wallet = walletFor(P2WPKH);
     await expect(service.deposit(depositParams(P2WPKH, wallet))).rejects.toThrow('fee rate 501 sat/vB is over 500');
     expect(wallet.signTransaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('BitcoinMpcSpokeService — a payment an API built', () => {
+  type Order = { id: string };
+  function memoryStore() {
+    let saved: SavedBitcoinPayment<Order> | undefined;
+    return {
+      load: () => saved,
+      save: vi.fn((payment: SavedBitcoinPayment<Order>) => {
+        saved = payment;
+      }),
+      clear: (txHash: string) => {
+        if (saved?.txHash === txHash) saved = undefined;
+      },
+    } satisfies BitcoinPaymentStore<Order>;
+  }
+  const deadline = BigInt(Math.floor(Date.now() / 1_000) + 7_200);
+  const buildPayment = async (srcAddress = P2WPKH) => {
+    const { psbt } = await service.deposit<true>({
+      srcChainKey: CHAIN,
+      srcAddress,
+      to: HUB_WALLET,
+      token: NATIVE,
+      amount: AMOUNT,
+      data: '0x',
+      raw: true,
+    });
+    return { psbt, srcAddress, amount: AMOUNT };
+  };
+
+  beforeEach(() => {
+    esplora.unknownTx = true;
+  });
+
+  it('signs and saves without sending, then sends and submits', async () => {
+    const store = memoryStore();
+    const signed = await service.signPayment({
+      ...(await buildPayment()),
+      walletProvider: walletFor(P2WPKH),
+      order: { id: 7n },
+      deadline,
+      store,
+    });
+    expect(signed).toEqual({ ok: true, value: store.load() });
+    expect(store.load()).toMatchObject({ order: { id: '7' }, deadline: Number(deadline) });
+    expect(broadcasts).toHaveLength(0);
+
+    const submit = vi.fn(async () => {});
+    const resumed = await service.resumePayment({ store, submit });
+    const txHash = Transaction.fromHex(broadcasts[0] ?? '').getId();
+    expect(resumed).toMatchObject({ ok: true, value: { txHash, sent: true } });
+    expect(submit).toHaveBeenCalledWith({ id: '7' }, txHash);
+    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.any(String), '322', txHash);
+  });
+
+  it('does not send a payment Bitcoin already has', async () => {
+    const store = memoryStore();
+    const payment = await buildPayment();
+    await service.signPayment({ ...payment, walletProvider: walletFor(P2WPKH), order: { id: 'a' }, deadline, store });
+    esplora.unknownTx = false;
+    const submit = vi.fn(async () => {});
+    expect(await service.resumePayment({ store, submit })).toMatchObject({ ok: true, value: { sent: true } });
+    expect(broadcasts).toHaveLength(0);
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it('submits again without paying again when the first submit failed', async () => {
+    const store = memoryStore();
+    const payment = await buildPayment();
+    await service.signPayment({ ...payment, walletProvider: walletFor(P2WPKH), order: { id: 'a' }, deadline, store });
+    const submit = vi.fn(async () => {}).mockRejectedValueOnce(new Error('api down'));
+    expect(await service.resumePayment({ store, submit })).toMatchObject({ ok: false, error: new Error('api down') });
+    expect(await service.resumePayment({ store, submit })).toMatchObject({ ok: true });
+    expect(broadcasts).toHaveLength(1);
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets go of a payment only once another transaction spent its coins', async () => {
+    const store = memoryStore();
+    const payment = await buildPayment();
+    await service.signPayment({ ...payment, walletProvider: walletFor(P2WPKH), order: { id: 'a' }, deadline, store });
+    // -25: Core also gives it for a payment that confirmed, so it does not settle anything.
+    esplora.broadcastReject = 'sendrawtransaction RPC error: {"code":-25,"message":"bad-txns-inputs-missingorspent"}';
+    const submit = vi.fn(async () => {});
+    expect((await service.resumePayment({ store, submit })).ok).toBe(false);
+    esplora.spender = store.load()?.txHash;
+    expect((await service.resumePayment({ store, submit })).ok).toBe(false);
+    expect(store.load()).toMatchObject({ attempted: true });
+
+    esplora.spender = 'e'.repeat(64);
+    expect((await service.resumePayment({ store, submit })).ok).toBe(false);
+    expect(store.load()).toBeUndefined();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('forgets a payment the node refused, and submits nothing', async () => {
+    const store = memoryStore();
+    const payment = await buildPayment();
+    await service.signPayment({ ...payment, walletProvider: walletFor(P2WPKH), order: { id: 'a' }, deadline, store });
+    esplora.broadcastReject = 'sendrawtransaction RPC error: {"code":-26,"message":"min relay fee not met, 100 < 150"}';
+    const submit = vi.fn(async () => {});
+    expect((await service.resumePayment({ store, submit })).ok).toBe(false);
+    expect(store.load()).toBeUndefined();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('does not open the wallet for another amount, another sender, or while a payment is saved', async () => {
+    const store = memoryStore();
+    const payment = await buildPayment();
+    const walletProvider = walletFor(P2WPKH);
+    const sign = (overrides: object) =>
+      service.signPayment({ ...payment, walletProvider, order: { id: 'a' }, deadline, store, ...overrides });
+    expect(await sign({ amount: AMOUNT + 1n })).toMatchObject({ ok: false });
+    expect(await sign({ srcAddress: P2TR })).toMatchObject({ ok: false });
+    expect(walletProvider.signTransaction).not.toHaveBeenCalled();
+    expect((await sign({})).ok).toBe(true);
+    expect(await sign({})).toMatchObject({ ok: false, error: new Error('Finish the saved Bitcoin payment first') });
+    expect(walletProvider.signTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the payment another tab saved while the wallet was open', async () => {
+    const store = memoryStore();
+    const other = { txHash: 'other', rawTx: '00', order: { id: 'other' } };
+    const walletProvider = walletFor(P2WPKH, () => store.save(other));
+    const signed = await service.signPayment({
+      ...(await buildPayment()),
+      walletProvider,
+      order: { id: 'a' },
+      deadline,
+      store,
+    });
+    expect(signed.ok).toBe(false);
+    expect(store.load()).toBe(other);
   });
 });
 

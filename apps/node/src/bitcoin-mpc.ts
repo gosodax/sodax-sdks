@@ -64,7 +64,8 @@ async function main() {
     } as const;
     if (mode === '--dry-run') {
       // Registers the payload with the relay and checks its reserve, hub wallet and memo; signs nothing.
-      const raw = await spoke.deposit<true>({ ...params, raw: true });
+      const srcPublicKey = await walletProvider.getPublicKey(); // needed for P2TR
+      const raw = await spoke.deposit<true>({ ...params, raw: true, srcPublicKey });
       console.log('Deposit (not sent):', raw);
       return;
     }

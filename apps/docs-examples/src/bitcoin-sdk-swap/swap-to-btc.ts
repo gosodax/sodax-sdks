@@ -4,9 +4,8 @@ import {
   type CreateIntentParams,
   type IEvmWalletProvider,
   type Sodax,
-  type SubmitTxRequestV2,
+  type SubmitTxInputV2,
 } from '@sodax/sdk';
-import { toSubmission } from './swap-btc';
 
 const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BASE = ChainKeys.BASE_MAINNET;
@@ -20,7 +19,7 @@ export type SwapToBtcInput = {
 };
 
 /** `{}` while the wallet is open. A wallet here signs and sends in one step, so an error may leave only the hash. */
-export type SavedUsdcSwap = { txHash?: string; submission?: SubmitTxRequestV2 };
+export type SavedUsdcSwap = { txHash?: string; submission?: SubmitTxInputV2 };
 export type UsdcSwapStore = {
   load: () => SavedUsdcSwap | undefined;
   save: (swap: SavedUsdcSwap) => void;
@@ -36,8 +35,10 @@ export async function sendUsdcForBtc(input: SwapToBtcInput, store: UsdcSwapStore
   const btc = sodax.swaps.getSupportedSwapTokensByChainId(BITCOIN).find(t => t.symbol === 'BTC');
   if (!usdc || !btc) throw new Error('USDC or BTC is not in the swap list');
 
-  const deadline = await sodax.swaps.getSwapDeadline(1_800n); // 30 minutes, leaves time to approve
-  if (!deadline.ok) throw deadline.error;
+  // The API answers this only with a valid key, so a missing one stops here, before anything is sent.
+  const fromApi = await sodax.api.swaps.getDeadline({ offsetSeconds: 1_800 }); // 30 minutes, leaves time to approve
+  if (!fromApi.ok) throw fromApi.error;
+  const deadline = BigInt(fromApi.value.deadline);
 
   const params = {
     srcChainKey: BASE,
@@ -48,7 +49,7 @@ export async function sendUsdcForBtc(input: SwapToBtcInput, store: UsdcSwapStore
     dstAddress: recipient,
     outputToken: btc.address,
     minOutputAmount: (quotedSats * 98n) / 100n, // 2% slippage; the quote already has the payout fee taken off
-    deadline: deadline.value,
+    deadline,
     allowPartialFill: false, // required for Bitcoin
     data: '0x',
   } satisfies CreateIntentParams;
@@ -73,7 +74,12 @@ export async function sendUsdcForBtc(input: SwapToBtcInput, store: UsdcSwapStore
     else store.clear();
     throw created.error;
   }
-  const { tx: txHash } = created.value;
-  store.save({ txHash, submission: toSubmission(params, txHash, created.value) });
+  const { tx: txHash, intent, relayData } = created.value;
+  const submission = { txHash, srcChainKey: BASE, walletAddress: params.srcAddress, relayData: relayData.payload };
+  store.save({ txHash, submission: { ...submission, intent: withoutBigints(intent) } });
 }
+
+/** JSON cannot hold a bigint, and `submitTx` takes text as well. */
+const withoutBigints = (intent: object) =>
+  JSON.parse(JSON.stringify(intent, (_, value) => (typeof value === 'bigint' ? value.toString() : value)));
 // #endregion to-btc

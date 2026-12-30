@@ -13,7 +13,7 @@ import {
   encodeRecipient,
   wrappedSonicAbi,
   isHubChainKeyType,
-  rawTxNeedsPublicKey,
+  assertDepositSender,
   isStellarChainKeyType,
   type SpokeIsAllowanceValidParamsHub,
   type SpokeIsAllowanceValidParamsEvmSpoke,
@@ -865,14 +865,14 @@ export class BridgeService {
         context: { ...baseCtx, field: 'recipient' },
       });
 
-      // Fail early, not deep in deposit.
-      if (_params.raw === true && rawTxNeedsPublicKey(params.srcChainKey, params.srcAddress)) {
-        bridgeInvariant(
-          extras?.srcPublicKey !== undefined,
-          `srcPublicKey is required for createBridgeIntent (raw) from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
-          { ...baseCtx, field: 'srcPublicKey' },
-        );
-      }
+      assertDepositSender({
+        feature: 'bridge',
+        chainKey: params.srcChainKey,
+        srcAddress: params.srcAddress,
+        raw: _params.raw,
+        srcPublicKey: extras?.srcPublicKey,
+        context: baseCtx,
+      });
 
       const personalAddress = params.srcAddress;
       // Bound trading-wallet derivation is a public GET, so raw too; Radfi auth stays non-raw only.

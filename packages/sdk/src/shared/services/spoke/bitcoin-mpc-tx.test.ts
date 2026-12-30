@@ -1,10 +1,11 @@
 import * as ecc from '@bitcoinerlab/secp256k1';
 import { BITCOIN_DUST_SATS } from '@sodax/types';
-import { crypto as btcCrypto, networks, payments, type Psbt, Transaction } from 'bitcoinjs-lib';
+import { crypto as btcCrypto, networks, payments, Psbt, Transaction } from 'bitcoinjs-lib';
 import { bytesToHex, type Hex } from 'viem';
 import { describe, expect, it } from 'vitest';
 import {
-  assertBitcoinMpcDeposit,
+  assertBitcoinMpcDepositPsbt,
+  bitcoinMpcDepositVsize,
   bitcoinMpcMemoScript,
   buildBitcoinMpcDepositPsbt,
   MAX_DEPOSIT_INPUTS,
@@ -13,6 +14,7 @@ import {
   maxBitcoinMpcDepositAmount,
   selectableBitcoinMpcUtxos,
   spendableBitcoinMpcBalance,
+  readBitcoinPsbt,
   readSignedBitcoinTx,
   toSignedBitcoinTransaction,
   type BitcoinMpcUtxo,
@@ -92,6 +94,9 @@ function sign(psbt: Psbt, kind: BitcoinMpcAddressKind): Transaction {
 describe.each(['p2pkh', 'p2wpkh', 'p2tr'] as const)('buildBitcoinMpcDeposit — %s sender', kind => {
   it('pays exactly one reserve output at index 0, one memo, and change only to the sender', () => {
     const { owner, built } = build(kind, [50_000n, 30_000n], 60_000n);
+    expect(() =>
+      assertBitcoinMpcDepositPsbt(built.psbt, { owner, reserveScript: RESERVE, amount: 60_000n }),
+    ).not.toThrow();
     const tx = sign(built.psbt, kind);
     expect(tx.outs[0]?.script.equals(Buffer.from(RESERVE))).toBe(true);
     expect(BigInt(tx.outs[0]?.value ?? 0)).toBe(60_000n);
@@ -100,9 +105,6 @@ describe.each(['p2pkh', 'p2wpkh', 'p2tr'] as const)('buildBitcoinMpcDeposit — 
     expect(bytesToHex(memos[0]?.script ?? new Uint8Array())).toBe(`0x6a20${'ab'.repeat(32)}`);
     const rest = tx.outs.slice(2);
     expect(rest.every(o => o.script.equals(Buffer.from(owner.script)))).toBe(true);
-    expect(() =>
-      assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 60_000n, memo: MEMO }),
-    ).not.toThrow();
   });
 
   it('prices at least the fee rate on the signed size', () => {
@@ -122,56 +124,14 @@ describe.each(['p2pkh', 'p2wpkh', 'p2tr'] as const)('buildBitcoinMpcDeposit — 
   it('refuses when the UTXOs cannot cover amount and fee', () => {
     expect(() => build(kind, [10_000n], 10_000n)).toThrow(/not enough spendable BTC/);
   });
-
-  it('detects an output redirected after signing', () => {
-    const { owner, built } = build(kind, [50_000n], 20_000n);
-    const tx = sign(built.psbt, kind);
-    const tampered = Transaction.fromHex(tx.toHex());
-    const changeOut = tampered.outs[2];
-    if (changeOut)
-      changeOut.script = Buffer.from(parseBitcoinMpcAddress('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4').script);
-    expect(() =>
-      assertBitcoinMpcDeposit(tampered, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
-    ).toThrow(/other than the reserve or the sender/);
-  });
-
-  it('detects a different memo', () => {
-    const { owner, built } = build(kind, [50_000n], 20_000n);
-    const tx = sign(built.psbt, kind);
-    expect(() =>
-      assertBitcoinMpcDeposit(tx, built, {
-        owner,
-        reserveScript: RESERVE,
-        amount: 20_000n,
-        memo: `0x${'cd'.repeat(32)}`,
-      }),
-    ).toThrow(/memo/);
-  });
-
-  it('detects an output value changed after signing, which would skim the fee', () => {
-    const { owner, built } = build(kind, [50_000n], 20_000n);
-    const tx = sign(built.psbt, kind);
-    const tampered = Transaction.fromHex(tx.toHex());
-    const changeOut = tampered.outs[2];
-    if (changeOut) changeOut.value -= 1_000;
-    expect(() =>
-      assertBitcoinMpcDeposit(tampered, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
-    ).toThrow(/fee is/);
-  });
-
-  it('detects an input swapped for one that was not built', () => {
-    const { owner, built } = build(kind, [50_000n], 20_000n);
-    const tx = sign(built.psbt, kind);
-    const tampered = Transaction.fromHex(tx.toHex());
-    const input = tampered.ins[0];
-    if (input) input.hash = Buffer.alloc(32, 0xbe);
-    expect(() =>
-      assertBitcoinMpcDeposit(tampered, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
-    ).toThrow(/input 0 is not/);
-  });
 });
 
 describe('buildBitcoinMpcDeposit — selection', () => {
+  it('counts the witness of a Taproot input in full', () => {
+    // 10.5 overhead + 57.75 input + 31 reserve + 43 memo = 142.25 vB
+    expect(bitcoinMpcDepositVsize('p2tr', 1, false)).toBe(143);
+  });
+
   it.each([
     ['p2pkh', 1_000n],
     ['p2wpkh', 1_000n],
@@ -319,7 +279,15 @@ describe('readSignedBitcoinTx', () => {
   it.each<[string, (tx: Transaction) => void]>([
     ['another amount', tx => Object.assign(tx.outs[0] ?? {}, { value: 19_999 })],
     ['another recipient', tx => Object.assign(tx.outs[0] ?? {}, { script: tx.outs[2]?.script })],
+    ['another change address', tx => Object.assign(tx.outs[2] ?? {}, { script: Buffer.from(RESERVE) })],
+    ['less change', tx => Object.assign(tx.outs[2] ?? {}, { value: (tx.outs[2]?.value ?? 0) - 1_000 })],
     ['another memo', tx => tx.outs[1]?.script.fill(0xcd, 2)],
+    [
+      'BTC moved from the change to the memo',
+      ({ outs: [, memo, change] }) => {
+        if (memo && change) [memo.value, change.value] = [1_000, change.value - 1_000];
+      },
+    ],
     ['an extra output', tx => tx.addOutput(Buffer.from(RESERVE), 1_000)],
     ['its outputs in another order', tx => tx.outs.reverse()],
     ['another coin', tx => Object.assign(tx.ins[0] ?? {}, { index: 7 })],
@@ -344,52 +312,123 @@ describe('readSignedBitcoinTx', () => {
   });
 });
 
-describe('assertBitcoinMpcDeposit — inputs', () => {
-  it('refuses a transaction missing one of the built inputs', () => {
-    const { owner, built } = build('p2wpkh', [30_000n, 30_000n], 40_000n);
-    const tx = sign(built.psbt, 'p2wpkh');
-    tx.ins.pop();
-    expect(() =>
-      assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 40_000n, memo: MEMO }),
-    ).toThrow(/1 inputs, built 2/);
-  });
-
+describe('readSignedBitcoinTx — signatures', () => {
   it('refuses an input signed by a key other than the sender', () => {
-    const { owner, built } = build('p2wpkh', [50_000n], 20_000n);
+    const { built } = build('p2wpkh', [50_000n], 20_000n);
+    const unsigned = built.psbt.toBase64();
     const tx = sign(built.psbt, 'p2wpkh');
     const witness = tx.ins[0]?.witness;
     if (witness) witness[1] = Buffer.from(ecc.pointFromScalar(Buffer.from('22'.repeat(32), 'hex'), true) ?? []);
-    expect(() =>
-      assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
-    ).toThrow(/foreign key/);
+    expect(() => readSignedBitcoinTx(tx.toHex(), unsigned)).toThrow(/foreign key/);
   });
 
-  it('refuses an uncompressed legacy key in both signing paths, since no withdraw signature can match it', () => {
+  it('refuses an uncompressed legacy key, since no withdraw signature can match it', () => {
     const publicKey = Buffer.from(ecc.pointFromScalar(PRIV, false) ?? []);
     const { address } = payments.p2pkh({ pubkey: publicKey, network: networks.bitcoin });
-    const { owner, built } = build('p2pkh', [50_000n], 20_000n, address);
+    const { built } = build('p2pkh', [50_000n], 20_000n, address);
+    const unsigned = built.psbt.toBase64();
     built.psbt.signAllInputs({ ...ecdsaSigner, publicKey });
-    const tx = toSignedBitcoinTransaction(built.psbt.toBase64());
-    expect(() =>
-      assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
-    ).toThrow(/uncompressed public key/);
-    expect(() => readSignedBitcoinTx(tx.toHex(), built.psbt.toBase64())).toThrow(/uncompressed public key/);
+    expect(() => readSignedBitcoinTx(built.psbt.toBase64(), unsigned)).toThrow(/uncompressed public key/);
   });
-});
 
-describe('assertBitcoinMpcDeposit — sighash', () => {
-  it('refuses a P2WPKH input signed SIGHASH_NONE, which would skip the payload hook', () => {
-    const { owner, built } = build('p2wpkh', [50_000n], 20_000n);
-    built.psbt.updateInput(0, { sighashType: Transaction.SIGHASH_NONE });
-    built.psbt.signAllInputs(ecdsaSigner, [Transaction.SIGHASH_NONE]);
-    built.psbt.finalizeAllInputs();
-    const tx = built.psbt.extractTransaction();
-    expect(() =>
-      assertBitcoinMpcDeposit(tx, built, { owner, reserveScript: RESERVE, amount: 20_000n, memo: MEMO }),
-    ).toThrow(/sighash is not ALL/);
+  // Any of these lets the relay keep the BTC without running the payload.
+  it.each(
+    (['p2pkh', 'p2wpkh', 'p2tr'] as const).flatMap(kind =>
+      [
+        { name: 'NONE', sighash: Transaction.SIGHASH_NONE },
+        { name: 'SINGLE|ANYONECANPAY', sighash: Transaction.SIGHASH_SINGLE | Transaction.SIGHASH_ANYONECANPAY },
+        { name: 'ALL|ANYONECANPAY', sighash: Transaction.SIGHASH_ALL | Transaction.SIGHASH_ANYONECANPAY },
+      ].map(({ name, sighash }) => [kind, name, sighash] as const),
+    ),
+  )('refuses a %s input signed SIGHASH_%s', (kind, _name, sighash) => {
+    const { built } = build(kind, [50_000n], 20_000n);
+    const unsigned = built.psbt.toBase64();
+    built.psbt.updateInput(0, { sighashType: sighash });
+    built.psbt.signAllInputs(kind === 'p2tr' ? taprootSigner() : ecdsaSigner, [sighash]);
+    expect(() => readSignedBitcoinTx(built.psbt.toBase64(), unsigned)).toThrow(/sighash is not/);
   });
 
   it('builds the memo script from a 32-byte hash only', () => {
     expect(() => bitcoinMpcMemoScript('0x1234')).toThrow(/32 bytes/);
+  });
+});
+
+describe('assertBitcoinMpcDepositPsbt', () => {
+  const AMOUNT = 20_000n;
+  const STRANGER = Buffer.from(parseBitcoinMpcAddress('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4').script);
+  const owner = parseBitcoinMpcAddress(addressOf('p2wpkh'));
+  const memo = { script: Buffer.from(bitcoinMpcMemoScript(MEMO)), value: 0 };
+  const reserve = { script: Buffer.from(RESERVE), value: Number(AMOUNT) };
+  const change = { script: Buffer.from(owner.script), value: 479_500 };
+
+  type Output = { script: Buffer; value: number };
+  const check = (outputs: Output[], coinScript = Buffer.from(owner.script)) => {
+    const psbt = new Psbt({ network: networks.bitcoin });
+    psbt.addInput({ hash: 'a'.repeat(64), index: 0, witnessUtxo: { script: coinScript, value: 500_000 } });
+    psbt.addOutputs(outputs);
+    return () =>
+      assertBitcoinMpcDepositPsbt(readBitcoinPsbt(psbt.toBase64()), {
+        owner,
+        reserveScript: RESERVE,
+        amount: AMOUNT,
+      });
+  };
+
+  it('accepts the payment SODAX builds, with or without change', () => {
+    expect(check([reserve, memo, change])).not.toThrow();
+    const exact = build('p2wpkh', [20_500n], AMOUNT).built;
+    expect(exact.change).toBe(0n);
+    expect(() =>
+      assertBitcoinMpcDepositPsbt(exact.psbt, { owner, reserveScript: RESERVE, amount: AMOUNT }),
+    ).not.toThrow();
+  });
+
+  it.each<[string, Output[], RegExp]>([
+    ['pays someone else', [{ ...reserve, script: STRANGER }, memo, change], /does not pay the SODAX reserve/],
+    ['pays another amount', [{ ...reserve, value: 19_999 }, memo, change], /it pays 19999 sat, not 20000 sat/],
+    ['pays an extra stranger', [reserve, memo, { ...change, script: STRANGER }], /must return to the sender/],
+    ['has no memo', [reserve, change], /must return to the sender/],
+    ['has two memos', [reserve, memo, memo, change], /must return to the sender/],
+    ['burns BTC in the memo', [reserve, { ...memo, value: 1_000 }, change], /must not carry BTC/],
+    ['leaves the change to the miner', [reserve, memo, { ...change, value: 546 }], /miner fee is 479454 sat/],
+  ])('refuses a payment that %s', (_label, outputs, error) => {
+    expect(check(outputs)).toThrow(error);
+  });
+
+  it('refuses to spend a coin of another address', () => {
+    expect(check([reserve, memo, change], STRANGER)).toThrow(/coin of another address/);
+  });
+
+  describe('from a 1… address, whose signature does not cover the value of the coin', () => {
+    const legacy = parseBitcoinMpcAddress(addressOf('p2pkh'));
+    const script = Buffer.from(legacy.script);
+    const [coin] = fundingUtxos('p2pkh', [500_000n]);
+    const [smaller] = fundingUtxos('p2pkh', [21_000n]);
+    const checkInput = (input: { nonWitnessUtxo?: Buffer; witnessUtxo?: Output }) => {
+      const psbt = new Psbt({ network: networks.bitcoin });
+      psbt.addInput({ hash: coin?.txid ?? '', index: 0 });
+      psbt.data.inputs[0] = { ...input, unknownKeyVals: [] };
+      psbt.addOutputs([reserve, memo]);
+      return () =>
+        assertBitcoinMpcDepositPsbt(readBitcoinPsbt(psbt.toBase64()), {
+          owner: legacy,
+          reserveScript: RESERVE,
+          amount: AMOUNT,
+        });
+    };
+    const previous = (utxo: BitcoinMpcUtxo | undefined) => Buffer.from(utxo?.prevTxHex ?? '', 'hex');
+
+    it('reads the value from the previous transaction, not from what the payment says', () => {
+      const witnessUtxo = { script, value: 21_000 };
+      expect(checkInput({ nonWitnessUtxo: previous(coin), witnessUtxo })).toThrow(/miner fee is 480000 sat/);
+    });
+
+    it('refuses a value nothing proves', () => {
+      expect(checkInput({ witnessUtxo: { script, value: 21_000 } })).toThrow(/needs its previous transaction/);
+    });
+
+    it('refuses the wrong previous transaction', () => {
+      expect(checkInput({ nonWitnessUtxo: previous(smaller) })).toThrow(/another previous transaction/);
+    });
   });
 });

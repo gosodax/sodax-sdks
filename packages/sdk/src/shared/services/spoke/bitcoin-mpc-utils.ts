@@ -3,6 +3,7 @@
 import * as ecc from '@bitcoinerlab/secp256k1';
 import { address as btcAddress, crypto as btcCrypto, initEccLib, networks, script, Transaction } from 'bitcoinjs-lib';
 import { base64 } from '@scure/base';
+import { isBitcoinMpcChainKey, type SpokeChainKey } from '@sodax/types';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, hexToBytes, type Hex } from 'viem';
 
@@ -51,16 +52,52 @@ export function isReceiveOnlyBitcoinMpcAddress(address: string): boolean {
   return kind === 'p2sh' || kind === 'p2wsh';
 }
 
+/**
+ * False for a Bitcoin address that can receive but never pay (`3…`, P2WSH) or is not a mainnet address. True on every
+ * other chain. The balance of such an address reads `0n`, so hide it and ask for another address.
+ */
+export function canPayFrom(chainKey: SpokeChainKey, address: string): boolean {
+  if (!isBitcoinMpcChainKey(chainKey)) return true;
+  try {
+    return !isReceiveOnlyBitcoinMpcAddress(address);
+  } catch {
+    return false;
+  }
+}
+
+/** Shortest deadline (seconds) a swap from MPC Bitcoin may have: its deposit waits for a block before the intent exists. */
+export const BITCOIN_MPC_MIN_DEADLINE_SECONDS = 3_600;
+/** Slack for a hub block timestamp (what `getSwapDeadline` counts from) trailing the local clock. */
+const DEADLINE_CLOCK_SKEW_SECONDS = 300;
+
+/** Too close to the swap's deadline (unix seconds) to send BTC: the deposit could arrive after the swap expired. */
+export function isTooLateToSendBitcoin(deadline: bigint | number): boolean {
+  return Number(deadline) < Date.now() / 1000 + BITCOIN_MPC_MIN_DEADLINE_SECONDS - DEADLINE_CLOCK_SKEW_SECONDS;
+}
+
+/** The owner a scriptPubKey pays, or `undefined` when no single key owns it. */
+function ownerOf(outputScript: Uint8Array): ParsedBitcoinMpcAddress | undefined {
+  const standard = matchStandardScript(outputScript);
+  if (!standard || standard.kind === 'p2sh' || standard.kind === 'p2wsh') return undefined;
+  return { kind: standard.kind, script: outputScript, identity: standard.hash };
+}
+
 /** Parses a mainnet sender address; throws for P2SH, P2WSH, other networks and malformed input. */
 export function parseBitcoinMpcAddress(address: string): ParsedBitcoinMpcAddress {
-  const outputScript = mainnetOutputScript(address);
-  const standard = matchStandardScript(outputScript);
-  if (!standard || standard.kind === 'p2sh' || standard.kind === 'p2wsh') {
+  const owner = ownerOf(mainnetOutputScript(address));
+  if (!owner) {
     throw new Error(
       `[bitcoin-mpc] ${address} cannot own MPC Bitcoin funds: use a legacy 1…, native SegWit bc1q… or Taproot bc1p… address`,
     );
   }
-  return { kind: standard.kind, script: outputScript, identity: standard.hash };
+  return owner;
+}
+
+/** The sender behind the scriptPubKey of a coin; throws like {@link parseBitcoinMpcAddress}. */
+export function parseBitcoinMpcOwnerScript(outputScript: Uint8Array): ParsedBitcoinMpcAddress {
+  const owner = ownerOf(outputScript);
+  if (!owner) throw new Error('[bitcoin-mpc] a coin of this payment is not owned by a single key');
+  return owner;
 }
 
 export function bitcoinMpcIdentityBytes(address: string): Hex {

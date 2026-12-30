@@ -6,10 +6,12 @@ import {
   isPartnerFeePercentage,
   isValidInjectiveAddress,
   isValidNearAccountId,
+  rawTxNeedsPublicKey,
 } from '../guards.js';
 import { canonicalizeBitcoinAddress, isValidBitcoinAddress } from '../entities/btc/btc-utils.js';
 import type { ConfigService } from '../config/ConfigService.js';
 import { SodaxError } from '../../errors/SodaxError.js';
+import { sodaxInvariant } from '../../errors/invariant.js';
 import type { SodaxErrorContext } from '../../errors/codes.js';
 import {
   type SpokeChainKey,
@@ -42,6 +44,7 @@ import {
   bitcoinMpcAddressFromRecipientBytes,
   bitcoinMpcIdentityBytes,
   bitcoinMpcRecipientBytes,
+  canPayFrom,
 } from '../services/spoke/bitcoin-mpc-utils.js';
 import { bcs } from '@mysten/sui/bcs';
 import { PublicKey } from '@solana/web3.js';
@@ -188,6 +191,37 @@ export function assertMpcPayoutAboveMinimum({
       ? `A ${unmet.symbol} payout to ${token.chainKey} must be at least ${minimum}: the relay refuses a smaller release after the hub has burned it`
       : `A ${unmet.symbol} payout to ${token.chainKey} must be greater than ${minimum}: the relay's release fee comes out of it`,
     { feature, context: { phase: 'validate', ...context, reason: 'mpc-payout-below-minimum' } },
+  );
+}
+
+/**
+ * Fails early, not deep in the deposit, when the sender's address can only receive, or when a raw tx needs the public
+ * key that address does not reveal.
+ */
+export function assertDepositSender({
+  feature,
+  chainKey,
+  srcAddress,
+  raw,
+  srcPublicKey,
+  context,
+}: {
+  feature: SodaxFeature;
+  chainKey: SpokeChainKey;
+  srcAddress: string;
+  raw: boolean | undefined;
+  srcPublicKey: string | undefined;
+  context?: Partial<SodaxErrorContext>;
+}): void {
+  sodaxInvariant(
+    canPayFrom(chainKey, srcAddress),
+    `${srcAddress} cannot pay with Bitcoin: use a legacy 1…, native SegWit bc1q… or Taproot bc1p… address`,
+    { feature, context: { ...context, field: 'srcAddress' } },
+  );
+  sodaxInvariant(
+    !raw || srcPublicKey !== undefined || !rawTxNeedsPublicKey(chainKey, srcAddress),
+    `srcPublicKey is required for a raw tx from ${srcAddress}: it is built unsigned and needs the signer public key`,
+    { feature, context: { ...context, field: 'srcPublicKey' } },
   );
 }
 

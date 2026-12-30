@@ -51,10 +51,22 @@ import { waitWhileNotifying } from '../mpcRelay/waitWhileNotifying.js';
 import { createBalanceCollector, settleWalletBalances, type WalletBalanceMap } from './balance-utils.js';
 import { BitcoinBroadcastRejectedError, createEsploraClient, MAX_FEE_RATE_SAT_VB } from './bitcoin-mpc-esplora.js';
 import {
-  assertBitcoinMpcDeposit,
+  type BitcoinPaymentRequest,
+  type JsonSafe,
+  type ResumeBitcoinPaymentParams,
+  type SavedBitcoinPayment,
+  sendSavedPayment,
+  signAndSavePayment,
+  type SignBitcoinPaymentParams,
+} from './bitcoin-mpc-payment.js';
+import {
+  assertBitcoinMpcDepositPsbt,
+  assertSignedAsRequested,
   bitcoinMpcDepositFee,
   buildBitcoinMpcDepositPsbt,
   maxBitcoinMpcDepositAmount,
+  readBitcoinPsbt,
+  readSpentOutpoints,
   selectBitcoinMpcInputs,
   spendableBitcoinMpcBalance,
   toSignedBitcoinTransaction,
@@ -65,6 +77,7 @@ import {
   bitcoinMpcIdentityBytes,
   bitcoinMpcSignText,
   isReceiveOnlyBitcoinMpcAddress,
+  isTooLateToSendBitcoin,
   normalizeBitcoinMpcSignature,
   parseBitcoinMpcAddress,
   verifyBitcoinMpcSignature,
@@ -203,26 +216,92 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
 
     // finalize=true: a private-key Taproot wallet signs the key path only then; every wallet's result shape is accepted.
     const signed = toSignedBitcoinTransaction(await walletProvider.signTransaction(built.psbt.toBase64(), true));
-    assertBitcoinMpcDeposit(signed, built, { owner, reserveScript, amount, memo });
+    assertSignedAsRequested(signed, built.psbt);
+    // The approval can come long after the deposit was built.
+    if (params.deadline !== undefined && isTooLateToSendBitcoin(params.deadline)) {
+      throw new Error(
+        '[BitcoinMpcSpokeService.deposit] approved too close to the deadline, so no BTC was sent: start again with a new deadline',
+      );
+    }
 
     const txHash = signed.getId();
+    await this.broadcastDeposit({ txHash, rawTx: signed.toHex() });
+    return txHash satisfies string as TxReturnType<BitcoinMpcChainKey, R>;
+  }
+
+  /**
+   * Throws unless `psbt`, the payment a SODAX API built, pays exactly `amount` sats from `srcAddress` to the SODAX reserve
+   * and returns the rest to the sender. Call it before a wallet signs. {@link signPayment} does it for you.
+   */
+  public checkPayment({ psbt, srcAddress, amount }: BitcoinPaymentRequest): void {
+    assertBitcoinMpcDepositPsbt(readBitcoinPsbt(psbt), {
+      owner: parseBitcoinMpcAddress(srcAddress),
+      reserveScript: parseBitcoinMpcAddress(this.chainConfig.addresses.reserve).script,
+      amount,
+    });
+  }
+
+  /**
+   * Checks the payment, asks the user to sign it, and saves it. Nothing is sent: call {@link resumePayment} next. Refuses
+   * while the store holds another payment.
+   */
+  public async signPayment<Order>(
+    params: SignBitcoinPaymentParams<Order>,
+  ): Promise<Result<SavedBitcoinPayment<JsonSafe<Order>>>> {
+    try {
+      this.checkPayment(params);
+      return { ok: true, value: await signAndSavePayment(params) };
+    } catch (error) {
+      return { ok: false, error };
+    }
+  }
+
+  /**
+   * Sends the saved payment unless Bitcoin already has it, then submits it. Safe to repeat, and needs no wallet: call it
+   * right after {@link signPayment}, and again after an error or a reload. The payment stays saved: clear it once SODAX
+   * has finished with it, not before.
+   */
+  public async resumePayment<Order>({
+    store,
+    submit,
+  }: ResumeBitcoinPaymentParams<Order>): Promise<Result<SavedBitcoinPayment<Order>>> {
+    try {
+      const payment = await sendSavedPayment(store, {
+        isKnown: txHash => this.esplora.hasTx(txHash),
+        isReplaced: signed => this.isReplaced(signed),
+        broadcast: signed => this.broadcastDeposit(signed),
+        notify: txHash => this.notifyRelay(txHash),
+      });
+      await submit(payment.order, payment.txHash);
+      return { ok: true, value: payment };
+    } catch (error) {
+      return { ok: false, error };
+    }
+  }
+
+  private async isReplaced({ txHash, rawTx }: { txHash: string; rawTx: string }): Promise<boolean> {
+    for (const { txid, vout } of readSpentOutpoints(rawTx)) {
+      const spender = await this.esplora.getConfirmedSpender(txid, vout);
+      if (spender !== undefined && spender !== txHash) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Sends a signed deposit and tells the relay. Throws a plain error when the node refused it for good, and
+   * {@link IndeterminateOutcomeError} when Bitcoin may have it.
+   */
+  private async broadcastDeposit({ txHash, rawTx }: { txHash: string; rawTx: string }): Promise<void> {
     let broadcastId: string;
     try {
-      broadcastId = await this.esplora.broadcast(signed.toHex());
+      broadcastId = await this.esplora.broadcast(rawTx);
     } catch (error) {
       if (error instanceof BitcoinBroadcastRejectedError) {
-        // The node rejected it outright, so this transaction can never confirm: fail definitely and do not notify the
-        // relay about a txid that will not exist. The caller may build and send a fresh deposit.
-        throw new Error(`[BitcoinMpcSpokeService.deposit] ${srcAddress}: ${error.message}`, { cause: error });
+        // This transaction can never confirm: do not notify the relay about a txid that will not exist.
+        throw new Error(`[BitcoinMpcSpokeService.deposit] ${txHash}: ${error.message}`, { cause: error });
       }
       // The node may have accepted it before the error surfaced; notifying is harmless if it did not.
-      const notifiedAfterThrow = await this.submitDeposit(txHash);
-      if (!notifiedAfterThrow.ok) {
-        this.warnWithoutInterruptingDeposit(
-          '[BitcoinMpcSpokeService.deposit] relay notify failed after a broadcast error',
-          { txHash, error: notifiedAfterThrow.error },
-        );
-      }
+      await this.notifyRelay(txHash);
       throw new IndeterminateOutcomeError(`Settle txHash ${txHash} and do not send again.`, { cause: error, txHash });
     }
     if (broadcastId !== txHash) {
@@ -231,24 +310,23 @@ export class BitcoinMpcSpokeService implements MpcRelaySettlement {
         { cause: undefined, txHash },
       );
     }
+    await this.notifyRelay(txHash);
+  }
+
+  /** The BTC may be sent already, so a failed notify only warns: settle or submitMpcDeposit re-notifies it. */
+  private async notifyRelay(txHash: string): Promise<void> {
     const notified = await this.submitDeposit(txHash);
-    if (!notified.ok) {
-      this.warnWithoutInterruptingDeposit(
-        '[BitcoinMpcSpokeService.deposit] relay notify failed; settle or submitMpcDeposit re-notifies it',
+    if (notified.ok) return;
+    try {
+      this.config.logger.warn(
+        '[BitcoinMpcSpokeService] relay notify failed; settle or submitMpcDeposit re-notifies it',
         {
           txHash,
           error: notified.error,
         },
       );
-    }
-    return txHash satisfies string as TxReturnType<BitcoinMpcChainKey, R>;
-  }
-
-  private warnWithoutInterruptingDeposit(...args: Parameters<ConfigService['logger']['warn']>): void {
-    try {
-      this.config.logger.warn(...args);
     } catch {
-      // The BTC may be sent already: a caller's logger must not replace the txid with its own error.
+      // A caller's logger must not replace the txid with its own error.
     }
   }
 

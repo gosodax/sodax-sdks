@@ -44,6 +44,7 @@ export type DepositParams<C extends SpokeChainKey, Raw extends boolean = boolean
   token: GetTokenAddressType<C>; // The original spoke chain address of the token to deposit
   amount: bigint; // The amount of tokens to deposit
   data: Hex; // The data to send with the deposit
+  deadline?: bigint; // Unix seconds the deposit is for. MPC Bitcoin sends nothing when the wallet approves too close to it. Ignored elsewhere.
 } & WalletProviderSlot<C, Raw> &
   OptionalSkipSimulation;
 

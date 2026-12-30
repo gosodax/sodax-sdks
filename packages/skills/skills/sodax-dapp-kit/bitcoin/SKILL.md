@@ -17,7 +17,7 @@ Bitcoin in SODAX means **MPC Bitcoin**: `ChainKeys.BITCOIN_MPC_MAINNET`. Users p
 
 1. **Which way does the BTC go?** From the user (a deposit) or to the user (a payout). The code differs.
 2. **Which action?** Swap, bridge, or money market. Staking, concentrated liquidity and leverage yield do not support MPC Bitcoin as a source yet.
-3. **Where does the swap run?** In the browser (the default, Next.js included) → the workflow below. On your server, which holds the API key and only asks the user's wallet to sign → load the `sodax-sdk` skill (integration mode) and follow its `recipes/bitcoin-swaps-api.md` instead.
+3. **Does the app have a server (Next.js included)?** Yes → prefer the API for swaps: load the `sodax-sdk` skill (integration mode) and follow its `recipes/bitcoin-swaps-api.md`. The server sends and submits the payment, and the browser only signs. No, or only a proxy for the API key → the workflow below.
 4. **Does the app already use Bound?** → § Leaving Bound.
 
 ## Integration workflow (new v2 code)
@@ -30,9 +30,8 @@ Bitcoin in SODAX means **MPC Bitcoin**: `ChainKeys.BITCOIN_MPC_MAINNET`. Users p
 
 - **Asking for a second payment after an error or a timeout.** The first BTC may still arrive, so the user pays twice. Send and submit the saved swap again.
 - **A 5-minute deadline on a swap from BTC.** It expires before the deposit confirms. Use hours.
-- **`useSwap` from BTC in a page the user can close.** It returns the hash only after the confirmation. Use the recipe.
 - **Offering BTC swaps without checking the token list.** `sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.BITCOIN_MPC_MAINNET)` must list BTC.
-- **Waiting for Bitcoin in the browser.** Nobody keeps a page open for an hour. Submit the swap with `sodax.api.swaps.submitTx`, and SODAX finishes it.
+- **Waiting for Bitcoin in the browser**, which is what `useSwap` and `useBridge` do. Nobody keeps a page open for an hour. Submit with `sodax.api.swaps.submitTx` or `sodax.api.bridge.submitTx`, and SODAX finishes it.
 
 ## Leaving Bound
 

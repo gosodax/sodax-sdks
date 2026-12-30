@@ -16,12 +16,13 @@ import {
   detectBitcoinAddressType,
   loadRadfiSession,
 } from '@sodax/dapp-kit';
-import { useXConnection, useXConnectors, useXConnect, useXDisconnect } from '@sodax/wallet-sdk-react';
+import { useXConnection, useXConnectors } from '@sodax/wallet-sdk-react';
 import { XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin';
 import { formatUnits } from 'viem';
 import { Loader2, Copy, ExternalLink, Check, AlertTriangle, RefreshCw } from 'lucide-react';
 import { FundTradingWalletDialog } from './FundTradingWalletDialog';
 import { WithdrawTradingWalletDialog } from './WithdrawTradingWalletDialog';
+import { useBitcoinAddressSwitch } from '@/hooks/useBitcoinAddressSwitch';
 
 interface BitcoinSetupPanelProps {
   walletProvider: IBitcoinWalletProvider;
@@ -66,9 +67,7 @@ export const BitcoinSetupPanel = ({
   // Address type selector (Xverse only)
   const xConnection = useXConnection({ xChainType: 'BITCOIN' });
   const xConnectors = useXConnectors({ xChainType: 'BITCOIN' });
-  const { mutateAsync: xConnect } = useXConnect();
-  const xDisconnect = useXDisconnect();
-  const [isSwitching, setIsSwitching] = useState(false);
+  const { isSwitching, switchTo } = useBitcoinAddressSwitch();
 
   const activeConnector = xConnectors.find(c => c.id === xConnection?.xConnectorId);
   const isXverse = activeConnector instanceof XverseXConnector;
@@ -81,23 +80,9 @@ export const BitcoinSetupPanel = ({
   const detectedAddressType = walletAddress ? detectBitcoinAddressType(walletAddress) : null;
   const currentAddressType: BtcAddressType = detectedAddressType === 'P2TR' ? 'taproot' : 'segwit';
 
-  const handleAddressTypeChange = useCallback(
-    async (newType: BtcAddressType) => {
-      if (!isXverse || !activeConnector || newType === currentAddressType) return;
-      setIsSwitching(true);
-      try {
-        const xverseConnector = activeConnector as XverseXConnector;
-        xverseConnector.setAddressPurpose(newType);
-        xDisconnect({ xChainType: 'BITCOIN' });
-        await xConnect(xverseConnector);
-      } catch (e) {
-        console.error('Failed to switch address type', e);
-      } finally {
-        setIsSwitching(false);
-      }
-    },
-    [isXverse, activeConnector, currentAddressType, xConnect, xDisconnect],
-  );
+  const handleAddressTypeChange = async (newType: BtcAddressType) => {
+    if (newType !== currentAddressType) await switchTo(newType);
+  };
 
   const copyAddress = () => {
     if (!tradingAddress) return;

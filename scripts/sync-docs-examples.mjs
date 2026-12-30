@@ -5,14 +5,18 @@ import { fileURLToPath } from 'node:url';
 
 // TypeScript on a hand-written docs page is copied from a compiled region in apps/docs-examples,
 // so it cannot drift from the SDK; --check fails CI on a stale copy or on unsourced TypeScript.
+// The skills in packages/skills may use the same markers. Their unsourced TypeScript is not counted.
 
 export const EXAMPLES_DIR = 'apps/docs-examples/src';
 export const ALLOWLIST_FILE = 'scripts/docs-examples-allowlist.json';
 const DOCS_DIR = 'docs';
+const SKILLS_DIR = 'packages/skills/skills';
 
 const GATED_LANGUAGES = new Set(['ts', 'tsx', 'typescript']);
 const FENCE = /^(\s*)(`{3,}|~{3,})\s*([^\s`]*)/;
-const MARKER = /^\{\/\*\s*example:\s*(.*?)\s*\*\/\}$/;
+const MARKER = /^(?:\{\/\*|<!--)\s*example:\s*(.*?)\s*(?:\*\/\}|-->)$/;
+// Skills' own typecheck cannot resolve an import between two blocks, so a filled block may keep this first line.
+const SNIPPET_SKIP = /^\s*\/\/\s*@ai-snippets-skip\b/;
 const OPT_OUT = /^none(?:\s*[—:-]\s*(.*))?$/;
 const REGION_START = /^\s*\/\/\s*#region\s+(\S+)\s*$/;
 const REGION_END = /^\s*\/\/\s*#endregion(?:\s+(\S+))?\s*$/;
@@ -112,7 +116,8 @@ export const processPage = (text, readExample) => {
       if (source === null) errors.push(`line ${lineNo}: ${EXAMPLES_DIR}/${marker.file} does not exist`);
       else {
         try {
-          body = extractRegion(source, marker.region).map(line => (line ? indent + line : line));
+          const region = extractRegion(source, marker.region).map(line => (line ? indent + line : line));
+          body = SNIPPET_SKIP.test(body[0] ?? '') ? [body[0], ...region] : region;
         } catch (error) {
           errors.push(`line ${lineNo}: ${marker.file}: ${error.message}`);
         }
@@ -154,7 +159,7 @@ export const checkAllowlist = (counts, allowlist, base) => {
   return { violations, stale, ratcheted };
 };
 
-const listPages = root => {
+const listPages = (root, dir) => {
   const pages = [];
   const walk = dir => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -164,7 +169,7 @@ const listPages = root => {
       else if (/\.mdx?$/.test(entry.name)) pages.push(path);
     }
   };
-  walk(join(root, DOCS_DIR));
+  if (existsSync(join(root, dir))) walk(join(root, dir));
   return pages.sort();
 };
 
@@ -205,14 +210,14 @@ export const syncDocsExamples = ({ root, check, baseRef }) => {
   const counts = {};
   const errors = [];
   const drifted = [];
-  for (const path of listPages(root)) {
+  for (const path of [...listPages(root, DOCS_DIR), ...listPages(root, SKILLS_DIR)]) {
     const page = toPosix(relative(root, path));
     if (ignored.has(page)) continue;
     const text = readFileSync(path, 'utf8');
     if (isGenerated(text)) continue;
     const result = processPage(text, readExample);
     for (const error of result.errors) errors.push(`${page} ${error}`);
-    if (result.unsourced > 0) counts[page] = result.unsourced;
+    if (result.unsourced > 0 && !page.startsWith(`${SKILLS_DIR}/`)) counts[page] = result.unsourced;
     if (result.output !== text) {
       drifted.push(page);
       if (!check) writeFileSync(path, result.output);
@@ -249,7 +254,7 @@ if (isMain) {
     report(
       'Some example markers cannot be resolved:',
       errors,
-      `Markers read \`{/* example: <file>#<region> */}\`, with <file> relative to ${EXAMPLES_DIR}.`,
+      `Markers read \`{/* example: <file>#<region> */}\`, or \`<!-- example: <file>#<region> -->\` in a skill, with <file> relative to ${EXAMPLES_DIR}.`,
     ),
     report(
       'Some pages show TypeScript that is not sourced from a compiled example:',

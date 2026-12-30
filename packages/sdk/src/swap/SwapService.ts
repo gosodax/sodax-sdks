@@ -37,10 +37,10 @@ import {
   type RelayExtraData,
   type TxHashPair,
   isStacksChainKeyType,
-  rawTxNeedsPublicKey,
   isXrpChainKeyType,
   isNativeBitcoinTransfer,
   assertMpcPayoutAboveMinimum,
+  assertDepositSender,
   encodeRecipient,
   assertMpcSwapRoute,
   assertProductionSwapRoute,
@@ -48,6 +48,10 @@ import {
   RELAY_FALLBACK_FLOOR_MS,
   encodeAddress,
 } from '../shared/index.js';
+import {
+  BITCOIN_MPC_MIN_DEADLINE_SECONDS,
+  isTooLateToSendBitcoin,
+} from '../shared/services/spoke/bitcoin-mpc-utils.js';
 import { RadfiApiError } from '../shared/entities/btc/RadfiProvider.js';
 import { readIntentJournalOutcome, resolveDeliveredHubTxHash } from '../backendApi/detailedStatusRouting.js';
 import { SolverApiService } from './SolverApiService.js';
@@ -269,17 +273,6 @@ type SwapReadiness =
 
 const REFUND_NEEDS_DEADLINE =
   'refundAddress needs a deadline: only the intent owner can cancel, and SODAX refunds the refund address only once the deadline passes (limit orders cannot take one)';
-
-/** Shortest deadline a swap from MPC Bitcoin may have: its deposit waits for a block before the intent exists. */
-const BITCOIN_MPC_MIN_DEADLINE_SECONDS = 3_600n;
-/** Slack for a hub block timestamp (what `getSwapDeadline` counts from) trailing the local clock. */
-const DEADLINE_CLOCK_SKEW_SECONDS = 300n;
-
-/** A zero deadline is refused for every MPC-relay source by `assertMpcSwapRoute`; this is Bitcoin's floor above it. */
-function isBitcoinMpcDeadlineTooSoon(deadline: bigint): boolean {
-  const nowSeconds = BigInt(Math.floor(Date.now() / 1000));
-  return deadline < nowSeconds + BITCOIN_MPC_MIN_DEADLINE_SECONDS - DEADLINE_CLOCK_SKEW_SECONDS;
-}
 
 /** Encodes as a source-chain recipient; EVM is checked here because `encodeAddress` passes it through unchecked. */
 function isValidRefundAddress(chainKey: SpokeChainKey, address: string): boolean {
@@ -1419,7 +1412,7 @@ export class SwapService {
       assertMpcSwapRoute({ ...params, outputToken: outputTokenInfo });
       if (getChainType(params.srcChainKey) === 'BITCOIN_MPC') {
         swapInvariant(
-          !isBitcoinMpcDeadlineTooSoon(params.deadline),
+          !isTooLateToSendBitcoin(params.deadline),
           `A swap from MPC Bitcoin needs a deadline at least ${BITCOIN_MPC_MIN_DEADLINE_SECONDS} seconds ahead (2 hours is recommended): the deposit waits for a Bitcoin block, and the intent would expire first`,
           { ...baseCtx, field: 'deadline' },
         );
@@ -1466,13 +1459,14 @@ export class SwapService {
       if (!readiness.ready) {
         swapInvariant(false, readiness.message, { ...baseCtx, field: readiness.field, reason: readiness.reason });
       }
-      if (_params.raw === true && rawTxNeedsPublicKey(params.srcChainKey, params.srcAddress)) {
-        swapInvariant(
-          extras?.srcPublicKey !== undefined,
-          `srcPublicKey is required for createIntent (raw) from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
-          { ...baseCtx, field: 'srcPublicKey' },
-        );
-      }
+      assertDepositSender({
+        feature: 'swap',
+        chainKey: params.srcChainKey,
+        srcAddress: params.srcAddress,
+        raw: _params.raw,
+        srcPublicKey: extras?.srcPublicKey,
+        context: baseCtx,
+      });
 
       const personalAddress = params.srcAddress;
 
@@ -1546,6 +1540,7 @@ export class SwapService {
         token: params.inputToken as GetTokenAddressType<K>,
         amount: params.inputAmount,
         data: data,
+        deadline: params.deadline,
         skipSimulation,
       } as const;
 

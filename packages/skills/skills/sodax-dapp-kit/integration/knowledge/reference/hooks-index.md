@@ -135,9 +135,18 @@ No hook lists the vaults: read the registry with `useSodaxContext().sodax.levera
 | `useMigrationApprove` | Mutation | Approve before migration (action-discriminated) |
 | `useMigrationAllowance` | Query | Approval check (action-discriminated) |
 
+## Bitcoin
+
+For `ChainKeys.BITCOIN_MPC_MAINNET`: [`../features/bitcoin.md`](../features/bitcoin.md).
+
+| Hook | Type | Purpose |
+|---|---|---|
+| `useBitcoinPayment` | Utility | Pay for a swap or bridge that SODAX finishes (`{ storageKey, submit }`). Returns `{ payment, pay, resume, clear }`; `pay` and `resume` are mutations. The signed payment is kept in `localStorage`, so it survives a reload and is never paid twice |
+| `useBitcoinMaxDeposit` | Query | Most BTC one payment can send after its miner fee (`{ chainKey, address }`; polls 30s) |
+
 ## Bitcoin / Bound Exchange (deprecated)
 
-For apps that still have users in Bound. New code uses MPC Bitcoin, which needs none of these: [`../features/bitcoin.md`](../features/bitcoin.md).
+For apps that still have users in Bound. New code uses MPC Bitcoin, which needs none of these.
 
 | Hook | Type | Purpose |
 |---|---|---|

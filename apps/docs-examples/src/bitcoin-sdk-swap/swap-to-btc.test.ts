@@ -25,7 +25,9 @@ function setup({ allowed = true, saved }: { allowed?: boolean; saved?: SavedUsdc
   vi.spyOn(sodax.swaps, 'getSupportedSwapTokensByChainId').mockImplementation(
     chain => [chain === ChainKeys.BASE_MAINNET ? { symbol: 'USDC', address: '0xusdc' } : { symbol: 'BTC' }] as never,
   );
-  vi.spyOn(sodax.swaps, 'getSwapDeadline').mockResolvedValue({ ok: true, value: 10_000n });
+  const deadline = vi
+    .spyOn(sodax.api.swaps, 'getDeadline')
+    .mockResolvedValue({ ok: true, value: { deadline: '10000' } });
   vi.spyOn(sodax.swaps, 'isAllowanceValid').mockResolvedValue({ ok: true, value: allowed });
   vi.spyOn(sodax.swaps, 'approve').mockImplementation(async () => {
     steps.push('approve');
@@ -47,7 +49,7 @@ function setup({ allowed = true, saved }: { allowed?: boolean; saved?: SavedUsdc
     },
   };
   const input = { sodax, walletProvider, amount: 100_000_000n, recipient: BITCOIN_ADDRESS, quotedSats: 1_000n };
-  return { sodax, input, store, create, steps };
+  return { sodax, input, store, create, deadline, steps };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -61,8 +63,10 @@ describe('sendUsdcForBtc', () => {
       dstChainKey: ChainKeys.BITCOIN_MPC_MAINNET,
       dstAddress: BITCOIN_ADDRESS,
       minOutputAmount: 980n,
+      deadline: 10_000n,
       allowPartialFill: false,
     });
+    expect(t.deadline).toHaveBeenCalledWith({ offsetSeconds: 1_800 });
 
     const body = { success: true, data: { status: 'inserted', message: 'ok' } };
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(body)));
@@ -81,6 +85,14 @@ describe('sendUsdcForBtc', () => {
     const t = setup();
     await sendUsdcForBtc(t.input, t.store);
     expect(t.steps).toEqual(['send']);
+  });
+
+  it('stops without an API key, before the approval', async () => {
+    const t = setup({ allowed: false });
+    t.deadline.mockResolvedValueOnce({ ok: false, error: new Error('401') });
+    await expect(sendUsdcForBtc(t.input, t.store)).rejects.toThrow('401');
+    expect(t.steps).toEqual([]);
+    expect(t.store.load()).toBeUndefined();
   });
 
   it('never sends while a swap is saved', async () => {

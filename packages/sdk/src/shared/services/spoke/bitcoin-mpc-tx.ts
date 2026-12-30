@@ -5,7 +5,12 @@ import { BITCOIN_DUST_SATS } from '@sodax/types';
 import { crypto as btcCrypto, initEccLib, networks, Psbt, script, Transaction } from 'bitcoinjs-lib';
 import { hexToBytes, type Hex } from 'viem';
 import { normalizePsbtToBase64 } from '../../entities/btc/btc-utils.js';
-import type { BitcoinMpcAddressKind, ParsedBitcoinMpcAddress } from './bitcoin-mpc-utils.js';
+import { MAX_FEE_RATE_SAT_VB } from './bitcoin-mpc-esplora.js';
+import {
+  parseBitcoinMpcOwnerScript,
+  type BitcoinMpcAddressKind,
+  type ParsedBitcoinMpcAddress,
+} from './bitcoin-mpc-utils.js';
 
 initEccLib(ecc);
 
@@ -23,7 +28,7 @@ export const MAX_DEPOSIT_INPUTS = 50;
 
 const PSBT_MAGIC_HEX = '70736274ff';
 
-const INPUT_VBYTES: Record<BitcoinMpcAddressKind, number> = { p2pkh: 148, p2wpkh: 68, p2tr: 57.5 };
+const INPUT_VBYTES: Record<BitcoinMpcAddressKind, number> = { p2pkh: 148, p2wpkh: 68, p2tr: 57.75 };
 const OUTPUT_VBYTES: Record<BitcoinMpcAddressKind, number> = { p2pkh: 34, p2wpkh: 31, p2tr: 43 };
 const RESERVE_OUTPUT_VBYTES = 31;
 const MEMO_OUTPUT_VBYTES = 43;
@@ -213,24 +218,57 @@ function withoutSignatures(tx: Transaction): string {
 /**
  * Reads what a Bitcoin wallet returned for the `psbt` of a raw deposit: a raw transaction in hex, or a signed PSBT in hex
  * or Base64. `unsignedPsbt` is that same `psbt`, as you received it. Save both fields before broadcasting `rawTx`, so a
- * retry sends the same transaction. Throws when the wallet returned a different payment, or when an input is unsigned or
- * uses an uncompressed key.
+ * retry sends the same transaction. Throws when the wallet returned a different payment, or when an input is unsigned,
+ * uses an uncompressed key, or is not signed `SIGHASH_ALL` by the sender (the relay would then keep the BTC without
+ * running the swap, bridge or supply).
  */
 export function readSignedBitcoinTx(signed: string, unsignedPsbt: string): { txHash: string; rawTx: string } {
   const tx = toSignedBitcoinTransaction(signed.trim().replace(/^0x/i, ''));
+  assertSignedAsRequested(tx, readBitcoinPsbt(unsignedPsbt));
+  return { txHash: tx.getId(), rawTx: tx.toHex() };
+}
+
+/** The coins a raw transaction spends. */
+export const readSpentOutpoints = (rawTx: string): { txid: string; vout: number }[] =>
+  Transaction.fromHex(rawTx).ins.map(({ hash, index }) => ({
+    txid: Buffer.from(hash).reverse().toString('hex'),
+    vout: index,
+  }));
+
+export const readBitcoinPsbt = (psbt: string): Psbt =>
+  Psbt.fromBase64(normalizePsbtToBase64(psbt), { network: networks.bitcoin });
+
+/**
+ * The coin each PSBT input spends. A legacy signature does not cover the value of its coin, so only the previous
+ * transaction, matched by its id, proves what goes to the miner. A SegWit signature is invalid when the value is wrong.
+ */
+function spentCoins(psbt: Psbt): { script: Buffer; value: number }[] {
+  return psbt.txInputs.map(({ hash, index }, i) => {
+    const { nonWitnessUtxo, witnessUtxo } = psbt.data.inputs[i] ?? {};
+    const previous = nonWitnessUtxo && Transaction.fromBuffer(nonWitnessUtxo);
+    if (previous && !previous.getHash().equals(hash)) {
+      throw new Error(`[bitcoin-mpc] input ${i} of the PSBT carries another previous transaction`);
+    }
+    const spent = previous ? previous.outs[index] : witnessUtxo;
+    if (!spent) throw new Error(`[bitcoin-mpc] input ${i} of the PSBT does not say which coin it spends`);
+    if (!previous && parseBitcoinMpcOwnerScript(spent.script).kind === 'p2pkh') {
+      throw new Error(`[bitcoin-mpc] legacy input ${i} of the PSBT needs its previous transaction`);
+    }
+    return spent;
+  });
+}
+
+/** Refuses a signed transaction that is not exactly the requested one, with every input signed by its owner over all of it. */
+export function assertSignedAsRequested(tx: Transaction, requested: Psbt): void {
   if (tx.ins.length === 0 || tx.ins.some(input => input.script.length === 0 && input.witness.length === 0)) {
     throw new Error('The Bitcoin transaction is not fully signed');
   }
-  const requested = Psbt.fromBase64(normalizePsbtToBase64(unsignedPsbt)).data.getTransaction().toString('hex');
-  if (withoutSignatures(tx) !== requested) {
+  if (withoutSignatures(tx) !== requested.data.getTransaction().toString('hex')) {
     throw new Error('The wallet returned a different payment than the one it was asked to sign. Do not send it');
   }
-  for (const input of tx.ins) {
-    // Legacy inputs only: a node refuses an uncompressed key in a SegWit one.
-    const [, pubkey] = script.decompile(input.script) ?? [];
-    if (Buffer.isBuffer(pubkey)) assertCompressedKey(pubkey);
+  for (const [i, coin] of spentCoins(requested).entries()) {
+    assertOwnerSpend(tx, i, parseBitcoinMpcOwnerScript(coin.script));
   }
-  return { txHash: tx.getId(), rawTx: tx.toHex() };
 }
 
 const isSighashAll = (sig: Uint8Array): boolean => sig[sig.length - 1] === Transaction.SIGHASH_ALL;
@@ -265,38 +303,31 @@ function assertOwnerSpend(tx: Transaction, index: number, owner: ParsedBitcoinMp
 }
 
 /**
- * Re-checks the signed transaction against what was built, before broadcast: same inputs, the reserve paid `amount` at
- * output 0, exactly one memo, change only to the sender, the expected fee, and owner SIGHASH_ALL spends.
+ * Checks a deposit PSBT someone else built, before a wallet signs it: the reserve is paid `amount` at output 0, exactly
+ * one empty-value `6a20<memo>` output, everything else is spent from and returned to the sender, and a sane miner fee.
  */
-export function assertBitcoinMpcDeposit(
-  tx: Transaction,
-  built: BuiltBitcoinMpcDeposit,
-  expected: { owner: ParsedBitcoinMpcAddress; reserveScript: Uint8Array; amount: bigint; memo: Hex },
+export function assertBitcoinMpcDepositPsbt(
+  psbt: Psbt,
+  expected: { owner: ParsedBitcoinMpcAddress; reserveScript: Uint8Array; amount: bigint },
 ): void {
-  const { owner, reserveScript, amount, memo } = expected;
   const fail = (why: string): never => {
-    throw new Error(`[bitcoin-mpc] signed deposit does not match what was built: ${why}`);
+    throw new Error(`[bitcoin-mpc] refusing to sign this payment: ${why}`);
   };
-  if (tx.ins.length !== built.inputs.length) fail(`${tx.ins.length} inputs, built ${built.inputs.length}`);
-  tx.ins.forEach((input, i) => {
-    const want = built.inputs[i];
-    const txid = Buffer.from(input.hash).reverse().toString('hex');
-    if (!want || txid !== want.txid || input.index !== want.vout) fail(`input ${i} is not ${want?.txid}:${want?.vout}`);
-    assertOwnerSpend(tx, i, owner);
-  });
-  const reserve = Buffer.from(reserveScript);
-  const memoScript = Buffer.from(bitcoinMpcMemoScript(memo));
-  const [first] = tx.outs;
-  if (!first || !first.script.equals(reserve) || BigInt(first.value) !== amount)
-    fail('output 0 does not pay the reserve');
-  if (tx.outs.filter(o => o.script.equals(reserve)).length !== 1) fail('more than one reserve output');
-  const opReturns = tx.outs.filter(o => o.script[0] === 0x6a);
-  if (opReturns.length !== 1 || !opReturns[0]?.script.equals(memoScript)) fail('the memo output is missing or altered');
-  const owned = Buffer.from(owner.script);
-  if (tx.outs.some(o => !o.script.equals(reserve) && o.script[0] !== 0x6a && !o.script.equals(owned))) {
-    fail('an output pays a script other than the reserve or the sender');
+  const [first, ...rest] = psbt.txOutputs;
+  if (!first?.script.equals(Buffer.from(expected.reserveScript))) fail('output 0 does not pay the SODAX reserve');
+  if (BigInt(first?.value ?? 0) !== expected.amount) fail(`it pays ${first?.value} sat, not ${expected.amount} sat`);
+  const owned = Buffer.from(expected.owner.script);
+  const memos = rest.filter(o => !o.script.equals(owned));
+  const [memo] = memos;
+  if (memos.length !== 1 || memo?.script.length !== 34 || memo.script[0] !== 0x6a || memo.script[1] !== 0x20) {
+    fail('besides the reserve and one memo, every output must return to the sender');
   }
-  const inSum = built.inputs.reduce((s, u) => s + u.value, 0n);
-  const outSum = tx.outs.reduce((s, o) => s + BigInt(o.value), 0n);
-  if (inSum - outSum !== built.fee) fail(`fee is ${inSum - outSum} sat, built ${built.fee}`);
+  if (memo?.value !== 0) fail('the memo output must not carry BTC');
+  const coins = spentCoins(psbt);
+  if (coins.some(coin => !coin.script.equals(owned))) fail('it spends a coin of another address');
+  const sum = (values: { value: number }[]) => values.reduce((total, { value }) => total + BigInt(value), 0n);
+  const fee = sum(coins) - sum(psbt.txOutputs);
+  // Change under dust goes to the fee, so the most an honest payment costs is that on top of the highest fee rate.
+  const maxFee = bitcoinMpcDepositFee(expected.owner.kind, coins.length, true, MAX_FEE_RATE_SAT_VB) + BITCOIN_DUST_SATS;
+  if (fee < 0n || fee > maxFee) fail(`its miner fee is ${fee} sat`);
 }

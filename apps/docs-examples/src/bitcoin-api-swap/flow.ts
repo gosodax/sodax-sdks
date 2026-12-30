@@ -1,12 +1,13 @@
-import type { IBitcoinWalletProvider } from '@sodax/sdk';
-import { createSwap, type SavedSwap, sendAndSubmit, toSavedSwap } from './swap-btc.js';
+import type { BitcoinPaymentStore, IBitcoinWalletProvider } from '@sodax/sdk';
+import { createSwap, type SavedSwap, sendAndSubmit, toSavedSwap } from './swap-btc';
 
-/** The page's steps in order. `saveSwap` is the reader's own storage. */
+/** The page's steps in order. `store` is the reader's own storage. */
 export async function swapBtc(
   walletProvider: IBitcoinWalletProvider,
   recipient: string,
-  saveSwap: (swap: SavedSwap) => Promise<void>,
+  store: BitcoinPaymentStore<SavedSwap['order']>,
 ) {
+  // #region flow
   // #region call-create
   const { psbt, quotedAmount, order } = await createSwap({
     from: await walletProvider.getWalletAddress(),
@@ -22,9 +23,9 @@ export async function swapBtc(
   // #endregion sign
 
   // #region call-send
-  const swap = toSavedSwap({ psbt, order }, signed);
-  await saveSwap(swap); // your own function: store it in your database
-  await sendAndSubmit(swap);
+  await store.save(toSavedSwap({ psbt, order }, signed));
+  const { txHash } = await sendAndSubmit(store);
   // #endregion call-send
-  return swap;
+  // #endregion flow
+  return txHash;
 }

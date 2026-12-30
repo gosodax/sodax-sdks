@@ -11,6 +11,7 @@ import {
   useGetBridgeableAmount,
   useSodaxContext,
   useBalances,
+  canPayFrom,
   loadRadfiSession,
   ChainKeys,
   type SpokeChainKey,
@@ -23,8 +24,7 @@ import { formatUnits, parseUnits } from 'viem';
 import { useAppStore } from '@/zustand/useAppStore';
 import { formatTokenAmount } from '@/lib/utils';
 import { loadBridgeSelection, saveBridgeSelection } from '@/lib/bridgeLastSelection';
-import { canPayFrom } from '@/lib/bitcoinMpc';
-import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
 import { BridgeDialog, type HeldBridgeBatch } from './BridgeDialog';
 
 export function BridgeManager() {
@@ -52,7 +52,7 @@ export function BridgeManager() {
   const [fromAmount, setFromAmount] = useState('');
 
   const fromAccount = useXAccount({ xChainId: fromChainKey });
-  const canPay = canPayFrom(fromChainKey, fromAccount.address);
+  const canPay = !fromAccount.address || canPayFrom(fromChainKey, fromAccount.address);
   const toAccount = useXAccount({ xChainId: toChainKey });
   const disconnect = useXDisconnect();
 
@@ -213,7 +213,7 @@ export function BridgeManager() {
             </div>
           </div>
 
-          {!canPay && <BitcoinCannotPayNotice />}
+          <BitcoinPayerNotice chainKey={fromChainKey} address={fromAccount.address} />
 
           <div className="flex justify-center">
             <Button variant="outline" size="icon" onClick={handleSwitch}>
@@ -249,7 +249,7 @@ export function BridgeManager() {
           <div className="text-sm text-muted-foreground flex gap-1">
             <span>Balance:</span>
             <span>
-              {canPayFrom(toChainKey, toAccount.address)
+              {!toAccount.address || canPayFrom(toChainKey, toAccount.address)
                 ? formatTokenAmount(toBalance, toToken?.decimals ?? 0, 5)
                 : '—'}
             </span>

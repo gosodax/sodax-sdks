@@ -170,15 +170,12 @@ describe('MPC Bitcoin chain identity', () => {
     expect(isValidWalletProviderForChainKey(ChainKeys.BITCOIN_MPC_MAINNET, evm)).toBe(false);
   });
 
-  it('refuses a BTC payout at or below the 2,000 sat fee and below the 2,546 sat floor', () => {
+  it('names 2,546 sat as the BTC payout minimum, also at or below the 2,000 sat fee', () => {
     const btc = spokeChainConfig[ChainKeys.BITCOIN_MPC_MAINNET].supportedTokens.BTC;
-    expect(getUnmetMpcPayoutMinimum({ token: btc, amount: 2_000n })?.inclusive).toBe(false);
-    expect(getUnmetMpcPayoutMinimum({ token: btc, amount: 2_545n })).toEqual({
-      symbol: 'BTC',
-      decimals: 8,
-      minimum: 2_546n,
-      inclusive: true,
-    });
+    const unmet = { symbol: 'BTC', decimals: 8, minimum: 2_546n, inclusive: true };
+    for (const amount of [1n, 2_000n, 2_545n]) {
+      expect(getUnmetMpcPayoutMinimum({ token: btc, amount })).toEqual(unmet);
+    }
     expect(getUnmetMpcPayoutMinimum({ token: btc, amount: 2_546n })).toBeUndefined();
   });
 });

@@ -46,7 +46,7 @@ import {
   isUndefinedOrValidWalletProviderForChainKey,
   isBitcoinChainKeyType,
   isBitcoinWalletProviderType,
-  rawTxNeedsPublicKey,
+  assertDepositSender,
 } from '../shared/index.js';
 import type { HubProvider, IntentTxResult, OutboundSettlement, TxHashPair } from '../shared/types/types.js';
 import type { SrcPublicKeySlot } from '../shared/types/intent-types.js';
@@ -562,14 +562,14 @@ export class MoneyMarketService {
       const dstChainKey = params.dstChainKey ?? srcChainKey;
       const dstAddress = params.dstAddress ?? params.srcAddress;
 
-      // Fail early, not deep in deposit.
-      if (_params.raw === true && rawTxNeedsPublicKey(srcChainKey, params.srcAddress)) {
-        mmInvariant(
-          extras?.srcPublicKey !== undefined,
-          `srcPublicKey is required for supply (raw) from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
-          { ...baseCtx, field: 'srcPublicKey' },
-        );
-      }
+      assertDepositSender({
+        feature: 'moneyMarket',
+        chainKey: srcChainKey,
+        srcAddress: params.srcAddress,
+        raw: _params.raw,
+        srcPublicKey: extras?.srcPublicKey,
+        context: baseCtx,
+      });
 
       // Bitcoin TRADING mode deposits from the Bound Exchange trading wallet, so the hub wallet derives from it.
       const isBitcoinSrc = isBitcoinChainKeyType(srcChainKey);
@@ -1134,14 +1134,14 @@ export class MoneyMarketService {
       const dstChainKey = params.dstChainKey ?? srcChainKey;
       const dstAddress = params.dstAddress ?? params.srcAddress;
 
-      // Fail early, not deep in deposit.
-      if (_params.raw === true && rawTxNeedsPublicKey(srcChainKey, params.srcAddress)) {
-        mmInvariant(
-          extras?.srcPublicKey !== undefined,
-          `srcPublicKey is required for repay (raw) from ${params.srcAddress} — the source tx is built unsigned and needs the signer public key`,
-          { ...baseCtx, field: 'srcPublicKey' },
-        );
-      }
+      assertDepositSender({
+        feature: 'moneyMarket',
+        chainKey: srcChainKey,
+        srcAddress: params.srcAddress,
+        raw: _params.raw,
+        srcPublicKey: extras?.srcPublicKey,
+        context: baseCtx,
+      });
 
       // Bitcoin TRADING mode deposits from the Bound Exchange trading wallet, so the hub wallet derives from it.
       const isBitcoinSrc = isBitcoinChainKeyType(srcChainKey);

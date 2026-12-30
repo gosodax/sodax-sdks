@@ -3,7 +3,7 @@ import {
   type FeeAmount,
   type IntentRequestV2,
   type SodaxLogger,
-  type SubmitTxRequestV2,
+  type SubmitTxInputV2,
 } from '@sodax/types';
 import type { SodaxErrorContext, SodaxFeature } from '../errors/codes.js';
 import { SodaxError } from '../errors/SodaxError.js';
@@ -38,9 +38,9 @@ export type RequestOverrideConfig = {
  * leverage-yield serializer would send it.
  */
 export function toWireIntent(intent: IntentRequestV2): IntentRequestV2;
-export function toWireIntent(intent: SubmitTxRequestV2['intent']): SubmitTxRequestV2['intent'];
-export function toWireIntent(intent: SubmitTxRequestV2['intent']): SubmitTxRequestV2['intent'] {
-  const { feeAmount: _feeAmount, ...rest }: SubmitTxRequestV2['intent'] & Partial<FeeAmount> = intent;
+export function toWireIntent(intent: SubmitTxInputV2['intent']): SubmitTxInputV2['intent'];
+export function toWireIntent(intent: SubmitTxInputV2['intent']): SubmitTxInputV2['intent'] {
+  const { feeAmount: _feeAmount, ...rest }: SubmitTxInputV2['intent'] & Partial<FeeAmount> = intent;
   return rest;
 }
 

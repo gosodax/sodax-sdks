@@ -85,6 +85,25 @@ export function createEsploraClient(baseUrl: string) {
       return rounded;
     },
 
+    /** Whether the node holds the transaction. `/status` cannot tell: it answers `confirmed: false` for an unknown one. */
+    async hasTx(txid: string): Promise<boolean> {
+      const where = `/tx/${txid}`;
+      const res = await request(where);
+      if (res.status === 404) return false;
+      if (!res.ok) fail(where, `HTTP ${res.status}`);
+      const body: unknown = await res.json();
+      return (isRecord(body) && body.txid === txid) || fail(where, 'the answer is not this transaction');
+    },
+
+    /** The confirmed transaction that spent this coin, or `undefined` while there is none. */
+    async getConfirmedSpender(txid: string, vout: number): Promise<string | undefined> {
+      const where = `/tx/${txid}/outspend/${vout}`;
+      const body = await getJson(where);
+      if (!isRecord(body) || typeof body.spent !== 'boolean') fail(where, 'the answer does not say if it is spent');
+      const isConfirmed = body.spent && isRecord(body.status) && body.status.confirmed === true;
+      return isConfirmed ? asTxid(body.txid, where) : undefined;
+    },
+
     async getTxStatus(txid: string): Promise<EsploraTxStatus | null> {
       const where = `/tx/${txid}/status`;
       const res = await request(where);

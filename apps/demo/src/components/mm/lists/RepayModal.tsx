@@ -15,15 +15,17 @@ import {
   useRepay,
   useSodaxContext,
   useBalances,
+  useBitcoinMaxDeposit,
+  canPayFrom,
+  isBitcoinMpcChainKey,
   type MoneyMarketRepayParams,
   type SpokeChainKey,
   type XToken,
 } from '@sodax/dapp-kit';
 import { useAppStore } from '@/zustand/useAppStore';
-import { useBitcoinMpcMaxDeposit } from '@/hooks/useBitcoinMpcMaxDeposit';
 import { useBtcTradingBalance } from '@/hooks/useBtcTradingBalance';
-import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
-import { canPayFrom } from '@/lib/bitcoinMpc';
+import { useLastMmPayment } from '@/hooks/useLastMmPayment';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
 import {
   formatDecimalForDisplay,
   getChainsWithThisToken,
@@ -84,7 +86,7 @@ export function RepayModal({
   const sourceToken = sourceTokenOnChain ?? token;
 
   const { address: srcAddress } = useXAccount({ xChainId: srcChainKey });
-  const canPay = canPayFrom(srcChainKey, srcAddress);
+  const canPay = !srcAddress || canPayFrom(srcChainKey, srcAddress);
   const { address: dstAddress } = useXAccount({ xChainId: dstChainKey });
 
   const sourceWalletProvider = useWalletProvider({ xChainId: srcChainKey });
@@ -93,12 +95,20 @@ export function RepayModal({
     params: { chainKey: srcChainKey, tokens: sourceTokenOnChain ? [sourceTokenOnChain] : [], address: srcAddress },
   });
 
-  const { mutateAsync: repay, isPending, error, reset: resetRepay } = useRepay();
+  const { mutateAsync: repay } = useRepay();
+  const { isPending, error, clearErrors } = useLastMmPayment({
+    action: 'repay',
+    srcChainKey,
+    srcAddress,
+    token: sourceToken.address,
+  });
 
   // On Bitcoin the repay deposit is pulled from the Bound Exchange trading wallet, so the spendable
   // balance is the trading-wallet balance, not the personal wallet's UTXO balance.
   const { isBitcoin, tradingBalanceSats, notReady: btcNotReady } = useBtcTradingBalance({ chainId: srcChainKey });
-  const { isBitcoinMpc, maxDeposit } = useBitcoinMpcMaxDeposit(srcChainKey, srcAddress);
+  // A payment's miner fee comes out of the same BTC, so the wallet balance is not the most it can send.
+  const isBitcoinMpc = isBitcoinMpcChainKey(srcChainKey);
+  const { data: maxDeposit } = useBitcoinMaxDeposit({ params: { chainKey: srcChainKey, address: srcAddress } });
 
   const isSameChain = srcChainKey === dstChainKey;
 
@@ -224,8 +234,8 @@ export function RepayModal({
       setStep('form');
       setSuccessData(null);
       setSrcChainKey(dstChainKey);
-      resetRepay?.();
       resetApproveError?.();
+      clearErrors();
     }
   };
 
@@ -355,7 +365,7 @@ export function RepayModal({
         {error && <ErrorAlert text={getMmErrorText(error)} />}
         {approveError && <ErrorAlert text={getMmErrorText(approveError)} />}
 
-        {!canPay && <BitcoinCannotPayNotice />}
+        <BitcoinPayerNotice chainKey={srcChainKey} address={srcAddress} />
 
         {btcNotReady && (
           <p className="text-xs text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg border border-amber-200 dark:border-amber-800">
@@ -384,7 +394,7 @@ export function RepayModal({
             // Always show "Repaying..." when repay transaction is pending (prevents flickering)
             <Button className="w-full" disabled>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Repaying...
+              Repaying...{isBitcoinMpc && ' Bitcoin takes 10 to 60 minutes'}
             </Button>
           ) : isApproving ? (
             // Show "Approving..." when approval transaction is pending

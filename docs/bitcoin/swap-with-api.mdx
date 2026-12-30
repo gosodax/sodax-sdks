@@ -7,7 +7,7 @@ icon: server
 import BitcoinSwapsNotLiveNote from '/snippets/bitcoin-swaps-not-live-note.mdx';
 import SodaxMcpQuickstartNote from '/snippets/sodax-mcp-quickstart-note.mdx';
 
-Use this when you have a server. It swaps native BTC to USDC on Base; [the other direction](#swap-to-bitcoin) comes after. SODAX prepares the Bitcoin payment, and your user signs it. After you submit it, SODAX waits for Bitcoin (about 10 minutes, sometimes an hour) and delivers the USDC, so the user can close the page.
+This is the recommended way if you have a server. It swaps native BTC to USDC on Base; [the other direction](#swap-to-bitcoin) comes after. SODAX prepares the Bitcoin payment, and your user signs it. After you submit it, SODAX waits for Bitcoin (about 10 minutes, sometimes an hour) and delivers the USDC, so the user can close the page.
 
 <SodaxMcpQuickstartNote />
 
@@ -22,7 +22,7 @@ npm install @sodax/sdk @sodax/wallet-sdk-core
 
 You also need a [SODAX API key](/developers/how-to/api-keys). Keep it on your server: steps 3 and 5 to 6 run there. Only the wallet can be in the browser. To run everything in the browser instead, see [Swap BTC with the SDK](/bitcoin/swap-with-sdk).
 
-**Which package calls the API?** This page uses `sodax.api.swaps`, which comes with `@sodax/sdk`. It is the same client as [`@sodax/swaps-api`](/developers/packages/foundation/swaps-api), a smaller package you can use instead. Its methods have the same names, but throw on an error instead of returning `ok`. You still need `@sodax/sdk` for `readSignedBitcoinTx`, which reads the signed payment in step 5.
+**Which package calls the API?** This page uses `sodax.api.swaps`, which comes with `@sodax/sdk`. It is the same client as [`@sodax/swaps-api`](/developers/packages/foundation/swaps-api), a smaller package you can use instead. Its methods have the same names, but throw on an error instead of returning `ok`. You still need `@sodax/sdk`, which checks, reads and sends the payment.
 
 ## 2. Create a Bitcoin wallet provider
 
@@ -63,7 +63,8 @@ import { ChainKeys, type Result, Sodax } from '@sodax/sdk';
 
 const BITCOIN = ChainKeys.BITCOIN_MPC_MAINNET;
 const BASE = ChainKeys.BASE_MAINNET;
-const swaps = new Sodax({ apiKey: process.env.SODAX_API_KEY }).api.swaps;
+const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY });
+const { swaps } = sodax.api;
 
 function unwrap<T>(result: Result<T>): T {
   if (!result.ok) throw result.error;
@@ -115,13 +116,14 @@ export async function createSwap({ from, publicKey, recipient, sats }: SwapInput
     }),
   );
   if (!('psbt' in tx) || typeof tx.psbt !== 'string') throw new Error('The API returned no Bitcoin payment');
+  sodax.spoke.bitcoinMpc.checkPayment({ psbt: tx.psbt, srcAddress: from, amount: BigInt(sats) }); // throws if it is wrong
 
   const order = { srcChainKey: BITCOIN, walletAddress: from, intent, relayData: relayData.payload };
   return { psbt: tx.psbt, quotedAmount, order };
 }
 ```
 
-The deadline is 2 hours, because the default 5 minutes passes before Bitcoin confirms.
+The deadline is 2 hours, because the default 5 minutes passes before Bitcoin confirms. `checkPayment` makes sure the payment only pays SODAX the amount you asked for, with a fair miner fee.
 
 Call it with the address and public key of the wallet. A browser sends both to your server:
 
@@ -153,47 +155,42 @@ Add this to `swap-btc.ts`:
 
 {/* example: bitcoin-api-swap/swap-btc.ts#send */}
 ```typescript
-import { readSignedBitcoinTx } from '@sodax/sdk';
-
-const BITCOIN_API = 'https://blockstream.info/api';
+import { type BitcoinPaymentStore, readSignedBitcoinTx, type SavedBitcoinPayment } from '@sodax/sdk';
 
 type CreatedSwap = Pick<Awaited<ReturnType<typeof createSwap>>, 'psbt' | 'order'>;
-export type SavedSwap = ReturnType<typeof toSavedSwap>;
+export type SavedSwap = SavedBitcoinPayment<CreatedSwap['order']>;
 
 /** What to save: the signed payment, and what SODAX needs to finish the swap. Safe for JSON. */
-export function toSavedSwap({ psbt, order }: CreatedSwap, signed: string) {
+export function toSavedSwap({ psbt, order }: CreatedSwap, signed: string): SavedSwap {
   const { txHash, rawTx } = readSignedBitcoinTx(signed, psbt); // throws if the wallet changed the payment
-  return { rawTx, submission: { ...order, txHash } };
+  return { txHash, rawTx, order, deadline: Number(order.intent.deadline) };
 }
 
-/** Sends the BTC unless it was sent before, then hands the swap to SODAX. Safe to repeat. */
-export async function sendAndSubmit({ rawTx, submission }: SavedSwap) {
-  const { txHash, intent } = submission;
-
-  const seen = await fetch(`${BITCOIN_API}/tx/${txHash}`);
-  if (seen.status === 404) {
-    if (Number(intent.deadline) < Date.now() / 1000 + 3_600) throw new Error(`Too late to send ${txHash}`);
-    const sent = await fetch(`${BITCOIN_API}/tx`, { method: 'POST', body: rawTx });
-    if (!sent.ok) throw new Error(`Bitcoin did not accept ${txHash}: ${await sent.text()}`);
-  } else if (!seen.ok) {
-    throw new Error('Cannot read the Bitcoin network');
-  }
-
-  const { success, data } = unwrap(await swaps.submitTx(submission));
-  if (!success) throw new Error(data.message);
+/** Sends the BTC unless Bitcoin has it, then hands the swap to SODAX. Safe to repeat. */
+export async function sendAndSubmit(store: BitcoinPaymentStore<CreatedSwap['order']>) {
+  return unwrap(
+    await sodax.spoke.bitcoinMpc.resumePayment({
+      store,
+      submit: async (order, txHash) => {
+        const { success, data } = unwrap(await swaps.submitTx({ ...order, txHash }));
+        if (!success) throw new Error(data.message);
+      },
+    }),
+  );
 }
 ```
 
-Then call it. `saveSwap` is yours to write:
+Then save the swap and send it:
 
 {/* example: bitcoin-api-swap/flow.ts#call-send */}
 ```typescript
-const swap = toSavedSwap({ psbt, order }, signed);
-await saveSwap(swap); // your own function: store it in your database
-await sendAndSubmit(swap);
+await store.save(toSavedSwap({ psbt, order }, signed));
+const { txHash } = await sendAndSubmit(store);
 ```
 
-**Always save before you send.** After any error, call `sendAndSubmit` again with the saved swap: it sends the same payment, so the user never pays twice. Never create a second swap while one is saved.
+`store` is yours to write, with one per swap: `load`, `save` and `clear` read, write and delete one row of your database. The saved swap is safe for JSON.
+
+**Always save before you send.** After any error, call `sendAndSubmit` again: it sends the same payment, so the user never pays twice. Never create a second swap while one is saved.
 
 ## 6. Check the status
 
@@ -207,16 +204,16 @@ export async function getSwapState(txHash: string) {
 }
 ```
 
-Call it with `swap.submission.txHash`, about every 30 seconds, until it is no longer `pending`:
+Call it with the `txHash`, about every 30 seconds, until it is no longer `pending`:
 
 | Result | What to do |
 | --- | --- |
 | `pending`, or it throws | Check again later. |
 | `solved` | Done. The USDC reaches Base within minutes. Delete the saved swap. |
 | `failed` | Keep the saved swap. SODAX sends the BTC back after the 2-hour deadline, less a 2,000 sat fee. If it has not arrived an hour later, [finish the swap yourself](/bitcoin/swap-with-sdk#finish-a-swap-yourself) with the `txHash`. |
-| `stopped` | Call `sendAndSubmit` again with the saved swap. If it stops again, finish the swap yourself, as above. |
+| `stopped` | Call `sendAndSubmit` again. If it stops again, finish the swap yourself, as above. |
 
-If `sendAndSubmit` keeps failing with `Bitcoin did not accept …` or `Too late to send …`, look up the hash in a block explorer. If it is there, keep the saved swap and try again later. If it is not, and the paying address still holds its BTC, nothing was sent: delete the saved swap and start again.
+If `sendAndSubmit` throws `Too late to send …` or `Another transaction spent …`, nothing was paid, and it has cleared the saved swap: start again. If any other error keeps coming back, look up the hash in a block explorer. If it is there, keep the saved swap and try again later. If it is still not there after the deadline, nothing was paid: delete the saved swap and start again.
 
 ## Swap to Bitcoin
 

@@ -48,7 +48,7 @@ sodax.api.swaps.getPartnerFee(query: FeeQueryV2, config?): Promise<Result<FeeRes
 sodax.api.swaps.getSolverFee(query: FeeQueryV2, config?): Promise<Result<FeeResponseV2>>;
 
 // Submit-tx state machine
-sodax.api.swaps.submitTx(body: SubmitTxRequestV2, config?): Promise<Result<SubmitTxResponseV2>>;
+sodax.api.swaps.submitTx(body: SubmitTxInputV2, config?): Promise<Result<SubmitTxResponseV2>>;
 sodax.api.swaps.getSubmitTxStatus(query: SubmitTxStatusQueryV2, config?): Promise<Result<SubmitTxStatusResponseV2>>;
 ```
 
@@ -174,7 +174,7 @@ serializes them to decimal strings on the wire. Server-returned intents (`Intent
 with those fields as decimal **`string`**. The `amount` / `inputAmount` fields on the quote /
 create-intent bodies are already decimal strings.
 
-`submitTx` takes either shape, so pass the `intent` from `createIntent` back unchanged.
+`submitTx` takes either shape (`SubmitTxInputV2`), so pass the `intent` from `createIntent` back unchanged.
 
 > **Never pass `bigint` to `JSON.stringify`** in your own code — it throws. The client uses a bigint-safe
 > serializer internally; pass the `IntentRequestV2` through unmodified.

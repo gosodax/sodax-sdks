@@ -2116,6 +2116,20 @@ describe('SwapService.createIntent — extras (partnerFee + srcPublicKey)', () =
     expect(deposit.mock.calls.at(-1)?.[0]).toMatchObject({ srcPublicKey: '02ab' });
   });
 
+  it.each([true, false])('names srcAddress when an MPC Bitcoin sender can only receive (raw: %s)', async raw => {
+    const params = {
+      ...intentInput(ChainKeys.BITCOIN_MPC_MAINNET),
+      srcAddress: '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy',
+      deadline: 9_999_999_999n,
+    };
+    const deposit = vi.spyOn(sodax.swaps.spoke, 'deposit');
+    const result = raw
+      ? await sodax.swaps.createIntent({ params, raw: true })
+      : await sodax.swaps.createIntent({ params, raw: false, walletProvider: mockBitcoinProvider });
+    expect(expectErr(result, 'VALIDATION_FAILED').context?.field).toBe('srcAddress');
+    expect(deposit).not.toHaveBeenCalled();
+  });
+
   it('carries a known deposit hash through an intent failure for recovery', async () => {
     const svc = sodax.swaps;
     const chainKey = ChainKeys.BITCOIN_MAINNET;

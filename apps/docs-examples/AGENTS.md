@@ -3,7 +3,8 @@
 TypeScript shown on hand-written docs.sodax.com pages. A page never holds code of its own: a
 `{/* example: <file>#<region> */}` marker above a fence names a region here, and
 `pnpm docs:sync-examples` (root) copies it in. CI typechecks every file, runs the tests, and fails
-a page whose copy no longer matches (`pnpm check:docs-examples`). Writing rules for the pages are in
+a page whose copy no longer matches (`pnpm check:docs-examples`). A skill in `packages/skills` can show
+the same region through `<!-- example: <file>#<region> -->`. Writing rules for the pages are in
 `.claude/skills/write-docs/`.
 
 ## Layout
@@ -23,7 +24,7 @@ a page whose copy no longer matches (`pnpm check:docs-examples`). Writing rules 
 - No network in tests. An example that needs live services is typechecked only.
 - No `any`, `@ts-ignore`, non-null `!` or unsafe casts to make an example compile. If it doesn't
   compile, the page is wrong.
-- Edit the example, never the fenced copy on the page; then run `pnpm docs:sync-examples` from the root.
+- Edit the example, never the fenced copy on the page or in the skill; then run `pnpm docs:sync-examples` from the root.
 
 ## Verify
 

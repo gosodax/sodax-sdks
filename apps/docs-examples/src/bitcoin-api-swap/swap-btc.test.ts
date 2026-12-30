@@ -25,6 +25,11 @@ const PSBT = Buffer.from(
   'hex',
 ).toString('base64');
 
+const OTHER_PSBT = Buffer.from(
+  Buffer.from(PSBT, 'base64').toString('hex').replace('deffeb5afbb74dd14d730e590aae432c9d51c682', '00'.repeat(20)),
+  'hex',
+).toString('base64');
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const token = (symbol: string, chainKey: string) => ({
   symbol,
@@ -74,6 +79,8 @@ function mockServers(overrides: Record<string, Handler> = {}) {
     'GET /deadline?offsetSeconds=7200': () => json({ deadline: '1900000000' }),
     'POST /intents': () => json(createdSwap()),
     'GET /tx': () => new Response('', { status: 404 }),
+    'GET /outspend': () => json({ spent: false }),
+    'POST /notify': () => json({ accepted: true }),
     'POST /tx': body => {
       const { txHash } = readSignedBitcoinTx(body, PSBT);
       chain.add(txHash);
@@ -85,11 +92,15 @@ function mockServers(overrides: Record<string, Handler> = {}) {
   };
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     const path = String(url).replace(/^https:\/\/(api\.sodax\.com\/v1\/swaps|blockstream\.info\/api)/, '');
-    const route = `${init?.method ?? 'GET'} ${path}`.replace(/^(GET \/submit-tx\/status)\?.*/, '$1');
+    const route = `${init?.method ?? 'GET'} ${path}`
+      .replace(/^(GET \/submit-tx\/status)\?.*/, '$1')
+      .replace(/^(GET) \/tx\/[0-9a-f]{64}(\/outspend)\/\d+$/, '$1 $2')
+      .replace(/https:.*(?=\/notify$)/, '');
     const body = String(init?.body ?? '');
     calls.push({ route, body, apiKey: new Headers(init?.headers).get('x-api-key') });
-    if (chain.has(path.replace('/tx/', ''))) return new Response('{}');
-    const handler = routes[route.replace(/^GET \/tx\/.*/, 'GET /tx')];
+    const txid = path.split('/')[2] ?? '';
+    if (chain.has(txid)) return json({ txid });
+    const handler = routes[route.replace(/^GET \/tx\/[0-9a-f]{64}$/, 'GET /tx')];
     if (!handler) throw new Error(`Unexpected request: ${route}`);
     return handler(body);
   });
@@ -114,18 +125,23 @@ afterEach(() => {
 
 /** The reader's database: what it stores is JSON. */
 function run() {
-  const store: { json?: string } = {};
-  const saveSwap = vi.fn(async (swap: SavedSwap) => {
-    store.json = JSON.stringify(swap);
-  });
+  let row: string | undefined;
+  const store = {
+    load: async (): Promise<SavedSwap | undefined> => (row ? JSON.parse(row) : undefined),
+    save: vi.fn(async (swap: SavedSwap) => {
+      row = JSON.stringify(swap);
+    }),
+    clear: vi.fn(async () => {
+      row = undefined;
+    }),
+  };
   const wallet = new BitcoinWalletProvider({
     type: 'PRIVATE_KEY',
     privateKey: PRIVATE_KEY,
     network: 'MAINNET',
     addressType: 'P2WPKH',
   });
-  const load = (): SavedSwap => JSON.parse(store.json ?? 'null');
-  return { done: swapBtc(wallet, '0x01', saveSwap), saveSwap, load };
+  return { done: swapBtc(wallet, '0x01', store), store };
 }
 
 describe('swap BTC with the API', () => {
@@ -153,31 +169,32 @@ describe('swap BTC with the API', () => {
   });
 
   it('saves the signed payment before sending it', async () => {
-    let savedAtSend: unknown;
     const server = mockServers({
       'POST /tx': () => {
-        savedAtSend = swap.load();
-        return new Response('ok');
+        expect(swap.store.save).toHaveBeenCalled();
+        return json({}, 504);
       },
     });
     const swap = run();
-    await swap.done;
-    expect(savedAtSend).toMatchObject({
+    await expect(swap.done).rejects.toThrow();
+    await expect(swap.store.load()).resolves.toMatchObject({
       rawTx: server.bodies('POST /tx')[0],
-      submission: { walletAddress: FROM, relayData: '0xbeef' },
+      order: { walletAddress: FROM, relayData: '0xbeef' },
+      attempted: true,
     });
   });
 
   it.each<[string, Record<string, Handler>, string]>([
     ['BTC is not listed', { 'GET /tokens/bitcoin-mpc': () => json([]) }, 'not in the swap list'],
     ['the swap cannot be created', { 'POST /intents': () => json({ message: 'no coins' }, 422) }, '422'],
+    ['the payment goes elsewhere', { 'POST /intents': () => json(createdSwap({ psbt: OTHER_PSBT })) }, 'reserve'],
     ['there is no payment to sign', { 'POST /intents': () => json(createdSwap({ psbt: undefined })) }, 'psbt'],
   ])('sends and saves nothing when %s', async (_label, overrides, error) => {
     const server = mockServers(overrides);
     const swap = run();
     await expect(swap.done).rejects.toSatisfy(e => JSON.stringify([String(e), e]).includes(error));
     expect(server.count('POST /tx')).toBe(0);
-    expect(swap.saveSwap).not.toHaveBeenCalled();
+    expect(swap.store.save).not.toHaveBeenCalled();
   });
 
   it('pays once when the saved swap is submitted again', async () => {
@@ -187,7 +204,7 @@ describe('swap BTC with the API', () => {
     const swap = run();
     await expect(swap.done).rejects.toThrow('503');
     down = false;
-    await page.sendAndSubmit(swap.load());
+    await page.sendAndSubmit(swap.store);
     expect(server.count('POST /tx')).toBe(1);
     expect(server.count('POST /submit-tx')).toBe(2);
   });
@@ -202,16 +219,16 @@ describe('swap BTC with the API', () => {
   it('sends the same transaction again when the first send was lost', async () => {
     let lost = true;
     const server = mockServers({
-      'POST /tx': () => {
-        if (!lost) return new Response('ok');
+      'POST /tx': body => {
+        if (!lost) return new Response(readSignedBitcoinTx(body, PSBT).txHash);
         lost = false;
         return new Response('timeout', { status: 504 });
       },
     });
     const swap = run();
-    await expect(swap.done).rejects.toThrow('did not accept');
+    await expect(swap.done).rejects.toThrow('do not send again');
     expect(server.count('POST /submit-tx')).toBe(0);
-    await page.sendAndSubmit(swap.load());
+    await page.sendAndSubmit(swap.store);
     const sent = server.bodies('POST /tx');
     expect(sent).toHaveLength(2);
     expect(sent[1]).toBe(sent[0]);
@@ -219,20 +236,8 @@ describe('swap BTC with the API', () => {
 
   it('does not send while it cannot read the Bitcoin network', async () => {
     const server = mockServers({ 'GET /tx': () => new Response('', { status: 500 }) });
-    await expect(run().done).rejects.toThrow('Cannot read');
+    await expect(run().done).rejects.toThrow('HTTP 500');
     expect(server.count('POST /tx')).toBe(0);
-  });
-
-  it('does not send a swap that is about to expire, but still submits one whose BTC was sent', async () => {
-    const server = mockServers({ 'POST /submit-tx': () => json({}, 503) });
-    const swap = run();
-    await expect(swap.done).rejects.toThrow('503');
-    const late = swap.load();
-    late.submission.intent.deadline = String(Math.floor(Date.now() / 1000) + 3_000);
-    await expect(page.sendAndSubmit(late)).rejects.toThrow('503'); // sent before, so it reaches the server
-    server.chain.clear();
-    await expect(page.sendAndSubmit(late)).rejects.toThrow('Too late to send');
-    expect(server.count('POST /tx')).toBe(1);
   });
 
   it.each([

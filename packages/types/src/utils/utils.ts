@@ -243,8 +243,9 @@ export function getMpcPayoutMinimum(token: Pick<XToken, 'chainKey' | 'address'>)
 }
 
 /**
- * The {@link MpcRelayPayoutMinimums} or {@link MpcRelayPayoutFloors} entry a payout fails to meet; `minimum` is in
- * `decimals`. `inclusive` is true for a floor the amount may equal, false for a minimum it must exceed.
+ * The stricter of a token's {@link MpcRelayPayoutMinimums} and {@link MpcRelayPayoutFloors} entries, when a payout fails
+ * to meet it; `minimum` is in `decimals`. `inclusive` is true for a floor the amount may equal, false for a minimum it
+ * must exceed.
  */
 export type MpcPayoutMinimum = { symbol: string; decimals: number; minimum: bigint; inclusive: boolean };
 
@@ -261,17 +262,17 @@ export function getUnmetMpcPayoutMinimum({
   amount: bigint;
   amountDecimals?: number;
 }): MpcPayoutMinimum | undefined {
-  const minimum = getMpcPayoutMinimum(token);
+  const fee = getMpcPayoutMinimum(token);
   const floor = MpcRelayPayoutFloors[token.chainKey]?.[token.address];
-  if (minimum === undefined && floor === undefined) return undefined;
+  const inclusive = floor !== undefined && (fee === undefined || floor > fee);
+  const minimum = inclusive ? floor : fee;
+  if (minimum === undefined) return undefined;
   const delivered =
     amountDecimals >= token.decimals
       ? amount / 10n ** BigInt(amountDecimals - token.decimals)
       : amount * 10n ** BigInt(token.decimals - amountDecimals);
-  const { symbol, decimals } = token;
-  if (minimum !== undefined && delivered <= minimum) return { symbol, decimals, minimum, inclusive: false };
-  if (floor !== undefined && delivered < floor) return { symbol, decimals, minimum: floor, inclusive: true };
-  return undefined;
+  if (inclusive ? delivered >= minimum : delivered > minimum) return undefined;
+  return { symbol: token.symbol, decimals: token.decimals, minimum, inclusive };
 }
 
 /** Throws for an intent-relay chain, which is a routing bug rather than a runtime condition (guard with {@link isMpcRelayChainKey}). */

@@ -60,6 +60,35 @@ describe('createEsploraClient — reads', () => {
     expect(await createEsploraClient(BASE).getTxStatus(TXID)).toEqual({ confirmed: true, blockHeight: 900_000 });
   });
 
+  it('hasTx asks for the transaction itself, because /status answers 200 for an unknown one', async () => {
+    const urls = stubFetch(() => text('Transaction not found', 404));
+    expect(await createEsploraClient(BASE).hasTx(TXID)).toBe(false);
+    expect(urls).toEqual([`${BASE}/tx/${TXID}`]);
+    stubFetch(() => json({ txid: TXID, status: { confirmed: false } }));
+    expect(await createEsploraClient(BASE).hasTx(TXID)).toBe(true);
+  });
+
+  it('hasTx throws when the answer does not settle it', async () => {
+    stubFetch(() => text('busy', 503));
+    await expect(createEsploraClient(BASE).hasTx(TXID)).rejects.toThrow(/HTTP 503/);
+    stubFetch(() => json({ confirmed: false }));
+    await expect(createEsploraClient(BASE).hasTx(TXID)).rejects.toThrow(/is not this transaction/);
+  });
+
+  it('getConfirmedSpender names the transaction that spent a coin once it confirmed', async () => {
+    const spender = 'd'.repeat(64);
+    const urls = stubFetch(() => json({ spent: true, txid: spender, vin: 0, status: { confirmed: true } }));
+    expect(await createEsploraClient(BASE).getConfirmedSpender(TXID, 1)).toBe(spender);
+    expect(urls).toEqual([`${BASE}/tx/${TXID}/outspend/1`]);
+
+    for (const open of [{ spent: false }, { spent: true, txid: spender, vin: 0, status: { confirmed: false } }]) {
+      stubFetch(() => json(open));
+      expect(await createEsploraClient(BASE).getConfirmedSpender(TXID, 1)).toBeUndefined();
+    }
+    stubFetch(() => json({}));
+    await expect(createEsploraClient(BASE).getConfirmedSpender(TXID, 1)).rejects.toThrow(/does not say/);
+  });
+
   it('getTxHex rejects a non-hex body', async () => {
     stubFetch(() => text('not hex at all'));
     await expect(createEsploraClient(BASE).getTxHex(TXID)).rejects.toThrow(/not hex/);

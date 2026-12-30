@@ -72,7 +72,7 @@ describe('money market', () => {
     const recipient = encodeRecipient(CHAIN, OWNER) as Address;
     const build = (amount: bigint) =>
       sodax.moneyMarket.buildWithdrawData(HUB_WALLET, recipient, BTC.address, amount, CHAIN);
-    expect(() => build(2_000n)).toThrow(/greater than 0.00002 BTC/);
+    expect(() => build(2_000n)).toThrow(/at least 0.00002546 BTC/);
     expect(() => build(2_545n)).toThrow(/at least 0.00002546 BTC/);
 
     const [calls] = decodeAbiParameters(

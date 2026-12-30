@@ -356,11 +356,14 @@ export interface SubmitTxRequestV2 {
   srcChainKey: string;
   /** Submitting wallet; 1–127 chars. */
   walletAddress: string;
-  /** From createIntent; its answer can be passed back unchanged. */
-  intent: IntentRequestV2 | IntentResponseV2;
+  /** From createIntent. */
+  intent: IntentRequestV2;
   /** Hex relay data from createIntent. */
   relayData: string;
 }
+
+/** What `submitTx` takes: a {@link SubmitTxRequestV2}, whose `intent` may also be the createIntent answer unchanged. */
+export type SubmitTxInputV2 = Omit<SubmitTxRequestV2, 'intent'> & { intent: IntentRequestV2 | IntentResponseV2 };
 
 export interface SubmitTxResponseDataV2 {
   status: 'inserted' | 'duplicate';
@@ -493,7 +496,7 @@ export interface ISwapsApiV2 {
   /** GET /swaps/fees/solver */
   getSolverFee(query: FeeQueryV2): Promise<FeeResponseV2>;
   /** POST /swaps/submit-tx */
-  submitTx(body: SubmitTxRequestV2): Promise<SubmitTxResponseV2>;
+  submitTx(body: SubmitTxInputV2): Promise<SubmitTxResponseV2>;
   /** GET /swaps/submit-tx/status */
   getSubmitTxStatus(query: SubmitTxStatusQueryV2): Promise<SubmitTxStatusResponseV2>;
 }

@@ -33,7 +33,7 @@ import type {
   StatusResponseV2,
   SubmitIntentRequestV2,
   SubmitIntentResponseV2,
-  SubmitTxRequestV2,
+  SubmitTxInputV2,
   SubmitTxResponseV2,
   SubmitTxStatusQueryV2,
   SubmitTxStatusResponseV2,
@@ -260,7 +260,7 @@ export class SwapsApiService implements ResultifiedSwapsApiV2 {
   }
 
   /** Idempotent on `(txHash, srcChainKey)`; returns on submission, poll `getSubmitTxStatus` for progress. */
-  public async submitTx(body: SubmitTxRequestV2, config?: RequestOverrideConfig): Promise<Result<SubmitTxResponseV2>> {
+  public async submitTx(body: SubmitTxInputV2, config?: RequestOverrideConfig): Promise<Result<SubmitTxResponseV2>> {
     return this.toResult('/swaps/submit-tx', c => c.submitTx({ ...body, intent: toWireIntent(body.intent) }), config);
   }
 

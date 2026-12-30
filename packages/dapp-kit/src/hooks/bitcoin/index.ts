@@ -9,3 +9,5 @@ export * from './useBitcoinTradingSetup.js';
 export * from './useExpiredUtxos.js';
 export * from './useRenewUtxos.js';
 export * from './useRadfiWithdraw.js';
+export * from './useBitcoinMaxDeposit.js';
+export * from './useBitcoinPayment.js';

@@ -22,6 +22,7 @@ import type {
   CreateIntentParamsV2,
   Hex,
   IBitcoinWalletProvider,
+  IntentResponseV2,
   QuoteRequestV2,
   SpokeChainKey,
   SubmitTxRequestV2,
@@ -37,6 +38,8 @@ import {
   useStellarGate,
   useBitcoinTradingSetup,
   useBalances,
+  useBitcoinPayment,
+  canPayFrom,
   runApprovalPlan,
   ChainKeys,
   isBitcoinChainKey,
@@ -52,9 +55,9 @@ import {
   useXAccount,
   useXDisconnect,
 } from '@sodax/wallet-sdk-react';
-import { buildOrderSummary, type Order } from '@/components/swaps/OrderStatus';
+import { buildOrderSummary, orderId, type Order, type OrderSummary } from '@/components/swaps/OrderStatus';
 import { appendOrder } from '@/lib/orderHistory';
-import { canPayFrom, signAndSendBitcoin, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
+import { readPsbt, withBitcoinPublicKey } from '@/lib/bitcoinMpc';
 import { swapDeadlineSeconds } from '@/lib/swapDeadline';
 import { loadSwapsApiSelection, saveSwapsApiSelection } from '@/components/swaps-api/lib/lastSelection';
 import { toIntentRequest, toXToken } from '@/components/swaps-api/lib/mappers';
@@ -66,8 +69,18 @@ import {
 import { isSignableSwapsApiChain, signAndBroadcastSwapsApiTx } from '@/components/swaps-api/lib/signAndBroadcast';
 import { useDebouncedValue } from '@/components/swaps-api/lib/useDebouncedValue';
 import { useAppStore } from '@/zustand/useAppStore';
-import { BitcoinCannotPayNotice } from '@/components/bitcoin/BitcoinCannotPayNotice';
+import { BitcoinPayerNotice } from '@/components/bitcoin/BitcoinPayerNotice';
+import { SavedBitcoinPayment } from '@/components/bitcoin/SavedBitcoinPayment';
 import { BitcoinSetupPanel } from '@/components/bitcoin/BitcoinSetupPanel';
+
+/** What a Bitcoin payment needs to be submitted and listed, also after a reload. */
+type BitcoinSwapOrder = {
+  srcChainKey: string;
+  walletAddress: string;
+  intent: IntentResponseV2;
+  relayData: string;
+  summary: OrderSummary;
+};
 
 export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAction<Order[]>) => void }) {
   // Chain + token state. Chains and tokens come from the Swaps API token map, so chain keys
@@ -95,7 +108,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   );
 
   const sourceAccount = useXAccount({ xChainId: srcChainKey });
-  const canPay = canPayFrom(srcChainKey, sourceAccount.address);
+  const canPay = !sourceAccount.address || canPayFrom(srcChainKey, sourceAccount.address);
   const sourceWalletProvider = useWalletProvider({ xChainId: srcChainKey });
   const destAccount = useXAccount({ xChainId: dstChainKey });
   const destWalletProvider = useWalletProvider({ xChainId: dstChainKey });
@@ -131,6 +144,35 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
   useEffect(() => {
     setDeliveryHookEnabled(false);
   }, [availableHookKind]);
+
+  const bitcoin = useBitcoinPayment<BitcoinSwapOrder>({
+    params: {
+      storageKey: 'sodax-demo:swaps-api:bitcoin-payment',
+      submit: async ({ summary, ...order }, txHash) => {
+        const submitted = await swapsApi.submitTx({ ...order, txHash });
+        if (!submitted.success) throw new Error(submitted.data.message);
+        const { srcChainKey, walletAddress: owner, intent } = order;
+        setOrders(prev =>
+          prev.some(listed => orderId(listed) === txHash)
+            ? prev
+            : appendOrder(prev, {
+                mode: 'submit-tx',
+                txHash,
+                srcChainKey,
+                createdAt: Date.now(),
+                intent,
+                owner,
+                summary,
+              }),
+        );
+      },
+    },
+  });
+  // Once the user has signed, the saved payment on the card takes over from the dialog.
+  const savedTxHash = bitcoin.payment?.txHash;
+  useEffect(() => {
+    if (savedTxHash) setOpen(false);
+  }, [savedTxHash]);
 
   // Supported chains + tokens straight from the Swaps API.
   const { data: tokensByChain } = useQuery({
@@ -474,6 +516,32 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         await withBitcoinPublicKey(intentParams, sourceWalletProvider),
       );
 
+      const summary = buildOrderSummary(
+        src,
+        dst,
+        debouncedAmount,
+        quote?.quotedAmount ? BigInt(quote.quotedAmount) : undefined,
+      );
+
+      if (isBitcoinMpcChainKey(snapshotChainKey)) {
+        // Bitcoin can take long to answer, so the payment is saved before it is sent, and can be resumed.
+        await bitcoin.pay.mutateAsync({
+          psbt: readPsbt(tx),
+          srcAddress: snapshotAddress,
+          amount: BigInt(intentParams.inputAmount),
+          walletProvider: sourceWalletProvider as IBitcoinWalletProvider,
+          deadline: intent.deadline,
+          order: {
+            srcChainKey: snapshotChainKey,
+            walletAddress: snapshotAddress,
+            intent,
+            relayData: relayData.payload,
+            summary,
+          },
+        });
+        return;
+      }
+
       // 2. Sign + broadcast on the source chain.
       let spokeTxHash: string;
       if (isBitcoinChainKey(snapshotChainKey)) {
@@ -492,9 +560,6 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           relayData: { address: relayData.address as Hex, payload: relayData.payload as Hex },
           accessToken: session.accessToken,
         });
-      } else if (isBitcoinMpcChainKey(snapshotChainKey)) {
-        const { rpcUrl } = sodax.config.getChainConfig(ChainKeys.BITCOIN_MPC_MAINNET);
-        spokeTxHash = await signAndSendBitcoin({ tx, walletProvider: sourceWalletProvider, rpcUrl });
       } else {
         spokeTxHash = await signAndBroadcastSwapsApiTx({
           chainKey: snapshotChainKey,
@@ -525,12 +590,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           intent,
           // The API wants the signer public key, not the address, as a Stacks cancel's owner.
           owner: isStacksChainKey(snapshotChainKey) ? intentParams.srcPublicKey : snapshotAddress,
-          summary: buildOrderSummary(
-            src,
-            dst,
-            debouncedAmount,
-            quote?.quotedAmount ? BigInt(quote.quotedAmount) : undefined,
-          ),
+          summary,
         }),
       );
       setOpen(false);
@@ -634,7 +694,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           </div>
         </div>
 
-        {!canPay && <BitcoinCannotPayNotice />}
+        <BitcoinPayerNotice chainKey={srcChainKey} address={sourceAccount.address} />
 
         {sourceBitcoin.wallet && (
           <BitcoinSetupPanel
@@ -685,7 +745,7 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
         <div className="mix-blend-multiply text-black text-(length:--body-comfortable) font-medium flex gap-1">
           <span>Balance:</span>
           <span className="inline">
-            {canPayFrom(dst.chain, destAccount.address)
+            {!destAccount.address || canPayFrom(dstChainKey, destAccount.address)
               ? formatTokenAmount(
                   dst.chain === ChainKeys.BITCOIN_MAINNET && destBitcoin.tradingBalance
                     ? destBitcoin.tradingBalance.btcSatoshi
@@ -803,6 +863,8 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           )}
         </div>
 
+        <SavedBitcoinPayment bitcoin={bitcoin} />
+
         <Dialog
           open={open}
           onOpenChange={(nextOpen): void => {
@@ -814,7 +876,11 @@ export default function SwapCard({ setOrders }: { setOrders: (value: SetStateAct
           }}
         >
           <DialogTrigger asChild>
-            <Button variant="outline" onClick={() => buildIntentParams()} disabled={!!feeDraft.error || !canPay}>
+            <Button
+              variant="outline"
+              onClick={() => buildIntentParams()}
+              disabled={!!feeDraft.error || !canPay || (!!bitcoin.payment && isBitcoinMpcChainKey(srcChainKey))}
+            >
               Swap
             </Button>
           </DialogTrigger>
