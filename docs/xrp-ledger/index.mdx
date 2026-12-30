@@ -1,0 +1,65 @@
+---
+title: "SODAX for XRP Ledger"
+sidebarTitle: "Overview"
+description: "Reach the users and liquidity of every SODAX network from XRP Ledger. No contracts to deploy: integrate over the HTTP API from any language, or the TypeScript SDK."
+icon: x
+---
+
+import SodaxMcpNetworkIndex from '/snippets/sodax-mcp-network-index.mdx';
+
+<Note>
+  **No contracts on XRP Ledger.** Your users send one ordinary XRP Ledger payment. Deposits and withdrawals settle through the [MPC relay](/developers/deployments/mainnet#xrp-ledger), which the [MPC relay audit](/developers/audits) covers.
+</Note>
+
+Your product keeps working with XRP Ledger accounts and tokens. A user can swap a supported XRP Ledger token into any asset in the SODAX System, or receive one from another network. Swaps run over the HTTP API from any language. Money market supply and borrow run in TypeScript, at the SDK or React layer.
+
+Using SODAX is free. Trades carry a protocol fee of up to 0.1% (often less), already included in the quote, and you set your own platform fee on top. That part is fully yours, both the rate and the revenue. See [Monetize SDK](/developers/how-to/monetize_sdk).
+
+## Know these before you build
+
+- **Only ed25519 accounts can pay from XRP Ledger.** The API does not reject other accounts, so [check the key type](/xrp-ledger/wallets#check-the-key-type) before the user signs.
+- **The payment carries a memo.** Sign it exactly as you receive it. See [Rules for swaps from XRP Ledger](/xrp-ledger/swaps#rules-for-swaps-from-xrp-ledger).
+- **Every token except XRP needs a trustline to receive.** See [Receiving on XRP Ledger](/xrp-ledger/swaps#receiving-on-xrp-ledger).
+
+## What you can build
+
+<CardGroup>
+  <Card title="Swaps" icon="rotate" href="/xrp-ledger/swaps">
+    Swap an XRP Ledger token into an asset on any supported network with one payment, or deliver a swap to an XRP Ledger account.
+  </Card>
+  <Card title="Money Market" icon="sack-dollar" href="/xrp-ledger/money-market">
+    Supply from XRP Ledger, and borrow or withdraw with the payout delivered to an XRP Ledger account.
+  </Card>
+  <Card title="Robinhood stocks" icon="chart-line" href="/developers/how-to/robinhood-stocks">
+    Let users buy, sell and hold tokenized stocks and ETFs as XRP Ledger issued currencies.
+  </Card>
+</CardGroup>
+
+## Choose your integration path
+
+| Path | Best for | Start here |
+| --- | --- | --- |
+| [HTTP API](/developers/http-api) | Swaps from any language, with no SDK to install. Get a key at [portal.sodax.com](https://portal.sodax.com) | [Swaps over HTTP](/xrp-ledger/swaps#over-the-http-api) |
+| [`@sodax/sdk`](/developers/packages/foundation/sdk) + [`@sodax/wallet-sdk-core`](/developers/packages/connection/wallet-sdk-core) | Full control from any TypeScript backend or frontend | [Quickstart](/xrp-ledger/quickstart) |
+| [`@sodax/dapp-kit`](/developers/packages/experience/dapp-kit) + [`@sodax/wallet-sdk-react`](/developers/packages/connection/wallet-sdk-react) | React apps that want hooks and wallet connectivity out of the box | [Wallets](/xrp-ledger/wallets) |
+| [SODAX MCP](/sodax-mcp) | Building with AI agents against the full SODAX stack | See below |
+
+<SodaxMcpNetworkIndex />
+
+## In this section
+
+- [Quickstart](/xrp-ledger/quickstart): make your first swap from XRP Ledger, over HTTP or with the SDK.
+- [Swaps on XRP Ledger](/xrp-ledger/swaps): the HTTP and SDK flows, the payment rules, trustlines and refunds.
+- [Money Market on XRP Ledger](/xrp-ledger/money-market): supply, borrow, repay and withdraw.
+- [Wallets](/xrp-ledger/wallets): key types, GemWallet in React, and a seed in Node.js.
+- [Networks & Assets](/xrp-ledger/networks-and-assets): what is live on XRP Ledger and what your users can reach from it.
+- [XRP Ledger FAQ](/xrp-ledger/faq): short answers to common integration questions.
+
+## Out in the ecosystem
+
+- [**XRP Ledger documentation**](https://xrpl.org/docs): transactions, trustlines, reserves and the node API.
+- [**XRP Ledger explorer**](https://livenet.xrpl.org): look up payments, accounts and trustlines on Mainnet.
+
+---
+
+Building something? Start with the [Quickstart](/xrp-ledger/quickstart).

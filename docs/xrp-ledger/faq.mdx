@@ -1,0 +1,69 @@
+---
+title: "XRP Ledger FAQ"
+description: "Short answers for teams integrating SODAX on XRP Ledger, over the HTTP API or the SDK."
+icon: comment-question
+---
+
+#### Do I need to write or deploy a contract?
+
+No. There are no SODAX contracts on XRP Ledger. Deposits and withdrawals settle through the MPC relay. The addresses are in the [XRP Ledger deployment note](/developers/deployments/mainnet#xrp-ledger).
+
+#### Do I need the SDK?
+
+No. Swaps work over the [HTTP API](/xrp-ledger/swaps#over-the-http-api) from any language. The [money market](/xrp-ledger/money-market) needs the SDK.
+
+#### Which accounts can pay?
+
+Only ed25519 accounts that sign with their own master key. The API doesn't reject other accounts, so [check the key type](/xrp-ledger/wallets#check-the-key-type) before the user signs.
+
+#### Can my users pay with Xaman?
+
+Only from an ed25519 account. Many Xaman accounts are secp256k1 accounts, which aren't supported yet.
+
+#### What happens if the memo is missing?
+
+The transfer isn't processed or refunded automatically. Sign `tx.transaction` exactly as `/intents` returns it. See [Rules for swaps from XRP Ledger](/xrp-ledger/swaps#rules-for-swaps-from-xrp-ledger).
+
+#### What happens if less than the full amount arrives?
+
+No swap is created, not even a smaller one, and nothing is refunded automatically. The funds stay in the user's hub wallet, and only an ed25519 account can withdraw them. Always send the full amount, without the partial payment flag.
+
+#### Can a swap from XRP Ledger be cancelled?
+
+No. If it isn't filled, it is refunded after its deadline, provided the deposit was credited and created an intent. See [Refunds](/xrp-ledger/swaps#refunds).
+
+#### Who needs a trustline?
+
+Any account that receives a token other than XRP, with one trustline per token. See [Receiving on XRP Ledger](/xrp-ledger/swaps#receiving-on-xrp-ledger).
+
+#### Is there an approve step?
+
+No. A payment from XRP Ledger needs no approval, so skip `/approve`.
+
+#### How do I follow a swap over HTTP?
+
+Poll `GET /v1/swaps/submit-tx/status` with the XRP Ledger transaction hash and `srcChainKey=xrp`. The hash works in any letter case, with or without `0x`. To check only whether the payment was credited, [look it up on the MPC relay](/developers/deployments/relayer-api-endpoints#chains-on-the-mpc-relay).
+
+#### Which assets are supported?
+
+[Networks & Assets](/xrp-ledger/networks-and-assets) shows the live lists for swaps and the money market.
+
+#### Can I offer Robinhood stocks on XRP Ledger?
+
+Yes. Start with [Add Robinhood stocks to your app](/developers/how-to/robinhood-stocks). Compliance, backing and display wording are in the [Robinhood stocks FAQ](/developers/how-to/robinhood-stocks-faq).
+
+#### Is there a testnet?
+
+No. SODAX is mainnet-only on every network. [Is there a testnet?](/developers/how-to/testnet) explains how to test with small amounts.
+
+#### What does it cost?
+
+Using SODAX is free. Trades carry a protocol fee of up to 0.1%, already included in the quote, and you can add your own fee. See [Fees](/xrp-ledger/swaps#fees).
+
+#### Where are the audits?
+
+On the [Audits](/developers/audits) page. The MPC relay report covers XRP Ledger.
+
+#### Who do I talk to?
+
+Reach the SODAX team through any platform listed at [linktr.ee/go.sodax](https://linktr.ee/go.sodax).

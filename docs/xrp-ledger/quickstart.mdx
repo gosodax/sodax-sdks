@@ -1,0 +1,128 @@
+---
+title: "Quickstart on XRP Ledger"
+description: "Make your first cross-network swap from XRP Ledger, over the HTTP API or with the TypeScript SDK."
+icon: bolt
+---
+
+import SodaxMcpQuickstartNote from '/snippets/sodax-mcp-quickstart-note.mdx';
+
+This page takes you to a cross-network swap paid from XRP Ledger. There is no contract to deploy and no token approval. Your user sends one payment.
+
+<SodaxMcpQuickstartNote />
+
+You need an ed25519 XRP Ledger account with some XRP. [Check the key type](/xrp-ledger/wallets#check-the-key-type) first.
+
+## Over the HTTP API
+
+Use this path from any language. [Get an API key](/developers/how-to/api-keys), then follow the steps in [Swaps over HTTP](/xrp-ledger/swaps#over-the-http-api). The rest of this page is the TypeScript path.
+
+## With the SDK
+
+### 1. Install
+
+```bash
+npm install @sodax/sdk @sodax/wallet-sdk-core
+# or: pnpm add / yarn add
+```
+
+### 2. Create an XRP Ledger wallet provider
+
+The SDK builds the payment and the wallet provider signs it. In a script or a bot, sign with the account's seed:
+
+{/* example: xrp-ledger/wallet-provider.ts#private-key */}
+```typescript
+import { XrpWalletProvider } from '@sodax/wallet-sdk-core';
+
+// The family seed of an ed25519 account (sEd…). Node.js only. Never ship a seed to a browser.
+const walletProvider = new XrpWalletProvider({ privateKey: xrpSeed });
+
+const srcAddress = await walletProvider.getWalletAddress(); // the r… address
+```
+
+In a browser, let the user's wallet sign instead. See [Wallets](/xrp-ledger/wallets).
+
+### 3. Look up supported tokens
+
+Token addresses and decimals come from the SDK config, so you never hard-code them:
+
+{/* example: xrp-ledger/tokens.ts#find-tokens */}
+```typescript
+// find() returns XToken | undefined, so narrow before using the address
+const bySymbol = <T extends { symbol: string }>(tokens: readonly T[], symbol: string): T => {
+  const token = tokens.find(t => t.symbol === symbol);
+  if (!token) throw new Error(`${symbol} is not a supported token`);
+  return token;
+};
+
+const xrp = bySymbol(sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.XRP_MAINNET), 'XRP');
+const usdcArb = bySymbol(sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.ARBITRUM_MAINNET), 'USDC');
+```
+
+### 4. Quote and swap
+
+Quote first, then apply your slippage to get `minOutputAmount`:
+
+{/* example: xrp-ledger/swap.ts#quote */}
+```typescript
+import type { SolverIntentQuoteRequest } from '@sodax/sdk';
+
+// Quote: 20 XRP on XRP Ledger -> USDC on Arbitrum. Amounts are in the token's smallest unit.
+const amount = 20n * 10n ** BigInt(xrp.decimals);
+
+const quoteResult = await sodax.swaps.getQuote({
+  token_src: xrp.address,
+  token_dst: usdcArb.address,
+  token_src_blockchain_id: ChainKeys.XRP_MAINNET,
+  token_dst_blockchain_id: ChainKeys.ARBITRUM_MAINNET,
+  amount,
+  quote_type: 'exact_input',
+} satisfies SolverIntentQuoteRequest);
+
+if (!quoteResult.ok) throw new Error('No quote', { cause: quoteResult.error });
+const minOutputAmount = (quoteResult.value.quoted_amount * 99n) / 100n; // your slippage policy
+```
+
+`swap()` sends the payment, waits until it is credited on the hub, and notifies the solver to fill the swap on the destination network.
+
+{/* example: xrp-ledger/swap.ts#swap */}
+```typescript
+import type { CreateIntentParams } from '@sodax/sdk';
+
+// A swap from XRP Ledger cannot be cancelled, only expire, so it always needs a deadline.
+const deadlineResult = await sodax.swaps.getSwapDeadline(3600n); // one hour from now
+if (!deadlineResult.ok) throw new Error('Deadline lookup failed', { cause: deadlineResult.error });
+
+const params: CreateIntentParams<typeof ChainKeys.XRP_MAINNET> = {
+  inputToken: xrp.address,
+  outputToken: usdcArb.address,
+  inputAmount: amount,
+  minOutputAmount,
+  deadline: deadlineResult.value,
+  allowPartialFill: false, // refused to or from XRP Ledger
+  srcChainKey: ChainKeys.XRP_MAINNET,
+  dstChainKey: ChainKeys.ARBITRUM_MAINNET,
+  srcAddress: await walletProvider.getWalletAddress(), // the r… address that pays
+  dstAddress: recipient, // recipient on the destination network
+  solver: '0x0000000000000000000000000000000000000000',
+  data: '0x',
+};
+
+const swapResult = await sodax.swaps.swap({ params, walletProvider });
+
+if (!swapResult.ok) {
+  const srcTxHash = swapResult.error.context?.srcTxHash;
+  // The payment was already sent: resume that deposit, never swap again.
+  if (srcTxHash) await resumeXrpSwap(sodax, srcTxHash);
+  else throw new Error(`Swap failed: ${swapResult.error.code}`, { cause: swapResult.error });
+}
+```
+
+`ok` means the payment was credited and the solver was notified. It does **not** mean the swap was filled. Poll `getDetailedStatus` with the XRP Ledger transaction hash until the swap reaches a final status. The [main quickstart](/quickstart) has the full polling loop. `resumeXrpSwap` is shown in [Recovering a swap that was already paid](/xrp-ledger/swaps#recovering-a-swap-that-was-already-paid).
+
+The SDK reads XRP Ledger through a public node by default. Set your own `rpcUrl` for production, as in [Configure the SDK](/developers/how-to/configure_sdk).
+
+## Next steps
+
+- [Swaps on XRP Ledger](/xrp-ledger/swaps): payment rules, trustlines, refunds and recovery.
+- [Money Market on XRP Ledger](/xrp-ledger/money-market): supply and borrow.
+- Full API reference: [Swaps API](/developers/http-api/swaps) over HTTP, [Swaps](/developers/packages/foundation/sdk/functional-modules/swaps) in the SDK docs.

@@ -1,0 +1,71 @@
+---
+title: "XRP Ledger: Networks & Assets"
+description: "What is live on XRP Ledger, and the networks and assets your users can reach from it."
+icon: coins
+---
+
+import LiveListsNote from '/snippets/live-lists-note.mdx';
+import LiveNetworks from '/snippets/live-networks.mdx';
+
+XRP Ledger is a spoke network in the SODAX System with no SODAX contracts on it. The MPC relay credits deposits on the hub (Sonic) and pays withdrawals out on XRP Ledger.
+
+There are two asset lists, and the difference matters:
+
+- **Assets on XRP Ledger**: what your users hold, send and receive on XRP Ledger itself.
+- **Assets across the SODAX System**: what they can swap into. Every SODAX action can cross networks, so this list is much longer.
+
+<LiveListsNote />
+
+## Assets on XRP Ledger
+
+Live for swaps on XRP Ledger:
+
+<div data-sodax-config="swap-tokens" data-chain="xrp">
+
+Live token list loads from the config API. If it has not appeared, read `config.swaps.supportedTokens.xrp` from [`GET /v2/be/config/all`](https://api.sodax.com/v2/be/config/all), or use the SDK call below.
+
+</div>
+
+Live in the [Money Market](/xrp-ledger/money-market):
+
+<div data-sodax-config="money-market-tokens" data-chain="xrp">
+
+Live token list loads from the config API: `config.moneyMarket.supportedTokens.xrp` in [`GET /v2/be/config/all`](https://api.sodax.com/v2/be/config/all).
+
+</div>
+
+### How token addresses look
+
+- **XRP** uses the zero address.
+- **Robinhood stocks** share one issuer, so each address is `<40-hex currency>:<issuer>`. See [XRP Ledger Stock Tokens](/developers/packages/foundation/sdk/functional-modules/swaps#xrp-ledger-stock-tokens).
+- **Other issued tokens** use the issuer's address.
+
+Pass the address to SODAX exactly as the token list returns it. Issuers, currency codes and hub assets are in the [XRP Ledger deployment note](/developers/deployments/mainnet#xrp-ledger).
+
+## Assets your users can reach
+
+From XRP Ledger, users can reach the assets on every network SODAX supports:
+
+<LiveNetworks />
+
+## Asset discovery in code
+
+Read tokens at runtime instead of copying them. Over HTTP, `GET /v1/swaps/tokens` returns the swap tokens, with XRP Ledger under `xrp` ([Swaps API](/developers/http-api/swaps#tokens)). With the SDK:
+
+{/* example: xrp-ledger/tokens.ts#discover */}
+```typescript
+import { ChainKeys, Sodax } from '@sodax/sdk';
+
+const sodax = new Sodax();
+
+// Swappable assets on XRP Ledger
+const swapTokens = sodax.swaps.getSupportedSwapTokensByChainId(ChainKeys.XRP_MAINNET);
+
+// Money market assets on XRP Ledger
+const mmTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.XRP_MAINNET);
+```
+
+---
+
+- All deployment addresses by network: [Mainnet Deployments](/developers/deployments/mainnet)
+- The full cross-network asset directory: [sodax.com/partners/asset-directory](https://sodax.com/partners/asset-directory)

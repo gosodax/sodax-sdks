@@ -1,0 +1,241 @@
+---
+title: "Swaps on XRP Ledger"
+description: "Swap from and to XRP Ledger over the HTTP API or the SDK: the payment rules, trustlines, refunds and recovery."
+icon: rotate
+---
+
+import SubmitTxPitfalls from '/snippets/submit-tx-pitfalls.mdx';
+
+A swap from XRP Ledger is one payment. The user pays the address SODAX returns, with a memo that identifies the swap. The MPC relay credits the payment on the hub (Sonic), a solver fills the swap, and the output arrives on the destination network. For a swap to XRP Ledger, the relay pays the output to the recipient's account.
+
+There is no approval step, because XRP Ledger has no SODAX contract to approve. The chain key is `xrp` (`ChainKeys.XRP_MAINNET` in the SDK).
+
+## Rules for swaps from XRP Ledger
+
+- **Pay from the `srcAddress` you sent to `/intents`, and make sure it is an ed25519 account.** secp256k1 accounts, including many Xaman accounts, aren't supported yet. The API doesn't reject them, so [check the key type](/xrp-ledger/wallets#check-the-key-type) before the user signs.
+- **Sign `tx.transaction` exactly as `/intents` returns it, including the memo.** The wallet adds only the network fee, the sequence fields and its signature. A transfer without the memo isn't processed or refunded automatically.
+- **Always deliver the full amount.** Don't set the partial payment flag. If less than the built amount arrives, no swap is created and nothing is refunded automatically. The funds stay in the user's hub wallet, and only an ed25519 account can withdraw them.
+- **Set a real `deadline`.** `"0"` is refused, so limit orders aren't available from XRP Ledger. If the deadline passes before the payment is credited, no swap is created and no automatic refund starts.
+- **Send `allowPartialFill: false`.** This applies to swaps to XRP Ledger too.
+- **Don't offer a cancel button.** A swap from XRP Ledger can't be cancelled. See [Refunds](#refunds).
+
+## Over the HTTP API
+
+These are the XRP Ledger specifics. Every field and status is in the [Swaps API](/developers/http-api/swaps).
+
+1. **Quote** with `POST /v1/swaps/quote` and `tokenSrcChainKey: "xrp"`. Take token addresses from `GET /v1/swaps/tokens`, then apply your slippage to `quotedAmount`.
+2. **Get a deadline** from `GET /v1/swaps/deadline`. Set `offsetSeconds` so there is enough time for the payment to be credited and the swap to be filled.
+3. **Check both accounts** with `POST /v1/swaps/allowance/check`. It reports a recipient that can't receive the token. Skip `POST /v1/swaps/approve`: a payment from XRP Ledger needs no approval.
+4. **Build the payment** with `POST /v1/swaps/intents`. Keep the whole response. The payment to sign is `tx.transaction`:
+
+```bash
+curl -s -X POST 'https://api.sodax.com/v1/swaps/intents' \
+  -H "x-api-key: $SODAX_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{
+    "srcChainKey": "xrp",
+    "dstChainKey": "<destination chain key>",
+    "inputToken": "<token address on XRP Ledger>",
+    "outputToken": "<token address on the destination>",
+    "inputAmount": "<smallest unit>",
+    "minOutputAmount": "<quotedAmount after slippage>",
+    "deadline": "<from /deadline>",
+    "allowPartialFill": false,
+    "srcAddress": "<r… address that pays>",
+    "dstAddress": "<recipient on the destination>"
+  }' > intent.json
+
+jq '.tx.transaction' intent.json
+```
+
+5. **Sign and broadcast it** on XRP Ledger. Before you broadcast, check that the signed transaction still has its `Memos`.
+6. **Hand it over** with `POST /v1/swaps/submit-tx` as soon as it is broadcast. Send `txHash`, `srcChainKey: "xrp"`, `walletAddress` (the paying account), `intent`, and `relayData` set to `relayData.payload`. This call reports the payment to the relay. If it fails, send the same body again, never a second payment.
+7. **Track it** with `GET /v1/swaps/submit-tx/status` until `solved` or `failed`. On `failed`, show `userMessage`. Don't call `/intents/cancel`. See [Refunds](#refunds).
+
+<SubmitTxPitfalls />
+
+For a swap **to** XRP Ledger, read the payout transaction from `result.releaseTxHash` in the status response. It appears after `solved`, once the relay has paid. `POST /v1/swaps/intents/packet` doesn't apply to payouts on XRP Ledger.
+
+## With the SDK
+
+Set up the wallet provider and tokens as in the [Quickstart](/xrp-ledger/quickstart#with-the-sdk). Quote, then swap:
+
+{/* example: xrp-ledger/swap.ts#quote */}
+```typescript
+import type { SolverIntentQuoteRequest } from '@sodax/sdk';
+
+// Quote: 20 XRP on XRP Ledger -> USDC on Arbitrum. Amounts are in the token's smallest unit.
+const amount = 20n * 10n ** BigInt(xrp.decimals);
+
+const quoteResult = await sodax.swaps.getQuote({
+  token_src: xrp.address,
+  token_dst: usdcArb.address,
+  token_src_blockchain_id: ChainKeys.XRP_MAINNET,
+  token_dst_blockchain_id: ChainKeys.ARBITRUM_MAINNET,
+  amount,
+  quote_type: 'exact_input',
+} satisfies SolverIntentQuoteRequest);
+
+if (!quoteResult.ok) throw new Error('No quote', { cause: quoteResult.error });
+const minOutputAmount = (quoteResult.value.quoted_amount * 99n) / 100n; // your slippage policy
+```
+
+{/* example: xrp-ledger/swap.ts#swap */}
+```typescript
+import type { CreateIntentParams } from '@sodax/sdk';
+
+// A swap from XRP Ledger cannot be cancelled, only expire, so it always needs a deadline.
+const deadlineResult = await sodax.swaps.getSwapDeadline(3600n); // one hour from now
+if (!deadlineResult.ok) throw new Error('Deadline lookup failed', { cause: deadlineResult.error });
+
+const params: CreateIntentParams<typeof ChainKeys.XRP_MAINNET> = {
+  inputToken: xrp.address,
+  outputToken: usdcArb.address,
+  inputAmount: amount,
+  minOutputAmount,
+  deadline: deadlineResult.value,
+  allowPartialFill: false, // refused to or from XRP Ledger
+  srcChainKey: ChainKeys.XRP_MAINNET,
+  dstChainKey: ChainKeys.ARBITRUM_MAINNET,
+  srcAddress: await walletProvider.getWalletAddress(), // the r… address that pays
+  dstAddress: recipient, // recipient on the destination network
+  solver: '0x0000000000000000000000000000000000000000',
+  data: '0x',
+};
+
+const swapResult = await sodax.swaps.swap({ params, walletProvider });
+
+if (!swapResult.ok) {
+  const srcTxHash = swapResult.error.context?.srcTxHash;
+  // The payment was already sent: resume that deposit, never swap again.
+  if (srcTxHash) await resumeXrpSwap(sodax, srcTxHash);
+  else throw new Error(`Swap failed: ${swapResult.error.code}`, { cause: swapResult.error });
+}
+```
+
+`swap()` checks the key type, sends the payment, waits for the credit on the hub and notifies the solver. A raw build (`raw: true`) returns the unsigned payment as an [`XrpRawTransaction`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/xrp/xrp.ts) instead. The key check is then yours, as it is over HTTP.
+
+Track the swap by its XRP Ledger transaction hash:
+
+{/* example: xrp-ledger/swap.ts#status */}
+```typescript
+// Poll by the XRP Ledger transaction hash until the swap reaches a final status.
+const status = await sodax.swaps.getDetailedStatus({
+  srcChainKey: ChainKeys.XRP_MAINNET,
+  srcTxHash: srcTxId,
+});
+```
+
+For a swap to XRP Ledger, wait for the payout with [`waitForIntentDelivery`](/developers/packages/foundation/sdk/functional-modules/swaps), passing `recipient: intent.dstAddress`.
+
+### Recovering a swap that was already paid
+
+An XRP Ledger payment can't be taken back. When `swap()` fails with `context.srcTxHash`, the payment was already sent, so don't swap again. Resume it with the same hash:
+
+{/* example: xrp-ledger/recover.ts#recover */}
+```typescript
+import type { Hex, Sodax } from '@sodax/sdk';
+
+const isHubHash = (hash: string | undefined): hash is Hex => hash !== undefined && /^0x[0-9a-fA-F]{64}$/.test(hash);
+
+/** Resumes a swap from the hash of the payment that was already sent. Never sends a second payment. */
+export async function resumeXrpSwap(sodax: Sodax, srcTxHash: string): Promise<Hex> {
+  // Notifies the relay again and waits until the payment is credited on the hub.
+  const deposit = await sodax.spoke.xrp.waitForDeposit(srcTxHash);
+  if (!deposit.ok) {
+    throw new Error('Deposit not settled yet: back off and call again with the same hash', { cause: deposit.error });
+  }
+
+  const hubMintHash = deposit.value.txs.hubMint?.hash;
+  if (!isHubHash(hubMintHash)) throw new Error('Deposit record has no hub mint hash yet');
+
+  // Tells the solver the intent is live on the hub. Then poll getDetailedStatus with the original srcTxHash.
+  const notified = await sodax.swaps.postExecution({ intent_tx_hash: hubMintHash });
+  if (!notified.ok) {
+    throw new Error('Solver notification failed: retry with the same hub hash', { cause: notified.error });
+  }
+  return hubMintHash;
+}
+```
+
+GemWallet can also fail without returning a hash. [Error handling](/developers/packages/foundation/sdk/functional-modules/swaps#error-handling) explains how to find the payment in that case.
+
+## Receiving on XRP Ledger
+
+These rules apply to the recipient of any payout on XRP Ledger: a swap, a [bridge](/developers/packages/foundation/sdk/functional-modules/bridge) or a [money market](/xrp-ledger/money-market) borrow or withdraw.
+
+- **XRP** needs no trustline. If the account doesn't exist yet, the payout must cover the XRP Ledger base reserve.
+- **Every other token** needs an existing account with a trustline to the token's issuer. Each token needs its own trustline, and so does each Robinhood stock ticker.
+- **The trustline needs room.** A fill can deliver more than `minOutputAmount`, so SODAX asks for room for twice that amount. Your `minOutputAmount` must also be at least half of the current quote.
+- **Some accounts can't receive at all**, for example one that requires a destination tag. A trustline doesn't fix that. The reason code says what to change.
+
+SODAX refuses to build a swap to an account that can't receive it. Check earlier, so the user can set the trustline first.
+
+### Trustline over HTTP
+
+1. `POST /v1/swaps/trustline/check` with `chainKey: "xrp"` and `amount` set to twice your `minOutputAmount` returns `valid`. When it is `false`, `reason` says why, and `canAffordTrustline` says whether the account has enough spendable XRP.
+2. When `reason` is `no_trustline` or `trustline_limit`, `POST /v1/swaps/trustline/build` returns the unsigned `TrustSet`. The recipient signs and broadcasts it.
+3. Wait until the `TrustSet` is validated, then check again.
+
+Fields are in [Trustlines](/developers/http-api/swaps#trustlines).
+
+### Trustline with the SDK
+
+{/* example: xrp-ledger/trustline.ts#ensure */}
+```typescript
+import type { IXrpWalletProvider, Sodax } from '@sodax/sdk';
+
+/** Sets the trustline `address` needs to receive `token`. Returns the TrustSet hash, or undefined if none was needed. */
+export async function ensureXrpTrustline(
+  sodax: Sodax,
+  address: string,
+  token: string,
+  minOutputAmount: bigint,
+  walletProvider: IXrpWalletProvider,
+): Promise<string | undefined> {
+  // A fill can deliver more than minOutputAmount, so the SDK asks for room for twice that amount.
+  const maxAmount = minOutputAmount * 2n;
+  const readiness = await sodax.spoke.xrp.checkDestination({ address, token, amount: minOutputAmount, maxAmount });
+  if (readiness.ready) return undefined;
+
+  // Every other reason needs the account owner or the issuer to act.
+  if (readiness.reason !== 'no_trustline' && readiness.reason !== 'trustline_limit') {
+    throw new Error(`This account cannot receive the token: ${readiness.reason}`);
+  }
+  if (!(await sodax.spoke.xrp.canAffordTrustline({ address, token }))) {
+    throw new Error('Not enough spendable XRP for the trustline');
+  }
+
+  const trustSet = await sodax.spoke.xrp.requestTrustline<false>({ srcAddress: address, token, walletProvider });
+  if (!trustSet.ok) {
+    throw new Error('Trustline not confirmed: check the account before signing again', { cause: trustSet.error });
+  }
+  return trustSet.value;
+}
+```
+
+A `TrustSet` costs a network fee and can lock an XRP owner reserve. The details are in [XRP Ledger Trustline](/developers/packages/foundation/sdk/functional-modules/swaps#xrp-ledger-trustline).
+
+In React, `useXrpGate` runs these checks in order and `useSwapLifecycle` includes them as a step of the swap form. `useXrpDestinationCheck` and `useEstablishXrpTrustline` are the single steps. All are in [`@sodax/dapp-kit`](/developers/packages/experience/dapp-kit).
+
+## Refunds
+
+A swap from XRP Ledger can't be cancelled. If it isn't filled, it is refunded after its deadline, provided the deposit was credited and created an intent.
+
+**Over the HTTP API**, SODAX makes that refund for you. The user signs nothing. Once `/submit-tx` has accepted the payment, the refund doesn't depend on your app still running. It goes to `refundAddress` if you set one, otherwise to `srcAddress`. That account must still be able to [receive the input token](#receiving-on-xrp-ledger).
+
+**With the SDK**, `swap()` doesn't use `/submit-tx`. After the deadline, the expired swap is cancelled on the hub. Then settle its refund with `sodax.spoke.settleHubRelease`, as described in [The solver answer is reconciled](/developers/packages/foundation/sdk/functional-modules/swaps#the-solver-answer-is-reconciled).
+
+A payment without the memo, or one that delivered less than the full amount, has no automatic refund ([the rules](#rules-for-swaps-from-xrp-ledger)). To see whether a payment was credited, [look it up on the MPC relay](/developers/deployments/relayer-api-endpoints#chains-on-the-mpc-relay). The API side of refunds is on the [Swaps API](/developers/http-api/swaps) page.
+
+## Fees
+
+- **Protocol fee**: up to 0.1% of the input, already included in the quote.
+- **Your fee**: optional, set by you and paid to you. See [Monetize SDK](/developers/how-to/monetize_sdk). A fee auto-swap can't pay out on XRP Ledger, so collect it on another network.
+- **Network fee**: the user pays the XRP Ledger fee for the payment, in XRP.
+
+The relay takes no release fee on XRP Ledger, so a payout arrives in full.
+
+---
+
+Full reference: [Swaps API](/developers/http-api/swaps) over HTTP, [Swaps](/developers/packages/foundation/sdk/functional-modules/swaps) for the SDK, including the error codes.
