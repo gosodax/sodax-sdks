@@ -10,7 +10,7 @@ No. There are no SODAX contracts on XRP Ledger. Deposits and withdrawals settle 
 
 #### Do I need the SDK?
 
-No. [Swaps](/xrp-ledger/swaps#over-the-http-api) and [bridges](/xrp-ledger/swaps#bridging-over-http) work over the HTTP API from any language. The [money market](/xrp-ledger/money-market) needs the SDK.
+No. [Swaps](/xrp-ledger/swaps#over-the-http-api) and [bridges](/xrp-ledger/swaps#bridging-over-http) work over the HTTP API from any language. The [money market](/xrp-ledger/money-market) needs the SDK, and so does withdrawing funds left in a hub wallet.
 
 #### Which accounts can pay?
 
@@ -26,7 +26,11 @@ The transfer isn't processed or refunded automatically. Sign `tx.transaction` ex
 
 #### What happens if less than the full amount arrives?
 
-No swap is created, not even a smaller one, and nothing is refunded automatically. The funds stay in the user's hub wallet, and only an ed25519 account can withdraw them. Always send the full amount, without the partial payment flag.
+No swap or bridge is completed, not even a smaller one, and nothing is refunded automatically. The funds stay in the user's hub wallet, and only an ed25519 account can withdraw them. Always send the full amount, without the partial payment flag.
+
+#### What happens if a bridge from XRP Ledger fails?
+
+There is no automatic refund. If the bridge fails on the hub, the funds stay in the user's hub wallet until the user withdraws them with the SDK, which only an ed25519 account can do. A payment over the bridge limit ends up there too, so check the limit before the user signs. See [Bridging over HTTP](/xrp-ledger/swaps#bridging-over-http).
 
 #### Can a swap from XRP Ledger be cancelled?
 

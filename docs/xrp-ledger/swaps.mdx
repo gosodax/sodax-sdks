@@ -58,11 +58,14 @@ For a swap **to** XRP Ledger, read the payout transaction from `result.releaseTx
 
 ## Bridging over HTTP
 
-To move the same asset between XRP Ledger and another network, use the [Bridge API](/bridge). There is no quote, deadline or solver, and it works in both directions. Follow the [bridge steps](/developers/how-to/robinhood-stocks#bridge-http) in the stocks guide, which work for every bridgeable token. For XRP Ledger, add three things:
+To move the same asset between XRP Ledger and another network, use the [Bridge API](/bridge). There is no quote, deadline or solver, and it works in both directions. Follow the [bridge steps](/developers/how-to/robinhood-stocks#bridge-http) in the stocks guide, which work for every bridgeable token. For XRP Ledger, add these rules:
 
 - **From XRP Ledger, the account and memo rules above still apply.** Pay from an ed25519 `srcAddress`, sign `tx.transaction` exactly as `/intents` returns it, and always deliver the full amount. Skip the allowance and approve steps: no approval is needed.
+- **From XRP Ledger, check the limit before the user signs.** Compare the amount with `POST /v1/bridge/bridgeable-amount`, scaled by `limit.decimals` as in step 2 of the bridge steps. `POST /v1/bridge/intents` still builds a payment that is over the limit, and that payment gets stuck in the user's hub wallet.
 - **Send `dstChainKey` in `POST /v1/bridge/submit-tx`**, in both directions. SODAX needs it to complete the bridge.
 - **To XRP Ledger, the recipient must be able to receive the token.** Otherwise `POST /v1/bridge/intents` refuses to build the transaction, with a `context.reason` such as `xrpl-no_trustline`. Set the trustline first, as in [Receiving on XRP Ledger](#receiving-on-xrp-ledger). For a bridge, check it with the amount that will arrive.
+
+A bridge from XRP Ledger is never refunded automatically. If less than the built amount arrives, or the bridge fails on the hub, the funds stay in the user's hub wallet. The user has to withdraw them with the SDK, from the ed25519 account that paid: `sodax.recovery.fetchHubAssetBalances` finds the balance and `sodax.recovery.withdrawHubAsset` sends it back to XRP Ledger. The withdrawal returns the relay's `trackingId`, not an XRP Ledger transaction hash, and the account must still be able to [receive the token](#receiving-on-xrp-ledger). See the SDK's [recovery guide](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/RECOVERY.md).
 
 ## With the SDK
 
