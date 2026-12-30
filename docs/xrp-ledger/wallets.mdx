@@ -1,0 +1,61 @@
+---
+title: "XRP Ledger Wallets"
+sidebarTitle: "Wallets"
+description: "Which XRP Ledger accounts can pay, how to check the key type, and how to connect GemWallet in React or a seed in Node.js."
+icon: wallet
+---
+
+import HttpApiWalletsNote from '/snippets/http-api-wallets-note.mdx';
+
+## Check the key type
+
+Only ed25519 accounts can pay from XRP Ledger. secp256k1 accounts, including many Xaman accounts, aren't supported yet. The API doesn't reject them, so check the key type before the user signs.
+
+Read the public key from the wallet: it must start with `ED`. It must also be the account's own master key, so a regular key doesn't work, even an ed25519 one.
+
+If you skip the check, the payment still goes through, but that account can never withdraw funds from its hub wallet. The SDK [refuses such a signer](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/spoke/XrpSpokeService.ts) when it sends the payment for you. Over HTTP, or when you build a raw transaction, the check is yours.
+
+Receiving is different. Both key types can receive a swap, as long as the account can [receive the token](/xrp-ledger/swaps#receiving-on-xrp-ledger).
+
+<HttpApiWalletsNote />
+
+## React apps: `@sodax/wallet-sdk-react`
+
+The XRP Ledger connector is GemWallet, read from the extension the user has installed.
+
+```bash
+pnpm add @sodax/wallet-sdk-react
+```
+
+Mount `SodaxWalletProvider` with an `XRP` entry next to the chains you already serve. Then use the same three hooks as every other network, with `xChainType: 'XRP'`: `useXConnectors` lists GemWallet, `useXConnect` connects it, and `useXAccount` returns the `r…` address. The [@sodax/wallet-sdk-react quick start](/developers/packages/connection/wallet-sdk-react#quick-start) has the full setup.
+
+`useWalletProvider` returns an `XrpWalletProvider` you can pass to any `@sodax/sdk` method, such as a [swap](/xrp-ledger/swaps#with-the-sdk) or a [money market](/xrp-ledger/money-market) call. GemWallet must be set to XRP Ledger Mainnet, or the provider refuses to sign.
+
+## Scripts and backends: `XrpWalletProvider`
+
+Outside React, create the provider from `@sodax/wallet-sdk-core`. It signs locally with the account's seed and refuses a secp256k1 seed:
+
+{/* example: xrp-ledger/wallet-provider.ts#private-key */}
+```typescript
+import { XrpWalletProvider } from '@sodax/wallet-sdk-core';
+
+// The family seed of an ed25519 account (sEd…). Node.js only. Never ship a seed to a browser.
+const walletProvider = new XrpWalletProvider({ privateKey: xrpSeed });
+
+const srcAddress = await walletProvider.getWalletAddress(); // the r… address
+```
+
+To use another browser wallet, adapt its API to the `GemWalletLike` shape and pass it as `gemWallet`:
+
+{/* example: xrp-ledger/wallet-provider.ts#browser */}
+```typescript
+// `gemWallet` adapts GemWallet's API, or another wallet's, to the methods the provider calls.
+const browserWalletProvider = new XrpWalletProvider({ gemWallet });
+```
+
+The options for both modes are in [`xrp/types.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-core/src/wallet-providers/xrp/types.ts).
+
+---
+
+- Full React reference: [@sodax/wallet-sdk-react](/developers/packages/connection/wallet-sdk-react)
+- Every network's providers: [Setup Wallet Providers](/developers/how-to/wallet_providers)

@@ -76,6 +76,8 @@ Full mapping (`RelayChainIdMap` in `@sodax/sdk`):
 | `ROBINHOOD_MAINNET` | `21071n` |
 | `STACKS_MAINNET` | `60n` |
 
+A chain that is missing here, such as XRP Ledger, is not on this relay. See [Chains on the MPC relay](#chains-on-the-mpc-relay).
+
 ### Chains on the MPC relay
 
 Chains in [`MpcRelayChainMap`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/chains/chains.ts), such as XRP Ledger, don't use this relay. Their deposits go through the MPC relay, a separate service whose base URL is `mpcRelayApiEndpoint` in the same file. Here, `get_transaction_packets` answers `unsupported chain_id` for XRP Ledger.
@@ -87,6 +89,8 @@ curl "$MPC_RELAY_URL/deposit/66-0x<lowercase tx hash>-0"
 ```
 
 `txs.hubMint.hash` is the hub transaction and appears once the deposit is minted. There is no failed status: a deposit the relay could not match stays `pending`, and so does a hash it doesn't know, so check the hash format first. The fields are typed as `DepositRecord` in [`MpcRelayApiService.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/src/shared/services/mpcRelay/MpcRelayApiService.ts).
+
+If you made the swap over the HTTP API, follow it with `GET /v1/swaps/submit-tx/status` ([Swaps API](https://github.com/gosodax/sodax-sdks/blob/main/docs/developers/http-api/swaps.mdx)).
 
 ---
 

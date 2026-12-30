@@ -1,0 +1,89 @@
+---
+title: "Money Market on XRP Ledger"
+description: "Supply from XRP Ledger, and borrow or withdraw with the payout delivered to an XRP Ledger account."
+icon: sack-dollar
+---
+
+The SODAX money market pools liquidity on the hub, and users act from any supported network. From XRP Ledger, a user can supply a supported token and borrow against it, without your product running its own lending system.
+
+The money market runs in TypeScript through `sodax.moneyMarket`, or the hooks in [`@sodax/dapp-kit`](/developers/packages/experience/dapp-kit). The [HTTP API](/developers/http-api) has no money market actions.
+
+Not every token that swaps on XRP Ledger is in the money market. [Networks & Assets](/xrp-ledger/networks-and-assets#assets-on-xrp-ledger) lists the live ones.
+
+## How the actions work
+
+- **Supply and repay** are one XRP Ledger payment with a memo, like a [swap from XRP Ledger](/xrp-ledger/swaps). There is no approval.
+- **Borrow and withdraw** are a signed message. The user sends no XRP Ledger transaction, and the call returns `{ trackingId, dstChainTxHash }`.
+
+All four need an [ed25519 account](/xrp-ledger/wallets#check-the-key-type). The SDK refuses a supply from any other account, because it could never be withdrawn.
+
+## Supply from XRP Ledger
+
+{/* example: xrp-ledger/money-market.ts#supply */}
+```typescript
+// find() returns XToken | undefined, so narrow before using the address
+const xrpTokens = sodax.moneyMarket.getSupportedTokensByChainId(ChainKeys.XRP_MAINNET);
+const xrp = xrpTokens.find(t => t.symbol === 'XRP');
+if (!xrp) throw new Error('XRP is not a supported money-market token');
+
+const srcAddress = await walletProvider.getWalletAddress();
+
+const supplyResult = await sodax.moneyMarket.supply({
+  params: {
+    srcChainKey: ChainKeys.XRP_MAINNET,
+    srcAddress,
+    token: xrp.address,
+    amount: 20n * 10n ** BigInt(xrp.decimals), // 20 XRP
+    action: 'supply',
+  },
+  walletProvider, // IXrpWalletProvider, narrowed by srcChainKey
+});
+
+if (!supplyResult.ok) {
+  // With a srcTxHash the payment was already sent: wait for that deposit, never supply again.
+  const srcTxHash = supplyResult.error.context?.srcTxHash;
+  if (!srcTxHash) throw new Error(`Supply failed: ${supplyResult.error.code}`, { cause: supplyResult.error });
+  const deposit = await sodax.spoke.xrp.waitForDeposit(srcTxHash);
+  if (!deposit.ok) throw new Error('Deposit not settled yet: wait again with the same hash', { cause: deposit.error });
+}
+```
+
+A failed supply or repay that carries `context.srcTxHash` has already paid. Wait again with the same hash, and never call `supply` or `repay` a second time for it.
+
+## Borrow to XRP Ledger
+
+`dstChainKey` and `dstAddress` choose where the borrowed tokens arrive. Any supported network can be the destination. Here the user borrows against the supply above and receives USDC on XRP Ledger:
+
+{/* example: xrp-ledger/money-market.ts#borrow */}
+```typescript
+const usdc = xrpTokens.find(t => t.symbol === 'USDC');
+if (!usdc) throw new Error('USDC is not a supported money-market token');
+
+const borrowResult = await sodax.moneyMarket.borrow({
+  params: {
+    srcChainKey: ChainKeys.XRP_MAINNET, // where the user acts from: a signed message, no XRP Ledger transaction
+    srcAddress,
+    token: usdc.address, // token on the destination network
+    amount: 5n * 10n ** BigInt(usdc.decimals), // 5 USDC
+    action: 'borrow',
+    dstChainKey: ChainKeys.XRP_MAINNET, // deliver USDC on XRP Ledger
+    dstAddress: srcAddress, // needs a USDC trustline
+  },
+  walletProvider,
+});
+if (!borrowResult.ok) throw new Error(`Borrow failed: ${borrowResult.error.code}`, { cause: borrowResult.error });
+```
+
+The recipient must be able to receive the token. The SDK refuses a borrow or withdraw to an account without the [trustline](/xrp-ledger/swaps#receiving-on-xrp-ledger) before anything is signed.
+
+`withdraw` and `repay` take the same shapes. Whether an asset can be borrowed is in its reserve data (`borrowingEnabled`). Robinhood stocks can be supplied where listed, but not borrowed.
+
+If a borrow or withdraw fails with `context.trackingId`, the signed request was already submitted. Don't repeat the call. Resume it as described in [Borrow Tokens](/developers/packages/foundation/sdk/functional-modules/money_market#borrow-tokens).
+
+## Building a lending UI
+
+`sodax.moneyMarket.data` returns rates, positions and health factors. See [Data Retrieval and Formatting](/developers/packages/foundation/sdk/functional-modules/money_market#data-retrieval-and-formatting).
+
+---
+
+Full reference, with every method and error code: [Lend / Borrow (Money Market)](/developers/packages/foundation/sdk/functional-modules/money_market).

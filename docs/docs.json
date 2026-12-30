@@ -219,6 +219,19 @@
                 ]
               },
               {
+                "group": "XRP Ledger",
+                "icon": "x",
+                "pages": [
+                  "xrp-ledger/index",
+                  "xrp-ledger/quickstart",
+                  "xrp-ledger/swaps",
+                  "xrp-ledger/money-market",
+                  "xrp-ledger/wallets",
+                  "xrp-ledger/networks-and-assets",
+                  "xrp-ledger/faq"
+                ]
+              },
+              {
                 "group": "EVM networks",
                 "icon": "layer-group",
                 "pages": [
