@@ -57,8 +57,9 @@ Bridge is **vault-backed, not solver-based**, so the surface is smaller and a fe
 - **`submitTx.relayData` is the FULL `{ address, payload }` object** (not the `.payload` string the swaps
   client takes). Bridge has no `intent.creator` for the backend to rebuild the relay address, so the client
   must send the whole envelope — dropping the address breaks split-tx-chain relay (Stellar/Solana/Sui/Stacks).
-- **`submitTx.dstChainKey` is required when the source is an MPC-relay chain** (Bitcoin, Tron, XRP, …;
-  `isMpcRelayChainKey(srcChainKey)`). Send the bridge's original destination. Other sources can send it too.
+- **Always send `submitTx.dstChainKey`**, the bridge's original destination. From an MPC-relay chain (Bitcoin, Tron,
+  XRP, …; `isMpcRelayChainKey`) the API refuses the call without it. To one, the call is accepted, but nothing starts
+  the payout, even though the status can reach `'executed'`.
 - **Status lifecycle is 5-state** (`'pending'` → `'relaying'` → `'relayed'` → `'executed'` | `'failed'`) —
   no swaps `'posting_execution'`. Terminal success is `status === 'executed' && result.dstIntentTxHash`
   (no solver `intent_hash`). The status schema is tolerant of unknown states.
@@ -69,9 +70,10 @@ Bridge is **vault-backed, not solver-based**, so the surface is smaller and a fe
 - **Discovery quotes (`getFee` / `getBridgeableAmount` / `isBridgeable`) also exist client-side** as
   `sodax.bridge.getFee(...)` / `getBridgeableAmount(...)` / `isBridgeable({ from, to })`. The last two read the
   config bundled with the installed SDK, so they fail or return `false` for tokens newer than that release; use
-  this client's versions for such tokens. `getFee` takes no token and works for any. Gate the action on `getBridgeableAmount`'s `limit.amount` being above
-  zero: the backend `isBridgeable` checks config only, and a zero-limit pair fails `createBridgeIntent` with
-  422. The token *list* is backend-served via `getTokens` / `getTokensByChain`.
+  this client's versions for such tokens. `getFee` takes no token and works for any. Check the amount against
+  `getBridgeableAmount`'s `limit` before the user signs: the backend `isBridgeable` checks config only, a zero-limit
+  pair fails `createBridgeIntent` with 422, and from some chains, such as XRP Ledger, a payment above the limit is
+  still built, so the funds end up in the user's hub wallet. The token *list* is backend-served via `getTokens` / `getTokensByChain`.
 
 ## `approve` can return two transactions
 
@@ -166,7 +168,7 @@ const { tx, relayData } = created.value;                   // no `intent`
 // tx hash back with the FULL relayData envelope.
 const submit = await sodax.api.bridge.submitTx({
   txHash, srcChainKey, walletAddress,
-  dstChainKey,                     // required when the source is an MPC-relay chain
+  dstChainKey,                     // always send it: a bridge from or to an MPC-relay chain can't finish without it
   relayData,                       // the whole { address, payload } object, NOT relayData.payload
 });
 if (!submit.ok) return;

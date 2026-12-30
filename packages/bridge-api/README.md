@@ -53,8 +53,8 @@ Bridge deltas vs the swaps client worth knowing:
   (the bridge is vault-backed, not solver-based).
 - `submitTx` must carry the **full** `relayData { address, payload }` envelope
   received from `createBridgeIntent`, not just the payload.
-- `submitTx` needs `dstChainKey` when the source is Bitcoin (`bitcoin-mpc`), Tron, XRP, Monad, TON, Zcash or
-  Cardano. Always send it.
+- Always send `dstChainKey` in `submitTx`. From Bitcoin (`bitcoin-mpc`), Tron, XRP, Monad, TON, Zcash or Cardano the
+  API requires it. To one of them, nothing starts the payout without it, even though the status can reach `executed`.
 - `createBridgeIntent` needs `srcPublicKey` from Stacks and from a Bitcoin `bc1p…` address. From Bitcoin,
   `tx.psbt` is the unsigned payment to sign; `readSignedBitcoinTx` in `@sodax/sdk` reads the signed one.
 - `getSubmitTxStatus` returns `hubTxHash`, the hub transaction of the first leg, from `relayed` on.

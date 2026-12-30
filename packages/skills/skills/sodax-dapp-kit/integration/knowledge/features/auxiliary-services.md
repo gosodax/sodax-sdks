@@ -216,11 +216,11 @@ Two deltas vs the swaps hooks: the allowance/approve/create body is the **wire D
 // @ai-snippets-skip
 const { mutateAsync: submitBridgeTx } = useBridgeApiSubmitTx();
 // request: BridgeSubmitTxRequestV2 — { txHash, srcChainKey, walletAddress, relayData } (full envelope),
-// plus dstChainKey, required when the source is an MPC-relay chain (Bitcoin, Tron, XRP, …)
+// plus dstChainKey: always send it, a bridge from or to an MPC-relay chain (Bitcoin, Tron, XRP, …) can't finish without it
 await submitBridgeTx({ request, apiConfig: { baseURL: 'https://...' } });
 ```
 
-`useBridgeApiSubmitTxStatus` polls (1s) and returns `BridgeSubmitTxStatusResponseV2 | undefined`, running only when **both** `txHash` and `srcChainKey` are supplied; terminal states are `executed` / `failed` (no `posting_execution`), and it also stops on a set `abandonedAt` or once the backend rejects the API key. Every retrying `useBridgeApi*` hook defaults `retry` to `retryUnlessAuthFailure`, exactly as the swaps and leverage-yield hooks do. The bridgeable-amount / bridgeable quotes also exist client-side (`useGetBridgeableAmount`, `sodax.bridge.*`), but those read the config bundled with the installed SDK and fail or return `false` for tokens newer than that release. With tokens from `useBridgeApiTokens`, gate the action on `useBridgeApiBridgeableAmount` (its `limit.amount` above zero); `useBridgeApiIsBridgeable` checks config only, and a zero-limit pair fails create-intent. Sign and broadcast the created `tx` per chain type, as for swaps.
+`useBridgeApiSubmitTxStatus` polls (1s) and returns `BridgeSubmitTxStatusResponseV2 | undefined`, running only when **both** `txHash` and `srcChainKey` are supplied; terminal states are `executed` / `failed` (no `posting_execution`), and it also stops on a set `abandonedAt` or once the backend rejects the API key. Every retrying `useBridgeApi*` hook defaults `retry` to `retryUnlessAuthFailure`, exactly as the swaps and leverage-yield hooks do. The bridgeable-amount / bridgeable quotes also exist client-side (`useGetBridgeableAmount`, `sodax.bridge.*`), but those read the config bundled with the installed SDK and fail or return `false` for tokens newer than that release. With tokens from `useBridgeApiTokens`, check the amount against `useBridgeApiBridgeableAmount`'s `limit` before the user signs; `useBridgeApiIsBridgeable` checks config only, and a zero-limit pair fails create-intent. Sign and broadcast the created `tx` per chain type, as for swaps.
 
 > Full list in [hooks-index.md](../reference/hooks-index.md); key shapes in [querykey-conventions.md](../reference/querykey-conventions.md). For non-React callers, `sodax.api.bridge` is documented in the `sodax-sdk` skill (integration mode).
 

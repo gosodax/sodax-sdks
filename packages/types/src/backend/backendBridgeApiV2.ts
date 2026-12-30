@@ -67,7 +67,7 @@ export interface BridgeSubmitTxRequestV2 {
   /** 1–127 chars. */
   txHash: string;
   srcChainKey: string;
-  /** Required for an MPC-relay source (Bitcoin, Tron, XRP, …). */
+  /** Always send it: a bridge from or to an MPC-relay chain (Bitcoin, Tron, XRP, …) can't finish without it. */
   dstChainKey?: string;
   /** 1–127 chars. */
   walletAddress: string;
