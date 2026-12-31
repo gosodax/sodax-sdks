@@ -23,3 +23,20 @@ export function isIndeterminateOutcomeError(error: unknown): error is Indetermin
     (!('trackingId' in error) || error.trackingId === undefined || typeof error.trackingId === 'string')
   );
 }
+
+/**
+ * The first IndeterminateOutcomeError in `error` or its `cause` chain, since wallet libraries and the SDK wrap it.
+ * When there is one, check the original operation before sending again.
+ */
+export function findIndeterminateOutcomeError(error: unknown): IndeterminateOutcomeError | undefined {
+  // No depth cap: a missed unknown outcome would be resent. The visited set stops cause loops.
+  const seen = new Set<object>();
+  let current = error;
+  while (true) {
+    if (isIndeterminateOutcomeError(current)) return current;
+    if (current == null || typeof current !== 'object' || seen.has(current)) return undefined;
+    seen.add(current);
+    if (!('cause' in current)) return undefined;
+    current = current.cause;
+  }
+}

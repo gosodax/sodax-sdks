@@ -1,6 +1,7 @@
 import {
   ChainKeys,
   IndeterminateOutcomeError,
+  findIndeterminateOutcomeError,
   type EvmDepositRecovery,
   type EvmAtomicBatchSupport,
   type EvmBatchResult,
@@ -266,7 +267,14 @@ export class EvmWalletProvider extends BaseWalletProvider<EvmWalletDefaults> imp
     }
     const policy = this.mergePolicy('sendTransaction', policyOverrides);
     const tx = { ...policy, ...txData } as Parameters<typeof this.walletClient.sendTransaction>[0];
-    if (!preserveDepositOutcome) return this.walletClient.sendTransaction(tx);
+    if (!preserveDepositOutcome) {
+      try {
+        return await this.walletClient.sendTransaction(tx);
+      } catch (cause) {
+        // viem wraps every send error, so an indeterminate outcome from the wallet sits in the cause chain.
+        throw findIndeterminateOutcomeError(cause) ?? cause;
+      }
+    }
 
     const { account, chain } = this.walletClient;
     if (account.type === 'local') {

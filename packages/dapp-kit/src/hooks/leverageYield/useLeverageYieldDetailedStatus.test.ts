@@ -70,6 +70,17 @@ describe('useLeverageYieldDetailedStatus wiring', () => {
     );
   });
 
+  it('passes the hub tx on, and reads it apart from the source tx alone', async () => {
+    refCursor = 0;
+    useLeverageYieldDetailedStatus({ params: { srcChainKey: SRC_CHAIN, srcTxHash: SRC_TX, dstTxHash: '0xhub' } });
+    expect(captured.queryKey).toEqual(['leverageYield', 'detailedStatus', SRC_CHAIN, SRC_TX, '0xhub']);
+    await captured.queryFn();
+    expect(getDetailedStatus).toHaveBeenLastCalledWith(
+      { srcChainKey: SRC_CHAIN, srcTxHash: SRC_TX, dstTxHash: '0xhub' },
+      undefined,
+    );
+  });
+
   it('feeds the read into the policy, so a terminal answer stops the poll', () => {
     render();
     expect(

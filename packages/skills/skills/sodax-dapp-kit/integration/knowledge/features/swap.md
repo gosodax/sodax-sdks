@@ -14,7 +14,7 @@ useQuote({ params: { payload }, queryOptions });                                
 useSwapAllowance({ params: { payload, srcChainKey, walletProvider }, queryOptions }); // readiness (2s until true)
 useStatus({ params: { intentTxHash }, queryOptions });                            // Intent execution status (3s)
 // Polls 3s; stops on a terminal source, a rejected API key, or 40 consecutive ambiguous reads.
-useDetailedStatus({ params: { srcChainKey, srcTxHash }, queryOptions });          // Swap status by source tx (3s)
+useDetailedStatus({ params: { srcChainKey, srcTxHash, dstTxHash }, queryOptions }); // Swap status by source tx (3s)
 useSwapApprovalStrategy({ params: { payload, walletProvider }, queryOptions });    // 'not-required' | 'atomic-batch' | 'sequential' (no polling)
 
 // Mutations — domain inputs flow through mutate(vars), see Mutation params below
@@ -27,7 +27,7 @@ useSwapLifecycle({ intentParams, srcWalletProvider, dstWalletProvider, chainSwit
 //   → { state, error, next, reset, approvalStrategy, swap, status, stellar, nearStorage }
 //   the Stellar and NEAR gates check intentParams.dstAddress; dstWalletProvider must control it for the setup actions
 //   state.kind: idle | checking | needsChainSwitch | needsSetup(reason) | ready(approvalStrategy) | submitting
-//               | pending (error? after a post-broadcast failure) | unconfirmed (batch may still land — next() re-checks it, never re-sends) | settled | failed
+//               | pending (error? after a post-broadcast failure or an unknown send outcome) | unconfirmed (batch may still land — next() re-checks it, never re-sends) | settled | failed
 useCancelSwap({ mutationOptions });                  // TVars are FLAT: { srcChainKey, intent, walletProvider }
 useCreateLimitOrder({ mutationOptions });           // No deadline; cancel manually
 useCancelLimitOrder({ mutationOptions });           // TVars are FLAT: { srcChainKey, intent, walletProvider }
@@ -123,7 +123,7 @@ type UseDetailedStatusParams = ReadHookParams<
 Different transactions — pick by which hash you hold:
 
 - `useStatus` takes the **hub** tx hash (`intentDeliveryInfo.dstTxHash`) and always asks the solver.
-- `useDetailedStatus` takes the **source** tx hash plus chain key (`intentDeliveryInfo.srcTxHash` + `srcChainKey`) and routes to whichever source can answer.
+- `useDetailedStatus` takes the **source** tx hash plus chain key (`intentDeliveryInfo.srcTxHash` + `srcChainKey`) and routes to whichever source can answer. Also pass `intentDeliveryInfo.dstTxHash` as `dstTxHash` when you have it, so the answer stays this user's when several share the source tx.
 
 `useDetailedStatus` invents no status of its own — it returns the backend submit-tx record while that is in play, otherwise the solver's answer, tagged with `source`. The union is discriminated, so narrow on the field (no type guards are exported):
 

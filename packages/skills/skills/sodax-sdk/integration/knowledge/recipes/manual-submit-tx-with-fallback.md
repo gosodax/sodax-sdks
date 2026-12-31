@@ -80,17 +80,24 @@ Do **not** call `verifyTxHash` before this. The backend verifies itself, so a cl
 Same budget, same cap per request, and no sleep the attempt cannot outlast — that wait only delays the fallback.
 
 ```ts
-import { isAuthFailure } from '@sodax/sdk';
+import { isAuthFailure, isEvmSpokeOnlyChainKeyType } from '@sodax/sdk';
 import type { Result, SubmitTxStatusQueryV2, SwapResponse } from '@sodax/sdk';
 
 const query: SubmitTxStatusQueryV2 = { txHash: spokeTxHash as string, srcChainKey };
 const intervalMs = 1_000;
+const bareHex = (hex: string) => hex.replace(/^0x/i, '').toLowerCase();
+const ownData = bareHex(relayData.payload);
 
 for (let budget = requestTimeout(); budget !== null; budget = requestTimeout()) {
   const snapshot = await sodax.api.swaps.getSubmitTxStatus(query, { timeout: budget });
 
   if (snapshot.ok) {
     const { status, result, abandonedAt } = snapshot.value.data;
+
+    // Several deposits can share one source tx: stop if the backend followed another one.
+    const packetPayload = result?.packetData?.payload;
+    if (isEvmSpokeOnlyChainKeyType(srcChainKey) && packetPayload && !bareHex(packetPayload).endsWith(ownData)) break;
+
     // Terminal success needs BOTH fields.
     if (status === 'solved' && result?.dstIntentTxHash && result.intent_hash) {
       const value: SwapResponse = {
@@ -119,6 +126,8 @@ for (let budget = requestTimeout(); budget !== null; budget = requestTimeout()) 
 
 return fallback();   // every exit other than `solved` is a non-success
 ```
+
+The `packetData` check matters when several users' deposits can share one source tx (sponsored or bundled sends). On an EVM spoke (not Sonic) your packet's payload ends with your own deposit data; if it does not, the result is another user's, even at `solved`. The fallback finds yours through `relayData`. A missing `packetData` is not a mismatch.
 
 ## 5. Fallback — the client-side relay
 

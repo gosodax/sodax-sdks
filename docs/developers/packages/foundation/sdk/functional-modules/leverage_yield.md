@@ -368,6 +368,7 @@ solver's answer is checked against the durable intent record first (step 2 below
 const result = await sodax.leverageYield.getDetailedStatus({
   srcChainKey: ChainKeys.ARBITRUM_MAINNET,
   srcTxHash: vaultSwapResponse.intentDeliveryInfo.srcTxHash,
+  dstTxHash: vaultSwapResponse.intentDeliveryInfo.dstTxHash, // optional, see below
 });
 
 if (result.ok) {
@@ -381,6 +382,10 @@ if (result.ok) {
   }
 }
 ```
+
+`dstTxHash` is the hub tx the vault swap returned. Pass it when you have it: one source transaction can hold
+several users' deposits, for example when a bundler sends them together, and the source hash alone can then
+answer with another user's.
 
 `DetailedLeverageYieldStatus` is discriminated on `source`, so it narrows on its own — no type guards
 needed:

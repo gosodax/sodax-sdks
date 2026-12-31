@@ -35,6 +35,7 @@ import type {
 } from '@sodax/dapp-kit';
 import { getEvmViemChain, type EvmChainKey } from '@sodax/dapp-kit';
 import { getXChainType } from '@sodax/wallet-sdk-react';
+import { holdIfMayHaveSent } from '@/lib/unknownOutcome';
 
 export class BridgeApiSignError extends Error {
   constructor(
@@ -66,9 +67,15 @@ export async function signAndBroadcastBridgeApiTx(args: {
   switch (chainType) {
     case 'EVM':
       // Chain-bind the send: the wallet must be on `chainKey`'s network, not wherever it happens to be.
-      return await (walletProvider as IEvmWalletProvider).sendTransaction(tx as EvmRawTransaction, {
-        expectedChainId: getEvmViemChain(chainKey as EvmChainKey).id,
-      });
+      try {
+        return await (walletProvider as IEvmWalletProvider).sendTransaction(tx as EvmRawTransaction, {
+          expectedChainId: getEvmViemChain(chainKey as EvmChainKey).id,
+        });
+      } catch (error) {
+        // Not a React Query mutation, so the app-wide handler does not see it.
+        holdIfMayHaveSent(error);
+        throw error;
+      }
     case 'SUI': {
       // SuiTransaction is structurally { toJSON(): Promise<string> }; the wallet provider rebuilds
       // via Transaction.from(...), which accepts the base64-serialized tx bytes in `data`.

@@ -27,6 +27,15 @@ export function isBackendSubmitTxAbandoned(data: BackendSubmitTxStatusEnvelope<u
   return data.status === 'failed' || Boolean(data.abandonedAt);
 }
 
+/** The record follows another user's deposit in the same source tx: it names a hub tx that is not `ownHubTx`. */
+export function isRecordOfOtherHubTx(
+  data: BackendSubmitTxStatusEnvelope<{ dstIntentTxHash?: string | null }>,
+  ownHubTx: string | undefined,
+): boolean {
+  const hubTx = data.result?.dstIntentTxHash;
+  return !!hubTx && !!ownHubTx && hubTx.toLowerCase() !== ownHubTx.toLowerCase();
+}
+
 export type IntentJournalOutcome = { kind: 'solved'; fillTxHash: string } | { kind: 'cancelled' };
 
 /**

@@ -40,7 +40,7 @@ sodax.leverageYield.notifySolver(request: { intent_tx_hash: string }): Promise<R
 
 // Status. getDetailedStatus takes the SOURCE tx (what you hold after vaultSwap) and routes to whichever
 // source can answer; getIntentStatus takes the HUB tx and asks the solver directly.
-sodax.leverageYield.getDetailedStatus(key: { srcChainKey, srcTxHash }, config?: RequestOverrideConfig):
+sodax.leverageYield.getDetailedStatus(key: { srcChainKey, srcTxHash, dstTxHash? }, config?: RequestOverrideConfig):
   Promise<Result<DetailedLeverageYieldStatus, SodaxError>>;
 sodax.leverageYield.getIntentStatus(request: { intent_tx_hash: string }): Promise<Result<SolverIntentStatusResponse, SodaxError>>;
 

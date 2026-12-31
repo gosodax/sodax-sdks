@@ -144,7 +144,11 @@ export function useSwapLifecycle<K extends SpokeChainKey = SpokeChainKey>({
   const attempt = toSwapAttempt(swap, intentParams);
   const broadcast = attempt.phase === 'broadcast' ? attempt : undefined;
   const status = useDetailedStatus({
-    params: { srcChainKey: broadcast?.srcChainKey, srcTxHash: broadcast?.srcTxHash },
+    params: {
+      srcChainKey: broadcast?.srcChainKey,
+      srcTxHash: broadcast?.srcTxHash,
+      dstTxHash: broadcast?.dstTxHash,
+    },
   });
 
   const hederaWrongChain = hedera.needsAssociation && !hedera.blockedReason && !!dstChainSwitch?.isWrongChain;

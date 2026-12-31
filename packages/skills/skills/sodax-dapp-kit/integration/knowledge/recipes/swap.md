@@ -124,15 +124,17 @@ one vocabulary:
 import { useDetailedStatus } from '@sodax/dapp-kit';
 import { summarizeSwapStatus, type SpokeChainKey } from '@sodax/sdk';
 
-function SwapStatus({ srcChainKey, srcTxHash }: { srcChainKey: SpokeChainKey; srcTxHash: string }) {
-  const { data } = useDetailedStatus({ params: { srcChainKey, srcTxHash } });
+type SwapStatusProps = { srcChainKey: SpokeChainKey; srcTxHash: string; dstTxHash?: string };
+
+function SwapStatus({ srcChainKey, srcTxHash, dstTxHash }: SwapStatusProps) {
+  const { data } = useDetailedStatus({ params: { srcChainKey, srcTxHash, dstTxHash } });
   if (!data?.ok) return <span>Checking status…</span>;
   const { state, fillTxHash } = summarizeSwapStatus(data.value);
   return <span>{state === 'solved' ? `Filled ${fillTxHash ?? ''}` : state}</span>;
 }
 ```
 
-Feed it `intentDeliveryInfo.srcChainKey` / `srcTxHash` on success. A `swap()` that fails **after** broadcast
+Feed it `intentDeliveryInfo.srcChainKey` / `srcTxHash` / `dstTxHash` on success. A `swap()` that fails **after** broadcast
 (verification, relay or postExecution failure) still carries them on `error.context.srcChainKey` /
 `error.context.srcTxHash`. For an intent-relay source whose deposit the backend accepted, keep polling. For an MPC-relay source whose settlement timed out or failed before solver notification, use the spoke's `waitForDeposit` with the original hash, then `postExecution` with the hub mint hash. Resume polling after notification succeeds. Do not send another deposit.
 
@@ -230,7 +232,7 @@ function SwapButton({ intentParams }: { intentParams: CreateIntentParams }) {
         <p>The token issuer has not authorized the destination account's trustline.</p>
       )}
       {state.kind === 'needsSetup' && state.reason === 'stellarCheckFailed' && <p>{stellar.error?.message}</p>}
-      {state.kind === 'pending' && !state.srcTxHash && <p>Recover the original transaction without paying again.</p>}
+      {state.kind === 'pending' && !state.srcTxHash && <p>Find the original transaction before paying again.</p>}
       {state.kind === 'pending' && (
         <button type="button" onClick={reset}>
           Stop tracking

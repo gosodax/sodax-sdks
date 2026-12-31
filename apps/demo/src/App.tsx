@@ -4,6 +4,7 @@ import './App.css';
 import { createBrowserRouter, Outlet, RouterProvider, Navigate } from 'react-router';
 import { ChainKeys } from '@sodax/dapp-kit';
 import Header from './components/shared/header';
+import { UnknownOutcomeDialog } from './components/shared/UnknownOutcomeDialog';
 import SwapsSdkPage from './pages/swaps-sdk/page';
 import SwapsApiPage from './pages/swaps-api/page';
 import MoneyMarketPage from './pages/money-market/page';
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
       <>
         <Header />
         <Outlet />
+        <UnknownOutcomeDialog />
       </>
     ),
     children: [

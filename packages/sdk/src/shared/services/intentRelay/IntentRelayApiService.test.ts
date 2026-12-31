@@ -803,6 +803,78 @@ describe('relayTxAndWaitPacket', () => {
     });
   });
 
+  describe('several deposits under one source tx', () => {
+    const TIMEOUT_MS = 10_000;
+    const MY_DATA: Hex = '0xABCDEF01';
+    const mine = buildPacket({ conn_sn: 1, dst_tx_hash: '0xmine', payload: 'f84694abcdef01' });
+    const others = buildPacket({ conn_sn: 2, dst_tx_hash: '0xothers', payload: 'f84694abcdef02' });
+    const minePending = { ...mine, status: 'validating' } satisfies PacketData;
+
+    /** Relays against one packet list per poll (the last repeats); returns the result and the number of polls. */
+    const relay = async (
+      polls: PacketData[][],
+      params: Pick<Parameters<typeof relayTxAndWaitPacket>[0], 'chainKey' | 'data'>,
+    ) => {
+      vi.useFakeTimers();
+      mockFetch.mockResolvedValueOnce(okResponse({ success: true, message: 'ok' } satisfies SubmitTxResponse));
+      for (const data of polls.slice(0, -1)) mockFetch.mockResolvedValueOnce(okResponse({ success: true, data }));
+      mockFetch.mockResolvedValue(okResponse({ success: true, data: polls.at(-1) }));
+
+      const pending = relayTxAndWaitPacket({
+        srcTxHash: SPOKE_TX_HASH,
+        relayerApiEndpoint: API_URL,
+        timeout: TIMEOUT_MS,
+        ...params,
+      });
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
+      return { result: await pending, pollCount: mockFetch.mock.calls.length - 1 };
+    };
+    const myDeposit = { chainKey: ChainKeys.BSC_MAINNET, data: { address: '0xhub' as Hex, payload: MY_DATA } };
+
+    it.each([
+      { name: 'only my deposit', polls: [[mine]] },
+      { name: 'mine listed first', polls: [[mine, others]] },
+      { name: 'mine listed last', polls: [[others, mine]] },
+      { name: "the other user's alone at first", polls: [[others], [others, mine]] },
+      {
+        name: "mine still pending while the other user's is executed",
+        polls: [
+          [others, minePending],
+          [others, mine],
+        ],
+      },
+    ])('returns my packet on the first poll that has it executed: $name', async ({ polls }) => {
+      expect(await relay(polls, myDeposit)).toEqual({ result: { ok: true, value: mine }, pollCount: polls.length });
+    });
+
+    it('ends as RELAY_TIMEOUT when my packet never appears', async () => {
+      const { result, pollCount } = await relay([[others]], myDeposit);
+
+      expect(errorOf(result).message).toBe('RELAY_TIMEOUT');
+      expect(pollCount).toBeGreaterThan(1);
+    });
+
+    it.each([
+      { name: 'no data', params: { chainKey: ChainKeys.BSC_MAINNET }, relayChainId: 4 },
+      {
+        name: 'empty data',
+        params: { ...myDeposit, data: { ...myDeposit.data, payload: '0x' as Hex } },
+        relayChainId: 4,
+      },
+      {
+        name: 'the payload string passed as data by an untyped caller',
+        params: { ...myDeposit, data: MY_DATA as never },
+        relayChainId: 4,
+      },
+      { name: 'a Solana source', params: { ...myDeposit, chainKey: ChainKeys.SOLANA_MAINNET }, relayChainId: 1 },
+    ])('keeps the first packet with $name', async ({ params, relayChainId }) => {
+      const first = { ...others, src_chain_id: relayChainId };
+      const second = { ...mine, src_chain_id: relayChainId };
+
+      expect(await relay([[first, second]], params)).toEqual({ result: { ok: true, value: first }, pollCount: 1 });
+    });
+  });
+
   describe('error propagation', () => {
     it('returns ok:false SUBMIT_TX_FAILED with cause when the relayer rejects the submission', async () => {
       mockFetch.mockResolvedValueOnce(

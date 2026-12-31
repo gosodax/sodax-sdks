@@ -18,14 +18,15 @@ You write the code; the user owns the Privy app and receives the email code. Ask
 1. **Do they have a Privy App ID?** If not, give them the dashboard checklist in step 0 of the recipe (Email login, Ethereum embedded wallets, allowed origins, test accounts).
 2. **Do they accept the trade-offs?** Privy custodies access (no signing while it is down), addresses belong to their Privy app, a lost email is a lost wallet, and the app is billed per signature.
 3. **`showWalletUIs` and `disconnectBehavior`?** Both change the UX; the recipe's step 0 explains each choice.
-4. **Does the app already mount a `PrivyProvider`?** Then follow the recipe's *App already on Privy?* branch.
+4. **Should the app pay gas (`sponsorGas`)?** The recipe's step 0 lists what it costs and needs.
+5. **Does the app already mount a `PrivyProvider`?** Then follow the recipe's *App already on Privy?* branch.
 
 ## Integration workflow (new v2 code)
 
 1. [`../integration/knowledge/ai-rules.md`](../integration/knowledge/ai-rules.md) — DO / DON'T (read first).
 2. [`../integration/knowledge/recipes/setup.md`](../integration/knowledge/recipes/setup.md) — prerequisite: provider mounted with the `EVM` slot.
 3. [`../integration/knowledge/recipes/privy-email-login.md`](../integration/knowledge/recipes/privy-email-login.md) — install the peer, add `privy: privy({ appId })`, verify. Whole-file starter: [`../integration/knowledge/examples/05-privy-email-login.tsx`](../integration/knowledge/examples/05-privy-email-login.tsx).
-4. Lookups → [`../integration/knowledge/reference/api-surface.md`](../integration/knowledge/reference/api-surface.md) (`privy`, `PrivyOptions`, `PRIVY_CONNECTOR_ID`).
+4. Lookups → [`../integration/knowledge/reference/api-surface.md`](../integration/knowledge/reference/api-surface.md) (`privy`, `PrivyOptions`, `PRIVY_CONNECTOR_ID`, `PRIVY_SPONSORABLE_CHAIN_KEYS`, `PrivySponsoredTransactionError`).
 
 ### Privy-specific anti-patterns
 

@@ -2,6 +2,7 @@ import {
   ATOMIC_BATCH_UNCONFIRMED,
   ChainKeys,
   HookKind,
+  IndeterminateOutcomeError,
   SodaxError,
   type CreateIntentParams,
   type SwapWithApprovalResponse,
@@ -35,7 +36,7 @@ const PARAMS: CreateIntentParams = {
 };
 
 const RESPONSE = {
-  intentDeliveryInfo: { srcChainKey: ChainKeys.BSC_MAINNET, srcTxHash: '0xsrc' },
+  intentDeliveryInfo: { srcChainKey: ChainKeys.BSC_MAINNET, srcTxHash: '0xsrc', dstTxHash: '0xhub' },
   approvalStrategy: 'atomic-batch',
 } as unknown as SwapWithApprovalResponse; // Only intentDeliveryInfo is read; the rest is irrelevant here.
 
@@ -136,6 +137,7 @@ describe('toSwapAttempt', () => {
       phase: 'broadcast',
       srcChainKey: ChainKeys.BSC_MAINNET,
       srcTxHash: '0xsrc',
+      dstTxHash: '0xhub',
     });
   });
 
@@ -180,6 +182,21 @@ describe('toSwapAttempt', () => {
     expect(toSwapAttempt(failed, PARAMS)).toEqual({ phase: 'unconfirmed', batchId: 'batch-1', callCount: 2, error });
   });
 
+  it('holds a send whose outcome is unknown, with no hash or recovery, even after the params changed', () => {
+    const error = new SodaxError('INTENT_CREATION_FAILED', 'deposit failed', {
+      feature: 'swap',
+      cause: new Error('send failed', {
+        cause: new IndeterminateOutcomeError('The sponsored send may have landed.', { cause: new Error('timeout') }),
+      }),
+    });
+    const failed = mutation({ status: 'error', error, variables: { params: PARAMS } });
+    const unknown = { phase: 'unknown', srcChainKey: ChainKeys.BSC_MAINNET, error };
+    expect(toSwapAttempt(failed, PARAMS)).toEqual(unknown);
+    // It may still land, so new params must not re-enable the swap.
+    expect(toSwapAttempt(failed, REQUOTED)).toEqual(unknown);
+    expect(toSwapAttempt(failed, undefined)).toEqual(unknown);
+  });
+
   it('reports a failure before broadcast as failed', () => {
     const error = new SodaxError('USER_REJECTED', 'User rejected the request', { feature: 'swap' });
     const failed = mutation({ status: 'error', error, variables: { params: PARAMS } });
@@ -193,6 +210,16 @@ describe('resolveSwapLifecycle', () => {
 
   it('is ready with the approval strategy once nothing blocks', () => {
     expect(resolveSwapLifecycle(inputs())).toEqual({ kind: 'ready', approvalStrategy: 'atomic-batch' });
+  });
+
+  it('shows an unknown outcome as pending with no hash, before anything else', () => {
+    const error = new Error('unknown outcome');
+    const attempt = { phase: 'unknown', srcChainKey: ChainKeys.BSC_MAINNET, error } as const;
+    expect(resolveSwapLifecycle(inputs({ attempt, hasInputs: false }))).toEqual({
+      kind: 'pending',
+      srcChainKey: ChainKeys.BSC_MAINNET,
+      error,
+    });
   });
 
   it('is idle without intent params or a wallet', () => {

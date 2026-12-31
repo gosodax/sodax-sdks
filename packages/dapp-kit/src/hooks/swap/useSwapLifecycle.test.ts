@@ -196,6 +196,33 @@ describe('useSwapLifecycle', () => {
     });
   });
 
+  it.each([
+    [
+      'the swap returned',
+      {
+        status: 'success',
+        data: { intentDeliveryInfo: { srcChainKey: PARAMS.srcChainKey, srcTxHash: '0xsrc', dstTxHash: '0xhub' } },
+      },
+    ],
+    [
+      'a failed solver notification carries',
+      {
+        status: 'error',
+        error: new SodaxError('EXECUTION_FAILED', 'solver unreachable', {
+          feature: 'swap',
+          context: { phase: 'postExecution', srcTxHash: '0xsrc', dstTxHash: '0xhub' },
+        }),
+      },
+    ],
+  ])('reads the status with the hub tx %s, so a shared source tx cannot answer for another user', (_, swap) => {
+    stub({ swap: { ...swap, variables: { params: PARAMS } } });
+    run();
+    expect(statusHook).toHaveBeenCalledTimes(1);
+    expect(statusHook).toHaveBeenCalledWith({
+      params: { srcChainKey: PARAMS.srcChainKey, srcTxHash: '0xsrc', dstTxHash: '0xhub' },
+    });
+  });
+
   it('switches chain when the source wallet is on the wrong network', async () => {
     stub();
     const switchChain = vi.fn();

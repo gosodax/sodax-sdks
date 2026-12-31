@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { PrivyProvider } from '@privy-io/react-auth';
 import type { PrivySourceContext, PrivySourceSetup } from '@/providers/evm/privySource.js';
+import { createChainReader } from './sponsorship/chainReader.js';
 import { buildPrivyConfig, type PrivyOptions } from './privyConfig.js';
 import { PrivyBridge } from './PrivyBridge.js';
 import { privyConnector } from './privyConnector.js';
@@ -12,6 +13,7 @@ export function createPrivySetup(
   options: PrivyOptions,
   defaultChainId: number,
   ctx: PrivySourceContext,
+  sponsoredChainIds: ReadonlySet<number> = new Set(),
 ): PrivySourceSetup {
   const runtime = createPrivyRuntime();
   const config = buildPrivyConfig(options, defaultChainId, ctx);
@@ -21,7 +23,7 @@ export function createPrivySetup(
     return (
       <PrivyStartupGuard runtime={runtime} fallback={app}>
         <PrivyProvider appId={options.appId} clientId={options.clientId} config={config}>
-          <PrivyBridge runtime={runtime} />
+          <PrivyBridge runtime={runtime} showWalletUIs={options.showWalletUIs} />
           {app}
         </PrivyProvider>
       </PrivyStartupGuard>
@@ -33,6 +35,9 @@ export function createPrivySetup(
     getState: ctx.getState,
     defaultChainId,
     disconnectBehavior: options.disconnectBehavior,
+    ...(sponsoredChainIds.size > 0
+      ? { sponsorship: { chainIds: sponsoredChainIds, reads: createChainReader(ctx.rpcUrls) } }
+      : {}),
   });
   return { connector, disconnect, Host: PrivyHost };
 }
