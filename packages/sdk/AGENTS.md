@@ -31,6 +31,8 @@ src/
 ├── recovery/                # hub-wallet asset recovery
 ├── sponsoring/              # sponsored Stellar account activation (backend pays the base reserve)
 ├── backendApi/              # backend API client
+├── errors/                  # SodaxError, error codes, guards, relay-error mapping
+├── test-utils/              # shared test helpers
 └── e2e-tests/               # SDK-level E2E tests
 ```
 
@@ -115,7 +117,7 @@ Separate from logging: the SDK can emit **structured, opt-in user-action events*
 - **Resolution** lives in `shared/analytics.ts` (`resolveAnalytics`, `noopAnalytics`, `ResolvedAnalytics`), defaulting to the no-op (disabled) emitter. The resolved emitter is held on `ConfigService` (`config.analytics`, `public readonly`) **outside** the swappable `SodaxConfig`, exactly like `config.logger` and `config.fee`.
 - **Emit gating** — `emit(feature, action, phase, build?, level?)` takes a **lazy thunk** invoked only when the event passes the enabled / feature+action allowlist / level gate, so payloads are never built when analytics is off or gated out. A throwing tracker is swallowed (fire-and-forget); analytics never breaks a feature flow.
 - **`trackResult` is the canonical instrumentation pattern.** Each public action method wraps its own body in an inline closure: `return this.config.analytics.trackResult('<feature>', '<action>', async () => { …action body… }, { start?, success?, failure? })`. It emits `start`, runs the body, then `success`/`failure` from the returned `Result`, returning it unchanged — one boundary call covers every internal return. Keep the body in the action method (no separate `*Impl` helper); any cheap pre-computation can sit above the `trackResult` call, but the work that can fail belongs inside the closure.
-- **Coverage — all features.** Every user-action flow is instrumented (action mirrors `context.action`): swap, moneyMarket (`supply`/`borrow`/`withdraw`/`repay`), bridge, staking, migration, dex, partner, recovery, leverageYield. Each `trackResult` call carries `data` builders: `start` emits the action inputs (chain keys, addresses, token(s), amount/ids — only fields present on that action's param type), `success` emits the public on-chain identifiers (tx hashes, intent/position ids), and `failure` emits `{ code: error.code }`. Builders reference the method parameter (`_params.params.<field>`) since they are siblings of the closure, and run lazily — never invoked when analytics is off or gated out. Add new fields the same way; keep amounts as `bigint` (the consumer tracker serializes).
+- **Coverage — all features.** Every user-action flow is instrumented (action mirrors `context.action`): swap, moneyMarket (`supply`/`borrow`/`withdraw`/`repay`), bridge, staking, migration, dex, partner, recovery, leverageYield, sponsoring. Each `trackResult` call carries `data` builders: `start` emits the action inputs (chain keys, addresses, token(s), amount/ids — only fields present on that action's param type), `success` emits the public on-chain identifiers (tx hashes, intent/position ids), and `failure` emits `{ code: error.code }`. Builders reference the method parameter (`_params.params.<field>`) since they are siblings of the closure, and run lazily — never invoked when analytics is off or gated out. Add new fields the same way; keep amounts as `bigint` (the consumer tracker serializes).
 
 ## Build And Tests
 

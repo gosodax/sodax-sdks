@@ -21,7 +21,7 @@ For React dapps using hooks → use `sodax-dapp-kit` instead (this skill is stil
 
 ## Prefer a granular skill if the feature is known
 
-If the user has already picked a single feature, load the matching granular skill instead of this broad one — it loads ~3 KB of focused workflow vs this file's ~13 KB and links directly into the right knowledge files. The granular skills sit in the same family (`sdk`) and cover both integration and migration via internal cross-links.
+If the user has already picked a single feature, load the matching granular skill instead of this broad one — it is a focused, usually shorter workflow and links directly into the right knowledge files. The granular skills sit in the same family (`sdk`) and cover both integration and migration via internal cross-links.
 
 | Feature | Granular skill | Trigger phrases |
 |---|---|---|

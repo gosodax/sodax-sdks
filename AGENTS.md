@@ -93,7 +93,7 @@ To try unreleased `@sodax/*` packages outside this repo, use `pnpm pack:local`, 
 
 - Keep changes scoped to the requested task. Do not refactor, restyle, rename, or expand nearby code unless it is required for correctness.
 - Read the nearest package/app `AGENTS.md` before editing under that subtree.
-- SDK package sources use `.js` extensions in relative imports because dual ESM/CJS output resolves them at build time.
+- Package sources (`packages/*/src`) use `.js` extensions in relative imports because dual ESM/CJS output resolves them at build time.
 - Biome is the only formatter/linter. Do not add ESLint or Prettier config.
 - Build order matters: packages build before apps.
 - Commits must follow conventional commit format and must not include AI-tool attribution.
