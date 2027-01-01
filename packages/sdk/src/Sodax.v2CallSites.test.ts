@@ -27,6 +27,7 @@ import { PartnerService, type PartnerServiceConstructorParams } from './features
 import type { WithdrawHubAssetAction } from './features/recovery/RecoveryService.js';
 import { type StakeAction, StakingService } from './features/staking/StakingService.js';
 import type { CancelIntentParams, LimitOrderActionParams, SwapActionParams } from './features/swaps/SwapService.js';
+import { SpokeService } from './shared/services/spoke/SpokeService.js';
 import type { GetBalancesParams } from './shared/types/spoke-types.js';
 import type { Same } from './test-utils/typeTests.js';
 
@@ -91,19 +92,47 @@ it('compiles the v2 call sites against that type, and takes the instance made fr
   expect(onTheInstance).toBeTypeOf('function');
 });
 
-it('keeps the parts of an instance, typed as the params of a partner service, a spoke for every chain', () => {
-  const v2Parts = (chainKey: SpokeChainKey) => {
+it('keeps a spoke of v2 code a spoke for every chain, however the code names its type', () => {
+  const v2Spokes = (chainKey: SpokeChainKey, unseen: unknown) => {
     const parts: PartnerServiceConstructorParams = fromAll;
     const feeClaimParts: PartnerFeeClaimServiceConstructorParams = fromAll;
+    const derivedParts: ConstructorParameters<typeof PartnerService>[0] = fromAll;
+    const byHand: InstanceType<typeof SpokeService> = new SpokeService(fromAll);
     const everyStaking: StakingService = new StakingService({ ...fromAll, spoke: feeClaimParts.spoke });
     return [
       new PartnerService(parts),
       new PartnerFeeClaimService(feeClaimParts),
-      parts.spoke.isListed(chainKey),
+      parts.spoke.getSpokeService(chainKey),
+      derivedParts.spoke.getSpokeService(chainKey),
+      byHand.getSpokeService(chainKey),
+      unseen instanceof SpokeService && unseen.getSpokeService(chainKey),
       everyStaking,
     ];
   };
-  expect(v2Parts).toBeTypeOf('function');
+  expect(v2Spokes).toBeTypeOf('function');
+});
+
+it('gives an instance that lists everything the members it had in v2, and no other', () => {
+  type V2Members =
+    | 'instanceConfig'
+    | 'swaps'
+    | 'moneyMarket'
+    | 'migration'
+    | 'backendApi'
+    | 'api'
+    | 'bridge'
+    | 'staking'
+    | 'partners'
+    | 'recovery'
+    | 'dex'
+    | 'sponsoring'
+    | 'leverageYield'
+    | 'config'
+    | 'hubProvider'
+    | 'spoke'
+    | 'initialize';
+  const members: [Same<keyof Sodax, V2Members>, Same<keyof typeof fromAll, V2Members>] = [true, true];
+  expect(members).toEqual([true, true]);
 });
 
 type Base = typeof ChainKeys.BASE_MAINNET;
@@ -125,6 +154,8 @@ it('signs a leverage yield payload with the wallet provider of the chain it was 
       sodax.leverageYield.vaultSwap({ ...out.value, walletProvider: providers.ofBase }),
       // @ts-expect-error v2 took any wallet provider here: a payload built for Base needs an EVM one
       sodax.leverageYield.vaultSwap({ ...base.value, walletProvider: providers.ofAnyChain }),
+      // @ts-expect-error and so does every other call that takes the payload, such as the approval check of swaps
+      sodax.swaps.isAllowanceValid({ params: base.value.params, walletProvider: providers.ofAnyChain }),
     ];
   };
   expect(buildThenSwap).toBeTypeOf('function');

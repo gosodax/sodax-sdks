@@ -236,6 +236,11 @@ type StatesChainKeys<Certain, Maybe> = {
   readonly '~listedChainKeys': ((certain: Certain) => Maybe) | undefined;
 };
 
+/** The statement of an instance that leaves a chain type out. One that lists everything states nothing: it is typed as in v2. */
+type StatesItsChainKeys<C> = [UnlistedChainTypes<C>] extends [never]
+  ? unknown
+  : StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>>;
+
 /** `sodax.spoke` without the services of the chain types that are not listed. */
 type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never]
   ? SpokeService
@@ -245,7 +250,7 @@ type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never]
 export type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = Omit<
   SodaxInstance,
   FeatureName | 'spoke' | '~listedChainKeys'
-> & { readonly spoke: SpokeOf<C> } & StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>> &
+> & { readonly spoke: SpokeOf<C> } & StatesItsChainKeys<C> &
   Pick<FeatureServices<ChainKeysListedIn<C>>, Listed<F> & FeatureName>;
 
 type SodaxConstructor = new <C extends Chains, F extends Features>(options: SodaxOptions<C, F>) => Sodax<C, F>;
@@ -260,11 +265,14 @@ type ListsChains = { readonly spoke: Pick<SpokeService, 'isListed'> };
  * The chain keys an instance of type `S` certainly acts on, as its type states them.
  * For a union of instance types they are the keys every member has.
  */
-export type ListedChainKey<S extends ListsChains> = [S] extends [
-  StatesChainKeys<infer Certain extends SpokeChainKey, unknown>,
-]
-  ? Certain
-  : never;
+export type ListedChainKey<S extends ListsChains> = [LeavesOut<S>] extends [never]
+  ? SpokeChainKey
+  : [LeavesOut<S>] extends [StatesChainKeys<infer Certain extends SpokeChainKey, unknown>]
+    ? Certain
+    : never;
+
+/** The members of `S` that are not an instance that lists everything. */
+type LeavesOut<S> = S extends Sodax ? never : S;
 
 /** `S` where a yes and a no prove the same list: the keys it may act on are those it certainly does, and not all. */
 type NamesOneList<S extends ListsChains> = [S] extends [StatesChainKeys<infer Certain, infer Maybe>]

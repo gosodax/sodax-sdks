@@ -239,37 +239,25 @@ describe('an instance type is exact', () => {
     expect(listsSolana(evmAlone.swaps.spoke)).toBe(false);
   });
 
-  it('types a spoke built by hand for the hub, which is all it serves', () => {
-    const byHand = new SpokeService(evmAlone);
-    const hubOnly: SpokeService<typeof ChainKeys.SONIC_MAINNET> = byHand;
-    // @ts-expect-error it does not serve every chain
-    const everyChain: SpokeService = byHand;
-    const { config, hubProvider, backendApi } = evmAlone;
-    // @ts-expect-error and a service built on it is not the service of an instance that lists everything
-    const everySwap: SwapService = new SwapService({ spoke: byHand, config, hubProvider, backendApi });
-    expect([hubOnly, everyChain, everySwap.spoke].map(spoke => spoke.isListed(ChainKeys.BASE_MAINNET))).toEqual([
-      false,
-      false,
+  it('types a spoke built by hand for every chain, as v2 did, though it serves the hub alone', () => {
+    const byHand: SpokeService = new SpokeService(evmAlone);
+    expect([ChainKeys.SONIC_MAINNET, ChainKeys.BASE_MAINNET].map(chainKey => byHand.isListed(chainKey))).toEqual([
+      true,
       false,
     ]);
-    expect(hubOnly.isListed(ChainKeys.SONIC_MAINNET)).toBe(true);
   });
 
-  it('builds the partner services, which act on the hub alone, on a spoke built by hand', () => {
+  it('loses the chains of a spoke that instanceof has checked, as with any generic class', () => {
+    const checked = (spoke: typeof evmAlone.spoke): SpokeService | undefined =>
+      spoke instanceof SpokeService ? spoke : undefined;
+    expect(checked(evmAlone.spoke)?.isListed(ChainKeys.SOLANA_MAINNET)).toBe(false);
+  });
+
+  it('builds the partner services, which act on the hub alone, on a spoke typed for fewer chains', () => {
     const { config, hubProvider } = evmAlone;
-    const spoke = new SpokeService(evmAlone);
-    expect(new PartnerService({ config, hubProvider, spoke }).feeClaim).toBeInstanceOf(PartnerFeeClaimService);
-    expect(new PartnerService({ config, hubProvider, spoke: evmAlone.swaps.spoke }).feeClaim).toBeDefined();
-  });
-
-  it('keeps the chains of a spoke through instanceof', () => {
-    const widened = (spoke: typeof evmAlone.spoke) => {
-      if (!(spoke instanceof SpokeService)) return undefined;
-      // @ts-expect-error a spoke that `instanceof` has checked is still typed for its own chains
-      const everyChain: SpokeService = spoke;
-      return everyChain;
-    };
-    expect(widened(evmAlone.spoke)).toBe(evmAlone.spoke);
+    const onFeatureSpoke = new PartnerService({ config, hubProvider, spoke: evmAlone.swaps.spoke });
+    const feeClaim = new PartnerFeeClaimService({ config, hubProvider, spoke: evmAlone.swaps.spoke });
+    expect([onFeatureSpoke.feeClaim, feeClaim].every(service => service instanceof PartnerFeeClaimService)).toBe(true);
   });
 
   it('keeps one chain key in an allowance check of a service typed for one chain', () => {

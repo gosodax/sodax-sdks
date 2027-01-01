@@ -143,7 +143,9 @@ export class PartnerFeeClaimService {
   private readonly spoke: SpokeService<HubChainKey>;
   private readonly protocolIntentsContract: Address;
 
-  /** Acts on the hub alone, so it takes any spoke. */
+  /** Acts on the hub alone, so a spoke typed for fewer chains fits. */
+  public constructor(params: PartnerFeeClaimServiceConstructorParams<HubChainKey>);
+  public constructor(params: PartnerFeeClaimServiceConstructorParams);
   public constructor({ config, hubProvider, spoke }: PartnerFeeClaimServiceConstructorParams<HubChainKey>) {
     this.config = config;
     this.hubProvider = hubProvider;

@@ -370,7 +370,7 @@ Inside `@sodax/sdk`, each feature now sits in its own folder beside the chain fo
 
 Two edges changed:
 
-- A `SpokeService` you construct yourself with `new SpokeService({ config, hubProvider })` serves the hub chain only. Its type says so: it is `SpokeService<HubChainKey>`, so a call for a spoke chain is a compile error, and so is passing it where `SpokeService`, a spoke for every chain, is required. `InstanceType<typeof SpokeService>` and `typeof SpokeService.prototype` are that hub-only type too: to type a spoke for every chain, write `SpokeService`. From JavaScript, reading a chain service on it, such as `spoke.stellar`, throws, and a call for a spoke chain fails, each with an error that names the chain type it was not given. Use `sodax.spoke`, which serves the chain types the instance lists.
+- A `SpokeService` you construct yourself with `new SpokeService({ config, hubProvider })` serves the hub chain only. Reading a chain service on it, such as `spoke.stellar`, throws, and a call for a spoke chain fails, each with an error that names the chain type it was not given. Its type is still `SpokeService`, a spoke for every chain, so the compiler does not refuse such a call. Use `sodax.spoke`, which serves the chain types the instance lists and is typed for them.
 - `sodax.moneyMarket.isAllowanceValid` with a recipient on Stellar (`dstChainKey` and `dstAddress`) gives the same answer from the same Horizon request. When that request fails, the `cause` of the `ALLOWANCE_CHECK_FAILED` error is a plain `Error`, such as `Stellar account … does not exist`, instead of the Stellar library's error class.
 
 ## `new Sodax` takes `chains` and `features`
@@ -557,7 +557,7 @@ function quote(sodax: Sodax<typeof chains, typeof features>) {}
 
 ### A leverage yield payload carries its chain
 
-`sodax.leverageYield.deposit` and `withdraw` return a payload typed for the chain key they were given, where v2 typed it for every chain key. `vaultSwap` and `vaultSwapWithApproval` then ask for the wallet provider of that chain, as every other feature does. One call shape stops compiling, on every instance: the chain key is a literal and the wallet provider is typed for every chain.
+`sodax.leverageYield.deposit` and `withdraw` return a payload typed for the chain key they were given, where v2 typed it for every chain key. Every call that takes the payload then asks for the wallet provider of that chain, as every other feature does: `vaultSwap`, `vaultSwapWithApproval`, `createVaultIntent`, `getApprovalStrategy` and `approve` on `sodax.leverageYield`, and `sodax.swaps.isAllowanceValid` and `sodax.swaps.approve` with the payload's `params`. One call shape stops compiling, on every instance: the chain key is typed narrower than `SpokeChainKey`, as a literal or as the keys of one chain family such as `EvmChainKey`, and the wallet provider is typed for every chain.
 
 ```typescript
 const built = await sodax.leverageYield.deposit({ srcChainKey: ChainKeys.BASE_MAINNET, ...rest });

@@ -2553,7 +2553,8 @@ class NearSpokeService {
     waitForTransactionReceipt(params: WaitForTxReceiptParams<import('@sodax/types').NearChainKey>): Promise<import('@sodax/types').Result<WaitForTxReceiptReturnType<import('@sodax/types').NearChainKey>>>;
 }
 class PartnerFeeClaimService {
-    constructor({ config, hubProvider, spoke }: PartnerFeeClaimServiceConstructorParams<import('@sodax/types').HubChainKey>);
+    constructor(params: PartnerFeeClaimServiceConstructorParams<import('@sodax/types').HubChainKey>);
+    constructor(params: PartnerFeeClaimServiceConstructorParams);
     getOriginalAssetAddress(chainId: import('@sodax/types').SpokeChainKey, hubAsset: import('viem').Address): import('@sodax/types').OriginalAssetAddress | undefined;
     getSpokeTokenFromOriginalAssetAddress(chainId: import('@sodax/types').SpokeChainKey, originalAssetAddress: import('@sodax/types').OriginalAssetAddress): import('@sodax/types').XToken | undefined;
     fetchAssetsBalances(queryAddress: string): Promise<import('@sodax/types').Result<Map<string, PartnerFeeClaimAssetBalance>, Error>>;
@@ -2570,7 +2571,8 @@ class PartnerFeeClaimService {
 class PartnerService {
     readonly feeClaim: PartnerFeeClaimService;
     readonly config: ConfigService;
-    constructor({ config, hubProvider, spoke }: PartnerServiceConstructorParams<import('@sodax/types').HubChainKey>);
+    constructor(params: PartnerServiceConstructorParams<import('@sodax/types').HubChainKey>);
+    constructor(params: PartnerServiceConstructorParams);
 }
 class Permit2Service {
     private constructor();
@@ -2710,7 +2712,7 @@ class SonicSpokeService {
     getWalletBalances(params: GetBalancesParams<import('@sodax/types').SonicChainKey>): Promise<WalletBalanceMap>;
     sendMessage<Raw extends boolean>(params: SendMessageParams<import('@sodax/types').SonicChainKey, Raw>): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').SonicChainKey, Raw>>;
 }
-class SpokeServiceInstance<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
+class SpokeService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly '~actsOn': ((chainKey: Keys) => void) | undefined;
     readonly evm: EvmSpokeService;
     readonly sonic: SonicSpokeService;
@@ -7617,6 +7619,7 @@ type IntentTxResult<K extends import('@sodax/types').SpokeChainKey, Raw extends 
     tx: SpokeOperationReturnType<K, Raw, Op>;
     relayData: RelayExtraData;
 };
+type LeavesOut<S> = S extends Sodax ? never : S;
 type LendingPoolServiceConstructorParams = {
     hubProvider: HubProvider;
     config: ConfigService;
@@ -7766,7 +7769,11 @@ type Listed<T> = {
     ] ? K : never;
 }[MaybeListed<T>];
 type ListedChainKey<S extends ListsChains> = [
-    S
+    LeavesOut<S>
+] extends [
+    never
+] ? import('@sodax/types').SpokeChainKey : [
+    LeavesOut<S>
 ] extends [
     StatesChainKeys<infer Certain extends import('@sodax/types').SpokeChainKey, unknown>
 ] ? Certain : never;
@@ -8273,7 +8280,7 @@ type SimulationEncoding = (token: string, assetManager: string) => {
 };
 type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = Omit<SodaxInstance, FeatureName | 'spoke' | '~listedChainKeys'> & {
     readonly spoke: SpokeOf<C>;
-} & StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>> & Pick<FeatureServices<ChainKeysListedIn<C>>, Listed<F> & FeatureName>;
+} & StatesItsChainKeys<C> & Pick<FeatureServices<ChainKeysListedIn<C>>, Listed<F> & FeatureName>;
 const Sodax: SodaxConstructor;
 type SodaxConstructor = new <C extends Chains, F extends Features>(options: SodaxOptions<C, F>) => Sodax<C, F>;
 type SodaxErrorCode = 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'EXECUTION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'APPROVE_FAILED' | 'ALLOWANCE_CHECK_FAILED' | 'GAS_ESTIMATION_FAILED' | 'LOOKUP_FAILED' | 'EXTERNAL_API_ERROR' | 'UNKNOWN';
@@ -8356,13 +8363,6 @@ type SpokeOf<C> = [
 ] ? SpokeService : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<UnlistedChainTypes<C>>>;
 type SpokeOperation = 'deposit' | 'sendMessage';
 type SpokeOperationReturnType<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean, Op extends SpokeOperation> = Op extends 'deposit' ? import('@sodax/types').DepositReturnType<K, Raw> : import('@sodax/types').SendMessageReturnType<K, Raw>;
-type SpokeService<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = SpokeServiceInstance<Keys>;
-const SpokeService: SpokeServiceConstructor;
-type SpokeServiceConstructor = {
-    new (params: SpokeServiceConstructorParams): SpokeService<import('@sodax/types').HubChainKey>;
-    readonly prototype: SpokeService<import('@sodax/types').HubChainKey>;
-    encodeTransfer: typeof SpokeServiceInstance.encodeTransfer;
-};
 type SpokeServiceConstructorParams = {
     config: ConfigService;
     hubProvider: EvmHubProvider;
@@ -8430,6 +8430,11 @@ type StakingServiceConstructorParams<Keys extends import('@sodax/types').SpokeCh
 type StatesChainKeys<Certain, Maybe> = {
     readonly '~listedChainKeys': ((certain: Certain) => Maybe) | undefined;
 };
+type StatesItsChainKeys<C> = [
+    UnlistedChainTypes<C>
+] extends [
+    never
+] ? unknown : StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>>;
 type StatusSourceChainKey<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = Keys | Exclude<import('@sodax/types').SpokeChainKey, import('@sodax/types').MpcRelayChainKey>;
 type StellarAccountStatus = {
     exists: boolean;

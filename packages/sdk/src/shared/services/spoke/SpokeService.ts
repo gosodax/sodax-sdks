@@ -263,7 +263,7 @@ function missingFarSideHash(detail: string): { ok: false; error: SettlementFailu
 
 export type { ReleaseRecipientReadiness } from '../../../delivery/Delivery.js';
 
-class SpokeServiceInstance<in Keys extends SpokeChainKey = SpokeChainKey> {
+export class SpokeService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly hubProvider: EvmHubProvider;
   private readonly config: ConfigService;
   private readonly contracts: { readonly [K in SpokeChainKey]?: ChainContract<K> };
@@ -474,7 +474,7 @@ class SpokeServiceInstance<in Keys extends SpokeChainKey = SpokeChainKey> {
         params.token,
       );
 
-      const payload = SpokeServiceInstance.encodeTransfer(
+      const payload = SpokeService.encodeTransfer(
         encodedToken,
         encodeAddress(params.srcChainKey, params.srcAddress),
         params.to,
@@ -1177,17 +1177,3 @@ class SpokeServiceInstance<in Keys extends SpokeChainKey = SpokeChainKey> {
     }
   }
 }
-
-/** What `sodax.spoke` and the `spoke` of a feature are: the chains of `Keys`, through one interface. */
-export type SpokeService<Keys extends SpokeChainKey = SpokeChainKey> = SpokeServiceInstance<Keys>;
-
-type SpokeServiceConstructor = {
-  /** Serves the hub alone, and is typed for it. */
-  new (params: SpokeServiceConstructorParams): SpokeService<HubChainKey>;
-  /** @internal Serves the hub and the chain types of `chains`. */
-  new (params: SpokeServiceConstructorParams, chains: Partial<ChainEntries>): SpokeService;
-  readonly prototype: SpokeService<HubChainKey>;
-  encodeTransfer: typeof SpokeServiceInstance.encodeTransfer;
-};
-
-export const SpokeService: SpokeServiceConstructor = SpokeServiceInstance;
