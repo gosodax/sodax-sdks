@@ -6,6 +6,7 @@ import * as replacement from '../src/stacks/replacements/noble-secp256k1.js';
 
 const sha256 = (text: string) => new Uint8Array(createHash('sha256').update(text).digest());
 const cases = Array.from({ length: 30 }, (_, index) => ({
+  index,
   privateKey: sha256(`key ${index}`),
   messageHash: sha256(`message ${index}`),
 }));
@@ -21,15 +22,14 @@ describe('the replacement of @noble/secp256k1 1.7.1', () => {
     };
   });
 
-  it('derives the same public keys', () => {
-    for (const { privateKey } of cases) {
-      expect(replacement.getPublicKey(privateKey, true)).toEqual(upstream.getPublicKey(privateKey, true));
-      expect(replacement.getPublicKey(privateKey)).toEqual(upstream.getPublicKey(privateKey));
-    }
+  it.each(cases)('derives the same public keys for case $index', ({ privateKey }) => {
+    expect(replacement.getPublicKey(privateKey, true)).toEqual(upstream.getPublicKey(privateKey, true));
+    expect(replacement.getPublicKey(privateKey)).toEqual(upstream.getPublicKey(privateKey));
   });
 
-  it('signs to the same bytes, and both read, recover and verify them alike', () => {
-    for (const { privateKey, messageHash } of cases) {
+  it.each(cases)(
+    'signs case $index to the same bytes, and both read, recover and verify it alike',
+    ({ privateKey, messageHash }) => {
       const [der, recovery] = replacement.signSync(messageHash, privateKey, canonical);
       expect([der, recovery]).toEqual(upstream.signSync(messageHash, privateKey, canonical));
 
@@ -45,8 +45,8 @@ describe('the replacement of @noble/secp256k1 1.7.1', () => {
       }
       expect(replacement.verify(der, messageHash, publicKey)).toBe(true);
       expect(replacement.verify(der, sha256('another message'), publicKey)).toBe(false);
-    }
-  });
+    },
+  );
 
   it('verifies a signature with a high s as upstream does', () => {
     const { r, s } = secp256k1.sign(messageHash, privateKey);
