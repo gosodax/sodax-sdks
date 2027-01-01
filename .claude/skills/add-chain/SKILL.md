@@ -1,6 +1,6 @@
 ---
 name: add-chain
-description: 'Use when integrating a NEW spoke chain into the SODAX SDK. The footprint branches HARD by chain family: an EVM chain is smaller (reuses the shared EvmSpokeService) but still must update hardcoded viem/wagmi maps across sdk + wallet-sdk-core + wallet-sdk-react; a new non-EVM family (Solana / Sui / Stacks / Near / Stellar / Injective-like) is a full cross-package integration with its own SpokeService; an MPC-relay chain (Tron-like) is that plus settlement through the MPC relay instead of the intent relay. Triggers on "add a chain", "integrate <chain>", "support <chain> spoke", "new spoke service", "wallet connect for a new chain". The chain token list is handled by the add-token skill.'
+description: 'Use when integrating a NEW spoke chain into the SODAX SDK. The footprint branches HARD by chain family: an EVM chain is smaller (reuses the shared EvmSpokeService) but still must update hardcoded viem/wagmi maps across sdk + wallet-sdk-core + wallet-sdk-react; a new non-EVM family (Solana / Sui / Stacks / Near / Stellar / Injective-like) is a full cross-package integration with its own SpokeService; an MPC-relay chain (Tron-like) is that plus settlement through the MPC relay instead of the intent relay. Triggers on "add a chain", "integrate <chain>", "support <chain> spoke", "new spoke service", "wallet connect for a new chain". Includes the chain's token list.'
 ---
 
 # Adding a Chain to the SODAX SDK
@@ -51,7 +51,7 @@ A new non-EVM chain follows §2; it is **not** a copy of an existing one. Ask wh
 
 ## 1. EVM chain (smaller — but NOT zero-code)
 Reuses the shared `EvmSpokeService` (no new spoke service), but you MUST also update the **hardcoded viem-chain maps** — miss them and the chain compiles yet has no runtime route / wallet:
-- **types:** chain key (`chain-keys.ts`); `baseChainInfo` (`type: 'EVM'`, `chain-info.ts`) + `spokeChainConfig` (`chains.ts`); tokens (via `add-token`).
+- **types:** chain key (`chain-keys.ts`); `baseChainInfo` (`type: 'EVM'`, `chain-info.ts`) + `spokeChainConfig` (`chains.ts`); the chain's tokens.
 - **sdk:** add a `case` to `getEvmViemChain` in `shared/utils/constant-utils.ts` (returns the viem `Chain`).
 - **wallet-sdk-core:** add a `case` to `getEvmViemChain` in `wallet-providers/evm/EvmWalletProvider.ts`.
 - **wallet-sdk-react:** add the chain to **both** the `chains` array AND the `transports` map in `createWagmiConfig` (`xchains/evm/EvmXService.ts`); add a `<Chain>ChainEntry` in `types/config.ts`.
@@ -67,7 +67,7 @@ Template: read a recent same-shape chain end-to-end (`Stacks`, `Near`, `Sui`, �
   - `wallet/providers.ts`: add `I<Chain>WalletProvider` to the provider union.
   - **`common/common.ts` — the easiest-to-miss for a NEW family:** add a branch to **every** per-family conditional type (`GetChainType`, `GetAddressType`, `GetTokenAddressType`, `GetWalletProviderType`, `TxReturnType`, the estimate-gas return types); `checkTs` enumerates every gap. Estimate-gas has two shapes (decimal string vs structured object) — confirm which your family uses in `common.ts`.
   - `utils/utils.ts`: chain helper fns (`is<Chain>ChainKey`, …); `backend/backendApiV2.ts`: DTO if chain-specific.
-  - `tokens.ts` + `swap.ts`/`moneyMarket.ts`: tokens (via `add-token`). Plus chain-type guards.
+  - `tokens.ts` + `swap.ts`/`moneyMarket.ts`: the chain's tokens. Plus chain-type guards.
 - **sdk:**
   - **One folder per family, `src/chains/<family>/`:** `<Chain>SpokeService.ts`, the family's helpers and clients, `contract.ts` (its `<chain>Contract`, which `satisfies ChainContract<<Chain>ChainKey>`) and an `index.ts` that lists what the family exports, added to `chains/index.ts`. The contract answers every question core asks a chain (`ChainQuestions` in `shared/chain/ChainContract.ts`): write `null` where the chain has nothing to do, because `checkTs` fails on an answer left out. A family folder imports its own files and `src/shared`, never another family, directly or through shared code that loads one (`shared-utils.ts` does): `checkTs` fails on either. What two families need goes in `src/shared`.
   - **Give the family's entry and list it:** `chains/<family>/entry.ts` exports its `ChainEntry`, built with `chainEntry()` so that it takes `.with(settings)` (a `marker` of `sodax:chain:<chain type>`, and `connect(config)`, which constructs the service and returns it with `contractsFor(<CHAIN>_CHAIN_KEYS, <chain>Contract(service))`), and `src/all.ts` lists it in `chains`. `delivery/index.ts` gets the chain type's `Delivery`. `checkTs` fails until all three have it, and until the service implements every operation of `ChainContract`. Core never imports the entry: only `src/all.ts` does.
@@ -81,7 +81,7 @@ Template: read a recent same-shape chain end-to-end (`Stacks`, `Near`, `Sui`, �
 - **dapp-kit** — `@sodax/dapp-kit` is the React-Query hooks layer over `@sodax/sdk`; feature hooks (`useSwap`/`useBridge`/`useStake`/`useSupply`/…) are **chain-agnostic** — they take a `chainKey` + a `walletProvider` and route to the SDK.
   **When to add:** by default **nothing** — a chain that uses the same deposit/swap/MM flow as existing chains works automatically. Add a hook **only** for a step the generic hooks don't cover: an extra on-chain pre-step (NEAR storage `useRegisterNearStorage`; Stellar trustline `useEstablishTrustline`), or chain-type-specific balance logic (`useXBalances`). (`useSpokeProvider` was removed in a refactor — don't reference it; confirm provider hooks in current `src/`.)
 - **libs:** a subpath only if the chain SDK needs a build workaround.
-- **Tokens:** run the **`add-token`** skill.
+- **Tokens:** define each in `<chain>SupportedTokens`, then list it in `swap.ts` (production or staging, never both) and `moneyMarket.ts` as the request says. Ask for any missing decimals, address, vault or environment. `pnpm --filter @sodax/types test` names what is still missing.
 
 ## 2b. MPC-relay chain (Tron-like) — §2 plus a different settlement
 The hub reaches the chain through the MPC relay, not the intent relay. Template: Tron (`TronSpokeService`, `shared/services/mpcRelay/`). On top of §2:
@@ -109,7 +109,7 @@ The hub reaches the chain through the MPC relay, not the intent relay. Template:
 - **apps/node:** a `src/<chain>.ts` smoke script.
 
 **B) Update the chain-enumerating / chain-aware tests so the new chain is covered and green:**
-- **Enumerate chains (must pass):** `sdk/src/e2e-tests/e2e.test.ts`, `types/.../tokens-dedup.test.ts` (tokens via `add-token`), `sdk/.../StakingService.test.ts`, and `apps/node/src/tests/bridge-limits.test.ts` (iterates chains via `test.each`).
+- **Enumerate chains (must pass):** `sdk/src/e2e-tests/e2e.test.ts`, `types/.../tokens-dedup.test.ts`, `sdk/.../StakingService.test.ts`, and `apps/node/src/tests/bridge-limits.test.ts` (iterates chains via `test.each`).
 - **Cross-chain suite — add the chain where relevant:** `apps/node/src/tests/{mm-cross-chain,raw-spoke-provider,submit-swap-tx,estimate-gas,backend-api,bnusd-migration}.test.ts`.
 - **Chain-aware (add a case):** `wallet-sdk-react/src/chainRegistry.test.ts` (new `ChainType`), `sdk/src/shared/guards.test.ts` (if you add a chain-type guard).
 - **MPC-relay chain (add a case):** `SpokeService.settle.test.ts`, `MpcRelayApiService.test.ts`, `encode-recipient.test.ts`, `types/src/utils/utils.test.ts`, and the refusal tests (e.g. `StakingService.test.ts`).

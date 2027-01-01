@@ -8,7 +8,6 @@ This file routes. Rules that a tool can check are lints, types, tests or `check:
 
 | Path | Guide |
 | --- | --- |
-| `packages/types` (chain keys, token lists, wire types) | [`types`](packages/types/AGENTS.md) |
 | `packages/sdk` (`Sodax`, feature and chain folders, relay) | [`sdk`](packages/sdk/AGENTS.md) |
 | `packages/wallet-sdk-core`, `packages/wallet-sdk-react` (signers, connectors) | [`core`](packages/wallet-sdk-core/AGENTS.md), [`react`](packages/wallet-sdk-react/AGENTS.md) |
 | `packages/dapp-kit` (React Query hooks) | [`dapp-kit`](packages/dapp-kit/AGENTS.md) |
@@ -21,7 +20,7 @@ This file routes. Rules that a tool can check are lints, types, tests or `check:
 
 ## Use the skill for these jobs
 
-- New token: `.claude/skills/add-token/`. New chain: `.claude/skills/add-chain/`. New wallet or signer mode: `.claude/skills/add-wallet-provider/`. New SDK feature or service: `.claude/skills/add-feature/`. Do not wire these by hand: each touches lists in several packages.
+- New chain: `.claude/skills/add-chain/`. New wallet or signer mode: `.claude/skills/add-wallet-provider/`. New SDK feature or service: `.claude/skills/add-feature/`. Do not wire these by hand: each touches lists in several packages.
 - Replace a heavy chain library: `.claude/skills/slim-dependency/`.
 - Hand-written `docs/` page or `apps/docs-examples`: `.claude/skills/write-docs/`, reviewed with `.claude/skills/review-docs/`. If the page needs an SDK change, open an issue instead of making it.
 - Review an SDK change: `.claude/skills/review-core-sdk/`.
@@ -46,6 +45,8 @@ This file routes. Rules that a tool can check are lints, types, tests or `check:
 
 ## Traps
 
+- A new token goes in its chain's map in `packages/types/src/chains/tokens.ts` and in the lists the request names; `pnpm --filter @sodax/types test` says what is missing. Never re-case a non-EVM address.
+- Never edit `CONFIG_VERSION` by hand: `scripts/bump-versions.sh` derives it.
 - Apps and typechecks read packages from `dist/`: run `pnpm build:packages` first, and again after changing a package.
 - After changing what a package exports: `pnpm build:packages && pnpm update:api`, then commit `public-api.txt`.
 - A package `src/` change fails Docs Drift unless a related page listed in `scripts/docs-pages-map.json` or the package README changes too. JSDoc and `packages/skills` do not count.
