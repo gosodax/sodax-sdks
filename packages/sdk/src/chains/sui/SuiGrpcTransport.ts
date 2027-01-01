@@ -67,7 +67,7 @@ export class SuiGrpcTransport implements SuiTransport {
 
   /**
    * The gRPC client is most of Sui's download, so an app loads it with the first read. A failed load is retried.
-   * `deadline` ends the wait for a download that stalls.
+   * `deadline` ends the wait for a download that stalls. The pending import stays: asking again joins the same download.
    */
   private loadClient(deadline?: AbortSignal): Promise<SuiGrpcClient> {
     this.client ??= import('@mysten/sui/grpc')
@@ -168,11 +168,13 @@ export class SuiGrpcTransport implements SuiTransport {
 
   async waitForTransaction(params: SuiWaitForTransactionParams): Promise<SuiRawTransactionReceipt> {
     // `pollSchedule` holds absolute offsets and repeats its last interval, so `[0, n]` polls now, then every `n` ms.
-    const client = await this.loadClient(AbortSignal.timeout(params.timeoutMs));
+    const deadline = AbortSignal.timeout(params.timeoutMs);
+    const client = await this.loadClient(deadline);
     const result = await client.core.waitForTransaction({
       digest: params.digest,
       include: { effects: true },
       timeout: params.timeoutMs,
+      signal: deadline,
       pollSchedule: [0, Math.max(1, params.pollingIntervalMs)],
     });
 

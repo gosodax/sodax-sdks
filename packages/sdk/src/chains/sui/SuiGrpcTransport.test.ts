@@ -320,6 +320,8 @@ describe('SuiGrpcTransport.waitForTransaction', () => {
       digest: TX_DIGEST,
       include: { effects: true },
       timeout: 15_000,
+      // Started before the client loads, so loading and polling share the one limit.
+      signal: expect.any(AbortSignal),
       pollSchedule: [0, 500],
     });
 
