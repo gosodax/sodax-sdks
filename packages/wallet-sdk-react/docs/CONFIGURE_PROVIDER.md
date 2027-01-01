@@ -132,7 +132,7 @@ const wallets: SodaxChainWallets = {
 - Each path `@sodax/wallet-sdk-react/xchains/<chain>` exports `<chain>Wallets`, named after the chain type in lower case: `evmWallets`, `solanaWallets`, `stellarWallets` and so on. The slot is the chain type in upper case, as in `SodaxWalletConfig`.
 - `.with(settings)` takes what the same slot of `SodaxWalletConfig` takes, so the rest of this page applies to both providers. Called again, it keeps the earlier settings and replaces each field it is given as a whole.
 - Every hook works the same under both providers, and a user who connected under one stays connected under the other.
-- `wallets` is captured on mount, like `config`. To add a chain type later, for example one you load with `import()`, pass it under a new `key`. This remounts the provider and everything inside it.
+- `wallets` is captured on mount, like `config`. List every chain type your users may be connected to from the first mount: as with `config`, the saved connection of a chain type that is not listed is deleted. Adding a chain type later takes a new `key`, which remounts everything inside the provider, and its users connect again after each page reload.
 
 Which one to use: `SodaxChainWalletsProvider` when your app knows its chain types, which also makes it load faster. `SodaxWalletProvider` when it offers every chain type, or picks them from data at run time. Mount one of them, not both.
 

@@ -94,6 +94,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
 - `<chain>Wallets` comes from `@sodax/wallet-sdk-react/xchains/<chain>`, the chain type in lower case. The slot is the chain type in upper case.
 - `.with(settings)` takes the value of that slot in `SodaxWalletConfig`. Never pass settings as the slot itself: `{ EVM: { ssr: true } }` is a type error and throws on mount.
+- List every chain type from the first mount. Do not add one later with `import()` and a new `key`: mounting without a chain type deletes its saved connection, so its users connect again after each page reload.
 - Mount one of the two providers, never both. Keep `SodaxWalletProvider` when the app offers every chain type or picks them from data at run time.
 
 Wherever another recipe shows `SodaxWalletProvider config={…}`, the same settings go in `.with()`.
