@@ -64,7 +64,7 @@ Turbopack cycle, so the build succeeds.
   prerendered HTML for expected Stacks principal hex values.
 
 - `/client` — **client component.** Exercises the Turbopack browser
-  bundle of the full provider stack (`SodaxProvider`, `SodaxWalletProvider`,
+  bundle of the full provider stack (`SodaxProvider`, `SodaxChainWalletsProvider`,
   `QueryClientProvider`) and all 9 chain connectors. Turbopack produces
   server and client bundles separately and could in theory have
   different scope-hoisting outcomes, so we test both.

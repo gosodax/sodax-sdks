@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { ChainKeys, type IBitcoinWalletProvider } from '@sodax/types';
+import { ChainKeys, type ChainType, type IBitcoinWalletProvider } from '@sodax/types';
 import { XConnector } from './core/index.js';
 import type { SodaxWalletConfig } from './types/config.js';
 import { BitcoinXConnector, BitcoinXService } from './xchains/bitcoin/index.js';
@@ -49,7 +49,11 @@ vi.mock('@sodax/wallet-sdk-core', async importOriginal => {
   };
 });
 
-import { chainRegistry, createChainServices, type StoreAccessor } from './chainRegistry.js';
+import { chainRegistry } from './chainRegistry.js';
+import { createChainServices as createServices, type StoreAccessor } from './chainWallets.js';
+
+const createChainServices = (walletConfig: SodaxWalletConfig, getStore: StoreAccessor) =>
+  createServices(walletConfig, chainRegistry, getStore);
 
 const makeStore = (walletConfig?: SodaxWalletConfig): StoreAccessor =>
   vi.fn(() => ({
@@ -62,16 +66,8 @@ const makeStore = (walletConfig?: SodaxWalletConfig): StoreAccessor =>
     walletConfig,
   }));
 
-// chainRegistry is Record<string, ChainServiceFactory>, so under
-// noUncheckedIndexedAccess every keyed access is possibly undefined — narrow once here.
-const getChainEntry = (key: string) => {
-  const entry = chainRegistry[key];
-  if (!entry) throw new Error(`expected chainRegistry entry for ${key}`);
-  return entry;
-};
-
-const getWalletProviderFactory = (key: string) => {
-  const { createWalletProvider } = getChainEntry(key);
+const getWalletProviderFactory = (key: ChainType) => {
+  const { createWalletProvider } = chainRegistry[key];
   if (!createWalletProvider) throw new Error(`expected ${key} wallet provider factory`);
   return createWalletProvider;
 };
@@ -224,19 +220,19 @@ describe('createChainServices', () => {
 
 describe('chainRegistry — defaults forwarding to provider constructors', () => {
   it('BITCOIN forwards `defaults` to all 4 connectors, and undefined when the entry omits them', () => {
-    const withDefaults = getChainEntry('BITCOIN').defaultConnectors({
+    const withDefaults = chainRegistry.BITCOIN.defaultConnectors?.({
       BITCOIN: {
         chains: {
           [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: 'https://mempool.space/api', defaults: { defaultFinalize: true } },
         },
       },
     });
-    const withoutDefaults = getChainEntry('BITCOIN').defaultConnectors({
+    const withoutDefaults = chainRegistry.BITCOIN.defaultConnectors?.({
       BITCOIN: { chains: { [ChainKeys.BITCOIN_MPC_MAINNET]: { rpcUrl: 'https://mempool.space/api' } } },
     });
 
-    expect(withDefaults.map(defaultsOf)).toEqual(Array(4).fill({ defaultFinalize: true }));
-    expect(withoutDefaults.map(defaultsOf)).toEqual(Array(4).fill(undefined));
+    expect(withDefaults?.map(defaultsOf)).toEqual(Array(4).fill({ defaultFinalize: true }));
+    expect(withoutDefaults?.map(defaultsOf)).toEqual(Array(4).fill(undefined));
   });
 
   it('forwards `defaults` to the service-backed Injective, Stellar and NEAR providers', () => {
@@ -323,8 +319,8 @@ describe('chainRegistry — rpcUrl/network forwarding to XService.getInstance', 
       NEAR: { chains: { [ChainKeys.NEAR_MAINNET]: { rpcUrl: 'https://near.example' } } },
     };
 
-    getChainEntry('BITCOIN').createService(walletConfig);
-    getChainEntry('NEAR').createService(walletConfig);
+    chainRegistry.BITCOIN.createService(walletConfig);
+    chainRegistry.NEAR.createService(walletConfig);
 
     expect(bitcoin).toHaveBeenCalledWith('https://mempool.example/api');
     expect(near).toHaveBeenCalledWith('https://near.example');
@@ -344,11 +340,11 @@ describe('chainRegistry — rpcUrl/network forwarding to XService.getInstance', 
       client: { baseUrl: 'https://api.hiro.so' },
     };
 
-    getChainEntry('INJECTIVE').createService({
+    chainRegistry.INJECTIVE.createService({
       INJECTIVE: { chains: { [ChainKeys.INJECTIVE_MAINNET]: injectiveEntry } },
     });
-    getChainEntry('STACKS').createService({ STACKS: { chains: { [ChainKeys.STACKS_MAINNET]: stacksEntry } } });
-    getChainEntry('STACKS').createService({ STACKS: { chains: { [ChainKeys.STACKS_MAINNET]: 'mainnet' } } });
+    chainRegistry.STACKS.createService({ STACKS: { chains: { [ChainKeys.STACKS_MAINNET]: stacksEntry } } });
+    chainRegistry.STACKS.createService({ STACKS: { chains: { [ChainKeys.STACKS_MAINNET]: 'mainnet' } } });
 
     expect(injective).toHaveBeenCalledWith(injectiveEntry);
     expect(stacks).toHaveBeenNthCalledWith(1, stacksEntry);
@@ -357,7 +353,7 @@ describe('chainRegistry — rpcUrl/network forwarding to XService.getInstance', 
 
   it('STELLAR passes horizonRpcUrl + sorobanRpcUrl as separate args, undefined when the entry is omitted', () => {
     const spy = vi.spyOn(StellarXService, 'getInstance').mockReturnValue({} as never);
-    getChainEntry('STELLAR').createService({
+    chainRegistry.STELLAR.createService({
       STELLAR: {
         chains: {
           [ChainKeys.STELLAR_MAINNET]: {
@@ -367,7 +363,7 @@ describe('chainRegistry — rpcUrl/network forwarding to XService.getInstance', 
         },
       },
     });
-    getChainEntry('STELLAR').createService({ STELLAR: {} });
+    chainRegistry.STELLAR.createService({ STELLAR: {} });
 
     expect(spy).toHaveBeenNthCalledWith(1, 'https://horizon.example', 'https://soroban.example');
     expect(spy).toHaveBeenNthCalledWith(2, undefined, undefined);
@@ -511,7 +507,7 @@ describe('chainRegistry — XRP connector discovery', () => {
       setWalletProvider: vi.fn(),
       walletConfig: undefined,
     }));
-    await getChainEntry('XRP').discoverConnectors?.({} as never, store);
+    await chainRegistry.XRP.discoverConnectors?.({} as never, store);
     return { connector, setXConnectors };
   };
 

@@ -2,8 +2,8 @@
 
 `@sodax/wallet-sdk-react` ships a **two-tier export surface**:
 
-- **Barrel** — `import { useXConnect, type IXConnector } from '@sodax/wallet-sdk-react'` exposes hooks, types, the abstract `XConnector` base, and `<SodaxWalletProvider>`.
-- **Sub-path** — `import { XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin'` exposes concrete connector / service classes for advanced use (`instanceof` checks, calling chain-specific methods).
+- **Barrel** — `import { useXConnect, type IXConnector } from '@sodax/wallet-sdk-react'` exposes hooks, types, the abstract `XConnector` base, and the two providers.
+- **Sub-path** — `@sodax/wallet-sdk-react/xchains/<chain>` exposes one chain type's wallets: `bitcoinWallets` for [`SodaxChainWalletsProvider`](./CONFIGURE_PROVIDER.md#load-only-the-wallet-code-you-use), and concrete connector / service classes such as `XverseXConnector` for advanced use (`instanceof` checks, calling chain-specific methods).
 
 The split is deliberate: keeping concrete classes off the barrel prevents accidental coupling to internal implementations and lets the SDK refactor chain code without breaking consumers.
 
@@ -26,7 +26,7 @@ Three reasons:
 
 **1. Coupling control.** A consumer that imports `EvmXConnector` from the barrel implicitly depends on a concrete class. Six months later when the SDK refactors how EVM connectors are constructed (e.g. moves from one connector class per wagmi connector to a polymorphic dispatcher), every consumer that did the deep dependency breaks. Forcing `instanceof` users to deep-import makes the dependency explicit and visible to the SDK author at refactor time.
 
-**2. Tree-shaking efficiency.** The barrel re-exports hooks and types only — small surface area, small bundle. Consumers who never touch `XverseXConnector` don't pay its cost. Sub-path imports pull only the chain they reference.
+**2. Bundle size.** The hooks on the barrel hold no chain's wallet code, and a sub-path brings only the chain it names. `SodaxWalletProvider` is the exception: it works with any config, so it brings every chain type. An app that mounts `SodaxChainWalletsProvider` instead holds only the chain types it lists.
 
 **3. AI agent / IDE intent signal.** Code reviewers and autocomplete see at a glance whether a file is using "everyday hooks" (barrel) or "chain-specific advanced features" (deep import). The latter typically warrants a closer look.
 
@@ -36,12 +36,13 @@ Three reasons:
 
 ### Barrel (`@sodax/wallet-sdk-react`)
 
-Everything in `src/index.ts` — hooks, utils, types, interfaces, the `<SodaxWalletProvider>` component, and the abstract `XConnector` / `XService` base classes:
+Everything in `src/index.ts` — hooks, utils, types, interfaces, the `<SodaxWalletProvider>` and `<SodaxChainWalletsProvider>` components, and the abstract `XConnector` / `XService` base classes:
 
 ```typescript
 // ✅ Barrel imports
 import {
   SodaxWalletProvider,
+  SodaxChainWalletsProvider,
   useXConnect,
   useXAccount,
   useWalletProvider,
@@ -59,10 +60,11 @@ import {
 
 ### Sub-paths (`@sodax/wallet-sdk-react/xchains/<chain>`)
 
-Concrete classes — one barrel per chain folder:
+The chain type's wallet entry and its concrete classes — one barrel per chain folder:
 
 ```typescript
 // ✅ Sub-path imports
+import { evmWallets } from '@sodax/wallet-sdk-react/xchains/evm'; // every path has <chain>Wallets
 import { EvmXConnector, EvmXService, createWagmiConfig } from '@sodax/wallet-sdk-react/xchains/evm';
 import { SolanaXConnector, SolanaXService } from '@sodax/wallet-sdk-react/xchains/solana';
 import { SuiXConnector, SuiXService } from '@sodax/wallet-sdk-react/xchains/sui';
@@ -111,6 +113,7 @@ If a cross-cutting type genuinely needs to be available from the barrel (typing 
 ```typescript
 export default defineConfig({
   ...sharedOptions, // Format, target and declarations, from tsdown.base.mts at the repository root.
+  unbundle: true, // One file per module.
   entry: {
     index: 'src/index.ts',
     'solana-wallet-adapter/index': 'src/solana-wallet-adapter/index.tsx',
@@ -121,7 +124,7 @@ export default defineConfig({
 });
 ```
 
-The build ships ES modules only. Entry points share chunks, so `instanceof XverseXConnector` works regardless of which entry the connector was imported from. Dependencies and peer dependencies stay external; only the private `@sodax/*-sdk` packages are bundled.
+The build ships ES modules only, one file per source module. Turbopack keeps every import of a file it loads, so one file shared by several chain types would bring them all into an app. Entry points import the same files, so `instanceof XverseXConnector` works regardless of which entry the connector was imported from. Dependencies and peer dependencies stay external; only the private `@sodax/*-sdk` packages are bundled.
 
 One pass writes the JavaScript and the `.d.ts` files of every entry. TypeScript 7 generates the declarations.
 
@@ -171,19 +174,19 @@ Two fields work together to support modern bundlers and legacy `moduleResolution
 | `exports['./xchains/*']` | Same | Wildcard maps `@sodax/wallet-sdk-react/xchains/<chain>` to the matching `dist/xchains/<chain>/index.mjs` |
 | `typesVersions['xchains/*']` | TypeScript with `moduleResolution: "node"` (legacy) | Fallback for TS configs that don't honor the `exports` field's `types` condition |
 | `exports['./privy']` | Same | The opt-in Privy email login (`privy()` for `EVM.privy`). The only entry that imports `@privy-io/react-auth`, an optional peer — see [`WALLET_PRIVY.md`](./WALLET_PRIVY.md) |
-| `exports['./solana-wallet-adapter']` | Same | A side-effect import that makes `@solana/wallet-adapter-react` hooks work inside `SodaxWalletProvider`. The only entry that imports that package, an optional peer — see [`CONFIGURE_PROVIDER.md`](./CONFIGURE_PROVIDER.md#using-solanas-own-hooks). Listed in `sideEffects`, so bundlers keep it |
+| `exports['./solana-wallet-adapter']` | Same | A side-effect import that makes `@solana/wallet-adapter-react` hooks work inside the provider. The only entry that imports that package, an optional peer — see [`CONFIGURE_PROVIDER.md`](./CONFIGURE_PROVIDER.md#using-solanas-own-hooks). Listed in `sideEffects`, so bundlers keep it |
 
 Modern projects with `"moduleResolution": "bundler"` or `"node16"` only need `exports`. `typesVersions` ensures sub-path types resolve for older configs that still see `@sodax/wallet-sdk-react/xchains/bitcoin` as a path traversal.
 
 If a consumer reports "Cannot find module" for sub-paths in TypeScript, check their `tsconfig.json` `moduleResolution` setting first.
 
-`./privy` is guarded after every build by `scripts/check-privy-isolation.mjs`: no emitted file outside `dist/privy/` may import `@privy-io/*`. With `splitting: true`, a single value import of Privy from a module the main entry also reaches would land in a shared chunk and break every partner who has not installed Privy — keep Privy imports inside `src/privy/`, and `import type` anywhere else. `scripts/check-dist-optional-peers.mjs` applies the same rule to every optional peer, `@solana/web3.js` and `@solana/wallet-adapter-react` included, but lets declarations reference them.
+`./privy` is guarded after every build by `scripts/check-privy-isolation.mjs`: no emitted file outside `dist/privy/` may import `@privy-io/*`. A single value import of Privy from a module the main entry also reaches would break every partner who has not installed Privy — keep Privy imports inside `src/privy/`, and `import type` anywhere else. `scripts/check-dist-optional-peers.mjs` applies the same rule to every optional peer, `@solana/web3.js` and `@solana/wallet-adapter-react` included, but lets declarations reference them.
 
 ---
 
 ## `instanceof` semantics across entry points
 
-Class identity is preserved across barrel and sub-path entries because the build emits shared chunks:
+Class identity is preserved across barrel and sub-path entries because every entry imports the same file:
 
 ```typescript
 import { XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin';
@@ -191,7 +194,7 @@ const connectors = useXConnectors({ xChainType: 'BITCOIN' });
 const xverse = connectors.find(c => c instanceof XverseXConnector); // ✅ may be true
 ```
 
-The package is ESM-only — browser apps (Vite, Next.js) and Node consumers both resolve through the same `.mjs` chunks, so `instanceof` holds regardless of whether the connector was imported via the barrel or via a sub-path.
+The package is ESM-only — browser apps (Vite, Next.js) and Node consumers both resolve through the same `.mjs` files, so `instanceof` holds regardless of whether the connector was imported via the barrel or via a sub-path.
 
 ---
 

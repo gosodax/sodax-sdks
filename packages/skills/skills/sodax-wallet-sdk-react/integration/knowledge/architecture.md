@@ -21,7 +21,7 @@ Hooks always operate on `XService` / `XConnector` — never directly on a chain 
 
 ## The provider mount tree
 
-`<SodaxWalletProvider config={...}>` mounts only the chain-type slots present in `config`. The internal nesting order is fixed:
+`<SodaxWalletProvider config={...}>` mounts only the chain-type slots present in `config`. `<SodaxChainWalletsProvider wallets={...}>` does the same for the chain types in `wallets`, and the app's bundle holds no other chain type's code (see [`recipes/setup.md`](./recipes/setup.md#load-only-the-wallet-code-the-app-uses)). The internal nesting order is fixed:
 
 ```
 <WalletConfigProvider value={frozenConfig}>
@@ -39,7 +39,7 @@ Hooks always operate on `XService` / `XConnector` — never directly on a chain 
 
 Three things to internalize:
 
-1. **Slot opt-in is real.** Omitting `config.SOLANA` means the Solana wallet adapter is **not** in the React tree at all — zero runtime cost, smaller bundle. `useXConnectors({ xChainType: 'SOLANA' })` returns `[]` and logs a one-time warning. Apps that only use EVM should pass only `{ EVM: {...} }`.
+1. **Slot opt-in is real.** Omitting `config.SOLANA` means the Solana wallet adapter is **not** in the React tree at all. Its code is still in the bundle, unless the app mounts `SodaxChainWalletsProvider`. `useXConnectors({ xChainType: 'SOLANA' })` returns `[]` and logs a one-time warning. Apps that only use EVM should pass only `{ EVM: {...} }`.
 2. **Provider-managed vs registered chains.** EVM/Solana/Sui have native React adapters and need a provider tree node. Every other family registers its `XService` at mount time via `useInitChainServices` — no provider node, no React context for the underlying SDK.
 3. **`QueryClientProvider` must wrap `<SodaxWalletProvider>`.** v2 does *not* mount a `QueryClient` internally (v1 did). `useXConnect`, `useXSignMessage`, batch hooks all depend on React Query — without an outer `QueryClientProvider` they throw at runtime, not at type-check.
 
@@ -162,7 +162,8 @@ The wallet provider is `undefined` until the user is connected on that chain fam
 
 ```
 src/
-├── SodaxWalletProvider.tsx     # Root provider — mounts slots conditionally
+├── SodaxWalletProvider.tsx     # Root provider — every chain type's code, mounts the slots in `config`
+├── SodaxChainWalletsProvider.tsx # Root provider — only the code of the chain types in `wallets`
 ├── core/                       # XService + XConnector abstract base classes
 ├── context/                    # WalletConfigContext (frozen config injection)
 ├── hooks/                      # All public `useXxx` hooks (read-only)
@@ -172,7 +173,7 @@ src/
 ├── providers/                  # Per-chain-type React provider implementations
 ├── privy/                      # Privy email login; sub-path import: '@sodax/wallet-sdk-react/privy'
 │                               # The only code that imports the optional peer @privy-io/react-auth
-└── xchains/<chain>/            # Per-chain XService + XConnector implementations
+└── xchains/<chain>/            # Per-chain `<chain>Wallets` entry, XService + XConnector implementations
     │                           # Sub-path import: '@sodax/wallet-sdk-react/xchains/<chain>'
     └── ...                     # Auto-discovered by the build; not re-exported from barrel
 ```

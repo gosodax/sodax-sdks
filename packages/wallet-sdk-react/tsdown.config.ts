@@ -14,7 +14,9 @@ const chainEntries = readdirSync('src/xchains').flatMap(chain =>
 
 export default defineConfig({
   ...sharedOptions,
-  // Entry points share chunks, so `instanceof XverseXConnector` works when imported from the barrel or a sub-path.
+  // One file per module. Turbopack keeps every import of a file it loads, so a file shared by chain types would bring
+  // them all; and each `'use client'` stays on its own module, so Server Components can import the sub-paths.
+  unbundle: true,
   entry: {
     index: 'src/index.ts',
     'solana-wallet-adapter/index': 'src/solana-wallet-adapter/index.tsx',

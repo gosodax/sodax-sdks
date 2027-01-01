@@ -5,7 +5,7 @@ import Providers from './providers';
 
 export const metadata = { title: 'sodax next16 repro' };
 
-// Match the runtime SodaxWalletProvider — pass no `EVM.chains`, so both this
+// Match the runtime SodaxChainWalletsProvider — pass no `EVM.chains`, so both this
 // SSR-side wagmi config and the client-side one created inside the provider
 // use the SDK's default EVM chain set + transports. Single source of truth =
 // no cookie/runtime drift on wagmi version bumps or new chains.

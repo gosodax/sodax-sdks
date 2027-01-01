@@ -6,3 +6,4 @@ export type { BtcWalletAddressType } from '@sodax/types';
 export { OKXXConnector } from './OKXXConnector.js';
 export { BitcoinHanaXConnector } from './BitcoinHanaXConnector.js';
 export { useBitcoinXConnectors } from './useBitcoinXConnectors.js';
+export { bitcoinWallets } from './wallets.js';

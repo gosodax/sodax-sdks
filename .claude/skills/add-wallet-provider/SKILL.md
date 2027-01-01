@@ -18,11 +18,11 @@ description: 'Use when adding a WALLET to the SODAX SDK for a chain that is ALRE
 | A new **signing-config variant** on an existing core provider (e.g. add a mnemonic mode) | `wallet-sdk-core` only | **Case B** |
 | A whole **new chain** (its first provider + connector) | all packages | **STOP → `add-chain`** |
 
-The wallet layer is two independent slices: **wallet-sdk-core** signs/broadcasts (`I<Chain>WalletProvider` over `BaseWalletProvider`); **wallet-sdk-react** connects the browser wallet (`XConnector`) and exposes it to React via `chainRegistry.ts`. Most "add a wallet" tasks are Case A.
+The wallet layer is two independent slices: **wallet-sdk-core** signs/broadcasts (`I<Chain>WalletProvider` over `BaseWalletProvider`); **wallet-sdk-react** connects the browser wallet (`XConnector`) and exposes it to React via the chain type's entry, `xchains/<chain>/wallets.ts`. Most "add a wallet" tasks are Case A.
 
 ## Case A — a new wallet for an existing chain (`wallet-sdk-react` only)
 
-**First read the chain's `chainRegistry.ts` entry and match its *shape* — the names below are examples, so a chain not listed still maps by its registry shape, and it decides whether you write a new class at all:**
+**First read the chain's `xchains/<chain>/wallets.ts` entry and match its *shape* — the names below are examples, so a chain not listed still maps by the shape of its entry, and it decides whether you write a new class at all:**
 
 | Chain(s) | Pattern | Add a wallet by |
 | --- | --- | --- |
@@ -30,13 +30,13 @@ The wallet layer is two independent slices: **wallet-sdk-core** signs/broadcasts
 | Injective, Stacks | **one** connector class, multiple parameterized **instances** | add an instance — Injective `new InjectiveXConnector('Name', Wallet.X)`, Stacks add to `STACKS_PROVIDERS` — usually **no new class** |
 | Stellar, NEAR | runtime **discovery** via an aggregator (`discoverConnectors`) | the wallet set comes from the Stellar Wallets Kit / NEAR wallet-selector — support is added through the aggregator, not a hand-written connector |
 | EVM, Solana, Sui | **provider-managed** (native SDK) | not Case A — see the caveat |
-| Tron | **one** `TronXConnector` (id `TronLink`): TIP-6963 discovery that prefers TronLink, else another announcing wallet, else `window.tron` / `window.tronLink` | no per-wallet choice yet — offering several Tron wallets needs the connector to expose each announcement, and a custom connector must extend `TronXConnector` (the registry's `signMessage` / `createWalletProvider` check `instanceof`); ask first |
+| Tron | **one** `TronXConnector` (id `TronLink`): TIP-6963 discovery that prefers TronLink, else another announcing wallet, else `window.tron` / `window.tronLink` | no per-wallet choice yet — offering several Tron wallets needs the connector to expose each announcement, and a custom connector must extend `TronXConnector` (the entry's `signMessage` / `createWalletProvider` check `instanceof`); ask first |
 
 **Writing a connector** (Bitcoin pattern): `src/xchains/<chain>/<Wallet>XConnector.ts` extending the chain's connector base (e.g. `BitcoinXConnector`, itself extending `XConnector`). Implement the base's abstract methods — for Bitcoin: `connect()`, `disconnect()`, `getWalletProvider()`, `recreateWalletProvider(xAccount)` — plus `isInstalled` / `installUrl`. It builds the matching `I<Chain>WalletProvider` from `wallet-sdk-core`, forwarding `this.defaults`. Keep the connector `id` and install metadata **stable** — they key persisted connections and the modal.
 
-**Tests** — `<Wallet>XConnector.test.ts` covering `connect` / `disconnect` / `isInstalled` / `installUrl`; extend `chainRegistry.test.ts` only if registry behavior changed.
+**Tests** — `<Wallet>XConnector.test.ts` covering `connect` / `disconnect` / `isInstalled` / `installUrl`; extend `chainRegistry.test.ts` only if the entry's behavior changed.
 
-**Provider-managed caveat (EVM / Solana / Sui):** their connectors come from the native SDK (wagmi / the bundled Solana wallet adapter / dapp-kit) through the `providers/<chain>/` Hydrator — `defaultConnectors` is `[]` and ignored. To support another EVM wallet, add it through the native connector config (a wagmi connector, or `EVM.walletConnect`), not a new `XConnector`.
+**Provider-managed caveat (EVM / Solana / Sui):** their connectors come from the native SDK (wagmi / the bundled Solana wallet adapter / dapp-kit) through the `providers/<chain>/` Hydrator — the entry has a `Provider` and no `defaultConnectors`. To support another EVM wallet, add it through the native connector config (a wagmi connector, or `EVM.walletConnect`), not a new `XConnector`.
 
 ## Case B — a new signing variant on an existing core provider
 

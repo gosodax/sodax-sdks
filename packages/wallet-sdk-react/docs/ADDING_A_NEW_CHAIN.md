@@ -1,6 +1,6 @@
 # Adding a New Chain
 
-This document is the contributor workflow for onboarding a new chain family (e.g. Aptos, Cosmos, …) into `@sodax/wallet-sdk-react`. Most steps are mechanical because the central abstractions (`ChainMeta`, `chainRegistry`, sub-path exports) auto-derive downstream types — adding a chain is mostly **filling in entries**, not rewriting hooks.
+This document is the contributor workflow for onboarding a new chain family (e.g. Aptos, Cosmos, …) into `@sodax/wallet-sdk-react`. Most steps are mechanical because the central abstractions (`ChainMeta`, wallet entries, sub-path exports) auto-derive downstream types — adding a chain is mostly **filling in entries**, not rewriting hooks.
 
 Prerequisite: read [`ARCHITECTURE.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/ARCHITECTURE.md) first, especially the [Provider-managed vs non-provider](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/ARCHITECTURE.md#provider-managed-vs-non-provider-chains) split — that decision drives the rest of this guide.
 
@@ -12,7 +12,7 @@ Prerequisite: read [`ARCHITECTURE.md`](https://github.com/gosodax/sodax-sdks/blo
 4. [Step 3 — `XService` + `XConnector` in `xchains/<chain>/`](#step-3--xservice--xconnector-in-xchainschain)
 5. [Step 4 — `xchains/<chain>/index.ts` barrel for sub-path export](#step-4--xchainschainindexts-barrel-for-sub-path-export)
 6. [Step 5 — `ChainMeta` entry in `types/config.ts`](#step-5--chainmeta-entry-in-typesconfigts)
-7. [Step 6 — register in `chainRegistry`](#step-6--register-in-chainregistry)
+7. [Step 6 — the wallet entry](#step-6--the-wallet-entry)
 8. [Step 7 — provider-managed only — Provider/Hydrator/Actions trio](#step-7--provider-managed-only--providerhydratoractions-trio)
 9. [Step 8 — barrel surface (`src/index.ts`)](#step-8--barrel-surface-srcindexts)
 10. [Step 9 — tests](#step-9--tests)
@@ -22,19 +22,19 @@ Prerequisite: read [`ARCHITECTURE.md`](https://github.com/gosodax/sodax-sdks/blo
 
 ## Decision tree — provider-managed or not?
 
-Set `providerManaged: true` if **any** of these is true:
+Make the chain provider-managed (its entry has a `Provider`) if **any** of these is true:
 
 - The chain ships a React adapter library (wagmi, `@mysten/dapp-kit-react`, etc.) that you want to use.
 - The wallet-side SDK requires a long-lived React context to register handlers and survive component re-renders.
 - Wallet discovery is reactive (EIP-6963 announcements, dynamic adapter registration) and you want components to re-render automatically.
 
-Set `providerManaged: false` if:
+Leave `Provider` out if:
 
 - You can probe `window.<wallet>` synchronously per-call.
 - Connection lifecycle is short-lived (call `connect()`, get an account back, no React context needed).
 - The native SDK is plain TS classes/functions with no React glue (e.g. `sats-connect`).
 
-**Mixing** — you can have a non-provider chain whose `discoverConnectors` is async (Stellar). That's still `providerManaged: false` because the connectors are static after discovery; the React adapter pattern isn't used.
+**Mixing** — you can have a non-provider chain whose `discoverConnectors` is async (Stellar). That's still a non-provider chain because the connectors are static after discovery; the React adapter pattern isn't used.
 
 ---
 
@@ -181,6 +181,7 @@ Create the barrel that powers `@sodax/wallet-sdk-react/xchains/aptos`:
 // src/xchains/aptos/index.ts
 export { AptosXService } from './AptosXService.js';
 export { AptosWalletXConnector } from './AptosXConnector.js';
+export { aptosWallets } from './wallets.js'; // from Step 6
 ```
 
 `tsdown.config.ts` already picks up every `src/xchains/<chain>/index.ts` — **no config edit needed**. The sub-path export will resolve as `@sodax/wallet-sdk-react/xchains/aptos`.
@@ -233,19 +234,25 @@ export type AptosTypeConfig = ChainTypeConfig<'APTOS'>;
 
 ---
 
-## Step 6 — register in `chainRegistry`
+## Step 6 — the wallet entry
 
-Add an entry to [`chainRegistry`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts). If the chain's barrel exports a hook, import the service and connector from their own files: hooks reach the registry through the store, so the barrel would close an import cycle and fail `pnpm check:circular-deps`.
+Write the entry in `src/xchains/aptos/wallets.ts`, export it from the barrel of Step 4, and list it in [`chainRegistry`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts), which gives `SodaxWalletProvider` every chain type (`checkTs` fails until you do). Import the service and connector from their own files, not from the barrel, or `pnpm check:circular-deps` fails.
+
+Nothing outside `src/xchains/aptos/` and `src/providers/aptos/` may import the chain's code at run time. Hooks and the store read the entry from the store instead. Otherwise every app pays for Aptos, and `pnpm check:app-bundles` fails.
 
 ### Non-provider chain
 
 ```typescript
-APTOS: defineChain({
+'use client';
+
+export const aptosWallets = chainWallets({
+  chainType: 'APTOS',
+  marker: 'sodax:wallets:aptos',
+  settings: {},
   createService: walletConfig =>
     AptosXService.getInstance({ rpcUrl: getRpcUrl(walletConfig?.APTOS?.chains?.[ChainKeys.APTOS_MAINNET]) }),
   displayName: 'Aptos',
   defaultConnectors: () => [new AptosWalletXConnector()],
-  providerManaged: false,
   // Optional — provide createActions if signMessage needs custom dispatch (Bitcoin's BIP-322/ECDSA)
   createActions: (service, getStore) => ({
     ...createDefaultActions('APTOS', service, getStore),
@@ -269,26 +276,30 @@ APTOS: defineChain({
     service.setXConnectors(connectors);
     getStore().setXConnectors('APTOS', connectors);
   },
-}),
+  // Optional — provide reconnect if the wallet library must connect again after a page reload
+});
 ```
 
 ### Provider-managed chain
 
 ```typescript
-APTOS: defineChain({
+'use client';
+
+export const aptosWallets = chainWallets({
+  chainType: 'APTOS',
+  marker: 'sodax:wallets:aptos',
+  settings: {},
   createService: () => AptosXService.getInstance(),
   displayName: 'Aptos',
-  defaultConnectors: () => [],   // ignored — connectors come from the React adapter
-  providerManaged: true,
-  // No createActions / createWalletProvider — the Hydrator handles both.
-}),
+  Provider: AptosProvider, // from Step 7; its Hydrator and Actions do the rest
+});
 ```
 
 ---
 
 ## Step 7 — provider-managed only — Provider/Hydrator/Actions trio
 
-Skip this step for `providerManaged: false`.
+Skip this step for a chain without a `Provider`.
 
 Create `packages/wallet-sdk-react/src/providers/aptos/`:
 
@@ -371,15 +382,7 @@ useEffect(() => {
 return null;
 ```
 
-### Mount in `SodaxWalletProvider.tsx`
-
-```tsx
-{frozen.APTOS && (
-  <AptosProvider config={frozen.APTOS}>
-    {content}
-  </AptosProvider>
-)}
-```
+The entry's `Provider` is mounted for you when the app enables the chain type. Providers nest in the order of `ChainTypeArr`, the first outermost.
 
 ---
 
@@ -422,7 +425,8 @@ Before opening a PR, walk through each item:
 - [ ] `pnpm build:packages` produces `dist/xchains/aptos/index.{mjs,d.ts}`.
 - [ ] `import { AptosXService } from '@sodax/wallet-sdk-react/xchains/aptos'` resolves in a consumer app.
 - [ ] `import { AptosXService } from '@sodax/wallet-sdk-react'` is **not** available (intentional — concrete classes stay behind deep imports).
-- [ ] Adding `APTOS: {}` to `SodaxWalletConfig` mounts the chain; omitting the slot skips it.
+- [ ] Adding `APTOS: {}` to `SodaxWalletConfig`, or `APTOS: aptosWallets` to `SodaxChainWalletsProvider`, mounts the chain; omitting the slot skips it.
+- [ ] `pnpm check:app-bundles` passes.
 - [ ] `useEnabledChains()` includes `'APTOS'` only when the slot is present.
 - [ ] Connect → disconnect cycle updates `xConnections.APTOS` correctly; `localStorage` persists.
 - [ ] On reload, `cleanupDisabledConnections` removes `xConnections.APTOS` if the slot is later removed.
@@ -432,7 +436,7 @@ Before opening a PR, walk through each item:
 
 ## Related docs
 
-- [Architecture](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/ARCHITECTURE.md) — store + registry + Hydrator pattern
+- [Architecture](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/ARCHITECTURE.md) — store + wallet entries + Hydrator pattern
 - [Sub-path Exports](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/SUB_PATH_EXPORTS.md) — barrel vs deep-import boundary
 - [Configure SodaxWalletProvider](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONFIGURE_PROVIDER.md) — config schema (auto-extends from `ChainMeta`)
 - [Connectors](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONNECTORS.md) — IXConnector contract + sub-path map

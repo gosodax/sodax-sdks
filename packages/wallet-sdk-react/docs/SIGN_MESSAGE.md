@@ -2,7 +2,7 @@
 
 `useXSignMessage` is a single React Query mutation that delegates message signing to the connected wallet's `ChainActions.signMessage` implementation. The signature shape and encoding rules differ per chain — Bitcoin in particular auto-selects between BIP-322 and ECDSA based on the connected address type.
 
-The hook source is [`useXSignMessage.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/hooks/useXSignMessage.ts); the per-chain wiring lives in [`chainRegistry.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts) and the provider-managed `<Chain>Actions.tsx` files.
+The hook source is [`useXSignMessage.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/hooks/useXSignMessage.ts); the per-chain wiring lives in each chain's `src/xchains/<chain>/wallets.ts` and the provider-managed `<Chain>Actions.tsx` files.
 
 ## Table of contents
 
@@ -54,8 +54,8 @@ Return type is the declared union `` `0x${string}` | Uint8Array | string | undef
 | Stellar | `walletsKit.signMessage` from the bundled `@sodax/stellar-sdk/wallet` kit | `string` (base64) |
 | Injective | `walletStrategy.signArbitrary` on the bundled Injective `WalletStrategy` | `string` |
 | Tron | `trx.signMessageV2` on the connected TronLink TronWeb (TIP-191 prefix); refuses once the wallet is on another account than the connected one | `` `0x${string}` `` |
-| **NEAR** | **Not supported** — no `signMessage` registered in `chainRegistry` | `undefined` |
-| **Stacks** | **Not supported** — no `signMessage` registered in `chainRegistry` | `undefined` |
+| **NEAR** | **Not supported** — no `signMessage` registered | `undefined` |
+| **Stacks** | **Not supported** — no `signMessage` registered | `undefined` |
 
 ---
 
@@ -70,7 +70,7 @@ Bitcoin's signing flow inspects the connected address and picks the right method
 | P2SH (legacy multi-sig, `3…`) | ECDSA | Unisat, Xverse, OKX, Hana |
 | P2PKH (legacy, `1…`) | ECDSA | Unisat, Xverse, OKX, Hana |
 
-The dispatch happens inside [`chainRegistry.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts) using `detectBitcoinAddressType(address)` + the `hasSignBip322` / `hasSignEcdsa` guards from [`bitcoinSignGuards.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/xchains/bitcoin/bitcoinSignGuards.ts). Signing lives on the wallet provider, not on the connector, so the action resolves the provider first — the live one from `connect()`, falling back to `recreateWalletProvider` after a page reload:
+The dispatch happens in [`xchains/bitcoin/wallets.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/xchains/bitcoin/wallets.ts) using `detectBitcoinAddressType(address)` + the `hasSignBip322` / `hasSignEcdsa` guards from [`bitcoinSignGuards.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/xchains/bitcoin/bitcoinSignGuards.ts). Signing lives on the wallet provider, not on the connector, so the action resolves the provider first — the live one from `connect()`, falling back to `recreateWalletProvider` after a page reload:
 
 ```typescript
 const walletProvider = connector.getWalletProvider() ?? connector.recreateWalletProvider(connection.xAccount);
@@ -137,7 +137,7 @@ Consumer perspective is the same — call `useXSignMessage` and let the layer ha
 
 ## Stellar / Injective
 
-Stellar and Injective register `signMessage` directly in `chainRegistry`:
+Stellar and Injective register `signMessage` in their `wallets.ts`:
 
 ```typescript
 // Stellar

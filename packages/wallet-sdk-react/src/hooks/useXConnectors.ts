@@ -20,7 +20,7 @@ export function useXConnectors({ xChainType }: UseXConnectorsOptions = {}): IXCo
     if (!xChainType) return [];
     if (shouldWarnChainDisabled(xChainType, state, warnedChains)) {
       console.warn(
-        `[useXConnectors] chain "${xChainType}" is not enabled in SodaxWalletProvider config.chains — returning empty list`,
+        `[useXConnectors] chain "${xChainType}" is not enabled by the mounted wallet provider — returning empty list`,
       );
     }
     return state.xConnectorsByChain[xChainType] ?? [];

@@ -2,7 +2,15 @@
 
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SodaxWalletProvider, type SodaxWalletConfig } from '@sodax/wallet-sdk-react';
+import { type SodaxChainWallets, SodaxChainWalletsProvider } from '@sodax/wallet-sdk-react';
+import { bitcoinWallets } from '@sodax/wallet-sdk-react/xchains/bitcoin';
+import { evmWallets } from '@sodax/wallet-sdk-react/xchains/evm';
+import { injectiveWallets } from '@sodax/wallet-sdk-react/xchains/injective';
+import { nearWallets } from '@sodax/wallet-sdk-react/xchains/near';
+import { solanaWallets } from '@sodax/wallet-sdk-react/xchains/solana';
+import { stacksWallets } from '@sodax/wallet-sdk-react/xchains/stacks';
+import { stellarWallets } from '@sodax/wallet-sdk-react/xchains/stellar';
+import { suiWallets } from '@sodax/wallet-sdk-react/xchains/sui';
 import { SodaxProvider } from '@sodax/dapp-kit';
 import { ChainKeys, type SodaxOptions } from '@sodax/sdk';
 import { chains, features } from '@sodax/sdk/all';
@@ -18,25 +26,21 @@ const SONIC_RPC = process.env.SONIC_RPC_URL ?? 'https://rpc.soniclabs.com';
 const sodaxConfig: SodaxOptions = { chains, features, hub: { rpcUrl: SONIC_RPC } };
 
 export default function Providers({ children, initialState }: { children: ReactNode; initialState?: WagmiState }) {
-  const walletConfig: SodaxWalletConfig = {
-    EVM: {
-      ssr: true,
-      reconnectOnMount: true,
-      initialState,
-    },
-    SOLANA: {},
-    SUI: {},
-    BITCOIN: {},
-    STELLAR: {},
-    INJECTIVE: {},
-    NEAR: {},
-    STACKS: { chains: { [ChainKeys.STACKS_MAINNET]: 'mainnet' } },
+  const wallets: SodaxChainWallets = {
+    EVM: evmWallets.with({ ssr: true, reconnectOnMount: true, initialState }),
+    SOLANA: solanaWallets,
+    SUI: suiWallets,
+    BITCOIN: bitcoinWallets,
+    STELLAR: stellarWallets,
+    INJECTIVE: injectiveWallets,
+    NEAR: nearWallets,
+    STACKS: stacksWallets.with({ chains: { [ChainKeys.STACKS_MAINNET]: 'mainnet' } }),
   };
 
   return (
     <SodaxProvider config={sodaxConfig}>
       <QueryClientProvider client={queryClient}>
-        <SodaxWalletProvider config={walletConfig}>{children}</SodaxWalletProvider>
+        <SodaxChainWalletsProvider wallets={wallets}>{children}</SodaxChainWalletsProvider>
       </QueryClientProvider>
     </SodaxProvider>
   );

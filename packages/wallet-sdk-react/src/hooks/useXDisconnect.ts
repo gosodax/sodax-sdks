@@ -22,7 +22,7 @@ export function useXDisconnect(): (args: UseXDisconnectArgs) => Promise<void> {
         await chainActions.disconnect();
       } else {
         console.warn(
-          `[useXDisconnect] No chain actions registered for "${xChainType}". Is it enabled in config.chains?`,
+          `[useXDisconnect] No chain actions registered for "${xChainType}". Is it enabled by the mounted wallet provider?`,
         );
       }
     },

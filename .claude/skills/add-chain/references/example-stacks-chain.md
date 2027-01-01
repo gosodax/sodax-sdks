@@ -26,7 +26,7 @@ Use it as the template shape for a new non-EVM family; confirm each file in `src
 
 ## `@sodax/wallet-sdk-react`
 - `xchains/stacks/` — `StacksXService` + `StacksXConnector` + `useStacksXConnectors` + `StacksXService.test.ts` + `StacksXConnector.test.ts`.
-- `chainRegistry.ts` entry; a `StacksChainEntry` in `types/config.ts`; `constants.ts` / `index.ts` exports (per "Adding A New Chain Type"). Stacks is **not** `providerManaged` — no `providers/stacks/` trio.
+- `wallets.ts` (`stacksWallets`), listed in `chainRegistry.ts`; a `StacksChainEntry` in `types/config.ts`; `constants.ts` / `index.ts` exports (per "Adding A New Chain Type"). Stacks needs no React context, so its entry has no `Provider` — no `providers/stacks/` trio.
 
 ## `@sodax/dapp-kit`
 - **No edit** — chain-agnostic for standard flows (feature hooks take `walletProvider` via params). Stacks added no chain-specific dapp-kit hook. (Only chains with special requirements get one: NEAR → `useRegisterNearStorage`/`useNearStorageCheck`, Stellar → trustline hooks.)

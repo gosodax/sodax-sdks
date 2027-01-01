@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const MARKER = /sodax:(?:chain|feature):[A-Za-z]+/g;
+const MARKER = /sodax:(?:chain|feature|wallets):[A-Za-z]+/g;
 
 /** Every JavaScript file under `dir`. */
 export function scriptsIn(dir) {
@@ -31,6 +31,13 @@ export function entriesIn(dist) {
   );
 }
 
+/** Each chain type that the built wallet package in `dist` gives a path, with the marker of its wallet code. */
+export function walletsIn(dist) {
+  return readdirSync(path.join(dist, 'xchains'), { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(({ name }) => ({ name, marker: `sodax:wallets:${name}` }));
+}
+
 /** What is wrong with the markers found in an app, against the ones it must hold and no other. */
 export function markerViolations(found, expected) {
   return [
@@ -51,6 +58,13 @@ export function sizeViolations(bytes, budgets) {
   }
   if (!(added('helper') <= budgets.helperBytes)) {
     violations.push(`the app with one helper adds ${added('helper')} B; the budget is ${budgets.helperBytes} B`);
+  }
+  const addedByWallets = app => bytes[app] - bytes['wallet-hook'];
+  const walletsShare = addedByWallets('wallet-evm') / addedByWallets('wallet-everything');
+  if (!(walletsShare <= budgets.evmWalletsShareOfEveryWallet)) {
+    violations.push(
+      `the app with EVM wallets adds ${(walletsShare * 100).toFixed(1)}% of what every chain type's wallets add; the budget is ${budgets.evmWalletsShareOfEveryWallet * 100}%`,
+    );
   }
   return violations;
 }

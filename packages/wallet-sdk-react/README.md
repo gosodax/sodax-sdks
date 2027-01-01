@@ -9,6 +9,7 @@ React layer over [`@sodax/wallet-sdk-core`](https://github.com/gosodax/sodax-sdk
   - Solana, Sui, Stellar, Injective, Bitcoin, NEAR, Stacks, Tron, TON (TonConnect; set `TON.manifestUrl` to your app's `tonconnect-manifest.json`. `@tonconnect/ui` loads on the first TON connect; the TON address and cell code ships with this package and loads on the first TON balance read, so no `@ton/*` install is needed), Zcash (Noir Wallet; deposits also need an address-indexed `rpcUrl` for `ZCASH_MAINNET` in the SDK config), Cardano (Lace; balances read Koios through `CARDANO.chains[CARDANO_MAINNET].rpcUrl` when set, otherwise only the connected Lace address's own balance)
 - **Single-store state** — `useXAccount`, `useXConnection`, `useXAccounts` all read the same Zustand slice; persisted to `localStorage`
 - **Bridge to `@sodax/sdk`** — `useWalletProvider` returns a typed `IXxxWalletProvider` ready to plug into any SDK call
+- **Only the wallet code you use** — `SodaxChainWalletsProvider` takes the chain types your app lists, each imported from its own path
 - **Headless wallet modal** — `useWalletModal` state machine (chainSelect → walletSelect → connecting → success | error), render-agnostic
 - **Batch operations** — connect/disconnect every chain a wallet identifier covers, in sequence
 - **WalletConnect** — opt-in for enterprise custody (Fireblocks, etc.) via `config.EVM.walletConnect`
@@ -94,13 +95,29 @@ function WalletConnect() {
 }
 ```
 
+### Load only the wallet code you use
+
+`SodaxWalletProvider` brings the wallet code of every chain type into your bundle, whatever its `config` lists. If your app knows its chain types, pass them to `SodaxChainWalletsProvider` and the bundle holds only those:
+
+```tsx
+import { SodaxChainWalletsProvider } from '@sodax/wallet-sdk-react';
+import { evmWallets } from '@sodax/wallet-sdk-react/xchains/evm';
+import { solanaWallets } from '@sodax/wallet-sdk-react/xchains/solana';
+
+const wallets = { EVM: evmWallets.with({ ssr: true }), SOLANA: solanaWallets };
+
+<SodaxChainWalletsProvider wallets={wallets}>{children}</SodaxChainWalletsProvider>;
+```
+
+`.with()` takes the same settings as that chain type's slot in `SodaxWalletConfig`, and every hook works the same. See [Load only the wallet code you use](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONFIGURE_PROVIDER.md#load-only-the-wallet-code-you-use).
+
 ## Documentation
 
 The full guide lives in [`docs/`](https://github.com/gosodax/sodax-sdks/tree/main/packages/wallet-sdk-react/docs). Start with the topic that matches what you're building.
 
 | Topic | What it covers |
 |-------|----------------|
-| [Configure SodaxWalletProvider](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONFIGURE_PROVIDER.md) | `SodaxWalletConfig` shape, opt-in chain mounting, per-chain RPC + wallet defaults, breaking changes from v1 |
+| [Configure SodaxWalletProvider](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONFIGURE_PROVIDER.md) | `SodaxWalletConfig` shape, opt-in chain mounting, `SodaxChainWalletsProvider` for a smaller bundle, per-chain RPC + wallet defaults, breaking changes from v1 |
 | [Connect Flow](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONNECT_FLOW.md) | Discover connectors, connect, read account, disconnect; provider-managed vs non-provider chains; persisted reconnect |
 | [Wallet Provider Bridge](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/WALLET_PROVIDER_BRIDGE.md) | `useWalletProvider` → typed `IXxxWalletProvider` for `@sodax/sdk` calls; `useXService` / `useXServices` |
 | [Wallet Modal](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/WALLET_MODAL.md) | Headless state machine for multi-chain modal UIs; `useConnectionFlow` non-modal alternative |
@@ -113,11 +130,11 @@ The full guide lives in [`docs/`](https://github.com/gosodax/sodax-sdks/tree/mai
 | [Connectors](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONNECTORS.md) | `IXConnector` contract, deep-import concrete classes, custom connectors |
 | [Sub-path Exports](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/SUB_PATH_EXPORTS.md) | The `.` / `./xchains/*` export map, deep-import paths, and what is deliberately not exported |
 | [Architecture](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/ARCHITECTURE.md) | Zustand store, Provider/Hydrator/Actions trio, persist hydration caveat |
-| [Adding a New Chain](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/ADDING_A_NEW_CHAIN.md) | `ChainMeta` extension, chain registry, sub-path export wiring |
+| [Adding a New Chain](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/ADDING_A_NEW_CHAIN.md) | `ChainMeta` extension, wallet entry, sub-path export wiring |
 
 ### Chain-not-enabled warnings
 
-`useWalletProvider` and `useXConnectors` warn once per chain type when you ask for a chain that is not in `SodaxWalletProvider` `config.chains`, then return `undefined` / `[]`. The warning is a misconfiguration signal, so it is suppressed until `SodaxWalletProvider` has initialized its chain services — on the very first render `enabledChains` is still empty for every app, correctly configured or not. If you relied on seeing that warning during mount, it now arrives only once services are up, and only when the chain is genuinely absent from your config.
+`useWalletProvider` and `useXConnectors` warn once per chain type when you ask for a chain that the mounted provider does not enable, then return `undefined` / `[]`. The warning is a misconfiguration signal, so it is suppressed until the provider has initialized its chain services — on the very first render `enabledChains` is still empty for every app, correctly configured or not. If you relied on seeing that warning during mount, it now arrives only once services are up, and only when the chain is genuinely absent from your config.
 
 ### Solana balance batching
 
@@ -155,11 +172,14 @@ Then point your agent at `node_modules/@sodax/skills/AGENTS.md`. See [docs/ai-in
 
 ## Sub-path exports
 
-Concrete connector / service classes are **not** exported from the package barrel — they live behind sub-path imports to prevent accidental coupling to internals:
+Each chain type's wallets, and its concrete connector / service classes, are **not** exported from the package barrel. They live behind `@sodax/wallet-sdk-react/xchains/<chain>`, so an app brings in only the chains it imports:
 
 ```typescript
 // ✅ Normal usage — barrel import
 import { useXConnect, useXAccount, type IXConnector } from '@sodax/wallet-sdk-react';
+
+// ✅ One chain type's wallets, for SodaxChainWalletsProvider
+import { evmWallets } from '@sodax/wallet-sdk-react/xchains/evm';
 
 // ✅ Advanced — concrete class via deep import
 import { XverseXConnector } from '@sodax/wallet-sdk-react/xchains/bitcoin';

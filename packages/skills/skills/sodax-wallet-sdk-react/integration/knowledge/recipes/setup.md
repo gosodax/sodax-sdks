@@ -1,6 +1,6 @@
 # Recipe: Setup
 
-Install and wire `@sodax/wallet-sdk-react` into a React project. **Always do this first** — every other recipe assumes `SodaxWalletProvider` is mounted.
+Install and wire `@sodax/wallet-sdk-react` into a React project. **Always do this first** — every other recipe assumes a SODAX wallet provider is mounted.
 
 **Depends on:** None
 
@@ -56,6 +56,48 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 }
 ```
+
+---
+
+## Load only the wallet code the app uses
+
+`SodaxWalletProvider` brings the wallet code of every chain type into the bundle, whatever `config` lists. When the app knows its chain types, mount `SodaxChainWalletsProvider` instead: same settings, same hooks, and the bundle holds only the chain types it lists.
+
+```tsx
+// providers.tsx
+'use client';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SodaxChainWalletsProvider, type SodaxChainWallets } from '@sodax/wallet-sdk-react';
+import { bitcoinWallets } from '@sodax/wallet-sdk-react/xchains/bitcoin';
+import { evmWallets } from '@sodax/wallet-sdk-react/xchains/evm';
+import { ChainKeys } from '@sodax/types';
+
+const queryClient = new QueryClient();
+
+const wallets: SodaxChainWallets = {
+  EVM: evmWallets.with({
+    ssr: true,
+    chains: { [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://rpc.soniclabs.com' } },
+  }),
+  BITCOIN: bitcoinWallets, // the same as `BITCOIN: {}`
+};
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SodaxChainWalletsProvider wallets={wallets}>{children}</SodaxChainWalletsProvider>
+    </QueryClientProvider>
+  );
+}
+```
+
+- `<chain>Wallets` comes from `@sodax/wallet-sdk-react/xchains/<chain>`, the chain type in lower case. The slot is the chain type in upper case.
+- `.with(settings)` takes the value of that slot in `SodaxWalletConfig`. Never pass settings as the slot itself: `{ EVM: { ssr: true } }` is a type error and throws on mount.
+- List every chain type from the first mount. Do not add one later with `import()` and a new `key`: mounting without a chain type deletes its saved connection, so its users connect again after each page reload.
+- Mount one of the two providers, never both. Keep `SodaxWalletProvider` when the app offers every chain type or picks them from data at run time.
+
+Wherever another recipe shows `SodaxWalletProvider config={…}`, the same settings go in `.with()`.
 
 ---
 
@@ -121,7 +163,7 @@ Get a project ID from [cloud.walletconnect.com](https://cloud.walletconnect.com)
 
 ## Config is captured once on mount
 
-`SodaxWalletProvider` freezes the `config` prop on first render. Subsequent re-renders with a new reference have **no effect**. To swap config at runtime, remount with a new `key`:
+Both providers freeze their `config` or `wallets` prop on first render. Subsequent re-renders with a new reference have **no effect**. To swap config at runtime, remount with a new `key`:
 
 ```tsx
 // @ai-snippets-skip
@@ -156,7 +198,7 @@ If you also use `@sodax/dapp-kit` for SDK feature hooks, mount `SodaxProvider` o
 pnpm checkTs
 
 # 2. Provider mounted exactly once
-grep -rn "SodaxWalletProvider" <user-src> --include="*.tsx" | grep -v "import" | wc -l
+grep -rnE "<Sodax(ChainWallets|Wallet)Provider" <user-src> --include="*.tsx" | grep -v "import" | wc -l
 # expect 1
 
 # 3. QueryClientProvider wraps SodaxWalletProvider

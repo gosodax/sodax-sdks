@@ -1,8 +1,12 @@
 {
-  "vite": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 },
-  "webpack": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 },
-  "rspack": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 },
-  "next": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 140000 },
-  "esbuild, split": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 },
-  "esbuild, one file": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000 }
+  "vite": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000, "evmWalletsShareOfEveryWallet": 0.2 },
+  "webpack": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000, "evmWalletsShareOfEveryWallet": 0.2 },
+  "rspack": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000, "evmWalletsShareOfEveryWallet": 0.2 },
+  "next": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 140000, "evmWalletsShareOfEveryWallet": 0.12 },
+  "esbuild, split": { "evmAndSwapsShareOfEverything": 0.45, "helperBytes": 5000, "evmWalletsShareOfEveryWallet": 0.2 },
+  "esbuild, one file": {
+    "evmAndSwapsShareOfEverything": 0.45,
+    "helperBytes": 5000,
+    "evmWalletsShareOfEveryWallet": 0.35
+  }
 }

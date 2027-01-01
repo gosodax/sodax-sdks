@@ -21,7 +21,7 @@ If you are migrating from v1 instead, see [`sodax-wallet-sdk-react` (migration m
 
 If this is your first time using the package:
 
-1. [`recipes/setup.md`](./recipes/setup.md) — install, wire `SodaxWalletProvider`, pick chain slots. **Always do this first**.
+1. [`recipes/setup.md`](./recipes/setup.md) — install, wire `SodaxWalletProvider` (or `SodaxChainWalletsProvider`, for a smaller bundle), pick chain slots. **Always do this first**.
 2. Pick a connect UX (one, not both):
    - [`recipes/connect-button.md`](./recipes/connect-button.md) — single chain, simplest UX.
    - [`recipes/multi-chain-modal.md`](./recipes/multi-chain-modal.md) — chain picker + connector picker, headless.

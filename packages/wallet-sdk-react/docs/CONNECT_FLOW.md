@@ -133,7 +133,7 @@ function ConnectButton() {
 }
 ```
 
-The mutation throws `Error('Chain "<X>" is not enabled or ChainActions not registered')` if the connector's chain type isn't mounted in `SodaxWalletProvider` config.
+The mutation throws `Error('Chain "<X>" is not enabled or ChainActions not registered')` if the connector's chain type isn't enabled in the mounted provider.
 
 ---
 
@@ -234,7 +234,7 @@ To detect when persisted state is ready (avoid disconnect flash on first paint),
 
 `useXConnect` errors fall into two categories:
 
-**Configuration errors** — chain type isn't enabled. Message: `Chain "<X>" is not enabled or ChainActions not registered`. Fix by adding the slot to `SodaxWalletProvider` config.
+**Configuration errors** — chain type isn't enabled. Message: `Chain "<X>" is not enabled or ChainActions not registered`. Fix by adding the chain type to the provider's `config` or `wallets`.
 
 **Wallet/runtime errors** — propagated from the underlying wallet SDK. Examples:
 

@@ -169,7 +169,7 @@ In both cases, the bridge layer owns the construction — consumers never call `
 If `xChainType` resolves to a chain that isn't enabled in `SodaxWalletProvider` config, `useWalletProvider` returns `undefined` and logs a one-time warning per chain:
 
 ```
-[useWalletProvider] chain "BITCOIN" is not enabled in SodaxWalletProvider config.chains — returning undefined
+[useWalletProvider] chain "BITCOIN" is not enabled by the mounted wallet provider — returning undefined
 ```
 
 This is by design — `useWalletProvider` is meant to be called unconditionally inside components, and chains can be disabled without changing the call sites. Always null-check the return value:

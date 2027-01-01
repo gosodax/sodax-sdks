@@ -36,7 +36,7 @@ export function useWalletProvider({
     if (!target) return undefined;
     if (shouldWarnChainDisabled(target, state, warnedChains)) {
       console.warn(
-        `[useWalletProvider] chain "${target}" is not enabled in SodaxWalletProvider config.chains — returning undefined`,
+        `[useWalletProvider] chain "${target}" is not enabled by the mounted wallet provider — returning undefined`,
       );
     }
     return state.getWalletProvider(target);

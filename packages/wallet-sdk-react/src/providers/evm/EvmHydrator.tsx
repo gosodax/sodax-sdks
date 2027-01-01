@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useConfig, useConnectors, useAccount, usePublicClient, useWalletClient, useReconnect } from 'wagmi';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { EvmXService } from '@/xchains/evm/EvmXService.js';
-import { EvmXConnector } from '@/xchains/evm/index.js';
+import { EvmXConnector } from '@/xchains/evm/EvmXConnector.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 import { usePersistHydrated } from '@/hooks/usePersistHydrated.js';
 import { useWalletConfig } from '@/context/WalletConfigContext.js';

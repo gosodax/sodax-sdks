@@ -1,10 +1,12 @@
 # packages/wallet-sdk-react
 
-React wallet state over `wallet-sdk-core`: connect, disconnect, sign, account lookup and headless wallet-modal primitives. `chainRegistry.ts` dispatches by chain type, `useXWalletStore.ts` is the store, and `ChainMeta` in `src/types/config.ts` is what config types derive from.
+React wallet state over `wallet-sdk-core`: connect, disconnect, sign, account lookup and headless wallet-modal primitives. Each chain type is one entry, `<chain>Wallets` in `src/xchains/<chain>/wallets.ts`; `useXWalletStore.ts` is the store, and `ChainMeta` in `src/types/config.ts` is what config types derive from.
 
 ## Rules
 
-- Add chain-type behaviour to `chainRegistry.ts`, not to switch statements elsewhere.
+- Add chain-type behaviour to the chain type's `wallets.ts` entry, not to switch statements elsewhere.
+- An app's bundle holds only the chain types it lists. So only a chain's own folders and `chainRegistry.ts` may value-import an entry or a concrete chain class, and only `SodaxWalletProvider.tsx` may import `chainRegistry.ts`. Hooks and the store read entries from the store. `pnpm check:app-bundles` checks it.
+- `SodaxWalletProvider` and `SodaxChainWalletsProvider` must behave the same for the same chain types and settings: shared behaviour goes in `MountedWallets.tsx`.
 - Chains whose native SDK needs React context use a Provider/Hydrator/Actions trio in `src/providers/<chain>/`. Only the Hydrator writes connection state and wallet providers; Actions trigger native calls and never write connection state.
 - Generic public hooks read the store or registered chain actions, never a native chain SDK hook.
 - Persisted state must stay compatible with what users already have in storage, unless the task includes a migration.

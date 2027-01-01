@@ -9,13 +9,14 @@ The canonical TypeScript shape is [`SodaxWalletConfig`](https://github.com/gosod
 1. [Quick start — minimal config](#quick-start--minimal-config)
 2. [`SodaxWalletConfig` overview](#sodaxwalletconfig-overview)
 3. [Chain-type slots — opt in by presence](#chain-type-slots--opt-in-by-presence)
-4. [Per-chain entries (`chains[ChainKey]`)](#per-chain-entries-chainschainkey)
-5. [Per-chain wallet defaults](#per-chain-wallet-defaults)
-6. [WalletConnect (EVM only)](#walletconnect-evm-only)
-7. [Email login with Privy (EVM only)](#email-login-with-privy-evm-only)
-8. [Config is captured once on mount](#config-is-captured-once-on-mount)
-9. [Single source of truth — `ChainMeta`](#single-source-of-truth--chainmeta)
-10. [Breaking changes from v1](#breaking-changes-from-v1)
+4. [Load only the wallet code you use](#load-only-the-wallet-code-you-use)
+5. [Per-chain entries (`chains[ChainKey]`)](#per-chain-entries-chainschainkey)
+6. [Per-chain wallet defaults](#per-chain-wallet-defaults)
+7. [WalletConnect (EVM only)](#walletconnect-evm-only)
+8. [Email login with Privy (EVM only)](#email-login-with-privy-evm-only)
+9. [Config is captured once on mount](#config-is-captured-once-on-mount)
+10. [Single source of truth — `ChainMeta`](#single-source-of-truth--chainmeta)
+11. [Breaking changes from v1](#breaking-changes-from-v1)
 
 ---
 
@@ -107,15 +108,45 @@ To **disable** a chain type, omit the slot entirely. `useEnabledChains()` reads 
 
 ---
 
+## Load only the wallet code you use
+
+`SodaxWalletProvider` mounts only the chain types in `config`, but your bundle still holds the wallet code of every chain type: a bundler cannot know which slots `config` will have. `SodaxChainWalletsProvider` takes the wallets themselves, each imported from its chain type's path, so the bundle holds those and no others.
+
+```tsx
+import { SodaxChainWalletsProvider, type SodaxChainWallets } from '@sodax/wallet-sdk-react';
+import { bitcoinWallets } from '@sodax/wallet-sdk-react/xchains/bitcoin';
+import { evmWallets } from '@sodax/wallet-sdk-react/xchains/evm';
+import { ChainKeys } from '@sodax/types';
+
+const wallets: SodaxChainWallets = {
+  EVM: evmWallets.with({
+    ssr: true,
+    chains: { [ChainKeys.SONIC_MAINNET]: { rpcUrl: 'https://rpc.soniclabs.com' } },
+  }),
+  BITCOIN: bitcoinWallets, // the same as `BITCOIN: {}` in SodaxWalletConfig
+};
+
+<SodaxChainWalletsProvider wallets={wallets}>{children}</SodaxChainWalletsProvider>
+```
+
+- Each path `@sodax/wallet-sdk-react/xchains/<chain>` exports `<chain>Wallets`, named after the chain type in lower case: `evmWallets`, `solanaWallets`, `stellarWallets` and so on. The slot is the chain type in upper case, as in `SodaxWalletConfig`.
+- `.with(settings)` takes what the same slot of `SodaxWalletConfig` takes, so the rest of this page applies to both providers. Called again, it keeps the earlier settings and replaces each field it is given as a whole.
+- Every hook works the same under both providers, and a user who connected under one stays connected under the other.
+- `wallets` is captured on mount, like `config`. List every chain type your users may be connected to from the first mount: as with `config`, the saved connection of a chain type that is not listed is deleted. Adding a chain type later takes a new `key`, which remounts everything inside the provider, and its users connect again after each page reload.
+
+Which one to use: `SodaxChainWalletsProvider` when your app knows its chain types, which also makes it load faster. `SodaxWalletProvider` when it offers every chain type, or picks them from data at run time. Mount one of them, not both.
+
+---
+
 ## Using Solana's own hooks
 
-SODAX connects Solana wallets with a bundled adapter, so nothing from `@solana/*` is installed. If your app, or a component library it uses, calls `useWallet()` or `useConnection()` from `@solana/wallet-adapter-react`, install that package and add one import before `SodaxWalletProvider` renders:
+SODAX connects Solana wallets with a bundled adapter, so nothing from `@solana/*` is installed. If your app, or a component library it uses, calls `useWallet()` or `useConnection()` from `@solana/wallet-adapter-react`, install that package and add one import before the provider renders:
 
 ```typescript
 import '@sodax/wallet-sdk-react/solana-wallet-adapter';
 ```
 
-Inside `SodaxWalletProvider` those hooks then return the wallet and connection SODAX uses. Without the import they behave as they do outside any Solana provider.
+Inside the provider those hooks then return the wallet and connection SODAX uses. Without the import they behave as they do outside any Solana provider.
 
 ---
 
