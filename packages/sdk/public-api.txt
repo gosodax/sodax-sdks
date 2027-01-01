@@ -2553,7 +2553,7 @@ class NearSpokeService {
     waitForTransactionReceipt(params: WaitForTxReceiptParams<import('@sodax/types').NearChainKey>): Promise<import('@sodax/types').Result<WaitForTxReceiptReturnType<import('@sodax/types').NearChainKey>>>;
 }
 class PartnerFeeClaimService {
-    constructor({ config, hubProvider, spoke }: PartnerFeeClaimServiceConstructorParams);
+    constructor({ config, hubProvider, spoke }: PartnerFeeClaimServiceConstructorParams<import('@sodax/types').HubChainKey>);
     getOriginalAssetAddress(chainId: import('@sodax/types').SpokeChainKey, hubAsset: import('viem').Address): import('@sodax/types').OriginalAssetAddress | undefined;
     getSpokeTokenFromOriginalAssetAddress(chainId: import('@sodax/types').SpokeChainKey, originalAssetAddress: import('@sodax/types').OriginalAssetAddress): import('@sodax/types').XToken | undefined;
     fetchAssetsBalances(queryAddress: string): Promise<import('@sodax/types').Result<Map<string, PartnerFeeClaimAssetBalance>, Error>>;
@@ -2570,7 +2570,7 @@ class PartnerFeeClaimService {
 class PartnerService {
     readonly feeClaim: PartnerFeeClaimService;
     readonly config: ConfigService;
-    constructor({ config, hubProvider, spoke }: PartnerServiceConstructorParams);
+    constructor({ config, hubProvider, spoke }: PartnerServiceConstructorParams<import('@sodax/types').HubChainKey>);
 }
 class Permit2Service {
     private constructor();
@@ -7990,10 +7990,10 @@ type PartnerFeeClaimCancelParams = {
     fromToken: import('viem').Address;
     toToken: import('viem').Address;
 };
-type PartnerFeeClaimServiceConstructorParams = {
+type PartnerFeeClaimServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
     hubProvider: HubProvider;
-    spoke: SpokeService<import('@sodax/types').HubChainKey>;
+    spoke: SpokeService<Keys>;
 };
 type PartnerFeeClaimSwapAction<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = import('@sodax/types').SpokeExecActionParams<K, Raw, PartnerFeeClaimSwapParams>;
 type PartnerFeeClaimSwapParams = {
@@ -8006,10 +8006,10 @@ type PartnerFeeClaimSwapParams = {
 type PartnerServiceConfig = {
     feeClaim?: PartnerFeeClaimServiceConstructorParams;
 };
-type PartnerServiceConstructorParams = {
+type PartnerServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
     hubProvider: HubProvider;
-    spoke: SpokeService<import('@sodax/types').HubChainKey>;
+    spoke: SpokeService<Keys>;
 };
 type PoolBaseCurrencyHumanized = {
     marketReferenceCurrencyDecimals: number;

@@ -19,8 +19,13 @@ import type {
   MoneyMarketParams,
   MoneyMarketSupplyActionParams,
 } from './features/moneyMarket/MoneyMarketService.js';
+import {
+  PartnerFeeClaimService,
+  type PartnerFeeClaimServiceConstructorParams,
+} from './features/partners/PartnerFeeClaimService.js';
+import { PartnerService, type PartnerServiceConstructorParams } from './features/partners/PartnerService.js';
 import type { WithdrawHubAssetAction } from './features/recovery/RecoveryService.js';
-import type { StakeAction } from './features/staking/StakingService.js';
+import { type StakeAction, StakingService } from './features/staking/StakingService.js';
 import type { CancelIntentParams, LimitOrderActionParams, SwapActionParams } from './features/swaps/SwapService.js';
 import type { GetBalancesParams } from './shared/types/spoke-types.js';
 import type { Same } from './test-utils/typeTests.js';
@@ -84,6 +89,21 @@ it('compiles the v2 call sites against that type, and takes the instance made fr
   const onTheInstance = <K extends SpokeChainKey>(vars: V2Vars<K>, chainKey: SpokeChainKey) =>
     v2CallSites(fromAll, vars, chainKey);
   expect(onTheInstance).toBeTypeOf('function');
+});
+
+it('keeps the parts of an instance, typed as the params of a partner service, a spoke for every chain', () => {
+  const v2Parts = (chainKey: SpokeChainKey) => {
+    const parts: PartnerServiceConstructorParams = fromAll;
+    const feeClaimParts: PartnerFeeClaimServiceConstructorParams = fromAll;
+    const everyStaking: StakingService = new StakingService({ ...fromAll, spoke: feeClaimParts.spoke });
+    return [
+      new PartnerService(parts),
+      new PartnerFeeClaimService(feeClaimParts),
+      parts.spoke.isListed(chainKey),
+      everyStaking,
+    ];
+  };
+  expect(v2Parts).toBeTypeOf('function');
 });
 
 type Base = typeof ChainKeys.BASE_MAINNET;
