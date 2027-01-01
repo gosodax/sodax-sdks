@@ -1,6 +1,10 @@
 # Migrate a manual swap to the backend submit-tx flow
 
-This recipe applies to intent-relay sources. MPC-relay sources skip backend submit-tx and recover with the original deposit hash using the MPC recovery steps in the swap guide.
+The backend submit-tx endpoint accepts intent-relay and MPC-relay sources. An MPC-relay source differs
+in two ways. `swap()` does not use the backend and settles the deposit client-side. The client-side relay
+in Step 5 below does not apply. If the backend attempt does not complete, recover with the original
+deposit hash. Follow the MPC-relay steps in
+[SWAPS.md § Error Handling](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/SWAPS.md#error-handling).
 
 `sodax.swaps.swap()` no longer runs a single linear pipeline. It creates the intent, then tries a
 **backend submit-tx attempt**, and on any non-success **falls back** to the client-side relay so the

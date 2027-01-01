@@ -51,7 +51,7 @@ Every data / token / money-market response is validated at runtime against a val
 
 ## Common call shape — submit swap tx (`sodax.api.swaps.submitTx`)
 
-Use this flow only for intent-relay sources. For an MPC-relay source, settle the existing source transaction to Sonic, then call `postExecution` with the hub mint hash and poll the original source hash.
+This endpoint accepts intent-relay and MPC-relay sources. If it does not complete for an MPC-relay source, settle the existing source transaction to Sonic, then call `postExecution` with the hub mint hash and poll the original source hash.
 
 After `sodax.swaps.createIntent({ params, raw: false, walletProvider })` returns:
 

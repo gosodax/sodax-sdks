@@ -628,6 +628,7 @@ Use `error.context.action` (`'supply' | 'borrow' | 'withdraw' | 'repay'`) to dis
   phase?: 'validate' | 'intentCreation' | 'verify' | 'submit' | 'relay' |
           'approve' | 'allowanceCheck' | 'gasEstimation';
   relayCode?: 'SUBMIT_TX_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_POLLING_FAILED' | 'UNKNOWN';
+  srcTxHash?: string; // on relay codes: the tx to resume
   field?: string;     // on VALIDATION_FAILED
   reason?: string;
 }
@@ -663,8 +664,10 @@ if (!result.ok) {
 
     case 'TX_SUBMIT_FAILED':
       // CRITICAL: spoke tx landed but the relay submission failed. Funds may be in flight.
-      // Persist the original supply params (or just the spoke tx hash) and retry submission.
-      console.error('Relay submit failed; retry needed:', result.error.context?.relayCode);
+      // Keep error.context.srcTxHash and resume that tx with sodax.spoke.settle (direction: 'inbound').
+      // Solana and Bitcoin also need the original relayData, which this error does not carry.
+      // Do not call supply() again: that is a second deposit.
+      console.error('Relay submit failed. Resume the original tx:', result.error.context?.srcTxHash);
       break;
 
     case 'RELAY_TIMEOUT':

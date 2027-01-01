@@ -221,9 +221,13 @@ if (result.ok) {
 
 **Full manual flow:**
 1. `isAllowanceValid` → check allowance
-2. `approve` → approve if needed
-3. `createStakeIntent` → spoke tx only
-4. `stake` → full relay + hub confirmation (or relay manually using `relayData`)
+2. `approve` → approve if needed, then wait for that transaction to confirm
+3. `createStakeIntent` → sends the spoke tx and returns `tx` and `relayData`
+4. `sodax.spoke.settle({ chainKey: srcChainKey, tx, direction: 'inbound', relayData })` → relays that tx and waits for the hub. With `raw: true`, sign and broadcast the returned transaction first, then pass its hash as `tx`. Skip this step when the source is Sonic.
+
+Check `ok` on the result of step 4. If `error.phase` is `'relay'`, repeat step 4 with the same values. If it is `'verification'`, check the source transaction first.
+
+Do not call `stake` after `createStakeIntent`. `stake` creates its own intent, so it would stake a second time. Use `stake` instead of steps 3 and 4 when you want the whole flow in one call.
 
 ### unstake
 

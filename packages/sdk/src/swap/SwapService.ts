@@ -941,7 +941,7 @@ export class SwapService {
     const timeoutMs = resolveTimeoutMs(_params.timeout, DEFAULT_RELAY_TX_TIMEOUT);
 
     // Fallback on any non-success is safe: re-relay / re-post are idempotent.
-    // The backend only relays through the intent relay, so an MPC-relay source settles client-side.
+    // Skipping MPC-relay sources is the SDK's choice: the backend accepts them when called directly.
     if (this.useBackendSubmitTx && !isMpcRelayChainKey(_params.params.srcChainKey)) {
       const submitted = await this.submitTx(_params, created, createSubmitTxAttempt(timeoutMs));
       if (submitted.ok) return submitted;
