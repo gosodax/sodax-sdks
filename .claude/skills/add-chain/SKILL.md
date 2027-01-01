@@ -1,6 +1,6 @@
 ---
 name: add-chain
-description: 'Use when integrating a NEW spoke chain into the SODAX SDK. The footprint branches HARD by chain family: an EVM chain is smaller (reuses the shared EvmSpokeService) but still must update hardcoded viem/wagmi maps across sdk + wallet-sdk-core + wallet-sdk-react; a new non-EVM family (Solana / Sui / Stacks / Near / Stellar / Injective-like) is a full cross-package integration with its own SpokeService; an MPC-relay chain (Tron-like) is that plus settlement through the MPC relay instead of the intent relay. Triggers on "add a chain", "integrate <chain>", "support <chain> spoke", "new spoke service", "wallet connect for a new chain". Includes the chain's token list.'
+description: 'Use when integrating a NEW spoke chain into the SODAX SDK. The footprint branches HARD by chain family: an EVM chain is smaller (reuses the shared EvmSpokeService) but still must update hardcoded viem/wagmi maps across sdk + wallet-sdk-core + wallet-sdk-react; a new non-EVM family (Solana / Sui / Stacks / Near / Stellar / Injective-like) is a full cross-package integration with its own SpokeService; an MPC-relay chain (Tron-like) is that plus settlement through the MPC relay instead of the intent relay. Triggers on "add a chain", "integrate <chain>", "support <chain> spoke", "new spoke service", "wallet connect for a new chain". Includes listing its tokens.'
 ---
 
 # Adding a Chain to the SODAX SDK
