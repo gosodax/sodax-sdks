@@ -19,7 +19,7 @@ If the dep "just works" when consumers import it directly, it does **not** belon
 
 | Subpath | Bundles | Purpose | Consumed by |
 |---|---|---|---|
-| `@sodax/libs/stacks/core` | `@stacks/transactions`, `@stacks/network` | bundle to bypass Turbopack scope-hoisting cycle ([#1070](https://github.com/icon-project/sodax-frontend/issues/1070)) | sdk, wallet-sdk-core, wallet-sdk-react |
+| `@sodax/libs/stacks/core` | `@stacks/transactions`, `@stacks/network` | bundle to bypass Turbopack scope-hoisting cycle ([#1070](https://github.com/icon-project/sodax-frontend/issues/1070)), on the `@noble/*` copies viem already brings | sdk, wallet-sdk-core, wallet-sdk-react |
 | `@sodax/libs/stacks/connect` | `@stacks/connect` | bundle + stub unused WalletConnect / UI deps (`@reown/appkit*`, `@stacks/connect-ui`, `cross-fetch`) | wallet-sdk-core, wallet-sdk-react |
 
 ## Adding a new subpath
@@ -33,6 +33,7 @@ If the dep "just works" when consumers import it directly, it does **not** belon
 7. **(Recommended) Add a build-time invariant** under `scripts/` if the workaround depends on the shape of the upstream package — catches silent drift on upgrades. See `scripts/verify-stacks-connect-ui-stub.mjs` for the pattern.
 
 Design goals for each subpath:
+- Bundle no second copy of a library apps already have. `replaceDuplicates` in `tsdown.config.ts` points the old `@noble/*` and lodash imports of the bundled packages at `src/stacks/replacements/`, whose tests compare each one with the package it replaces.
 - Build output stays small — prefer browser `mainFields` so packages with browser / XHR entries drop their Node-only adapters.
 - Externalize Node builtins explicitly (`platform: 'browser'` doesn't do it).
 - Add stubs to the one stub plugin at the top of `tsdown.config.ts` — don't duplicate per subpath.

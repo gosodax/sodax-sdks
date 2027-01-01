@@ -7,7 +7,7 @@
  */
 
 import { Buffer } from 'buffer';
-import { ed25519 } from '@noble/curves/ed25519.js';
+import { ed25519 } from '@noble/curves/ed25519';
 
 /** An ed25519 key pair in TweetNaCl layout: `secretKey` is the 32-byte seed followed by the public key. */
 export type KeyPair = { publicKey: Buffer; secretKey: Buffer };

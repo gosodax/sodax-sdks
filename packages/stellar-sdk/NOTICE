@@ -17,6 +17,7 @@ This package contains modified copies of the following third-party software.
      call (including Horizon streaming and federation) and unused exports.
    - Replaced the axios-style RPC client and the __PACKAGE_VERSION__ build
      constant with the fetch client and a fixed "17.5.0" version string.
+   - Replaced the base32 codec of @exodus/bytes with the one of @scure/base.
    - Configured bignumber.js 9 with DEBUG = true in place of bignumber.js 11
      STRICT mode.
    - Rewrote import-equals aliases in horizon/server_api.ts as qualified

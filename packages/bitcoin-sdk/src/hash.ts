@@ -1,5 +1,5 @@
 import { schnorr } from '@noble/curves/secp256k1';
-import { ripemd160 } from '@noble/hashes/legacy';
+import { ripemd160 } from '@noble/hashes/ripemd160';
 import { sha256 } from '@noble/hashes/sha2';
 import { Buffer } from 'buffer';
 

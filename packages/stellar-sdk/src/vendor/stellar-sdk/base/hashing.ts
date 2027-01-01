@@ -1,4 +1,4 @@
-import { sha256 } from "@noble/hashes/sha2.js";
+import { sha256 } from "@noble/hashes/sha2";
 import { stringToUint8Array } from "uint8array-extras";
 
 /**

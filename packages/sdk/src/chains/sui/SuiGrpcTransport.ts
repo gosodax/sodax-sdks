@@ -1,5 +1,5 @@
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { SuiGrpcClient } from '@mysten/sui/grpc';
+import type { SuiGrpcClient } from '@mysten/sui/grpc';
 import {
   type SuiExecutionResult,
   type SuiGasEstimate,
@@ -59,12 +59,29 @@ function toSuiTransactionEffects(
 
 export class SuiGrpcTransport implements SuiTransport {
   public readonly endpoint: string;
-  private readonly client: SuiGrpcClient;
+  private client: Promise<SuiGrpcClient> | undefined;
 
   constructor(endpoint: string) {
     this.endpoint = endpoint;
-    // Only mainnet is supported; `network` only feeds the default Move Registry URL, which nothing here uses.
-    this.client = new SuiGrpcClient({ network: 'mainnet', baseUrl: endpoint });
+  }
+
+  /**
+   * The gRPC client is most of Sui's download, so an app loads it with the first read. A failed load is retried.
+   * `deadline` ends the wait for a download that stalls.
+   */
+  private loadClient(deadline?: AbortSignal): Promise<SuiGrpcClient> {
+    this.client ??= import('@mysten/sui/grpc')
+      // Only mainnet is supported; `network` only feeds the default Move Registry URL, which nothing here uses.
+      .then(({ SuiGrpcClient }) => new SuiGrpcClient({ network: 'mainnet', baseUrl: this.endpoint }))
+      .catch((error: unknown) => {
+        this.client = undefined;
+        throw error;
+      });
+    if (!deadline) return this.client;
+    const expired = new Promise<never>((_, reject) => {
+      deadline.addEventListener('abort', () => reject(deadline.reason), { once: true });
+    });
+    return Promise.race([this.client, expired]);
   }
 
   async getCoins(
@@ -73,7 +90,8 @@ export class SuiGrpcTransport implements SuiTransport {
     limit: number = DEFAULT_GET_COINS_LIMIT,
     cursor?: string | null,
   ): Promise<SuiPaginatedCoins> {
-    const response = await this.client.core.listCoins({ owner, coinType, limit, cursor: cursor ?? undefined });
+    const client = await this.loadClient();
+    const response = await client.core.listCoins({ owner, coinType, limit, cursor: cursor ?? undefined });
     return toSuiPaginatedCoins(response, coinType);
   }
 
@@ -81,7 +99,8 @@ export class SuiGrpcTransport implements SuiTransport {
     const transaction = await toMystenTransaction(tx);
     transaction.setSenderIfNotSet(sender);
     // `checksEnabled: false` (as `devInspectTransactionBlock` did) allows calling public non-entry Move functions with no gas coin.
-    const result = await this.client.core.simulateTransaction({
+    const client = await this.loadClient();
+    const result = await client.core.simulateTransaction({
       transaction,
       include: { commandResults: true },
       checksEnabled: false,
@@ -97,7 +116,8 @@ export class SuiGrpcTransport implements SuiTransport {
   async estimateGas(tx: SuiTransaction, sender: string): Promise<SuiGasEstimate> {
     const transaction = await toMystenTransaction(tx);
     transaction.setSenderIfNotSet(sender);
-    const result = await this.client.core.simulateTransaction({ transaction, include: { effects: true } });
+    const client = await this.loadClient();
+    const result = await client.core.simulateTransaction({ transaction, include: { effects: true } });
 
     const effects = (result.Transaction ?? result.FailedTransaction)?.effects;
     if (!effects) {
@@ -108,11 +128,13 @@ export class SuiGrpcTransport implements SuiTransport {
 
   async fetchLatestPackageId(objectId: string): Promise<string> {
     let object: SuiClientTypes.Object<{ json: true }>;
+    const deadline = AbortSignal.timeout(LATEST_PACKAGE_ID_TIMEOUT_MS);
     try {
-      ({ object } = await this.client.core.getObject({
+      const client = await this.loadClient(deadline);
+      ({ object } = await client.core.getObject({
         objectId,
         include: { json: true },
-        signal: AbortSignal.timeout(LATEST_PACKAGE_ID_TIMEOUT_MS),
+        signal: deadline,
       }));
     } catch (error) {
       throw new Error('Failed to fetch asset manager id', { cause: error });
@@ -146,7 +168,8 @@ export class SuiGrpcTransport implements SuiTransport {
 
   async waitForTransaction(params: SuiWaitForTransactionParams): Promise<SuiRawTransactionReceipt> {
     // `pollSchedule` holds absolute offsets and repeats its last interval, so `[0, n]` polls now, then every `n` ms.
-    const result = await this.client.core.waitForTransaction({
+    const client = await this.loadClient(AbortSignal.timeout(params.timeoutMs));
+    const result = await client.core.waitForTransaction({
       digest: params.digest,
       include: { effects: true },
       timeout: params.timeoutMs,

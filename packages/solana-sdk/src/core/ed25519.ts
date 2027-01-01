@@ -1,5 +1,5 @@
 import { getPublicKey as derivePublicKey, hashes, sign as signWithSeed } from '@noble/ed25519';
-import { sha512 } from '@noble/hashes/sha2.js';
+import { sha512 } from '@noble/hashes/sha2';
 
 /** Runs on use, not on import, so bundlers can drop this file when nothing signs. */
 function setSha512(): void {

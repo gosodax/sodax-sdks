@@ -1,7 +1,8 @@
 /* eslint no-bitwise: ["error", {"allow": ["<<", ">>", "^", "&", "&="]}] */
 
 import { concatUint8Arrays } from "uint8array-extras";
-import { fromBase32, toBase32 } from "@exodus/bytes/base32.js";
+// SODAX: `@scure/base` replaces `@exodus/bytes`, whose peer range excludes the `@noble/hashes` that viem pins.
+import { base32nopad } from "@scure/base";
 import { verifyChecksum } from "./util/checksum.js";
 import { assertBigIntFits } from "../xdr/values/bigint-parts.js";
 
@@ -537,13 +538,13 @@ export function decodeCheck(
     throw strkeyFormatError(versionByteName, encoded);
   }
 
-  const decoded = fromBase32(encoded, { padding: false });
+  const decoded = base32nopad.decode(encoded);
   const versionByte = decoded[0];
   const payload = decoded.slice(0, -2);
   const data = payload.slice(1);
   const checksum = decoded.slice(-2);
 
-  if (encoded !== toBase32(decoded)) {
+  if (encoded !== base32nopad.encode(decoded)) {
     throw new Error("invalid encoded string");
   }
 
@@ -595,7 +596,7 @@ export function encodeCheck(versionByteName: string, data: Uint8Array): string {
   const payload = concatUint8Arrays([Uint8Array.of(versionByte), data]);
   const unencoded = concatUint8Arrays([payload, calculateChecksum(payload)]);
 
-  return toBase32(unencoded);
+  return base32nopad.encode(unencoded);
 }
 
 // Computes the CRC16-XModem checksum of `payload` in little-endian order

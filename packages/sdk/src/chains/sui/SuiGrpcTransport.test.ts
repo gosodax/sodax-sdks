@@ -12,11 +12,10 @@ const OWNER = `0x${'11'.repeat(32)}`;
 const TX_DIGEST = '7g6sQdY5RrZ4kRzBz7VLgY3qX2vN6Y4mT8L1J5K9A2Bx';
 
 const transport = new SuiGrpcTransport(suiConfig.grpc_url);
-// `client` is private; the tests spy on its core methods. The value type has to be callable —
+// The tests spy on the core methods of the private client. The value type has to be callable —
 // vitest 4's `spyOn` resolves to `never` for a key whose type is not a function.
-const core = (transport as unknown as { ['client']: { core: Record<string, (...args: never[]) => Promise<unknown>> } })[
-  'client'
-].core;
+type Core = Record<string, (...args: never[]) => Promise<unknown>>;
+const { core } = (await transport['loadClient']()) as unknown as { core: Core };
 
 // A locally-buildable transaction — nothing here touches the network.
 const makeTx = (sender?: string): Transaction => {
@@ -27,6 +26,67 @@ const makeTx = (sender?: string): Transaction => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe('SuiGrpcTransport client loading', () => {
+  afterEach(() => {
+    vi.doUnmock('@mysten/sui/grpc');
+    vi.resetModules();
+  });
+
+  it('loads the client with the first read, once for reads that arrive together', async () => {
+    const created: unknown[] = [];
+    const listCoins = vi.fn(async () => ({ objects: [], hasNextPage: false, cursor: null }));
+    vi.doMock('@mysten/sui/grpc', () => ({
+      SuiGrpcClient: class {
+        readonly core = { listCoins };
+        constructor(options: unknown) {
+          created.push(options);
+        }
+      },
+    }));
+    const lazy = new SuiGrpcTransport('https://sui.example');
+    expect(created).toEqual([]);
+
+    await Promise.all([lazy.getCoins(OWNER, SUI_BNUSD), lazy.getCoins(OWNER, SUI_BNUSD)]);
+
+    expect(created).toEqual([{ network: 'mainnet', baseUrl: 'https://sui.example' }]);
+    expect(listCoins).toHaveBeenCalledTimes(2);
+  });
+
+  it('SuiGrpcTransport.client is a cache: the next read makes it again when loading it failed', async () => {
+    const listCoins = vi.fn(async () => ({ objects: [], hasNextPage: false, cursor: null }));
+    let fails = true;
+    vi.doMock('@mysten/sui/grpc', () => ({
+      SuiGrpcClient: class {
+        readonly core = { listCoins };
+        constructor() {
+          if (fails) throw new Error('chunk not loaded');
+        }
+      },
+    }));
+    const lazy = new SuiGrpcTransport('https://sui.example');
+    await expect(lazy.getCoins(OWNER, SUI_BNUSD)).rejects.toThrow('chunk not loaded');
+
+    fails = false;
+    await expect(lazy.getCoins(OWNER, SUI_BNUSD)).resolves.toMatchObject({ data: [] });
+  });
+
+  it('ends the reads that have a time limit when the client never finishes loading', async () => {
+    vi.doMock('@mysten/sui/grpc', () => new Promise(() => {}));
+    const { timeout } = AbortSignal;
+    const limits = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => timeout.call(AbortSignal, 5));
+    const stalled = new SuiGrpcTransport('https://sui.example');
+
+    await expect(
+      stalled.waitForTransaction({ digest: TX_DIGEST, timeoutMs: 15_000, pollingIntervalMs: 500 }),
+    ).rejects.toMatchObject({ name: 'TimeoutError' });
+    await expect(stalled.fetchLatestPackageId(SUI_ASSET_MGR_CONFIG_ID)).rejects.toMatchObject({
+      message: 'Failed to fetch asset manager id',
+      cause: { name: 'TimeoutError' },
+    });
+    expect(limits.mock.calls).toEqual([[15_000], [10_000]]);
+  });
 });
 
 describe('SuiGrpcTransport.getCoins', () => {

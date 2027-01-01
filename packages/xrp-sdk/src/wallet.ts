@@ -1,5 +1,5 @@
 import { ed25519 } from '@noble/curves/ed25519';
-import { ripemd160 } from '@noble/hashes/legacy';
+import { ripemd160 } from '@noble/hashes/ripemd160';
 import { sha256 } from '@noble/hashes/sha2';
 import { concatBytes } from '@noble/hashes/utils';
 import { encodeAddress } from './address.js';

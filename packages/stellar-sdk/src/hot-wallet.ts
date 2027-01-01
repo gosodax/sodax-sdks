@@ -1,5 +1,5 @@
-import { sha1 } from '@noble/hashes/legacy.js';
-import { randomBytes } from '@noble/hashes/utils.js';
+import { sha1 } from '@noble/hashes/sha1';
+import { randomBytes } from '@noble/hashes/utils';
 import { base58, base64, hex } from '@scure/base';
 
 const PROXY_URL = 'https://h4n.app';

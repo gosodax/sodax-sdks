@@ -7,7 +7,7 @@
  */
 
 import { Buffer } from 'buffer';
-import { sha256 } from '@noble/hashes/sha2.js';
+import { sha256 } from '@noble/hashes/sha2';
 import type { Address } from '../address/Address.js';
 import { BitReader } from './BitReader.js';
 import { type BitString, emptyBits } from './BitString.js';
