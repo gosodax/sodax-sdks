@@ -34,6 +34,11 @@ test('a linked, short set of guides passes', () => {
 });
 
 const rejected = [
+  [
+    'a description whose quote ends early',
+    { '.claude/skills/add-token/SKILL.md': SKILL.replace('adding a token', "adding a chain's token") },
+    /must be one quoted line/,
+  ],
   ['an unlinked process doc', { '.github/extra.md': '# Extra\n' }, /extra\.md is not linked/],
   [
     'an unnamed skill',
