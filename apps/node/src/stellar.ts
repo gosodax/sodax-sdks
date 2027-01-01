@@ -1,23 +1,7 @@
 import type { Hex, Address } from 'viem';
-import {
-  EvmAssetManagerService,
-  EvmWalletAbstraction,
-  getHubChainConfig,
-  spokeChainConfig,
-  SpokeService,
-  StellarSpokeProvider,
-  type StellarSpokeChainConfig,
-  getMoneyMarketConfig,
-  type EvmHubProviderConfig,
-  Sodax,
-  type SodaxConfig,
-  EvmHubProvider,
-  type HttpUrl,
-  type UnifiedBnUSDMigrateParams,
-  encodeAddress,
-  MoneyMarketService,
-  StellarBaseSpokeProvider,
-} from '@sodax/sdk';
+import { EvmAssetManagerService, EvmWalletAbstraction, getHubChainConfig, spokeChainConfig, SpokeService, StellarSpokeProvider, type StellarSpokeChainConfig, getMoneyMarketConfig, type EvmHubProviderConfig, Sodax, type SodaxConfig, EvmHubProvider, type HttpUrl, type UnifiedBnUSDMigrateParams, encodeAddress, StellarBaseSpokeProvider } from '@sodax/sdk';
+import { MoneyMarketService } from '@sodax/sdk/features/moneyMarket';
+import { chains, features } from '@sodax/sdk/all';
 
 import { StellarWalletProvider, type StellarWalletConfig } from '@sodax/wallet-sdk-core';
 import { SONIC_MAINNET_CHAIN_ID, STELLAR_MAINNET_CHAIN_ID, type SpokeChainId } from '@sodax/types';
@@ -61,10 +45,11 @@ const hubConfig = {
 } satisfies EvmHubProviderConfig;
 
 const sodax = new Sodax({
-  swaps: solverConfig,
-  moneyMarket: moneyMarketConfig,
-  hubProviderConfig: hubConfig,
-} satisfies SodaxConfig);
+  chains,
+  features: { ...features, moneyMarket: features.moneyMarket.with(moneyMarketConfig) },
+  solver: solverConfig,
+  hub: hubConfig,
+});
 
 const hubProvider = new EvmHubProvider({
   config: hubConfig,

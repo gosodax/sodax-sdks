@@ -50,10 +50,12 @@ For React apps, `@sodax/dapp-kit` wraps the same calls in `useCreateLimitOrder` 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
 import type { IEvmWalletProvider } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
 declare const evmWalletProvider: IEvmWalletProvider;
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 
 const result = await sodax.swaps.createLimitOrder({
   params: {
@@ -86,7 +88,7 @@ if (result.ok) {
 Source and destination do not have to match. The example above sells on BNB Chain and receives on Arbitrum, and the docs confirm limit orders work from Solana through the same `createLimitOrder` call.
 
 <Tip>
-  Set your partner fee once in the constructor with `new Sodax({ swaps: { partnerFee: { address, percentage } } })`, or per call through the `extras.partnerFee` slot. Limit orders carry it exactly like swaps do.
+  Set your partner fee once in the constructor with `new Sodax({ chains, features: { swaps: swaps.with({ partnerFee: { address, percentage } }) } })`, or per call through the `extras.partnerFee` slot. Limit orders carry it exactly like swaps do.
 </Tip>
 
 ## How orders fill

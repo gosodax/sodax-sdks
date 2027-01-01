@@ -55,7 +55,7 @@ sodax.api.swaps.getSubmitTxStatus(query: SubmitTxStatusQueryV2, config?): Promis
 ## `partnerFee`
 
 Optional on the type, but there is no default — the client forwards the body as given and never
-reads `new Sodax({ fee })` / `new Sodax({ swaps: { partnerFee } })`. Send the same value on quote
+reads `new Sodax({ chains, features, fee })` / `new Sodax({ chains, features: { swaps: swaps.with({ partnerFee }) } })`. Send the same value on quote
 and create-intent:
 
 ```typescript
@@ -189,8 +189,14 @@ Call it once and `await` the result — do **not** poll it client-side in a loop
 
 ```typescript
 import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax({ apiKey: process.env.SODAX_API_KEY }); // server-side only
+const sodax = new Sodax({
+  chains: { evm },
+  features: { swaps },
+  apiKey: process.env.SODAX_API_KEY,
+}); // server-side only
 
 // Quote
 const quote = await sodax.api.swaps.getQuote({
@@ -262,6 +268,8 @@ variant — see
 
 ```typescript
 const sodax = new Sodax({
+  chains,
+  features,
   api: {
     baseApiConfig: { baseURL: 'https://api.example/v1' },
     swapsApiConfig: { baseURL: 'https://swaps.example/v1' },
@@ -275,7 +283,7 @@ The swaps slice layers over the base slice over the defaults (per field) — a c
 ### API key
 
 The backend guards `POST /swaps/*` routes with an `x-api-key` header check. Configure the key once —
-`new Sodax({ apiKey })`, the same instance-wide key every backend client uses — and every
+`new Sodax({ chains, features, apiKey })`, the same instance-wide key every backend client uses — and every
 `sodax.api.swaps` call carries it; override it per call via the trailing `RequestOverrideConfig`:
 
 ```typescript

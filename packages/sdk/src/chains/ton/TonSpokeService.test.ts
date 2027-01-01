@@ -9,9 +9,12 @@ import { Sodax } from '../../Sodax.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { concat, keccak256, toHex } from 'viem';
 import { computePayloadHash } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
+import { encodeContractCalls } from '../../shared/utils/evm-utils.js';
 import { abortingFetch } from '../../test-utils/fetch.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
 import { buildTonCommentBody, tonWalletAddress } from './ton-utils.js';
+import { chains, features } from '../../all.js';
+import { TonDepositNotFoundError, type TonDepositRecovery } from './TonSpokeService.js';
 
 /** Shaped like `@tonconnect/sdk`'s `UserRejectsError`, whose class name a bundler may mangle. */
 class TonConnectUserRejectsError extends Error {
@@ -20,7 +23,7 @@ class TonConnectUserRejectsError extends Error {
   }
 }
 
-let sodax = new Sodax();
+let sodax = new Sodax({ chains, features });
 let ton = sodax.spoke.ton;
 
 const TON = 'ton' as const;
@@ -111,6 +114,13 @@ function stubToncenter(opts: { baselineLt?: string; txs?: unknown[] } = {}) {
   );
 }
 
+/** The `get_wallet_address` request for the jetton wallet that `owner` holds of USDT. */
+const jettonWalletQuery = (owner: string) => ({
+  address: USDT_MASTER,
+  method: 'get_wallet_address',
+  stack: [['tvm.Slice', beginCell().storeAddress(Address.parse(owner)).endCell().toBoc().toString('base64')]],
+});
+
 type SentMessage = { validUntil: number; messages: { address: string; amount: string; payload: string }[] };
 const sendTransaction = vi.fn(async (_tx: SentMessage) => undefined);
 const signMessage = vi.fn(async () => ({
@@ -151,7 +161,7 @@ const sentMessage = (): SentMessage => {
 };
 
 beforeEach(() => {
-  sodax = new Sodax();
+  sodax = new Sodax({ chains, features });
   ton = sodax.spoke.ton;
   calls = [];
   vi.spyOn(MpcRelayApiService, 'getDepositAddress').mockResolvedValue({
@@ -247,6 +257,28 @@ describe('TonSpokeService.deposit', () => {
     expect(body?.equals(buildTonCommentBody(MEMO))).toBe(true);
   });
 
+  it('gives the relay the hub calls byte for byte, and pays with the memo of exactly those bytes', async () => {
+    const data = encodeContractCalls([{ address: HUB_WALLET, value: 5n, data: '0xdeadbeef' }]);
+    const memo = computePayloadHash(HUB_WALLET, data);
+    vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValueOnce({
+      ok: true,
+      value: {
+        depositMethod: 'memo',
+        reserveAddress: RESERVE,
+        memo,
+        payloadHash: memo,
+        path: 'm/0',
+        hubWallet: HUB_WALLET,
+      },
+    });
+    stubToncenter({ txs: [nativeTx('200', memo)] });
+
+    await ton.deposit(depositParams(NATIVE_TON, { data }));
+
+    expect(MpcRelayApiService.getDepositAddress).toHaveBeenCalledWith(expect.anything(), PUBKEY, '607', data);
+    expect(sentMessage().messages[0]?.payload).toBe(buildTonCommentBody(memo).toBoc().toString('base64'));
+  });
+
   it('sends a jetton through the sender own jetton wallet, forwarding enough TON to notify the reserve', async () => {
     stubToncenter({ txs: [jettonTx('200', MEMO)] });
 
@@ -270,6 +302,70 @@ describe('TonSpokeService.deposit', () => {
       method: 'get_wallet_address',
     });
   });
+
+  // The record of today's requests: a change to how a deposit is matched must leave this case as it is.
+  it.each([
+    [
+      'native',
+      NATIVE_TON,
+      nativeTx('200', MEMO),
+      [
+        { method: 'getTransactions', params: { address: RESERVE, limit: 1 } },
+        { method: 'getTransactions', params: { address: RESERVE, limit: 16 } },
+      ],
+      1,
+    ],
+    [
+      'jetton',
+      USDT_MASTER,
+      jettonTx('200', MEMO),
+      [
+        { method: 'runGetMethod', params: jettonWalletQuery(SENDER_ADDRESS) },
+        { method: 'getTransactions', params: { address: RESERVE, limit: 1 } },
+        { method: 'runGetMethod', params: jettonWalletQuery(RESERVE) },
+        { method: 'getTransactions', params: { address: RESERVE, limit: 16 } },
+      ],
+      2,
+    ],
+  ])(
+    'makes these requests, in this order, for a %s deposit found within its call',
+    async (_kind, token, tx, toncenter, readsBeforeSending) => {
+      stubToncenter({ txs: [tx] });
+      // Each entry carries how many toncenter requests came before it.
+      const others: unknown[][] = [];
+      vi.mocked(MpcRelayApiService.getDepositAddress).mockImplementation(async (_url, ...request) => {
+        others.push(['relay deposit-address', calls.length, ...request]);
+        return {
+          ok: true,
+          value: {
+            depositMethod: 'memo',
+            reserveAddress: RESERVE,
+            memo: MEMO,
+            payloadHash: MEMO,
+            path: 'm/0',
+            hubWallet: HUB_WALLET,
+          },
+        };
+      });
+      vi.mocked(MpcRelayApiService.notify).mockImplementation(async (_url, ...request) => {
+        others.push(['relay notify', calls.length, ...request]);
+        return { ok: true, value: { accepted: true } };
+      });
+      sendTransaction.mockImplementationOnce(async () => {
+        others.push(['wallet send', calls.length]);
+        return undefined;
+      });
+
+      expect(await ton.deposit(depositParams(token))).toBe(hash);
+
+      expect(calls).toEqual(toncenter);
+      expect(others).toEqual([
+        ['relay deposit-address', 0, PUBKEY, '607', '0x'],
+        ['wallet send', readsBeforeSending],
+        ['relay notify', toncenter.length, '607', hash],
+      ]);
+    },
+  );
 
   it('reads the reserve baseline before sending, and ignores an older deposit that reused the memo', async () => {
     vi.useFakeTimers();
@@ -323,6 +419,31 @@ describe('TonSpokeService.deposit', () => {
     expect(sendTransaction).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a wallet deposit', {}],
+    ['a raw deposit', { raw: true }],
+  ])(
+    'refuses %s when the relay names a reserve other than the configured one, before anything is signed',
+    async (_mode, extra) => {
+      stubToncenter();
+      const relay = await MpcRelayApiService.getDepositAddress('https://example.com', PUBKEY, '607', '0x');
+      if (!relay.ok || relay.value.depositMethod !== 'memo') throw new Error('expected a memo deposit');
+      const named = `0:${'33'.repeat(32)}`;
+      vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValueOnce({
+        ok: true,
+        value: { ...relay.value, reserveAddress: named },
+      });
+
+      await expect(ton.deposit(depositParams(NATIVE_TON, extra))).rejects.toThrow(
+        `relay names reserve ${named}, but the chain configuration names ${RESERVE}`,
+      );
+
+      expect(sendTransaction).not.toHaveBeenCalled();
+      expect(calls).toEqual([]);
+      expect(MpcRelayApiService.notify).not.toHaveBeenCalled();
+    },
+  );
+
   it('still resolves to the reserve tx hash when the relay cannot be notified, leaving the re-notify to settlement', async () => {
     vi.useFakeTimers();
     stubToncenter({ txs: [nativeTx('200', MEMO)] });
@@ -373,7 +494,7 @@ describe('TonSpokeService.deposit', () => {
     expect(sendTransaction).toHaveBeenCalledTimes(1);
   });
 
-  it('holds the same-memo lock until discovery ends and skips a claimed hash', async () => {
+  it('holds the same-memo lock until discovery ends, and each of two alike deposits notifies every match', async () => {
     stubToncenter({ txs: [nativeTx('200', MEMO), nativeTx('201', MEMO, 'de'.repeat(32))] });
     const fetchOk = fetch;
     let release = () => {};
@@ -394,8 +515,14 @@ describe('TonSpokeService.deposit', () => {
     await vi.waitFor(() => expect(polls).toBe(1));
     expect(sendTransaction).toHaveBeenCalledTimes(1);
     release();
-    expect(await Promise.all([first, second])).toEqual([`0x${'cd'.repeat(32)}`, `0x${'de'.repeat(32)}`]);
-    expect(MpcRelayApiService.notify).toHaveBeenCalledTimes(2);
+    // Both scans see both transactions. Nothing tells the two apart, so both report the older one and notify both.
+    expect(await Promise.all([first, second])).toEqual([hash, hash]);
+    expect(vi.mocked(MpcRelayApiService.notify).mock.calls.map(([, , txHash]) => txHash)).toEqual([
+      hash,
+      `0x${'de'.repeat(32)}`,
+      hash,
+      `0x${'de'.repeat(32)}`,
+    ]);
   });
 });
 
@@ -430,31 +557,74 @@ describe('TonSpokeService.resumeDeposit', () => {
       ),
     );
 
-  it('resumes discovery and notification without sending, idempotently, but not for a different deposit', async () => {
+  it('resumes discovery and notification without sending, idempotently and from any instance', async () => {
     stubToncenter({ txs: [nativeTx('200', MEMO)] });
     expect(await ton.resumeDeposit(recovery)).toBe(hash);
     expect(sendTransaction).not.toHaveBeenCalled();
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '607', hash);
 
-    // The same recovery returns the hash it already claimed; another deposit cannot take it.
     expect(await ton.resumeDeposit(recovery, 1_000)).toBe(hash);
-    expect(MpcRelayApiService.notify).toHaveBeenCalledTimes(2);
-    // Discovery runs out its budget before refusing, so a short one keeps the test fast.
-    await expect(ton.resumeDeposit({ ...recovery, broadcastId: 'second-broadcast' }, 20)).rejects.toMatchObject({
-      name: 'IndeterminateOutcomeError',
-    });
+    expect(await new Sodax({ chains, features }).spoke.ton.resumeDeposit(recovery, 1_000)).toBe(hash);
+    expect(MpcRelayApiService.notify).toHaveBeenCalledTimes(3);
   });
 
-  it('resumes deposits with identical transfer details to distinct hashes', async () => {
-    const olderHash = `0x${'de'.repeat(32)}`;
-    const olderHashBase64 = Buffer.from(olderHash.slice(2), 'hex').toString('base64');
-    stubToncenter({ txs: [nativeTx('300', MEMO), nativeTx('200', MEMO, olderHashBase64)] });
+  it('notifies both of two alike deposits when the first is resumed on another instance', async () => {
+    vi.useFakeTimers();
+    const [second, firstLanded] = [`0x${'de'.repeat(32)}`, `0x${'ab'.repeat(32)}`] as const;
+    const base64 = (txHash: string) => Buffer.from(txHash.slice(2), 'hex').toString('base64');
+    const notified = () => vi.mocked(MpcRelayApiService.notify).mock.calls.map(([, , txHash]) => txHash);
+    // Never part of these deposits: the memo used before they started, and a payment from another account.
+    const others = [
+      nativeTx('90', MEMO, base64(`0x${'01'.repeat(32)}`)),
+      { ...nativeTx('250', MEMO, base64(`0x${'02'.repeat(32)}`)), in_msg: { source: RESERVE, value: '2000000' } },
+    ];
 
-    const secondRecovery = { ...recovery, broadcastId: 'second-broadcast' };
-    expect(await ton.resumeDeposit(recovery, 1_000)).toBe(hash);
-    expect(await ton.resumeDeposit(secondRecovery, 1_000)).toBe(olderHash);
+    // The first deposit is sent and its transaction does not show up in time.
+    stubToncenter({ txs: others });
+    const first = ton.deposit(depositParams(NATIVE_TON));
+    const timedOut = first.catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(120_000);
+    const error = await timedOut;
+    if (!(error instanceof TonDepositNotFoundError)) throw new Error('expected the recovery of the first');
+    expect(notified()).toEqual([]);
+
+    // The second, alike, is found.
+    stubToncenter({ txs: [nativeTx('300', MEMO, base64(second)), ...others] });
+    expect(await ton.deposit(depositParams(NATIVE_TON))).toBe(second);
+    expect(notified()).toEqual([second]);
+
+    // The first lands late and is resumed on a new instance: both are notified, and nothing else.
+    stubToncenter({
+      txs: [nativeTx('400', MEMO, base64(firstLanded)), nativeTx('300', MEMO, base64(second)), ...others],
+    });
+    expect(await new Sodax({ chains, features }).spoke.ton.resumeDeposit(error.recovery, 1_000)).toBe(second);
+    expect(notified()).toEqual([second, second, firstLanded]);
+
+    // Resuming it again, on another new instance, notifies the same two.
+    expect(await new Sodax({ chains, features }).spoke.ton.resumeDeposit(error.recovery, 1_000)).toBe(second);
+    expect(notified()).toEqual([second, second, firstLanded, second, firstLanded]);
+    expect(sendTransaction).toHaveBeenCalledTimes(2);
+  });
+
+  it('resumes recovery details in the shape v2 handed out, on a new instance and at the reserve they carry', async () => {
+    const reserveThen = `0:${'33'.repeat(32)}`;
+    const saved: TonDepositRecovery = {
+      broadcastId: '5b1c0f3e-6f0a-4d53-9b0e-0f2f5a2d7c11',
+      reserveAddress: reserveThen,
+      memo: MEMO,
+      sinceLt: '100',
+      sender: SENDER_ADDRESS,
+      amount: '2000000',
+      token: NATIVE_TON,
+      validUntil: 1_789_300_000,
+    };
+    stubToncenter({ txs: [nativeTx('200', MEMO)] });
+
+    expect(await new Sodax({ chains, features }).spoke.ton.resumeDeposit(saved, 1_000)).toBe(hash);
+
+    expect(calls.map(call => call.params.address)).toEqual([reserveThen]);
     expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '607', hash);
-    expect(MpcRelayApiService.notify).toHaveBeenCalledWith(expect.anything(), '607', olderHash);
+    expect(sendTransaction).not.toHaveBeenCalled();
   });
 
   it('recovers a deposit behind one or more full pages of newer reserve transactions', async () => {
@@ -462,6 +632,55 @@ describe('TonSpokeService.resumeDeposit', () => {
       stubPagedReserve([...newerUnrelated(count), nativeTx('200', MEMO), nativeTx('50', MEMO, 'old')]);
       expect(await ton.resumeDeposit(recovery, 1_000), String(count)).toBe(hash);
     }
+  });
+
+  it('does not report a scan that a failed page left incomplete', async () => {
+    vi.useFakeTimers();
+    const alike = `0x${'de'.repeat(32)}`;
+    // The newest page holds an alike deposit; the deposit's own transaction is on the page behind it.
+    stubPagedReserve([
+      nativeTx('1001', MEMO, Buffer.from(alike.slice(2), 'hex').toString('base64')),
+      ...newerUnrelated(16),
+      nativeTx('200', MEMO),
+    ]);
+    const paged = vi.mocked(fetch).getMockImplementation();
+    if (!paged) throw new Error('expected the paged reserve stub');
+    let failed = false;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (!failed && typeof init?.body === 'string' && init.body.includes('"lt"')) {
+        failed = true;
+        throw new Error('toncenter dropped the request');
+      }
+      return paged(url, init);
+    });
+
+    const pending = ton.resumeDeposit(recovery, 60_000);
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(failed).toBe(true);
+    expect(await pending).toBe(hash);
+    expect(vi.mocked(MpcRelayApiService.notify).mock.calls.map(([, , txHash]) => txHash)).toEqual([hash, alike]);
+  });
+
+  it('notifies the matches together, so a slow notification does not hold the next', async () => {
+    const alike = `0x${'de'.repeat(32)}`;
+    stubToncenter({
+      txs: [nativeTx('300', MEMO, Buffer.from(alike.slice(2), 'hex').toString('base64')), nativeTx('200', MEMO)],
+    });
+    let release = (): void => undefined;
+    const slow = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    vi.mocked(MpcRelayApiService.notify).mockImplementationOnce(async () => {
+      await slow;
+      return { ok: true, value: { accepted: true } };
+    });
+
+    const pending = ton.resumeDeposit(recovery, 1_000);
+    await vi.waitFor(() => expect(MpcRelayApiService.notify).toHaveBeenCalledTimes(2));
+    release();
+
+    expect(await pending).toBe(hash);
   });
 
   it('stops paging once it is past sinceLt', async () => {
@@ -478,20 +697,19 @@ describe('TonSpokeService.resumeDeposit', () => {
 });
 
 describe('TonSpokeService.waitForTransactionReceipt', () => {
-  it('finds receipts on the relay reserve, including a NaN timeout', async () => {
-    const rotatedReserve = `0:${'33'.repeat(32)}`;
-    const relayResult = await MpcRelayApiService.getDepositAddress('https://example.com', PUBKEY, '607', '0x');
-    if (!relayResult.ok || relayResult.value.depositMethod !== 'memo') throw new Error('expected a memo deposit');
-    vi.mocked(MpcRelayApiService.getDepositAddress).mockResolvedValueOnce({
-      ok: true,
-      value: { ...relayResult.value, reserveAddress: rotatedReserve },
-    });
+  it('finds the receipt of a deposit from a new instance, including a NaN timeout', async () => {
     stubToncenter({ txs: [nativeTx('200', MEMO)] });
     await ton.deposit(depositParams(NATIVE_TON));
     calls = [];
-    const result = await ton.waitForTransactionReceipt({ chainKey: TON, txHash: hash, maxTimeoutMs: Number.NaN });
+
+    const result = await new Sodax({ chains, features }).spoke.ton.waitForTransactionReceipt({
+      chainKey: TON,
+      txHash: hash,
+      maxTimeoutMs: Number.NaN,
+    });
+
     expect(result).toMatchObject({ ok: true, value: { status: 'success' } });
-    expect(calls[0]?.params.address).toBe(rotatedReserve);
+    expect(calls[0]?.params.address).toBe(RESERVE);
   });
 
   it('bounds a hanging receipt RPC and a rate-limit backoff by the remaining budget', async () => {

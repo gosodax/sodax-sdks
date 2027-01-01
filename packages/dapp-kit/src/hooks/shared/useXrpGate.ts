@@ -1,4 +1,4 @@
-import { ChainKeys, type GetWalletProviderType, type Result, type SpokeChainKey } from '@sodax/sdk';
+import { ChainKeys, type GetWalletProviderType, type Result, type SpokeChainKey, isListedChainKey } from '@sodax/sdk';
 import { resolveXrpGate, type XrpGateState } from '../../utils/xrpGate.js';
 import { useEstablishXrpTrustline } from './useEstablishXrpTrustline.js';
 import { useSodaxContext } from './useSodaxContext.js';
@@ -41,7 +41,11 @@ export function useXrpGate({
 }: UseXrpGateParams): XrpGate {
   const { sodax } = useSodaxContext();
   const isXrpDestination = dstChainKey === ChainKeys.XRP_MAINNET;
-  const requiresTrustline = isXrpDestination && !!token && sodax.spoke.xrp.requiresTrustline(token);
+  // A chain type that is not listed cannot say, so the check runs and holds the SDK's error.
+  const requiresTrustline =
+    isXrpDestination &&
+    !!token &&
+    (!isListedChainKey(sodax, ChainKeys.XRP_MAINNET) || sodax.spoke.xrp.requiresTrustline(token));
   const xrpWalletProvider = walletProvider?.chainType === 'XRP' ? walletProvider : undefined;
 
   const readinessCheck = useXrpDestinationCheck({

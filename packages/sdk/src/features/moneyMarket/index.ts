@@ -1,3 +1,4 @@
+export { moneyMarket } from './entry.js';
 export * from './MoneyMarketService.js';
 export * from './MoneyMarketTypes.js';
 export * from './MoneyMarketDataService.js';

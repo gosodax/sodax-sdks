@@ -10,8 +10,10 @@ except the MPC-relay chains (Tron, XRP Ledger, Monad, TON, Zcash, Cardano and Bi
 
 ```typescript
 import { Sodax, ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { staking } from '@sodax/sdk/features/staking';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { staking } });
 const initResult = await sodax.config.initialize();
 if (!initResult.ok) {
   console.error('SDK initialization failed:', initResult.error.message);
@@ -813,7 +815,8 @@ is preserved on `error.cause`; structured metadata (chain, action, phase, relayC
 `error.context`.
 
 ```typescript
-import { isStakeOrchestrationError, type StakeOrchestrationError } from '@sodax/sdk';
+import { type StakeOrchestrationError } from '@sodax/sdk';
+import { isStakeOrchestrationError } from '@sodax/sdk/features/staking';
 
 const result = await sodax.staking.stake({ /* params */ });
 if (!result.ok) {
@@ -870,7 +873,7 @@ Per-method type guards are runtime-checked and compile-checked in lockstep with 
 them in `catch` blocks to short-circuit when a foreign code escapes:
 
 ```typescript
-import { isStakeOrchestrationError, isStakingError } from '@sodax/sdk';
+import { isStakeOrchestrationError, isStakingError } from '@sodax/sdk/features/staking';
 
 try {
   // ... call sodax.staking.stake ...
@@ -895,7 +898,7 @@ Precondition failures throw a typed `VALIDATION_FAILED` from inside the public m
 consumers can discriminate validation failures the same way as any other code.
 
 ```typescript
-import { stakingInvariant } from '@sodax/sdk';
+import { stakingInvariant } from '@sodax/sdk/features/staking';
 
 stakingInvariant(amount > 0n, 'Amount must be greater than 0', { field: 'amount' });
 ```

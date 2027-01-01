@@ -11,6 +11,7 @@ import {
   type SpokeChainKey,
 } from '@sodax/sdk';
 import { InjectiveWalletProvider, StellarWalletProvider } from '@sodax/wallet-sdk-core';
+import { chains, features } from '@sodax/sdk/all';
 
 /**
  * Money-market round trip from a spoke chain against mainnet, through the high-level `sodax.moneyMarket` API.
@@ -34,7 +35,7 @@ const arg = (name: string, fallback: string): string => {
   return i >= 0 ? (argv[i + 1] ?? fallback) : fallback;
 };
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 
 function requireEnv(name: string): string {

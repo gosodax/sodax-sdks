@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { entrySource, findEntryBundleViolations } from './check-entry-bundles.mjs';
 
-const CORE = ['src/shared/entities/assemble.ts', 'src/delivery/index.ts', 'src/errors/SodaxError.ts'];
+const CORE = ['src/Sodax.ts', 'src/delivery/index.ts', 'src/errors/SodaxError.ts'];
 const EVM = ['src/chains/evm/entry.ts', 'src/chains/evm/EvmSpokeService.ts'];
 const SWAPS = ['src/features/swaps/entry.ts', 'src/features/swaps/SwapService.ts'];
 const evmAndSwaps = { chains: ['evm'], features: ['swaps'] };
@@ -14,17 +14,17 @@ test('writes an entry that hands core the entries it names, and one that hands i
   assert.equal(
     entrySource(evmAndSwaps),
     [
-      "import { assemble } from './shared/entities/assemble.js';",
+      "import { Sodax } from './Sodax.js';",
       "import { evm } from './chains/evm/entry.js';",
       "import { swaps } from './features/swaps/entry.js';",
-      'export const sodax = assemble(undefined, { chains: { evm }, features: { swaps } });',
+      'export const sodax = new Sodax({ chains: { evm }, features: { swaps } });',
     ].join('\n'),
   );
   assert.equal(
     entrySource(none),
     [
-      "import { assemble } from './shared/entities/assemble.js';",
-      'export const sodax = assemble(undefined, { chains: {}, features: {} });',
+      "import { Sodax } from './Sodax.js';",
+      'export const sodax = new Sodax({ chains: {}, features: {} });',
     ].join('\n'),
   );
 });

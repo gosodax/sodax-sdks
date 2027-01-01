@@ -15,6 +15,7 @@ import {
   type SodaxConfig,
   encodeAddress,
 } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 import { SOLANA_MAINNET_CHAIN_ID, SONIC_MAINNET_CHAIN_ID } from '@sodax/types';
 import { Keypair, PublicKey } from '@solana/web3.js';
 
@@ -52,10 +53,11 @@ const hubConfig = {
 const moneyMarketConfig = getMoneyMarketConfig(HUB_CHAIN_ID);
 
 const sodax = new Sodax({
-  swaps: solverConfig,
-  moneyMarket: moneyMarketConfig,
-  hubProviderConfig: hubConfig,
-} satisfies SodaxConfig);
+  chains,
+  features: { ...features, moneyMarket: features.moneyMarket.with(moneyMarketConfig) },
+  solver: solverConfig,
+  hub: hubConfig,
+});
 
 const hubProvider = new EvmHubProvider({
   config: hubConfig,

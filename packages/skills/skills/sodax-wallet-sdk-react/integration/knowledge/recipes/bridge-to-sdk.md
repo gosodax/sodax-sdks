@@ -27,8 +27,13 @@ Pass either `xChainId` (a `SpokeChainKey`) or `xChainType` (a `ChainType`), neve
 import { useWalletProvider, useXAccount } from '@sodax/wallet-sdk-react';
 import { Sodax, ChainKeys } from '@sodax/sdk';
 import type { CreateIntentParams } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax(); // or hold one in context / pass via @sodax/dapp-kit
+const sodax = new Sodax({
+  chains: { evm },
+  features: { swaps },
+}); // or hold one in context / pass via @sodax/dapp-kit
 
 export function SwapButton({ params }: { params: CreateIntentParams<typeof ChainKeys.BSC_MAINNET> }) {
   const walletProvider = useWalletProvider({ xChainId: ChainKeys.BSC_MAINNET });
@@ -143,8 +148,10 @@ For Node.js scripts / bots, skip wallet-sdk-react entirely:
 import { Sodax } from '@sodax/sdk';
 import { EvmWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys } from '@sodax/types';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 const walletProvider = new EvmWalletProvider({
   privateKey: process.env.PRIVATE_KEY!,
   chainId: ChainKeys.BSC_MAINNET,

@@ -1,14 +1,14 @@
 // Pins every answer of `sodax.config` and the content of `sodax.instanceConfig`: they describe what SODAX supports
 // and how the instance is configured, whatever the instance was built from. Each answer is recorded as a digest.
 // Re-record with RECORD_QUESTIONS_FIXTURE=1 only when a change of the packaged configuration is intended.
-import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CHAIN_KEYS, type SodaxOptions, type SpokeChainKey, sodaxConfig } from '@sodax/types';
+import { CHAIN_KEYS, type SpokeChainKey, sodaxConfig } from '@sodax/types';
 import { describe, expect, it } from 'vitest';
+import { digest } from '../../test-utils/digest.js';
 import { UNKNOWN_CHAIN_KEY, untyped } from '../../test-utils/recordChainQuestions.js';
 import { chains, features } from '../../all.js';
-import { type Entries, assemble } from '../entities/assemble.js';
+import { type Entries, untypedInstance } from '../../test-utils/instance.js';
 import { Sodax } from '../../Sodax.js';
 import { ConfigService } from './ConfigService.js';
 import recorded from './ConfigService.answers.fixture.json' with { type: 'json' };
@@ -117,19 +117,6 @@ const descriptors = Object.entries(Object.getOwnPropertyDescriptors(ConfigServic
 const GETTERS = descriptors.filter(([, descriptor]) => descriptor.get).map(([name]) => name);
 const DECLARED_METHODS = descriptors.filter(([, descriptor]) => !descriptor.get).map(([name]) => name);
 
-function printable(_key: string, value: unknown): unknown {
-  if (typeof value === 'bigint') return `${value}n`;
-  if (value instanceof Map) return { map: [...value] };
-  if (value instanceof Set) return { set: [...value] };
-  if (value === undefined) return '<undefined>';
-  if (typeof value === 'function') return '<function>';
-  return value;
-}
-const digest = (value: unknown) =>
-  createHash('sha256')
-    .update(JSON.stringify(value, printable) ?? '<undefined>')
-    .digest('hex');
-
 /** The digest of every answer of one instance. Key order and array order count: a caller can see both. */
 async function answersOf(
   { config, instanceConfig }: Pick<Sodax, 'config' | 'instanceConfig'>,
@@ -144,13 +131,13 @@ async function answersOf(
   return answers;
 }
 
-const OPTIONS: SodaxOptions = {
-  fee: { address: '0x1111111111111111111111111111111111111111', percentage: 25 },
-  swaps: { partnerFee: { address: '0x2222222222222222222222222222222222222222', percentage: 10 } },
-};
+const FEE = { address: '0x1111111111111111111111111111111111111111', percentage: 25 } as const;
+const swapsWithFee = features.swaps.with({
+  partnerFee: { address: '0x2222222222222222222222222222222222222222', percentage: 10 },
+});
 const INSTANCES: Record<string, () => Sodax> = {
-  'new Sodax()': () => new Sodax(),
-  'new Sodax(options)': () => new Sodax(OPTIONS),
+  'new Sodax()': () => new Sodax({ chains, features }),
+  'new Sodax(options)': () => new Sodax({ chains, features: { ...features, swaps: swapsWithFee }, fee: FEE }),
 };
 
 const ENTRY_SETS: Record<string, Entries> = {
@@ -161,8 +148,8 @@ const ENTRY_SETS: Record<string, Entries> = {
 
 describe('the answers of sodax.config and the content of sodax.instanceConfig', () => {
   it('records every public method of ConfigService', () => {
-    const own = Object.getOwnPropertyNames(new Sodax().config).filter(
-      name => typeof Reflect.get(new Sodax().config, name) === 'function',
+    const own = Object.getOwnPropertyNames(new Sodax({ chains, features }).config).filter(
+      name => typeof Reflect.get(new Sodax({ chains, features }).config, name) === 'function',
     );
     const expected = [...DECLARED_METHODS, ...own].filter(name => !NOT_ANSWERS.includes(name)).sort();
     expect(Object.keys(METHODS).sort()).toEqual(expected);
@@ -180,9 +167,13 @@ describe('the answers of sodax.config and the content of sodax.instanceConfig', 
   });
 
   it.each(Object.entries(ENTRY_SETS))('are the same for an instance built from %s', async (_name, entries) => {
-    const plain = assemble(undefined, entries);
+    const plain = untypedInstance(entries);
     expect(await answersOf(plain, () => plain.config.initialize())).toEqual(recorded['new Sodax()']);
-    const configured = assemble(OPTIONS, entries);
+    const configured = untypedInstance({
+      chains: entries.chains,
+      features: { ...entries.features, swaps: swapsWithFee },
+      fee: FEE,
+    });
     expect(await answersOf(configured, () => configured.config.initialize())).toEqual(recorded['new Sodax(options)']);
   });
 });

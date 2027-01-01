@@ -3,14 +3,15 @@
 // to refuse are read from the source: every public method that can reach it needs a row here.
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CHAIN_KEYS, HUB_CHAIN_KEY, type SpokeChainKey } from '@sodax/types';
+import { CHAIN_KEYS, HUB_CHAIN_KEY, type SpokeChainKey, getChainType } from '@sodax/types';
 import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { features } from '../../all.js';
 import type { SodaxErrorCode } from '../../errors/codes.js';
 import { isSodaxError } from '../../errors/SodaxError.js';
 import { untyped } from '../../test-utils/recordChainQuestions.js';
-import { assemble } from '../entities/assemble.js';
+import { untypedInstance } from '../../test-utils/instance.js';
+import { howToList } from '../entities/listing.js';
 import { CHAIN_NOT_LISTED } from './listed.js';
 
 const FEATURES_DIR = fileURLToPath(new URL('../../features/', import.meta.url));
@@ -83,7 +84,7 @@ function methodsThatCanReachAChain(): string[] {
 
 // Sponsored activation cannot be built without Stellar, so it has no call to refuse.
 const { sponsoring: _sponsoring, ...withoutSponsoring } = features;
-const sodax = assemble(undefined, { chains: {}, features: withoutSponsoring });
+const sodax = untypedInstance({ chains: {}, features: withoutSponsoring });
 const { bridge, dex, leverageYield, migration, moneyMarket, recovery, staking, swaps } = sodax;
 
 type Call = (chainKey: SpokeChainKey) => unknown;
@@ -218,10 +219,16 @@ describe('a feature method that would act on a chain whose chain type was not gi
       const failure = isFailure(result) ? result.error : undefined;
       if (wrappedIn) expect(isSodaxError(failure) && failure.code, chainKey).toBe(wrappedIn);
       const refusal = wrappedIn && isSodaxError(failure) ? failure.cause : failure;
+      const chainType = getChainType(chainKey).toLowerCase();
       expect(
-        isSodaxError(refusal) && [refusal.code, refusal.context?.reason, refusal.context?.field],
+        isSodaxError(refusal) && [
+          refusal.code,
+          refusal.context?.reason,
+          refusal.context?.field,
+          refusal.context?.nextAction,
+        ],
         chainKey,
-      ).toEqual(['VALIDATION_FAILED', CHAIN_NOT_LISTED, field]);
+      ).toEqual(['VALIDATION_FAILED', CHAIN_NOT_LISTED, field, howToList('chains', chainType)]);
     }
     expect(fetchSpy).not.toHaveBeenCalled();
   });

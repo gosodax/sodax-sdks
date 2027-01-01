@@ -3,6 +3,8 @@
  * withdrawals use scheme 3.
  */
 
+import { xrpCurrencyCode } from '../../delivery/xrp-destination.js';
+import { xrpIdentityBytes } from '../../delivery/xrp-address.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { concat, encodeAbiParameters, isHex, keccak256, toHex } from 'viem';
 import { ChainKeys, spokeChainConfig, type Hex, type XrpRawWithdraw } from '@sodax/types';
@@ -11,10 +13,10 @@ import { Sodax } from '../../Sodax.js';
 import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import { computeSignedMessageHash } from '../../shared/services/spoke/mpc-message.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
-import { xrpCurrencyCode, xrpIdentityBytes } from './xrp-utils.js';
 import { abortingFetch } from '../../test-utils/fetch.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const xrp = sodax.spoke.xrp;
 
 const XRP = 'xrp' as const;

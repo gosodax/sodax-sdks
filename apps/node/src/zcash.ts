@@ -8,6 +8,7 @@ import {
   Sodax,
   zcashSupportedTokens,
 } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 import { ZcashWalletProvider } from '@sodax/wallet-sdk-core';
 import { parseUnits } from 'viem';
 
@@ -43,7 +44,7 @@ async function main() {
   }
   const walletProvider = new ZcashWalletProvider({ privateKey });
   const srcAddress = await walletProvider.getWalletAddress();
-  const sodax = new Sodax({ chains: { [ZCASH]: { rpcUrl } } });
+  const sodax = new Sodax({ chains: { ...chains, zcash: chains.zcash.with({ [ZCASH]: { rpcUrl } }) }, features });
   const spoke = sodax.spoke.zcash;
   const hubWallet = await sodax.hubProvider.getUserHubWalletAddress(srcAddress, ZCASH);
 

@@ -16,7 +16,7 @@ This file routes. Rules that a tool can check are lints, types, tests or `check:
 | `packages/skills` (published to partners' agents) | [`skills`](packages/skills/AGENTS.md) |
 | `packages/libs`, `packages/assets` (re-exports, logos) | [`libs`](packages/libs/AGENTS.md), [`assets`](packages/assets/AGENTS.md) |
 | Private trimmed copies of chain libraries | [`bitcoin`](packages/bitcoin-sdk/AGENTS.md), [`injective`](packages/injective-sdk/AGENTS.md), [`pancakeswap`](packages/pancakeswap-sdk/AGENTS.md), [`solana`](packages/solana-sdk/AGENTS.md), [`stellar`](packages/stellar-sdk/AGENTS.md), [`ton`](packages/ton-sdk/AGENTS.md), [`xrp`](packages/xrp-sdk/AGENTS.md) |
-| `apps/*` | [`demo`](apps/demo/AGENTS.md), [`playground`](apps/playground/AGENTS.md), [`node`](apps/node/AGENTS.md), [`node-cjs`](apps/node-cjs/AGENTS.md), [`wallet-modal-example`](apps/wallet-modal-example/AGENTS.md), [`stellar-sponsor-example`](apps/stellar-sponsor-example/AGENTS.md), [`docs-examples`](apps/docs-examples/AGENTS.md) |
+| `apps/*` | [`demo`](apps/demo/AGENTS.md), [`playground`](apps/playground/AGENTS.md), [`node`](apps/node/AGENTS.md), [`node-cjs`](apps/node-cjs/AGENTS.md), [`wallet-modal-example`](apps/wallet-modal-example/AGENTS.md), [`stellar-sponsor-example`](apps/stellar-sponsor-example/AGENTS.md), [`docs-examples`](apps/docs-examples/AGENTS.md), [`bundle-fixtures`](apps/bundle-fixtures/AGENTS.md) |
 | `docs` (docs.sodax.com: merging a page publishes it) | [`docs`](docs/AGENTS.md) |
 
 ## Use the skill for these jobs

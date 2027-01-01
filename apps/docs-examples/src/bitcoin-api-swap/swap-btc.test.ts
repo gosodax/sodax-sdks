@@ -1,4 +1,4 @@
-import { readSignedBitcoinTx } from '@sodax/sdk';
+import { readSignedBitcoinTx } from '@sodax/sdk/chains/bitcoin';
 import { BitcoinWalletProvider } from '@sodax/wallet-sdk-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SavedSwap } from './swap-btc.js';

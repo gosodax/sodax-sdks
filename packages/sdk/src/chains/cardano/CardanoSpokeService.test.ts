@@ -1,3 +1,4 @@
+import { cardanoAddressFromRecipientBytes } from '../../delivery/cardano.js';
 import { blake2b } from '@noble/hashes/blake2b';
 import { ChainKeys, IndeterminateOutcomeError } from '@sodax/types';
 import { Keypair } from '@sodax/stellar-sdk';
@@ -8,9 +9,9 @@ import * as MpcRelayApiService from '../../shared/services/mpcRelay/MpcRelayApiS
 import { CARDANO_ADDRESSES, CARDANO_CIP8 } from './cardano-test-vectors.js';
 import { HUB_WALLET, depositParamsFor } from '../../shared/services/spoke/spoke-test-fixtures.js';
 import { cardanoDepositAuxiliaryData } from './cardano-tx.js';
-import { cardanoAddressFromRecipientBytes } from './cardano-utils.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 const cardano = sodax.spoke.cardano;
 
 const CARDANO = ChainKeys.CARDANO_MAINNET;

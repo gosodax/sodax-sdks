@@ -202,7 +202,7 @@ move the whole backend (including bridge) to a custom host, use the `CustomApiCo
 API (`submit-tx` + status poll) with an automatic fall back to the client-side relay on any non-success.
 It still validates tokens against the installed SDK's bundled config before that, so it does not accept
 tokens newer than the release; for those, call this client end to end.
-Set `new Sodax({ bridge: { useBackendSubmitTx: false } })` to force the client-side path. Independent of
+Set `new Sodax({ chains, features: { bridge: bridge.with({ useBackendSubmitTx: false }) } })` to force the client-side path. Independent of
 `swaps.useBackendSubmitTx`. See [`bridge.md`](bridge.md) and the `CONFIGURE_SDK` doc.
 
 ## Error handling

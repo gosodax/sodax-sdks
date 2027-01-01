@@ -5,6 +5,7 @@ import { Sodax } from '../../../Sodax.js';
 import { encodeRecipient } from '../../utils/shared-utils.js';
 import { serve, type Reply, type Sent } from '../../../test-utils/scriptedFetch.js';
 import fixture from './release-recipient-requests.fixture.json' with { type: 'json' };
+import { chains, features } from '../../../all.js';
 
 /**
  * Replays every recipient check against scripted HTTP replies and compares the requests sent and the answer given
@@ -30,7 +31,7 @@ const within = (shared: Pick<Scenario, 'chainKey' | 'recipient' | 'amount'>, cas
 const ok = (json: unknown): Reply => ({ status: 200, json });
 const never = (): Reply => ({ fails: 'no request expected' });
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 async function run(scenario: Scenario): Promise<unknown> {
   const sent = serve(scenario.reply);

@@ -1,4 +1,11 @@
-import { ChainKeys, type GetWalletProviderType, type Hash, type Result, type SpokeChainKey } from '@sodax/sdk';
+import {
+  ChainKeys,
+  type GetWalletProviderType,
+  type Hash,
+  type Result,
+  type SpokeChainKey,
+  isListedChainKey,
+} from '@sodax/sdk';
 import { resolveHederaGate, type HederaGateState } from '../../utils/hederaGate.js';
 import { useEstablishHederaAssociation } from './useEstablishHederaAssociation.js';
 import { useHederaDestinationCheck } from './useHederaDestinationCheck.js';
@@ -30,7 +37,11 @@ export interface HederaGate extends HederaGateState {
 export function useHederaGate({ dstChainKey, token, address, walletProvider }: UseHederaGateParams): HederaGate {
   const { sodax } = useSodaxContext();
   const isHederaDestination = dstChainKey === ChainKeys.HEDERA_MAINNET;
-  const requiresAssociation = isHederaDestination && !!token && sodax.spoke.hedera.requiresAssociation(token);
+  // A chain type that is not listed cannot say, so the check runs and holds the SDK's error.
+  const requiresAssociation =
+    isHederaDestination &&
+    !!token &&
+    (!isListedChainKey(sodax, ChainKeys.HEDERA_MAINNET) || sodax.spoke.hedera.requiresAssociation(token));
   const evmWalletProvider = walletProvider?.chainType === 'EVM' ? walletProvider : undefined;
 
   const readinessCheck = useHederaDestinationCheck({

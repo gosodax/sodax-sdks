@@ -3,6 +3,7 @@ export type { ApiResponse, RequestConfig, RequestOverrideConfig } from './api-ut
 export { BackendHttpError, isBackendHttpError } from './api-utils.js';
 export * from './BackendApiService.js';
 export { isFillEvent, isOracleCandleInterval, type FillEvent } from './guards.js';
+export { DETAILED_STATUS_NOT_DELIVERED } from './detailedStatusRouting.js';
 export { ORACLE_CANDLE_INTERVALS } from './backendApiSchemas.js';
 export * from './SwapsApiService.js';
 export * from './LeverageYieldApiService.js';

@@ -28,7 +28,7 @@ Most "new feature" work is closest to one of the existing services in `packages/
 
 `packages/sdk/src/features/<feature>/` — a self-contained folder, named as the feature is on `sodax`. It imports its own files and core (`src/shared`, `src/errors`, `src/backendApi`, `src/delivery`), never another feature's folder or a chain folder: `checkTs` fails on either. What two features need goes in core. Mirror the nearest sibling:
 - `<Feature>Service.ts` — the service class. Constructor dependency injection: take what it needs of `CoreServices` (`{ config, hubProvider, spoke, backendApi }`, in `shared/entities/FeatureEntry.ts`); never import singletons.
-- `entry.ts` — the feature's `FeatureEntry<'<feature>'>`, exported under the folder's name: a `marker` of `sodax:feature:<feature>`, the chain types it cannot work without in `requires` (`[]` for most), and `create: core => new <Feature>Service(core)`.
+- `entry.ts` — the feature's `FeatureEntry<'<feature>'>`, exported under the folder's name: a `marker` of `sodax:feature:<feature>`, the chain types it cannot work without in `requires` (`[]` for most), and `create: core => new <Feature>Service(core)`. A feature that takes settings adds their type to `FeatureSettings` (`shared/entities/FeatureEntry.ts`) and builds the entry with `featureEntry()`, which gives it `.with(settings)`.
 - `<Feature>Types.ts` — request/response and public contract types. Keep backend payloads JSON-safe (string amounts).
 - `errors.ts` — feature-scoped errors: `createInvariant('<feature>')` plus the feature's error-code types `Extract<>`'d from the shared `SodaxErrorCode` (`src/errors/codes.ts`); add new codes there if the feature needs them.
 - `index.ts` — barrel.

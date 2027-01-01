@@ -6,7 +6,8 @@
  */
 import { createPublicClient, http, sha256 } from 'viem';
 import { privateKeyToAccount, sign } from 'viem/accounts';
-import { TronSpokeService, tronIdentityBytes } from '@sodax/sdk';
+import { tronIdentityBytes } from '@sodax/sdk';
+import { TronSpokeService } from '@sodax/sdk/chains/tron';
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const hex = u => Buffer.from(u).toString('hex');

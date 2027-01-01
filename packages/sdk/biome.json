@@ -52,6 +52,10 @@
   },
   "overrides": [
     {
+      "includes": ["type-tests/**"],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+    },
+    {
       "includes": ["src/**", "!src/chains/**", "!**/*.test.ts"],
       "linter": {
         "rules": {

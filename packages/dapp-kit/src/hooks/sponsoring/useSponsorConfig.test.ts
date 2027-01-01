@@ -1,10 +1,5 @@
-import {
-  SodaxError,
-  SPONSOR_CONFIG_TTL_MS,
-  type Result,
-  type SponsoringConfigError,
-  type StellarSponsorConfig,
-} from '@sodax/sdk';
+import { SPONSOR_CONFIG_TTL_MS } from '@sodax/sdk/features/sponsoring';
+import { SodaxError, type Result, type SponsoringConfigError, type StellarSponsorConfig } from '@sodax/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { getSponsorConfigQueryOptions } from './useSponsorConfig.js';
 

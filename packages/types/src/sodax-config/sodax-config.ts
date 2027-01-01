@@ -1,7 +1,6 @@
 import type { TxPollingConfig } from '../shared/shared.js';
 import type { SodaxLoggerOption } from '../shared/logger.js';
 import type { AnalyticsOption } from '../shared/analytics.js';
-import type { DeepPartial } from '../utils/deep-partial.js';
 import {
   apiConfig,
   solverConfig,
@@ -53,18 +52,6 @@ export type BridgeDefaultConfig = {}; // kept for future extension
 
 export const bridgeConfig = {} satisfies BridgeDefaultConfig;
 
-/** @deprecated Use `swaps: { partnerFee, useBackendSubmitTx }` ({@link SwapsOptions}); removed in v3.
- * Still honoured only when `swaps.useBackendSubmitTx` is omitted; the default is now `true`. */
-export type SwapsClientOptions = {
-  useBackendSubmitTx?: boolean;
-};
-
-/** @deprecated Use `bridge: { partnerFee, useBackendSubmitTx }` ({@link BridgeOptions}); removed in v3.
- * Still honoured only when `bridge.useBackendSubmitTx` is omitted; the default is now `true`. */
-export type BridgeClientOptions = {
-  useBackendSubmitTx?: boolean;
-};
-
 export type SodaxOptionalConfig = {
   logger?: SodaxLoggerOption;
   analytics?: AnalyticsOption; // off by default; client-side only, never from backend config
@@ -76,14 +63,8 @@ export type SodaxOptionalConfig = {
   moneyMarket?: MoneyMarketOptions;
   bridge?: BridgeOptions;
   leverageYield?: LeverageYieldOptions;
-  /** @deprecated Use `swaps` instead; removed in v3. Still honoured, but only when `swaps.useBackendSubmitTx` is absent. */
-  swapsOptions?: SwapsClientOptions;
-  /** @deprecated Use `bridge` instead; removed in v3. Still honoured, but only when `bridge.useBackendSubmitTx` is absent. */
-  bridgeOptions?: BridgeClientOptions;
 };
 
-/** `new Sodax(...)` options: a deep-partial override of {@link SodaxDefaultConfig} plus client-side runtime options. */
-export type SodaxOptions = DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig;
 export type SodaxConfig = Prettify<SodaxDefaultConfig & SodaxOptionalConfig>;
 
 /** Also the shape of backend API config responses. */

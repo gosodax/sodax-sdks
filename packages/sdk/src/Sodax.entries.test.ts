@@ -1,38 +1,39 @@
 import { ChainKeys, getIntentRelayChainId, spokeChainConfig } from '@sodax/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chains, features } from '../../all.js';
-import { BitcoinSpokeService } from '../../chains/bitcoin/BitcoinSpokeService.js';
-import { CardanoSpokeService } from '../../chains/cardano/CardanoSpokeService.js';
-import { EvmSpokeService } from '../../chains/evm/EvmSpokeService.js';
-import { HederaSpokeService } from '../../chains/evm/HederaSpokeService.js';
-import { MonadSpokeService } from '../../chains/evm/MonadSpokeService.js';
-import { InjectiveSpokeService } from '../../chains/injective/InjectiveSpokeService.js';
-import { NearSpokeService } from '../../chains/near/NearSpokeService.js';
-import { SolanaSpokeService } from '../../chains/solana/SolanaSpokeService.js';
-import { StacksSpokeService } from '../../chains/stacks/StacksSpokeService.js';
-import { StellarSpokeService } from '../../chains/stellar/StellarSpokeService.js';
-import { SuiSpokeService } from '../../chains/sui/SuiSpokeService.js';
-import { TonSpokeService } from '../../chains/ton/TonSpokeService.js';
-import { TronSpokeService } from '../../chains/tron/TronSpokeService.js';
-import { XrpSpokeService } from '../../chains/xrp/XrpSpokeService.js';
-import { ZcashSpokeService } from '../../chains/zcash/ZcashSpokeService.js';
-import { BridgeService } from '../../features/bridge/BridgeService.js';
-import { DexService } from '../../features/dex/DexService.js';
-import { LeverageYieldService } from '../../features/leverageYield/LeverageYieldService.js';
-import { MigrationService } from '../../features/migration/MigrationService.js';
-import { MoneyMarketService } from '../../features/moneyMarket/MoneyMarketService.js';
-import { PartnerService } from '../../features/partners/PartnerService.js';
-import { RecoveryService } from '../../features/recovery/RecoveryService.js';
-import { SponsoringService } from '../../features/sponsoring/SponsoringService.js';
-import { StakingService } from '../../features/staking/StakingService.js';
-import { SwapService } from '../../features/swaps/SwapService.js';
-import { delivery } from '../../delivery/index.js';
-import { chainKeyOf, printable, untyped } from '../../test-utils/recordChainQuestions.js';
-import { expectErr, expectOk } from '../../test-utils/result.js';
-import { serve } from '../../test-utils/scriptedFetch.js';
-import type { ChainServices, ChainTypeName } from '../chain/ChainEntry.js';
-import { type Entries, assemble } from './assemble.js';
-import type { FeatureName, FeatureServices } from './FeatureEntry.js';
+import { chains, features } from './all.js';
+import { BitcoinSpokeService } from './chains/bitcoin/BitcoinSpokeService.js';
+import { CardanoSpokeService } from './chains/cardano/CardanoSpokeService.js';
+import { EvmSpokeService } from './chains/evm/EvmSpokeService.js';
+import { HederaSpokeService } from './chains/evm/HederaSpokeService.js';
+import { MonadSpokeService } from './chains/evm/MonadSpokeService.js';
+import { InjectiveSpokeService } from './chains/injective/InjectiveSpokeService.js';
+import { NearSpokeService } from './chains/near/NearSpokeService.js';
+import { SolanaSpokeService } from './chains/solana/SolanaSpokeService.js';
+import { StacksSpokeService } from './chains/stacks/StacksSpokeService.js';
+import { StellarSpokeService } from './chains/stellar/StellarSpokeService.js';
+import { SuiSpokeService } from './chains/sui/SuiSpokeService.js';
+import { TonSpokeService } from './chains/ton/TonSpokeService.js';
+import { TronSpokeService } from './chains/tron/TronSpokeService.js';
+import { XrpSpokeService } from './chains/xrp/XrpSpokeService.js';
+import { ZcashSpokeService } from './chains/zcash/ZcashSpokeService.js';
+import { BridgeService } from './features/bridge/BridgeService.js';
+import { DexService } from './features/dex/DexService.js';
+import { LeverageYieldService } from './features/leverageYield/LeverageYieldService.js';
+import { MigrationService } from './features/migration/MigrationService.js';
+import { MoneyMarketService } from './features/moneyMarket/MoneyMarketService.js';
+import { PartnerService } from './features/partners/PartnerService.js';
+import { RecoveryService } from './features/recovery/RecoveryService.js';
+import { SponsoringService } from './features/sponsoring/SponsoringService.js';
+import { StakingService } from './features/staking/StakingService.js';
+import { SwapService } from './features/swaps/SwapService.js';
+import { delivery } from './delivery/index.js';
+import { chainKeyOf, printable, untyped } from './test-utils/recordChainQuestions.js';
+import { expectErr, expectOk } from './test-utils/result.js';
+import { serve } from './test-utils/scriptedFetch.js';
+import type { ChainServices, ChainTypeName } from './shared/chain/ChainEntry.js';
+import { Sodax } from './Sodax.js';
+import { type Entries, untypedInstance } from './test-utils/instance.js';
+import type { FeatureName, FeatureServices } from './shared/entities/FeatureEntry.js';
 
 type ClassOf<Service> = abstract new (...args: never[]) => Service;
 
@@ -80,7 +81,7 @@ const SIMULATE_RECV_MESSAGE = '0xb889587e';
 const USER = '0x1111111111111111111111111111111111111111';
 
 describe.each(Object.entries(SETS))('an instance built from %s', (_name, entries) => {
-  const instance = assemble(undefined, entries);
+  const instance = untypedInstance(entries);
 
   it.each(Object.entries(CHAIN_SERVICES))(
     'has sodax.spoke.%s exactly when its chain type was given',
@@ -90,7 +91,7 @@ describe.each(Object.entries(SETS))('an instance built from %s', (_name, entries
       if (chainType in entries.chains) expect(read()).toBeInstanceOf(serviceClass);
       else
         expect(read).toThrow(
-          `sodax.spoke.${name} was read, and this instance was not given the chain type "${chainType}".`,
+          `sodax.spoke.${name} was read, and the chain type "${chainType}" is not in \`chains\`. Add it: import { ${chainType} } from '@sodax/sdk/chains/${chainType}' and pass it in \`chains\` of new Sodax({ chains, features }).`,
         );
     },
   );
@@ -98,7 +99,10 @@ describe.each(Object.entries(SETS))('an instance built from %s', (_name, entries
   it.each(Object.entries(FEATURE_SERVICES))('has sodax.%s exactly when its feature was given', (name, serviceClass) => {
     const read = () => Reflect.get(instance, name);
     if (name in entries.features) expect(read()).toBeInstanceOf(serviceClass);
-    else expect(read).toThrow(`sodax.${name} was read, and this instance was not given the feature "${name}".`);
+    else
+      expect(read).toThrow(
+        `sodax.${name} was read, and "${name}" is not in \`features\`. Add it: import { ${name} } from '@sodax/sdk/features/${name}' and pass it in \`features\` of new Sodax({ chains, features }).`,
+      );
   });
 
   it('lists only what it was given, so copying or printing it reads nothing that throws', () => {
@@ -134,7 +138,7 @@ describe.each(Object.entries(SETS))('an instance built from %s', (_name, entries
       if (chainType in entries.chains) expect(ask().approval).not.toBeNull();
       else
         expect(ask).toThrow(
-          `This instance was not given the chain type "${chainType}", which a call that acts on ${chainKey} needs.`,
+          `The chain type "${chainType}" is not in \`chains\`, and a call that acts on ${chainKey} needs it. Add it: import { ${chainType} } from '@sodax/sdk/chains/${chainType}' and pass it in \`chains\` of new Sodax({ chains, features }).`,
         );
     }
   });
@@ -145,7 +149,7 @@ describe.each(Object.entries(SETS))('an instance built from %s', (_name, entries
 });
 
 describe('the instance built from the EVM entry and the swaps entry', () => {
-  const instance = assemble(undefined, { chains: { evm: chains.evm }, features: { swaps: features.swaps } });
+  const instance = new Sodax({ chains: { evm: chains.evm }, features: { swaps: features.swaps } });
   const stellar = spokeChainConfig[ChainKeys.STELLAR_MAINNET];
   const usdc = stellar.supportedTokens.USDC.address;
   const usdcLine = stellar.trustlineConfigs.find(line => line.contractId === usdc);
@@ -196,7 +200,7 @@ describe('the instance built from the EVM entry and the swaps entry', () => {
     expect(sent.filter(({ url }) => url.startsWith(stellar.horizonRpcUrl)).map(({ url }) => url)).toEqual([
       `${stellar.horizonRpcUrl}/accounts/${RECIPIENT}`,
     ]);
-    expect(() => instance.spoke.stellar).toThrow();
+    expect(() => Reflect.get(instance.spoke, 'stellar')).toThrow();
   });
 
   it('refuses a swap from a chain type it was not given, before any network request', async () => {
@@ -209,13 +213,13 @@ describe('the instance built from the EVM entry and the swaps entry', () => {
 
 describe('a feature that cannot work without a chain type', () => {
   it('refuses to be built without it, naming the entry to give', () => {
-    expect(() => assemble(undefined, { chains: {}, features: { sponsoring: features.sponsoring } })).toThrow(
-      'The feature "sponsoring" needs the chain type "stellar": give its entry in chains.',
+    expect(() => untypedInstance({ chains: {}, features: { sponsoring: features.sponsoring } })).toThrow(
+      "features.sponsoring needs chains.stellar: import { stellar } from '@sodax/sdk/chains/stellar' and pass it in `chains` of new Sodax({ chains, features }).",
     );
   });
 
   it('is built with it', () => {
-    const instance = assemble(undefined, {
+    const instance = new Sodax({
       chains: { stellar: chains.stellar },
       features: { sponsoring: features.sponsoring },
     });

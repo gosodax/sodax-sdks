@@ -100,7 +100,7 @@ export type {
   IntentState,
   SwapExtras,
 } from '../../shared/types/intent-types.js';
-export { IntentDataType } from '../../shared/types/intent-types.js';
+
 import type {
   CreateIntentParams,
   CreateLimitOrderParams,
@@ -226,7 +226,7 @@ export type SwapServiceConstructorParams = {
   spoke: SpokeService;
   hubProvider: HubProvider;
   backendApi: BackendApiService;
-  /** @deprecated Use `new Sodax({ swaps: { useBackendSubmitTx } })`; removed in v3. When set, it wins over config. */
+  /** @deprecated Use `swaps.with({ useBackendSubmitTx })` on the entry handed to `new Sodax`. When set, it wins over config. */
   useBackendSubmitTx?: boolean;
 };
 

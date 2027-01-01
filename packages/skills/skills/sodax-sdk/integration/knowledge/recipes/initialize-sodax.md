@@ -1,30 +1,43 @@
 # Initialize Sodax
 
-The minimal init — packaged defaults, no config override:
+An instance is made of the chain types and features you hand it, and the app's bundle holds those and no others. `chains` and `features` are required.
 
 ```ts
-import { Sodax } from '@sodax/sdk';
+import { ChainKeys, Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
 await sodax.config.initialize();   // optional; adds no tokens
 
-// All feature services are wired and ready:
 const result = sodax.config.isValidSpokeChainKey(ChainKeys.ARBITRUM_MAINNET);   // returns boolean (sync)
 ```
 
-### With config override
+- **`chains`**: the chain types where your users sign, send or read. Each comes from `@sodax/sdk/chains/<chain type>`. `evm` covers every EVM chain, and the hub (Sonic) is part of every instance. A swap, bridge or withdrawal can still pay out on a chain whose type is not listed.
+- **`features`**: the features the app calls. Each comes from `@sodax/sdk/features/<feature>`. `sponsoring` needs `stellar` beside it.
+- **Not listed**: reading a feature that is not listed, such as `sodax.moneyMarket` above, is a compile error, and at run time it throws with the import line to add. A call that would act on a chain whose type is not listed returns `VALIDATION_FAILED` with `context.reason: 'chain-not-listed'`. `isListedChainKey(sodax, chainKey)` says whether an instance acts on a chain.
+- **Everything**: an app that uses every chain type and feature takes both records from `@sodax/sdk/all`: `import { chains, features } from '@sodax/sdk/all'`, then `new Sodax({ chains, features })`.
+
+### With settings
+
+A setting of one chain type or one feature goes on its entry with `entry.with(settings)`. The settings that belong to no entry stay on `new Sodax`.
 
 ```ts
-import { Sodax, ChainKeys, type SodaxOptions } from '@sodax/sdk';
+import { Sodax, ChainKeys } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-// `SodaxOptions` = `DeepPartial<SodaxDefaultConfig>` (the data override) plus the client-side options:
-// `logger`, the global `fee`, the global `apiKey` (one instance-wide key, sent as `x-api-key` on every backend request; override per request via `RequestOverrideConfig.apiKey`; server-side only — in a browser, proxy instead, see https://docs.sodax.com/developers/how-to/api-key-good-practices), and per-feature options on `swaps` / `bridge` (e.g. `{ useBackendSubmitTx: false }` — opt out of the default-on backend 2-step flow).
-const config: SodaxOptions = {
-  // Per-chain overrides — merged with packaged defaults at the field level.
+const sodax = new Sodax({
+  // Per-chain settings sit on the entry of the chain's type, merged with packaged defaults at the field level.
   chains: {
-    [ChainKeys.SONIC_MAINNET]: { rpcUrl: process.env.SONIC_RPC_URL },
-    [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: process.env.ARBITRUM_RPC_URL },
+    evm: evm.with({ [ChainKeys.ARBITRUM_MAINNET]: { rpcUrl: 'https://my-arbitrum-rpc.example.com' } }),
   },
+  // Per-feature settings sit on the feature's entry: `partnerFee`, `useBackendSubmitTx`.
+  features: {
+    swaps: swaps.with({ partnerFee: { address: '0x0000000000000000000000000000000000000000', percentage: 10 } }),
+  },
+  // Sonic, for the hub and for calls that start on Sonic.
+  hub: { rpcUrl: 'https://my-sonic-rpc.example.com' },
   // Backend API override. `baseURL` is the gateway ROOT (default: https://api.sodax.com/v1); each
   // service appends its own path below it (`/be`, `/swaps`, `/bridge`, `/sponsorships/stellar`).
   // A sandbox that serves `/config/*` at its bare origin has no `/be` mount, so say so with
@@ -38,38 +51,33 @@ const config: SodaxOptions = {
   },
   // SDK log sink: 'console' (default) | 'silent' | a custom SodaxLogger. See logging.md.
   logger: 'silent',
-};
-
-const sodax = new Sodax(config);
+});
 await sodax.config.initialize();
 ```
+
+The other settings on `new Sodax` are the global `fee` (the default for a feature whose own `partnerFee` is unset), `apiKey` (one instance-wide key, sent as `x-api-key` on every backend request; override per request via `RequestOverrideConfig.apiKey`; server-side only — in a browser, proxy instead, see https://docs.sodax.com/developers/how-to/api-key-good-practices), `analytics` and `relay`.
 
 ### Hub RPC failover (multiple endpoints)
 
-The Sonic hub is read through two clients — the hub provider (wallet-address lookups, contract reads) and the Sonic spoke service (hub-chain allowance checks, gas estimation, intent creation). Each accepts an ordered `rpcUrls` list, wrapped internally in a viem `fallback()` transport that advances to the next endpoint on 5xx/52x/transport errors. The single `rpcUrl` stays the default; `rpcUrls` is opt-in and, when set and non-empty, takes precedence (first entry is primary). Optional `rpcOptions` tunes the fallback (`rank` / `retryCount` / `retryDelay`).
+The Sonic hub is read through two clients: the hub provider (wallet-address lookups, contract reads) and the Sonic spoke service (hub-chain allowance checks, gas estimation, intent creation). `hub` sets Sonic for both. It accepts an ordered `rpcUrls` list, wrapped internally in a viem `fallback()` transport that advances to the next endpoint when one fails.
 
 ```ts
-import { Sodax, ChainKeys, type SodaxOptions } from '@sodax/sdk';
+import { Sodax } from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
 
-const SONIC_RPCS = ['https://rpc.soniclabs.com', 'https://sonic-backup.example.com'];
-
-const config: SodaxOptions = {
-  // Hub provider failover.
+const sodax = new Sodax({
+  chains: { evm },
+  features: { swaps },
   hub: {
-    rpcUrls: SONIC_RPCS,
+    rpcUrls: ['https://rpc.soniclabs.com', 'https://sonic-backup.example.com'],
     rpcOptions: { retryCount: 3 }, // optional viem fallback() tuning
   },
-  // Sonic spoke failover — same physical chain, separate client/knob.
-  chains: {
-    [ChainKeys.SONIC_MAINNET]: { rpcUrls: SONIC_RPCS },
-  },
-};
-
-const sodax = new Sodax(config);
+});
 await sodax.config.initialize();
 ```
 
-> Both knobs target the same physical chain (Sonic) but back distinct clients, so set **both** for end-to-end hub resilience — `hub.rpcUrls` covers the hub provider and `chains.[SONIC_MAINNET].rpcUrls` covers the swap/intent path. Omit them to keep the single-endpoint default (fully backward compatible). The endpoint list is read once at `new Sodax(...)` time.
+> Omit `rpcUrls` to keep the single-endpoint default. The endpoint list is read once, when the instance is created.
 
 ### What `initialize()` does today
 
@@ -109,7 +117,7 @@ export const SUPPORTED_TOKENS_PER_CHAIN = sodaxConfig.swaps.supportedTokens;
 | Per-chain spoke config (rpcUrl, nativeToken, addresses, supportedTokens, polling) | `spokeChainConfig[ChainKeys.X_MAINNET]` (from `@sodax/types` / `@sodax/sdk`) | `sodax.config.spokeChainConfig[ChainKeys.X_MAINNET]` *or* `sodax.config.getChainConfig(ChainKeys.X_MAINNET)` |
 | Money market reserve assets | `sodaxConfig.moneyMarket.supportedReserveAssets` | `sodax.config.getMoneyMarketReserveAssets()` |
 
-> **Static vs dynamic — and the override-gap consequence.** `sodaxConfig` / `hubConfig` / `spokeChainConfig` are **packaged-default snapshots** frozen at SDK release time. They are safe at module scope but **won't reflect overrides passed to `new Sodax(config)`** — those merge into `sodax.config` (the `ConfigService`) but never mutate the static imports. So once a `Sodax` instance exists, prefer the instance-scope readers in the right column above — particularly `sodax.config.spokeChainConfig` over the same-named static import — or you will silently fall back to the packaged defaults for any chain you customized.
+> **Static vs dynamic — and the override-gap consequence.** `sodaxConfig` / `hubConfig` / `spokeChainConfig` are **packaged-default snapshots** frozen at SDK release time. They are safe at module scope but **won't reflect settings passed to `new Sodax`** — those merge into `sodax.config` (the `ConfigService`) but never mutate the static imports. So once a `Sodax` instance exists, prefer the instance-scope readers in the right column above — particularly `sodax.config.spokeChainConfig` over the same-named static import — or you will silently fall back to the packaged defaults for any chain you customized.
 
 
 ## Cross-references

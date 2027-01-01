@@ -1,0 +1,21 @@
+{
+  "name": "bundle-fixtures",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Apps built with each supported bundler from the published files of @sodax/sdk, to check what an app's bundle holds.",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "@rspack/core": "^2.3.7",
+    "@sodax/sdk": "workspace:*",
+    "esbuild": "^0.28.0",
+    "next": "16.5.1",
+    "playwright-core": "^1.65.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite": "catalog:",
+    "webpack": "^5.113.0"
+  }
+}

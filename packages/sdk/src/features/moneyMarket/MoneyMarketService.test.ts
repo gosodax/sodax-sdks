@@ -42,8 +42,9 @@ import type { ReserveDataLegacy } from './MoneyMarketTypes.js';
 import { stellarDelivery } from '../../delivery/stellar.js';
 import * as xrpDestination from '../../delivery/xrp-destination.js';
 import { stubApproval } from '../../test-utils/approvalAnswers.js';
+import { chains, features } from '../../all.js';
 
-const sodax = new Sodax();
+const sodax = new Sodax({ chains, features });
 
 // Hub-chain wallet address returned by hubProvider.getUserHubWalletAddress in most happy-path tests.
 const HUB_WALLET = '0x1111111111111111111111111111111111111111' as Address;
@@ -1439,8 +1440,12 @@ describe('MoneyMarketService.buildBorrowData', () => {
   const vault = '0xb000000000000000000000000000000000000002' as Address;
   // A separate Sodax instance with a configured partnerFee reaches the fee-transfer branches.
   const sodaxWithFee = new Sodax({
-    moneyMarket: {
-      partnerFee: { address: '0x9999999999999999999999999999999999999999' as Address, percentage: 100 },
+    chains,
+    features: {
+      ...features,
+      moneyMarket: features.moneyMarket.with({
+        partnerFee: { address: '0x9999999999999999999999999999999999999999' as Address, percentage: 100 },
+      }),
     },
   });
 
@@ -1759,7 +1764,7 @@ describe('MoneyMarketService — small payout to an MPC-relay chain', () => {
   ] as const;
 
   it('refuses the minimum (before signing) and accepts above it, on direct builds and both intents', async () => {
-    const service = new Sodax({ logger: 'silent' }).moneyMarket;
+    const service = new Sodax({ chains, features, logger: 'silent' }).moneyMarket;
     const build = (amount: bigint) =>
       service.buildWithdrawData(HUB_WALLET, SAMPLE_DST_ADDRESS, usdt.address, amount, ChainKeys.TRON_MAINNET);
     expect(() => build(3_000_000n)).toThrow(/must be greater than 3 USDT/);

@@ -96,7 +96,10 @@ const { solverExecutionResponse, intent, intentDeliveryInfo }: SwapResponse = sw
 To keep exactly the old behaviour — client-side relay only, no backend attempt — opt out at construction:
 
 ```typescript
-const sodaxClientSideOnly = new Sodax({ swaps: { useBackendSubmitTx: false } });
+const sodaxClientSideOnly = new Sodax({
+  chains,
+  features: { swaps: swaps.with({ useBackendSubmitTx: false }) },
+});
 ```
 
 That flag is a client-side runtime option, not part of the backend-fetched config. See

@@ -39,7 +39,6 @@ export { BitcoinSpokeChainConfig };
 export { BooleanCV };
 export { BridgeAllowanceCheckResponseV2 };
 export { BridgeApproveResponseV2 };
-export { BridgeClientOptions };
 export { BridgeConfig };
 export { BridgeDefaultConfig };
 export { BridgeFeeRequestV2 };
@@ -394,7 +393,6 @@ export { SodaxFeature };
 export { SodaxLogger };
 export { SodaxLoggerOption };
 export { SodaxOptionalConfig };
-export { SodaxOptions };
 export { SolanaAccountMeta };
 export { SolanaBase58PublicKey };
 export { SolanaChainConfig };
@@ -520,7 +518,6 @@ export { SwapExtrasV2 };
 export { SwapIntentStatusCodeV2 };
 export { SwapTokenV2 };
 export { SwapsApiConfig };
-export { SwapsClientOptions };
 export { SwapsConfig };
 export { SwapsDefaultConfig };
 export { SwapsOptions };
@@ -5101,9 +5098,6 @@ type BlockhashWithExpiryBlockHeight = Readonly<{
 }>;
 type BlockheightBasedTransactionConfirmationStrategy = BaseTransactionConfirmationStrategy & BlockhashWithExpiryBlockHeight;
 type BooleanCV = TrueCV | FalseCV;
-type BridgeClientOptions = {
-    useBackendSubmitTx?: boolean;
-};
 type BridgeConfig = Prettify<BridgeDefaultConfig & BridgeOptions>;
 type BridgeDefaultConfig = {};
 type BridgeLimit = {
@@ -6756,10 +6750,7 @@ type SodaxOptionalConfig = {
     moneyMarket?: MoneyMarketOptions;
     bridge?: BridgeOptions;
     leverageYield?: LeverageYieldOptions;
-    swapsOptions?: SwapsClientOptions;
-    bridgeOptions?: BridgeClientOptions;
 };
-type SodaxOptions = DeepPartial<SodaxDefaultConfig> & SodaxOptionalConfig;
 type SolanaAccountMeta = {
     pubkey: SolanaBase58PublicKey;
     isSigner: boolean;
@@ -7445,9 +7436,6 @@ type Supply = {
 };
 type SwapIntentStatusCodeV2 = -1 | 1 | 2 | 3 | 4;
 type SwapsApiConfig = BaseApiConfig;
-type SwapsClientOptions = {
-    useBackendSubmitTx?: boolean;
-};
 type SwapsConfig = Prettify<SwapsDefaultConfig & SwapsOptions>;
 type SwapsDefaultConfig = {
     supportedTokens: Record<SpokeChainKey, readonly XToken[]>;

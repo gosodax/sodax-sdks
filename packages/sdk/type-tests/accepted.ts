@@ -1,0 +1,34 @@
+// What the compiler must accept, as an app writes it.
+import { ChainKeys, Sodax, type EvmSpokeService, type SodaxOptions, type SwapService } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
+import { evm } from '@sodax/sdk/chains/evm';
+import { solana } from '@sodax/sdk/chains/solana';
+import { stellar } from '@sodax/sdk/chains/stellar';
+import { sponsoring } from '@sodax/sdk/features/sponsoring';
+import { swaps } from '@sodax/sdk/features/swaps';
+
+const options: SodaxOptions = { chains, features };
+const everything: Sodax = new Sodax(options);
+const withSettings: Sodax = new Sodax({
+  chains: { ...chains, solana: solana.with({ [ChainKeys.SOLANA_MAINNET]: { rpcUrl: 'https://rpc.example' } }) },
+  features: { ...features, swaps: swaps.with({ useBackendSubmitTx: false }) },
+  hub: { rpcUrl: 'https://rpc.example' },
+});
+
+const listed = new Sodax({ chains: { evm }, features: { swaps } });
+const swapService: SwapService = listed.swaps;
+const evmService: EvmSpokeService = listed.spoke.evm;
+const sameType: Sodax<{ evm: typeof evm }, { swaps: typeof swaps }> = listed;
+
+const hubOnly = new Sodax({ chains: {}, features: {} });
+const sponsored = new Sodax({ chains: { stellar }, features: { sponsoring } });
+
+export const accepted = [
+  everything,
+  withSettings,
+  swapService,
+  evmService,
+  sameType,
+  hubOnly.hubProvider,
+  sponsored.sponsoring,
+];

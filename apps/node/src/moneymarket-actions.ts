@@ -10,13 +10,18 @@ import {
   type SpokeProvider,
   SpokeService,
 } from '@sodax/sdk';
+import { chains, features } from '@sodax/sdk/all';
 
 const sodax = new Sodax({
-  moneyMarket: {
-    partnerFee: {
-      address: '0x0Ab764AB3816cD036Ea951bE973098510D8105A6',
-      percentage: 100, // 1% for testing purposes
-    },
+  chains,
+  features: {
+    ...features,
+    moneyMarket: features.moneyMarket.with({
+      partnerFee: {
+        address: '0x0Ab764AB3816cD036Ea951bE973098510D8105A6',
+        percentage: 100, // 1% for testing purposes
+      },
+    }),
   },
 });
 
