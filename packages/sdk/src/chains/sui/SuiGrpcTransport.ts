@@ -168,13 +168,13 @@ export class SuiGrpcTransport implements SuiTransport {
 
   async waitForTransaction(params: SuiWaitForTransactionParams): Promise<SuiRawTransactionReceipt> {
     // `pollSchedule` holds absolute offsets and repeats its last interval, so `[0, n]` polls now, then every `n` ms.
-    const deadline = AbortSignal.timeout(params.timeoutMs);
-    const client = await this.loadClient(deadline);
+    const startedAt = Date.now();
+    const client = await this.loadClient(AbortSignal.timeout(params.timeoutMs));
     const result = await client.core.waitForTransaction({
       digest: params.digest,
       include: { effects: true },
-      timeout: params.timeoutMs,
-      signal: deadline,
+      // Not a shared `signal`: @mysten/sui joins one with `AbortSignal.any`, which Safari before 17.4 lacks.
+      timeout: Math.max(0, params.timeoutMs - (Date.now() - startedAt)),
       pollSchedule: [0, Math.max(1, params.pollingIntervalMs)],
     });
 

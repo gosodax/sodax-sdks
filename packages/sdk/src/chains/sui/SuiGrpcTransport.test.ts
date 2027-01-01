@@ -25,6 +25,7 @@ const makeTx = (sender?: string): Transaction => {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -70,6 +71,30 @@ describe('SuiGrpcTransport client loading', () => {
 
     fails = false;
     await expect(lazy.getCoins(OWNER, SUI_BNUSD)).resolves.toMatchObject({ data: [] });
+  });
+
+  it('polls for a receipt only for the time that loading the client left', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const waitForTransaction = vi.fn(async () => ({ Transaction: { digest: TX_DIGEST } }));
+    vi.doMock('@mysten/sui/grpc', () => {
+      vi.setSystemTime(Date.now() + 4_000);
+      return {
+        SuiGrpcClient: class {
+          readonly core = { waitForTransaction };
+        },
+      };
+    });
+    const lazy = new SuiGrpcTransport('https://sui.example');
+
+    await lazy.waitForTransaction({ digest: TX_DIGEST, timeoutMs: 15_000, pollingIntervalMs: 500 });
+
+    // No `signal`: @mysten/sui would join it with `AbortSignal.any`, which older browsers lack.
+    expect(waitForTransaction).toHaveBeenCalledWith({
+      digest: TX_DIGEST,
+      include: { effects: true },
+      timeout: 11_000,
+      pollSchedule: [0, 500],
+    });
   });
 
   it('ends the reads that have a time limit when the client never finishes loading', async () => {
@@ -301,6 +326,7 @@ describe('SuiGrpcTransport.waitForTransaction', () => {
   });
 
   it('translates a successful result into a SuiRawTransactionReceipt, polling on a two-step schedule', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
     const spy = vi.spyOn(core, 'waitForTransaction').mockResolvedValueOnce(executed() as never);
 
     const receipt = await transport.waitForTransaction({
@@ -320,8 +346,6 @@ describe('SuiGrpcTransport.waitForTransaction', () => {
       digest: TX_DIGEST,
       include: { effects: true },
       timeout: 15_000,
-      // Started before the client loads, so loading and polling share the one limit.
-      signal: expect.any(AbortSignal),
       pollSchedule: [0, 500],
     });
 
