@@ -1,4 +1,19 @@
-import type { UserConfig } from 'tsdown';
+import type { Rolldown, UserConfig } from 'tsdown';
+
+/**
+ * near-api-js imports the `.js` paths of `@noble/*` 2.x. Its bundled code runs on the 1.x copy the package declares,
+ * which has the same paths without the suffix.
+ */
+const nobleWithoutSuffix: Rolldown.Plugin = {
+  name: 'noble-without-suffix',
+  resolveId: {
+    order: 'pre',
+    handler(id, importer) {
+      const path = /^(@noble\/(?:curves|hashes)\/.+)\.js$/.exec(id)?.[1];
+      if (path && importer?.includes('near-api-js')) return { id: path, external: true };
+    },
+  },
+};
 
 /** Options every published package shares. Each package adds its entries and the dependencies it bundles. */
 export const sharedOptions = {
@@ -11,6 +26,7 @@ export const sharedOptions = {
   dts: { generator: 'tsgo', sourcemap: false, tsgo: { moduleUrl: import.meta.resolve('@typescript/native') } },
   // near-api-js brings in borsh, which has no side effects but does not say so.
   treeshake: { moduleSideEffects: [{ test: /[\\/]node_modules[\\/]borsh[\\/]/, sideEffects: false }] },
+  plugins: [nobleWithoutSuffix],
   // Doc comments ship in the declarations. License and bundler comments stay.
   outputOptions: { comments: { jsdoc: false } },
   // Only affects bundled packages.

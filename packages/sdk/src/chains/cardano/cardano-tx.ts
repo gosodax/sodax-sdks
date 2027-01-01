@@ -2,7 +2,7 @@
 // keys ascending; outputs use the legacy [address, lovelace] array (pure ADA: no native token ever moves).
 import * as ed from '@noble/ed25519';
 import { blake2b } from '@noble/hashes/blake2b';
-import { sha512 } from '@noble/hashes/sha2.js';
+import { sha512 } from '@noble/hashes/sha2';
 import { bytesToHex, hexToBytes } from 'viem';
 import { decodeCbor } from './cardano-cbor.js';
 

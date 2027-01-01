@@ -44,6 +44,11 @@
     "why": "The fungible token names a token contract defines, which a deployed contract cannot change.",
     "test": "src/chains/stacks/StacksSpokeService.test.ts"
   },
+  "SuiGrpcTransport.client": {
+    "kind": "cache",
+    "why": "The gRPC client for the endpoint, loaded by the first read and made again when loading it failed.",
+    "test": "src/chains/sui/SuiGrpcTransport.test.ts"
+  },
   "SuiSpokeService.assetManagerLookups": {
     "kind": "call",
     "why": "The asset manager lookup that is running for a chain, shared with callers that arrive meanwhile and removed when it ends."

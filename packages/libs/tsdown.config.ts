@@ -1,4 +1,5 @@
 import { builtinModules } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Rolldown } from 'tsdown';
 import { sharedOptions } from '../../tsdown.base.mts';
 
@@ -40,6 +41,22 @@ const stubUnusedPackages: Rolldown.Plugin = {
   },
 };
 
+const REPLACED = /^(?:@noble\/(?:hashes|secp256k1)|lodash\.clonedeep)(?:$|\/)/;
+const replacement = (name: string) => fileURLToPath(new URL(`src/stacks/replacements/${name}.ts`, import.meta.url));
+
+/** The bundled packages bring older crypto and all of lodash's clone; apps already have the crypto through viem. */
+const replaceDuplicates: Rolldown.Plugin = {
+  name: 'replace-duplicates',
+  resolveId: {
+    order: 'pre',
+    handler(id, importer) {
+      if (!REPLACED.test(id) || !importer?.includes('node_modules')) return;
+      if (id === 'lodash.clonedeep') return replacement('clone-deep');
+      return replacement(id === '@noble/secp256k1' ? 'noble-secp256k1' : 'noble-hashes');
+    },
+  },
+};
+
 export default defineConfig({
   ...sharedOptions,
   // Entry points share chunks, so apps get one instance of @stacks/transactions.
@@ -58,5 +75,5 @@ export default defineConfig({
   },
   // Picks the XHR adapter of packages with a "browser" field; the Node one crashes Turbopack client builds.
   inputOptions: { resolve: { mainFields: ['browser', 'module', 'main'], conditionNames: ['browser', 'import'] } },
-  plugins: [stubUnusedPackages],
+  plugins: [stubUnusedPackages, replaceDuplicates],
 });

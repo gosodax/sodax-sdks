@@ -63,10 +63,9 @@
   "dependencies": {
     "@albedo-link/intent": "0.12.0",
     "@creit.tech/xbull-wallet-connect": "0.4.0",
-    "@exodus/bytes": "^1.15.1",
     "@lobstrco/signer-extension-api": "2.0.0",
     "@noble/ed25519": "^3.1.0",
-    "@noble/hashes": "^1.8.0",
+    "@noble/hashes": "catalog:",
     "@scure/base": "catalog:",
     "@stellar/freighter-api": "6.0.0",
     "@stellar/js-xdr": "^5.0.0",

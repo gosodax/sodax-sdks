@@ -84,7 +84,6 @@
   "dependencies": {
     "@albedo-link/intent": "0.12.0",
     "@creit.tech/xbull-wallet-connect": "0.4.0",
-    "@exodus/bytes": "^1.15.1",
     "@gemwallet/api": "^3.8.0",
     "@hot-labs/near-connect": "0.10.0",
     "@lobstrco/signer-extension-api": "2.0.0",

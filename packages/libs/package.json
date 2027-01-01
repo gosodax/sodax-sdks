@@ -55,7 +55,8 @@
   "scripts": {
     "build": "node scripts/verify-stacks-connect-ui-stub.mjs && tsdown && node scripts/verify-dist-self-contained.mjs && node scripts/verify-runtime-smoke.mjs && node ../../scripts/verify-dist-exports.mjs && node ../../scripts/check-dist-node-globals.mjs",
     "dev": "tsdown --watch",
-    "checkTs": "tsc --noEmit",
+    "test": "vitest run",
+    "checkTs": "tsc --noEmit && tsc -p tsconfig.check.json",
     "pretty": "biome format . --write",
     "lint": "biome lint . --write",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo",
@@ -64,15 +65,22 @@
     "check:dist-self-contained": "node scripts/verify-dist-self-contained.mjs",
     "check:runtime-smoke": "node scripts/verify-runtime-smoke.mjs"
   },
+  "dependencies": {
+    "@noble/curves": "catalog:",
+    "@noble/hashes": "catalog:"
+  },
   "devDependencies": {
+    "@noble/secp256k1": "1.7.1",
     "@stacks/connect": "catalog:",
     "@stacks/network": "catalog:",
     "@stacks/transactions": "catalog:",
     "@types/node": "catalog:",
+    "lodash.clonedeep": "4.5.0",
     "tsdown": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "@arethetypeswrong/cli": "catalog:",
-    "publint": "catalog:"
+    "publint": "catalog:",
+    "vitest": "catalog:"
   }
 }

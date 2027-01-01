@@ -356,6 +356,14 @@ Two edges changed:
 - `SpokeService.encodeTransfer` throws on a token, address or data value that is not `0x`-prefixed hex. v2 encoded such a string as text.
 - `reverseEncodeAddress` for Bitcoin, NEAR and Injective uses the standard `TextDecoder`, which browsers, Node, Deno and Bun provide. A runtime without it needs a polyfill.
 
+## Sui and Stacks load less, and crypto ships once
+
+Nothing changes in your code. An app that uses these chains downloads less, and calls return the same results.
+
+- **Sui:** SODAX loads the Sui network client the first time it reads from the Sui network, instead of when the page loads. An app whose bundler splits code gets it as a separate file.
+- **Stacks:** the Stacks code no longer carries its own older crypto libraries and lodash. It signs to the same bytes.
+- **Crypto:** the SDKs now declare the versions of `@noble/curves`, `@noble/hashes`, `@scure/bip32` and `@scure/bip39` that the SDKs' viem uses, so they share one copy. Those are `@noble/curves` 1.8.2 and `@noble/hashes` 1.7.2. If your own code imports one of these packages without listing it in your `package.json`, add the version you use, for example `@noble/hashes@^1.8.0`. The import paths that end in `.js` need 1.8.0 or later.
+
 ## Address helpers without chain libraries
 
 Imports do not change. `encodeAddress`, `reverseEncodeAddress`, `encodeTokenIdentifier` and `encodeRecipient` no longer load a chain's library to write its bytes, and neither do the checks that a recipient can receive a payout on the XRP Ledger, Hedera, Stellar and NEAR. They return the same bytes and text and send the same requests as before, held against results recorded from the libraries.

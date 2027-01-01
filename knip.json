@@ -34,7 +34,8 @@
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/libs": {
-      "project": ["src/**/*.ts", "scripts/**/*.mjs"]
+      "entry": ["src/stacks/replacements/*.ts", "test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs"]
     },
     "packages/pancakeswap-sdk": {
       "entry": ["test/**/*.test.ts"],
@@ -44,7 +45,6 @@
       "entry": ["src/e2e-tests/**/*.test.ts"],
       "project": ["src/**/*.ts"],
       "ignoreDependencies": [
-        "@exodus/bytes",
         "@protobuf-ts/grpcweb-transport",
         "buffer",
         "feaxios",
@@ -76,7 +76,6 @@
       "entry": ["src/wallet-providers/*/*.test.ts"],
       "project": ["src/**/*.ts"],
       "ignoreDependencies": [
-        "@exodus/bytes",
         "@noble/ed25519",
         "@protobuf-ts/grpcweb-transport",
         "@scure/bip32",
@@ -93,7 +92,6 @@
       "ignoreDependencies": [
         "@albedo-link/intent",
         "@creit.tech/xbull-wallet-connect",
-        "@exodus/bytes",
         "@lobstrco/signer-extension-api",
         "@noble/curves",
         "@noble/ed25519",

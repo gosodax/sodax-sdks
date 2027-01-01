@@ -241,6 +241,9 @@ function composeSignals(signals: AbortSignal[]): AbortSignal | undefined {
   return controller.signal;
 }
 
+// SODAX: typed here because the package compiles without Node's types.
+declare const process: { versions?: { node?: string } } | undefined;
+
 // Node is the only environment where `redirect: "manual"` reliably exposes
 // status and Location. In browsers a cross-origin manual redirect yields an
 // opaqueredirect response (status 0, no Location), so hop-by-hop enforcement

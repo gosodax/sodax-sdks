@@ -11,4 +11,6 @@ Private workspace package, never published. It holds the parts of `@solana/web3.
 
 The package runs no code on import, so an app keeps only the parts it uses. `test/tree-shaking.test.ts` checks this by bundling each entry.
 
+`@noble/*` resolves to the exact versions viem pins (the catalog in [`pnpm-workspace.yaml`](https://github.com/gosodax/sodax-sdks/blob/main/pnpm-workspace.yaml)), so an app gets one copy. Their import paths have no `.js` suffix.
+
 Upstream versions and commits are in `package.json` under `upstream`; what changed from upstream is in [NOTICE](https://github.com/gosodax/sodax-sdks/blob/main/packages/solana-sdk/NOTICE). Parity tests compare its output with fixtures captured from the upstream packages. Contributor notes are in [AGENTS.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/solana-sdk/AGENTS.md).

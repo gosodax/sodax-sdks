@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ed25519 } from '@noble/curves/ed25519.js';
+import { ed25519 } from '@noble/curves/ed25519';
 import { Address } from '@sodax/ton-sdk';
 import { keyPairFromSeed, WalletContractV4 } from '@sodax/ton-sdk/wallet';
 import { sha256 } from 'viem';

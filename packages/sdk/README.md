@@ -17,6 +17,8 @@ pnpm add @sodax/sdk
 
 In the browser, SODAX code reads no Node-only globals: chain-specific code imports `Buffer` from the [`buffer`](https://www.npmjs.com/package/buffer) package, and the encoding code that every app loads uses viem and the standard `TextDecoder` instead. Some dependencies (for example `bitcoinjs-lib`, which loads the first time a Bitcoin transaction is built) still expect a global `Buffer` when they load, so keep a Node polyfill in your bundler, such as `vite-plugin-node-polyfills` for Vite.
 
+The Sui network client and `bitcoinjs-lib` load with an `import()` the first time the SDK needs them, so a bundler that splits code keeps them out of what your app loads at start. A file that fails to load shows up as the error of that call.
+
 A `Sodax` instance includes every feature and chain. If your app imports only a helper, type or constant such as `ChainKeys`, bundlers leave out SODAX's Bitcoin code, which comes with `BitcoinSpokeService`, its Stellar code, and the concentrated-liquidity code, which comes with `ClService`.
 
 ### Example: accept deposits from any chain

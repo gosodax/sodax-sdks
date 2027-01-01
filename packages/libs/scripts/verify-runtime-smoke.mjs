@@ -1,8 +1,12 @@
 #!/usr/bin/env node
-/** Loads every built subpath with import and with require() and checks its runtime exports, without network access. */
+/**
+ * Loads every built subpath with import and with require() and checks its runtime exports, then builds and signs
+ * transactions and compares them with the unbundled `@stacks/transactions`. No network access.
+ */
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as upstream from '@stacks/transactions';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distRoot = join(__dirname, '..', 'dist');
@@ -78,8 +82,43 @@ for (const subpath of Object.keys(EXPECTED_EXPORTS)) {
   }
 }
 
+console.log('\n=== same bytes as @stacks/transactions ===');
+// The build replaces the crypto and clone packages of `@stacks/transactions`; the unbundled one still uses its own.
+async function signedBytes(stacks, seed) {
+  const senderKey = `${seed.toString(16).padStart(2, '0').repeat(32)}01`;
+  const publicKey = stacks.privateKeyToPublic(senderKey);
+  const address = stacks.getAddressFromPrivateKey(senderKey);
+  const common = { network: 'mainnet', fee: 300n, nonce: BigInt(seed) };
+  const call = {
+    ...common,
+    contractAddress: 'SP1D5PA98M0PF9Z4Q4N2CDTMTD7XSZ6GE7QQG5XBX',
+    contractName: 'asset-manager',
+    functionName: 'transfer',
+    functionArgs: [
+      stacks.Cl.uint(seed),
+      stacks.Cl.principal(address),
+      stacks.Cl.tuple({ to: stacks.Cl.bufferFromHex('00ff'), memo: stacks.Cl.some(stacks.Cl.stringUtf8('š')) }),
+    ],
+    postConditions: [stacks.Pc.principal(address).willSendEq(seed).ustx()],
+  };
+  const transactions = [
+    await stacks.makeSTXTokenTransfer({ ...common, recipient: address, amount: BigInt(seed), memo: 'm', senderKey }),
+    await stacks.makeContractCall({ ...call, senderKey }),
+    await stacks.makeUnsignedContractCall({ ...call, publicKey }),
+  ];
+  const signers = transactions.slice(0, 2).map(transaction => transaction.verifyOrigin());
+  return JSON.stringify([publicKey, address, signers, transactions.map(each => [each.serialize(), each.txid()])]);
+}
+const seeds = Array.from({ length: 20 }, (_, index) => index + 1);
+for (const seed of seeds) {
+  if ((await signedBytes(core, seed)) !== (await signedBytes(upstream, seed))) fail(`seed ${seed}: different bytes`);
+}
+ok(`${seeds.length} keys: same addresses, signed and unsigned transactions, and recovered signers`);
+
 if (failed) {
   console.error('\nverify-runtime-smoke: FAILED');
   process.exit(1);
 }
-console.log('\nverify-runtime-smoke: OK (subpaths load with import and require, named exports verified)');
+console.log(
+  '\nverify-runtime-smoke: OK (subpaths load with import and require, named exports verified, same signed bytes as upstream)',
+);

@@ -1,5 +1,5 @@
 import { Point } from '@noble/ed25519';
-import { sha256 } from '@noble/hashes/sha2.js';
+import { sha256 } from '@noble/hashes/sha2';
 import { Buffer } from 'buffer';
 import { decodeBase58, encodeBase58 } from './bytes.js';
 import { KeyNumber } from './key-number.js';
