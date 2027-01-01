@@ -14,6 +14,7 @@ import {
   toSuiExecutionStatus,
   toSuiPaginatedCoins,
 } from '@sodax/types';
+import { sleep } from '../../shared/utils/sleep.js';
 import { toMystenTransaction } from './sui-utils.js';
 
 const DEFAULT_GET_COINS_LIMIT = 10;
@@ -82,6 +83,18 @@ export class SuiGrpcTransport implements SuiTransport {
       deadline.addEventListener('abort', () => reject(deadline.reason), { once: true });
     });
     return Promise.race([this.client, expired]);
+  }
+
+  /** For a transaction that is already sent: a failed load says nothing about it, so only `deadline` ends the wait. */
+  private async loadClientUntil(deadline: AbortSignal, retryIntervalMs: number): Promise<SuiGrpcClient> {
+    while (true) {
+      deadline.throwIfAborted();
+      try {
+        return await this.loadClient(deadline);
+      } catch {
+        if (!deadline.aborted) await sleep(retryIntervalMs);
+      }
+    }
   }
 
   async getCoins(
@@ -167,15 +180,16 @@ export class SuiGrpcTransport implements SuiTransport {
   }
 
   async waitForTransaction(params: SuiWaitForTransactionParams): Promise<SuiRawTransactionReceipt> {
-    // `pollSchedule` holds absolute offsets and repeats its last interval, so `[0, n]` polls now, then every `n` ms.
+    const pollingIntervalMs = Math.max(1, params.pollingIntervalMs);
     const startedAt = Date.now();
-    const client = await this.loadClient(AbortSignal.timeout(params.timeoutMs));
+    const client = await this.loadClientUntil(AbortSignal.timeout(params.timeoutMs), pollingIntervalMs);
     const result = await client.core.waitForTransaction({
       digest: params.digest,
       include: { effects: true },
       // Not a shared `signal`: @mysten/sui joins one with `AbortSignal.any`, which Safari before 17.4 lacks.
       timeout: Math.max(0, params.timeoutMs - (Date.now() - startedAt)),
-      pollSchedule: [0, Math.max(1, params.pollingIntervalMs)],
+      // `pollSchedule` holds absolute offsets and repeats its last interval, so `[0, n]` polls now, then every `n` ms.
+      pollSchedule: [0, pollingIntervalMs],
     });
 
     const transaction = result.Transaction ?? result.FailedTransaction;

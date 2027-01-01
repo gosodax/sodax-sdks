@@ -97,6 +97,30 @@ describe('SuiGrpcTransport client loading', () => {
     });
   });
 
+  it('keeps waiting for a receipt when loading the client fails, and ends as a timeout, never as another error', async () => {
+    const waitForTransaction = vi.fn(async () => ({ Transaction: { digest: TX_DIGEST } }));
+    let failures = 2;
+    vi.doMock('@mysten/sui/grpc', () => ({
+      SuiGrpcClient: class {
+        readonly core = { waitForTransaction };
+        constructor() {
+          if (failures-- > 0) throw new Error('chunk not loaded');
+        }
+      },
+    }));
+    const wait = { digest: TX_DIGEST, pollingIntervalMs: 1 };
+    const recovers = new SuiGrpcTransport('https://sui.example');
+    await expect(recovers.waitForTransaction({ ...wait, timeoutMs: 15_000 })).resolves.toMatchObject({
+      digest: TX_DIGEST,
+    });
+
+    failures = Number.POSITIVE_INFINITY;
+    const neverLoads = new SuiGrpcTransport('https://sui.example');
+    await expect(neverLoads.waitForTransaction({ ...wait, timeoutMs: 20 })).rejects.toMatchObject({
+      name: 'TimeoutError',
+    });
+  });
+
   it('ends the reads that have a time limit when the client never finishes loading', async () => {
     vi.doMock('@mysten/sui/grpc', () => new Promise(() => {}));
     const { timeout } = AbortSignal;
