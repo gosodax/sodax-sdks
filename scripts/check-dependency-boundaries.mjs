@@ -23,6 +23,7 @@ const redirectedIn = manifest =>
     .flatMap(group => Object.entries(group ?? {}))
     .filter(([name, version]) => {
       if (isSodax(name)) return !/^workspace:[*^~]$/.test(version);
+      if (version.startsWith(`npm:${name}@`)) return false;
       return !TYPESCRIPT_ALIASES.test(`${name} ${version}`) && REDIRECT.test(version);
     })
     .map(([name, version]) => `${name} at ${version}`);
@@ -62,14 +63,19 @@ export const compareWithRecord = (manifests, record) => {
   return messages;
 };
 
-/** A `catalog:` version is what pnpm-workspace.yaml says, so an alias there redirects every user of it. */
-export const redirectedInCatalog = workspaceYaml =>
-  Array.from(workspaceYaml.matchAll(/^ +['"]?([@\w./-]+)['"]?: *['"]?([^'"\s#]+)/gm), ([, name, version]) => ({
-    name,
-    version,
-  }))
-    .filter(({ name, version }) => !TYPESCRIPT_ALIASES.test(`${name} ${version}`) && REDIRECT.test(version))
-    .map(({ name, version }) => `pnpm-workspace.yaml may not redirect ${name} at ${version}`);
+/** Any redirect in pnpm-workspace.yaml fails whatever its key looks like, since catalogs and overrides reach every user. */
+export const redirectedInWorkspace = workspaceYaml =>
+  Array.from(
+    workspaceYaml
+      .replace(/(^|\s)#.*$/gm, '')
+      .replace(/^ +['"]?([@\w./-]+)['"]?: *['"]?(npm:[^'"\s]+)['"]?$/gm, (line, name, version) =>
+        TYPESCRIPT_ALIASES.test(`${name} ${version}`) ? '' : line,
+      )
+      .matchAll(
+        /\b(?:npm|workspace|file|link|portal|git|github|gitlab|bitbucket|https?)\b[+\w]*:[^\s'",}]+|(?<=: *['"]?)[\w-]+\/[\w.-]+/g,
+      ),
+    ([version]) => `pnpm-workspace.yaml may not redirect a dependency to ${version}`,
+  );
 
 const readManifests = () =>
   Object.fromEntries(
@@ -83,7 +89,7 @@ const main = () => {
   const manifests = readManifests();
   const messages = [
     ...compareWithRecord(manifests, JSON.parse(readFileSync(path.join(ROOT, RECORD), 'utf8'))),
-    ...redirectedInCatalog(readFileSync(path.join(ROOT, 'pnpm-workspace.yaml'), 'utf8')),
+    ...redirectedInWorkspace(readFileSync(path.join(ROOT, 'pnpm-workspace.yaml'), 'utf8')),
   ];
   for (const message of messages) console.error(`check-dependency-boundaries: ${message}`);
   if (messages.length > 0) {
