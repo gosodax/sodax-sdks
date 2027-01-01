@@ -2711,6 +2711,7 @@ class SonicSpokeService {
     sendMessage<Raw extends boolean>(params: SendMessageParams<import('@sodax/types').SonicChainKey, Raw>): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').SonicChainKey, Raw>>;
 }
 class SpokeService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
+    readonly '~actsOn': ((chainKey: Keys) => void) | undefined;
     readonly evm: EvmSpokeService;
     readonly sonic: SonicSpokeService;
     readonly injective: InjectiveSpokeService;

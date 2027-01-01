@@ -268,6 +268,9 @@ export class SpokeService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly config: ConfigService;
   private readonly contracts: { readonly [K in SpokeChainKey]?: ChainContract<K> };
 
+  /** Keeps the direction of `Keys` on `sodax.spoke`, which is this class without the services not listed. Only typed: it is never set. */
+  declare public readonly '~actsOn': ((chainKey: Keys) => void) | undefined;
+
   // The chain services are set from the entries given. One whose chain type was not given throws when read.
   declare public readonly evm: EvmSpokeService; // EVM spoke chains only — use `sonic` for the hub
   public readonly sonic: SonicSpokeService;

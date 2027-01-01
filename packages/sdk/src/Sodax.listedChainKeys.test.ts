@@ -233,6 +233,8 @@ describe('an instance type is exact', () => {
     ]);
     // @ts-expect-error a spoke that lists fewer chain types is refused
     expect(listsSolana(evmAlone.spoke)).toBe(false);
+    // @ts-expect-error and so is the same spoke read from a feature, whose type keeps every chain service
+    expect(listsSolana(evmAlone.swaps.spoke)).toBe(false);
   });
 
   it('keeps one chain key in an allowance check of a service typed for one chain', () => {
