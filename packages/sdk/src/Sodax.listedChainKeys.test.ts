@@ -7,6 +7,8 @@ import {
   LeverageYieldService,
   type LeverageYieldServiceConstructorParams,
 } from './features/leverageYield/LeverageYieldService.js';
+import { PartnerFeeClaimService } from './features/partners/PartnerFeeClaimService.js';
+import { PartnerService } from './features/partners/PartnerService.js';
 import { SwapService, type SwapServiceConstructorParams } from './features/swaps/SwapService.js';
 import { SpokeService } from './shared/services/spoke/SpokeService.js';
 import { untypedInstance } from './test-utils/instance.js';
@@ -251,6 +253,13 @@ describe('an instance type is exact', () => {
       false,
     ]);
     expect(hubOnly.isListed(ChainKeys.SONIC_MAINNET)).toBe(true);
+  });
+
+  it('builds the partner services, which act on the hub alone, on a spoke built by hand', () => {
+    const { config, hubProvider } = evmAlone;
+    const spoke = new SpokeService(evmAlone);
+    expect(new PartnerService({ config, hubProvider, spoke }).feeClaim).toBeInstanceOf(PartnerFeeClaimService);
+    expect(new PartnerService({ config, hubProvider, spoke: evmAlone.swaps.spoke }).feeClaim).toBeDefined();
   });
 
   it('keeps the chains of a spoke through instanceof', () => {

@@ -1181,12 +1181,13 @@ class SpokeServiceInstance<in Keys extends SpokeChainKey = SpokeChainKey> {
 /** What `sodax.spoke` and the `spoke` of a feature are: the chains of `Keys`, through one interface. */
 export type SpokeService<Keys extends SpokeChainKey = SpokeChainKey> = SpokeServiceInstance<Keys>;
 
-type SpokeServiceConstructor = Pick<typeof SpokeServiceInstance, 'encodeTransfer'> & {
+type SpokeServiceConstructor = {
   /** Serves the hub alone, and is typed for it. */
   new (params: SpokeServiceConstructorParams): SpokeService<HubChainKey>;
   /** @internal Serves the hub and the chain types of `chains`. */
   new (params: SpokeServiceConstructorParams, chains: Partial<ChainEntries>): SpokeService;
   readonly prototype: SpokeService<HubChainKey>;
+  encodeTransfer: typeof SpokeServiceInstance.encodeTransfer;
 };
 
 export const SpokeService: SpokeServiceConstructor = SpokeServiceInstance;

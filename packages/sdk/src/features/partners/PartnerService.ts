@@ -1,3 +1,4 @@
+import type { HubChainKey } from '@sodax/types';
 import type { ConfigService, HubProvider, SpokeService } from '../../shared/index.js';
 import { PartnerFeeClaimService, type PartnerFeeClaimServiceConstructorParams } from './PartnerFeeClaimService.js';
 
@@ -8,7 +9,7 @@ export type PartnerServiceConfig = {
 export type PartnerServiceConstructorParams = {
   config: ConfigService;
   hubProvider: HubProvider;
-  spoke: SpokeService;
+  spoke: SpokeService<HubChainKey>;
 };
 
 /** Partner fee operations; exposed as `sodax.partners`. */

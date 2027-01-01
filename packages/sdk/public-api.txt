@@ -7993,7 +7993,7 @@ type PartnerFeeClaimCancelParams = {
 type PartnerFeeClaimServiceConstructorParams = {
     config: ConfigService;
     hubProvider: HubProvider;
-    spoke: SpokeService;
+    spoke: SpokeService<import('@sodax/types').HubChainKey>;
 };
 type PartnerFeeClaimSwapAction<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = import('@sodax/types').SpokeExecActionParams<K, Raw, PartnerFeeClaimSwapParams>;
 type PartnerFeeClaimSwapParams = {
@@ -8009,7 +8009,7 @@ type PartnerServiceConfig = {
 type PartnerServiceConstructorParams = {
     config: ConfigService;
     hubProvider: HubProvider;
-    spoke: SpokeService;
+    spoke: SpokeService<import('@sodax/types').HubChainKey>;
 };
 type PoolBaseCurrencyHumanized = {
     marketReferenceCurrencyDecimals: number;
@@ -8358,9 +8358,10 @@ type SpokeOperation = 'deposit' | 'sendMessage';
 type SpokeOperationReturnType<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean, Op extends SpokeOperation> = Op extends 'deposit' ? import('@sodax/types').DepositReturnType<K, Raw> : import('@sodax/types').SendMessageReturnType<K, Raw>;
 type SpokeService<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = SpokeServiceInstance<Keys>;
 const SpokeService: SpokeServiceConstructor;
-type SpokeServiceConstructor = Pick<typeof SpokeServiceInstance, 'encodeTransfer'> & {
+type SpokeServiceConstructor = {
     new (params: SpokeServiceConstructorParams): SpokeService<import('@sodax/types').HubChainKey>;
     readonly prototype: SpokeService<import('@sodax/types').HubChainKey>;
+    encodeTransfer: typeof SpokeServiceInstance.encodeTransfer;
 };
 type SpokeServiceConstructorParams = {
     config: ConfigService;

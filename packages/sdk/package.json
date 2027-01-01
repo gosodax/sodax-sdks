@@ -93,7 +93,7 @@
     "lint": "biome lint . --write",
     "size:check": "node ./scripts/size-check.mjs",
     "check-exports": "publint --strict && node ./scripts/check-exports.mjs && pnpm check:type-tests",
-    "check:type-tests": "tsc -p type-tests && tsc -p type-tests --module node16 --moduleResolution node16 && node node_modules/typescript-5.0/bin/tsc -p type-tests && node node_modules/typescript-5.0/bin/tsc -p type-tests --module node16 --moduleResolution node16",
+    "check:type-tests": "tsc -p type-tests --declaration && tsc -p type-tests --module node16 --moduleResolution node16 && node node_modules/typescript-5.0/bin/tsc -p type-tests && node node_modules/typescript-5.0/bin/tsc -p type-tests --module node16 --moduleResolution node16",
     "prepublishOnly": "pnpm run ci",
     "clean": "rm -rf node_modules && rm -rf dist && rm -rf .turbo"
   },

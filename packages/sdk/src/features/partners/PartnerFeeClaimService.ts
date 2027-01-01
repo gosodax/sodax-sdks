@@ -124,7 +124,7 @@ export type GetUserIntentParams = {
 export type PartnerFeeClaimServiceConstructorParams = {
   config: ConfigService;
   hubProvider: HubProvider;
-  spoke: SpokeService;
+  spoke: SpokeService<HubChainKey>;
 };
 
 export type IntentAutoSwapResult = {
@@ -140,7 +140,7 @@ export type IntentAutoSwapResult = {
 export class PartnerFeeClaimService {
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  private readonly spoke: SpokeService<HubChainKey>;
   private readonly protocolIntentsContract: Address;
 
   public constructor({ config, hubProvider, spoke }: PartnerFeeClaimServiceConstructorParams) {

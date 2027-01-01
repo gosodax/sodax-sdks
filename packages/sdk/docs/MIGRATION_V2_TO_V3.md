@@ -370,7 +370,7 @@ Inside `@sodax/sdk`, each feature now sits in its own folder beside the chain fo
 
 Two edges changed:
 
-- A `SpokeService` you construct yourself with `new SpokeService({ config, hubProvider })` serves the hub chain only. Its type says so: it is `SpokeService<HubChainKey>`, so a call for a spoke chain is a compile error, and so is passing it where `SpokeService`, a spoke for every chain, is required. From JavaScript, reading a chain service on it, such as `spoke.stellar`, throws, and a call for a spoke chain fails, each with an error that names the chain type it was not given. Use `sodax.spoke`, which serves the chain types the instance lists.
+- A `SpokeService` you construct yourself with `new SpokeService({ config, hubProvider })` serves the hub chain only. Its type says so: it is `SpokeService<HubChainKey>`, so a call for a spoke chain is a compile error, and so is passing it where `SpokeService`, a spoke for every chain, is required. `InstanceType<typeof SpokeService>` and `typeof SpokeService.prototype` are that hub-only type too: to type a spoke for every chain, write `SpokeService`. From JavaScript, reading a chain service on it, such as `spoke.stellar`, throws, and a call for a spoke chain fails, each with an error that names the chain type it was not given. Use `sodax.spoke`, which serves the chain types the instance lists.
 - `sodax.moneyMarket.isAllowanceValid` with a recipient on Stellar (`dstChainKey` and `dstAddress`) gives the same answer from the same Horizon request. When that request fails, the `cause` of the `ALLOWANCE_CHECK_FAILED` error is a plain `Error`, such as `Stellar account … does not exist`, instead of the Stellar library's error class.
 
 ## `new Sodax` takes `chains` and `features`
