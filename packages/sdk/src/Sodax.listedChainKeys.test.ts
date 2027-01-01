@@ -8,7 +8,7 @@ import {
   type LeverageYieldServiceConstructorParams,
 } from './features/leverageYield/LeverageYieldService.js';
 import { SwapService, type SwapServiceConstructorParams } from './features/swaps/SwapService.js';
-import type { SpokeService } from './shared/services/spoke/SpokeService.js';
+import { SpokeService } from './shared/services/spoke/SpokeService.js';
 import { untypedInstance } from './test-utils/instance.js';
 import type { Same } from './test-utils/typeTests.js';
 
@@ -235,6 +235,32 @@ describe('an instance type is exact', () => {
     expect(listsSolana(evmAlone.spoke)).toBe(false);
     // @ts-expect-error and so is the same spoke read from a feature, whose type keeps every chain service
     expect(listsSolana(evmAlone.swaps.spoke)).toBe(false);
+  });
+
+  it('types a spoke built by hand for the hub, which is all it serves', () => {
+    const byHand = new SpokeService(evmAlone);
+    const hubOnly: SpokeService<typeof ChainKeys.SONIC_MAINNET> = byHand;
+    // @ts-expect-error it does not serve every chain
+    const everyChain: SpokeService = byHand;
+    const { config, hubProvider, backendApi } = evmAlone;
+    // @ts-expect-error and a service built on it is not the service of an instance that lists everything
+    const everySwap: SwapService = new SwapService({ spoke: byHand, config, hubProvider, backendApi });
+    expect([hubOnly, everyChain, everySwap.spoke].map(spoke => spoke.isListed(ChainKeys.BASE_MAINNET))).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(hubOnly.isListed(ChainKeys.SONIC_MAINNET)).toBe(true);
+  });
+
+  it('keeps the chains of a spoke through instanceof', () => {
+    const widened = (spoke: typeof evmAlone.spoke) => {
+      if (!(spoke instanceof SpokeService)) return undefined;
+      // @ts-expect-error a spoke that `instanceof` has checked is still typed for its own chains
+      const everyChain: SpokeService = spoke;
+      return everyChain;
+    };
+    expect(widened(evmAlone.spoke)).toBe(evmAlone.spoke);
   });
 
   it('keeps one chain key in an allowance check of a service typed for one chain', () => {

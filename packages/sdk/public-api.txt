@@ -2710,7 +2710,7 @@ class SonicSpokeService {
     getWalletBalances(params: GetBalancesParams<import('@sodax/types').SonicChainKey>): Promise<WalletBalanceMap>;
     sendMessage<Raw extends boolean>(params: SendMessageParams<import('@sodax/types').SonicChainKey, Raw>): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').SonicChainKey, Raw>>;
 }
-class SpokeService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
+class SpokeServiceInstance<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly '~actsOn': ((chainKey: Keys) => void) | undefined;
     readonly evm: EvmSpokeService;
     readonly sonic: SonicSpokeService;
@@ -8356,6 +8356,12 @@ type SpokeOf<C> = [
 ] ? SpokeService : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<UnlistedChainTypes<C>>>;
 type SpokeOperation = 'deposit' | 'sendMessage';
 type SpokeOperationReturnType<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean, Op extends SpokeOperation> = Op extends 'deposit' ? import('@sodax/types').DepositReturnType<K, Raw> : import('@sodax/types').SendMessageReturnType<K, Raw>;
+type SpokeService<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = SpokeServiceInstance<Keys>;
+const SpokeService: SpokeServiceConstructor;
+type SpokeServiceConstructor = Pick<typeof SpokeServiceInstance, 'encodeTransfer'> & {
+    new (params: SpokeServiceConstructorParams): SpokeService<import('@sodax/types').HubChainKey>;
+    readonly prototype: SpokeService<import('@sodax/types').HubChainKey>;
+};
 type SpokeServiceConstructorParams = {
     config: ConfigService;
     hubProvider: EvmHubProvider;

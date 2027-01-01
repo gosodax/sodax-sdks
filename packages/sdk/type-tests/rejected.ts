@@ -9,6 +9,7 @@ import {
   type SodaxOptions,
   type SpokeChainKey,
   type SwapActionParams,
+  SpokeService,
   SwapService,
   type SwapServiceConstructorParams,
 } from '@sodax/sdk';
@@ -55,6 +56,15 @@ const needsSolanaSpoke = (spoke: Sodax<{ evm: typeof evm; solana: typeof solana 
 needsSolanaSpoke(listed.spoke);
 // @ts-expect-error and so is the same spoke read from a feature
 needsSolanaSpoke(listed.swaps.spoke);
+const needsEverySpoke = (spoke: SpokeService) => spoke;
+// @ts-expect-error a spoke built by hand serves the hub alone
+needsEverySpoke(new SpokeService(listed));
+const afterInstanceOf = (spoke: typeof listed.spoke) => {
+  if (spoke instanceof SpokeService) return spoke;
+  throw new Error('not a spoke');
+};
+// @ts-expect-error a spoke that `instanceof` has checked is still typed for its own chains
+needsEverySpoke(afterInstanceOf(listed.spoke));
 // @ts-expect-error the record of an MPC-relay source is read through its chain type, which is not listed
 listed.swaps.getDetailedStatus({ srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash: '' });
 const stakesOnEvm = new Sodax({ chains: { evm }, features: { staking } });

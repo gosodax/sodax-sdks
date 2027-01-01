@@ -34,7 +34,7 @@
   },
   {
     "path": "src/shared/services/spoke/SpokeService.ts",
-    "within": "SpokeService.getMpcRelaySettlement",
+    "within": "SpokeServiceInstance.getMpcRelaySettlement",
     "why": "Picks the wording of one error by chain type. The wording is public and recorded."
   }
 ]
