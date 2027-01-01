@@ -3,7 +3,8 @@ import { baseChainInfo, CHAIN_KEYS, type SpokeChainKey, type ChainType } from '@
 import type { XAccount, XConnection } from '@/types/index.js';
 import { useEnabledChains } from './useEnabledChains.js';
 import { useXConnections } from './useXConnections.js';
-import { chainRegistry, type ChainServiceFactory } from '@/chainRegistry.js';
+import type { SodaxChainWallets } from '@/chainWallets.js';
+import { useXWalletStore } from '@/useXWalletStore.js';
 import { compareChainByOrder } from '@/utils/chainOrder.js';
 
 export type ChainGroup = {
@@ -11,7 +12,7 @@ export type ChainGroup = {
   /** All SpokeChainKeys that share this ChainType — e.g. every EVM network for `chainType: 'EVM'`. */
   chainIds: readonly SpokeChainKey[];
   displayName: string;
-  /** Icon URL from chainRegistry. `undefined` when SDK doesn't ship a default — consumer provides. */
+  /** Icon URL from the chain type's entry. `undefined` when SDK doesn't ship a default — consumer provides. */
   iconUrl: string | undefined;
   isConnected: boolean;
   account: XAccount | undefined;
@@ -34,19 +35,19 @@ function getSpokeChainKeysByType(chainType: ChainType): readonly SpokeChainKey[]
 export function buildChainGroups(
   enabledChains: readonly ChainType[],
   xConnections: Partial<Record<ChainType, XConnection>>,
-  registry: Record<string, ChainServiceFactory> = chainRegistry,
+  wallets: SodaxChainWallets,
   order?: readonly ChainType[],
 ): ChainGroup[] {
   const chains = order ? [...enabledChains].sort((a, b) => compareChainByOrder(a, b, order)) : enabledChains;
 
   return chains.map(chainType => {
-    const factory = registry[chainType];
+    const entry = wallets[chainType];
     const connection = xConnections[chainType];
     return {
       chainType,
       chainIds: getSpokeChainKeysByType(chainType),
-      displayName: factory?.displayName ?? chainType,
-      iconUrl: factory?.iconUrl,
+      displayName: entry?.displayName ?? chainType,
+      iconUrl: entry?.iconUrl,
       isConnected: !!connection?.xAccount.address,
       account: connection?.xAccount,
       connectorId: connection?.xConnectorId,
@@ -64,9 +65,10 @@ export function buildChainGroups(
 export function useChainGroups({ order }: UseChainGroupsOptions = {}): ChainGroup[] {
   const enabledChains = useEnabledChains();
   const xConnections = useXConnections();
+  const chainWallets = useXWalletStore(state => state.chainWallets);
 
   return useMemo(
-    () => buildChainGroups(enabledChains, xConnections, chainRegistry, order),
-    [enabledChains, xConnections, order],
+    () => buildChainGroups(enabledChains, xConnections, chainWallets, order),
+    [enabledChains, xConnections, chainWallets, order],
   );
 }

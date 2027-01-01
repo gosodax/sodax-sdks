@@ -14,6 +14,8 @@ The `check:ai-imports` guard in `@sodax/skills` validates that every `import …
 |---|---|---|
 | `SodaxWalletProvider` | React component | `SodaxWalletProvider.tsx` |
 | `SodaxWalletProviderProps` | type | `SodaxWalletProvider.tsx` |
+| `SodaxChainWalletsProvider` | React component: only the wallet code of the chain types in `wallets` | `SodaxChainWalletsProvider.tsx` |
+| `SodaxChainWalletsProviderProps`, `SodaxChainWallets`, `ChainWallets<T>` | types: its props, its `wallets`, and one chain type's wallets | `SodaxChainWalletsProvider.tsx`, `chainWallets.ts` |
 | `WalletConfigProvider` | React component (advanced — internal context) | `context/WalletConfigContext` |
 
 ### Hooks
@@ -109,7 +111,9 @@ Every hook also exports its options / result types alongside it. Naming pattern 
 
 ## Sub-path exports — `import { X } from '@sodax/wallet-sdk-react/xchains/<chain>'`
 
-Concrete chain classes live behind sub-paths. Default to barrel imports; opt into these only when you need `instanceof`, want to extend a class, or are wiring a custom connector list via `ChainTypeConfig.connectors`.
+Every sub-path exports `<chain>Wallets` (`evmWallets`, `bitcoinWallets`, …), the entry that `SodaxChainWalletsProvider` takes. Use it as is or as `evmWallets.with(settings)`, with the settings of that chain type's `SodaxWalletConfig` slot; its other members are internal.
+
+Concrete chain classes live behind the same sub-paths. Opt into these only when you need `instanceof`, want to extend a class, or are wiring a custom connector list via `ChainTypeConfig.connectors`.
 
 ### Default pattern (most chains)
 
@@ -162,7 +166,7 @@ grep -E '^export' node_modules/@sodax/wallet-sdk-react/dist/xchains/<chain>/inde
 | `@tanstack/react-query` | `5.x` |
 | `@privy-io/react-auth` | optional — only with `EVM.privy`; 3.40 or newer (older versions are left out with a warning) |
 
-`@tanstack/react-query` is required at runtime — `<QueryClientProvider>` must wrap `<SodaxWalletProvider>`. v1 mounted one internally; v2 does not.
+`@tanstack/react-query` is required at runtime — `<QueryClientProvider>` must wrap the wallet provider. v1 mounted one internally; v2 does not.
 
 ---
 
@@ -171,7 +175,7 @@ grep -E '^export' node_modules/@sodax/wallet-sdk-react/dist/xchains/<chain>/inde
 These exist in the source but are **not** part of the public API. Do not import from `@sodax/wallet-sdk-react/dist/...` to reach them.
 
 - `useEthereumChainId` — read EVM chain id via wagmi's `useAccount().chainId` instead.
-- `useInitChainServices` — used by `<SodaxWalletProvider>` only.
+- `useInitChainServices` — used by the two providers only.
 - `useXWalletStore` — Zustand store hook. Public hooks are the supported surface; if you need store access, file an issue describing the use case.
 
 ---

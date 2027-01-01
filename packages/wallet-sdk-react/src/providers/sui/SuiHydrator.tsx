@@ -10,7 +10,8 @@ import {
 import { Transaction } from '@mysten/sui/transactions';
 import { SuiWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys, type SuiTransaction } from '@sodax/types';
-import { SuiXService, SuiXConnector } from '@/xchains/sui/index.js';
+import { SuiXConnector } from '@/xchains/sui/SuiXConnector.js';
+import { SuiXService } from '@/xchains/sui/SuiXService.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 import { useWalletConfig } from '@/context/WalletConfigContext.js';
 import { getEntryDefaults } from '@/utils/walletRpcConfig.js';

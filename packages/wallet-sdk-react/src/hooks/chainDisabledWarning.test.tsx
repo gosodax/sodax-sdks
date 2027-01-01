@@ -1,6 +1,7 @@
 import { ChainKeys } from '@sodax/types';
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { chainRegistry } from '@/chainRegistry.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 import { useWalletProvider } from './useWalletProvider.js';
 import { useXConnectors } from './useXConnectors.js';
@@ -70,7 +71,7 @@ describe('initChainServices', () => {
   it('sets walletConfig alongside enabledChains', () => {
     expect(useXWalletStore.getState().walletConfig).toBeUndefined();
 
-    useXWalletStore.getState().initChainServices({ EVM: {} });
+    useXWalletStore.getState().initChainServices({ EVM: {} }, chainRegistry);
 
     expect(useXWalletStore.getState().walletConfig).toBeDefined();
     expect(useXWalletStore.getState().enabledChains).toContain('EVM');

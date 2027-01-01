@@ -1,6 +1,6 @@
 # Architecture
 
-`@sodax/wallet-sdk-react` is structured around five core ideas: a single Zustand store as source of truth, a chain registry that abstracts over heterogeneous wallet SDKs, a Provider/Hydrator/Actions trio for chains that need React context, async persistence with cleanup for stale connections, and store-first hooks that never call native chain SDK hooks directly.
+`@sodax/wallet-sdk-react` is structured around five core ideas: a single Zustand store as source of truth, one wallet entry per chain type that abstracts over heterogeneous wallet SDKs, a Provider/Hydrator/Actions trio for chains that need React context, async persistence with cleanup for stale connections, and store-first hooks that never call native chain SDK hooks directly.
 
 This document covers how these pieces fit together. For consumer-facing API, see [`CONNECT_FLOW.md`](./CONNECT_FLOW.md) and friends.
 
@@ -8,7 +8,7 @@ This document covers how these pieces fit together. For consumer-facing API, see
 
 1. [High-level layout](#high-level-layout)
 2. [Zustand store — single source of truth](#zustand-store--single-source-of-truth)
-3. [Chain registry — abstraction over wallet SDKs](#chain-registry--abstraction-over-wallet-sdks)
+3. [Wallet entries — abstraction over wallet SDKs](#wallet-entries--abstraction-over-wallet-sdks)
 4. [Provider-managed vs non-provider chains](#provider-managed-vs-non-provider-chains)
 5. [Provider/Hydrator/Actions trio](#providerhydratoractions-trio)
 6. [Persistence and hydration](#persistence-and-hydration)
@@ -31,18 +31,23 @@ This document covers how these pieces fit together. For consumer-facing API, see
 │   │    └─ <Hydrator>+<Actions>+<adapter>
 │   ├─ <SuiProvider>      (if config.SUI)                 ← provider-managed
 │   │    └─ <Hydrator>+<Actions>+<adapter>
-│   └─ useInitChainServices(config)
-│        ├─ chainRegistry[<chain>].createService(walletConfig)
-│        ├─ chainRegistry[<chain>].defaultConnectors(walletConfig)
-│        ├─ chainRegistry[<chain>].createActions?(...)    ← non-provider only
-│        ├─ chainRegistry[<chain>].discoverConnectors?    ← async (Stellar, NEAR)
+│   └─ useInitChainServices(config, wallets)
+│        ├─ wallets[<chain>].createService(walletConfig)
+│        ├─ wallets[<chain>].defaultConnectors?(walletConfig)  ← non-provider only
+│        ├─ wallets[<chain>].createActions?(...)               ← non-provider only
+│        ├─ wallets[<chain>].discoverConnectors?               ← async (Stellar, NEAR)
 │        └─ persist hydration → cleanupDisabledConnections()
 │
 └─ Consumer hooks read from useXWalletStore — never from wagmi/wallet-adapter/dapp-kit directly.
 ```
 
+`SodaxWalletProvider` and `SodaxChainWalletsProvider` both render `MountedWallets`. They differ only in where the wallet code comes from: the first passes the entry of every chain type, the second the entries the app lists.
+
 Sources:
+- [`MountedWallets.tsx`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/MountedWallets.tsx)
 - [`SodaxWalletProvider.tsx`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/SodaxWalletProvider.tsx)
+- [`SodaxChainWalletsProvider.tsx`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/SodaxChainWalletsProvider.tsx)
+- [`chainWallets.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainWallets.ts)
 - [`useXWalletStore.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/useXWalletStore.ts)
 - [`chainRegistry.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts)
 
@@ -61,6 +66,7 @@ type XWalletStore = {
   chainActions: Partial<Record<ChainType, ChainActions>>;   // connect/disconnect/signMessage
   walletProviders: Partial<Record<ChainType, IWalletProvider>>;  // bridge to wallet-sdk-core
   walletConfig: SodaxWalletConfig | undefined;              // user-supplied config snapshot
+  chainWallets: SodaxChainWallets;                          // the mounted chain types' wallet code
   userDisconnected: Partial<Record<ChainType, boolean>>;    // PERSISTED — user-disconnect intent
 
   setXConnection(chainType, conn): void;
@@ -69,7 +75,7 @@ type XWalletStore = {
   registerChainActions(chainType, actions): void;
   getWalletProvider(chainType): IWalletProvider | undefined;  // narrowed per chain type
   setWalletProvider(chainType, provider): void;
-  initChainServices(config): void;
+  initChainServices(config, wallets): void;
   cleanupDisabledConnections(): void;
   markUserDisconnected(chainType): void;
   clearUserDisconnected(chainType): void;
@@ -117,38 +123,34 @@ The `useWalletModalStore` (modal lifecycle) is a separate slice intentionally �
 
 ---
 
-## Chain registry — abstraction over wallet SDKs
+## Wallet entries — abstraction over wallet SDKs
 
-Each chain family is a single entry in [`chainRegistry`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts):
+Everything the wallet layer needs from a chain type is one entry, `<chain>Wallets`, in `src/xchains/<chain>/wallets.ts`. [`chainWallets()`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainWallets.ts) builds it:
 
 ```typescript
-type ChainServiceFactory<S extends XService = XService> = {
-  createService(walletConfig?): S;
-  displayName: string;
-  iconUrl?: string;
-  defaultConnectors(walletConfig?): XConnector[];
-  providerManaged: boolean;
-  createActions?(service, getStore): ChainActions;
-  createWalletProvider?(service, getStore): IWalletProvider | undefined;
-  discoverConnectors?(service, getStore): Promise<void>;
-};
-
-export const chainRegistry: Record<string, ChainServiceFactory> = {
-  EVM:     { createService: () => EvmXService.getInstance(), defaultConnectors: () => [], providerManaged: true, ... },
-  SOLANA:  { ..., providerManaged: true },
-  SUI:     { ..., providerManaged: true },
-  BITCOIN: { ..., providerManaged: false, createActions, createWalletProvider, ... },
-  INJECTIVE: { ..., providerManaged: false, createActions, createWalletProvider, ... },
-  STELLAR: { ..., providerManaged: false, discoverConnectors, ... },
-  NEAR:    { ..., providerManaged: false, discoverConnectors, ... },
-  STACKS:  { ..., providerManaged: false, ... },
-  TRON:    { ..., providerManaged: false, createActions, createWalletProvider },
-};
+export const tronWallets = chainWallets({
+  chainType: 'TRON',
+  marker: 'sodax:wallets:tron',      // found in a bundle exactly when this code is in it
+  settings: {},                      // what `.with()` was given: the chain type's SodaxWalletConfig slot
+  displayName: 'Tron',
+  createService: walletConfig => TronXService.getInstance(...),
+  defaultConnectors: () => [new TronXConnector()],
+  createActions: (service, getStore) => ({ ... }),
+  createWalletProvider: (service, getStore) => ...,
+});
 ```
 
-`createChainServices()` walks the registry, calls `createService` and `defaultConnectors` per enabled chain, registers `ChainActions` for non-provider chains, and triggers `discoverConnectors` for chains that need async wallet detection (Stellar and NEAR). Both declare `defaultConnectors: () => []`, so their connector lists stay empty until discovery completes — Stellar polls `walletsKit.getSupportedWallets()` with backoff, NEAR awaits `walletSelector.whenManifestLoaded`.
+The optional members are `Provider` (the React provider of a chain type whose wallet library needs one), `defaultConnectors`, `createActions`, `createWalletProvider`, `discoverConnectors` and `reconnect`.
 
-The registry is the **only** place that imports concrete chain classes. Hooks downstream depend on `IXService` / `IXConnector` interfaces — adding a new chain doesn't ripple through hook code.
+`createChainServices()` goes over the chain types that are in both the config and the entries. It calls `createService` for each one, and for an entry without a `Provider` it also sets the connectors, registers `ChainActions` and starts `discoverConnectors`. Stellar and NEAR have only `discoverConnectors`, so their connector lists stay empty until discovery completes — Stellar polls `walletsKit.getSupportedWallets()` with backoff, NEAR awaits `walletSelector.whenManifestLoaded`.
+
+### What keeps the code of an unused chain type out of a bundle
+
+- An entry is imported only by its own path (`@sodax/wallet-sdk-react/xchains/<chain>`) and by [`chainRegistry.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts), which lists them all and is imported only by `SodaxWalletProvider`.
+- Hooks and the store never import an entry or a concrete chain class. They read the mounted entries from the store. Only `useEvmSwitchChain` imports a chain library, wagmi, and an app that does not call it does not hold it.
+- The build writes one file per module, because Turbopack keeps every import of a file it loads.
+
+`pnpm check:app-bundles` builds an app for each chain type and fails when it holds another one's marker.
 
 See [`ADDING_A_NEW_CHAIN.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/ADDING_A_NEW_CHAIN.md) for the chain-onboarding workflow.
 
@@ -162,7 +164,7 @@ See [`ADDING_A_NEW_CHAIN.md`](https://github.com/gosodax/sodax-sdks/blob/main/pa
 | React provider needed | Yes | No |
 | Connection-state writer | `<Hydrator>` component | Store side-effect inside `setXConnection()` |
 | `ChainActions.connect/disconnect` | Triggers native SDK; only EVM writes state directly (clears the connection + sets the `userDisconnected` flag on disconnect) | `createDefaultActions` reads store, calls connector, writes state |
-| Wallet provider construction | `<Hydrator>` builds & writes | Side-effect of `setXConnection` via `chainRegistry.<chain>.createWalletProvider` |
+| Wallet provider construction | `<Hydrator>` builds & writes | Side-effect of `setXConnection` via the entry's `createWalletProvider` |
 | Connector discovery | EIP-6963 / vendor protocol → wagmi/adapter discovers reactively | Static list from `defaultConnectors()` at init time, or async via `discoverConnectors` |
 
 The split exists because some wallet ecosystems (EVM, Solana, Sui) have established React libraries with their own context providers — wrapping our store on top of theirs is cheaper than reimplementing connection management. The remaining six chains have lighter-weight SDKs (or no React layer at all), so we own the lifecycle directly.
@@ -231,9 +233,9 @@ Zustand's `persist` middleware writes `xConnections` and `userDisconnected` to `
 ```
 mount
   ↓
-useInitChainServices(config) called
+useInitChainServices(config, wallets) called
   ↓
-initChainServices(config) — synchronously builds services, connectors, ChainActions
+initChainServices(config, wallets) — synchronously builds services, connectors, ChainActions
   ↓
 register .onFinishHydration(afterHydration)  ← wait for persist
   ↓
@@ -242,8 +244,7 @@ register .onFinishHydration(afterHydration)  ← wait for persist
 afterHydration runs:
   ├─ cleanupDisabledConnections()  ← remove xConnections for chains not in enabledChains
   ├─ re-fire setXConnection() per chain with createWalletProvider  ← rebuild walletProviders
-  ├─ reconnectInjective()  if config.INJECTIVE
-  └─ reconnectStellar()  if config.STELLAR
+  └─ reconnect?() of each enabled entry  ← Injective, Stellar
 ```
 
 ### `cleanupDisabledConnections`
@@ -264,9 +265,9 @@ EVM is different. `reconnectOnMount` defaults to `false` (`EVM_DEFAULT_RECONNECT
 
 We still don't *reimplement* reconnect for provider-managed chains — the Hydrator delegates to wagmi's `reconnect()`; it only decides when to trigger it.
 
-Non-provider chains (Injective, Stellar) have no auto-reconnect — `reconnectXxx()` helpers in `useInitChainServices` re-call `connect()` on the previously persisted connector after hydration.
+Non-provider chains (Injective, Stellar) have no auto-reconnect — their entry's `reconnect()` re-calls `connect()` on the previously persisted connector after hydration.
 
-**Bitcoin, NEAR, Stacks, and Tron** have **no reconnect helper at all** — they don't need one. The post-hydration restore loop re-fires `setXConnection` for every chain whose registry entry defines `createWalletProvider`, which rebuilds the non-persisted `walletProvider` from the persisted `XConnection`: Bitcoin via `BitcoinXConnector.recreateWalletProvider(xAccount)`, Stacks via `StacksXConnector.getProvider()` (a plain `window` lookup) plus the persisted address, Tron from the persisted address, resolving the wallet through `TronXConnector.getProvider()` when it signs, and NEAR from `NearXService.walletSelector`. None of them opens a popup or needs user action, and the persisted `xConnections` entry keeps `useXAccount` reporting connected across reloads. NEAR signing goes through the selector's connected wallet, so its session restore ultimately depends on `@hot-labs/near-connect`'s own `autoConnect: true` persistence rather than on anything this package stores.
+**Bitcoin, NEAR, Stacks, and Tron** have **no `reconnect()` at all** — they don't need one. The post-hydration restore loop re-fires `setXConnection` for every chain whose wallet entry defines `createWalletProvider`, which rebuilds the non-persisted `walletProvider` from the persisted `XConnection`: Bitcoin via `BitcoinXConnector.recreateWalletProvider(xAccount)`, Stacks via `StacksXConnector.getProvider()` (a plain `window` lookup) plus the persisted address, Tron from the persisted address, resolving the wallet through `TronXConnector.getProvider()` when it signs, and NEAR from `NearXService.walletSelector`. None of them opens a popup or needs user action, and the persisted `xConnections` entry keeps `useXAccount` reporting connected across reloads. NEAR signing goes through the selector's connected wallet, so its session restore ultimately depends on `@hot-labs/near-connect`'s own `autoConnect: true` persistence rather than on anything this package stores.
 
 ---
 
@@ -293,7 +294,7 @@ If you find yourself reaching for `useAccount` in app code, prefer `useXAccount`
 `@sodax/wallet-sdk-react` produces typed `IXxxWalletProvider` instances from `@sodax/wallet-sdk-core` and stores them in `walletProviders`. Consumers retrieve them via `useWalletProvider()`.
 
 - **Provider-managed chains**: Hydrator builds e.g. `new EvmWalletProvider({ walletClient, publicClient, defaults })` from wagmi's clients on every relevant change. Memoized to avoid spurious re-renders.
-- **Non-provider chains**: `chainRegistry.<chain>.createWalletProvider(service, getStore)` is invoked as a side-effect of `setXConnection()` — when the user connects, the provider materializes immediately.
+- **Non-provider chains**: the entry's `createWalletProvider(service, getStore)` is invoked as a side-effect of `setXConnection()` — when the user connects, the provider materializes immediately.
 
 The provider classes live in `@sodax/wallet-sdk-core`, **not** here. This package's responsibility is wiring up React state + hydration; the providers themselves are framework-agnostic and can be constructed directly in Node.js scripts (see [`packages/sdk/docs/WALLET_PROVIDERS.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/WALLET_PROVIDERS.md)).
 

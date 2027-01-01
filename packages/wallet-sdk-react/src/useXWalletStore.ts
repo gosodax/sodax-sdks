@@ -6,7 +6,7 @@ import type { XService, XConnector } from './core/index.js';
 import type { XConnection, IWalletProvider } from './types/index.js';
 import type { ChainActions } from './types/chainActions.js';
 import type { SodaxWalletConfig } from './types/config.js';
-import { chainRegistry, createChainServices } from './chainRegistry.js';
+import { createChainServices, type SodaxChainWallets } from './chainWallets.js';
 import { sanitizePersistedXWalletState } from './persistSanitize.js';
 
 /** The slot is empty until a wallet connects. */
@@ -24,6 +24,8 @@ type XWalletStore = {
   walletProviders: Partial<Record<ChainType, IWalletProvider>>;
   /** Source of `defaults` for non-provider chains; Hydrators read `WalletConfigContext` instead. */
   walletConfig: SodaxWalletConfig | undefined;
+  /** The code of the mounted chain types. Empty until a provider mounts. */
+  chainWallets: SodaxChainWallets;
   /**
    * Persisted intent: stops Hydrators from restoring a wallet the user disconnected. Cleared by
    * `<Chain>Actions.connect`.
@@ -36,7 +38,7 @@ type XWalletStore = {
   registerChainActions: (xChainType: ChainType, actions: ChainActions) => void;
   getWalletProvider: <K extends ChainType | undefined>(xChainType: K) => GetWalletProviderReturnType<K>;
   setWalletProvider: (xChainType: ChainType, provider: IWalletProvider | undefined) => void;
-  initChainServices: (walletConfig: SodaxWalletConfig) => void;
+  initChainServices: (walletConfig: SodaxWalletConfig, chainWallets: SodaxChainWallets) => void;
   cleanupDisabledConnections: () => void;
   markUserDisconnected: (xChainType: ChainType) => void;
   clearUserDisconnected: (xChainType: ChainType) => void;
@@ -53,6 +55,7 @@ export const useXWalletStore = create<XWalletStore>()(
         chainActions: {},
         walletProviders: {},
         walletConfig: undefined,
+        chainWallets: {},
         userDisconnected: {},
 
         setXConnection: (xChainType: ChainType, xConnection: XConnection) => {
@@ -60,7 +63,7 @@ export const useXWalletStore = create<XWalletStore>()(
             state.xConnections[xChainType] = xConnection;
           });
           // Non-provider chains (Bitcoin, Stellar, …) have no Hydrator to rebuild their wallet provider.
-          const factory = chainRegistry[xChainType]?.createWalletProvider;
+          const factory = get().chainWallets[xChainType]?.createWalletProvider;
           if (factory) {
             const service = get().xServices[xChainType];
             if (service) {
@@ -104,8 +107,8 @@ export const useXWalletStore = create<XWalletStore>()(
           return get().walletProviders[xChainType] as GetWalletProviderReturnType<K>;
         },
 
-        initChainServices: (walletConfig: SodaxWalletConfig) => {
-          const result = createChainServices(walletConfig, () => get());
+        initChainServices: (walletConfig: SodaxWalletConfig, chainWallets: SodaxChainWallets) => {
+          const result = createChainServices(walletConfig, chainWallets, () => get());
           set(state => {
             state.xServices = result.xServices;
             state.enabledChains = result.enabledChains;
@@ -113,8 +116,8 @@ export const useXWalletStore = create<XWalletStore>()(
             Object.assign(state.xConnectorsByChain, result.xConnectorsByChain);
             Object.assign(state.chainActions, result.chainActions);
           });
-          // Outside immer: its WritableDraft rejects viem's deep-readonly types, and this field is never mutated.
-          set({ walletConfig });
+          // Outside immer: its WritableDraft rejects viem's deep-readonly types, and these fields are never mutated.
+          set({ walletConfig, chainWallets });
         },
 
         cleanupDisabledConnections: () => {

@@ -6,6 +6,8 @@ export * from './utils/index.js';
 
 export * from './hooks/index.js';
 export * from './SodaxWalletProvider.js';
+export * from './SodaxChainWalletsProvider.js';
+export type { ChainWallets, SodaxChainWallets } from './chainWallets.js';
 
 export * from './types/index.js';
 export type { IXConnector, IXService } from './types/interfaces.js';

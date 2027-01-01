@@ -1,5 +1,4 @@
-import { InjectiveXService } from '@/xchains/injective/index.js';
-import { Wallet } from '@sodax/injective-sdk/wallet';
+import { INJECTIVE_METAMASK, isInjectiveXService } from '@/xchains/injective/isInjectiveXService.js';
 import { useEffect, useState } from 'react';
 import { useXService } from './useXService.js';
 import { assert, hasFunctionProperty, isRecord } from '@/shared/guards.js';
@@ -7,12 +6,12 @@ import { assert, hasFunctionProperty, isRecord } from '@/shared/guards.js';
 /** MetaMask's current chain ID for an Injective connection, following chain changes; `null` with any other wallet. */
 export default function useEthereumChainId(): number | null {
   const xService = useXService({ xChainType: 'INJECTIVE' });
-  const injectiveXService = xService instanceof InjectiveXService ? xService : undefined;
+  const injectiveXService = isInjectiveXService(xService) ? xService : undefined;
   const [ethereumChainId, setEthereumChainId] = useState<number | null>(null);
   useEffect(() => {
     if (!injectiveXService?.walletStrategy?.getWallet()) return;
     const walletStrategy = injectiveXService.walletStrategy;
-    if (walletStrategy.getWallet() !== Wallet.Metamask) return;
+    if (walletStrategy.getWallet() !== INJECTIVE_METAMASK) return;
 
     const getEthereumChainId = async () => {
       try {

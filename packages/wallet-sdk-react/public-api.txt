@@ -18,6 +18,7 @@ export { ChainGroup };
 export { ChainMeta };
 export { ChainTypeConfig };
 export { ChainTypeOf };
+export { ChainWallets };
 export { ConnectedChain };
 export { ConnectionStatus };
 export { EvmAdapterFields };
@@ -31,6 +32,9 @@ export { InjectiveTypeConfig };
 export { NearChainEntry };
 export { NearTypeConfig };
 export { PrivySource };
+export { SodaxChainWallets };
+export { SodaxChainWalletsProvider };
+export { SodaxChainWalletsProviderProps };
 export { SodaxWalletConfig };
 export { SodaxWalletProvider };
 export { SodaxWalletProviderProps };
@@ -123,12 +127,14 @@ export { BtcWalletAddressType } from '@sodax/types';
 export { OKXXConnector };
 export { UnisatXConnector };
 export { XverseXConnector };
+export { bitcoinWallets };
 export { useBitcoinXConnectors };
 
 // === @sodax/wallet-sdk-react/xchains/cardano ===
 
 export { CardanoXConnector };
 export { CardanoXService };
+export { cardanoWallets };
 
 // === @sodax/wallet-sdk-react/xchains/evm ===
 
@@ -136,22 +142,26 @@ export { EvmXConnector };
 export { EvmXService };
 export { createWagmiConfig as createWagmi };
 export { createWagmiConfig };
+export { evmWallets };
 export { tryCookieToInitialState };
 
 // === @sodax/wallet-sdk-react/xchains/injective ===
 
 export { InjectiveXConnector };
 export { InjectiveXService };
+export { injectiveWallets };
 
 // === @sodax/wallet-sdk-react/xchains/near ===
 
 export { NearXConnector };
 export { NearXService };
+export { nearWallets };
 
 // === @sodax/wallet-sdk-react/xchains/solana ===
 
 export { SolanaXConnector };
 export { SolanaXService };
+export { solanaWallets };
 
 // === @sodax/wallet-sdk-react/xchains/stacks ===
 
@@ -159,37 +169,44 @@ export { STACKS_PROVIDERS };
 export { StacksProviderConfig };
 export { StacksXConnector };
 export { StacksXService };
+export { stacksWallets };
 export { useStacksXConnectors };
 
 // === @sodax/wallet-sdk-react/xchains/stellar ===
 
 export { StellarWalletsKitXConnector };
 export { StellarXService };
+export { stellarWallets };
 
 // === @sodax/wallet-sdk-react/xchains/sui ===
 
 export { SuiXConnector };
 export { SuiXService };
+export { suiWallets };
 
 // === @sodax/wallet-sdk-react/xchains/ton ===
 
 export { TonXConnector };
 export { TonXService };
+export { tonWallets };
 
 // === @sodax/wallet-sdk-react/xchains/tron ===
 
 export { TronXConnector };
 export { TronXService };
+export { tronWallets };
 
 // === @sodax/wallet-sdk-react/xchains/xrp ===
 
 export { XrpXConnector };
 export { XrpXService };
+export { xrpWallets };
 
 // === @sodax/wallet-sdk-react/xchains/zcash ===
 
 export { ZcashXConnector };
 export { ZcashXService };
+export { zcashWallets };
 
 // === @sodax/wallet-sdk-react/privy ===
 
@@ -838,13 +855,27 @@ const AccountId: (abstract new () => {
 };
 const PRIVY_CONNECTOR_ID: "privy";
 const STACKS_PROVIDERS: StacksProviderConfig[];
+const SodaxChainWalletsProvider: ({ children, wallets }: SodaxChainWalletsProviderProps) => import("react/jsx-runtime").JSX.Element;
 const SodaxWalletProvider: ({ children, config }: SodaxWalletProviderProps) => import("react/jsx-runtime").JSX.Element;
 const WalletConfigProvider: import("react").Provider<SodaxWalletConfig | null>;
+const bitcoinWallets: ChainWallets<"BITCOIN">;
+const cardanoWallets: ChainWallets<"CARDANO">;
 const createWagmiConfig: (evmChains?: EvmTypeConfig['chains'], options?: WagmiOptions & {
     connectors?: import('wagmi').CreateConnectorFn[];
 }) => import('wagmi').Config;
+const evmWallets: ChainWallets<"EVM">;
 const getWagmiChainId: (xChainId: import('@sodax/types').SpokeChainKey) => number;
+const injectiveWallets: ChainWallets<"INJECTIVE">;
 const isNativeToken: (xToken: import('@sodax/types').XToken) => boolean;
+const nearWallets: ChainWallets<"NEAR">;
+const solanaWallets: ChainWallets<"SOLANA">;
+const stacksWallets: ChainWallets<"STACKS">;
+const stellarWallets: ChainWallets<"STELLAR">;
+const suiWallets: ChainWallets<"SUI">;
+const tonWallets: ChainWallets<"TON">;
+const tronWallets: ChainWallets<"TRON">;
+const xrpWallets: ChainWallets<"XRP">;
+const zcashWallets: ChainWallets<"ZCASH">;
 function getEntryDefaults<K extends import('@sodax/types').ChainKey>(entry: ChainEntry<K> | undefined): WalletDefaultsByKey<K> | undefined;
 function getRpcUrl<K extends import('@sodax/types').ChainKey>(entry: ChainEntry<K> | undefined): string | undefined;
 function getXChainType<K extends import('@sodax/types').SpokeChainKey>(xChainId: K | undefined): GetXChainReturnType<K | undefined>;
@@ -1389,6 +1420,26 @@ type ChainTypeConfig<T extends import('@sodax/types').ChainType> = Merge<ChainMe
     chains?: Partial<Record<ChainMeta[T]['keys'], ChainMeta[T]['entry']>>;
 }>;
 type ChainTypeOf<K extends import('@sodax/types').ChainKey> = (typeof import('@sodax/types').baseChainInfo)[K]['type'];
+type ChainWallets<T extends import('@sodax/types').ChainType> = ChainWalletsParts<T> & {
+    readonly with: (settings: ChainTypeConfig<T>) => ChainWallets<T>;
+};
+type ChainWalletsParts<T extends import('@sodax/types').ChainType, S extends XService = XService> = {
+    readonly chainType: T;
+    readonly marker: string;
+    readonly settings: ChainTypeConfig<T>;
+    createService(walletConfig?: SodaxWalletConfig): S;
+    displayName: string;
+    iconUrl?: string;
+    readonly Provider?: import('react').ComponentType<{
+        config: ChainTypeConfig<T>;
+        children: import('react').ReactNode;
+    }>;
+    defaultConnectors?(walletConfig?: SodaxWalletConfig): XConnector[];
+    createActions?(service: S, getStore: StoreAccessor): ChainActions;
+    createWalletProvider?(service: S, getStore: StoreAccessor): import('@sodax/types').IWalletProvider | undefined;
+    discoverConnectors?(service: S, getStore: StoreAccessor): Promise<void>;
+    reconnect?(): Promise<void>;
+};
 type ConnectedChain = {
     chainType: import('@sodax/types').ChainType;
     account: XAccount;
@@ -1441,6 +1492,13 @@ type SimpleChainEntry<D> = {
     rpcUrl?: string;
     defaults?: D;
 };
+type SodaxChainWallets = {
+    readonly [T in import('@sodax/types').ChainType]?: ChainWallets<T>;
+};
+type SodaxChainWalletsProviderProps = {
+    children: import('react').ReactNode;
+    wallets: SodaxChainWallets;
+};
 type SodaxWalletConfig = {
     [T in import('@sodax/types').ChainType]?: ChainTypeConfig<T>;
 };
@@ -1472,6 +1530,15 @@ type StellarWalletType = {
     name: string;
     type: string;
     url: string;
+};
+type StoreAccessor = () => {
+    xConnections: Partial<Record<import('@sodax/types').ChainType, XConnection>>;
+    xConnectorsByChain: Partial<Record<import('@sodax/types').ChainType, XConnector[]>>;
+    xServices: Partial<Record<import('@sodax/types').ChainType, XService>>;
+    setXConnectors: (xChainType: import('@sodax/types').ChainType, connectors: XConnector[]) => void;
+    unsetXConnection: (xChainType: import('@sodax/types').ChainType) => void;
+    setWalletProvider: (xChainType: import('@sodax/types').ChainType, provider: import('@sodax/types').IWalletProvider | undefined) => void;
+    walletConfig: SodaxWalletConfig | undefined;
 };
 type SuiAdapterFields = {
     autoConnect?: boolean;

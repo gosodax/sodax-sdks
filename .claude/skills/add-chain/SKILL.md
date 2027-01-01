@@ -46,7 +46,7 @@ A new non-EVM chain follows §2; it is **not** a copy of an existing one. Ask wh
 | --- | --- | --- |
 | **Native SDK breaks the bundler** | → a `@sodax/libs/<chain>/…` subpath and/or `alwaysBundle` it in wallet-core `tsdown.config.ts` | Stacks (`stacks/core`+`connect`), Injective (`wallet-strategy`), Near (`near-api-js` bundled) |
 | **Special on-chain gate before deposit/MM** | → a dedicated dapp-kit hook | Near (storage: `useRegisterNearStorage`/`useNearStorageCheck`), Stellar (trustline: `useStellarTrustlineCheck`/`useEstablishTrustline`) |
-| **Native wallet SDK needs React context** | → `providerManaged: true` + a `providers/<chain>/` Provider/Hydrator/Actions trio | Solana, Sui (and EVM) |
+| **Native wallet SDK needs React context** | → a `Provider` in the wallet entry + a `providers/<chain>/` Provider/Hydrator/Actions trio | Solana, Sui (and EVM) |
 | **Needs a chain-specific helper** | → an `entities/<chain>/` helper | Stellar (`CustomSorobanServer`), Injective, Solana |
 
 ## 1. EVM chain (smaller — but NOT zero-code)
@@ -77,7 +77,7 @@ Template: read a recent same-shape chain end-to-end (`Stacks`, `Near`, `Sui`, �
   - `shared/guards.ts` (chain guards), `shared/types/spoke-types.ts` (DepositParams/SendMessage + the chain's `<Chain>RawTransactionReceipt` + a branch in `GetTxReceiptType`).
   - **Generic — NO per-chain edit (verified 0 chain refs):** hub services (`EvmHubProvider`, `EvmAssetManagerService`) and intent-relay (`IntentRelayApiService`) work on the generic spoke abstraction. Don't go hunting for hub/relay edits.
 - **wallet-sdk-core:** a `wallet-providers/<chain>/` folder with `types.ts` (config union, `<Chain>Defaults`), `<Chain>WalletProvider.ts`, its test and an `index.ts` barrel, re-exported from `wallet-providers/index.ts`. Rules: `packages/wallet-sdk-core/AGENTS.md`.
-- **wallet-sdk-react:** `xchains/<chain>/` XService/XConnector with an `index.ts` barrel (the build turns it into a subpath export) + a `chainRegistry.ts` entry; see "Wallet integration" below. Rules: `packages/wallet-sdk-react/AGENTS.md`.
+- **wallet-sdk-react:** `xchains/<chain>/` XService/XConnector with a `wallets.ts` entry (`<chain>Wallets`), an `index.ts` barrel (the build turns it into a subpath export) and a line in `chainRegistry.ts`; see "Wallet integration" below. Rules: `packages/wallet-sdk-react/AGENTS.md`.
 - **dapp-kit** — `@sodax/dapp-kit` is the React-Query hooks layer over `@sodax/sdk`; feature hooks (`useSwap`/`useBridge`/`useStake`/`useSupply`/…) are **chain-agnostic** — they take a `chainKey` + a `walletProvider` and route to the SDK.
   **When to add:** by default **nothing** — a chain that uses the same deposit/swap/MM flow as existing chains works automatically. Add a hook **only** for a step the generic hooks don't cover: an extra on-chain pre-step (NEAR storage `useRegisterNearStorage`; Stellar trustline `useEstablishTrustline`), or chain-type-specific balance logic (`useXBalances`). (`useSpokeProvider` was removed in a refactor — don't reference it; confirm provider hooks in current `src/`.)
 - **libs:** a subpath only if the chain SDK needs a build workaround.
@@ -96,8 +96,8 @@ The hub reaches the chain through the MPC relay, not the intent relay. Template:
 1. **Signer — `@sodax/wallet-sdk-core`:** a `<Chain>WalletProvider` extending `BaseWalletProvider`, implementing `I<Chain>WalletProvider` (sign / broadcast). EVM reuses the shared `EvmWalletProvider`. On an MPC-relay chain, `signMessage` must sign the digest as the chain's `withdrawScheme` expects (Tron: `ITronWalletProvider.signMessage` in `types/src/tron/tron.ts`, `TronWalletProvider.signMessage`).
 2. **Connect layer — `@sodax/wallet-sdk-react`:**
    - `xchains/<chain>/`: a `<Chain>XService` + the wallet connector(s). Pick the **connector registration shape** by the new chain's wallet model — per-wallet class (Bitcoin), one parameterized class (Injective/Stacks), or runtime discovery via an aggregator (Stellar/Near); see the `add-wallet-provider` skill's pattern table.
-   - a `chainRegistry.ts` entry exposing `defaultConnectors`, `providerManaged`, `createWalletProvider` (builds the wallet-sdk-core provider from the connected service), and optional `createActions` / `discoverConnectors`; **plus a `<Chain>ChainEntry` in `types/config.ts`** (the wallet config typing — easy to miss).
-   - **`providerManaged` branch — decides the shape:** if the chain's native wallet SDK needs React context (e.g. wagmi=EVM, bundled `useSolanaWallet`=Solana, dapp-kit=Sui) → set `providerManaged: true` AND add a `providers/<chain>/` Provider/Hydrator/Actions trio mounted conditionally in `SodaxWalletProvider.tsx`. Otherwise just the registry entry — no trio (confirm the chain's mode in `chainRegistry.ts`).
+   - `xchains/<chain>/wallets.ts`: the chain type's entry, `<chain>Wallets`, built with `chainWallets()` (a `marker` of `sodax:wallets:<chain>`, `createService`, and as needed `defaultConnectors`, `createWalletProvider`, which builds the wallet-sdk-core provider from the connected service, `createActions`, `discoverConnectors`, `reconnect`), exported from the barrel and listed in `chainRegistry.ts`. Nothing outside the chain's own folders may value-import it or the chain's classes: `pnpm check:app-bundles` fails if another chain type's app holds them; **plus a `<Chain>ChainEntry` in `types/config.ts`** (the wallet config typing — easy to miss).
+   - **`Provider` branch — decides the shape:** if the chain's native wallet SDK needs React context (e.g. wagmi=EVM, bundled `useSolanaWallet`=Solana, dapp-kit=Sui) → add a `providers/<chain>/` Provider/Hydrator/Actions trio and name its Provider in the entry, which mounts it. Otherwise just the entry — no trio.
 3. **Output:** consumers read the typed provider via `useWalletProvider({ xChainId })` and pass it into SDK / dapp-kit calls; the spoke service uses it to sign.
 
 ## 4. Tests — required per chain (not optional)
@@ -105,7 +105,7 @@ The hub reaches the chain through the MPC relay, not the intent relay. Template:
 **A) Create a test beside every new file** (mirror the existing per-chain tests):
 - **sdk:** `<Chain>SpokeService.test.ts`; plus a test beside each helper in the family folder (e.g. `chains/bitcoin/btc-utils.test.ts`).
 - **wallet-sdk-core:** `<Chain>WalletProvider.test.ts`.
-- **wallet-sdk-react:** `<Chain>XService.test.ts` / `<Chain>XConnector.test.ts` (as the chain needs); **`providers/<chain>/<Chain>Hydrator.test.tsx` if `providerManaged`** (evm/solana/sui each have one).
+- **wallet-sdk-react:** `<Chain>XService.test.ts` / `<Chain>XConnector.test.ts` (as the chain needs); **`providers/<chain>/<Chain>Hydrator.test.tsx` if it has a `Provider`** (evm/solana/sui each have one).
 - **apps/node:** a `src/<chain>.ts` smoke script.
 
 **B) Update the chain-enumerating / chain-aware tests so the new chain is covered and green:**

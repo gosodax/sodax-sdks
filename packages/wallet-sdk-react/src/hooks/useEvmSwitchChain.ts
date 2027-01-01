@@ -3,13 +3,12 @@ import { useCallback, useMemo } from 'react';
 import { useAccount, useSwitchChain } from 'wagmi';
 import { baseChainInfo, type SpokeChainKey } from '@sodax/types';
 import { getXChainType } from '@/actions/index.js';
-import { InjectiveXService } from '@/xchains/injective/index.js';
+import { INJECTIVE_METAMASK, isInjectiveXService } from '@/xchains/injective/isInjectiveXService.js';
 import { useXService } from '@/hooks/useXService.js';
 import { useIsChainEnabled } from '@/context/WalletConfigContext.js';
 import useEthereumChainId from './useEthereumChainId.js';
 import { mainnet } from 'viem/chains';
 import type { EIP1193Provider } from 'viem';
-import { Wallet } from '@sodax/injective-sdk/wallet';
 import { assert, hasFunctionProperty, isRecord } from '@/shared/guards.js';
 
 export type UseEvmSwitchChainOptions = {
@@ -77,7 +76,7 @@ function useEvmSwitchChainInner({ xChainId }: UseEvmSwitchChainOptions): UseEvmS
   }
 
   const xService = useXService({ xChainType: 'INJECTIVE' });
-  const injectiveXService = xService instanceof InjectiveXService ? xService : undefined;
+  const injectiveXService = isInjectiveXService(xService) ? xService : undefined;
   const ethereumChainId = useEthereumChainId();
 
   const { chainId } = useAccount();
@@ -86,7 +85,7 @@ function useEvmSwitchChainInner({ xChainId }: UseEvmSwitchChainOptions): UseEvmS
       (xChainType === 'EVM' && chainId !== expectedChainId) ||
       (xChainType === 'INJECTIVE' &&
         injectiveXService !== undefined &&
-        injectiveXService.walletStrategy.getWallet() === Wallet.Metamask &&
+        injectiveXService.walletStrategy.getWallet() === INJECTIVE_METAMASK &&
         ethereumChainId !== mainnet.id)
     );
   }, [xChainType, chainId, expectedChainId, ethereumChainId, injectiveXService]);

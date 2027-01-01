@@ -127,7 +127,7 @@ None of these are re-exported from the barrel, not even as types — `import typ
 | Stacks | `StacksXConnector` × N (one per registered provider) | provider list + `window.LeatherProvider` probe | `@stacks/connect` |
 | Tron | `TronXConnector` | TIP-6963, else `window.tron` / `window.tronLink` | none (the wallet's injected TronWeb) |
 
-The `BitcoinXConnector` is an abstract base declaring `connect`, `disconnect`, `getWalletProvider` and `recreateWalletProvider`; the concrete subclasses (Unisat, Xverse, OKX, Hana) implement those four plus the `isInstalled` / `installUrl` / `icon` overrides. The message-signing methods `signEcdsaMessage` / `signBip322Message` are defined on the `IBitcoinWalletProvider` implementations that live in the same files (`UnisatWalletProvider`, `XverseWalletProvider`, `OKXWalletProvider`, `BitcoinHanaWalletProvider`) and are handed out through `getWalletProvider()` / `recreateWalletProvider()`. `chainRegistry`'s Bitcoin `signMessage` resolves that provider first and runs its `hasSignBip322` / `hasSignEcdsa` checks against it, so a connector must hand out a provider carrying those methods for the dispatch to succeed — putting them on the connector has no effect. See [`SIGN_MESSAGE.md`](./SIGN_MESSAGE.md) for the dispatch logic.
+The `BitcoinXConnector` is an abstract base declaring `connect`, `disconnect`, `getWalletProvider` and `recreateWalletProvider`; the concrete subclasses (Unisat, Xverse, OKX, Hana) implement those four plus the `isInstalled` / `installUrl` / `icon` overrides. The message-signing methods `signEcdsaMessage` / `signBip322Message` are defined on the `IBitcoinWalletProvider` implementations that live in the same files (`UnisatWalletProvider`, `XverseWalletProvider`, `OKXWalletProvider`, `BitcoinHanaWalletProvider`) and are handed out through `getWalletProvider()` / `recreateWalletProvider()`. The `signMessage` of `bitcoinWallets` resolves that provider first and runs its `hasSignBip322` / `hasSignEcdsa` checks against it, so a connector must hand out a provider carrying those methods for the dispatch to succeed — putting them on the connector has no effect. See [`SIGN_MESSAGE.md`](./SIGN_MESSAGE.md) for the dispatch logic.
 
 Tron's registry `signMessage` and wallet-provider lookup narrow with `instanceof TronXConnector`, so a Tron connector must extend it.
 
@@ -137,9 +137,9 @@ Tron's registry `signMessage` and wallet-provider lookup narrow with `instanceof
 
 Connectors land in the store via three discovery patterns:
 
-**Synchronous default list** (most chains) — `chainRegistry.<CHAIN>.defaultConnectors()` returns a static array at `initChainServices()` time. Bitcoin always registers Unisat + Xverse + OKX + Hana; Injective registers MetaMask + Keplr + Leap.
+**Synchronous default list** (most chains) — the `defaultConnectors()` of the chain type's wallet entry returns a static array at `initChainServices()` time. Bitcoin always registers Unisat + Xverse + OKX + Hana; Injective registers MetaMask + Keplr + Leap.
 
-**Async discovery** — Stellar's connectors come from `walletsKit.getSupportedWallets()` which probes for installed Stellar wallets at runtime. Implemented via `chainRegistry.STELLAR.discoverConnectors`, called as a side-effect during init.
+**Async discovery** — Stellar's connectors come from `walletsKit.getSupportedWallets()` which probes for installed Stellar wallets at runtime. Implemented by `stellarWallets`' `discoverConnectors`, called as a side-effect during init.
 
 **Native SDK adapter** — EVM, Solana, Sui delegate to wagmi / the bundled Solana wallet adapter / dapp-kit. The adapter discovers wallets via EIP-6963 announcements (EVM) or the Wallet Standard (Solana, Sui), and the chain's Hydrator reads the discovered list and writes it to the store.
 
@@ -173,7 +173,7 @@ function ConnectorList() {
 
 ## Custom connectors
 
-A connector passed to the SDK must extend the abstract `XConnector` class. `chainRegistry` narrows the `connectors` override with an `instanceof XConnector` check and drops every entry that only implements `IXConnector` structurally, logging `[chainRegistry] <CHAIN> connector "<id>" must extend XConnector — skipping.` for each. `IXConnector` is the type the config and hook signatures are written against, not an implementation contract for registry connectors.
+A connector passed to the SDK must extend the abstract `XConnector` class. The SDK narrows the `connectors` override with an `instanceof XConnector` check and drops every connector that only implements `IXConnector` structurally, logging `[wallet-sdk-react] <CHAIN> connector "<id>" must extend XConnector — skipping.` for each. `IXConnector` is the type the config and hook signatures are written against, not an implementation contract for connectors you pass in.
 
 ```typescript
 import { XConnector } from '@sodax/wallet-sdk-react'; // base class is exported from barrel
@@ -208,16 +208,18 @@ Pass it via `SodaxWalletConfig.<CHAIN>.connectors`:
 ```typescript
 const config: SodaxWalletConfig = {
   INJECTIVE: {
-    connectors: [new MyInjectiveConnector(), /* …or omit and the registry's defaults run instead */],
+    connectors: [new MyInjectiveConnector(), /* …or omit and the SDK's defaults run instead */],
   },
 };
 ```
 
-The `connectors` field is read only for chain types whose [`chainRegistry.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/src/chainRegistry.ts) entry is `providerManaged: false`. For those it **replaces** the registry defaults for that chain, so include the SDK's defaults in the array if you want them alongside your custom one.
+With `SodaxChainWalletsProvider`, pass the same field to `.with()`: `injectiveWallets.with({ connectors: [new MyInjectiveConnector()] })`.
+
+The `connectors` field is read only for chain types that are not provider-managed. For those it **replaces** the SDK's default connectors for that chain, so include the SDK's defaults in the array if you want them alongside your custom one.
 
 EVM, Solana and Sui are provider-managed and ignore the field: `createChainServices` skips the override branch for them, and each chain's Hydrator overwrites the store's connector list from wagmi / the Solana wallet adapter / dapp-kit, so a connector passed there never reaches `useXConnectors`. Register an EVM wallet through wagmi instead — the `walletConnect` slot field, a custom wagmi connector, or `privy` for Privy email login ([`WALLET_PRIVY.md`](./WALLET_PRIVY.md)). A connector's `isAuthorized()` decides whether wagmi restores it on reload: it must never throw (wagmi does not catch it) and must answer quickly without waiting on a slow SDK.
 
-Bitcoin adds a second class gate: `useBitcoinXConnectors`, the registry's `signMessage`, and its wallet-provider lookup all narrow with `instanceof BitcoinXConnector`, so a Bitcoin connector must extend that subclass. Once that gate passes, `chainRegistry` resolves the connector's `IBitcoinWalletProvider` — `getWalletProvider()`, falling back to `recreateWalletProvider(xAccount)` — picks the signing scheme by address type, and runs the `hasSignBip322` / `hasSignEcdsa` boolean checks against **that provider**. A custom connector therefore has to return a provider implementing `signBip322Message` and `signEcdsaMessage`; defining them on the connector itself is never consulted.
+Bitcoin adds a second class gate: `useBitcoinXConnectors`, the `signMessage` of `bitcoinWallets`, and its wallet-provider lookup all narrow with `instanceof BitcoinXConnector`, so a Bitcoin connector must extend that subclass. Once that gate passes, `signMessage` resolves the connector's `IBitcoinWalletProvider` — `getWalletProvider()`, falling back to `recreateWalletProvider(xAccount)` — picks the signing scheme by address type, and runs the `hasSignBip322` / `hasSignEcdsa` boolean checks against **that provider**. A custom connector therefore has to return a provider implementing `signBip322Message` and `signEcdsaMessage`; defining them on the connector itself is never consulted.
 
 ---
 

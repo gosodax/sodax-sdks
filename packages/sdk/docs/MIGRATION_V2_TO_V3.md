@@ -209,6 +209,34 @@ Imports from `@sodax/wallet-sdk-core` do not change. An app that imports one wal
 
 One side effect goes with it. In v2, importing any wallet provider also gave `bitcoinjs-lib` the curve library it needs for Taproot. v3 does so when your app uses `BitcoinWalletProvider` or `Sodax` from `@sodax/sdk`. If your own code builds Taproot payments with `bitcoinjs-lib` and your app uses neither, call `initEccLib` from `bitcoinjs-lib` yourself.
 
+## Load only the wallet code you use
+
+Optional, and new in v3. `SodaxWalletProvider` and its `config` work as in v2, and still bring the wallet code of every chain type into your bundle. `SodaxChainWalletsProvider` brings only the chain types you list. An EVM-only Next.js page went from 1,429 KB to 251 KB of scripts at start (gzipped, React and Next.js included).
+
+To move, turn each slot of `config` into the wallets of that chain type, with the slot's value inside `.with()`:
+
+```tsx
+// Before
+import { SodaxWalletProvider } from '@sodax/wallet-sdk-react';
+
+const config = { EVM: { ssr: true }, BITCOIN: {} };
+
+<SodaxWalletProvider config={config}>{children}</SodaxWalletProvider>;
+```
+
+```tsx
+// After
+import { SodaxChainWalletsProvider } from '@sodax/wallet-sdk-react';
+import { bitcoinWallets } from '@sodax/wallet-sdk-react/xchains/bitcoin';
+import { evmWallets } from '@sodax/wallet-sdk-react/xchains/evm';
+
+const wallets = { EVM: evmWallets.with({ ssr: true }), BITCOIN: bitcoinWallets };
+
+<SodaxChainWalletsProvider wallets={wallets}>{children}</SodaxChainWalletsProvider>;
+```
+
+Hooks do not change, and users who are connected stay connected. Keep `SodaxWalletProvider` if your app offers every chain type or picks them from data at run time. Details: [Load only the wallet code you use](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONFIGURE_PROVIDER.md#load-only-the-wallet-code-you-use).
+
 ## Token and chain tables ship once
 
 Imports do not change. An app that uses only chain keys, chain checks, one wallet provider or an HTTP API client no longer bundles the token tables, and an app that uses several SODAX packages bundles them once instead of once per package.

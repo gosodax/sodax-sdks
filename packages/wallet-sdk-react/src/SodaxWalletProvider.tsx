@@ -1,13 +1,10 @@
 'use client';
 
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useState } from 'react';
 
+import { chainRegistry } from './chainRegistry.js';
+import { MountedWallets } from './MountedWallets.js';
 import type { SodaxWalletConfig } from './types/config.js';
-import { WalletConfigProvider } from './context/WalletConfigContext.js';
-import { EvmProvider } from './providers/evm/index.js';
-import { SolanaProvider } from './providers/solana/index.js';
-import { SuiProvider } from './providers/sui/index.js';
-import { useInitChainServices } from './hooks/useInitChainServices.js';
 
 export type SodaxWalletProviderProps = {
   children: ReactNode;
@@ -21,28 +18,16 @@ export type SodaxWalletProviderProps = {
  * Root provider: mounts only the chain types present in `config` (`{}` = defaults) and bridges them to
  * `@sodax/wallet-sdk-core`. Config is captured on mount; must sit inside `<QueryClientProvider>`.
  *
+ * It brings the wallet code of every chain type into the app. `SodaxChainWalletsProvider` brings only what you list.
+ *
  * @see {@link https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONFIGURE_PROVIDER.md | Configure SodaxWalletProvider}
  */
 export const SodaxWalletProvider = ({ children, config }: SodaxWalletProviderProps) => {
-  // Freeze config on first render so context, store and wagmi share one snapshot.
-  const configRef = useRef<SodaxWalletConfig>(config);
-  const frozen = configRef.current;
+  const [mounted] = useState(config);
 
-  useInitChainServices(frozen);
-
-  let content = <>{children}</>;
-
-  if (frozen.SOLANA) {
-    content = <SolanaProvider config={frozen.SOLANA}>{content}</SolanaProvider>;
-  }
-
-  if (frozen.SUI) {
-    content = <SuiProvider config={frozen.SUI}>{content}</SuiProvider>;
-  }
-
-  if (frozen.EVM) {
-    content = <EvmProvider config={frozen.EVM}>{content}</EvmProvider>;
-  }
-
-  return <WalletConfigProvider value={frozen}>{content}</WalletConfigProvider>;
+  return (
+    <MountedWallets config={mounted} wallets={chainRegistry}>
+      {children}
+    </MountedWallets>
+  );
 };

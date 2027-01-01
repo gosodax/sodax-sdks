@@ -344,7 +344,7 @@ Supported values: `'EVM'`, `'BITCOIN'`, `'SOLANA'`, `'STELLAR'`, `'SUI'`, `'INJE
 
 ---
 
-## Wallet-SDK React: Chain Registry & XService/XConnector
+## Wallet-SDK React: Wallet Entries & XService/XConnector
 
 `packages/wallet-sdk-react` is the React layer over wallet-sdk-core. It manages wallet connections, connector discovery, and exposes typed wallet providers to the SDK layer via a single hook.
 
@@ -353,24 +353,11 @@ Supported values: `'EVM'`, `'BITCOIN'`, `'SOLANA'`, `'STELLAR'`, `'SUI'`, `'INJE
 - **`XService`** — per-chain service singleton. Manages the live connection, provides signing, and exposes a typed `walletProvider` (implements the SDK's `I*WalletProvider` interface).
 - **`XConnector`** — wallet connector adapter. Represents one installable wallet (MetaMask, Phantom, Hana, etc.) and knows how to initiate a connection to an `XService`.
 
-### Chain registry (`chainRegistry.ts`)
+### Wallet entries (`xchains/<chain>/wallets.ts`)
 
-Central dispatch that registers all nine chains. Each chain provides a `ChainServiceFactory`:
+Everything the layer needs from one chain type is one entry, built with `chainWallets()`: `createService`, the optional React `Provider` of a provider-managed chain, and the optional `defaultConnectors`, `createActions`, `createWalletProvider`, `discoverConnectors` and `reconnect`. `SodaxChainWalletsProvider` takes the entries the app imports, so a bundle holds only those. `SodaxWalletProvider` takes a config and uses `chainRegistry.ts`, which lists every entry.
 
-```ts
-type ChainServiceFactory = {
-  createService(walletConfig?: SodaxWalletConfig): XService;
-  defaultConnectors(walletConfig?: SodaxWalletConfig): XConnector[];
-  displayName: string;
-  iconUrl?: string;
-  providerManaged: boolean;                                         // true → needs a React context provider
-  createActions?(service, getStore): ChainActions;
-  createWalletProvider?(service, getStore): IWalletProvider | undefined;
-  discoverConnectors?(service, getStore): Promise<void>;
-};
-```
-
-`createChainServices()` iterates the registry, instantiates services and connectors, registers `ChainActions` for non-provider chains, and triggers async connector discovery (Stellar, NEAR, Bitcoin, Stacks).
+`createChainServices()` goes over the enabled entries, instantiates services and connectors, registers `ChainActions` for non-provider chains, and triggers async connector discovery.
 
 ### Provider-managed vs non-provider chains
 
@@ -380,7 +367,7 @@ type ChainServiceFactory = {
 - **Hydrator** — syncs native SDK state → Zustand store. Only this component writes connection state (single-writer rule).
 - **Actions** — registers `ChainActions` without writing state directly.
 
-**Non-provider (Bitcoin, Injective, Stellar, NEAR, Stacks)** — use direct browser extension APIs. No React context required; `ChainActions` are registered directly by the chain registry.
+**Non-provider (Bitcoin, Injective, Stellar, NEAR, Stacks)** — use direct browser extension APIs. No React context required; `ChainActions` are registered from the chain's wallet entry.
 
 ### Zustand store
 

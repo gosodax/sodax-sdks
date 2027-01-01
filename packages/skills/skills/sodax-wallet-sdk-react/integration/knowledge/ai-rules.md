@@ -72,7 +72,8 @@ Always combine with the narrative recipe — examples are skeletons, recipes exp
 ## DO
 
 - **DO** put `SodaxWalletProvider` at the app root, inside `QueryClientProvider`. Order matters.
-- **DO** include only the chain slots the user actually needs in `walletConfig`. Each slot mounts a real React provider — unused slots waste bundle size.
+- **DO** include only the chain slots the user actually needs in `walletConfig`. Each slot mounts a real React provider or service.
+- **DO** mount `SodaxChainWalletsProvider` instead of `SodaxWalletProvider` when the app's chain types are fixed and bundle size matters: only then does the bundle leave out the other chain types. See [`recipes/setup.md`](./recipes/setup.md#load-only-the-wallet-code-the-app-uses).
 - **DO** use the chain-typed hooks: `useXAccount({ xChainType: 'EVM' })`, not `useXAccount({ xChainId: someId })` unless the user specifically needs per-chain-id resolution.
 - **DO** gate UI on `useConnectedChains().status === 'ready'` whenever you render based on connection state — prevents hydration flicker on Next.js.
 - **DO** use the headless primitives (`useWalletModal`, `useChainGroups`) and let the user style the UI. Do not hand-roll a hidden chain registry.
@@ -82,11 +83,11 @@ Always combine with the narrative recipe — examples are skeletons, recipes exp
 
 ## DO NOT
 
-- **DO NOT** import from `@sodax/wallet-sdk-react/xchains/<chain>` unless you specifically need a concrete class (e.g. `instanceof XverseXConnector`). Default to barrel imports.
-- **DO NOT** instantiate `XService` or `XConnector` subclasses manually — `SodaxWalletProvider` does this via the chain registry.
+- **DO NOT** import from `@sodax/wallet-sdk-react/xchains/<chain>` unless you need a chain type's wallets for `SodaxChainWalletsProvider` (`evmWallets`) or a concrete class (e.g. `instanceof XverseXConnector`). Default to barrel imports.
+- **DO NOT** instantiate `XService` or `XConnector` subclasses manually — the wallet provider does this.
 - **DO NOT** call `useXConnect` outside a React component / custom hook.
 - **DO NOT** read from `useXWalletStore` directly. Use the public hooks. The store shape is internal.
-- **DO NOT** stack multiple `SodaxWalletProvider` instances. One per app.
+- **DO NOT** stack wallet providers. One per app, either `SodaxWalletProvider` or `SodaxChainWalletsProvider`.
 - **DO NOT** pass changing config references on every render — `SodaxWalletProvider` freezes config on first render. To swap config at runtime, remount with a new `key`.
 - **DO NOT** mock `useXConnect` / `useXAccount` in tests by stubbing the store. Use the real provider with a test config.
 
@@ -112,7 +113,7 @@ Always combine with the narrative recipe — examples are skeletons, recipes exp
 pnpm checkTs
 
 # 2. Provider is mounted exactly once
-grep -rn "SodaxWalletProvider" <user-src>           # expect one match
+grep -rnE "<Sodax(ChainWallets|Wallet)Provider" <user-src>   # expect one match
 
 # 3. QueryClientProvider wraps SodaxWalletProvider
 # (manual — open the provider file, confirm nesting order)

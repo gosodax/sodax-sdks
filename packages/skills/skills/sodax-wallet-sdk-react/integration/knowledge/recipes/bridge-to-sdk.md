@@ -119,7 +119,7 @@ if (isWrongChain) {
 If `xChainType` resolves to a chain not enabled in `SodaxWalletProvider` config, `useWalletProvider` returns `undefined` and logs a one-time warning:
 
 ```
-[useWalletProvider] chain "BITCOIN" is not enabled in SodaxWalletProvider config.chains — returning undefined
+[useWalletProvider] chain "BITCOIN" is not enabled by the mounted wallet provider — returning undefined
 ```
 
 Always null-check before passing to an SDK call.

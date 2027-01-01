@@ -15,12 +15,12 @@ via `super('BITCOIN', name, id)`). Mirror `UnisatXConnector`:
   rebuilds it from the window object + stored `xAccount` with no popup (page-reload restore).
 - override `isInstalled` (probe `window.<wallet>`) and `installUrl`.
 
-## 2. Register in chainRegistry.ts
-Import the class and append it to the Bitcoin entry's `defaultConnectors`:
+## 2. Register in xchains/bitcoin/wallets.ts
+Import the class and append it to the entry's `defaultConnectors`:
 ```ts
-import { LeatherXConnector } from './xchains/bitcoin/LeatherXConnector.js';
+import { LeatherXConnector } from './LeatherXConnector.js';
 // …
-BITCOIN: defineChain({
+export const bitcoinWallets = chainWallets({
   // …
   defaultConnectors: (walletConfig) => {
     const defaults = getEntryDefaults(walletConfig?.BITCOIN?.chains?.[ChainKeys.BITCOIN_MPC_MAINNET]);
@@ -32,18 +32,18 @@ BITCOIN: defineChain({
     ];
   },
   // …
-}),
+});
 ```
 Keep the connector `id` stable — it keys persisted connections and the wallet modal.
 
 ## 3. Test
 `src/xchains/bitcoin/LeatherXConnector.test.ts` — `connect` (mock the window API), `disconnect`,
 `isInstalled` true/false on `window.<wallet>` presence, and `installUrl`. Bitcoin message-signing
-capability is selected at runtime by the `hasSignBip322` / `hasSignEcdsa` guards in the registry's
+capability is selected at runtime by the `hasSignBip322` / `hasSignEcdsa` guards in the entry's
 `signMessage` action; if the wallet supports only one, the existing guard path handles it.
 
 ## Not needed
 - **No** `wallet-sdk-core` change — the existing `BitcoinWalletProvider` covers it.
-- **No** `chainRegistry` shape change, no `types/config.ts` change (no new chain type).
+- **No** change to the shape of the entry, no `types/config.ts` change (no new chain type).
 - **No** new `XService` — `BitcoinXService` is shared across all Bitcoin connectors.
 - **No** SDK change — `BitcoinSpokeService` works with any `IBitcoinWalletProvider`.

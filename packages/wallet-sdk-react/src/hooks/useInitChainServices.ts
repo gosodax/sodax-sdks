@@ -1,39 +1,37 @@
 import { useEffect } from 'react';
-import type { ChainType } from '@sodax/types';
+import { ChainTypeArr } from '@sodax/types';
+import type { SodaxChainWallets } from '@/chainWallets.js';
 import type { SodaxWalletConfig } from '@/types/config.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
-import { chainRegistry } from '@/chainRegistry.js';
-import { reconnectInjective } from '@/xchains/injective/actions.js';
-import { reconnectStellar } from '@/xchains/stellar/actions.js';
 import { whenPersistReady } from './usePersistHydrated.js';
 
 /**
  * Initializes chain services once. After hydration it replays `setXConnection`, because wallet providers are not
  * persisted and must be rebuilt for non-provider chains.
  */
-export function useInitChainServices(walletConfig: SodaxWalletConfig) {
+export function useInitChainServices(walletConfig: SodaxWalletConfig, wallets: SodaxChainWallets) {
   const initChainServices = useXWalletStore(state => state.initChainServices);
   const cleanupDisabledConnections = useXWalletStore(state => state.cleanupDisabledConnections);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: run-once on mount, config is immutable; dynamic changes require remounting SodaxWalletProvider
+  // biome-ignore lint/correctness/useExhaustiveDependencies: run-once on mount, config is immutable; dynamic changes require remounting the provider
   useEffect(() => {
-    initChainServices(walletConfig);
+    initChainServices(walletConfig, wallets);
 
     const afterHydration = () => {
       cleanupDisabledConnections();
 
       const store = useXWalletStore.getState();
-      for (const chainType of Object.keys(store.xConnections) as ChainType[]) {
-        if (!chainRegistry[chainType]?.createWalletProvider) continue;
+      for (const chainType of ChainTypeArr) {
+        if (!wallets[chainType]?.createWalletProvider) continue;
         const conn = store.xConnections[chainType];
         if (conn) store.setXConnection(chainType, conn);
       }
 
-      if (walletConfig.INJECTIVE) {
-        reconnectInjective().catch(error => console.warn('[wallet-sdk-react] Injective reconnect failed:', error));
-      }
-      if (walletConfig.STELLAR) {
-        reconnectStellar().catch(error => console.warn('[wallet-sdk-react] Stellar reconnect failed:', error));
+      for (const chainType of store.enabledChains) {
+        const entry = wallets[chainType];
+        entry?.reconnect?.().catch(error => {
+          console.warn(`[wallet-sdk-react] ${entry.displayName} reconnect failed:`, error);
+        });
       }
     };
 

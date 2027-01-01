@@ -3,13 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Apps built with each supported bundler from the published files of @sodax/sdk, to check what an app's bundle holds.",
+  "description": "Apps built with each supported bundler from the published files of @sodax/sdk and @sodax/wallet-sdk-react, to check what an app's bundle holds.",
   "scripts": {
     "check": "node check.mjs"
   },
   "dependencies": {
     "@rspack/core": "^2.3.7",
     "@sodax/sdk": "workspace:*",
+    "@sodax/wallet-sdk-react": "workspace:*",
+    "@tanstack/react-query": "catalog:",
     "esbuild": "^0.28.0",
     "next": "16.5.1",
     "playwright-core": "^1.65.1",

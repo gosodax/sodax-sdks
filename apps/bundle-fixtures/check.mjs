@@ -6,9 +6,11 @@
 //   1. each app holds the entries it lists and no other, by their markers;
 //   2. the app that lists EVM and swaps adds at most its budgeted share of what the app that lists everything adds;
 //   3. the app that imports one helper of a feature it does not list stays within the helper budget;
-//   4. each app starts in Chrome, and the app that imports more entries later has loaded none of them before, and
+//   4. the app that lists EVM wallets adds at most its budgeted share of what the wallets of every chain type add;
+//   5. each app starts in Chrome, and the app that imports more entries later has loaded none of them before, and
 //      works after.
-// With esbuild alone, one app for each chain type and each feature holds that entry and what it requires.
+// With esbuild alone, one app for each chain type, each feature and the wallets of each chain type holds that entry
+// and what it requires.
 // A size is the scripts Chrome loads to start the app, gzipped, less the same for the app without the SDK.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -37,10 +39,11 @@ async function check() {
   const { chromium } = await import('playwright-core');
   const { BUNDLERS } = await import('./bundlers.mjs');
   const { start } = await import('./browser.mjs');
-  const { entriesIn, markerViolations, measure, scriptsIn, sizeViolations } = await import('./measure.mjs');
+  const { entriesIn, markerViolations, measure, scriptsIn, sizeViolations, walletsIn } = await import('./measure.mjs');
 
   const budgets = JSON.parse(readFileSync(path.join(HERE, 'budgets.json'), 'utf8'));
   const entries = entriesIn(path.dirname(createRequire(import.meta.url).resolve('@sodax/sdk')));
+  const wallets = walletsIn(path.dirname(fileURLToPath(import.meta.resolve('@sodax/wallet-sdk-react'))));
   const markerOf = (kind, name) => entries.find(entry => entry.kind === kind && entry.name === name).marker;
   const listed = (chains, features) => [
     ...chains.map(name => markerOf('chains', name)),
@@ -61,6 +64,9 @@ async function check() {
       holds: listed(['evm', 'solana'], ['swaps', 'moneyMarket']),
       later: listed(['solana'], ['moneyMarket']),
     },
+    'wallet-hook': { holds: [] },
+    'wallet-evm': { holds: ['sodax:wallets:evm'] },
+    'wallet-everything': { holds: wallets.map(({ marker }) => marker) },
   };
 
   const violations = [];
@@ -115,6 +121,21 @@ async function check() {
     }
   }
 
+  for (const { name, marker } of wallets) {
+    const file = path.join(single, `wallets-${name}.js`);
+    writeFileSync(
+      file,
+      `import { SodaxChainWalletsProvider } from '@sodax/wallet-sdk-react';
+import { ${name}Wallets } from '@sodax/wallet-sdk-react/xchains/${name}';
+globalThis.fixture = [SodaxChainWalletsProvider, { ${name.toUpperCase()}: ${name}Wallets }];
+`,
+    );
+    const out = await BUNDLERS['esbuild, one file'].build({ file, work: path.join(single, `wallets-${name}`) });
+    for (const problem of markerViolations(measure(scriptsIn(out)).markers, [marker])) {
+      violations.push(`esbuild, the app that lists the wallets of ${name} alone: ${problem}`);
+    }
+  }
+
   const kb = bytes => `${(bytes / 1024).toFixed(1)} KB`;
   console.log('\nScripts of each app, gzipped, less the app without the SDK:');
   for (const { bundler, baseline, ...apps } of rows) {
@@ -125,6 +146,10 @@ async function check() {
         `(${share}% of everything, ${kb(added('everything'))}), every chain and swaps ${kb(added('all-chains-swaps'))}, ` +
         `one helper ${added('helper')} B, without the SDK ${kb(baseline)}`,
     );
+    const wallet = app => kb(apps[app] - apps['wallet-hook']);
+    console.log(
+      `${' '.repeat(21)}over React and one wallet hook: EVM wallets ${wallet('wallet-evm')}, every chain type's wallets ${wallet('wallet-everything')}`,
+    );
   }
   if (violations.length > 0) {
     console.error(
@@ -134,7 +159,7 @@ async function check() {
   }
   console.log(
     `\ncheck-app-bundles: in ${rows.length} bundler setups each app holds the entries it lists and no other, within the budgets, and starts in Chrome; ` +
-      `each of the ${entries.length} entries alone brings itself and what it requires.`,
+      `each of the ${entries.length + wallets.length} entries alone brings itself and what it requires.`,
   );
 }
 

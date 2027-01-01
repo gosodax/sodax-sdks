@@ -4,7 +4,7 @@ import type { SolanaWalletState } from '@sodax/solana-sdk/react';
 import { SolanaWalletProvider } from '@sodax/wallet-sdk-core';
 import { ChainKeys } from '@sodax/types';
 import { SolanaXService } from '@/xchains/solana/SolanaXService.js';
-import { SolanaXConnector } from '@/xchains/solana/index.js';
+import { SolanaXConnector } from '@/xchains/solana/SolanaXConnector.js';
 import { useXWalletStore } from '@/useXWalletStore.js';
 import { useWalletConfig } from '@/context/WalletConfigContext.js';
 import { getEntryDefaults } from '@/utils/walletRpcConfig.js';

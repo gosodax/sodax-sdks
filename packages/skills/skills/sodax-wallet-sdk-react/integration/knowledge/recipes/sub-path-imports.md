@@ -1,6 +1,6 @@
 # Recipe: Sub-Path Imports (Advanced)
 
-When and how to use deep imports from `@sodax/wallet-sdk-react/xchains/<chain>`. Default to barrel imports — reach for sub-paths only when you need a concrete class for `instanceof` checks, custom connector lists, or chain-specific utilities not exposed through the public hooks.
+When and how to use deep imports from `@sodax/wallet-sdk-react/xchains/<chain>`. Default to barrel imports — reach for sub-paths for a chain type's wallets (`evmWallets`, for `SodaxChainWalletsProvider`) or when you need a concrete class for `instanceof` checks, custom connector lists, or chain-specific utilities not exposed through the public hooks.
 
 **Depends on:** [`setup.md`](./setup.md)
 
@@ -8,10 +8,11 @@ When and how to use deep imports from `@sodax/wallet-sdk-react/xchains/<chain>`.
 
 ## When you need it
 
-The package barrel exports hooks, types, abstractions, and `SodaxWalletProvider`. Concrete chain-specific classes (`XverseXConnector`, `EvmXService`, `BitcoinHanaXConnector`, …) live behind sub-paths to keep the barrel small. Reach for a sub-path import in three cases:
+The package barrel exports hooks, types, abstractions, and the two providers. Concrete chain-specific classes (`XverseXConnector`, `EvmXService`, `BitcoinHanaXConnector`, …) live behind sub-paths to keep the barrel small. Reach for a sub-path import in four cases:
 
 | Use case | Example |
 |---|---|
+| List the app's chain types | `SodaxChainWalletsProvider wallets={{ EVM: evmWallets }}`, see [`setup.md`](./setup.md#load-only-the-wallet-code-the-app-uses) |
 | Runtime type check on a connector | `if (connector instanceof XverseXConnector) { … }` |
 | Override the default connector list for a chain | Pass `connectors: [new MyConnector()]` to `ChainTypeConfig` |
 | Call a chain-specific method not on `IXConnector` | `xverseConnector.setAddressPurpose('segwit')` |
