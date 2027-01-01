@@ -68,7 +68,7 @@ Add the chain's identity and types to `packages/types/src/`:
      // chain-specific methods: signAndSubmitTransaction, signMessage, ...
    }
    ```
-6. **Add to root barrel** if you want it re-exported from `@sodax/types`, or leave as a sub-package export per [`packages/types/CLAUDE.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/CLAUDE.md).
+6. **Export it from the chain folder's `index.ts`**, which the root `src/index.ts` re-exports. `@sodax/types` exports only `.` and `./dex`, so do not add a path per chain. The wallet-provider interface extends `WalletAddressProvider`.
 
 The `ChainKey` and `ChainType` unions auto-derive — once these entries land, downstream code in `@sodax/sdk` and `@sodax/wallet-sdk-react` sees the new chain at the type level.
 
@@ -437,4 +437,3 @@ Before opening a PR, walk through each item:
 - [Configure SodaxWalletProvider](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONFIGURE_PROVIDER.md) — config schema (auto-extends from `ChainMeta`)
 - [Connectors](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-react/docs/CONNECTORS.md) — IXConnector contract + sub-path map
 - [`packages/wallet-sdk-core/CLAUDE.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/wallet-sdk-core/CLAUDE.md) — wallet provider class patterns
-- [`packages/types/CLAUDE.md`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/CLAUDE.md) — interface conventions

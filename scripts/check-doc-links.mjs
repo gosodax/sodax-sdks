@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -184,8 +185,21 @@ export const checkDocLinks = ({ root, manifestPath = 'scripts/docs-pages-map.jso
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
+// Package docs and guides that are on no page still link to the source on GitHub.
+const unpublishedDocs = root =>
+  execFileSync('git', ['ls-files', '-z', 'packages', 'apps', '.claude', '.github', ':(glob)*.md'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter(file => /\.mdx?$/.test(file) && !/(^|\/)CHANGELOG\.md$/.test(file) && existsSync(join(root, file)));
+
 if (isMain) {
-  const { failures, checked, links } = checkDocLinks({ root: process.cwd() });
+  const root = process.cwd();
+  const { failures, checked, links } = checkDocLinks({ root });
+  for (const failure of checkRepoUrls({ root, files: unpublishedDocs(root) }).failures) {
+    if (!failures.includes(failure)) failures.push(failure);
+  }
 
   if (failures.length > 0) {
     console.error('Doc link validation failed:\n');

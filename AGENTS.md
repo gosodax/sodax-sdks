@@ -45,7 +45,7 @@ This file routes. Rules that a tool can check are lints, types, tests or `check:
 
 ## Traps
 
-- A new token goes in its chain's map in `packages/types/src/chains/tokens.ts` and in the lists the request names; `pnpm --filter @sodax/types test` says what is missing. Never re-case a non-EVM address.
+- A new token goes in its chain's map in `packages/types/src/chains/tokens.ts` and in the lists the request names: swaps in production or staging, never both, or the money market. Any tokenized stock, ETF or commodity needs `isRwa`. `pnpm --filter @sodax/types test` checks addresses, logos, vaults and duplicates, but not that a requested list or `isRwa` was left out. Never re-case a non-EVM address.
 - Never edit `CONFIG_VERSION` by hand: `scripts/bump-versions.sh` derives it.
 - Apps and typechecks read packages from `dist/`: run `pnpm build:packages` first, and again after changing a package.
 - After changing what a package exports: `pnpm build:packages && pnpm update:api`, then commit `public-api.txt`.
