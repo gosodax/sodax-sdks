@@ -10,6 +10,8 @@ import {
 import { PartnerFeeClaimService } from './features/partners/PartnerFeeClaimService.js';
 import { PartnerService } from './features/partners/PartnerService.js';
 import { SwapService, type SwapServiceConstructorParams } from './features/swaps/SwapService.js';
+import type { ChainEntries } from './shared/chain/ChainEntry.js';
+import type { FeatureEntries } from './shared/entities/FeatureEntry.js';
 import { SpokeService } from './shared/services/spoke/SpokeService.js';
 import { untypedInstance } from './test-utils/instance.js';
 import type { Same } from './test-utils/typeTests.js';
@@ -409,6 +411,45 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     const hubAlone: Same<Apart, typeof ChainKeys.SONIC_MAINNET> = true;
     const theSmaller: Same<Within, ListedChainKey<typeof evmAlone>> = true;
     expect([hubAlone, theSmaller, solanaAlone.spoke.isListed(ChainKeys.SOLANA_MAINNET)]).toEqual([true, true, true]);
+  });
+
+  it('gives an instance that lists every chain type every chain key, whatever features it lists', () => {
+    const everyChain = new Sodax({ chains, features: { swaps } });
+    const noFeature = new Sodax({ chains, features: {} });
+    const everyKey: [
+      Same<ListedChainKey<typeof everyChain>, SpokeChainKey>,
+      Same<ListedChainKey<typeof noFeature>, SpokeChainKey>,
+      Same<ListedChainKey<typeof everything>, SpokeChainKey>,
+      Same<ListedChainKey<typeof everyChain | typeof evmAlone>, ListedChainKey<typeof evmAlone>>,
+      Same<ListedChainKey<typeof everything | typeof evmAlone>, ListedChainKey<typeof evmAlone>>,
+    ] = [true, true, true, true, true];
+    expect(everyKey.every(Boolean)).toBe(true);
+    expect([everyChain, noFeature].map(sodax => isListedChainKey(sodax, ChainKeys.SOLANA_MAINNET))).toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  it('takes every instance as the type that may list everything, and gives none back as a narrower type', () => {
+    type AnyInstance = Sodax<Partial<ChainEntries>, Partial<FeatureEntries>>;
+    const any = (sodax: AnyInstance) => sodax;
+    const hubAlone: Same<ListedChainKey<AnyInstance>, typeof ChainKeys.SONIC_MAINNET> = true;
+    expect(
+      [any(everything), any(evmAndSolana), any(evmAlone)].map(sodax => sodax.spoke.isListed(ChainKeys.SOLANA_MAINNET)),
+    ).toEqual([true, true, false]);
+    // @ts-expect-error a value that may be any instance is not an instance that lists `evm`
+    const narrowed: typeof evmAlone = any(evmAlone);
+    expect([hubAlone, narrowed === evmAlone]).toEqual([true, true]);
+  });
+
+  it('keeps the members of the spoke of an instance: the class without the services not listed', () => {
+    type Unlisted = Exclude<keyof typeof everything.spoke, keyof typeof evmAndSolana.spoke>;
+    const services: Same<
+      Unlisted,
+      'bitcoin' | 'cardano' | 'injective' | 'near' | 'stacks' | 'stellar' | 'sui' | 'ton' | 'tron' | 'xrp' | 'zcash'
+    > = true;
+    const noOther: Same<keyof typeof everything.spoke, keyof SpokeService> = true;
+    expect([services, noOther]).toEqual([true, true]);
   });
 
   it('gives a union of instance types that list different chains no single method to call', () => {

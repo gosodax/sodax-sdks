@@ -69,6 +69,9 @@ const needsEvm = (sodax: typeof listed) => sodax.swaps;
 needsEvm(stateless);
 // @ts-expect-error an instance type is exact: one that lists more is refused where an app's own type is required
 needsEvm(new Sodax({ chains: { evm, solana }, features: { swaps } }));
+declare const anyInstance: Sodax<Partial<typeof chains>, Partial<typeof features>>;
+// @ts-expect-error a value that may be any instance is not an instance that lists `evm`
+needsEvm(anyInstance);
 declare const oneOfTwoRecords: { evm: typeof evm } | { solana: typeof solana };
 const fromEither = new Sodax({ chains: oneOfTwoRecords, features: { swaps } });
 // @ts-expect-error a chain type that only one member of a union of records lists is not typed as listed

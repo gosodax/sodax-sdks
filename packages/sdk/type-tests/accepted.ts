@@ -35,6 +35,30 @@ const listedSpokes = [
   takesListedSpoke(listed.swaps.spoke),
   takesListedSpoke(everything.spoke),
 ];
+const everyChain = new Sodax({ chains, features: { swaps } });
+const anyChainKey: ListedChainKey<typeof everyChain> = ChainKeys.SOLANA_MAINNET;
+const anyInstance = (sodax: Sodax<Partial<typeof chains>, Partial<typeof features>>) => sodax;
+const anyInstances = [anyInstance(everything), anyInstance(everyChain), anyInstance(listed)];
+// Every member of the v2 type, and no other: a class that implements `Sodax` compiles as it did.
+const v2Members: Record<keyof Sodax, boolean> = {
+  instanceConfig: true,
+  swaps: true,
+  moneyMarket: true,
+  migration: true,
+  backendApi: true,
+  api: true,
+  bridge: true,
+  staking: true,
+  partners: true,
+  recovery: true,
+  dex: true,
+  sponsoring: true,
+  leverageYield: true,
+  config: true,
+  hubProvider: true,
+  spoke: true,
+  initialize: true,
+};
 const evmService: EvmSpokeService = listed.spoke.evm;
 const sameType: Sodax<{ evm: typeof evm }, { swaps: typeof swaps }> = listed;
 
@@ -70,6 +94,9 @@ export const accepted = [
   swapService,
   v2SwapService,
   listedSpokes,
+  anyChainKey,
+  anyInstances,
+  v2Members,
   evmService,
   sameType,
   ownChainKey,

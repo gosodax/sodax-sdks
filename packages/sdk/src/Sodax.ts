@@ -236,15 +236,24 @@ type StatesChainKeys<Certain, Maybe> = {
   readonly '~listedChainKeys': ((certain: Certain) => Maybe) | undefined;
 };
 
-/** The statement of an instance that leaves a chain type out. One that lists everything states nothing: it is typed as in v2. */
-type StatesItsChainKeys<C> = [UnlistedChainTypes<C>] extends [never]
+/** A type that may list every chain states nothing, as in v2: no instance acts on more than it. */
+type StatesItsChainKeys<C> = [SpokeChainKey] extends [ChainKeysMaybeListedIn<C>]
   ? unknown
   : StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>>;
 
-/** `sodax.spoke` without the services of the chain types that are not listed. */
+/** `getLimit` as a property, which is compared in one direction where a method is compared in both. */
+type LimitAsProperty<Keys extends SpokeChainKey> = {
+  getLimit: (...args: Parameters<SpokeService<Keys>['getLimit']>) => ReturnType<SpokeService<Keys>['getLimit']>;
+};
+
+/**
+ * `sodax.spoke` without the services of the chain types that are not listed. `getLimit` is a property there, so
+ * a spoke typed for fewer chains is refused where this one is required.
+ */
 type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never]
   ? SpokeService
-  : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<UnlistedChainTypes<C>>>;
+  : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<UnlistedChainTypes<C>> | 'getLimit'> &
+      LimitAsProperty<ChainKeysListedIn<C>>;
 
 /** The type of an instance. With no arguments it is the one that lists everything, as in v2. */
 export type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = Omit<
@@ -262,17 +271,14 @@ export const Sodax: SodaxConstructor = SodaxInstance;
 type ListsChains = { readonly spoke: Pick<SpokeService, 'isListed'> };
 
 /**
- * The chain keys an instance of type `S` certainly acts on, as its type states them.
+ * The chain keys an instance of type `S` certainly acts on: those its `spoke` takes.
  * For a union of instance types they are the keys every member has.
  */
-export type ListedChainKey<S extends ListsChains> = [LeavesOut<S>] extends [never]
-  ? SpokeChainKey
-  : [LeavesOut<S>] extends [StatesChainKeys<infer Certain extends SpokeChainKey, unknown>]
-    ? Certain
-    : never;
-
-/** The members of `S` that are not an instance that lists everything. */
-type LeavesOut<S> = S extends Sodax ? never : S;
+export type ListedChainKey<S extends ListsChains> = [S] extends [
+  { readonly spoke: { getLimit: (token: string, chainKey: infer Keys extends SpokeChainKey) => unknown } },
+]
+  ? Keys
+  : never;
 
 /** `S` where a yes and a no prove the same list: the keys it may act on are those it certainly does, and not all. */
 type NamesOneList<S extends ListsChains> = [S] extends [StatesChainKeys<infer Certain, infer Maybe>]

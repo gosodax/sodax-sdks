@@ -2713,7 +2713,6 @@ class SonicSpokeService {
     sendMessage<Raw extends boolean>(params: SendMessageParams<import('@sodax/types').SonicChainKey, Raw>): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').SonicChainKey, Raw>>;
 }
 class SpokeService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
-    readonly '~actsOn': ((chainKey: Keys) => void) | undefined;
     readonly evm: EvmSpokeService;
     readonly sonic: SonicSpokeService;
     readonly injective: InjectiveSpokeService;
@@ -7619,7 +7618,6 @@ type IntentTxResult<K extends import('@sodax/types').SpokeChainKey, Raw extends 
     tx: SpokeOperationReturnType<K, Raw, Op>;
     relayData: RelayExtraData;
 };
-type LeavesOut<S> = S extends Sodax ? never : S;
 type LendingPoolServiceConstructorParams = {
     hubProvider: HubProvider;
     config: ConfigService;
@@ -7760,6 +7758,9 @@ type LeverageYieldSwapWithdrawParams<K extends import('@sodax/types').SpokeChain
     solver?: import('@sodax/types').Address;
     partnerFee?: import('@sodax/types').PartnerFee;
 };
+type LimitAsProperty<Keys extends import('@sodax/types').SpokeChainKey> = {
+    getLimit: (...args: Parameters<SpokeService<Keys>['getLimit']>) => ReturnType<SpokeService<Keys>['getLimit']>;
+};
 type LimitOrderActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, CreateLimitOrderParams<K>, SwapExtras<K>>;
 type Listed<T> = {
     [K in MaybeListed<T>]: [
@@ -7769,14 +7770,14 @@ type Listed<T> = {
     ] ? K : never;
 }[MaybeListed<T>];
 type ListedChainKey<S extends ListsChains> = [
-    LeavesOut<S>
+    S
 ] extends [
-    never
-] ? import('@sodax/types').SpokeChainKey : [
-    LeavesOut<S>
-] extends [
-    StatesChainKeys<infer Certain extends import('@sodax/types').SpokeChainKey, unknown>
-] ? Certain : never;
+    {
+        readonly spoke: {
+            getLimit: (token: string, chainKey: infer Keys extends import('@sodax/types').SpokeChainKey) => unknown;
+        };
+    }
+] ? Keys : never;
 type ListsChains = {
     readonly spoke: Pick<SpokeService, 'isListed'>;
 };
@@ -8360,7 +8361,7 @@ type SpokeOf<C> = [
     UnlistedChainTypes<C>
 ] extends [
     never
-] ? SpokeService : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<UnlistedChainTypes<C>>>;
+] ? SpokeService : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<UnlistedChainTypes<C>> | 'getLimit'> & LimitAsProperty<ChainKeysListedIn<C>>;
 type SpokeOperation = 'deposit' | 'sendMessage';
 type SpokeOperationReturnType<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean, Op extends SpokeOperation> = Op extends 'deposit' ? import('@sodax/types').DepositReturnType<K, Raw> : import('@sodax/types').SendMessageReturnType<K, Raw>;
 type SpokeServiceConstructorParams = {
@@ -8431,9 +8432,9 @@ type StatesChainKeys<Certain, Maybe> = {
     readonly '~listedChainKeys': ((certain: Certain) => Maybe) | undefined;
 };
 type StatesItsChainKeys<C> = [
-    UnlistedChainTypes<C>
+    import('@sodax/types').SpokeChainKey
 ] extends [
-    never
+    ChainKeysMaybeListedIn<C>
 ] ? unknown : StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>>;
 type StatusSourceChainKey<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = Keys | Exclude<import('@sodax/types').SpokeChainKey, import('@sodax/types').MpcRelayChainKey>;
 type StellarAccountStatus = {
