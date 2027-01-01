@@ -129,7 +129,7 @@ for (const path of agentFiles) {
   for (const [, link] of content
     .replace(/`[^`\n]*\([^`\n]*`/g, '')
     .matchAll(/\]\((?![a-z]+:|#|\/)([^)#\s]+)[^)]*\)/g)) {
-    if (!existsSync(join(root, path, '..', link))) fail(`${path} links to missing ${link}`);
+    if (!existsSync(join(root, path, '..', link.replace(/^<|>$/g, '')))) fail(`${path} links to missing ${link}`);
   }
 }
 

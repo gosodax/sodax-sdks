@@ -10,7 +10,7 @@ test('rejects AI tool attribution', () => {
 });
 
 test('rejects tool accounts that use a GitHub address', () => {
-  for (const name of ['Copilot', 'Codex', 'gemini-code-assist[bot]', 'Claude Opus 5.6']) {
+  for (const name of ['Copilot', 'Codex', 'codex[bot]', 'gemini-code-assist[bot]', 'Claude Opus 5.6']) {
     assert.equal(accepts(`fix: a\n\nCo-authored-by: ${name} <1+bot@users.noreply.github.com>`), false, name);
   }
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const importsOf = (file: URL): URL[] =>
   Array.from(
-    readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*'(\.[^']+)\.js'/g),
+    readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*['"](\.[^'"]+)\.js['"]/g),
     ([, path]) => new URL(`${path}.ts`, file),
   );
 

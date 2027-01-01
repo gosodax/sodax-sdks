@@ -13,7 +13,7 @@ const filesWhere = predicate => sources.filter(({ text }) => predicate(text)).ma
 
 test('chain and token logos come from the SDK, not from local paths', () => {
   assert.deepEqual(
-    filesWhere(text => /['"`]\/[^'"`\s]*\.(png|jpe?g|svg|webp)['"`]|['"`]\/(chain|token|coin)\//.test(text)),
+    filesWhere(text => /['"`]\/[^'"`\s]*\.(png|jpe?g|svg|webp|avif)['"`]|['"`]\/(chain|token|coin)\//.test(text)),
     [],
     'use baseChainInfo[key].logo or tokenLogo(symbol); import any other image',
   );

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareWithRecord } from './check-dependency-boundaries.mjs';
+import { compareWithRecord, redirectedInCatalog } from './check-dependency-boundaries.mjs';
 
 const record = {
   workspace: { 'packages/sdk': ['@sodax/types'], 'apps/modal': ['@sodax/types'] },
@@ -41,8 +41,13 @@ test('a stale record and an unknown workspace fail', () => {
 });
 
 test('a recorded name that installs something else fails', () => {
-  for (const viem of ['npm:@sodax/dapp-kit@2', 'npm:other@1', 'github:someone/viem', 'file:../viem']) {
+  for (const viem of ['npm:@sodax/dapp-kit@2', 'npm:other@1', 'npm:vie@1', 'github:someone/viem', 'file:../viem']) {
     const changed = { ...manifests, 'packages/sdk': { dependencies: { '@sodax/types': 'workspace:*', viem } } };
     assert.deepEqual(compareWithRecord(changed, record), [`packages/sdk may not redirect viem at ${viem}`]);
   }
+});
+
+test('a catalog entry that installs something else fails, except a side-by-side TypeScript', () => {
+  const yaml = "catalog:\n  viem: 2.1.0\n  react-dom: npm:react@19.1.1\n  'typescript-5.9': npm:typescript@5.9.2\n";
+  assert.deepEqual(redirectedInCatalog(yaml), ['pnpm-workspace.yaml may not redirect react-dom at npm:react@19.1.1']);
 });

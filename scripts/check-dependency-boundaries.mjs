@@ -13,15 +13,17 @@ const RECORD = 'scripts/dependency-boundaries.json';
 const namesIn = (...groups) => [...new Set(groups.flatMap(group => Object.keys(group ?? {})))].sort();
 const isSodax = name => name.startsWith('@sodax/');
 
+const REDIRECT = /^(npm|workspace|file|link|portal|git|github|https?)\b.*:|^[\w-]+\/[\w.-]+/;
+// The compiler versions the published types are tested against, installed side by side.
+const TYPESCRIPT_ALIASES = /^(typescript-[\w.]+|typescript|@typescript\/native) npm:(typescript|@typescript\/[\w-]+)@/;
+
 /** Versions that name another package or source, so the recorded name would not be what gets installed. */
 const redirectedIn = manifest =>
   [manifest.dependencies, manifest.peerDependencies, manifest.optionalDependencies, manifest.devDependencies]
     .flatMap(group => Object.entries(group ?? {}))
     .filter(([name, version]) => {
       if (isSodax(name)) return !/^workspace:[*^~]$/.test(version);
-      const alias = version.match(/^npm:(@?[^@]+)/)?.[1];
-      if (alias) return !name.startsWith(alias) || isSodax(alias);
-      return /^(workspace|file|link|portal|git|github|https?)\b.*:|^[\w-]+\/[\w.-]+/.test(version);
+      return !TYPESCRIPT_ALIASES.test(`${name} ${version}`) && REDIRECT.test(version);
     })
     .map(([name, version]) => `${name} at ${version}`);
 
@@ -60,6 +62,15 @@ export const compareWithRecord = (manifests, record) => {
   return messages;
 };
 
+/** A `catalog:` version is what pnpm-workspace.yaml says, so an alias there redirects every user of it. */
+export const redirectedInCatalog = workspaceYaml =>
+  Array.from(workspaceYaml.matchAll(/^ +['"]?([@\w./-]+)['"]?: *['"]?([^'"\s#]+)/gm), ([, name, version]) => ({
+    name,
+    version,
+  }))
+    .filter(({ name, version }) => !TYPESCRIPT_ALIASES.test(`${name} ${version}`) && REDIRECT.test(version))
+    .map(({ name, version }) => `pnpm-workspace.yaml may not redirect ${name} at ${version}`);
+
 const readManifests = () =>
   Object.fromEntries(
     ['packages', 'apps']
@@ -70,7 +81,10 @@ const readManifests = () =>
 
 const main = () => {
   const manifests = readManifests();
-  const messages = compareWithRecord(manifests, JSON.parse(readFileSync(path.join(ROOT, RECORD), 'utf8')));
+  const messages = [
+    ...compareWithRecord(manifests, JSON.parse(readFileSync(path.join(ROOT, RECORD), 'utf8'))),
+    ...redirectedInCatalog(readFileSync(path.join(ROOT, 'pnpm-workspace.yaml'), 'utf8')),
+  ];
   for (const message of messages) console.error(`check-dependency-boundaries: ${message}`);
   if (messages.length > 0) {
     console.error(`If the change is intended, edit ${RECORD} and give the reason in the pull request.`);
