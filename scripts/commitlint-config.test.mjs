@@ -9,7 +9,14 @@ test('rejects AI tool attribution', () => {
   assert.equal(accepts('fix: a\n\n🤖 Generated with [Claude Code](https://claude.com)'), false);
 });
 
+test('rejects tool accounts that use a GitHub address', () => {
+  for (const name of ['Copilot', 'Codex', 'gemini-code-assist[bot]', 'Claude Opus 5.6']) {
+    assert.equal(accepts(`fix: a\n\nCo-authored-by: ${name} <1+bot@users.noreply.github.com>`), false, name);
+  }
+});
+
 test('accepts human co-authors and a subject that names a tool', () => {
+  assert.equal(accepts('fix: a\n\nCo-authored-by: Dana Codex <dana@example.com>'), true);
   assert.equal(accepts('fix: a\n\nCo-authored-by: Claude Dupont <claude.dupont@example.fr>'), true);
   assert.equal(accepts('docs: explain the Claude workflow\n\nCo-authored-by: Dana <dana@example.com>'), true);
 });

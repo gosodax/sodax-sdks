@@ -97,7 +97,7 @@ function checkVolatile(path, content) {
   }
 }
 
-const NOTE_KEEPING = /\b(todo|lessons|progress|worklog)\.md\b|\btasks\/|\.changeset\b/i;
+const NOTE_KEEPING = /\b(todo|lessons|progress|worklog)\.md\b|(^|[\s`'"(])tasks\/|\.changeset\b/i;
 
 function checkNoteKeeping(path, content) {
   if (NOTE_KEEPING.test(content)) {
@@ -123,6 +123,14 @@ for (const path of agentFiles) {
   }
   checkVolatile(path, content);
   checkNoteKeeping(path, content);
+  for (const [, skill] of content.matchAll(/\.claude\/skills\/([\w-]+)\//g)) {
+    if (!exists(`.claude/skills/${skill}/SKILL.md`)) fail(`${path} names missing skill ${skill}`);
+  }
+  for (const [, link] of content
+    .replace(/`[^`\n]*\([^`\n]*`/g, '')
+    .matchAll(/\]\((?![a-z]+:|#|\/)([^)#\s]+)[^)]*\)/g)) {
+    if (!existsSync(join(root, path, '..', link))) fail(`${path} links to missing ${link}`);
+  }
 }
 
 for (const path of routedGuides) {

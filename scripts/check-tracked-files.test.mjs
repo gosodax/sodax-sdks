@@ -10,6 +10,8 @@ test('rejects plans, archives, changelog fragments and per-change summaries', ()
     '.cursor/plans/swap.plan.md',
     'packages/sdk/archive/old.md',
     '.changeset/brave-lions.md',
+    '.changeset/config.json',
+    'implementation.plan.md',
     'packages/SWAP_FEATURE_MIGRATION_SUMMARY.md',
     'config-version-design.md',
     'docs/plans/swap.md',

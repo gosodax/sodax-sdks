@@ -33,31 +33,6 @@
           }
         }
       }
-    },
-    {
-      "includes": ["src/chains/chain-info.ts", "src/chains/chain-keys.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {},
-                "patterns": [
-                  {
-                    "group": ["**", "!./**", "!../**"],
-                    "message": "@sodax/types has no dependencies: define the type locally instead of importing it."
-                  },
-                  {
-                    "group": ["**/tokens.js", "**/chains.js", "**/index.js"],
-                    "message": "Every app that checks a chain key loads this file: keep the token tables out of it."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
     }
   ]
 }

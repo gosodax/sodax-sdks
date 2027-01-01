@@ -33,7 +33,9 @@ export const longCommentBlocks = source => {
 
 const blocksByWorkspace = () => {
   const blocks = {};
-  const files = execFileSync('git', ['ls-files', 'packages', 'apps'], { cwd: ROOT, encoding: 'utf8' }).split('\n');
+  const files = execFileSync('git', ['ls-files', '-z', 'packages', 'apps'], { cwd: ROOT, encoding: 'utf8' }).split(
+    '\0',
+  );
   for (const file of files.filter(isCountedSource)) {
     if (!existsSync(path.join(ROOT, file))) continue;
     const workspace = file.split('/').slice(0, 2).join('/');

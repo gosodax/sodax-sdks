@@ -34,6 +34,8 @@ test('a linked, short set of guides passes', () => {
 });
 
 const rejected = [
+  ['a link to a missing file', { 'docs/AGENTS.md': '[a](gone.md)\n' }, /links to missing gone\.md/],
+  ['a misspelled skill', { 'docs/AGENTS.md': 'Use `.claude/skills/add-tokne/`.\n' }, /missing skill add-tokne/],
   [
     'a description whose quote ends early',
     { '.claude/skills/add-token/SKILL.md': SKILL.replace('adding a token', "adding a chain's token") },

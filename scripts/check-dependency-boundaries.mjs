@@ -13,6 +13,18 @@ const RECORD = 'scripts/dependency-boundaries.json';
 const namesIn = (...groups) => [...new Set(groups.flatMap(group => Object.keys(group ?? {})))].sort();
 const isSodax = name => name.startsWith('@sodax/');
 
+/** Versions that name another package or source, so the recorded name would not be what gets installed. */
+const redirectedIn = manifest =>
+  [manifest.dependencies, manifest.peerDependencies, manifest.optionalDependencies, manifest.devDependencies]
+    .flatMap(group => Object.entries(group ?? {}))
+    .filter(([name, version]) => {
+      if (isSodax(name)) return !/^workspace:[*^~]$/.test(version);
+      const alias = version.match(/^npm:(@?[^@]+)/)?.[1];
+      if (alias) return !name.startsWith(alias) || isSodax(alias);
+      return /^(workspace|file|link|portal|git|github|https?)\b.*:|^[\w-]+\/[\w.-]+/.test(version);
+    })
+    .map(([name, version]) => `${name} at ${version}`);
+
 /** What a manifest depends on: `@sodax/*` in any group, third-party only where a consumer installs it. */
 export const dependenciesOf = manifest => ({
   workspace: namesIn(
@@ -38,6 +50,7 @@ export const compareWithRecord = (manifests, record) => {
   };
   for (const [dir, manifest] of Object.entries(manifests)) {
     const { workspace, runtime } = dependenciesOf(manifest);
+    for (const redirect of redirectedIn(manifest)) messages.push(`${dir} may not redirect ${redirect}`);
     compare(dir, 'workspace', workspace, record.workspace[dir] ?? []);
     if (!manifest.private || record.runtime[dir]) compare(dir, 'runtime', runtime, record.runtime[dir] ?? []);
   }

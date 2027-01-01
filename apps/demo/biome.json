@@ -17,8 +17,8 @@
           "options": {
             "paths": {
               "@sodax/dapp-kit": {
-                "importNames": ["useStellarTrustlineCheck", "useEstablishTrustline"],
-                "message": "Use useStellarGate: it orders activation, funding and trustline, and a trustline check alone throws for an account that does not exist."
+                "importNames": ["useStellarTrustlineCheck", "useEstablishTrustline", "useRequestTrustline", "useQuote"],
+                "message": "For Stellar use useStellarGate: it orders activation, funding and trustline, and a bare trustline check throws for an account that does not exist. To quote a vault use useLeverageYieldQuote: useQuote deducts the swap fee, so only the swap card may use it."
               }
             }
           }
@@ -60,6 +60,8 @@
                     "importNames": [
                       "useStellarTrustlineCheck",
                       "useEstablishTrustline",
+                      "useRequestTrustline",
+                      "useQuote",
                       "useSwapsApiAllowance",
                       "useSwapsApiApprove",
                       "useSwapsApiApproveAndBroadcast",
@@ -94,7 +96,7 @@
       }
     },
     {
-      "includes": ["src/pages/leverage-yield/**"],
+      "includes": ["src/components/swaps/**"],
       "linter": {
         "rules": {
           "style": {
@@ -103,8 +105,8 @@
               "options": {
                 "paths": {
                   "@sodax/dapp-kit": {
-                    "importNames": ["useStellarTrustlineCheck", "useEstablishTrustline", "useQuote"],
-                    "message": "Quote a vault with useLeverageYieldQuote: useQuote deducts the swap fee. For Stellar use useStellarGate."
+                    "importNames": ["useStellarTrustlineCheck", "useEstablishTrustline", "useRequestTrustline"],
+                    "message": "Use useStellarGate: it orders activation, funding and trustline, and a trustline check alone throws for an account that does not exist."
                   }
                 }
               }

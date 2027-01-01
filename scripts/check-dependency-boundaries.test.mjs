@@ -7,8 +7,8 @@ const record = {
   runtime: { 'packages/sdk': ['viem'] },
 };
 const manifests = {
-  'packages/sdk': { dependencies: { '@sodax/types': '*', viem: '*' } },
-  'apps/modal': { private: true, dependencies: { '@sodax/types': '*', react: '*' } },
+  'packages/sdk': { dependencies: { '@sodax/types': 'workspace:*', viem: '*' } },
+  'apps/modal': { private: true, dependencies: { '@sodax/types': 'workspace:*', react: '*' } },
 };
 
 test('manifests that match the record pass, and a private app may add third-party packages', () => {
@@ -17,7 +17,7 @@ test('manifests that match the record pass, and a private app may add third-part
 
 test('a reverse dependency fails in every dependency group', () => {
   for (const group of ['devDependencies', 'peerDependencies', 'optionalDependencies']) {
-    const sdk = { ...manifests['packages/sdk'], [group]: { '@sodax/dapp-kit': '*' } };
+    const sdk = { ...manifests['packages/sdk'], [group]: { '@sodax/dapp-kit': 'workspace:*' } };
     assert.deepEqual(compareWithRecord({ ...manifests, 'packages/sdk': sdk }, record), [
       'packages/sdk may not depend on @sodax/dapp-kit (workspace)',
     ]);
@@ -25,14 +25,24 @@ test('a reverse dependency fails in every dependency group', () => {
 });
 
 test('a new runtime dependency of a published package fails', () => {
-  const changed = { ...manifests, 'packages/sdk': { dependencies: { '@sodax/types': '*', viem: '*', lodash: '*' } } };
+  const changed = {
+    ...manifests,
+    'packages/sdk': { dependencies: { '@sodax/types': 'workspace:*', viem: '*', lodash: '*' } },
+  };
   assert.deepEqual(compareWithRecord(changed, record), ['packages/sdk may not depend on lodash (runtime)']);
 });
 
 test('a stale record and an unknown workspace fail', () => {
-  const messages = compareWithRecord({ 'packages/sdk': { dependencies: { '@sodax/types': '*' } } }, record);
+  const messages = compareWithRecord({ 'packages/sdk': { dependencies: { '@sodax/types': 'workspace:*' } } }, record);
   assert.deepEqual(messages, [
     'packages/sdk no longer uses viem: remove it (runtime)',
     'apps/modal is recorded but is not a workspace',
   ]);
+});
+
+test('a recorded name that installs something else fails', () => {
+  for (const viem of ['npm:@sodax/dapp-kit@2', 'npm:other@1', 'github:someone/viem', 'file:../viem']) {
+    const changed = { ...manifests, 'packages/sdk': { dependencies: { '@sodax/types': 'workspace:*', viem } } };
+    assert.deepEqual(compareWithRecord(changed, record), [`packages/sdk may not redirect viem at ${viem}`]);
+  }
 });

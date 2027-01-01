@@ -12,7 +12,7 @@ describe('source rules', () => {
 
   it('uses components/Dropdown instead of <select>, whose popup ignores the theme', () => {
     const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.tsx'));
-    expect(files.filter(file => /^\s*<select\b/m.test(read(file)))).toEqual([]);
+    expect(files.filter(file => /<select\b/.test(read(file).replace(/\/\*[\s\S]*?\*\//g, '')))).toEqual([]);
   });
 
   it('declares .btn before its variants, which win by order', () => {

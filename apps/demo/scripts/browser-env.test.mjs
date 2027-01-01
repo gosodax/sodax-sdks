@@ -24,6 +24,13 @@ it('allows exactly the variables src/ reads', () => {
   assert.deepEqual([...BROWSER_ENV_KEYS].sort(), [...envNamesReadBySource()].sort());
 });
 
+it('allows only endpoint URLs, never a key or token', () => {
+  assert.deepEqual(
+    BROWSER_ENV_KEYS.filter(name => !/_URL$/.test(name)),
+    [],
+  );
+});
+
 for (const command of ['build', 'serve']) {
   it(`gives the browser only allowed variables (vite ${command})`, async t => {
     const allowed = Object.fromEntries(BROWSER_ENV_KEYS.map(name => [name, `https://${name}.test`]));

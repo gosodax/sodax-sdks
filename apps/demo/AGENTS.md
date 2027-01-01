@@ -2,6 +2,8 @@
 
 Vite and React app with one page per `@sodax/sdk` feature, for manual checks and as the example partners copy. Pages, env vars and the logging harness are in the [README](README.md). No product logic here: reusable code belongs in `@sodax/dapp-kit`.
 
+A `VITE_` variable, or a name added to `BROWSER_ENV_KEYS`, is public in the bundle. Never put a credential in either.
+
 ## Dev wallet
 
 A local signer lets agents and Playwright run wallet flows with no browser extension. Rules for its key and spending:
