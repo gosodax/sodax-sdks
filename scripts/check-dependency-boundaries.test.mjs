@@ -55,22 +55,21 @@ test('an alias to the same package passes', () => {
   assert.deepEqual(compareWithRecord(changed, record), []);
 });
 
-test('a redirect in pnpm-workspace.yaml fails in every form pnpm reads', () => {
-  for (const yaml of [
-    'catalog:\n  react-dom: npm:react@19.1.1\n',
-    'catalog: { react-dom: "npm:react@19.1.1" }\n',
-    'catalog:\n  react-dom: >-\n    npm:react@19.1.1\n',
-    'overrides:\n  "@coral-xyz/anchor>react-dom": "npm:react@19.1.1"\n',
-    "overrides:\n  'react-dom@>=18 <20': npm:react@19.1.1 # reason\n",
-    'overrides:\n  "react-dom": "npm:react@19.1.1"\n',
-  ]) {
-    const expected = ['pnpm-workspace.yaml may not redirect a dependency to npm:react@19.1.1'];
-    assert.deepEqual(redirectedInWorkspace(yaml), expected, yaml);
-  }
-  assert.equal(redirectedInWorkspace('overrides:\n  a: someone/viem\n  b: github:someone/viem\n').length, 2);
+test('a redirect in a catalog or an override fails', () => {
+  const settings = {
+    catalog: { 'react-dom': 'npm:react@19.1.1' },
+    catalogs: { next: { viem: 'github:someone/viem' } },
+    overrides: { '@coral-xyz/anchor>@solana/web3.js': 'npm:react@19.1.1', 'viem@>=2 <3': 'someone/viem' },
+  };
+  assert.deepEqual(redirectedInWorkspace(settings), [
+    'pnpm-workspace.yaml may not redirect react-dom at npm:react@19.1.1',
+    'pnpm-workspace.yaml may not redirect @coral-xyz/anchor>@solana/web3.js at npm:react@19.1.1',
+    'pnpm-workspace.yaml may not redirect viem@>=2 <3 at someone/viem',
+    'pnpm-workspace.yaml may not redirect viem at github:someone/viem',
+  ]);
 });
 
-test('versions, comments and the side-by-side TypeScript pass in pnpm-workspace.yaml', () => {
-  const yaml = `packages:\n  - 'packages/*'\n# see https://pnpm.io\ncatalog:\n  viem: 2.1.0 # npm:viem@2\n  typescript: "npm:@typescript/typescript6@6.0.2"\n`;
-  assert.deepEqual(redirectedInWorkspace(yaml), []);
+test('versions, same-package aliases and the side-by-side TypeScript pass in the workspace file', () => {
+  const catalog = { viem: 'npm:viem@2.1.0', react: '^19.1.1', typescript: 'npm:@typescript/typescript6@6.0.2' };
+  assert.deepEqual(redirectedInWorkspace({ catalog, overrides: { 'ws@7': '7.5.13', axios: '>=1 <2' } }), []);
 });
