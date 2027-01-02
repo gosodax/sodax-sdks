@@ -92,6 +92,11 @@ const sponsoringByHand = new SponsoringService({
   api: sponsored.backendApi,
   spoke: everything.swaps.spoke,
 });
+// What an app that types its instance `any` holds.
+type Untyped = any;
+const anyTyped: Sodax<Untyped, Untyped>[] = [everything, listed];
+const untypedAsked = (sodax: Untyped, chainKey: SpokeChainKey) =>
+  isListedChainKey(sodax, chainKey) ? chainKey.length : -chainKey.length;
 const inGenericCode = <C extends Partial<typeof chains>>(
   sodax: Sodax<C, { swaps: typeof swaps }>,
   chainKey: SpokeChainKey,
@@ -107,6 +112,8 @@ export const accepted = [
   v2SwapService,
   listedSpokes,
   sponsoringByHand,
+  anyTyped,
+  untypedAsked,
   inGenericCode,
   anyChainKey,
   anyInstances,

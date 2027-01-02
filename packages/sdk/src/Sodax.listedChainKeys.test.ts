@@ -22,6 +22,8 @@ const { swaps } = features;
 const evmAlone = new Sodax({ chains: { evm }, features: { swaps } });
 const evmAndSolana = new Sodax({ chains: { evm, solana }, features: { swaps } });
 const everything = new Sodax({ chains, features });
+// What an app that types its instance `any` holds.
+type Untyped = any;
 const solanaAlone = new Sodax({ chains: { solana }, features: { swaps } });
 const mayListSolana = (chains: { evm: typeof evm; solana?: typeof solana }) =>
   new Sodax({ chains, features: { swaps } });
@@ -457,6 +459,24 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     // @ts-expect-error a value that may be any instance is not an instance that lists `evm`
     const narrowed: typeof evmAlone = any(evmAlone);
     expect([hubAlone, narrowed === evmAlone]).toEqual([true, true]);
+  });
+
+  it('takes any for a record as one that may hold every entry: it accepts every instance', () => {
+    type AnyInstance = Sodax<Untyped, Untyped>;
+    const widest: Same<AnyInstance, Sodax<Partial<ChainEntries>, Partial<FeatureEntries>>> = true;
+    const asked = <S extends AnyInstance>(sodax: S, chainKey: SpokeChainKey) =>
+      isListedChainKey(sodax, chainKey) ? chainKey.length : -chainKey.length;
+    const answers = [everything, evmAlone].map(sodax => asked(sodax, ChainKeys.SOLANA_MAINNET) > 0);
+    expect([widest, ...answers]).toEqual([true, true, false]);
+  });
+
+  it('answers for an instance typed any without narrowing', () => {
+    const untyped: Untyped = evmAlone;
+    const asked = (chainKey: SpokeChainKey) => (isListedChainKey(untyped, chainKey) ? chainKey : chainKey.length);
+    expect([asked(ChainKeys.BASE_MAINNET), asked(ChainKeys.SOLANA_MAINNET)]).toEqual([
+      ChainKeys.BASE_MAINNET,
+      ChainKeys.SOLANA_MAINNET.length,
+    ]);
   });
 
   it('keeps the members of the spoke of an instance: the class without the services not listed', () => {

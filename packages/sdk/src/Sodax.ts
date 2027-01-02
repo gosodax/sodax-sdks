@@ -54,11 +54,22 @@ export type { ChainEntries, ChainEntry, ChainKeysOf, FeatureEntries, FeatureEntr
 type Chains = Partial<ChainEntries>;
 type Features = Partial<FeatureEntries>;
 
+/** Whether `T` is `any`, which says nothing about a record: it may have every key and certainly has none. */
+type IsAny<T> = 0 extends 1 & T ? true : false;
+
 /** The keys a record may have: for a union of records, those of any member. One that is only ever unset does not count. */
-type MaybeListed<T> = T extends unknown ? { [K in keyof T]-?: [T[K]] extends [undefined] ? never : K }[keyof T] : never;
+type MaybeListed<T> =
+  IsAny<T> extends true
+    ? PropertyKey
+    : T extends unknown
+      ? { [K in keyof T]-?: [T[K]] extends [undefined] ? never : K }[keyof T]
+      : never;
 
 /** The keys a record certainly has. One that is optional, or missing in a member of a union, does not count. */
-type Listed<T> = { [K in MaybeListed<T>]: [T] extends [Record<K, object>] ? K : never }[MaybeListed<T>];
+type Listed<T> =
+  IsAny<T> extends true
+    ? never
+    : { [K in MaybeListed<T>]: [T] extends [Record<K, object>] ? K : never }[MaybeListed<T>];
 
 /** `T`, with every key that `Shape` does not have refused. */
 type OnlyKeysOf<T, Shape> = T & { readonly [K in Exclude<keyof T, keyof Shape>]: never };
@@ -282,9 +293,8 @@ export type ListedChainKey<S extends ListsChains> = [S] extends [
   : never;
 
 /** `S` where a yes and a no prove the same list: it states, as certain and as possible, the keys its spoke takes. */
-type NamesOneList<S extends ListsChains> = [S] extends [StatesChainKeys<ListedChainKey<S>, ListedChainKey<S>>]
-  ? S
-  : never;
+type NamesOneList<S extends ListsChains> =
+  IsAny<S> extends true ? never : [S] extends [StatesChainKeys<ListedChainKey<S>, ListedChainKey<S>>] ? S : never;
 
 /**
  * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key

@@ -7615,6 +7615,7 @@ type IntentTxResult<K extends import('@sodax/types').SpokeChainKey, Raw extends 
     tx: SpokeOperationReturnType<K, Raw, Op>;
     relayData: RelayExtraData;
 };
+type IsAny<T> = 0 extends 1 & T ? true : false;
 type LendingPoolServiceConstructorParams = {
     hubProvider: HubProvider;
     config: ConfigService;
@@ -7759,7 +7760,7 @@ type LimitAsProperty<Keys extends import('@sodax/types').SpokeChainKey> = {
     getLimit: (...args: Parameters<SpokeService<Keys>['getLimit']>) => ReturnType<SpokeService<Keys>['getLimit']>;
 };
 type LimitOrderActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, CreateLimitOrderParams<K>, SwapExtras<K>>;
-type Listed<T> = {
+type Listed<T> = IsAny<T> extends true ? never : {
     [K in MaybeListed<T>]: [
         T
     ] extends [
@@ -7787,7 +7788,7 @@ type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | '
     srcTxHash?: string;
     phase?: Extract<SodaxPhase, 'relay' | 'destinationExecution'>;
 };
-type MaybeListed<T> = T extends unknown ? {
+type MaybeListed<T> = IsAny<T> extends true ? PropertyKey : T extends unknown ? {
     [K in keyof T]-?: [
         T[K]
     ] extends [
@@ -7918,7 +7919,7 @@ type MpcWithdrawalSettlement = {
     trackingId: string;
     dstChainTxHash: string;
 };
-type NamesOneList<S extends ListsChains> = [
+type NamesOneList<S extends ListsChains> = IsAny<S> extends true ? never : [
     S
 ] extends [
     StatesChainKeys<ListedChainKey<S>, ListedChainKey<S>>
