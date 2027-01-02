@@ -7761,7 +7761,7 @@ type LimitAsProperty<Keys extends import('@sodax/types').SpokeChainKey> = {
 };
 type LimitOrderActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, CreateLimitOrderParams<K>, SwapExtras<K>>;
 type Listed<T> = IsAny<T> extends true ? never : {
-    [K in MaybeListed<T>]: [
+    [K in MaybeListed<T>]: IsAny<T[K & keyof T]> extends true ? never : [
         T
     ] extends [
         Record<K, object>
@@ -7789,7 +7789,7 @@ type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | '
     phase?: Extract<SodaxPhase, 'relay' | 'destinationExecution'>;
 };
 type MaybeListed<T> = IsAny<T> extends true ? PropertyKey : T extends unknown ? {
-    [K in keyof T]-?: [
+    [K in keyof T]-?: IsAny<T[K]> extends true ? K : [
         T[K]
     ] extends [
         undefined

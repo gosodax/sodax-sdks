@@ -48,6 +48,13 @@ const inGenericCode = <C extends { evm: typeof evm }>(sodax: Sodax<C, { swaps: t
   // @ts-expect-error code generic over the `chains` record does not know its chain keys: it takes a service typed for its chains
   sodax.spoke.getLimit(TOKEN, ChainKeys.BASE_MAINNET);
 inGenericCode(listed);
+// What an untyped import of a chain entry gives.
+declare const untypedEntry: any;
+const maybeSolana = new Sodax({ chains: { evm, solana: untypedEntry }, features: { swaps } });
+// @ts-expect-error an entry typed `any` may be unset, so the guard narrows nothing
+if (isListedChainKey(maybeSolana, fromARoute)) listed.spoke.getLimit(TOKEN, fromARoute);
+// @ts-expect-error and its chain service is not typed as present
+maybeSolana.spoke.solana;
 declare const onBase: SwapActionParams<typeof ChainKeys.BASE_MAINNET>;
 // @ts-expect-error a union of instance types that list different chains has no single `swap` to call
 oneOfTwo.swaps.swap(onBase);

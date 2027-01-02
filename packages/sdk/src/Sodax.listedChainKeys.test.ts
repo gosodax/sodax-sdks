@@ -470,6 +470,23 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     expect([widest, ...answers]).toEqual([true, true, false]);
   });
 
+  it('takes an entry typed any as one that may be unset: its chains are not certain, and nothing is narrowed', () => {
+    const untypedEntry: Untyped = solana;
+    const maybeSolana = new Sodax({ chains: { evm, solana: untypedEntry }, features: { swaps } });
+    const evmKeys: Same<ListedChainKey<typeof maybeSolana>, ListedChainKey<typeof evmAlone>> = true;
+    const asked = (chainKey: SpokeChainKey) => (isListedChainKey(maybeSolana, chainKey) ? chainKey : chainKey.length);
+    // @ts-expect-error the Solana service is not typed as present
+    const service = () => maybeSolana.spoke.solana;
+    // @ts-expect-error an instance that may list Solana is not one that lists `evm` alone
+    const narrower: typeof evmAlone = maybeSolana;
+    expect([evmKeys, asked(ChainKeys.SOLANA_MAINNET), typeof service, narrower === maybeSolana]).toEqual([
+      true,
+      ChainKeys.SOLANA_MAINNET,
+      'function',
+      true,
+    ]);
+  });
+
   it('answers for an instance typed any without narrowing', () => {
     const untyped: Untyped = evmAlone;
     const asked = (chainKey: SpokeChainKey) => (isListedChainKey(untyped, chainKey) ? chainKey : chainKey.length);
