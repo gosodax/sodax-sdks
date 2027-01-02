@@ -216,19 +216,22 @@ export async function confirmApprovalBatch({
 }
 
 // Typed structurally so this module never imports `SpokeService`.
-type WaitForTxReceipt = (params: { txHash: string; chainKey: SpokeChainKey }) => Promise<Result<{ status: string }>>;
+type WaitForTxReceipt<K extends SpokeChainKey> = (params: {
+  txHash: string;
+  chainKey: K;
+}) => Promise<Result<{ status: string }>>;
 
 /** The deposit is only valid once the allowance is on-chain, and `approve` returns at broadcast. */
-export async function confirmApproval({
+export async function confirmApproval<K extends SpokeChainKey>({
   waitForTxReceipt,
   txHash,
   chainKey,
   feature,
   context,
 }: {
-  waitForTxReceipt: WaitForTxReceipt;
+  waitForTxReceipt: WaitForTxReceipt<K>;
   txHash: string;
-  chainKey: SpokeChainKey;
+  chainKey: K;
   feature: SodaxFeature;
   context?: SodaxErrorContext;
 }): Promise<Result<void, SodaxError<'APPROVE_FAILED'>>> {

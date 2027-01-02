@@ -2,6 +2,7 @@ import {
   HUB_CHAIN_KEY,
   sodaxConfig,
   type DeepPartial,
+  type HubChainKey,
   type HubConfig,
   type Result,
   type SodaxConfig,
@@ -22,7 +23,13 @@ import type { SponsoringService } from './features/sponsoring/SponsoringService.
 import type { StakingService } from './features/staking/StakingService.js';
 import type { SwapService } from './features/swaps/SwapService.js';
 import { resolveAnalytics } from './shared/analytics.js';
-import type { ChainEntries, ChainServicesOf, ChainTypeName } from './shared/chain/ChainEntry.js';
+import type {
+  ChainEntries,
+  ChainEntry,
+  ChainKeysOf,
+  ChainServicesOf,
+  ChainTypeName,
+} from './shared/chain/ChainEntry.js';
 import { ConfigService } from './shared/config/index.js';
 import { type ConfigOverrides, mergeSodaxConfig } from './shared/config/mergeSodaxConfig.js';
 import { EvmHubProvider } from './shared/entities/EvmHubProvider.js';
@@ -41,14 +48,24 @@ import type { HubProvider } from './shared/types/types.js';
 import { merged } from './shared/utils/merged.js';
 import { throwWhereNotGiven } from './shared/utils/throwWhereNotGiven.js';
 
-/** The records the two options are checked against: one entry per chain type, and one per feature. */
-export type { ChainEntries, FeatureEntries };
+/** The records the two options are checked against, and the types the type of an instance is written with. */
+export type { ChainEntries, ChainEntry, ChainKeysOf, FeatureEntries, FeatureEntry, FeatureServices };
 
 type Chains = Partial<ChainEntries>;
 type Features = Partial<FeatureEntries>;
 
-/** The keys a record certainly has. An optional key may be missing, so it does not count. */
-type Listed<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
+/** Whether `T` is `any`, which says nothing: an entry typed so may be unset, and an instance typed so names no list. */
+type IsAny<T> = 0 extends 1 & T ? true : false;
+
+/** The keys a record may have: for a union of records, those of any member. One that is only ever unset does not count. */
+type MaybeListed<T> = T extends unknown
+  ? { [K in keyof T]-?: [Exclude<T[K], undefined>] extends [never] ? never : K }[keyof T]
+  : never;
+
+/** The keys a record certainly has. One that is optional, typed `any` or missing in a member of a union does not count. */
+type Listed<T> = {
+  [K in MaybeListed<T>]: IsAny<T[K & keyof T]> extends true ? never : [T] extends [Record<K, object>] ? K : never;
+}[MaybeListed<T>];
 
 /** `T`, with every key that `Shape` does not have refused. */
 type OnlyKeysOf<T, Shape> = T & { readonly [K in Exclude<keyof T, keyof Shape>]: never };
@@ -156,6 +173,8 @@ class SodaxInstance {
 
   public readonly hubProvider: HubProvider;
   public readonly spoke: SpokeService;
+  /** Where the type of an instance states its chain keys. Only typed: it is never set. */
+  declare public readonly '~listedChainKeys': undefined;
 
   constructor(options: OptionsOf<Chains, Features>) {
     assertListing(options);
@@ -209,21 +228,82 @@ class SodaxInstance {
 }
 
 type UnlistedChainTypes<C> = Exclude<ChainTypeName, Listed<C>>;
-type ServicesOfUnlisted<C> = { [T in UnlistedChainTypes<C>]: keyof ChainServicesOf<T> }[UnlistedChainTypes<C>];
-/** `sodax.spoke` without the services of the chain types that are not listed. */
-type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never] ? SpokeService : Omit<SpokeService, ServicesOfUnlisted<C>>;
 
-type InstanceOf<C, F> = Omit<SodaxInstance, FeatureName | 'spoke'> & { readonly spoke: SpokeOf<C> } & {
-  readonly [N in Listed<F> & FeatureName]: FeatureServices[N];
+/** The chain keys an instance made of the chain types `C` certainly acts on: the hub's, and those of each chain type. */
+type ChainKeysListedIn<C> = HubChainKey | ChainKeysOf<Listed<C> & ChainTypeName>;
+
+/** The chain keys it may act on: `ChainKeysListedIn`, and those of each optional entry. */
+type ChainKeysMaybeListedIn<C> = HubChainKey | ChainKeysOf<MaybeListed<C> & ChainTypeName>;
+
+/**
+ * What the type of an instance states about its chain keys: those it certainly acts on, and those it may.
+ * It makes the type exact: an instance that may act on more chains is refused, and so is a type that does not say.
+ */
+type StatesChainKeys<Certain, Maybe> = {
+  readonly '~listedChainKeys': ((certain: Certain) => Maybe) | undefined;
 };
 
-type SodaxConstructor = new <C extends Chains, F extends Features>(options: SodaxOptions<C, F>) => InstanceOf<C, F>;
+/** A type that may list every chain states nothing, as in v2: no instance acts on more than it. */
+type StatesItsChainKeys<C> = [SpokeChainKey] extends [ChainKeysMaybeListedIn<C>]
+  ? unknown
+  : StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>>;
+
+/** `getLimit` as a property, which is compared in one direction where a method is compared in both. */
+type LimitAsProperty<Keys extends SpokeChainKey> = {
+  getLimit: (...args: Parameters<SpokeService<Keys>['getLimit']>) => ReturnType<SpokeService<Keys>['getLimit']>;
+};
+
+/**
+ * `sodax.spoke` without the services of the chain types that are not listed. `getLimit` is a property there, so
+ * a spoke typed for fewer chains is refused where this one is required.
+ */
+type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never]
+  ? SpokeService
+  : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<ChainTypeName> | 'getLimit'> &
+      Pick<SpokeService, keyof ChainServicesOf<Listed<C> & ChainTypeName>> &
+      LimitAsProperty<ChainKeysListedIn<C>>;
+
+/** The type of an instance. With no arguments it is the one that lists everything, as in v2. */
+export type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = Omit<
+  SodaxInstance,
+  FeatureName | 'spoke' | '~listedChainKeys'
+> & { readonly spoke: SpokeOf<C> } & StatesItsChainKeys<C> &
+  Pick<FeatureServices<ChainKeysListedIn<C>>, Listed<F> & FeatureName>;
+
+type SodaxConstructor = new <C extends Chains, F extends Features>(options: SodaxOptions<C, F>) => Sodax<C, F>;
 
 /** Creates an instance from the chain types and the features it is given. Reading one it was not given throws. */
 export const Sodax: SodaxConstructor = SodaxInstance;
-/** The type of an instance. With no arguments it is the one that lists everything, as in v2. */
-export type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = InstanceOf<C, F>;
 
-/** Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. */
-export const isListedChainKey = (sodax: { readonly spoke: Pick<SpokeService, 'isListed'> }, chainKey: SpokeChainKey) =>
-  sodax.spoke.isListed(chainKey);
+/** An instance, as far as the guard asks it. */
+type ListsChains = { readonly spoke: Pick<SpokeService, 'isListed'> };
+
+/**
+ * The chain keys an instance of type `S` certainly acts on: those its `spoke` takes.
+ * For a union of instance types they are the keys every member has.
+ */
+export type ListedChainKey<S extends ListsChains> = [S] extends [
+  { readonly spoke: { getLimit: (token: string, chainKey: infer Keys extends SpokeChainKey) => unknown } },
+]
+  ? Keys
+  : never;
+
+/** `S` where a yes and a no prove the same list: it states, as certain and as possible, the keys its spoke takes. */
+type NamesOneList<S extends ListsChains> =
+  IsAny<S> extends true ? never : [S] extends [StatesChainKeys<ListedChainKey<S>, ListedChainKey<S>>] ? S : never;
+
+/**
+ * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key
+ * where the type of `sodax` names one list. It answers without narrowing where the type lists every chain type, has
+ * an optional chain entry, is a union of instance types that list different chains, or is not an instance type.
+ * The type of an instance follows the type of its `chains` record, and the answer the entries the record itself
+ * holds. They differ where the record holds an entry its type does not name, or only inherits one its type names.
+ */
+export function isListedChainKey<S extends ListsChains>(
+  sodax: S & NamesOneList<S>,
+  chainKey: SpokeChainKey,
+): chainKey is ListedChainKey<S>;
+export function isListedChainKey(sodax: ListsChains, chainKey: SpokeChainKey): boolean;
+export function isListedChainKey(sodax: ListsChains, chainKey: SpokeChainKey): boolean {
+  return sodax.spoke.isListed(chainKey);
+}

@@ -31,6 +31,57 @@ const sodax = new Sodax({ chains, features });
 
 Examples on this page that show one setting write `new Sodax({ chains, features, ... })` for the two records your app already holds.
 
+### The chains a call acts on
+
+The compiler follows the list. A parameter that names the chain a call acts on, where it signs, sends or reads, accepts the chains of the listed chain types and the hub. A parameter that names where a call delivers accepts every chain. A feature's own `spoke`, such as `sodax.swaps.spoke`, is the instance's and takes the same chains. An instance made from `@sodax/sdk/all`, and `Sodax` written as a type with no arguments, accept every chain in both places.
+
+```typescript
+import {
+  Sodax,
+  isListedChainKey,
+  type ListedChainKey,
+  type SpokeChainKey,
+  type SwapActionParams,
+  type SwapService,
+} from '@sodax/sdk';
+import { evm } from '@sodax/sdk/chains/evm';
+import { swaps } from '@sodax/sdk/features/swaps';
+
+const sodax = new Sodax({ chains: { evm }, features: { swaps } });
+
+// The EVM chains and the hub. Type what the app holds by them.
+type AppChainKey = ListedChainKey<typeof sodax>;
+
+// Code shared between apps takes the feature service, typed for the chains it calls.
+const swapWith = (service: SwapService<AppChainKey>, vars: SwapActionParams<AppChainKey>) => service.swap(vars);
+const swap = (vars: SwapActionParams<AppChainKey>) => swapWith(sodax.swaps, vars);
+
+// A chain key that arrives at run time, from a route or a selector, is narrowed first.
+function limitOn(chainKey: SpokeChainKey, token: string) {
+  if (!isListedChainKey(sodax, chainKey)) return undefined;
+  return sodax.spoke.getLimit(token, chainKey);
+}
+```
+
+Starting a swap on a Solana chain is a compile error on this instance, and a swap from Base that pays out on Solana compiles.
+
+A call from JavaScript, or with a chain key the compiler cannot see through, is refused at run time before any request. A feature method fails with `VALIDATION_FAILED` and `context.reason` set to `chain-not-listed`, on its own or as the `cause` of the method's own error code. A `sodax.spoke` method fails with an `Error` that names the chain type to add.
+
+A status read, `getDetailedStatus` on swaps, bridge and leverage yield, takes a source on any chain that settles through the intent relay. It takes a source on an MPC-relay chain only when that chain type is listed, because the record of such a source is read through the chain type. From JavaScript the read is not refused up front: it fails with `LOOKUP_FAILED` when it reaches that record, which on swaps and leverage yield is after the backend was asked.
+
+Four rules keep the compiler and the instance in step. They assume the `strict` setting of TypeScript: without `strictFunctionTypes`, the spoke of a feature, such as `sodax.swaps.spoke`, is accepted where `sodax.spoke` of an instance that lists more chain types is required, and without `strictNullChecks` a required entry typed as possibly `undefined` counts as listed. Such a call is still refused at run time.
+
+- **Narrow the key, then build the params.** `isListedChainKey` narrows a chain key, not an object built with one: params typed for any chain key, such as `SwapActionParams<SpokeChainKey>`, stay wide.
+- **Build one instance from one `chains` value, and keep that value's own type.** A chain type under an optional key, one whose entry is typed `any`, or one that only some members of a union type of `chains` have, is not typed as listed, like its service: to call from it, build the instance where it is known to be listed. A record annotated with fewer entries than it holds builds an instance that lists more than its type says, and the guard then says yes for a chain the type leaves out. An entry the record only inherits, such as a getter of a class, is not listed although its type names it: write the record as an object literal.
+- **Pass an instance as `typeof sodax`.** An instance type is exact: an instance that lists more, such as one made from `@sodax/sdk/all`, is refused where an app's own type is required.
+- **Shared code takes a feature service typed for its chains**, such as `SwapService<AppChainKey>`. It accepts the service of any instance that lists at least those chains and refuses one that lists fewer. `SwapService` with no argument is the service of an instance that lists everything. Take the service type itself: a `Pick` of its methods is compared by structure and loses this check. Take the spoke as `typeof sodax.spoke`: on an instance that leaves a chain type out, `sodax.spoke` is not the class `SpokeService`, because it has no service of that chain type. An `instanceof SpokeService` check on `sodax.spoke` types it as a spoke for every chain. A feature service you build yourself takes the class, so give it the spoke of a feature, such as `sodax.swaps.spoke`. `SponsoringService` reads the Stellar service alone, so it also takes `sodax.spoke` of an instance that lists `stellar`. Code that is generic over the `chains` record, such as `<C extends Partial<ChainEntries>>(sodax: Sodax<C, F>)`, does not know its chain keys before the record is known: `isListedChainKey` answers there without narrowing, and a call that acts on a chain other than the hub is refused. Such code also takes the service typed for its chains. A value typed as a union of instance types that list different chains has no single `swap` to call, so take its service as `SwapService<ListedChainKey<typeof sodax>>`, which is typed for the chains every member lists.
+
+The guard answers and narrows nothing where the type does not name one list, because a yes or a no proves less there: `Sodax` with no arguments or an instance made from `@sodax/sdk/all`, an instance built from an optional chain entry, a union of instance types that list different chains, and a type that is not an instance type.
+
+A package that emits declarations can export its instance and its services as they are on TypeScript 5.4 or later. An older compiler asks for a type annotation on the export, such as `Sodax<{ evm: typeof evm }, { swaps: typeof swaps }>`.
+
+The cases the compiler accepts and refuses are in [`type-tests/accepted.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/accepted.ts) and [`type-tests/rejected.ts`](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/type-tests/rejected.ts).
+
 ### Settings
 
 A setting of one chain type or one feature goes on its entry: `evm.with({ [chainKey]: settings })` and `swaps.with(settings)`. The settings that belong to no entry stay on `new Sodax`: the `logger` sink (see [LOGGING.md](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/LOGGING.md)), the opt-in `analytics` tracker (see [Analytics](#analytics)), the global partner `fee`, `apiKey`, `hub`, `api`, `solver` and `relay`. The `logger`, `analytics` and global `fee` are kept off the data contract: they are resolved once and never fetched from or overwritten by the backend config. `useBackendSubmitTx` is a setting of the `swaps`, `bridge` and `leverageYield` entries, alongside `partnerFee`; the effective value is resolved on `ConfigService` — `sodax.config.swapUseBackendSubmitTx` / `sodax.config.bridgeUseBackendSubmitTx` / `sodax.config.leverageYieldUseBackendSubmitTx` (all default `true`). The SDK merges your settings with the packaged static defaults ([`sodaxConfig`](https://github.com/gosodax/sodax-sdks/blob/main/packages/types/src/sodax-config/sodax-config.ts)) using a recursive `deepMerge`. Omitted keys keep their default values.

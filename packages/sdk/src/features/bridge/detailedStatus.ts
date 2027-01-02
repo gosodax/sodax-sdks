@@ -1,9 +1,10 @@
 import type { BridgeSubmitTxStatusDataV2, SpokeChainKey } from '@sodax/types';
 import type { DepositRecord } from '../../shared/services/mpcRelay/MpcRelayApiService.js';
 import type { PacketData } from '../../shared/types/relay-types.js';
+import type { StatusSourceChainKey } from '../../shared/types/spoke-types.js';
 
-export type DetailedBridgeStatusKey = {
-  srcChainKey: SpokeChainKey;
+export type DetailedBridgeStatusKey<Keys extends SpokeChainKey = SpokeChainKey> = {
+  srcChainKey: StatusSourceChainKey<Keys>;
   srcTxHash: string;
   /** Required to resolve an MPC-relay-source bridge past the hub mint. */
   dstChainKey?: SpokeChainKey;

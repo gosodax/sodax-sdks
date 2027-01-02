@@ -31,7 +31,7 @@ import { chainKeyOf, printable, untyped } from './test-utils/recordChainQuestion
 import { expectErr, expectOk } from './test-utils/result.js';
 import { serve } from './test-utils/scriptedFetch.js';
 import type { ChainServices, ChainTypeName } from './shared/chain/ChainEntry.js';
-import { Sodax } from './Sodax.js';
+import { Sodax, isListedChainKey } from './Sodax.js';
 import { type Entries, untypedInstance } from './test-utils/instance.js';
 import type { FeatureName, FeatureServices } from './shared/entities/FeatureEntry.js';
 
@@ -146,6 +146,26 @@ describe.each(Object.entries(SETS))('an instance built from %s', (_name, entries
   it('answers nothing for a key that is no chain, as it always did', () => {
     expect(instance.spoke.ask(chainKeyOf('not-a-chain')).approval).toBeNull();
   });
+
+  it('lists the entries the record itself holds: one it only inherits is not listed, whatever its type says', () => {
+    class Inherited {
+      get evm() {
+        return chains.evm;
+      }
+    }
+    const inherited = new Sodax({ chains: new Inherited(), features: {} });
+    expect(isListedChainKey(inherited, ChainKeys.BASE_MAINNET)).toBe(false);
+    expect(() => inherited.spoke.getSpokeService(ChainKeys.BASE_MAINNET)).toThrow(/chains\/evm/);
+  });
+
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'does not list %s, a name every object has',
+    name => {
+      expect(instance.spoke.isListed(chainKeyOf(name))).toBe(false);
+      expect(isListedChainKey(instance, chainKeyOf(name))).toBe(false);
+      expect(instance.spoke.ask(chainKeyOf(name)).approval).toBeNull();
+    },
+  );
 });
 
 describe('the instance built from the EVM entry and the swaps entry', () => {

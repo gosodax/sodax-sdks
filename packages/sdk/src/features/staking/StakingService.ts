@@ -172,23 +172,23 @@ export type StakingConfig = {
   maxPenalty: bigint; // percentage (1-100)
 };
 
-export type StakingServiceConstructorParams = {
+export type StakingServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: EvmHubProvider;
   config: ConfigService;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
 };
 
 /**
  * SODA staking into the hub xSoda ERC-4626 vault; unstake carries a linear penalty until the period elapses.
  * `create*Intent` methods submit the spoke tx only; the top-level methods also relay to the hub and wait for the packet.
  */
-export class StakingService {
+export class StakingService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly hubProvider: EvmHubProvider;
   private readonly relayerApiEndpoint: HttpUrl;
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  private readonly spoke: SpokeService<Keys>;
 
-  constructor({ hubProvider, config, spoke }: StakingServiceConstructorParams) {
+  constructor({ hubProvider, config, spoke }: StakingServiceConstructorParams<Keys>) {
     this.hubProvider = hubProvider;
     this.relayerApiEndpoint = config.relay.relayerApiEndpoint;
     this.config = config;
@@ -196,7 +196,7 @@ export class StakingService {
   }
 
   /** Allowance check for `stake`/`unstake`/`instantUnstake`; EVM and Stellar only, other chains always resolve `true`. */
-  public async isAllowanceValid<K extends SpokeChainKey, Raw extends boolean>(
+  public async isAllowanceValid<K extends Keys, Raw extends boolean>(
     _params: StakingParamsUnion<K, Raw>,
   ): Promise<Result<boolean, StakingAllowanceCheckError>> {
     const { params } = _params;
@@ -236,7 +236,7 @@ export class StakingService {
   }
 
   /** Approves the hub wallet (hub chain) or asset manager (EVM spoke); only EVM and Stellar support approvals. */
-  public async approve<K extends SpokeChainKey, Raw extends boolean>(
+  public async approve<K extends Keys, Raw extends boolean>(
     _params: StakingParamsUnion<K, Raw>,
   ): Promise<Result<TxReturnType<K, Raw>, StakingApproveError>> {
     const { params } = _params;
@@ -293,7 +293,7 @@ export class StakingService {
   }
 
   /** Stakes SODA and waits for the hub tx; for hub-chain callers both hashes are identical. */
-  public async stake<K extends SpokeChainKey>(
+  public async stake<K extends Keys>(
     _params: StakeAction<K, false>,
   ): Promise<Result<TxHashPair, StakeOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -367,7 +367,7 @@ export class StakingService {
     );
   }
 
-  async createStakeIntent<K extends SpokeChainKey, Raw extends boolean>(
+  async createStakeIntent<K extends Keys, Raw extends boolean>(
     _params: StakeAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>, StakingCreateIntentError>> {
     const { params, skipSimulation } = _params;
@@ -446,7 +446,7 @@ export class StakingService {
   }
 
   /** Starts a delayed unstake request; SODA is received via `claim`, with a penalty if claimed early. */
-  public async unstake<K extends SpokeChainKey>(
+  public async unstake<K extends Keys>(
     _params: UnstakeAction<K, false>,
   ): Promise<Result<TxHashPair, StakingOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -507,7 +507,7 @@ export class StakingService {
     );
   }
 
-  async createUnstakeIntent<K extends SpokeChainKey, Raw extends boolean>(
+  async createUnstakeIntent<K extends Keys, Raw extends boolean>(
     _params: UnstakeAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>, StakingCreateIntentError>> {
     const { params } = _params;
@@ -582,7 +582,7 @@ export class StakingService {
   }
 
   /** Redeems xSoda immediately via the StakingRouter at the cost of slippage (preview with `getInstantUnstakeRatio`). */
-  public async instantUnstake<K extends SpokeChainKey>(
+  public async instantUnstake<K extends Keys>(
     _params: InstantUnstakeAction<K, false>,
   ): Promise<Result<TxHashPair, StakingOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -644,7 +644,7 @@ export class StakingService {
     );
   }
 
-  async createInstantUnstakeIntent<K extends SpokeChainKey, Raw extends boolean>(
+  async createInstantUnstakeIntent<K extends Keys, Raw extends boolean>(
     _params: InstantUnstakeAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>, StakingCreateIntentError>> {
     const { params } = _params;
@@ -738,7 +738,7 @@ export class StakingService {
   }
 
   /** Claims SODA from an unstake request; preview the post-penalty amount with `getUnstakingInfoWithPenalty`. */
-  public async claim<K extends SpokeChainKey>(
+  public async claim<K extends Keys>(
     _params: ClaimAction<K, false>,
   ): Promise<Result<TxHashPair, StakingOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -800,7 +800,7 @@ export class StakingService {
     );
   }
 
-  async createClaimIntent<K extends SpokeChainKey, Raw extends boolean>(
+  async createClaimIntent<K extends Keys, Raw extends boolean>(
     _params: ClaimAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>, StakingCreateIntentError>> {
     const { params } = _params;
@@ -898,7 +898,7 @@ export class StakingService {
   }
 
   /** Cancels a pending unstake request and re-stakes the SODA as xSoda credited to the hub wallet. */
-  public async cancelUnstake<K extends SpokeChainKey>(
+  public async cancelUnstake<K extends Keys>(
     _params: CancelUnstakeAction<K, false>,
   ): Promise<Result<TxHashPair, StakingOrchestrationError>> {
     return this.config.analytics.trackResult(
@@ -959,7 +959,7 @@ export class StakingService {
     );
   }
 
-  async createCancelUnstakeIntent<K extends SpokeChainKey, Raw extends boolean>(
+  async createCancelUnstakeIntent<K extends Keys, Raw extends boolean>(
     _params: CancelUnstakeAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>, StakingCreateIntentError>> {
     const { params } = _params;

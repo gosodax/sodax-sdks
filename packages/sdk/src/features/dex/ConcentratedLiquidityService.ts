@@ -258,10 +258,10 @@ export interface PoolData {
 
 export type PoolSpokeAssets = { token0: XToken; token1: XToken };
 
-export type ClServiceConstructorParams = {
+export type ClServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: HubProvider;
   config: ConfigService;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
 };
 
 /**
@@ -269,13 +269,13 @@ export type ClServiceConstructorParams = {
  * relay; the unprefixed variants also wait for the hub packet.
  * @namespace SodaxFeatures
  */
-export class ClService {
+export class ClService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly relayerApiEndpoint: HttpUrl;
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  private readonly spoke: SpokeService<Keys>;
 
-  constructor({ hubProvider, config, spoke }: ClServiceConstructorParams) {
+  constructor({ hubProvider, config, spoke }: ClServiceConstructorParams<Keys>) {
     this.config = config;
     this.spoke = spoke;
     this.hubProvider = hubProvider;
@@ -304,7 +304,7 @@ export class ClService {
   }
 
   /** Spoke message carrying Permit2 approvals for both currencies plus `CLPositionManager.mint`. */
-  public async executeSupplyLiquidity<K extends SpokeChainKey, Raw extends boolean>(
+  public async executeSupplyLiquidity<K extends Keys, Raw extends boolean>(
     _params: ClSupplyAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>>> {
     const { params, skipSimulation } = _params;
@@ -443,7 +443,7 @@ export class ClService {
   }
 
   /** No Permit2 approvals here — they are expected to persist from the initial mint. */
-  public async executeIncreaseLiquidity<K extends SpokeChainKey, Raw extends boolean>(
+  public async executeIncreaseLiquidity<K extends Keys, Raw extends boolean>(
     _params: ClLiquidityIncreaseLiquidityAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>>> {
     const { params, skipSimulation } = _params;
@@ -529,7 +529,7 @@ export class ClService {
   }
 
   /** Accumulated fees are collected by the position manager as part of the decrease. */
-  public async executeDecreaseLiquidity<K extends SpokeChainKey, Raw extends boolean>(
+  public async executeDecreaseLiquidity<K extends Keys, Raw extends boolean>(
     _params: ClLiquidityDecreaseLiquidityAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>>> {
     const { params, skipSimulation } = _params;
@@ -630,9 +630,7 @@ export class ClService {
     return calls;
   }
 
-  public async supplyLiquidity<K extends SpokeChainKey>(
-    _params: ClSupplyAction<K, false>,
-  ): Promise<Result<TxHashPair>> {
+  public async supplyLiquidity<K extends Keys>(_params: ClSupplyAction<K, false>): Promise<Result<TxHashPair>> {
     return this.config.analytics.trackResult(
       'dex',
       'supplyLiquidity',
@@ -692,7 +690,7 @@ export class ClService {
     );
   }
 
-  public async increaseLiquidity<K extends SpokeChainKey>(
+  public async increaseLiquidity<K extends Keys>(
     _params: ClLiquidityIncreaseLiquidityAction<K, false>,
   ): Promise<Result<TxHashPair>> {
     return this.config.analytics.trackResult(
@@ -754,7 +752,7 @@ export class ClService {
     );
   }
 
-  public async decreaseLiquidity<K extends SpokeChainKey>(
+  public async decreaseLiquidity<K extends Keys>(
     _params: ClLiquidityDecreaseLiquidityAction<K, false>,
   ): Promise<Result<TxHashPair>> {
     return this.config.analytics.trackResult(
@@ -872,7 +870,7 @@ export class ClService {
   }
 
   /** Harvests hook rewards via `decreaseLiquidity(0)`, which triggers reward accounting only. */
-  public async executeClaimRewards<K extends SpokeChainKey, Raw extends boolean>(
+  public async executeClaimRewards<K extends Keys, Raw extends boolean>(
     _params: ClLiquidityClaimRewardsAction<K, Raw>,
   ): Promise<Result<IntentTxResult<K, Raw>>> {
     const { params, skipSimulation } = _params;
@@ -951,7 +949,7 @@ export class ClService {
     }
   }
 
-  public async claimRewards<K extends SpokeChainKey>(
+  public async claimRewards<K extends Keys>(
     _params: ClLiquidityClaimRewardsAction<K, false>,
   ): Promise<Result<TxHashPair>> {
     return this.config.analytics.trackResult(

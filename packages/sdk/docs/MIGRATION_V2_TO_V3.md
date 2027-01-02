@@ -370,7 +370,7 @@ Inside `@sodax/sdk`, each feature now sits in its own folder beside the chain fo
 
 Two edges changed:
 
-- A `SpokeService` you construct yourself with `new SpokeService({ config, hubProvider })` serves the hub chain only. Reading a chain service on it, such as `spoke.stellar`, throws, and a call for a spoke chain fails, each with an error that names the chain type it was not given. Use `sodax.spoke`, which serves the chain types the instance lists.
+- A `SpokeService` you construct yourself with `new SpokeService({ config, hubProvider })` serves the hub chain only. Reading a chain service on it, such as `spoke.stellar`, throws, and a call for a spoke chain fails, each with an error that names the chain type it was not given. Its type is still `SpokeService`, a spoke for every chain, so the compiler does not refuse such a call. Use `sodax.spoke`, which serves the chain types the instance lists and is typed for them.
 - `sodax.moneyMarket.isAllowanceValid` with a recipient on Stellar (`dstChainKey` and `dstAddress`) gives the same answer from the same Horizon request. When that request fails, the `cause` of the `ALLOWANCE_CHECK_FAILED` error is a plain `Error`, such as `Stellar account … does not exist`, instead of the Stellar library's error class.
 
 ## `new Sodax` takes `chains` and `features`
@@ -542,14 +542,31 @@ const options: SodaxOptions<typeof chains, typeof features> = {
 function quote(sodax: Sodax<typeof chains, typeof features>) {}
 ```
 
+- An instance type is exact. `Sodax<typeof chains, typeof features>` takes an instance made from those two records, and refuses one that lists more chain types, such as `Sodax` with no arguments. Code shared between apps takes the feature service typed for the chains it calls, such as `SwapService<ListedChainKey<typeof sodax>>`: it accepts the service of an instance that lists at least those chains. `SwapService` with no argument, as v2 code wrote it, is the service of an instance that lists everything.
 - `SodaxOptions` is defined by `@sodax/sdk` and re-exported by `@sodax/dapp-kit`. `@sodax/types` no longer exports it, nor `SwapsClientOptions` and `BridgeClientOptions`.
 - Chain settings are typed for their chain. A key that belongs to another chain, or a plain `string` where the chain wants an `http://` or `https://` URL, compiled in v2 and is an error now.
 
 ### What is not listed
 
-- Reading a feature or chain service that is not listed, such as `sodax.moneyMarket` or `sodax.spoke.solana`, is a compile error, and at run time it throws with the import line to add.
-- A call that would act on a chain whose chain type is not listed returns `VALIDATION_FAILED` before any request, with `context.reason` set to `chain-not-listed` and `context.nextAction` giving the fix. `isListedChainKey(sodax, chainKey)` says whether an instance acts on a chain.
+- Reading a feature or chain service that is not listed, such as `sodax.moneyMarket` or `sodax.spoke.solana`, is a compile error, and at run time it throws with the import line to add. So the spoke of an instance that leaves a chain type out is not the class `SpokeService`: code that takes it types it `typeof sodax.spoke`. An `instanceof SpokeService` check on it types it as a spoke for every chain, so the compiler stops refusing a chain that is not listed and the call is refused at run time.
+- A parameter that names the chain a call acts on accepts the chains of the listed chain types and the hub, so starting a swap on a Solana chain is a compile error on an instance that lists `evm`. A parameter that names where a call delivers accepts every chain. An instance made from `@sodax/sdk/all`, and `Sodax` written as a type with no arguments, accept every chain key, so v2 code compiles unchanged against them, with the one exception under [A leverage yield payload carries its chain](#a-leverage-yield-payload-carries-its-chain).
+- A chain key typed `SpokeChainKey`, from a route or a selector, is narrowed with `isListedChainKey(sodax, chainKey)` before a call acts on it. `ListedChainKey<typeof sodax>` is the type of the chain keys an instance acts on: params typed for any chain key, such as `SwapActionParams<SpokeChainKey>`, are refused, so type what the app holds by it, as in `SwapActionParams<ListedChainKey<typeof sodax>>`. See [The chains a call acts on](https://github.com/gosodax/sodax-sdks/blob/main/packages/sdk/docs/CONFIGURE_SDK.md#the-chains-a-call-acts-on).
+- A call from JavaScript, or with a chain key the compiler cannot see through, that would act on a chain whose chain type is not listed is refused before any request. A feature method returns `VALIDATION_FAILED`, on its own or as the `cause` of the method's own error code, with `context.reason` set to `chain-not-listed` and `context.nextAction` giving the fix. A `sodax.spoke` method fails with an `Error` that names the chain type to add.
+- `getDetailedStatus` on swaps, bridge and leverage yield takes a source on an MPC-relay chain only when that chain type is listed, because the record is read through the chain type. On an instance that does not list it the call is a compile error. From JavaScript it returns `LOOKUP_FAILED` when the read reaches that record, which on swaps and leverage yield is after the backend was asked. A source on any other chain is accepted as before.
 - `sponsoring` needs `stellar` beside it.
+
+### A leverage yield payload carries its chain
+
+`sodax.leverageYield.deposit` and `withdraw` return a payload typed for the chain key they were given, where v2 typed it for every chain key. A call that takes the payload, or its `params`, then asks for the wallet provider of that chain, as every other feature does. `sodax.leverageYield.vaultSwap` and `vaultSwapWithApproval` are two such calls, and `sodax.swaps.isAllowanceValid` with the payload's `params` is another. One call shape stops compiling, on every instance: the chain key is typed narrower than `SpokeChainKey`, as a literal or as the keys of one chain family such as `EvmChainKey`, and the wallet provider is typed for every chain.
+
+```typescript
+const built = await sodax.leverageYield.deposit({ srcChainKey: ChainKeys.BASE_MAINNET, ...rest });
+if (built.ok) await sodax.leverageYield.vaultSwap({ ...built.value, walletProvider });
+// v2: `walletProvider` could be typed for any chain.
+// v3: type it for the chain, as `IEvmWalletProvider` or `GetWalletProviderType<typeof ChainKeys.BASE_MAINNET>`.
+```
+
+Code that holds the chain key as `SpokeChainKey` gets the v2 payload and compiles unchanged.
 
 ### Moved names
 

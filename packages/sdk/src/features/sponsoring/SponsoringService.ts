@@ -1,4 +1,10 @@
-import { ChainKeys, type IStellarWalletProvider, type Result, type StellarSponsorConfig } from '@sodax/types';
+import {
+  ChainKeys,
+  type IStellarWalletProvider,
+  type Result,
+  type StellarChainKey,
+  type StellarSponsorConfig,
+} from '@sodax/types';
 import type * as Horizon from '@sodax/stellar-sdk/horizon';
 
 import type { BackendApiService } from '../../backendApi/BackendApiService.js';
@@ -82,9 +88,19 @@ export type ActivateStellarAccountResult =
 
 type ConfigCacheEntry = { value: StellarSponsorConfig; expiresAt: number };
 
+/**
+ * The Stellar service of a spoke that acts on Stellar: the class, or `sodax.spoke` of an instance that lists it.
+ * `getLimit` is a property here, which is compared in one direction where a method is compared in both.
+ */
+type StellarSpoke = Pick<SpokeService, 'stellar'> & {
+  getLimit: (token: string, chainKey: StellarChainKey) => unknown;
+};
+
+type SponsoringDeps<Spoke = SpokeService> = { config: ConfigService; spoke: Spoke; api: BackendApiService };
+
 export class SponsoringService {
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  private readonly spoke: StellarSpoke;
   private readonly api: BackendApiService;
 
   /** Keyed by base URL to isolate deployment-specific sponsor config. */
@@ -94,7 +110,10 @@ export class SponsoringService {
   private baseReserveCache: { value: bigint; expiresAt: number } | undefined;
   private inflightBaseReserve: Promise<bigint> | undefined;
 
-  constructor(deps: { config: ConfigService; spoke: SpokeService; api: BackendApiService }) {
+  /** Reads the Stellar service alone, so a spoke typed for fewer chains fits where Stellar is among them. */
+  constructor(deps: SponsoringDeps<StellarSpoke>);
+  constructor(deps: SponsoringDeps);
+  constructor(deps: SponsoringDeps<StellarSpoke>) {
     this.config = deps.config;
     this.spoke = deps.spoke;
     this.api = deps.api;

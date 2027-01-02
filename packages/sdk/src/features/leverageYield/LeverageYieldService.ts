@@ -23,6 +23,7 @@ import {
   type IntentDeliveryInfo,
   assertMpcPayoutAboveMinimum,
 } from '../../shared/index.js';
+import type { WithHub } from '../../shared/types/spoke-types.js';
 import type { HubProvider, TxHashPair } from '../../shared/types/types.js';
 import {
   DEFAULT_RELAY_TX_TIMEOUT,
@@ -347,10 +348,10 @@ export type LeverageYieldEffectiveApr = LeverageYieldApr & {
 };
 
 /** Swap any solver token on `srcChainKey` into lsoda* shares in the hub wallet; spread into `swaps.swap()`. */
-export type LeverageYieldSwapDepositParams = {
+export type LeverageYieldSwapDepositParams<K extends SpokeChainKey = SpokeChainKey> = {
   /** Its address doubles as the lsoda* token. */
   vault: Address;
-  srcChainKey: SpokeChainKey;
+  srcChainKey: K;
   srcAddress: string;
   inputToken: string;
   /** Input-token decimals. */
@@ -366,11 +367,11 @@ export type LeverageYieldSwapDepositParams = {
 };
 
 /** Swap lsoda* shares from the hub wallet back to any token; carries `hubWalletSwap: true` for `swaps.swap()`. */
-export type LeverageYieldSwapWithdrawParams = {
+export type LeverageYieldSwapWithdrawParams<K extends SpokeChainKey = SpokeChainKey> = {
   /** Its address doubles as the lsoda* token. */
   vault: Address;
   /** Chain the `sendMessage` is signed from (drives hub-wallet derivation). */
-  srcChainKey: SpokeChainKey;
+  srcChainKey: K;
   srcAddress: string;
   dstChainKey: SpokeChainKey;
   outputToken: string;
@@ -394,9 +395,9 @@ export type LeverageYieldQuoteParams = SolverIntentQuoteRequest & {
 };
 
 /** Built by `deposit` / `withdraw`; spread into `vaultSwap` with a wallet provider. */
-export type LeverageYieldSwapPayload = {
+export type LeverageYieldSwapPayload<K extends SpokeChainKey = SpokeChainKey> = {
   /** No `refundAddress`: a vault swap refunds to `srcAddress`. */
-  params: Omit<CreateIntentParams, 'refundAddress'>;
+  params: Omit<CreateIntentParams<K>, 'refundAddress'>;
   hubWalletSwap?: true;
   /** Override only; when absent the configured leverage-yield fee still applies in both directions. */
   partnerFee?: PartnerFee;
@@ -457,10 +458,10 @@ export type LeverageYieldAllowanceParams = {
   owner: Address;
 };
 
-export type LeverageYieldServiceConstructorParams = {
+export type LeverageYieldServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   hubProvider: HubProvider;
   config: ConfigService;
-  spoke: SpokeService;
+  spoke: SpokeService<WithHub<Keys>>;
   backendApi: BackendApiService;
 };
 
@@ -468,10 +469,11 @@ export type LeverageYieldServiceConstructorParams = {
  * Treats lsoda* vault shares as solver-tradeable tokens: deposits and withdrawals are intents run by `vaultSwap`,
  * keeping vault concerns off the generic swap surface. `getEffectiveApr` is LSD-aware; `getApr` is AAVE-only.
  */
-export class LeverageYieldService {
+export class LeverageYieldService<in Keys extends SpokeChainKey = SpokeChainKey> {
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  /** Typed for the listed chains and the hub, which every instance acts on. */
+  private readonly spoke: SpokeService<WithHub<Keys>>;
   private readonly backendApi: BackendApiService;
 
   /** Read live off `ConfigService` so config and behavior can never disagree. Default ON. */
@@ -479,7 +481,7 @@ export class LeverageYieldService {
     return this.config.leverageYieldUseBackendSubmitTx;
   }
 
-  constructor({ hubProvider, config, spoke, backendApi }: LeverageYieldServiceConstructorParams) {
+  constructor({ hubProvider, config, spoke, backendApi }: LeverageYieldServiceConstructorParams<Keys>) {
     this.hubProvider = hubProvider;
     this.config = config;
     this.spoke = spoke;
@@ -569,9 +571,9 @@ export class LeverageYieldService {
   }
 
   /** Payload for a deposit (any token -> lsoda*), delivered to the user's hub wallet so `withdraw` can spend it. */
-  public async deposit(
-    params: LeverageYieldSwapDepositParams,
-  ): Promise<Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
+  public async deposit<K extends SpokeChainKey>(
+    params: LeverageYieldSwapDepositParams<K>,
+  ): Promise<Result<LeverageYieldSwapPayload<K>, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'deposit' satisfies LeverageYieldAction };
     try {
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
@@ -624,9 +626,9 @@ export class LeverageYieldService {
    * Payload for a withdraw (lsoda* -> any token) with `hubWalletSwap: true`. Charged too: the fee comes out of
    * `inputAmount`, so the receiver accrues lsoda* shares rather than the output token.
    */
-  public async withdraw(
-    params: LeverageYieldSwapWithdrawParams,
-  ): Promise<Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
+  public async withdraw<K extends SpokeChainKey>(
+    params: LeverageYieldSwapWithdrawParams<K>,
+  ): Promise<Result<LeverageYieldSwapPayload<K>, LeverageYieldCreateIntentError | LeverageYieldLookupError>> {
     const baseCtx = { srcChainKey: params.srcChainKey, action: 'withdraw' satisfies LeverageYieldAction };
     try {
       leverageYieldInvariant(!isMpcRelayChainKey(params.srcChainKey), MPC_RELAY_UNSUPPORTED_MESSAGE, {
@@ -678,7 +680,7 @@ export class LeverageYieldService {
    * Creates the intent on the source chain without notifying the solver. For a manual flow, relay `relayData`
    * then call {@link LeverageYieldService.notifySolver} with the hub-side intent tx hash.
    */
-  public async createVaultIntent<K extends SpokeChainKey, Raw extends boolean>(
+  public async createVaultIntent<K extends Keys, Raw extends boolean>(
     _params: VaultSwapActionParams<K, Raw>,
   ): Promise<Result<CreateVaultIntentResult<K, Raw>, LeverageYieldCreateIntentError>> {
     // `swaps.partnerFee` deliberately does NOT apply to vault intents.
@@ -915,7 +917,7 @@ export class LeverageYieldService {
    * End-to-end vault swap: create intent, verify, relay to the hub (skipped from the hub), notify the solver.
    * An MPC-relay payout is released after the fill; `sodax.swaps.waitForIntentDelivery` waits for it.
    */
-  public async vaultSwap<K extends SpokeChainKey>(
+  public async vaultSwap<K extends Keys>(
     _params: VaultSwapActionParams<K, false>,
   ): Promise<Result<VaultSwapResponse, LeverageYieldSwapError>> {
     const { params } = _params;
@@ -965,7 +967,7 @@ export class LeverageYieldService {
    * Which approval path {@link vaultSwapWithApproval} would take; read-only. A withdraw (`hubWalletSwap`) is
    * always `'not-required'`; `'atomic-batch'` needs an EVM spoke source and an EIP-5792 wallet.
    */
-  public async getApprovalStrategy<K extends SpokeChainKey>(
+  public async getApprovalStrategy<K extends Keys>(
     _params: VaultSwapWithApprovalParams<K>,
   ): Promise<Result<ApprovalStrategy, ApprovalStrategyError>> {
     const { params, walletProvider, hubWalletSwap, allowAccountUpgrade = true } = _params;
@@ -999,7 +1001,7 @@ export class LeverageYieldService {
    * {@link vaultSwap} with the deposit's approval folded in (one atomic batch on EIP-5792 wallets). A batch the user
    * saw is never resent; on {@link ATOMIC_BATCH_UNCONFIRMED} call again with `resumeBatchId` / `resumeBatchCallCount`.
    */
-  public async vaultSwapWithApproval<K extends SpokeChainKey>(
+  public async vaultSwapWithApproval<K extends Keys>(
     _params: VaultSwapWithApprovalParams<K>,
   ): Promise<Result<VaultSwapWithApprovalResponse, VaultSwapWithApprovalError>> {
     const { params } = _params;
@@ -1063,7 +1065,7 @@ export class LeverageYieldService {
   }
 
   /** Approve + deposit as one EIP-5792 batch (`[reset?, approve, deposit]`); the batch tx hash is the intent tx. */
-  private async createVaultIntentInAtomicBatch<K extends SpokeChainKey>(
+  private async createVaultIntentInAtomicBatch<K extends Keys>(
     _params: VaultSwapActionParams<K, false>,
   ): Promise<Result<CreateVaultIntentResult<K, false>, VaultSwapWithApprovalError>> {
     const { params, walletProvider, extras, skipSimulation, partnerFee } = _params;
@@ -1178,7 +1180,7 @@ export class LeverageYieldService {
     };
   }
 
-  private async approveThenCreateVaultIntent<K extends SpokeChainKey>(
+  private async approveThenCreateVaultIntent<K extends Keys>(
     _params: VaultSwapActionParams<K, false>,
     validated = false,
   ): Promise<Result<CreateVaultIntentResult<K, false>, VaultSwapWithApprovalError>> {
@@ -1235,9 +1237,7 @@ export class LeverageYieldService {
     };
   }
 
-  private async isDepositAllowanceValid<K extends SpokeChainKey>(
-    params: CreateIntentParams<K>,
-  ): Promise<Result<boolean>> {
+  private async isDepositAllowanceValid<K extends Keys>(params: CreateIntentParams<K>): Promise<Result<boolean>> {
     try {
       this.spoke.assertListed(params.srcChainKey, leverageYieldInvariant, { field: 'srcChainKey' });
       const { approval } = this.spoke.ask(params.srcChainKey);
@@ -1270,7 +1270,7 @@ export class LeverageYieldService {
   }
 
   /** Backend submit-tx when enabled, falling back to {@link fallbackVaultSwapSteps} on any non-success. */
-  private async completeVaultSwap<K extends SpokeChainKey>(
+  private async completeVaultSwap<K extends Keys>(
     _params: VaultSwapActionParams<K, false>,
     created: CreateVaultIntentResult<K, false>,
   ): Promise<Result<VaultSwapResponse, LeverageYieldSwapError>> {
@@ -1292,7 +1292,7 @@ export class LeverageYieldService {
   }
 
   /** Client-side completion: verify, relay to the hub (unless the source is the hub), notify the solver. */
-  private async fallbackVaultSwapSteps<K extends SpokeChainKey>(
+  private async fallbackVaultSwapSteps<K extends Keys>(
     _params: VaultSwapActionParams<K, false>,
     created: CreateVaultIntentResult<K, false>,
     timeoutMs: number,
@@ -1559,7 +1559,7 @@ export class LeverageYieldService {
    * solver answer via the relayed hub tx. A rejected API key is surfaced, not routed. `config.apiKey` keys every leg.
    */
   public async getDetailedStatus(
-    params: DetailedLeverageYieldStatusKey,
+    params: DetailedLeverageYieldStatusKey<Keys>,
     config?: RequestOverrideConfig,
   ): Promise<Result<DetailedLeverageYieldStatus, LeverageYieldDetailedStatusError>> {
     try {
@@ -1607,7 +1607,7 @@ export class LeverageYieldService {
 
   /** Hub tx the solver is keyed on: the source tx on the hub, else from the delivered relay packet / MPC record. */
   private async resolveHubTxHash(
-    key: DetailedLeverageYieldStatusKey,
+    key: DetailedLeverageYieldStatusKey<Keys>,
     backendAnswered: boolean,
   ): Promise<Result<Hex, LeverageYieldDetailedStatusError>> {
     let hubTxHash: string = key.srcTxHash;
@@ -2658,7 +2658,7 @@ export class LeverageYieldService {
   }
 
   /** Spender is the user's hub wallet on the hub and the asset manager on an EVM spoke; Stellar checks the trustline. */
-  public async isPositionFundingAllowanceValid<K extends SpokeChainKey>(params: {
+  public async isPositionFundingAllowanceValid<K extends Keys>(params: {
     srcChainKey: K;
     srcAddress: string;
     token: string;
@@ -2680,7 +2680,7 @@ export class LeverageYieldService {
   }
 
   /** Waits for the approval to land, so an immediate allowance re-read doesn't prompt a second approval. */
-  public async approvePositionFunding<K extends SpokeChainKey>(params: {
+  public async approvePositionFunding<K extends Keys>(params: {
     srcChainKey: K;
     srcAddress: string;
     token: string;
@@ -2742,7 +2742,7 @@ export class LeverageYieldService {
    * `dstChainTxHash` via {@link notifySolver} or the intent expires and the deposit comes back.
    * @experimental Off-hub (spoke) origins are unverified on mainnet; MPC-relay chains are refused.
    */
-  public async openPosition<K extends SpokeChainKey>(
+  public async openPosition<K extends Keys>(
     _params: SpokeExecActionParams<K, false, OpenPositionParams<K>>,
   ): Promise<Result<TxHashPair, LeverageYieldSwapError | LeverageYieldLookupError>> {
     return this.runPositionOpen(_params, 'openPosition', (owner, params) =>
@@ -2754,7 +2754,7 @@ export class LeverageYieldService {
    * Debt-token variant of {@link openPosition}; reverts `DebtSideHookUnavailable` without a debt-side hook.
    * @experimental Off-hub (spoke) origins are unverified on mainnet; MPC-relay chains are refused.
    */
-  public async openPositionFromDebtToken<K extends SpokeChainKey>(
+  public async openPositionFromDebtToken<K extends Keys>(
     _params: SpokeExecActionParams<K, false, OpenPositionFromDebtTokenParams<K>>,
   ): Promise<Result<TxHashPair, LeverageYieldSwapError | LeverageYieldLookupError>> {
     return this.runPositionOpen(_params, 'openPositionFromDebtToken', (owner, params) =>
@@ -2762,7 +2762,7 @@ export class LeverageYieldService {
     );
   }
 
-  private async runPositionOpen<K extends SpokeChainKey, P extends PositionFundingParams<K>>(
+  private async runPositionOpen<K extends Keys, P extends PositionFundingParams<K>>(
     _params: SpokeExecActionParams<K, false, P>,
     action: Extract<LeverageYieldAction, 'openPosition' | 'openPositionFromDebtToken'>,
     build: (owner: Address, params: P) => Promise<Result<Hex, LeverageYieldLookupError>>,
@@ -2785,7 +2785,7 @@ export class LeverageYieldService {
     );
   }
 
-  private async executePositionOpen<K extends SpokeChainKey, P extends PositionFundingParams<K>>(
+  private async executePositionOpen<K extends Keys, P extends PositionFundingParams<K>>(
     _params: SpokeExecActionParams<K, false, P>,
     action: 'openPosition' | 'openPositionFromDebtToken',
     buildData: (owner: Address, params: P) => Promise<Result<Hex, LeverageYieldLookupError>>,
@@ -2882,7 +2882,7 @@ export class LeverageYieldService {
    * the position is levered; a failed notification is still `ok: true` (see {@link LeveragePositionIntentResult}).
    * @experimental Off-hub (spoke) origins are unverified on mainnet.
    */
-  public async openLeveragePosition<K extends SpokeChainKey>(
+  public async openLeveragePosition<K extends Keys>(
     _params:
       | ({ side?: 'collateral' } & SpokeExecActionParams<K, false, OpenPositionParams<K>>)
       | ({ side: 'debt' } & SpokeExecActionParams<K, false, OpenPositionFromDebtTokenParams<K>>),
@@ -2915,7 +2915,7 @@ export class LeverageYieldService {
    * {@link runLeveragePositionOperation} for `withdraw` / `settle` / `cancel`.
    * @experimental Off-hub (spoke) origins are unverified on mainnet.
    */
-  public async submitLeveragePositionIntent<K extends SpokeChainKey>(
+  public async submitLeveragePositionIntent<K extends Keys>(
     _params: SpokeExecActionParams<K, false, PositionOperationParams<K, PositionBatchCall>>,
   ): Promise<Result<LeveragePositionIntentResult, LeverageYieldSwapError>> {
     // Same as `openLeveragePosition`: only this layer sees `notified`.
@@ -2939,7 +2939,7 @@ export class LeverageYieldService {
    * Runs non-intent calls (`withdraw`, `settle`, `cancel`), synchronous on the hub, routed as the hub wallet (`onlyOwner`).
    * @experimental Off-hub (spoke) origins are unverified on mainnet, especially exits/cancels back to the spoke.
    */
-  public async runLeveragePositionOperation<K extends SpokeChainKey>(
+  public async runLeveragePositionOperation<K extends Keys>(
     _params: SpokeExecActionParams<K, false, PositionOperationParams<K, PositionDirectCall>>,
   ): Promise<Result<TxHashPair, LeverageYieldSwapError>> {
     return this.operatePosition(_params);
@@ -2953,7 +2953,7 @@ export class LeverageYieldService {
    * `dstChainTxHash` passed to {@link notifySolver}.
    * @experimental Off-hub (spoke) origins are unverified on mainnet; MPC-relay chains are refused.
    */
-  public async operatePosition<K extends SpokeChainKey>(
+  public async operatePosition<K extends Keys>(
     _params: SpokeExecActionParams<K, false, PositionOperationParams<K>>,
   ): Promise<Result<TxHashPair, LeverageYieldSwapError>> {
     return this.config.analytics.trackResult(
@@ -2973,7 +2973,7 @@ export class LeverageYieldService {
     );
   }
 
-  private async executePositionOperation<K extends SpokeChainKey>(
+  private async executePositionOperation<K extends Keys>(
     _params: SpokeExecActionParams<K, false, PositionOperationParams<K>>,
   ): Promise<Result<TxHashPair, LeverageYieldSwapError>> {
     const { params, timeout = DEFAULT_RELAY_TX_TIMEOUT } = _params;
@@ -3024,7 +3024,7 @@ export class LeverageYieldService {
   }
 
   /** Verifies the source tx and, off the hub, relays it and waits for the hub side. */
-  private async settleHubWalletMessage<K extends SpokeChainKey>(
+  private async settleHubWalletMessage<K extends Keys>(
     srcTxHash: string,
     relayData: RelayExtraData,
     baseCtx: { srcChainKey: K; action: LeverageYieldAction },

@@ -121,10 +121,10 @@ export type GetUserIntentParams = {
   toToken: Address;
 };
 
-export type PartnerFeeClaimServiceConstructorParams = {
+export type PartnerFeeClaimServiceConstructorParams<Keys extends SpokeChainKey = SpokeChainKey> = {
   config: ConfigService;
   hubProvider: HubProvider;
-  spoke: SpokeService;
+  spoke: SpokeService<Keys>;
 };
 
 export type IntentAutoSwapResult = {
@@ -140,10 +140,13 @@ export type IntentAutoSwapResult = {
 export class PartnerFeeClaimService {
   private readonly hubProvider: HubProvider;
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  private readonly spoke: SpokeService<HubChainKey>;
   private readonly protocolIntentsContract: Address;
 
-  public constructor({ config, hubProvider, spoke }: PartnerFeeClaimServiceConstructorParams) {
+  /** Acts on the hub alone, so a spoke typed for fewer chains fits. */
+  public constructor(params: PartnerFeeClaimServiceConstructorParams<HubChainKey>);
+  public constructor(params: PartnerFeeClaimServiceConstructorParams);
+  public constructor({ config, hubProvider, spoke }: PartnerFeeClaimServiceConstructorParams<HubChainKey>) {
     this.config = config;
     this.hubProvider = hubProvider;
     this.spoke = spoke;

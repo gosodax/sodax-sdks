@@ -8,6 +8,7 @@ import type {
   MoneyMarketDefaultConfig,
   MoneyMarketOptions,
   SwapsDefaultConfig,
+  SpokeChainKey,
   SwapsOptions,
 } from '@sodax/types';
 import type { BackendApiService } from '../../backendApi/BackendApiService.js';
@@ -27,16 +28,16 @@ import { type TakesSettings, configurable } from './Configurable.js';
 import type { EvmHubProvider } from './EvmHubProvider.js';
 
 /** Each feature's service, under the name it has on `sodax`. */
-export type FeatureServices = {
-  readonly swaps: SwapService;
-  readonly moneyMarket: MoneyMarketService;
-  readonly dex: DexService;
-  readonly migration: MigrationService;
-  readonly bridge: BridgeService;
-  readonly staking: StakingService;
+export type FeatureServices<Keys extends SpokeChainKey = SpokeChainKey> = {
+  readonly swaps: SwapService<Keys>;
+  readonly moneyMarket: MoneyMarketService<Keys>;
+  readonly dex: DexService<Keys>;
+  readonly migration: MigrationService<Keys>;
+  readonly bridge: BridgeService<Keys>;
+  readonly staking: StakingService<Keys>;
   readonly partners: PartnerService;
-  readonly recovery: RecoveryService;
-  readonly leverageYield: LeverageYieldService;
+  readonly recovery: RecoveryService<Keys>;
+  readonly leverageYield: LeverageYieldService<Keys>;
   readonly sponsoring: SponsoringService;
 };
 

@@ -313,6 +313,8 @@ export { CancelIntentParams };
 export { CancelUnstakeAction };
 export { CancelUnstakeParams };
 export { ChainEntries };
+export { ChainEntry };
+export { ChainKeysOf };
 export { ClClaimRewardsParams };
 export { ClDecreaseLiquidityParams };
 export { ClGetPoolDataParams };
@@ -395,7 +397,9 @@ export { EvmWithdrawAssetDataParams };
 export { ExecuteMsg };
 export { ExpectedDepositTransfer };
 export { FeatureEntries };
+export { FeatureEntry };
 export { FeatureInvariant };
+export { FeatureServices };
 export { FeeData };
 export { FeeTokenApproveAction };
 export { FeeTokenApproveParams };
@@ -501,6 +505,7 @@ export { LeverageYieldSwapErrorCode };
 export { LeverageYieldSwapPayload };
 export { LeverageYieldSwapWithdrawParams };
 export { LimitOrderActionParams };
+export { ListedChainKey };
 export { LookupErrorCode };
 export { MAX_SAFE_NONCE };
 export { MapRelayFailureCtx };
@@ -718,6 +723,7 @@ export { StakingOrchestrationErrorCode };
 export { StakingParamsUnion };
 export { StakingServiceConstructorParams };
 export { State };
+export { StatusSourceChainKey };
 export { StellarAccountStatus };
 export { StellarDestinationReadiness };
 export { SubmitTxParams };
@@ -785,6 +791,7 @@ export { WaitForTxReceiptReturnType };
 export { WaitUntilIntentExecutedPayload };
 export { WalletBalanceMap };
 export { WalletSimulationParams };
+export { WithHub };
 export { WithdrawHubAssetAction };
 export { WithdrawHubAssetParams };
 export { WithdrawInfo };
@@ -1638,24 +1645,24 @@ class Asset {
     toString(): string;
     static compare(assetA: Asset, assetB: Asset): -1 | 0 | 1;
 }
-class AssetService {
+class AssetService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly relayerApiEndpoint: import('@sodax/types').HttpUrl;
     readonly hubProvider: HubProvider;
-    readonly spoke: SpokeService;
+    readonly spoke: SpokeService<Keys>;
     readonly config: ConfigService;
     readonly concentratedLiquidityConfig: import('@sodax/types').ConcentratedLiquidityConfig;
-    constructor({ config, hubProvider, spoke }: AssetServiceConstructorParams);
-    isAllowanceValid<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: AssetDepositAction<K, Raw>): Promise<import('@sodax/types').Result<boolean>>;
-    approve<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: AssetDepositAction<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>>>;
-    executeDeposit<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: AssetDepositAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'deposit'>>>;
-    executeWithdraw<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: AssetWithdrawAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'sendMessage'>>>;
+    constructor({ config, hubProvider, spoke }: AssetServiceConstructorParams<Keys>);
+    isAllowanceValid<K extends Keys, Raw extends boolean>(_params: AssetDepositAction<K, Raw>): Promise<import('@sodax/types').Result<boolean>>;
+    approve<K extends Keys, Raw extends boolean>(_params: AssetDepositAction<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>>>;
+    executeDeposit<K extends Keys, Raw extends boolean>(_params: AssetDepositAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'deposit'>>>;
+    executeWithdraw<K extends Keys, Raw extends boolean>(_params: AssetWithdrawAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'sendMessage'>>>;
     isSodaAsXSodaInPool({ chainId, asset, poolToken }: {
         chainId: import('@sodax/types').SpokeChainKey;
         asset: import('@sodax/types').OriginalAssetAddress;
         poolToken: import('viem').Address;
     }): boolean;
-    deposit<K extends import('@sodax/types').SpokeChainKey>(_params: AssetDepositAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
-    withdraw<K extends import('@sodax/types').SpokeChainKey>(_params: AssetWithdrawAction<K, false>): Promise<import('@sodax/types').Result<OutboundSettlement<K>>>;
+    deposit<K extends Keys>(_params: AssetDepositAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
+    withdraw<K extends Keys>(_params: AssetWithdrawAction<K, false>): Promise<import('@sodax/types').Result<OutboundSettlement<K>>>;
     getTokenWrapAction(address: import('@sodax/types').OriginalAssetAddress, spokeChainId: import('@sodax/types').SpokeChainKey, amount: bigint, poolToken: import('viem').Address, recipient: import('viem').Address): Promise<import('@sodax/types').EvmContractCall[]>;
     getTokenUnwrapAction(dstChainKey: import('@sodax/types').SpokeChainKey, address: import('@sodax/types').OriginalAssetAddress, amount: bigint, userAddress: import('viem').Address, recipient: import('viem').Hex): Promise<import('@sodax/types').EvmContractCall[]>;
     getWrappedAmount(dexToken: import('viem').Address, assetAmount: bigint): Promise<import('@sodax/types').Result<bigint>>;
@@ -1786,23 +1793,23 @@ class BridgeApiService implements ResultifiedBridgeApiV2 {
     getBaseURL(): string;
     getTimeout(): number;
 }
-class BridgeService {
+class BridgeService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly hubProvider: HubProvider;
     readonly config: ConfigService;
-    readonly spoke: SpokeService;
+    readonly spoke: SpokeService<Keys>;
     readonly backendApi: BackendApiService;
     get useBackendSubmitTx(): boolean;
-    constructor({ hubProvider, config, spoke, backendApi }: BridgeServiceConstructorParams);
+    constructor({ hubProvider, config, spoke, backendApi }: BridgeServiceConstructorParams<Keys>);
     getFee(inputAmount: bigint, partnerFee?: import('@sodax/types').PartnerFee | undefined): bigint;
-    isAllowanceValid<S extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: BridgeParams<S, Raw>): Promise<import('@sodax/types').Result<boolean, BridgeAllowanceCheckError>>;
-    approve<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: BridgeParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>, BridgeApproveError>>;
-    buildApproveTxs<K extends import('@sodax/types').SpokeChainKey>(_params: BridgeParams<K, true>): Promise<import('@sodax/types').Result<ApprovalTxs<K>, BridgeApproveError>>;
-    bridge<K extends import('@sodax/types').SpokeChainKey>(_params: BridgeParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair, BridgeOrchestrationError>>;
-    getApprovalStrategy<K extends import('@sodax/types').SpokeChainKey>(_params: BridgeWithApprovalParams<K>): Promise<import('@sodax/types').Result<ApprovalStrategy, BridgeAllowanceCheckError>>;
-    bridgeWithApproval<K extends import('@sodax/types').SpokeChainKey>(_params: BridgeWithApprovalParams<K>): Promise<import('@sodax/types').Result<BridgeWithApprovalResponse, BridgeWithApprovalError>>;
-    createBridgeIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: BridgeParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'deposit'>, BridgeCreateIntentError>>;
+    isAllowanceValid<S extends Keys, Raw extends boolean>(_params: BridgeParams<S, Raw>): Promise<import('@sodax/types').Result<boolean, BridgeAllowanceCheckError>>;
+    approve<K extends Keys, Raw extends boolean>(_params: BridgeParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>, BridgeApproveError>>;
+    buildApproveTxs<K extends Keys>(_params: BridgeParams<K, true>): Promise<import('@sodax/types').Result<ApprovalTxs<K>, BridgeApproveError>>;
+    bridge<K extends Keys>(_params: BridgeParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair, BridgeOrchestrationError>>;
+    getApprovalStrategy<K extends Keys>(_params: BridgeWithApprovalParams<K>): Promise<import('@sodax/types').Result<ApprovalStrategy, BridgeAllowanceCheckError>>;
+    bridgeWithApproval<K extends Keys>(_params: BridgeWithApprovalParams<K>): Promise<import('@sodax/types').Result<BridgeWithApprovalResponse, BridgeWithApprovalError>>;
+    createBridgeIntent<K extends Keys, Raw extends boolean>(_params: BridgeParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'deposit'>, BridgeCreateIntentError>>;
     buildBridgeData(params: CreateBridgeIntentParams, srcToken: import('@sodax/types').XToken, dstToken: import('@sodax/types').XToken, partnerFee: import('@sodax/types').PartnerFee | undefined): import('@sodax/types').Hex;
-    getDetailedStatus(params: DetailedBridgeStatusKey, config?: RequestOverrideConfig): Promise<import('@sodax/types').Result<DetailedBridgeStatus, BridgeDetailedStatusError>>;
+    getDetailedStatus(params: DetailedBridgeStatusKey<Keys>, config?: RequestOverrideConfig): Promise<import('@sodax/types').Result<DetailedBridgeStatus, BridgeDetailedStatusError>>;
     getBridgeableAmount(from: import('@sodax/types').XToken, to: import('@sodax/types').XToken): Promise<import('@sodax/types').Result<import('@sodax/types').BridgeLimit, BridgeLookupError>>;
     isBridgeable({ from, to, unchecked }: {
         from: import('@sodax/types').XToken;
@@ -1831,20 +1838,20 @@ class CardanoSpokeService implements MpcRelaySettlement {
     getHubReleaseRecord(release: HubRelease): Promise<import('@sodax/types').Result<DepositRecord>>;
     waitForTransactionReceipt(params: WaitForTxReceiptParams<import('@sodax/types').CardanoChainKey>): Promise<import('@sodax/types').Result<WaitForTxReceiptReturnType<import('@sodax/types').CardanoChainKey>>>;
 }
-class ClService {
-    constructor({ hubProvider, config, spoke }: ClServiceConstructorParams);
+class ClService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
+    constructor({ hubProvider, config, spoke }: ClServiceConstructorParams<Keys>);
     getAssetsForPool(srcChainKey: import('@sodax/types').SpokeChainKey, poolKey: import('@sodax/types').PoolKey): PoolSpokeAssets;
-    executeSupplyLiquidity<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: ClSupplyAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>>>;
+    executeSupplyLiquidity<K extends Keys, Raw extends boolean>(_params: ClSupplyAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>>>;
     getMintPositionEvent(hubTxHash: import('@sodax/types').Hash): Promise<import('@sodax/types').Result<ClMintPositionEventLog>>;
-    executeIncreaseLiquidity<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: ClLiquidityIncreaseLiquidityAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>>>;
-    executeDecreaseLiquidity<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: ClLiquidityDecreaseLiquidityAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>>>;
+    executeIncreaseLiquidity<K extends Keys, Raw extends boolean>(_params: ClLiquidityIncreaseLiquidityAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>>>;
+    executeDecreaseLiquidity<K extends Keys, Raw extends boolean>(_params: ClLiquidityDecreaseLiquidityAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>>>;
     permit2Approve(token: import('@sodax/types').Address, contract: import('@sodax/types').Address): import('@sodax/types').EvmContractCall[];
-    supplyLiquidity<K extends import('@sodax/types').SpokeChainKey>(_params: ClSupplyAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
-    increaseLiquidity<K extends import('@sodax/types').SpokeChainKey>(_params: ClLiquidityIncreaseLiquidityAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
-    decreaseLiquidity<K extends import('@sodax/types').SpokeChainKey>(_params: ClLiquidityDecreaseLiquidityAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
+    supplyLiquidity<K extends Keys>(_params: ClSupplyAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
+    increaseLiquidity<K extends Keys>(_params: ClLiquidityIncreaseLiquidityAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
+    decreaseLiquidity<K extends Keys>(_params: ClLiquidityDecreaseLiquidityAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
     getPoolRewardConfig(poolKey: import('@sodax/types').PoolKey, publicClient: import('viem').PublicClient): Promise<import('@sodax/types').Result<PoolRewardConfig>>;
-    executeClaimRewards<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: ClLiquidityClaimRewardsAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>>>;
-    claimRewards<K extends import('@sodax/types').SpokeChainKey>(_params: ClLiquidityClaimRewardsAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
+    executeClaimRewards<K extends Keys, Raw extends boolean>(_params: ClLiquidityClaimRewardsAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>>>;
+    claimRewards<K extends Keys>(_params: ClLiquidityClaimRewardsAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
     getPools(): import('@sodax/types').PoolKey[];
     getPoolData(poolKey: import('@sodax/types').PoolKey<'CL'>, publicClient: import('viem').PublicClient): Promise<import('@sodax/types').Result<PoolData>>;
     getPositionInfo(tokenId: bigint, publicClient: import('viem').PublicClient): Promise<import('@sodax/types').Result<ClPositionInfo>>;
@@ -2038,10 +2045,10 @@ class CustomStellarAccount {
     decrementSequenceNumber(): void;
     resetSequenceNumber(): void;
 }
-class DexService {
-    readonly assetService: AssetService;
-    readonly clService: ClService;
-    constructor({ config, hubProvider, spoke }: DexServiceConstructorParams);
+class DexService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
+    readonly assetService: AssetService<Keys>;
+    readonly clService: ClService<Keys>;
+    constructor({ config, hubProvider, spoke }: DexServiceConstructorParams<Keys>);
 }
 class Erc20Service {
     private constructor();
@@ -2267,22 +2274,22 @@ class LeverageYieldApiService implements ResultifiedLeverageYieldApiV2 {
     getBaseURL(): string;
     getTimeout(): number;
 }
-class LeverageYieldService {
+class LeverageYieldService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     get useBackendSubmitTx(): boolean;
-    constructor({ hubProvider, config, spoke, backendApi }: LeverageYieldServiceConstructorParams);
+    constructor({ hubProvider, config, spoke, backendApi }: LeverageYieldServiceConstructorParams<Keys>);
     listVaults(): readonly import('@sodax/types').LeverageYieldVault[];
     getVault(name: string): import('@sodax/types').LeverageYieldVault | undefined;
     getVaultByAddress(address: import('@sodax/types').Address): import('@sodax/types').LeverageYieldVault | undefined;
     getQuote(payload: LeverageYieldQuoteParams): Promise<import('@sodax/types').Result<import('@sodax/types').SolverIntentQuoteResponse, import('@sodax/types').SolverErrorResponse | LeverageYieldLookupError>>;
-    deposit(params: LeverageYieldSwapDepositParams): Promise<import('@sodax/types').Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>>;
-    withdraw(params: LeverageYieldSwapWithdrawParams): Promise<import('@sodax/types').Result<LeverageYieldSwapPayload, LeverageYieldCreateIntentError | LeverageYieldLookupError>>;
-    createVaultIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: VaultSwapActionParams<K, Raw>): Promise<import('@sodax/types').Result<CreateVaultIntentResult<K, Raw>, LeverageYieldCreateIntentError>>;
-    vaultSwap<K extends import('@sodax/types').SpokeChainKey>(_params: VaultSwapActionParams<K, false>): Promise<import('@sodax/types').Result<VaultSwapResponse, LeverageYieldSwapError>>;
-    getApprovalStrategy<K extends import('@sodax/types').SpokeChainKey>(_params: VaultSwapWithApprovalParams<K>): Promise<import('@sodax/types').Result<ApprovalStrategy, ApprovalStrategyError>>;
-    vaultSwapWithApproval<K extends import('@sodax/types').SpokeChainKey>(_params: VaultSwapWithApprovalParams<K>): Promise<import('@sodax/types').Result<VaultSwapWithApprovalResponse, VaultSwapWithApprovalError>>;
+    deposit<K extends import('@sodax/types').SpokeChainKey>(params: LeverageYieldSwapDepositParams<K>): Promise<import('@sodax/types').Result<LeverageYieldSwapPayload<K>, LeverageYieldCreateIntentError | LeverageYieldLookupError>>;
+    withdraw<K extends import('@sodax/types').SpokeChainKey>(params: LeverageYieldSwapWithdrawParams<K>): Promise<import('@sodax/types').Result<LeverageYieldSwapPayload<K>, LeverageYieldCreateIntentError | LeverageYieldLookupError>>;
+    createVaultIntent<K extends Keys, Raw extends boolean>(_params: VaultSwapActionParams<K, Raw>): Promise<import('@sodax/types').Result<CreateVaultIntentResult<K, Raw>, LeverageYieldCreateIntentError>>;
+    vaultSwap<K extends Keys>(_params: VaultSwapActionParams<K, false>): Promise<import('@sodax/types').Result<VaultSwapResponse, LeverageYieldSwapError>>;
+    getApprovalStrategy<K extends Keys>(_params: VaultSwapWithApprovalParams<K>): Promise<import('@sodax/types').Result<ApprovalStrategy, ApprovalStrategyError>>;
+    vaultSwapWithApproval<K extends Keys>(_params: VaultSwapWithApprovalParams<K>): Promise<import('@sodax/types').Result<VaultSwapWithApprovalResponse, VaultSwapWithApprovalError>>;
     notifySolver(request: import('@sodax/types').SolverExecutionRequest): Promise<import('@sodax/types').Result<import('@sodax/types').SolverExecutionResponse, LeverageYieldPostExecutionError>>;
     getIntentStatus(request: import('@sodax/types').SolverIntentStatusRequest): Promise<import('@sodax/types').Result<import('@sodax/types').SolverIntentStatusResponse, LeverageYieldPostExecutionError>>;
-    getDetailedStatus(params: DetailedLeverageYieldStatusKey, config?: RequestOverrideConfig): Promise<import('@sodax/types').Result<DetailedLeverageYieldStatus, LeverageYieldDetailedStatusError>>;
+    getDetailedStatus(params: DetailedLeverageYieldStatusKey<Keys>, config?: RequestOverrideConfig): Promise<import('@sodax/types').Result<DetailedLeverageYieldStatus, LeverageYieldDetailedStatusError>>;
     approve<R extends boolean = false>(params: LeverageYieldApproveParams<R>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<import('@sodax/types').HubChainKey, R>, LeverageYieldApproveError>>;
     isAllowanceValid(params: LeverageYieldAllowanceParams): Promise<import('@sodax/types').Result<boolean, LeverageYieldAllowanceCheckError>>;
     getAsset(vault: import('@sodax/types').Address): Promise<import('@sodax/types').Result<import('@sodax/types').Address, LeverageYieldLookupError>>;
@@ -2367,35 +2374,35 @@ class LeverageYieldService {
     buildOpenPositionFromDebtTokenData(params: OpenPositionFromDebtTokenParams<import('@sodax/types').SpokeChainKey> & {
         owner: import('@sodax/types').Address;
     }): Promise<import('@sodax/types').Result<import('@sodax/types').Hex, LeverageYieldLookupError>>;
-    isPositionFundingAllowanceValid<K extends import('@sodax/types').SpokeChainKey>(params: {
+    isPositionFundingAllowanceValid<K extends Keys>(params: {
         srcChainKey: K;
         srcAddress: string;
         token: string;
         amount: bigint;
     }): Promise<import('@sodax/types').Result<boolean, LeverageYieldAllowanceCheckError>>;
-    approvePositionFunding<K extends import('@sodax/types').SpokeChainKey>(params: {
+    approvePositionFunding<K extends Keys>(params: {
         srcChainKey: K;
         srcAddress: string;
         token: string;
         amount: bigint;
         walletProvider?: import('@sodax/types').GetWalletProviderType<K>;
     }): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, false>, LeverageYieldApproveError>>;
-    openPosition<K extends import('@sodax/types').SpokeChainKey>(_params: import('@sodax/types').SpokeExecActionParams<K, false, OpenPositionParams<K>>): Promise<import('@sodax/types').Result<TxHashPair, LeverageYieldSwapError | LeverageYieldLookupError>>;
-    openPositionFromDebtToken<K extends import('@sodax/types').SpokeChainKey>(_params: import('@sodax/types').SpokeExecActionParams<K, false, OpenPositionFromDebtTokenParams<K>>): Promise<import('@sodax/types').Result<TxHashPair, LeverageYieldSwapError | LeverageYieldLookupError>>;
+    openPosition<K extends Keys>(_params: import('@sodax/types').SpokeExecActionParams<K, false, OpenPositionParams<K>>): Promise<import('@sodax/types').Result<TxHashPair, LeverageYieldSwapError | LeverageYieldLookupError>>;
+    openPositionFromDebtToken<K extends Keys>(_params: import('@sodax/types').SpokeExecActionParams<K, false, OpenPositionFromDebtTokenParams<K>>): Promise<import('@sodax/types').Result<TxHashPair, LeverageYieldSwapError | LeverageYieldLookupError>>;
     resolvePositionFunding(chainKey: import('@sodax/types').SpokeChainKey, token: import('@sodax/types').XToken): import('@sodax/types').Address | undefined;
     getPositionLegQuote(params: {
         inputHubToken: import('@sodax/types').Address;
         outputHubToken: import('@sodax/types').Address;
         amount: bigint;
     }): Promise<import('@sodax/types').Result<PositionLegQuote, import('@sodax/types').SolverErrorResponse | LeverageYieldLookupError>>;
-    openLeveragePosition<K extends import('@sodax/types').SpokeChainKey>(_params: ({
+    openLeveragePosition<K extends Keys>(_params: ({
         side?: 'collateral';
     } & import('@sodax/types').SpokeExecActionParams<K, false, OpenPositionParams<K>>) | ({
         side: 'debt';
     } & import('@sodax/types').SpokeExecActionParams<K, false, OpenPositionFromDebtTokenParams<K>>)): Promise<import('@sodax/types').Result<LeveragePositionIntentResult, LeverageYieldSwapError | LeverageYieldLookupError>>;
-    submitLeveragePositionIntent<K extends import('@sodax/types').SpokeChainKey>(_params: import('@sodax/types').SpokeExecActionParams<K, false, PositionOperationParams<K, PositionBatchCall>>): Promise<import('@sodax/types').Result<LeveragePositionIntentResult, LeverageYieldSwapError>>;
-    runLeveragePositionOperation<K extends import('@sodax/types').SpokeChainKey>(_params: import('@sodax/types').SpokeExecActionParams<K, false, PositionOperationParams<K, PositionDirectCall>>): Promise<import('@sodax/types').Result<TxHashPair, LeverageYieldSwapError>>;
-    operatePosition<K extends import('@sodax/types').SpokeChainKey>(_params: import('@sodax/types').SpokeExecActionParams<K, false, PositionOperationParams<K>>): Promise<import('@sodax/types').Result<TxHashPair, LeverageYieldSwapError>>;
+    submitLeveragePositionIntent<K extends Keys>(_params: import('@sodax/types').SpokeExecActionParams<K, false, PositionOperationParams<K, PositionBatchCall>>): Promise<import('@sodax/types').Result<LeveragePositionIntentResult, LeverageYieldSwapError>>;
+    runLeveragePositionOperation<K extends Keys>(_params: import('@sodax/types').SpokeExecActionParams<K, false, PositionOperationParams<K, PositionDirectCall>>): Promise<import('@sodax/types').Result<TxHashPair, LeverageYieldSwapError>>;
+    operatePosition<K extends Keys>(_params: import('@sodax/types').SpokeExecActionParams<K, false, PositionOperationParams<K>>): Promise<import('@sodax/types').Result<TxHashPair, LeverageYieldSwapError>>;
 }
 class Memo<T extends MemoType = MemoType> {
     constructor(type: MemoType.None, value?: null);
@@ -2416,17 +2423,17 @@ class Memo<T extends MemoType = MemoType> {
     toXDRObject(): Memo_2;
     static fromXDRObject(object: Memo_2): Memo;
 }
-class MigrationService {
+class MigrationService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly bnUSDMigrationService: BnUSDMigrationService;
     readonly hubProvider: HubProvider;
     readonly relayerApiEndpoint: import('@sodax/types').HttpUrl;
     readonly config: ConfigService;
-    readonly spoke: SpokeService;
-    constructor({ hubProvider, config, spoke }: MigrationServiceConstructorParams);
-    isAllowanceValid<K extends import('@sodax/types').SpokeChainKey>(params: MigrationParams<K> | MigrationRevertParams<K>, action: MigrationAction): Promise<import('@sodax/types').Result<boolean, MigrationAllowanceCheckError>>;
-    approve<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: UnifiedBnUSDMigrateAction<K, Raw>, action: MigrationAction): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>, MigrationApproveError>>;
-    migratebnUSD<K extends import('@sodax/types').SpokeChainKey>(_params: UnifiedBnUSDMigrateAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, MigrateOrchestrationError>>;
-    createMigratebnUSDIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: UnifiedBnUSDMigrateAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, MigrationCreateIntentError>>;
+    readonly spoke: SpokeService<Keys>;
+    constructor({ hubProvider, config, spoke }: MigrationServiceConstructorParams<Keys>);
+    isAllowanceValid<K extends Keys>(params: MigrationParams<K> | MigrationRevertParams<K>, action: MigrationAction): Promise<import('@sodax/types').Result<boolean, MigrationAllowanceCheckError>>;
+    approve<K extends Keys, Raw extends boolean>(_params: UnifiedBnUSDMigrateAction<K, Raw>, action: MigrationAction): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>, MigrationApproveError>>;
+    migratebnUSD<K extends Keys>(_params: UnifiedBnUSDMigrateAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, MigrateOrchestrationError>>;
+    createMigratebnUSDIntent<K extends Keys, Raw extends boolean>(_params: UnifiedBnUSDMigrateAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, MigrationCreateIntentError>>;
 }
 class MonadSpokeService implements MpcRelaySettlement {
     constructor(config: ConfigService);
@@ -2484,25 +2491,25 @@ class MoneyMarketDataService {
     formatReserveUSD(params: FormatReserveUSDRequest): FormatReserveUSDResponse;
     formatUserSummary(params: FormatUserSummaryRequest<FormatReserveUSDResponse>): FormatUserSummaryResponse<FormatReserveUSDResponse>;
 }
-class MoneyMarketService {
+class MoneyMarketService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly hubProvider: HubProvider;
     readonly config: ConfigService;
-    readonly spoke: SpokeService;
+    readonly spoke: SpokeService<Keys>;
     readonly relayerApiEndpoint: import('@sodax/types').HttpUrl;
     readonly data: MoneyMarketDataService;
     get partnerFee(): import('@sodax/types').PartnerFee | undefined;
-    constructor({ config, hubProvider, spoke }: MoneyMarketServiceConstructorParams);
-    estimateGas<K extends import('@sodax/types').SpokeChainKey>(params: EstimateGasParams<K>): Promise<import('@sodax/types').Result<import('@sodax/types').GetEstimateGasReturnType<K>, MoneyMarketGasEstimationError>>;
-    isAllowanceValid<K extends import('@sodax/types').SpokeChainKey>(_params: MoneyMarketAllowanceParams<K>): Promise<import('@sodax/types').Result<boolean, MoneyMarketAllowanceCheckError>>;
-    approve<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: MoneyMarketApproveActionParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>, MoneyMarketApproveError>>;
-    supply<K extends import('@sodax/types').SpokeChainKey>(_params: MoneyMarketSupplyActionParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair, MoneyMarketOrchestrationError>>;
-    createSupplyIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: MoneyMarketSupplyActionParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>>;
-    borrow<K extends import('@sodax/types').SpokeChainKey>(_params: MoneyMarketBorrowActionParams<K, false>): Promise<import('@sodax/types').Result<OutboundSettlement<K>, MoneyMarketOrchestrationError>>;
-    createBorrowIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: MoneyMarketBorrowActionParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'sendMessage'>, MoneyMarketCreateIntentError>>;
-    withdraw<K extends import('@sodax/types').SpokeChainKey>(_params: MoneyMarketWithdrawActionParams<K, false>): Promise<import('@sodax/types').Result<OutboundSettlement<K>, MoneyMarketOrchestrationError>>;
-    createWithdrawIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: MoneyMarketWithdrawActionParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'sendMessage'>, MoneyMarketCreateIntentError>>;
-    repay<K extends import('@sodax/types').SpokeChainKey>(_params: MoneyMarketRepayActionParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair, MoneyMarketOrchestrationError>>;
-    createRepayIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: MoneyMarketRepayActionParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>>;
+    constructor({ config, hubProvider, spoke }: MoneyMarketServiceConstructorParams<Keys>);
+    estimateGas<K extends Keys>(params: EstimateGasParams<K>): Promise<import('@sodax/types').Result<import('@sodax/types').GetEstimateGasReturnType<K>, MoneyMarketGasEstimationError>>;
+    isAllowanceValid<K extends Keys>(_params: MoneyMarketAllowanceParams<K>): Promise<import('@sodax/types').Result<boolean, MoneyMarketAllowanceCheckError>>;
+    approve<K extends Keys, Raw extends boolean>(_params: MoneyMarketApproveActionParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>, MoneyMarketApproveError>>;
+    supply<K extends Keys>(_params: MoneyMarketSupplyActionParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair, MoneyMarketOrchestrationError>>;
+    createSupplyIntent<K extends Keys, Raw extends boolean>(_params: MoneyMarketSupplyActionParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>>;
+    borrow<K extends Keys>(_params: MoneyMarketBorrowActionParams<K, false>): Promise<import('@sodax/types').Result<OutboundSettlement<K>, MoneyMarketOrchestrationError>>;
+    createBorrowIntent<K extends Keys, Raw extends boolean>(_params: MoneyMarketBorrowActionParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'sendMessage'>, MoneyMarketCreateIntentError>>;
+    withdraw<K extends Keys>(_params: MoneyMarketWithdrawActionParams<K, false>): Promise<import('@sodax/types').Result<OutboundSettlement<K>, MoneyMarketOrchestrationError>>;
+    createWithdrawIntent<K extends Keys, Raw extends boolean>(_params: MoneyMarketWithdrawActionParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'sendMessage'>, MoneyMarketCreateIntentError>>;
+    repay<K extends Keys>(_params: MoneyMarketRepayActionParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair, MoneyMarketOrchestrationError>>;
+    createRepayIntent<K extends Keys, Raw extends boolean>(_params: MoneyMarketRepayActionParams<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw, 'deposit'>, MoneyMarketCreateIntentError>>;
     buildSupplyData(srcChainKey: import('@sodax/types').SpokeChainKey, fromToken: string, amount: bigint, toHubAddress: import('@sodax/types').Address): import('@sodax/types').Hex;
     buildBorrowData(fromHubAddress: import('@sodax/types').Address, dstAddress: import('@sodax/types').Address, toToken: string, amount: bigint, dstChainKey: import('@sodax/types').SpokeChainKey): import('@sodax/types').Hex;
     buildWithdrawData(fromHubAddress: import('@sodax/types').Address, dstAddress: import('@sodax/types').Address, toToken: string, amount: bigint, dstChainKey: import('@sodax/types').SpokeChainKey): import('@sodax/types').Hex;
@@ -2546,7 +2553,8 @@ class NearSpokeService {
     waitForTransactionReceipt(params: WaitForTxReceiptParams<import('@sodax/types').NearChainKey>): Promise<import('@sodax/types').Result<WaitForTxReceiptReturnType<import('@sodax/types').NearChainKey>>>;
 }
 class PartnerFeeClaimService {
-    constructor({ config, hubProvider, spoke }: PartnerFeeClaimServiceConstructorParams);
+    constructor(params: PartnerFeeClaimServiceConstructorParams<import('@sodax/types').HubChainKey>);
+    constructor(params: PartnerFeeClaimServiceConstructorParams);
     getOriginalAssetAddress(chainId: import('@sodax/types').SpokeChainKey, hubAsset: import('viem').Address): import('@sodax/types').OriginalAssetAddress | undefined;
     getSpokeTokenFromOriginalAssetAddress(chainId: import('@sodax/types').SpokeChainKey, originalAssetAddress: import('@sodax/types').OriginalAssetAddress): import('@sodax/types').XToken | undefined;
     fetchAssetsBalances(queryAddress: string): Promise<import('@sodax/types').Result<Map<string, PartnerFeeClaimAssetBalance>, Error>>;
@@ -2563,7 +2571,8 @@ class PartnerFeeClaimService {
 class PartnerService {
     readonly feeClaim: PartnerFeeClaimService;
     readonly config: ConfigService;
-    constructor({ config, hubProvider, spoke }: PartnerServiceConstructorParams);
+    constructor(params: PartnerServiceConstructorParams<import('@sodax/types').HubChainKey>);
+    constructor(params: PartnerServiceConstructorParams);
 }
 class Permit2Service {
     private constructor();
@@ -2581,10 +2590,10 @@ class Permit2Service {
     static encodeTransferFrom(permit2: import('viem').Address, from: import('viem').Address, to: import('viem').Address, amount: bigint, token: import('viem').Address): import('@sodax/types').EvmContractCall;
     static encodeTransferFromBatch(permit2: import('viem').Address, transferDetails: AllowanceTransferDetails[]): import('@sodax/types').EvmContractCall;
 }
-class RecoveryService {
-    constructor({ config, hubProvider, spoke }: RecoveryServiceConstructorParams);
+class RecoveryService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
+    constructor({ config, hubProvider, spoke }: RecoveryServiceConstructorParams<Keys>);
     fetchHubAssetBalances({ chainKey, srcAddress }: FetchHubAssetBalancesParams): Promise<import('@sodax/types').Result<HubAssetBalance[]>>;
-    withdrawHubAsset<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: WithdrawHubAssetAction<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').SendMessageReturnType<K, Raw>>>;
+    withdrawHubAsset<K extends Keys, Raw extends boolean>(_params: WithdrawHubAssetAction<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').SendMessageReturnType<K, Raw>>>;
 }
 class ScErrorCode extends EnumValue<ScErrorCodeName> {
     static readonly scecArithDomain: ScErrorCode;
@@ -2657,6 +2666,7 @@ class SodaxInstance {
     readonly config: ConfigService;
     readonly hubProvider: HubProvider;
     readonly spoke: SpokeService;
+    readonly '~listedChainKeys': undefined;
     constructor(options: OptionsOf<Chains, Features>);
     initialize(): Promise<import('@sodax/types').Result<void>>;
 }
@@ -2702,7 +2712,7 @@ class SonicSpokeService {
     getWalletBalances(params: GetBalancesParams<import('@sodax/types').SonicChainKey>): Promise<WalletBalanceMap>;
     sendMessage<Raw extends boolean>(params: SendMessageParams<import('@sodax/types').SonicChainKey, Raw>): Promise<import('@sodax/types').TxReturnType<import('@sodax/types').SonicChainKey, Raw>>;
 }
-class SpokeService {
+class SpokeService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly evm: EvmSpokeService;
     readonly sonic: SonicSpokeService;
     readonly injective: InjectiveSpokeService;
@@ -2721,24 +2731,26 @@ class SpokeService {
     readonly cardano: CardanoSpokeService;
     constructor({ config, hubProvider }: SpokeServiceConstructorParams);
     isListed(chainKey: import('@sodax/types').SpokeChainKey): boolean;
-    getSpokeService<C extends import('@sodax/types').SpokeChainKey>(chainKey: C): GetSpokeServiceType<C>;
-    isAllowanceValid(params: SpokeIsAllowanceValidParams): Promise<import('@sodax/types').Result<boolean>>;
-    approve<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(params: SpokeApproveParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>>>;
-    buildApproveTxs<K extends import('@sodax/types').SpokeChainKey>(params: SpokeApproveParams<K, true>): Promise<import('@sodax/types').Result<ApprovalTxs<K>>>;
-    estimateGas<C extends import('@sodax/types').SpokeChainKey>(params: EstimateGasParams<C>): Promise<import('@sodax/types').Result<import('@sodax/types').GetEstimateGasReturnType<C>>>;
+    getSpokeService<C extends Keys>(chainKey: C): GetSpokeServiceType<C>;
+    isAllowanceValid(params: SpokeIsAllowanceValidParams<Keys> & {
+        srcChainKey: Keys;
+    }): Promise<import('@sodax/types').Result<boolean>>;
+    approve<K extends Keys, Raw extends boolean>(params: SpokeApproveParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>>>;
+    buildApproveTxs<K extends Keys>(params: SpokeApproveParams<K, true>): Promise<import('@sodax/types').Result<ApprovalTxs<K>>>;
+    estimateGas<C extends Keys>(params: EstimateGasParams<C>): Promise<import('@sodax/types').Result<import('@sodax/types').GetEstimateGasReturnType<C>>>;
     static encodeTransfer(token: import('@sodax/types').Hex, from: import('@sodax/types').Hex, to: import('@sodax/types').Hex, amount: bigint, data: import('@sodax/types').Hex): import('@sodax/types').Hex;
-    simulateDeposit(params: DepositParams<import('@sodax/types').SpokeChainKey, boolean>): Promise<import('@sodax/types').Result<boolean>>;
+    simulateDeposit(params: DepositParams<Keys, boolean>): Promise<import('@sodax/types').Result<boolean>>;
     simulateRecvMessage(params: WalletSimulationParams): Promise<import('@sodax/types').Result<boolean>>;
-    deposit<K extends import('@sodax/types').SpokeChainKey, R extends boolean>(params: DepositParams<K, R>): Promise<import('@sodax/types').Result<import('@sodax/types').DepositReturnType<K, R>>>;
-    verifyDepositSimulation<C extends import('@sodax/types').SpokeChainKey, R extends boolean>(params: DepositParams<C, R>): Promise<import('@sodax/types').Result<void>>;
-    getDeposit<C extends import('@sodax/types').SpokeChainKey>(params: GetDepositParams<C>): Promise<import('@sodax/types').Result<bigint>>;
-    getWalletBalance<C extends import('@sodax/types').SpokeChainKey>(params: GetBalanceParams<C>): Promise<import('@sodax/types').Result<bigint>>;
-    getWalletBalances<C extends import('@sodax/types').SpokeChainKey>(params: GetBalancesParams<C>): Promise<import('@sodax/types').Result<WalletBalanceMap>>;
-    sendMessage<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(params: SendMessageParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').SendMessageReturnType<K, Raw>>>;
-    verifySimulation<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(params: VerifySimulationParams<K, Raw>): Promise<import('@sodax/types').Result<void>>;
-    getLimit(token: string, chainId: import('@sodax/types').SpokeChainKey): Promise<import('@sodax/types').Result<bigint>>;
-    getAvailable(token: string, chainId: import('@sodax/types').SpokeChainKey): Promise<import('@sodax/types').Result<bigint>>;
-    verifyTxHash(params: VerifyTxHashParams): Promise<import('@sodax/types').Result<boolean>>;
+    deposit<K extends Keys, R extends boolean>(params: DepositParams<K, R>): Promise<import('@sodax/types').Result<import('@sodax/types').DepositReturnType<K, R>>>;
+    verifyDepositSimulation<C extends Keys, R extends boolean>(params: DepositParams<C, R>): Promise<import('@sodax/types').Result<void>>;
+    getDeposit<C extends Keys>(params: GetDepositParams<C>): Promise<import('@sodax/types').Result<bigint>>;
+    getWalletBalance<C extends Keys>(params: GetBalanceParams<C>): Promise<import('@sodax/types').Result<bigint>>;
+    getWalletBalances<C extends Keys>(params: GetBalancesParams<C>): Promise<import('@sodax/types').Result<WalletBalanceMap>>;
+    sendMessage<K extends Keys, Raw extends boolean>(params: SendMessageParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').SendMessageReturnType<K, Raw>>>;
+    verifySimulation<K extends Keys, Raw extends boolean>(params: VerifySimulationParams<K, Raw>): Promise<import('@sodax/types').Result<void>>;
+    getLimit(token: string, chainId: Keys): Promise<import('@sodax/types').Result<bigint>>;
+    getAvailable(token: string, chainId: Keys): Promise<import('@sodax/types').Result<bigint>>;
+    verifyTxHash(params: VerifyTxHashParams<Keys>): Promise<import('@sodax/types').Result<boolean>>;
     settleHubRelease(params: SettleHubReleaseParams): Promise<import('@sodax/types').Result<TxHashPair, SettlementFailure>>;
     settleHubRelease(hubTxHash: string, dstChainKey: import('@sodax/types').SpokeChainKey, timeout?: number): Promise<import('@sodax/types').Result<TxHashPair, SettlementFailure>>;
     submitHubRelease({ hubTxHash, dstChainKey, ...selector }: {
@@ -2767,17 +2779,17 @@ class SpokeService {
         feature: import('@sodax/types').SodaxFeature;
         context?: Partial<SodaxErrorContext>;
     }): Promise<void>;
-    getMpcRelayDeposit(chainKey: import('@sodax/types').SpokeChainKey, tx: string): Promise<import('@sodax/types').Result<DepositRecord> | undefined>;
+    getMpcRelayDeposit(chainKey: StatusSourceChainKey<Keys>, tx: string): Promise<import('@sodax/types').Result<DepositRecord> | undefined>;
     submitMpcDeposit({ chainKey, txHash }: {
-        chainKey: import('@sodax/types').MpcRelayChainKey;
+        chainKey: Keys & import('@sodax/types').MpcRelayChainKey;
         txHash: string;
     }): Promise<import('@sodax/types').Result<void>>;
     getMpcRelayWithdrawal({ chainKey, trackingId }: {
-        chainKey: import('@sodax/types').MpcRelayChainKey;
+        chainKey: Keys & import('@sodax/types').MpcRelayChainKey;
         trackingId: string;
     }): Promise<import('@sodax/types').Result<WithdrawalRecord>>;
-    settle<K extends import('@sodax/types').SpokeChainKey, D extends SettlementDirection>(params: SettleParams<K, D>): Promise<import('@sodax/types').Result<Settlement<K, D>, SettlementFailure>>;
-    waitForTxReceipt<C extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey>(params: WaitForTxReceiptParams<C>): Promise<import('@sodax/types').Result<WaitForTxReceiptReturnType<C>>>;
+    settle<K extends Keys, D extends SettlementDirection>(params: SettleParams<K, D>): Promise<import('@sodax/types').Result<Settlement<K, D>, SettlementFailure>>;
+    waitForTxReceipt<C extends Keys = Keys>(params: WaitForTxReceiptParams<C>): Promise<import('@sodax/types').Result<WaitForTxReceiptReturnType<C>>>;
 }
 class SponsoringApiService implements ResultifiedSponsoringApi {
     constructor(config: import('@sodax/types').SponsoringApiConfig, logger?: import('@sodax/types').SodaxLogger, options?: SponsoringApiServiceOptions);
@@ -2787,11 +2799,8 @@ class SponsoringApiService implements ResultifiedSponsoringApi {
     getBaseURL(): string;
 }
 class SponsoringService {
-    constructor(deps: {
-        config: ConfigService;
-        spoke: SpokeService;
-        api: BackendApiService;
-    });
+    constructor(deps: SponsoringDeps<StellarSpoke>);
+    constructor(deps: SponsoringDeps);
     isStellarAccountActive(params: {
         address: string;
     }): Promise<import('@sodax/types').Result<boolean, SponsoringLookupError>>;
@@ -2847,24 +2856,24 @@ class StakingLogic {
     ]>;
     static estimateInstantUnstake(stakingRouter: import('viem').Address, amount: bigint, publicClient: import('viem').PublicClient): Promise<bigint>;
 }
-class StakingService {
-    constructor({ hubProvider, config, spoke }: StakingServiceConstructorParams);
-    isAllowanceValid<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: StakingParamsUnion<K, Raw>): Promise<import('@sodax/types').Result<boolean, StakingAllowanceCheckError>>;
-    approve<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: StakingParamsUnion<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>, StakingApproveError>>;
-    stake<K extends import('@sodax/types').SpokeChainKey>(_params: StakeAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakeOrchestrationError>>;
-    createStakeIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: StakeAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
+class StakingService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
+    constructor({ hubProvider, config, spoke }: StakingServiceConstructorParams<Keys>);
+    isAllowanceValid<K extends Keys, Raw extends boolean>(_params: StakingParamsUnion<K, Raw>): Promise<import('@sodax/types').Result<boolean, StakingAllowanceCheckError>>;
+    approve<K extends Keys, Raw extends boolean>(_params: StakingParamsUnion<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>, StakingApproveError>>;
+    stake<K extends Keys>(_params: StakeAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakeOrchestrationError>>;
+    createStakeIntent<K extends Keys, Raw extends boolean>(_params: StakeAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
     buildStakeData(sodaAsset: import('@sodax/types').XToken, to: import('viem').Address, params: StakeParams<import('@sodax/types').SpokeChainKey>): import('viem').Hex;
-    unstake<K extends import('@sodax/types').SpokeChainKey>(_params: UnstakeAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakingOrchestrationError>>;
-    createUnstakeIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: UnstakeAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
+    unstake<K extends Keys>(_params: UnstakeAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakingOrchestrationError>>;
+    createUnstakeIntent<K extends Keys, Raw extends boolean>(_params: UnstakeAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
     buildUnstakeData<K extends import('@sodax/types').SpokeChainKey>(hubWallet: import('viem').Address, params: UnstakeParams<K>, xSoda: import('viem').Address, underlyingSodaAmount: bigint): import('viem').Hex;
-    instantUnstake<K extends import('@sodax/types').SpokeChainKey>(_params: InstantUnstakeAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakingOrchestrationError>>;
-    createInstantUnstakeIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: InstantUnstakeAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
+    instantUnstake<K extends Keys>(_params: InstantUnstakeAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakingOrchestrationError>>;
+    createInstantUnstakeIntent<K extends Keys, Raw extends boolean>(_params: InstantUnstakeAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
     buildInstantUnstakeData<K extends import('@sodax/types').SpokeChainKey>(sodaAsset: import('@sodax/types').XToken, dstChainKey: import('@sodax/types').SpokeChainKey, dstWallet: import('viem').Hex, params: InstantUnstakeParams<K>): import('viem').Hex;
-    claim<K extends import('@sodax/types').SpokeChainKey>(_params: ClaimAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakingOrchestrationError>>;
-    createClaimIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: ClaimAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
+    claim<K extends Keys>(_params: ClaimAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakingOrchestrationError>>;
+    createClaimIntent<K extends Keys, Raw extends boolean>(_params: ClaimAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
     buildClaimData<K extends import('@sodax/types').SpokeChainKey>(sodaAsset: import('@sodax/types').XToken, dstChainKey: import('@sodax/types').SpokeChainKey, dstWallet: import('viem').Hex, params: ClaimParams<K>): import('viem').Hex;
-    cancelUnstake<K extends import('@sodax/types').SpokeChainKey>(_params: CancelUnstakeAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakingOrchestrationError>>;
-    createCancelUnstakeIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: CancelUnstakeAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
+    cancelUnstake<K extends Keys>(_params: CancelUnstakeAction<K, false>): Promise<import('@sodax/types').Result<TxHashPair, StakingOrchestrationError>>;
+    createCancelUnstakeIntent<K extends Keys, Raw extends boolean>(_params: CancelUnstakeAction<K, Raw>): Promise<import('@sodax/types').Result<IntentTxResult<K, Raw>, StakingCreateIntentError>>;
     buildCancelUnstakeData<K extends import('@sodax/types').SpokeChainKey>(params: CancelUnstakeParams<K>, hubWallet: import('viem').Address): Promise<import('viem').Hex>;
     getStakingInfoFromSpoke<K extends import('@sodax/types').SpokeChainKey>(srcAddress: import('viem').Address, srcChainKey: K): Promise<import('@sodax/types').Result<StakingInfo, StakingInfoFetchError>>;
     getStakingInfo(userAddress: import('viem').Address): Promise<import('@sodax/types').Result<StakingInfo, StakingInfoFetchError>>;
@@ -2948,36 +2957,36 @@ class SuiSpokeService {
     fetchLatestAssetManagerPackageId(chainId: import('@sodax/types').SuiChainKey): Promise<string>;
     waitForTransactionReceipt(params: WaitForTxReceiptParams<import('@sodax/types').SuiChainKey>): Promise<import('@sodax/types').Result<WaitForTxReceiptReturnType<import('@sodax/types').SuiChainKey>>>;
 }
-class SwapService {
+class SwapService<in Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> {
     readonly hubProvider: HubProvider;
     readonly config: ConfigService;
-    readonly spoke: SpokeService;
+    readonly spoke: SpokeService<WithHub<Keys>>;
     readonly solver: import('@sodax/types').SolverConfig;
     readonly relayerApiEndpoint: import('@sodax/types').HttpUrl;
     readonly backendApi: BackendApiService;
     get useBackendSubmitTx(): boolean;
     get partnerFee(): import('@sodax/types').PartnerFee | undefined;
-    constructor({ config, hubProvider, spoke, backendApi, useBackendSubmitTx }: SwapServiceConstructorParams);
-    estimateGas<C extends import('@sodax/types').SpokeChainKey>(params: EstimateGasParams<C>): Promise<import('@sodax/types').Result<import('@sodax/types').GetEstimateGasReturnType<C>>>;
+    constructor({ config, hubProvider, spoke, backendApi, useBackendSubmitTx }: SwapServiceConstructorParams<Keys>);
+    estimateGas<C extends Keys>(params: EstimateGasParams<C>): Promise<import('@sodax/types').Result<import('@sodax/types').GetEstimateGasReturnType<C>>>;
     getQuote(payload: GetQuoteParams): Promise<import('@sodax/types').Result<import('@sodax/types').SolverIntentQuoteResponse, import('@sodax/types').SolverErrorResponse>>;
     getPartnerFee(inputAmount: bigint): bigint;
     getSolverFee(inputAmount: bigint): bigint;
     getStatus(request: import('@sodax/types').SolverIntentStatusRequest): Promise<import('@sodax/types').Result<import('@sodax/types').SolverIntentStatusResponse, import('@sodax/types').SolverErrorResponse>>;
-    getDetailedStatus(params: DetailedSwapStatusKey): Promise<import('@sodax/types').Result<DetailedSwapStatus, DetailedStatusError>>;
+    getDetailedStatus(params: DetailedSwapStatusKey<Keys>): Promise<import('@sodax/types').Result<DetailedSwapStatus, DetailedStatusError>>;
     postExecution(request: import('@sodax/types').SolverExecutionRequest): Promise<import('@sodax/types').Result<import('@sodax/types').SolverExecutionResponse, PostExecutionError>>;
     submitIntent(submitPayload: IntentRelayRequest<'submit'>): Promise<import('@sodax/types').Result<GetRelayResponse<'submit'>>>;
-    swap<K extends import('@sodax/types').SpokeChainKey>(_params: SwapActionParams<K, false>): Promise<import('@sodax/types').Result<SwapResponse, SwapError>>;
-    getApprovalStrategy<K extends import('@sodax/types').SpokeChainKey>(_params: SwapWithApprovalParams<K>): Promise<import('@sodax/types').Result<SwapApprovalStrategy, ApprovalStrategyError>>;
-    swapWithApproval<K extends import('@sodax/types').SpokeChainKey>(_params: SwapWithApprovalParams<K>): Promise<import('@sodax/types').Result<SwapWithApprovalResponse, SwapWithApprovalError>>;
-    isAllowanceValid<K extends import('@sodax/types').SpokeChainKey>(_params: SwapActionParams<K, boolean>): Promise<import('@sodax/types').Result<boolean>>;
-    approve<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: SwapActionParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>>>;
-    buildApproveTxs<K extends import('@sodax/types').SpokeChainKey>(_params: SwapActionParams<K, true>): Promise<import('@sodax/types').Result<ApprovalTxs<K>>>;
-    createIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: SwapActionParams<K, Raw>): Promise<import('@sodax/types').Result<CreateIntentResult<K, Raw>, SwapCreateIntentError>>;
-    createLimitOrder<K extends import('@sodax/types').SpokeChainKey>(_params: LimitOrderActionParams<K, false>): Promise<import('@sodax/types').Result<SwapResponse, SwapError>>;
-    createLimitOrderIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: LimitOrderActionParams<K, Raw>): Promise<import('@sodax/types').Result<CreateIntentResult<K, Raw>, SwapCreateIntentError>>;
-    cancelLimitOrder<K extends import('@sodax/types').SpokeChainKey>(params: CancelIntentActionParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
-    createCancelIntent<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean>(_params: CancelIntentActionParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>>>;
-    cancelIntent<K extends import('@sodax/types').SpokeChainKey>(_params: CancelIntentActionParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
+    swap<K extends Keys>(_params: SwapActionParams<K, false>): Promise<import('@sodax/types').Result<SwapResponse, SwapError>>;
+    getApprovalStrategy<K extends Keys>(_params: SwapWithApprovalParams<K>): Promise<import('@sodax/types').Result<SwapApprovalStrategy, ApprovalStrategyError>>;
+    swapWithApproval<K extends Keys>(_params: SwapWithApprovalParams<K>): Promise<import('@sodax/types').Result<SwapWithApprovalResponse, SwapWithApprovalError>>;
+    isAllowanceValid<K extends Keys>(_params: SwapActionParams<K, boolean>): Promise<import('@sodax/types').Result<boolean>>;
+    approve<K extends Keys, Raw extends boolean>(_params: SwapActionParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>>>;
+    buildApproveTxs<K extends Keys>(_params: SwapActionParams<K, true>): Promise<import('@sodax/types').Result<ApprovalTxs<K>>>;
+    createIntent<K extends Keys, Raw extends boolean>(_params: SwapActionParams<K, Raw>): Promise<import('@sodax/types').Result<CreateIntentResult<K, Raw>, SwapCreateIntentError>>;
+    createLimitOrder<K extends Keys>(_params: LimitOrderActionParams<K, false>): Promise<import('@sodax/types').Result<SwapResponse, SwapError>>;
+    createLimitOrderIntent<K extends Keys, Raw extends boolean>(_params: LimitOrderActionParams<K, Raw>): Promise<import('@sodax/types').Result<CreateIntentResult<K, Raw>, SwapCreateIntentError>>;
+    cancelLimitOrder<K extends Keys>(params: CancelIntentActionParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
+    createCancelIntent<K extends Keys, Raw extends boolean>(_params: CancelIntentActionParams<K, Raw>): Promise<import('@sodax/types').Result<import('@sodax/types').TxReturnType<K, Raw>>>;
+    cancelIntent<K extends Keys>(_params: CancelIntentActionParams<K, false>): Promise<import('@sodax/types').Result<TxHashPair>>;
     getCancelIntentRelayData(intent: Intent): import('@sodax/types').Result<RelayExtraData>;
     getIntentSubmitTxExtraData(params: GetIntentSubmitTxExtraDataParams): Promise<import('@sodax/types').Result<RelayExtraData>>;
     reconstructRelayData(intent: Intent): import('@sodax/types').Result<RelayExtraData>;
@@ -3362,8 +3371,6 @@ const SPEED_TIER_THRESHOLDS: {
 const SPONSOR_CONFIG_TTL_MS: 60000;
 const STELLAR_BASE_RESERVE_TTL_MS: 3600000;
 const STELLAR_TRUSTLINE_MIN_XLM_STROOPS: bigint;
-const Sodax: SodaxConstructor;
-type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = InstanceOf<C, F>;
 const SupportedMigrationTokens: readonly [
     'bnUSD'
 ];
@@ -3428,9 +3435,6 @@ const isLeverageYieldError: (e: unknown) => e is SodaxError<LeverageYieldErrorCo
 const isLeverageYieldLookupError: (e: unknown) => e is SodaxError<LookupErrorCode>;
 const isLeverageYieldPostExecutionError: (e: unknown) => e is SodaxError<LeverageYieldPostExecutionErrorCode>;
 const isLeverageYieldSwapError: (e: unknown) => e is SodaxError<LeverageYieldSwapErrorCode>;
-const isListedChainKey: (sodax: {
-    readonly spoke: Pick<SpokeService, 'isListed'>;
-}, chainKey: import('@sodax/types').SpokeChainKey) => boolean;
 const isMigrateOrchestrationError: (e: unknown) => e is SodaxError<MigrateOrchestrationErrorCode>;
 const isMigrationAllowanceCheckError: (e: unknown) => e is SodaxError<AllowanceCheckErrorCode>;
 const isMigrationApproveError: (e: unknown) => e is SodaxError<ApproveErrorCode>;
@@ -3689,6 +3693,8 @@ function isFeatureError<F extends import('@sodax/types').SodaxFeature>(feature: 
 };
 function isHubChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').HubChainKey;
 function isInjectiveChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').InjectiveChainKey;
+function isListedChainKey<S extends ListsChains>(sodax: S & NamesOneList<S>, chainKey: import('@sodax/types').SpokeChainKey): chainKey is ListedChainKey<S>;
+function isListedChainKey(sodax: ListsChains, chainKey: import('@sodax/types').SpokeChainKey): boolean;
 function isMonadChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').MonadChainKey;
 function isMpcRelayChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').MpcRelayChainKey;
 function isNearChainKeyType(value: import('@sodax/types').SpokeChainKey): value is import('@sodax/types').NearChainKey;
@@ -6232,9 +6238,9 @@ type AssetManager = {
         }
     ];
 };
-type AssetServiceConstructorParams = {
+type AssetServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     hubProvider: HubProvider;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
     config: ConfigService;
 };
 type AssetWithdrawAction<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = import('@sodax/types').SpokeExecActionParams<K, Raw, CreateAssetWithdrawParams<K>>;
@@ -6302,10 +6308,10 @@ type BridgeLookupErrorCode = LookupErrorCode;
 type BridgeOrchestrationError = SodaxError<BridgeOrchestrationErrorCode>;
 type BridgeOrchestrationErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'EXECUTION_FAILED' | 'UNKNOWN'>;
 type BridgeParams<ChainKey extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = import('@sodax/types').SpokeExecActionParams<ChainKey, Raw, CreateBridgeIntentParams<ChainKey>, BridgeExtras<ChainKey>>;
-type BridgeServiceConstructorParams = {
+type BridgeServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     hubProvider: HubProvider;
     config: ConfigService;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
     backendApi: BackendApiService;
 };
 type BridgeWithApprovalError = SodaxError<BridgeWithApprovalErrorCode>;
@@ -6353,6 +6359,8 @@ type ChainEntries = {
     readonly [T in ChainTypeName]: ChainEntry<T>;
 };
 type ChainEntry<T extends ChainTypeName> = ChainParts<T> & TakesSettings<ChainSettings<T>, ChainEntry<T>>;
+type ChainKeysListedIn<C> = import('@sodax/types').HubChainKey | ChainKeysOf<Listed<C> & ChainTypeName>;
+type ChainKeysMaybeListedIn<C> = import('@sodax/types').HubChainKey | ChainKeysOf<MaybeListed<C> & ChainTypeName>;
 type ChainKeysOf<T extends ChainTypeName> = {
     [K in Exclude<import('@sodax/types').SpokeChainKey, import('@sodax/types').HubChainKey>]: import('@sodax/types').GetChainType<K> extends Uppercase<T> ? K : never;
 }[Exclude<import('@sodax/types').SpokeChainKey, import('@sodax/types').HubChainKey>];
@@ -6454,10 +6462,10 @@ type ClPositionInfo = {
     unclaimedFees0Underlying?: bigint;
     unclaimedFees1Underlying?: bigint;
 };
-type ClServiceConstructorParams = {
+type ClServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     hubProvider: HubProvider;
     config: ConfigService;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
 };
 type ClSupplyAction<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = import('@sodax/types').SpokeExecActionParams<K, Raw, ClSupplyParams<K>>;
 type ClSupplyParams<K extends import('@sodax/types').SpokeChainKey> = {
@@ -7228,8 +7236,8 @@ type DetailedBridgeStatus = {
     source: 'mpcRelay';
     data: DepositRecord;
 };
-type DetailedBridgeStatusKey = {
-    srcChainKey: import('@sodax/types').SpokeChainKey;
+type DetailedBridgeStatusKey<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
+    srcChainKey: StatusSourceChainKey<Keys>;
     srcTxHash: string;
     dstChainKey?: import('@sodax/types').SpokeChainKey;
 };
@@ -7241,8 +7249,8 @@ type DetailedLeverageYieldStatus = {
     dstTxHash: import('@sodax/types').Hex;
     data: import('@sodax/types').SolverIntentStatusResponse;
 };
-type DetailedLeverageYieldStatusKey = {
-    srcChainKey: import('@sodax/types').SpokeChainKey;
+type DetailedLeverageYieldStatusKey<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
+    srcChainKey: StatusSourceChainKey<Keys>;
     srcTxHash: string;
 };
 type DetailedStatusError = SodaxError<DetailedStatusErrorCode>;
@@ -7255,8 +7263,8 @@ type DetailedSwapStatus = {
     dstTxHash: import('@sodax/types').Hex;
     data: import('@sodax/types').SolverIntentStatusResponse;
 };
-type DetailedSwapStatusKey = {
-    srcChainKey: import('@sodax/types').SpokeChainKey;
+type DetailedSwapStatusKey<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
+    srcChainKey: StatusSourceChainKey<Keys>;
     srcTxHash: string;
 };
 type DexApproveError = SodaxError<DexApproveErrorCode>;
@@ -7265,10 +7273,10 @@ type DexCreateIntentError = SodaxError<DexCreateIntentErrorCode>;
 type DexCreateIntentErrorCode = CreateIntentErrorCode;
 type DexError = SodaxError<DexErrorCode>;
 type DexErrorCode = LookupErrorCode;
-type DexServiceConstructorParams = {
+type DexServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
     hubProvider: HubProvider;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
 };
 type EModeCategory = {
     ltv: number;
@@ -7379,16 +7387,16 @@ type FeatureParts<F extends FeatureName> = {
     ];
     readonly create: (core: CoreServices) => FeatureServices[F];
 };
-type FeatureServices = {
-    readonly swaps: SwapService;
-    readonly moneyMarket: MoneyMarketService;
-    readonly dex: DexService;
-    readonly migration: MigrationService;
-    readonly bridge: BridgeService;
-    readonly staking: StakingService;
+type FeatureServices<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
+    readonly swaps: SwapService<Keys>;
+    readonly moneyMarket: MoneyMarketService<Keys>;
+    readonly dex: DexService<Keys>;
+    readonly migration: MigrationService<Keys>;
+    readonly bridge: BridgeService<Keys>;
+    readonly staking: StakingService<Keys>;
     readonly partners: PartnerService;
-    readonly recovery: RecoveryService;
-    readonly leverageYield: LeverageYieldService;
+    readonly recovery: RecoveryService<Keys>;
+    readonly leverageYield: LeverageYieldService<Keys>;
     readonly sponsoring: SponsoringService;
 };
 type FeatureSettings = {
@@ -7513,11 +7521,6 @@ type HubReleaseSelector = {
     amount?: bigint;
 };
 type HubSettings = import('@sodax/types').DeepPartial<import('@sodax/types').HubConfig> & import('@sodax/types').DeepPartial<import('@sodax/types').SonicSpokeChainConfig>;
-type InstanceOf<C, F> = Omit<SodaxInstance, FeatureName | 'spoke'> & {
-    readonly spoke: SpokeOf<C>;
-} & {
-    readonly [N in Listed<F> & FeatureName]: FeatureServices[N];
-};
 type InstantUnstakeAction<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = import('@sodax/types').SpokeExecActionParams<K, Raw, InstantUnstakeParams<K>>;
 type InstantUnstakeParams<K extends import('@sodax/types').SpokeChainKey> = {
     srcAddress: import('viem').Address;
@@ -7612,6 +7615,7 @@ type IntentTxResult<K extends import('@sodax/types').SpokeChainKey, Raw extends 
     tx: SpokeOperationReturnType<K, Raw, Op>;
     relayData: RelayExtraData;
 };
+type IsAny<T> = 0 extends 1 & T ? true : false;
 type LendingPoolServiceConstructorParams = {
     hubProvider: HubProvider;
     config: ConfigService;
@@ -7715,15 +7719,15 @@ type LeverageYieldPostExecutionErrorCode = Extract<SodaxErrorCode, 'EXECUTION_FA
 type LeverageYieldQuoteParams = import('@sodax/types').SolverIntentQuoteRequest & {
     partnerFee?: import('@sodax/types').PartnerFee;
 };
-type LeverageYieldServiceConstructorParams = {
+type LeverageYieldServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     hubProvider: HubProvider;
     config: ConfigService;
-    spoke: SpokeService;
+    spoke: SpokeService<WithHub<Keys>>;
     backendApi: BackendApiService;
 };
-type LeverageYieldSwapDepositParams = {
+type LeverageYieldSwapDepositParams<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     vault: import('@sodax/types').Address;
-    srcChainKey: import('@sodax/types').SpokeChainKey;
+    srcChainKey: K;
     srcAddress: string;
     inputToken: string;
     inputAmount: bigint;
@@ -7734,14 +7738,14 @@ type LeverageYieldSwapDepositParams = {
 };
 type LeverageYieldSwapError = SodaxError<LeverageYieldSwapErrorCode>;
 type LeverageYieldSwapErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'EXECUTION_FAILED' | 'EXTERNAL_API_ERROR' | 'UNKNOWN'>;
-type LeverageYieldSwapPayload = {
-    params: Omit<CreateIntentParams, 'refundAddress'>;
+type LeverageYieldSwapPayload<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
+    params: Omit<CreateIntentParams<K>, 'refundAddress'>;
     hubWalletSwap?: true;
     partnerFee?: import('@sodax/types').PartnerFee;
 };
-type LeverageYieldSwapWithdrawParams = {
+type LeverageYieldSwapWithdrawParams<K extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     vault: import('@sodax/types').Address;
-    srcChainKey: import('@sodax/types').SpokeChainKey;
+    srcChainKey: K;
     srcAddress: string;
     dstChainKey: import('@sodax/types').SpokeChainKey;
     outputToken: string;
@@ -7752,10 +7756,29 @@ type LeverageYieldSwapWithdrawParams = {
     solver?: import('@sodax/types').Address;
     partnerFee?: import('@sodax/types').PartnerFee;
 };
+type LimitAsProperty<Keys extends import('@sodax/types').SpokeChainKey> = {
+    getLimit: (...args: Parameters<SpokeService<Keys>['getLimit']>) => ReturnType<SpokeService<Keys>['getLimit']>;
+};
 type LimitOrderActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, CreateLimitOrderParams<K>, SwapExtras<K>>;
 type Listed<T> = {
-    [K in keyof T]-?: undefined extends T[K] ? never : K;
-}[keyof T];
+    [K in MaybeListed<T>]: IsAny<T[K & keyof T]> extends true ? never : [
+        T
+    ] extends [
+        Record<K, object>
+    ] ? K : never;
+}[MaybeListed<T>];
+type ListedChainKey<S extends ListsChains> = [
+    S
+] extends [
+    {
+        readonly spoke: {
+            getLimit: (token: string, chainKey: infer Keys extends import('@sodax/types').SpokeChainKey) => unknown;
+        };
+    }
+] ? Keys : never;
+type ListsChains = {
+    readonly spoke: Pick<SpokeService, 'isListed'>;
+};
 type LookupErrorCode = Extract<SodaxErrorCode, 'VALIDATION_FAILED' | 'LOOKUP_FAILED' | 'UNKNOWN'>;
 type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | 'hubTxHash'> & {
     feature: import('@sodax/types').SodaxFeature;
@@ -7765,6 +7788,13 @@ type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | '
     srcTxHash?: string;
     phase?: Extract<SodaxPhase, 'relay' | 'destinationExecution'>;
 };
+type MaybeListed<T> = T extends unknown ? {
+    [K in keyof T]-?: [
+        Exclude<T[K], undefined>
+    ] extends [
+        never
+    ] ? never : K;
+}[keyof T] : never;
 type MigrateOrchestrationError = SodaxError<MigrateOrchestrationErrorCode>;
 type MigrateOrchestrationErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'EXECUTION_FAILED' | 'UNKNOWN'>;
 type MigrationAction = 'migrate' | 'revert';
@@ -7780,10 +7810,10 @@ type MigrationErrorCode = Extract<SodaxErrorCode, 'USER_REJECTED' | 'VALIDATION_
 type MigrationOp = 'migratebnUSD';
 type MigrationParams<K extends import('@sodax/types').SpokeChainKey> = UnifiedBnUSDMigrateParams<K>;
 type MigrationRevertParams<K extends import('@sodax/types').SpokeChainKey> = UnifiedBnUSDMigrateParams<K>;
-type MigrationServiceConstructorParams = {
+type MigrationServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     hubProvider: HubProvider;
     config: ConfigService;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
 };
 type MigrationTokens = (typeof SupportedMigrationTokens)[number];
 type MintPositionEventLog = import('viem').GetLogsReturnType<typeof MintPositionEventAbi>[number];
@@ -7858,9 +7888,9 @@ type MoneyMarketRepayParams<K extends import('@sodax/types').SpokeChainKey = imp
     dstChainKey?: import('@sodax/types').SpokeChainKey;
     dstAddress?: string;
 };
-type MoneyMarketServiceConstructorParams = {
+type MoneyMarketServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
     hubProvider: HubProvider;
 };
 type MoneyMarketSupplyActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, MoneyMarketSupplyParams<K>, SrcPublicKeySlot<K>>;
@@ -7889,6 +7919,11 @@ type MpcWithdrawalSettlement = {
     trackingId: string;
     dstChainTxHash: string;
 };
+type NamesOneList<S extends ListsChains> = IsAny<S> extends true ? never : [
+    S
+] extends [
+    StatesChainKeys<ListedChainKey<S>, ListedChainKey<S>>
+] ? S : never;
 type OnlyKeysOf<T, Shape> = T & {
     readonly [K in Exclude<keyof T, keyof Shape>]: never;
 };
@@ -7953,10 +7988,10 @@ type PartnerFeeClaimCancelParams = {
     fromToken: import('viem').Address;
     toToken: import('viem').Address;
 };
-type PartnerFeeClaimServiceConstructorParams = {
+type PartnerFeeClaimServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
     hubProvider: HubProvider;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
 };
 type PartnerFeeClaimSwapAction<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = import('@sodax/types').SpokeExecActionParams<K, Raw, PartnerFeeClaimSwapParams>;
 type PartnerFeeClaimSwapParams = {
@@ -7969,10 +8004,10 @@ type PartnerFeeClaimSwapParams = {
 type PartnerServiceConfig = {
     feeClaim?: PartnerFeeClaimServiceConstructorParams;
 };
-type PartnerServiceConstructorParams = {
+type PartnerServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
     hubProvider: HubProvider;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
 };
 type PoolBaseCurrencyHumanized = {
     marketReferenceCurrencyDecimals: number;
@@ -8035,10 +8070,10 @@ type RawDestinationParams = {
 type RecoveryAction = 'withdrawHubAsset';
 type RecoveryError = SodaxError<RecoveryErrorCode>;
 type RecoveryErrorCode = Extract<SodaxErrorCode, 'INTENT_CREATION_FAILED' | 'VALIDATION_FAILED' | 'LOOKUP_FAILED' | 'EXECUTION_FAILED' | 'UNKNOWN'>;
-type RecoveryServiceConstructorParams = {
+type RecoveryServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
     hubProvider: HubProvider;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
 };
 type RelayAction = 'submit' | 'get_transaction_packets' | 'get_packet';
 type RelayAndWaitParams = {
@@ -8203,9 +8238,6 @@ type SendMessageParams<K extends import('@sodax/types').SpokeChainKey, Raw exten
     dstAddress: import('@sodax/types').HubAddress;
     payload: import('@sodax/types').Hex;
 } & OptionalSkipSimulation & import('@sodax/types').WalletProviderSlot<K, Raw>;
-type ServicesOfUnlisted<C> = {
-    [T in UnlistedChainTypes<C>]: keyof ChainServicesOf<T>;
-}[UnlistedChainTypes<C>];
 type SetSwapPreferenceAction<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = import('@sodax/types').SpokeExecActionParams<K, Raw, SetSwapPreferenceParams>;
 type SetSwapPreferenceParams = {
     srcChainKey: import('@sodax/types').HubChainKey;
@@ -8237,7 +8269,11 @@ type SimulationEncoding = (token: string, assetManager: string) => {
     encodedToken: import('@sodax/types').Hex;
     encodedSrcAddress: import('@sodax/types').Hex;
 };
-type SodaxConstructor = new <C extends Chains, F extends Features>(options: SodaxOptions<C, F>) => InstanceOf<C, F>;
+type Sodax<C extends Chains = ChainEntries, F extends Features = FeatureEntries> = Omit<SodaxInstance, FeatureName | 'spoke' | '~listedChainKeys'> & {
+    readonly spoke: SpokeOf<C>;
+} & StatesItsChainKeys<C> & Pick<FeatureServices<ChainKeysListedIn<C>>, Listed<F> & FeatureName>;
+const Sodax: SodaxConstructor;
+type SodaxConstructor = new <C extends Chains, F extends Features>(options: SodaxOptions<C, F>) => Sodax<C, F>;
 type SodaxErrorCode = 'USER_REJECTED' | 'VALIDATION_FAILED' | 'INTENT_CREATION_FAILED' | 'EXECUTION_FAILED' | 'TX_VERIFICATION_FAILED' | 'TX_SUBMIT_FAILED' | 'RELAY_TIMEOUT' | 'RELAY_FAILED' | 'APPROVE_FAILED' | 'ALLOWANCE_CHECK_FAILED' | 'GAS_ESTIMATION_FAILED' | 'LOOKUP_FAILED' | 'EXTERNAL_API_ERROR' | 'UNKNOWN';
 type SodaxErrorContext = {
     action?: string;
@@ -8315,7 +8351,7 @@ type SpokeOf<C> = [
     UnlistedChainTypes<C>
 ] extends [
     never
-] ? SpokeService : Omit<SpokeService, ServicesOfUnlisted<C>>;
+] ? SpokeService : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<ChainTypeName> | 'getLimit'> & Pick<SpokeService, keyof ChainServicesOf<Listed<C> & ChainTypeName>> & LimitAsProperty<ChainKeysListedIn<C>>;
 type SpokeOperation = 'deposit' | 'sendMessage';
 type SpokeOperationReturnType<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean, Op extends SpokeOperation> = Op extends 'deposit' ? import('@sodax/types').DepositReturnType<K, Raw> : import('@sodax/types').SendMessageReturnType<K, Raw>;
 type SpokeServiceConstructorParams = {
@@ -8331,6 +8367,11 @@ type SponsoringApiServiceOptions = {
 };
 type SponsoringConfigError = SodaxError<SponsoringConfigErrorCode>;
 type SponsoringConfigErrorCode = Extract<SodaxErrorCode, 'EXTERNAL_API_ERROR' | 'VALIDATION_FAILED' | 'UNKNOWN'>;
+type SponsoringDeps<Spoke = SpokeService> = {
+    config: ConfigService;
+    spoke: Spoke;
+    api: BackendApiService;
+};
 type SponsoringLookupError = SodaxError<SponsoringLookupErrorCode>;
 type SponsoringLookupErrorCode = LookupErrorCode;
 type SponsoringOrchestrationError = SodaxError<SponsoringOrchestrationErrorCode>;
@@ -8377,11 +8418,20 @@ type StakingInfoFetchErrorCode = LookupErrorCode;
 type StakingOrchestrationError = SodaxError<StakingOrchestrationErrorCode>;
 type StakingOrchestrationErrorCode = Exclude<StakeOrchestrationErrorCode, 'TX_VERIFICATION_FAILED'>;
 type StakingParamsUnion<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = import('@sodax/types').SpokeExecActionParams<K, Raw, StakingActionUnion<K>>;
-type StakingServiceConstructorParams = {
+type StakingServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     hubProvider: EvmHubProvider;
     config: ConfigService;
-    spoke: SpokeService;
+    spoke: SpokeService<Keys>;
 };
+type StatesChainKeys<Certain, Maybe> = {
+    readonly '~listedChainKeys': ((certain: Certain) => Maybe) | undefined;
+};
+type StatesItsChainKeys<C> = [
+    import('@sodax/types').SpokeChainKey
+] extends [
+    ChainKeysMaybeListedIn<C>
+] ? unknown : StatesChainKeys<ChainKeysListedIn<C>, ChainKeysMaybeListedIn<C>>;
+type StatusSourceChainKey<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = Keys | Exclude<import('@sodax/types').SpokeChainKey, import('@sodax/types').MpcRelayChainKey>;
 type StellarAccountStatus = {
     exists: boolean;
     nativeBalanceStroops: bigint;
@@ -8394,6 +8444,9 @@ type StellarDestinationReadiness = {
 } | {
     ready: false;
     reason: 'account_not_found' | 'no_trustline' | 'trustline_unauthorized' | 'trustline_limit';
+};
+type StellarSpoke = Pick<SpokeService, 'stellar'> & {
+    getLimit: (token: string, chainKey: import('@sodax/types').StellarChainKey) => unknown;
 };
 type SubmitTxParams = {
     chain_id: string;
@@ -8432,9 +8485,9 @@ type SwapResponse = {
     intent: Intent;
     intentDeliveryInfo: IntentDeliveryInfo;
 };
-type SwapServiceConstructorParams = {
+type SwapServiceConstructorParams<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
-    spoke: SpokeService;
+    spoke: SpokeService<WithHub<Keys>>;
     hubProvider: HubProvider;
     backendApi: BackendApiService;
     useBackendSubmitTx?: boolean;
@@ -8562,9 +8615,9 @@ type VaultSwapWithApprovalResponse = VaultSwapResponse & {
     approvalStrategy: ApprovalStrategy;
 };
 type VerifySimulationParams<ChainKey extends import('@sodax/types').SpokeChainKey, Raw extends boolean> = SendMessageParams<ChainKey, Raw>;
-type VerifyTxHashParams = {
+type VerifyTxHashParams<ChainKey extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     txHash: string;
-    chainKey: import('@sodax/types').SpokeChainKey;
+    chainKey: ChainKey;
 };
 type WaitForTxReceiptParams<C extends import('@sodax/types').SpokeChainKey> = {
     txHash: string;
@@ -8593,6 +8646,11 @@ type WalletSimulationParams = {
     srcAddress: import('@sodax/types').Hex;
     payload: import('@sodax/types').Hex;
 };
+type WithHub<Keys extends import('@sodax/types').SpokeChainKey> = Keys | ([
+    Keys
+] extends [
+    unknown
+] ? import('@sodax/types').HubChainKey : never);
 type WithNeededChains<C, F> = {
     readonly [N in keyof F]: N extends keyof FeatureNeeds & Listed<F> ? FeatureNeeds[N] extends Listed<C> ? F[N] : `features.${N} needs chains.${FeatureNeeds[N]}` : F[N];
 };

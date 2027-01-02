@@ -5,6 +5,7 @@ import type {
   Hex,
   HubAddress,
   HubChainKey,
+  MpcRelayChainKey,
   SpokeChainKey,
   TxReturnType,
   GetChainType,
@@ -159,9 +160,9 @@ export type WaitForTxReceiptReturnType<C extends SpokeChainKey> =
       status: Exclude<TxStatus, 'success'>;
     };
 
-export type VerifyTxHashParams = {
+export type VerifyTxHashParams<ChainKey extends SpokeChainKey = SpokeChainKey> = {
   txHash: string;
-  chainKey: SpokeChainKey;
+  chainKey: ChainKey;
 };
 
 // Variants are generic over their `srcChainKey` range so a caller that narrowed `K` gets the matching one without casts.
@@ -188,6 +189,14 @@ export type SpokeIsAllowanceValidParamsStellar<K extends StellarChainKey = Stell
   };
 
 type OtherSpokeChainKey = Exclude<SpokeChainKey, HubChainKey | EvmSpokeOnlyChainKey | StellarChainKey>;
+
+/** `Keys` and the hub, which every instance acts on. The hub sits behind a condition, so `Keys` is inferred from a spoke as it is. */
+export type WithHub<Keys extends SpokeChainKey> = Keys | ([Keys] extends [unknown] ? HubChainKey : never);
+
+/** Where a status read may start: any intent-relay chain, and each MPC-relay chain of `Keys`, read through its chain type. */
+export type StatusSourceChainKey<Keys extends SpokeChainKey = SpokeChainKey> =
+  | Keys
+  | Exclude<SpokeChainKey, MpcRelayChainKey>;
 
 export type SpokeIsAllowanceValidParamsOther<K extends OtherSpokeChainKey = OtherSpokeChainKey> =
   SpokeIsAllowanceValidParamsCommon & {
