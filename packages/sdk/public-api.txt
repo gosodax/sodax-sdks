@@ -2799,8 +2799,8 @@ class SponsoringApiService implements ResultifiedSponsoringApi {
     getBaseURL(): string;
 }
 class SponsoringService {
-    constructor(deps: SponsoringDeps<StellarSpoke>);
-    constructor(deps: SponsoringDeps<SpokeService>);
+    constructor(deps: SponsoringDeps<import('@sodax/types').StellarChainKey>);
+    constructor(deps: SponsoringDeps);
     isStellarAccountActive(params: {
         address: string;
     }): Promise<import('@sodax/types').Result<boolean, SponsoringLookupError>>;
@@ -8366,9 +8366,9 @@ type SponsoringApiServiceOptions = {
 };
 type SponsoringConfigError = SodaxError<SponsoringConfigErrorCode>;
 type SponsoringConfigErrorCode = Extract<SodaxErrorCode, 'EXTERNAL_API_ERROR' | 'VALIDATION_FAILED' | 'UNKNOWN'>;
-type SponsoringDeps<Spoke> = {
+type SponsoringDeps<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
     config: ConfigService;
-    spoke: Spoke;
+    spoke: SpokeService<Keys>;
     api: BackendApiService;
 };
 type SponsoringLookupError = SodaxError<SponsoringLookupErrorCode>;
@@ -8444,7 +8444,6 @@ type StellarDestinationReadiness = {
     ready: false;
     reason: 'account_not_found' | 'no_trustline' | 'trustline_unauthorized' | 'trustline_limit';
 };
-type StellarSpoke = Pick<SpokeService, 'stellar'>;
 type SubmitTxParams = {
     chain_id: string;
     tx_hash: string;

@@ -267,16 +267,15 @@ describe('an instance type is exact', () => {
     expect([onFeatureSpoke.feeClaim, feeClaim].every(service => service instanceof PartnerFeeClaimService)).toBe(true);
   });
 
-  it('builds the sponsoring service, which reads the Stellar service alone, on any spoke that has it', () => {
+  it('builds the sponsoring service, which acts on Stellar alone, on a spoke typed for fewer chains that has it', () => {
     const listsStellar = new Sodax({ chains: { evm, stellar: chains.stellar }, features: { swaps } });
     const { config, backendApi: api } = listsStellar;
     const services = [
       new SponsoringService({ config, api, spoke: listsStellar.swaps.spoke }),
-      new SponsoringService({ config, api, spoke: listsStellar.spoke }),
       new SponsoringService({ config, api, spoke: everything.spoke }),
     ];
-    // @ts-expect-error the spoke of an instance that leaves `stellar` out has no Stellar service
-    const unlisted = () => new SponsoringService({ config, api, spoke: evmAlone.spoke });
+    // @ts-expect-error the spoke of an instance that leaves `stellar` out does not act on Stellar
+    const unlisted = () => new SponsoringService({ config, api, spoke: evmAlone.swaps.spoke });
     expect([...services, unlisted()].every(service => service instanceof SponsoringService)).toBe(true);
   });
 
@@ -485,10 +484,12 @@ describe('isListedChainKey where the type cannot tell what is listed', () => {
     ) => {
       const ofThatType: ListedChainKey<typeof sodax> | undefined = undefined;
       const answer: boolean = isListedChainKey(sodax, chainKey);
-      return [answer, sodax.spoke.isListed(chainKey), ofThatType];
+      // @ts-expect-error the chain keys are not known before the record is, so no chain but the hub is accepted
+      const unknownYet = () => sodax.spoke.getLimit('0x', ChainKeys.BASE_MAINNET);
+      return [answer, sodax.spoke.isListed(chainKey), ofThatType ?? typeof unknownYet];
     };
-    expect(asked(evmAlone, ChainKeys.SOLANA_MAINNET)).toEqual([false, false, undefined]);
-    expect(asked(evmAndSolana, ChainKeys.SOLANA_MAINNET)).toEqual([true, true, undefined]);
+    expect(asked(evmAlone, ChainKeys.SOLANA_MAINNET)).toEqual([false, false, 'function']);
+    expect(asked(evmAndSolana, ChainKeys.SOLANA_MAINNET)).toEqual([true, true, 'function']);
   });
 
   it('gives a union of instance types that list different chains no single method to call', () => {

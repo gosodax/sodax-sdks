@@ -90,7 +90,7 @@ const sponsored = new Sodax({ chains: { stellar }, features: { sponsoring } });
 const sponsoringByHand = new SponsoringService({
   config: sponsored.config,
   api: sponsored.backendApi,
-  spoke: sponsored.spoke,
+  spoke: everything.swaps.spoke,
 });
 const inGenericCode = <C extends Partial<typeof chains>>(
   sodax: Sodax<C, { swaps: typeof swaps }>,
