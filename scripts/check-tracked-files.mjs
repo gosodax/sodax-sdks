@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
+// Skills are instructions whatever they are called, and vendored ones keep their upstream file names.
+const SKILL_FOLDER = /^\.claude\/skills\//;
 const NOTE_FILE = /\.(md|mdx|mdc|txt)$/i;
 const NOTE_FOLDER = /(^|\/)(plans?|archives?|tasks|todos?|scratch|worklogs?|lessons)\//i;
 const NOTE_TOOL = /(^|\/)\.(changeset|migration)\//;
@@ -26,7 +28,7 @@ export const findStrayFiles = (files, publishedSources) => {
     if (IMAGE_FILE.test(file) && !IMAGE_HOME.test(file)) {
       return [`${file}: attach screenshots to the pull request; app and docs images go in their asset folder`];
     }
-    if (!NOTE_FILE.test(file) || published.has(file)) return [];
+    if (!NOTE_FILE.test(file) || SKILL_FOLDER.test(file) || published.has(file)) return [];
     // A docs page may be named after a plan or summary; a folder of them is still working notes.
     if (NOTE_FOLDER.test(file) || (NOTE_NAME.test(file) && !file.startsWith('docs/'))) {
       return [`${file}: put plans in the issue's plan comment and summaries in the pull request`];

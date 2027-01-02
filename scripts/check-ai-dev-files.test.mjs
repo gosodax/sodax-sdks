@@ -33,6 +33,10 @@ test('a linked, short set of guides passes', () => {
   assert.deepEqual(run({}), { status: 0, stderr: '' });
 });
 
+test('a skill no guide names is left to its own conventions', () => {
+  assert.equal(run({ '.claude/skills/vendored/SKILL.md': '---\nname: vendored\n---\n[a](gone.md)\n' }).status, 0);
+});
+
 const rejected = [
   ['a link to a missing file', { 'docs/AGENTS.md': '[a](gone.md)\n' }, /links to missing gone\.md/],
   ['a misspelled skill', { 'docs/AGENTS.md': 'Use `.claude/skills/add-tokne/`.\n' }, /missing skill add-tokne/],
@@ -42,11 +46,6 @@ const rejected = [
     /must be one quoted line/,
   ],
   ['an unlinked process doc', { '.github/extra.md': '# Extra\n' }, /extra\.md is not linked/],
-  [
-    'an unnamed skill',
-    { '.claude/skills/other/SKILL.md': SKILL.replace('add-token', 'other') },
-    /other\/ is not named/,
-  ],
   [
     'an unlinked guide',
     { 'apps/a/AGENTS.md': '# A\n', 'apps/a/CLAUDE.md': '@AGENTS.md\n' },

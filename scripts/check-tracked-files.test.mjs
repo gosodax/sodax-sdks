@@ -8,6 +8,7 @@ test('rejects plans, archives, changelog fragments and per-change summaries', ()
   const notes = [
     'tasks/todo.md',
     '.cursor/plans/swap.plan.md',
+    '.claude/plans/swap.md',
     'packages/sdk/archive/old.md',
     '.changeset/brave-lions.md',
     '.changeset/config.json',
@@ -21,7 +22,13 @@ test('rejects plans, archives, changelog fragments and per-change summaries', ()
 });
 
 test('accepts guides, templates, published pages and source folders', () => {
-  const kept = ['AGENTS.md', '.github/plan-template.md', 'docs/resources/plan.mdx', 'packages/sdk/src/tasks/run.ts'];
+  const kept = [
+    'AGENTS.md',
+    '.github/plan-template.md',
+    'docs/resources/plan.mdx',
+    'packages/sdk/src/tasks/run.ts',
+    '.claude/skills/cloudflare/references/zaraz/IMPLEMENTATION_SUMMARY.md',
+  ];
   assert.deepEqual(strayPaths(kept), []);
   assert.deepEqual(strayPaths(['packages/sdk/docs/SUMMARY.md'], ['packages/sdk/docs/SUMMARY.md']), []);
 });

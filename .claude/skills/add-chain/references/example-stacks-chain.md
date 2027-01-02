@@ -8,7 +8,7 @@ Use it as the template shape for a new non-EVM family; confirm each file in `src
 - `chains/chain-keys.ts` — `STACKS_MAINNET: 'stacks'`.
 - `chains/chain-info.ts` — a `baseChainInfo` entry `{ name: 'Stacks', key, type: 'STACKS', chainId, mainnet, explorer }`.
 - `chains/chains.ts` — a `spokeChainConfig[STACKS_MAINNET]` entry.
-- `chains/tokens.ts` — `stacksSupportedTokens`; opt-in via `swap/swap.ts` / `moneyMarket/moneyMarket.ts`.
+- `chains/tokens.ts` — `stacksSupportedTokens`; opt-in via `swap/swap.ts` / `moneyMarket/moneyMarket.ts` (use the `add-token` skill).
 - `stacks/stacks.ts` — Stacks types + raw receipt types + the `IStacksWalletProvider` interface (extends `WalletAddressProvider`).
 - `wallet/providers.ts` — `IStacksWalletProvider` added to the provider union.
 - `common/common.ts` — a `STACKS` branch in each per-family conditional type (`GetChainType`/`GetAddressType`/`GetTokenAddressType`/`GetWalletProviderType`/`TxReturnType`/estimate-gas); `utils/utils.ts` — `isStacksChainKey`; `backend/backendApiV2.ts` if chain-specific. Plus chain-type guards.

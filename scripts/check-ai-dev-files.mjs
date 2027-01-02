@@ -139,14 +139,14 @@ for (const path of routedGuides) {
   if (!exists(rel)) fail(`${path} should have a sibling CLAUDE.md shim`);
 }
 
-const sodaxDevSkills = listWorkspaceDirs('.claude/skills')
-  .map(dir => dir.split('/').at(-1))
-  .sort();
-for (const skill of sodaxDevSkills) {
-  if (!rootAgents.includes(`.claude/skills/${skill}/`)) {
-    fail(`.claude/skills/${skill}/ is not named in the root AGENTS.md: name the job it is for or delete it`);
-  }
-}
+// Only the skills our guides send agents to: vendored ones (cloudflare, resend, …) follow their own conventions.
+const sodaxDevSkills = [
+  ...new Set(
+    agentFiles
+      .filter(exists)
+      .flatMap(path => [...read(path).matchAll(/\.claude\/skills\/([\w-]+)\//g)].map(([, skill]) => skill)),
+  ),
+].sort();
 const seenSkillNames = new Map();
 
 for (const skill of sodaxDevSkills) {

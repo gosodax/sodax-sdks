@@ -20,7 +20,7 @@ This file routes. Rules that a tool can check are lints, types, tests or `check:
 
 ## Use the skill for these jobs
 
-- New chain: `.claude/skills/add-chain/`. New wallet or signer mode: `.claude/skills/add-wallet-provider/`. New SDK feature or service: `.claude/skills/add-feature/`. Do not wire these by hand: each touches lists in several packages.
+- New token: `.claude/skills/add-token/`. New chain: `.claude/skills/add-chain/`. New wallet or signer mode: `.claude/skills/add-wallet-provider/`. New SDK feature or service: `.claude/skills/add-feature/`. Do not wire these by hand: each touches lists in several packages.
 - Replace a heavy chain library: `.claude/skills/slim-dependency/`.
 - Hand-written `docs/` page or `apps/docs-examples`: `.claude/skills/write-docs/`, reviewed with `.claude/skills/review-docs/`. If the page needs an SDK change, open an issue instead of making it.
 - Review an SDK change: `.claude/skills/review-core-sdk/`.
@@ -34,7 +34,7 @@ This file routes. Rules that a tool can check are lints, types, tests or `check:
 - Labels that skip a check (`no-issue`, `docs-not-needed`, `no-ai-drift`) are a maintainer's decision. So is `--no-verify`.
 - Before opening a pull request, follow [`pr-readiness.md`](.github/pr-readiness.md) and fill in [the template](.github/PULL_REQUEST_TEMPLATE.md). Before changing a workflow or gate script, read [`ci.md`](.github/ci.md); before `osv-scanner.toml`, [`security-scanning.md`](.github/security-scanning.md).
 
-## Rules no check covers
+## Working Rules (no check covers these)
 
 - This code moves money. Never weaken validation, amount or decimal handling, address handling or signing, and never put a real key in code, a sample, a log or chat.
 - If an input such as an address, a decimal count or the target environment is missing, ask. Do not infer it from a similar token or chain.
@@ -45,7 +45,7 @@ This file routes. Rules that a tool can check are lints, types, tests or `check:
 
 ## Traps
 
-- A new token goes in its chain's map in `packages/types/src/chains/tokens.ts` and in the lists the request names: swaps in production or staging, never both, or the money market. Before listing for production swaps, ask whether the production solver already fills the token; a bridge also needs the same token on the other chain with the same `vault`. Any tokenized stock, ETF or commodity needs `isRwa`. `pnpm --filter @sodax/types test` does not notice a list or `isRwa` you left out. Never re-case a non-EVM address.
+- Any tokenized stock, ETF or commodity needs `isRwa`, which `add-token` does not mention. `pnpm --filter @sodax/types test` does not notice a token list or `isRwa` you left out. List a token for production swaps only once the production solver fills it or the requester accepts that it does not.
 - Never edit `CONFIG_VERSION` by hand: `scripts/bump-versions.sh` derives it.
 - Apps and typechecks read packages from `dist/`: run `pnpm build:packages` first, and again after changing a package.
 - After changing what a package exports: `pnpm build:packages && pnpm update:api`, then commit `public-api.txt`.
