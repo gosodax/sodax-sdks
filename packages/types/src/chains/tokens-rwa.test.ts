@@ -101,6 +101,14 @@ describe('RWA metadata', () => {
     });
   }
 
+  it('marks every xStock as a real-world asset', () => {
+    const unmarked = Object.values(supportedTokensByChain)
+      .flatMap((entries): readonly XToken[] => Object.values(entries))
+      .filter(token => /\bxStock\b/.test(token.name) && !token.isRwa)
+      .map(token => `${token.symbol} on ${token.chainKey}`);
+    expect(unmarked, 'set isRwa: true and add the symbol to this file').toEqual([]);
+  });
+
   it('does not infer RWA status from the chain, ticker or caller-provided flag', () => {
     for (const token of [robinhoodSupportedTokens.ETH, robinhoodSupportedTokens.SODA, robinhoodSupportedTokens.USDG]) {
       const misleadingToken = { ...token, symbol: robinhoodSupportedTokens.AAPL.symbol, isRwa: true };

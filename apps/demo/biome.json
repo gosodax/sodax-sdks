@@ -11,7 +11,18 @@
   "linter": {
     "rules": {
       "style": {
-        "noUselessElse": "off"
+        "noUselessElse": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@sodax/dapp-kit": {
+                "importNames": ["useStellarTrustlineCheck", "useEstablishTrustline", "useRequestTrustline", "useQuote"],
+                "message": "For Stellar use useStellarGate: it orders activation, funding and trustline, and a bare trustline check throws for an account that does not exist. To quote a vault use useLeverageYieldQuote: useQuote deducts the swap fee, so only the swap card may use it."
+              }
+            }
+          }
+        }
       },
       "suspicious": {
         "noExplicitAny": "off",
@@ -28,7 +39,81 @@
   "overrides": [
     {
       "includes": ["src/**"],
-      "linter": { "rules": { "style": { "noRestrictedGlobals": "off" } } }
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/pages/swaps-api/**", "src/components/swaps-api/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@sodax/dapp-kit": {
+                    "importNames": [
+                      "useStellarTrustlineCheck",
+                      "useEstablishTrustline",
+                      "useRequestTrustline",
+                      "useQuote",
+                      "useSwapsApiAllowance",
+                      "useSwapsApiApprove",
+                      "useSwapsApiApproveAndBroadcast",
+                      "useSwapsApiBroadcastWithApproval",
+                      "useSwapsApiCancelIntent",
+                      "useSwapsApiCreateIntent",
+                      "useSwapsApiCreateLimitOrder",
+                      "useSwapsApiDeadline",
+                      "useSwapsApiEstimateGas",
+                      "useSwapsApiFilledIntent",
+                      "useSwapsApiIntent",
+                      "useSwapsApiIntentExtraData",
+                      "useSwapsApiIntentHash",
+                      "useSwapsApiIntentPacket",
+                      "useSwapsApiPartnerFee",
+                      "useSwapsApiQuote",
+                      "useSwapsApiSolverFee",
+                      "useSwapsApiStatus",
+                      "useSwapsApiSubmitIntent",
+                      "useSwapsApiSubmitTx",
+                      "useSwapsApiSubmitTxStatus",
+                      "useSwapsApiTokens",
+                      "useSwapsApiTokensByChain"
+                    ],
+                    "message": "This page exercises the standalone @sodax/swaps-api client: call it through useSwapsApiClient(). For Stellar use useStellarGate."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/components/swaps/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@sodax/dapp-kit": {
+                    "importNames": ["useStellarTrustlineCheck", "useEstablishTrustline", "useRequestTrustline"],
+                    "message": "Use useStellarGate: it orders activation, funding and trustline, and a trustline check alone throws for an account that does not exist."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

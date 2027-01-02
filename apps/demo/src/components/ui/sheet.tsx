@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { isInPrivyDialog } from "@/privy"
 
 const Sheet = SheetPrimitive.Root
 
@@ -54,11 +55,16 @@ interface SheetContentProps
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, ...props }, ref) => (
+>(({ side = "right", className, children, onInteractOutside, ...props }, ref) => (
   <SheetPortal>
     <SheetOverlay />
     <SheetPrimitive.Content
       ref={ref}
+      // Privy's dialog renders outside the sheet; using it must not close the sheet.
+      onInteractOutside={event => {
+        if (isInPrivyDialog(event.target)) event.preventDefault()
+        onInteractOutside?.(event)
+      }}
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >

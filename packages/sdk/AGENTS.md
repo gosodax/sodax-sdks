@@ -52,7 +52,7 @@ try {
 
 ## Procedures
 
-Whole new feature or service: `add-feature` skill. Token: `add-token`. Chain: `add-chain`. All are in `.claude/skills/`, for example `.claude/skills/add-feature/`.
+Whole new feature or service: `add-feature` skill. Chain: `add-chain`. All are in `.claude/skills/`, for example `.claude/skills/add-feature/`.
 
 A `src/` change needs a related page in `docs/` that `scripts/docs-pages-map.json` lists, or Docs Drift fails; JSDoc and `packages/skills` do not count. That map also moves and renames pages on the way to the site, so a link in `README.md` or `docs/` to anything but `installation/nextjs.md` must be an absolute GitHub URL (`pnpm check:doc-links`).
 

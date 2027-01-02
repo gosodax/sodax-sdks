@@ -1,0 +1,10 @@
+{
+  "apps/demo": 76,
+  "apps/node-cjs": 1,
+  "apps/node": 26,
+  "apps/playground": 6,
+  "apps/swap-api-example": 3,
+  "apps/wallet-modal-example": 2,
+  "packages/sdk": 1,
+  "packages/wallet-sdk-react": 5
+}

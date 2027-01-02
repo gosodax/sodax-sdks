@@ -2,7 +2,7 @@ import type { SpokeChainKey } from '@sodax/dapp-kit';
 import { readJson, writeJson } from './storage';
 
 // Chain key + token SYMBOL only — the live XToken is re-resolved against the SDK's supported
-// lists in BridgeManager, or balance readers would fetch a stale chain (see apps/demo/AGENTS.md).
+// lists in BridgeManager, or balance readers would fetch a stale chain.
 
 const STORAGE_KEY = 'sodax-demo:bridge:last-selection';
 

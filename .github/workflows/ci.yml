@@ -136,6 +136,15 @@ jobs:
       - name: AI dev file validation
         run: pnpm check:ai-dev-files
 
+      - name: No plans, notes or stray screenshots in git
+        run: pnpm check:tracked-files
+
+      - name: Workspace dependency boundaries
+        run: pnpm check:dependency-boundaries
+
+      - name: Comment length
+        run: pnpm check:inline-comments
+
       - name: Examples follow the SDK's import rule
         run: pnpm check:example-imports
 

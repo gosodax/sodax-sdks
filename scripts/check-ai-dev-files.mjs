@@ -4,6 +4,9 @@ import { join, relative } from 'node:path';
 const root = process.cwd();
 const failures = [];
 
+// Read by a workflow or by the guide that owns them, not by an agent choosing what to read.
+const PROCESS_TEMPLATES = new Set(['ai-drift-prompt.md', 'plan-template.md']);
+
 const read = path => readFileSync(join(root, path), 'utf8');
 const exists = path => existsSync(join(root, path));
 
@@ -64,6 +67,17 @@ for (const path of routedGuides) {
   if (!exists(path)) fail(`Root AGENTS.md routes to missing ${path}`);
 }
 
+// A file no agent is sent to is dead weight that still goes stale.
+const reachable = path => rootAgents.includes(`](${path})`);
+const processDocs = exists('.github')
+  ? readdirSync(join(root, '.github'))
+      .filter(name => name.endsWith('.md') && !PROCESS_TEMPLATES.has(name))
+      .map(name => `.github/${name}`)
+  : [];
+for (const path of [...agentFiles.slice(1), ...processDocs]) {
+  if (!reachable(path)) fail(`${path} is not linked from the root AGENTS.md: link it or delete it`);
+}
+
 const volatilePatterns = [
   /\bacross\s+\d+\s+blockchains\b/i,
   /\bEVM\s*\(\d+\)/,
@@ -83,7 +97,15 @@ function checkVolatile(path, content) {
   }
 }
 
-const MAX_PACKAGE_GUIDE_BYTES = 6_000;
+const NOTE_KEEPING = /\b(todo|lessons|progress|worklog)\.md\b|(^|[\s`'"(])tasks\/|\.changeset\b/i;
+
+function checkNoteKeeping(path, content) {
+  if (NOTE_KEEPING.test(content)) {
+    fail(`${path} tells agents to keep notes in git: plans go in the issue, summaries in the pull request`);
+  }
+}
+
+const MAX_GUIDE_BYTES = 6_000;
 
 for (const path of agentFiles) {
   if (!exists(path)) continue;
@@ -94,12 +116,21 @@ for (const path of agentFiles) {
     fail(`${path} is ${lineCount} lines; keep agent guidance under ${maxLines} lines`);
   }
   const bytes = Buffer.byteLength(content);
-  if (path.startsWith('packages/') && bytes > MAX_PACKAGE_GUIDE_BYTES) {
+  if (bytes > MAX_GUIDE_BYTES) {
     fail(
-      `${path} is ${bytes} bytes; keep it under ${MAX_PACKAGE_GUIDE_BYTES}. Leave out what the code, a type, a lint or a test already says, and put procedures in a skill`,
+      `${path} is ${bytes} bytes; keep it under ${MAX_GUIDE_BYTES}. Leave out what the code, a type, a lint or a test already says, and put procedures in a skill`,
     );
   }
   checkVolatile(path, content);
+  checkNoteKeeping(path, content);
+  for (const [, skill] of content.matchAll(/\.claude\/skills\/([\w-]+)\//g)) {
+    if (!exists(`.claude/skills/${skill}/SKILL.md`)) fail(`${path} names missing skill ${skill}`);
+  }
+  for (const [, link] of content
+    .replace(/`[^`\n]*\([^`\n]*`/g, '')
+    .matchAll(/\]\((?![a-z]+:|#|\/)([^)#\s]+)[^)]*\)/g)) {
+    if (!existsSync(join(root, path, '..', link.replace(/^<|>$/g, '')))) fail(`${path} links to missing ${link}`);
+  }
 }
 
 for (const path of routedGuides) {
@@ -108,13 +139,12 @@ for (const path of routedGuides) {
   if (!exists(rel)) fail(`${path} should have a sibling CLAUDE.md shim`);
 }
 
-// Dev skills are the ones our AGENTS.md files point at (.claude/skills/<name>/);
-// vendored skills (cloudflare/resend/…) and any skill no AGENTS.md points at aren't referenced, so they're out of this gate.
+// Only the skills our guides send agents to: vendored ones (cloudflare, resend, …) follow their own conventions.
 const sodaxDevSkills = [
   ...new Set(
     agentFiles
       .filter(exists)
-      .flatMap(path => [...read(path).matchAll(/\.claude\/skills\/([a-z0-9][a-z0-9-]*)\//g)].map(match => match[1])),
+      .flatMap(path => [...read(path).matchAll(/\.claude\/skills\/([\w-]+)\//g)].map(([, skill]) => skill)),
   ),
 ].sort();
 const seenSkillNames = new Map();
@@ -137,8 +167,8 @@ for (const skill of sodaxDevSkills) {
     const name = nameMatch ? nameMatch[1].replace(/^['"]|['"]$/g, '').trim() : '';
     if (!name) fail(`${skillPath} frontmatter is missing 'name'`);
     if (!/^description:\s*\S/m.test(block)) fail(`${skillPath} frontmatter is missing 'description'`);
-    else if (!/^description:\s*['"]/m.test(block))
-      fail(`${skillPath} frontmatter 'description' must be quoted (it usually contains a colon)`);
+    else if (!/^description:\s*('([^'\n]|'')*'|"([^"\\\n]|\\.)*")\s*$/m.test(block))
+      fail(`${skillPath} frontmatter 'description' must be one quoted line, with a ' inside '…' written ''`);
     if (name && name !== skill) fail(`${skillPath} frontmatter name '${name}' must match its directory '${skill}'`);
     if (name && seenSkillNames.has(name)) fail(`Duplicate dev skill name '${name}'`);
     if (name) seenSkillNames.set(name, skillPath);
@@ -151,6 +181,7 @@ for (const skill of sodaxDevSkills) {
 
   // Volatile-text ban applies to skill prose too (SKILL.md + references).
   checkVolatile(skillPath, content);
+  checkNoteKeeping(skillPath, content);
   const refDir = `${dir}/references`;
   if (exists(refDir)) {
     for (const file of readdirSync(join(root, refDir))) {
