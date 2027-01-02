@@ -15,7 +15,7 @@ import {
 import type { chains, features } from '@sodax/sdk/all';
 import { evm } from '@sodax/sdk/chains/evm';
 import { solana } from '@sodax/sdk/chains/solana';
-import { sponsoring } from '@sodax/sdk/features/sponsoring';
+import { SponsoringService, sponsoring } from '@sodax/sdk/features/sponsoring';
 import { staking } from '@sodax/sdk/features/staking';
 import { SwapService as SwapServiceClass, swaps } from '@sodax/sdk/features/swaps';
 
@@ -70,6 +70,11 @@ const needsSolanaSpoke = (spoke: Sodax<{ evm: typeof evm; solana: typeof solana 
 needsSolanaSpoke(listed.spoke);
 // @ts-expect-error and so is the same spoke read from a feature
 needsSolanaSpoke(listed.swaps.spoke);
+const sponsoringParts = { config: listed.config, api: listed.backendApi };
+// @ts-expect-error `sodax.spoke` of an instance that leaves `stellar` out has no Stellar service to build sponsoring on
+new SponsoringService({ ...sponsoringParts, spoke: listed.spoke });
+// @ts-expect-error the spoke of a feature has that service in its type, and does not act on Stellar
+new SponsoringService({ ...sponsoringParts, spoke: listed.swaps.spoke });
 // @ts-expect-error the record of an MPC-relay source is read through its chain type, which is not listed
 listed.swaps.getDetailedStatus({ srcChainKey: ChainKeys.TRON_MAINNET, srcTxHash: '' });
 const stakesOnEvm = new Sodax({ chains: { evm }, features: { staking } });

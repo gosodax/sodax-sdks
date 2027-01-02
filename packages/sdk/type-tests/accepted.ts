@@ -87,11 +87,9 @@ const sharedSwaps = (sodax: typeof listed | ListsMore): SwapService<ListedChainK
 
 const hubOnly = new Sodax({ chains: {}, features: {} });
 const sponsored = new Sodax({ chains: { stellar }, features: { sponsoring } });
-const sponsoringByHand = new SponsoringService({
-  config: sponsored.config,
-  api: sponsored.backendApi,
-  spoke: everything.swaps.spoke,
-});
+const sponsoringByHand = [sponsored.spoke, everything.spoke, everything.swaps.spoke].map(
+  spoke => new SponsoringService({ config: sponsored.config, api: sponsored.backendApi, spoke }),
+);
 // What an app that types its instance `any` holds.
 type Untyped = any;
 const anyTyped: Sodax<Untyped, Untyped>[] = [everything, listed];

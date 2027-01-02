@@ -54,24 +54,18 @@ export type { ChainEntries, ChainEntry, ChainKeysOf, FeatureEntries, FeatureEntr
 type Chains = Partial<ChainEntries>;
 type Features = Partial<FeatureEntries>;
 
-/** Whether `T` is `any`, which says nothing: a record typed so may have every key, and an entry typed so may be unset. */
+/** Whether `T` is `any`, which says nothing: an entry typed so may be unset, and an instance typed so names no list. */
 type IsAny<T> = 0 extends 1 & T ? true : false;
 
 /** The keys a record may have: for a union of records, those of any member. One that is only ever unset does not count. */
-type MaybeListed<T> =
-  IsAny<T> extends true
-    ? PropertyKey
-    : T extends unknown
-      ? { [K in keyof T]-?: IsAny<T[K]> extends true ? K : [T[K]] extends [undefined] ? never : K }[keyof T]
-      : never;
+type MaybeListed<T> = T extends unknown
+  ? { [K in keyof T]-?: [Exclude<T[K], undefined>] extends [never] ? never : K }[keyof T]
+  : never;
 
-/** The keys a record certainly has. One that is optional, or missing in a member of a union, does not count. */
-type Listed<T> =
-  IsAny<T> extends true
-    ? never
-    : {
-        [K in MaybeListed<T>]: IsAny<T[K & keyof T]> extends true ? never : [T] extends [Record<K, object>] ? K : never;
-      }[MaybeListed<T>];
+/** The keys a record certainly has. One that is optional, typed `any` or missing in a member of a union does not count. */
+type Listed<T> = {
+  [K in MaybeListed<T>]: IsAny<T[K & keyof T]> extends true ? never : [T] extends [Record<K, object>] ? K : never;
+}[MaybeListed<T>];
 
 /** `T`, with every key that `Shape` does not have refused. */
 type OnlyKeysOf<T, Shape> = T & { readonly [K in Exclude<keyof T, keyof Shape>]: never };

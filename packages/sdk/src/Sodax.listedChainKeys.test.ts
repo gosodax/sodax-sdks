@@ -269,16 +269,22 @@ describe('an instance type is exact', () => {
     expect([onFeatureSpoke.feeClaim, feeClaim].every(service => service instanceof PartnerFeeClaimService)).toBe(true);
   });
 
-  it('builds the sponsoring service, which acts on Stellar alone, on a spoke typed for fewer chains that has it', () => {
+  it('builds the sponsoring service, which reads the Stellar service alone, on every spoke that acts on Stellar', () => {
     const listsStellar = new Sodax({ chains: { evm, stellar: chains.stellar }, features: { swaps } });
     const { config, backendApi: api } = listsStellar;
     const services = [
+      new SponsoringService({ config, api, spoke: listsStellar.spoke }),
       new SponsoringService({ config, api, spoke: listsStellar.swaps.spoke }),
       new SponsoringService({ config, api, spoke: everything.spoke }),
     ];
-    // @ts-expect-error the spoke of an instance that leaves `stellar` out does not act on Stellar
-    const unlisted = () => new SponsoringService({ config, api, spoke: evmAlone.swaps.spoke });
-    expect([...services, unlisted()].every(service => service instanceof SponsoringService)).toBe(true);
+    const unlisted = [
+      // @ts-expect-error `sodax.spoke` of an instance that leaves `stellar` out has no Stellar service
+      () => new SponsoringService({ config, api, spoke: evmAlone.spoke }),
+      // @ts-expect-error the spoke of a feature has the Stellar service in its type, and does not act on Stellar
+      () => new SponsoringService({ config, api, spoke: evmAlone.swaps.spoke }),
+    ];
+    const built = [...services, ...unlisted.map(build => build())];
+    expect(built.every(service => service instanceof SponsoringService)).toBe(true);
   });
 
   it('keeps one chain key in an allowance check of a service typed for one chain', () => {

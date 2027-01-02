@@ -2799,7 +2799,7 @@ class SponsoringApiService implements ResultifiedSponsoringApi {
     getBaseURL(): string;
 }
 class SponsoringService {
-    constructor(deps: SponsoringDeps<import('@sodax/types').StellarChainKey>);
+    constructor(deps: SponsoringDeps<StellarSpoke>);
     constructor(deps: SponsoringDeps);
     isStellarAccountActive(params: {
         address: string;
@@ -7760,7 +7760,7 @@ type LimitAsProperty<Keys extends import('@sodax/types').SpokeChainKey> = {
     getLimit: (...args: Parameters<SpokeService<Keys>['getLimit']>) => ReturnType<SpokeService<Keys>['getLimit']>;
 };
 type LimitOrderActionParams<K extends import('@sodax/types').SpokeChainKey, Raw extends boolean = false> = import('@sodax/types').SpokeExecActionParams<K, Raw, CreateLimitOrderParams<K>, SwapExtras<K>>;
-type Listed<T> = IsAny<T> extends true ? never : {
+type Listed<T> = {
     [K in MaybeListed<T>]: IsAny<T[K & keyof T]> extends true ? never : [
         T
     ] extends [
@@ -7788,11 +7788,11 @@ type MapRelayFailureCtx = Pick<SodaxErrorContext, 'trackingId' | 'relayData' | '
     srcTxHash?: string;
     phase?: Extract<SodaxPhase, 'relay' | 'destinationExecution'>;
 };
-type MaybeListed<T> = IsAny<T> extends true ? PropertyKey : T extends unknown ? {
-    [K in keyof T]-?: IsAny<T[K]> extends true ? K : [
-        T[K]
+type MaybeListed<T> = T extends unknown ? {
+    [K in keyof T]-?: [
+        Exclude<T[K], undefined>
     ] extends [
-        undefined
+        never
     ] ? never : K;
 }[keyof T] : never;
 type MigrateOrchestrationError = SodaxError<MigrateOrchestrationErrorCode>;
@@ -8367,9 +8367,9 @@ type SponsoringApiServiceOptions = {
 };
 type SponsoringConfigError = SodaxError<SponsoringConfigErrorCode>;
 type SponsoringConfigErrorCode = Extract<SodaxErrorCode, 'EXTERNAL_API_ERROR' | 'VALIDATION_FAILED' | 'UNKNOWN'>;
-type SponsoringDeps<Keys extends import('@sodax/types').SpokeChainKey = import('@sodax/types').SpokeChainKey> = {
+type SponsoringDeps<Spoke = SpokeService> = {
     config: ConfigService;
-    spoke: SpokeService<Keys>;
+    spoke: Spoke;
     api: BackendApiService;
 };
 type SponsoringLookupError = SodaxError<SponsoringLookupErrorCode>;
@@ -8444,6 +8444,9 @@ type StellarDestinationReadiness = {
 } | {
     ready: false;
     reason: 'account_not_found' | 'no_trustline' | 'trustline_unauthorized' | 'trustline_limit';
+};
+type StellarSpoke = Pick<SpokeService, 'stellar'> & {
+    getLimit: (token: string, chainKey: import('@sodax/types').StellarChainKey) => unknown;
 };
 type SubmitTxParams = {
     chain_id: string;
