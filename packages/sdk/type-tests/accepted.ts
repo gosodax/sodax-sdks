@@ -15,7 +15,7 @@ import { chains, features } from '@sodax/sdk/all';
 import { evm } from '@sodax/sdk/chains/evm';
 import { solana } from '@sodax/sdk/chains/solana';
 import { stellar } from '@sodax/sdk/chains/stellar';
-import { sponsoring } from '@sodax/sdk/features/sponsoring';
+import { SponsoringService, sponsoring } from '@sodax/sdk/features/sponsoring';
 import { swaps } from '@sodax/sdk/features/swaps';
 
 const options: SodaxOptions = { chains, features };
@@ -87,6 +87,18 @@ const sharedSwaps = (sodax: typeof listed | ListsMore): SwapService<ListedChainK
 
 const hubOnly = new Sodax({ chains: {}, features: {} });
 const sponsored = new Sodax({ chains: { stellar }, features: { sponsoring } });
+const sponsoringByHand = new SponsoringService({
+  config: sponsored.config,
+  api: sponsored.backendApi,
+  spoke: sponsored.spoke,
+});
+const inGenericCode = <C extends Partial<typeof chains>>(
+  sodax: Sodax<C, { swaps: typeof swaps }>,
+  chainKey: SpokeChainKey,
+): [boolean, ListedChainKey<typeof sodax> | undefined] => [
+  isListedChainKey(sodax, chainKey) && sodax.spoke.isListed(chainKey),
+  undefined,
+];
 
 export const accepted = [
   everything,
@@ -94,6 +106,8 @@ export const accepted = [
   swapService,
   v2SwapService,
   listedSpokes,
+  sponsoringByHand,
+  inGenericCode,
   anyChainKey,
   anyInstances,
   v2Members,

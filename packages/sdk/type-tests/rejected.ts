@@ -40,6 +40,10 @@ listed.spoke.getLimit(TOKEN, fromARoute);
 declare const oneOfTwo: typeof listed | Sodax<{ solana: typeof solana }, { swaps: typeof swaps }>;
 // @ts-expect-error a union of instance types that list different chains narrows nothing
 if (isListedChainKey(oneOfTwo, fromARoute)) listed.spoke.getLimit(TOKEN, fromARoute);
+declare const mixed: Omit<typeof listed, 'spoke'> &
+  Pick<Sodax<Partial<typeof chains>, Partial<typeof features>>, 'spoke'>;
+// @ts-expect-error a type that states the chain keys of one instance and has the spoke of another narrows nothing
+if (isListedChainKey(mixed, fromARoute)) listed.spoke.getLimit(TOKEN, fromARoute);
 declare const onBase: SwapActionParams<typeof ChainKeys.BASE_MAINNET>;
 // @ts-expect-error a union of instance types that list different chains has no single `swap` to call
 oneOfTwo.swaps.swap(onBase);

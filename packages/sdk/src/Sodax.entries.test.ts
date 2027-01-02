@@ -147,6 +147,17 @@ describe.each(Object.entries(SETS))('an instance built from %s', (_name, entries
     expect(instance.spoke.ask(chainKeyOf('not-a-chain')).approval).toBeNull();
   });
 
+  it('lists the entries the record itself holds: one it only inherits is not listed, whatever its type says', () => {
+    class Inherited {
+      get evm() {
+        return chains.evm;
+      }
+    }
+    const inherited = new Sodax({ chains: new Inherited(), features: {} });
+    expect(isListedChainKey(inherited, ChainKeys.BASE_MAINNET)).toBe(false);
+    expect(() => inherited.spoke.getSpokeService(ChainKeys.BASE_MAINNET)).toThrow(/chains\/evm/);
+  });
+
   it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
     'does not list %s, a name every object has',
     name => {

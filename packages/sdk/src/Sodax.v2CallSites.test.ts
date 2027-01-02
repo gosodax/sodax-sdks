@@ -25,6 +25,7 @@ import {
 } from './features/partners/PartnerFeeClaimService.js';
 import { PartnerService, type PartnerServiceConstructorParams } from './features/partners/PartnerService.js';
 import type { WithdrawHubAssetAction } from './features/recovery/RecoveryService.js';
+import { SponsoringService } from './features/sponsoring/SponsoringService.js';
 import { type StakeAction, StakingService } from './features/staking/StakingService.js';
 import type { CancelIntentParams, LimitOrderActionParams, SwapActionParams } from './features/swaps/SwapService.js';
 import { SpokeService } from './shared/services/spoke/SpokeService.js';
@@ -98,6 +99,7 @@ it('keeps a spoke of v2 code a spoke for every chain, however the code names its
     const feeClaimParts: PartnerFeeClaimServiceConstructorParams = fromAll;
     const derivedParts: ConstructorParameters<typeof PartnerService>[0] = fromAll;
     const byHand: InstanceType<typeof SpokeService> = new SpokeService(fromAll);
+    const sponsoringParts: ConstructorParameters<typeof SponsoringService>[0] = { ...fromAll, api: fromAll.backendApi };
     const everyStaking: StakingService = new StakingService({ ...fromAll, spoke: feeClaimParts.spoke });
     return [
       new PartnerService(parts),
@@ -105,6 +107,8 @@ it('keeps a spoke of v2 code a spoke for every chain, however the code names its
       parts.spoke.getSpokeService(chainKey),
       derivedParts.spoke.getSpokeService(chainKey),
       byHand.getSpokeService(chainKey),
+      new SponsoringService(sponsoringParts),
+      sponsoringParts.spoke.getSpokeService(chainKey),
       unseen instanceof SpokeService && unseen.getSpokeService(chainKey),
       everyStaking,
     ];

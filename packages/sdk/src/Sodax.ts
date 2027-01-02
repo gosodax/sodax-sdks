@@ -252,7 +252,8 @@ type LimitAsProperty<Keys extends SpokeChainKey> = {
  */
 type SpokeOf<C> = [UnlistedChainTypes<C>] extends [never]
   ? SpokeService
-  : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<UnlistedChainTypes<C>> | 'getLimit'> &
+  : Omit<SpokeService<ChainKeysListedIn<C>>, keyof ChainServicesOf<ChainTypeName> | 'getLimit'> &
+      Pick<SpokeService, keyof ChainServicesOf<Listed<C> & ChainTypeName>> &
       LimitAsProperty<ChainKeysListedIn<C>>;
 
 /** The type of an instance. With no arguments it is the one that lists everything, as in v2. */
@@ -280,21 +281,17 @@ export type ListedChainKey<S extends ListsChains> = [S] extends [
   ? Keys
   : never;
 
-/** `S` where a yes and a no prove the same list: the keys it may act on are those it certainly does, and not all. */
-type NamesOneList<S extends ListsChains> = [S] extends [StatesChainKeys<infer Certain, infer Maybe>]
-  ? [Maybe] extends [Certain]
-    ? [SpokeChainKey] extends [Certain]
-      ? never
-      : S
-    : never
+/** `S` where a yes and a no prove the same list: it states, as certain and as possible, the keys its spoke takes. */
+type NamesOneList<S extends ListsChains> = [S] extends [StatesChainKeys<ListedChainKey<S>, ListedChainKey<S>>]
+  ? S
   : never;
 
 /**
  * Whether `sodax` acts on `chainKey`: the hub, and every chain of a chain type it lists. It narrows the chain key
  * where the type of `sodax` names one list. It answers without narrowing where the type lists every chain type, has
  * an optional chain entry, is a union of instance types that list different chains, or is not an instance type.
- * The type of an instance follows the type of its `chains` record: one that holds more entries than its type names
- * builds an instance that lists more than its type says, and the answer is then yes for a chain the type leaves out.
+ * The type of an instance follows the type of its `chains` record, and the answer the entries the record itself
+ * holds. They differ where the record holds an entry its type does not name, or only inherits one its type names.
  */
 export function isListedChainKey<S extends ListsChains>(
   sodax: S & NamesOneList<S>,

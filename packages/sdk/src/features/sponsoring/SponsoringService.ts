@@ -82,9 +82,12 @@ export type ActivateStellarAccountResult =
 
 type ConfigCacheEntry = { value: StellarSponsorConfig; expiresAt: number };
 
+type StellarSpoke = Pick<SpokeService, 'stellar'>;
+type SponsoringDeps<Spoke> = { config: ConfigService; spoke: Spoke; api: BackendApiService };
+
 export class SponsoringService {
   private readonly config: ConfigService;
-  private readonly spoke: SpokeService;
+  private readonly spoke: StellarSpoke;
   private readonly api: BackendApiService;
 
   /** Keyed by base URL to isolate deployment-specific sponsor config. */
@@ -94,7 +97,10 @@ export class SponsoringService {
   private baseReserveCache: { value: bigint; expiresAt: number } | undefined;
   private inflightBaseReserve: Promise<bigint> | undefined;
 
-  constructor(deps: { config: ConfigService; spoke: SpokeService; api: BackendApiService }) {
+  /** Reads the Stellar service alone, so the spoke of any instance that lists `stellar` fits. */
+  constructor(deps: SponsoringDeps<StellarSpoke>);
+  constructor(deps: SponsoringDeps<SpokeService>);
+  constructor(deps: SponsoringDeps<StellarSpoke>) {
     this.config = deps.config;
     this.spoke = deps.spoke;
     this.api = deps.api;
